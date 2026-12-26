@@ -47,7 +47,7 @@ var IA = (function (R, B, D) {
       if (t.forme === 'soin') return note + R.soinDe(t, c) * POIDS.soin + valeurEtat(c, t.etat) / 2;
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
-      const { montant } = R.estimer(e, u, c, cle), ko = montant >= c.pv;
+      const { montant } = R.estimer({ ...e, touches: cibles.length }, u, c, cle), ko = montant >= c.pv;
       const prime = e.but && e.but.uid === c.uid ? POIDS.chef : 1; // le chef a terre, le combat est gagne
       return note + Math.min(montant, c.pv) * prime + acharnement(e, u, c, montant) + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);
     }, (cibles.length ? valeurEtat(u, t.soi) + noterDeviation(e, u, cle, vise) : 0) - t.cout * POIDS.elan + barils + chute);
@@ -79,7 +79,7 @@ var IA = (function (R, B, D) {
   /** Renvoie { case: {x, y, chemin}, action: {cle, x, y} | null }. surPlace : il a deja marche ce tour-ci. */
   function choisir(e, surPlace = false) {
     const u = R.unite(e, e.actif), prepare = e.annonces && u.camp === 'ennemi'; if (!R.vivant(u)) return { case: { x: u.x, y: u.y, chemin: [] }, action: null };
-    const cles = ['attaque', ...u.techniques, ...(R.accidente(e) ? ['bousculer'] : [])].filter((cle) => R.technique(cle, u).cout <= e.elan[u.camp] && !(prepare && R.annoncable(R.technique(cle, u))));
+    const cles = ['attaque', ...u.techniques, ...(R.accidente(e) ? ['bousculer'] : [])].filter((cle) => R.technique(cle, u).cout <= e.elan[u.camp] && !(u.muet && u.techniques.includes(cle)) && !(prepare && R.annoncable(R.technique(cle, u))));
     const options = Object.values(R.deplacements(e, u)).filter((c) => !surPlace || !c.chemin.length).flatMap((c) => {
       const la = R.deplacer(e, u.uid, c.x, c.y), moi = R.unite(la, u.uid), base = noterCase(la, moi, c);
       const actions = cles.flatMap((cle) => R.casesVisables(la, moi, cle)
@@ -92,7 +92,7 @@ var IA = (function (R, B, D) {
   /** En fin de tour, un ennemi peut preparer une grosse attaque. Renvoie { cle, x, y } ou null. */
   function annonce(e) {
     const u = R.unite(e, e.actif);
-    if (!e.annonces || e.fini || !R.vivant(u) || u.camp !== 'ennemi' || u.annonce || R.vivants(e, u.camp).filter((v) => v.annonce).length >= ANNONCES_MAX) return null;
+    if (!e.annonces || e.fini || !R.vivant(u) || u.camp !== 'ennemi' || u.annonce || u.muet || R.vivants(e, u.camp).filter((v) => v.annonce).length >= ANNONCES_MAX) return null;
     const options = u.techniques.filter((cle) => R.annoncable(R.technique(cle, u)) && R.technique(cle, u).cout <= e.elan[u.camp]).flatMap((cle) => R.casesVisables(e, u, cle).map((v) => {
       const touches = R.casesTouchees(e, u, cle, v.x, v.y).map((c) => R.uniteEn(e, c.x, c.y)), siens = touches.filter((c) => c && c.uid !== u.uid && c.camp === u.camp).length;
       return { cle, x: v.x, y: v.y, note: noterAction(e, u, cle, v) + siens * POIDS.allie * 2 };

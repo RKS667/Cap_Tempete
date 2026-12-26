@@ -1,5 +1,5 @@
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE) {
   'use strict';
 
   const CLE_OPTIONS = 'localgameop.options.v1';
@@ -51,10 +51,12 @@
   /** Carte d'un membre : ses vraies forces, talents et promotions compris. */
   function cartemembre({ id, niveau, choix, eveil, grade, stade, forme }, ...suite) {
     const p = D.PERSOS[id], s = R.statsAuNiveau(id, niveau, DONS.actifs({ id, niveau, choix, eveil, stade, forme }), grade), style = D.STYLES[p.style], rang = R.rangDe(id, grade);
-    const c = el('article', { classe: 'carte rang' + rang }, el('div', { classe: 'carte-image', style: CHEZ_EUX.fondDe(id) }, moteur().vignette(EVOLUTIONS.image({ id, forme }), 128, 118)), el('h3', {}, p.nom),
-      el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), `, ${(rang > p.rang ? D.RANGS[rang] : TAVERNE.RARETES[p.rarete]).nom.toLowerCase()} de niveau ${niveau}`),
+    const rare = TAVERNE.RARETES[p.rarete], pouvoir = POUVOIRS.TOUS[id];
+    const c = el('article', { classe: `carte de-${p.rarete}${pouvoir ? ' unique' : ''}`, style: '--rarete:' + rare.couleur }, el('div', { classe: 'carte-image', style: CHEZ_EUX.fondDe(id) }, moteur().vignette(EVOLUTIONS.image({ id, forme }), 128, pouvoir ? 86 : 102)), el('p', { classe: 'carte-rarete' }, AFFICHE.etoiles(el, rare.etoiles), el('b', {}, rare.nom)), el('h3', {}, p.nom),
+      el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), `, niveau ${niveau}${rang > p.rang ? `, ${rang - p.rang > 1 ? 'deux galons' : 'un galon'}` : ''}`),
+      pouvoir ? el('p', { classe: 'carte-pouvoir' }, el('b', {}, pouvoir.nom), pouvoir.texte) : null,
       el('p', { classe: 'carte-stats' }, `${s.pvMax} PV, ${s.atk} att., ${s.def} déf., portée ${p.portee}`),
-      el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...suite);
+      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...suite);
     c.title = FICHES.attaquesDe(id, forme).map((t) => FICHES.expliquer(t, id)).join('\n'); return c;
   }
 
@@ -150,7 +152,7 @@
   }
 
   async function lancerDuel(camps) {
-    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau })); SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
+    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
     const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }
@@ -168,5 +170,7 @@
   const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(0.5 + p * 0.45)); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. Charge aussi les photos des maisons, pour le rendu classique. */
   const preparerIles = () => Promise.all(D.ILES.flatMap((i) => ESCALE.zonesDe(i.id).map((z) => { const l = ESCALE.lieu(i.id, z); ESCALE.lire(i.id, z); return l.legende ? BATI2D.charger(l.planche || l.interieur || l.biome) : null; })));
+  const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
+  NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre')) });
   RENDU.charger((p) => avancement(p / 2)).then(preparerIles).then(chargerHd).then(() => { enCharge = false; ecranTitre(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE);

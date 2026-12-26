@@ -1,5 +1,5 @@
 // Ecrans de la Grande Traversee : depart, choix de route, butin, fin du voyage. Les regles sont dans traversee.js.
-var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES) {
+var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES, DONS) {
   'use strict';
 
   const BIOMES = { plage: 'Plage', jungle: 'Jungle', port: 'Port', neige: 'Neige', ruines: 'Ruines', desert: 'Désert', volcan: 'Volcan', tempete: 'Tempête' };
@@ -29,10 +29,10 @@ var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES) {
     function jaugeVie(m) { const v = Math.round(m.vie * 100); return el('div', { classe: 'vie' + (v < 40 ? ' basse' : ''), role: 'img', 'aria-label': `Vie : ${v} %` }, el('i', { style: `width:${v}%` })); }
 
     function equipier(m) {
-      const dedans = t.equipe.includes(m.id), nom = D.PERSOS[m.id].nom, plein = t.equipe.length >= T.TAILLE_EQUIPE;
+      const dedans = t.equipe.includes(m.id), nom = D.PERSOS[m.id].nom, plein = !dedans && T.basculer(t, m.id) === t;
       const adieu = el('button', { classe: 'adieu', 'aria-label': `Laisser ${nom} à terre`, disabled: t.equipage.length < 2, clic: () => { if (adieu.dataset.sur) { garder(T.debarquer(t, m.id)); ecranRoute(); } else { adieu.dataset.sur = '1'; adieu.textContent = 'Sûr ?'; } } }, 'À terre');
       return el('li', { classe: dedans ? 'dedans' : '' }, ctx.moteur().vignette(m.id, 50, 50, 'tete'), el('div', {}, el('b', {}, nom), el('small', {}, ` niv. ${m.niveau}, ${pct(m.vie)} de vie`), jaugeVie(m)),
-        el('button', { classe: dedans ? 'choisi' : '', 'aria-pressed': String(dedans), disabled: dedans ? t.equipe.length < 2 : plein, 'data-id': m.id, clic: () => { garder(T.basculer(t, m.id)); ecranRoute(m.id); } }, dedans ? 'Au combat' : 'Se repose'), adieu);
+        el('button', { classe: dedans ? 'choisi' : '', 'aria-pressed': String(dedans), disabled: dedans ? t.equipe.length < 2 : plein, 'data-id': m.id, title: plein ? 'Quatre au combat, dont deux Souverains au plus.' : '', clic: () => { garder(T.basculer(t, m.id)); ecranRoute(m.id); } }, dedans ? 'Au combat' : 'Se repose'), adieu);
     }
 
     const listeVents = () => (t.vents.length ? el('ul', { classe: 'vents' }, ...t.vents.map((v) => el('li', { title: T.VENTS[v].texte }, el('b', {}, T.VENTS[v].nom), el('span', {}, T.VENTS[v].texte)))) : el('p', { classe: 'vide' }, 'Aucun vent pour l\'instant.'));
@@ -60,7 +60,7 @@ var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES) {
     async function naviguer(n) {
       const o = ctx.options();
       const voyage = t, r = voyage.routes[n], camps = [voyage.equipe, r.ennemis.map((m) => m.id)], buts = [r.but && H.objectif(r.but, camps[1]), r.maree && 'La marée monte par les bords.'].filter(Boolean); garder(T.engager(voyage)); SONS.musique(r.but === 'chef' ? 'gardien' : voyage.etape % 2 ? 'combat' : 'course', 'mer');
-      const fin = await COMBAT.lancer(ctx.scene, { joueurs: voyage.equipe.map((id) => T.membre(voyage, id)), ennemis: r.ennemis, but: r.but, objectif: buts.join(' '), rencontre: H.rencontre(...camps), biome: r.biome, lieu: LIEUX_LIBRES.theatre(r.biome, r.lieu), graine: voyage.graine + n, titre: `Étape ${voyage.etape} : ${r.lieu}`, options: ctx.options(), annonces: o.annonces, moteur: ctx.moteur(), vigueur: T.vigueur(voyage), faveurs: T.faveurs(voyage.vents), maree: r.maree, surOption: ctx.changerOption });
+      const fin = await COMBAT.lancer(ctx.scene, { joueurs: voyage.equipe.map((id) => ({ ...T.membre(voyage, id), dons: DONS.actifs({ id, niveau: 1 }) })), ennemis: r.ennemis, but: r.but, objectif: buts.join(' '), rencontre: H.rencontre(...camps), biome: r.biome, lieu: LIEUX_LIBRES.theatre(r.biome, r.lieu), graine: voyage.graine + n, titre: `Étape ${voyage.etape} : ${r.lieu}`, options: ctx.options(), annonces: o.annonces, moteur: ctx.moteur(), vigueur: T.vigueur(voyage), faveurs: T.faveurs(voyage.vents), maree: r.maree, surOption: ctx.changerOption });
       if (fin.issue === 'defaite') { ecranFin(voyage); return; }
       if (fin.issue === 'abandon') { garder(T.fuir(voyage)); ctx.avertir('Tu romps le combat : chacun perd un quart de sa vie, et la route change.'); montrer(); return; }
       records = T.noterRecord(records, { ...voyage, etape: voyage.etape + 1 }); garder(T.gagner(voyage, n, { unites: fin.etat.unites })); SONS.jouer('victoire'); montrer();
@@ -97,4 +97,4 @@ var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES) {
 
   const enCours = () => { const { enCours: t } = T.charger(); return t && t.phase !== 'depart' ? t.etape : 0; };
   return { creer, enCours };
-})(DONNEES, TRAVERSEE, HISTOIRE, FICHES, COMBAT, SONS, LIEUX_LIBRES);
+})(DONNEES, TRAVERSEE, HISTOIRE, FICHES, COMBAT, SONS, LIEUX_LIBRES, DONS);

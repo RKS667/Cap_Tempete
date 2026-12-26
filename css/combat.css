@@ -95,6 +95,7 @@
 .bulle .champion, .bulle .prepare { font-weight: 700; }
 .bulle .talents { color: #cfe3dd; }
 .bulle .prepare { color: #dcb8ff; }
+.bulle .pouvoir { color: #ffd98a; }
 .trait { font-size: 14px; line-height: 1.3; }
 .trait.force b { color: var(--vert); }
 .trait.faiblesse b { color: var(--rouge2); }

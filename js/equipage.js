@@ -1,15 +1,17 @@
 // Page Équipage : les places au combat, la reserve triee, et la carte de celui qu'on regarde.
-var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER) {
+var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE) {
   'use strict';
 
+  const place = (id) => TAVERNE.ORDRE.indexOf(D.PERSOS[id].rarete);
   const TRIS = {
+    rarete: { nom: 'Rareté', ordre: (a, b) => place(b.id) - place(a.id) || (b.stade || 0) - (a.stade || 0) || b.niveau - a.niveau },
     niveau: { nom: 'Niveau', ordre: (a, b) => b.niveau - a.niveau },
     rang: { nom: 'Rang', ordre: (a, b) => R.rangDe(b.id, b.grade) - R.rangDe(a.id, a.grade) || b.niveau - a.niveau },
     nom: { nom: 'Nom', ordre: (a, b) => nomDe(a.id).localeCompare(nomDe(b.id), 'fr') },
     recent: { nom: 'Arrivée', ordre: null }, // les derniers venus d'abord
   };
   /** Reglage de depart. choisi : le membre regarde. echange : celui qui attend qu'on lui laisse une place. cherche : ce qu'on tape. etendu : la reserve prend toute la page. */
-  const VUE = { choisi: null, filtre: 'tous', tri: 'niveau', echange: null, cherche: '', etendu: false }, BEAUCOUP = 12; // a partir de tant de monde, on peut chercher et etendre
+  const VUE = { choisi: null, filtre: 'tous', tri: 'rarete', echange: null, cherche: '', etendu: false }, BEAUCOUP = 12; // a partir de tant de monde, on peut chercher et etendre
 
   // --- calculs purs ---------------------------------------------------------------
   const nomDe = (id) => D.PERSOS[id].nom;
@@ -39,18 +41,19 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER) {
    * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
-    const { el } = ctx, style = (id) => `--style:${D.STYLES[D.PERSOS[id].style].couleur}`, attend = vue.echange !== null;
-    const dire = (m) => `${nomDe(m.id)}, ${D.STYLES[D.PERSOS[m.id].style].nom}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
+    const { el } = ctx, rarete = (id) => TAVERNE.RARETES[D.PERSOS[id].rarete], style = (id) => `--style:${D.STYLES[D.PERSOS[id].style].couleur};--rarete:${rarete(id).couleur}`, attend = vue.echange !== null, etoiles = (id) => AFFICHE.etoiles(el, rarete(id).etoiles);
+    const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede); // serres : deja deux Souverains, l'un des deux doit sortir
+    const dire = (m) => `${nomDe(m.id)}, ${rarete(m.id).nom}, ${D.STYLES[D.PERSOS[m.id].style].nom}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
     const jauge = (m) => el('span', { classe: 'xp' }, el('i', { style: `transform:scaleX(${part(m)})` }));
 
     function poste(id, k) {
       if (!id) return el('li', { classe: 'poste vide' }, 'Place libre');
       const m = P.membre(p, id), mene = k === 0, agir = () => (attend ? gestes.prendre(id) : gestes.choisir(id));
-      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), style: style(id), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, ctx.moteur().vignette(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178])), el('span', { classe: 'plaque' }, el('b', {}, nomDe(id)), el('small', {}, attend ? 'laisse sa place' : `niv. ${m.niveau}`), jauge(m)));
+      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(id), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, ctx.moteur().vignette(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178])), el('span', { classe: 'plaque' }, etoiles(id), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)));
       if (evolue(p, m)) face.classList.add('evolue');
       return el('li', { classe: 'poste' }, face, el('button', { classe: 'meneur', 'aria-pressed': String(mene), 'data-meneur': id, title: mene ? 'C\'est lui qu\'on voit marcher sur les îles.' : `Mettre ${nomDe(id)} en tête : c'est lui qu'on verra marcher sur les îles.`, clic: () => gestes.mener(id) }, mene ? 'En tête' : 'Mettre en tête'));
     }
-    const tuile = (m) => el('li', { 'data-nom': m.id }, el('button', { classe: `tuile rang${R.rangDe(m.id, m.grade)}` + (vue.choisi === m.id ? ' choisi' : ''), style: style(m.id), 'data-membre': m.id, title: nomDe(m.id), 'aria-label': dire(m), clic: () => gestes.choisir(m.id) }, ctx.moteur().vignette(EVOLUTIONS.image(m), 66, 58), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau))));
+    const tuile = (m) => el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${D.PERSOS[m.id].rarete}` + (vue.choisi === m.id ? ' choisi' : ''), style: style(m.id), 'data-membre': m.id, title: `${nomDe(m.id)}, ${rarete(m.id).nom}`, 'aria-label': dire(m), clic: () => gestes.choisir(m.id) }, ctx.moteur().vignette(EVOLUTIONS.image(m), 66, 58), etoiles(m.id), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau))));
     const bouton = (champ, cle, texte) => el('button', { 'aria-pressed': String(vue[champ] === cle), 'data-reglage': `${champ}-${cle}`, clic: () => gestes.regler({ [champ]: cle }) }, texte);
 
     const postes = Array.from({ length: P.TAILLE_EQUIPE }, (_, k) => poste(p.equipe[k], k)), dispo = reserve(p, vue), n = aBord(p).length;
@@ -65,7 +68,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER) {
     if (n > BEAUCOUP) trier(vue.cherche); else personne.hidden = true;
     const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
-        el('div', { classe: 'effectif-tete' }, el('h2', {}, attend ? `Qui laisse sa place à ${nomDe(vue.echange)} ?` : `Au combat : ${p.equipe.length} sur ${P.TAILLE_EQUIPE}`), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens),
+        el('div', { classe: 'effectif-tete' }, el('h2', {}, attend ? (serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`) : `Au combat : ${p.equipe.length} sur ${P.TAILLE_EQUIPE}`), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
         n ? el('div', { classe: 'reserve-cadre' }, liste, personne) : el('p', { classe: 'reserve-vide' }, 'Paie une tournée à la taverne : quelqu\'un se lèvera pour te suivre.')),
@@ -74,5 +77,5 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER) {
   }
 
   return { VUE, TRIS, reserve, repond, aFaire, filtres, accorder, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

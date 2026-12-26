@@ -1,5 +1,5 @@
 // Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
-var FICHES = (function (D, B, R, DONS, EVOLUTIONS) {
+var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
   'use strict';
 
   const FLECHES = { bonus: '▲', malus: '▼', force: '▲', faiblesse: '▼' };
@@ -78,6 +78,8 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS) {
     n.append(noeud('strong', '', p.nom), noeud('p', '', `${D.STYLES[u.style].nom}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...traits(u.id), ...fruit(u.id));
     if (rang.childNodes.length) n.append(rang);
     u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
+    if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
+    if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
     if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
     if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
     if (u.discorde) n.append(noeud('p', 'prepare', typo(`Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)));
@@ -85,4 +87,4 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS) {
   }
 
   return { FLECHES, noeud, typo, traits, fruit, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
-})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS);
+})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS);

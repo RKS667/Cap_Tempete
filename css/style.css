@@ -1,14 +1,21 @@
 /* Mise en place des ecrans. Matieres, boutons, panneaux et enseignes : matieres.css. Combat, exploration et dialogues : plus bas. */
 
-/* cartes de personnages : le cadre dit le rang, bois, fer ou laiton */
+/* cartes de personnages : le cadre dit la rarete, bois, fer, violet, or ou pourpre */
 .grille { display: grid; gap: 14px; }
 .grille.quatre { grid-template-columns: repeat(4, 1fr); }
 .grille.auto { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
 .carte { display: flex; flex-direction: column; gap: 5px; padding: 18px 18px 16px; text-align: center; color: var(--encre); background: url(../assets/interface/papier.png); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 / 12px; image-rendering: pixelated; }
-.carte.rang2 { border-image: url(../assets/interface/cadre_fer.png) 12 / 12px; }
-.carte.rang3 { border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; }
+.carte.de-veteran { border-image: url(../assets/interface/cadre_fer.png) 12 / 12px; }
+.carte.de-elite { border-image: url(../assets/interface/cadre_elite.png) 12 / 12px; }
+.carte.de-legende { border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; }
+.carte.de-souverain { border-image: url(../assets/interface/cadre_souverain.png) 12 / 12px; }
+.carte-rarete { display: flex; align-items: center; justify-content: center; gap: 7px; margin: -5px 0 0; padding: 3px 8px 5px; background: #24130c linear-gradient(90deg, transparent, color-mix(in srgb, var(--rarete) 38%, transparent), transparent); box-shadow: inset 0 -2px 0 var(--rarete); }
+.carte-rarete b { font: 400 17px/1 var(--titre); color: color-mix(in srgb, var(--rarete) 72%, #fff); }
+.carte-pouvoir { padding: 5px 8px 7px; font-size: 13.5px; line-height: 1.25; text-align: left; color: var(--encre); background: color-mix(in srgb, var(--rarete) 24%, transparent); box-shadow: inset 3px 0 0 var(--rarete); }
+.carte-pouvoir b { display: block; font: 400 16px/1.1 var(--titre); }
 .carte-image { display: grid; place-items: end center; padding-top: 6px; background: var(--papier2) 50% 70% / cover no-repeat; box-shadow: inset 0 0 0 2px #24130c, inset 0 -26px 22px -14px rgba(28, 12, 16, .5); }
 .carte h3 { font-size: 24px; }
+.carte.unique .trait { font-size: 13px; line-height: 1.22; }
 .carte-sous, .carte-stats, .carte-tech { font-size: 14.5px; color: var(--encre2); }
 .carte-sous b { filter: brightness(.68); }
 .carte-stats { font-variant-numeric: lining-nums tabular-nums; }

@@ -2,7 +2,7 @@
 // n nom, r rarete (1 recrue, 2 veteran, 3 elite, 4 legende, 5 souverain), role et y (style force), k couleur, f force, w faiblesse,
 // a attaque simple [nom, nature], t techniques [nom, nature, patron], s talent signature [nom, effet], camp / alias / fruit / haki / prime : sa fiche,
 // p presentation, v ce qu'il dit, m poste a bord [salle, raison], d dons de terrain. Aucune donnee du reste du jeu n'est lue ici.
-var GENS = (function (paquets, arbres, LIENS) {
+var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
   'use strict';
 
   const ARBRES = Object.assign({}, ...arbres), FICHES = Object.assign({}, ...paquets), IDS = Object.keys(FICHES), map = (f) => Object.fromEntries(IDS.map((id) => [id, f(FICHES[id], id)]));
@@ -72,29 +72,44 @@ var GENS = (function (paquets, arbres, LIENS) {
   const plus = (cle) => (n) => ({ [cle]: rond(1 + n / 100) }), part = (cle) => (n) => ({ [cle]: n / 100 }), moins = (cle) => (n) => ({ [cle]: rond(1 - n / 100) }), autant = (cle) => (n) => ({ [cle]: n }), un = (cle) => () => ({ [cle]: 1 }), oui = (cle) => () => ({ [cle]: true });
   const EN_COURT = {
     pv: plus('pv'), atk: plus('atk'), def: plus('def'), choc: plus('choc'), guer: plus('soins'), aura: plus('aura'), abri: moins('abrite'), gar: moins('garde'), vit: autant('vit'), elan: autant('elan'), mvt: un('mouvement'), port: un('portee'), poussee: un('poussee'),
-    dos: part('dos'), epi: part('epines'), vol: part('vol'), reg: part('regen'), sko: part('soinKo'), soi: part('soigne'), sur: part('sursaut'), ecl: part('eclat'), vole: oui('vole'), ench: oui('enchaine'),
+    dos: part('dos'), epi: part('epines'), vol: part('vol'), reg: part('regen'), sko: part('soinKo'), soi: part('soigne'), sur: part('sursaut'), ecl: part('eclat'), vole: oui('vole'), ench: oui('enchaine'), nage: oui('nage'), sol: oui('sol'), rois: oui('rois'), vigi: oui('vigilant'), inebr: oui('inebranlable'),
   };
-  const LISTES = { im: 'immunise', dep: 'depart', ret: 'retour', pose: 'pose' }, SUR_ART = { p: plus('puissance'), r: autant('portee'), u: autant('pousse'), c: (n) => ({ cout: -n }) };
-  /** Un effet ecrit en court. 1p18 : sa premiere technique frappe 18 % plus fort ; r portee, u pousse, c elan en moins, « 1:saigne » un etat en plus. */
+  const LISTES = { im: 'immunise', dep: 'depart', ret: 'retour', pose: 'pose' }, SUR_ART = { p: plus('puissance'), r: autant('portee'), u: autant('pousse'), c: (n) => ({ cout: -n }), v: part('vol'), d: part('perce'), y: part('rend'), t: autant('attire'), e: autant('prime'), g: oui('gratuite'), x: oui('efface') };
+  // une condition propre a la technique : « 1a30 », +30 % sur une cible sous 40 % de PV
+  const SI_ART = { a: 'cibleFaible', i: 'ciblePleine', m: 'cibleMalade', l: 'loin', b: 'contact', n: 'moitie', o: 'dos', h: 'premiere', f: 'foule' };
+  /**
+   * Un effet ecrit en court. 1p18 : sa premiere technique frappe 18 % plus fort ; r portee, u pousse, t attire, c elan en moins, v PV repris, d defense ignoree, y PV rendus,
+   * e elan sur un K.O., g gratuite une fois, x efface les bonus ; a i m l b n o h f : voir SI_ART ; « 1:saigne » un etat en plus, « 1>esquive » un etat pour lui.
+   */
   function lireCourt(mot) {
-    let m = /^([12]):(\w+)$/.exec(mot); if (m) return { ['art' + m[1]]: { etat: m[2] } };
-    m = /^([12])([pruc])(\d+)$/.exec(mot); if (m) return { ['art' + m[1]]: SUR_ART[m[2]](Number(m[3])) };
+    let m = /^([12])([:>])(\w+)$/.exec(mot); if (m) return { ['art' + m[1]]: { [m[2] === ':' ? 'etat' : 'siens']: m[3] } };
+    m = /^([12])([a-z])(\d*)$/.exec(mot); if (m && SUR_ART[m[2]]) return { ['art' + m[1]]: SUR_ART[m[2]](Number(m[3])) };
+    if (m && SI_ART[m[2]]) return { ['art' + m[1]]: { si: SI_ART[m[2]], facteur: rond(1 + m[3] / 100) } };
     m = /^([<>])([a-z]+)(\d+)$/.exec(mot); if (m) return m[1] === '>' ? { inflige: regle(m[2], rond(1 + m[3] / 100)) } : { subit: regle(m[2], rond(1 - m[3] / 100)) };
     m = /^([a-z]+):([a-z,]+)$/.exec(mot); if (m && LISTES[m[1]]) return { [LISTES[m[1]]]: m[2].split(',') };
     m = /^([a-z]+?)(\d*)$/.exec(mot); if (m && EN_COURT[m[1]]) return EN_COURT[m[1]](Number(m[2]));
     throw new Error(`Effet illisible : ${mot}`);
   }
+  /** Met deux effets ensemble ; ce qui change une meme technique se rejoint, et rien ne s'ecrit deux fois. */
+  function joindre(a, b) {
+    return Object.entries(b).reduce((o, [k, v]) => { if (!(k in o)) return { ...o, [k]: v }; if (!/^art/.test(k) || Object.keys(v).some((c) => c in o[k])) throw new Error(`Effet en double : ${k}`); return { ...o, [k]: { ...o[k], ...v } }; }, a);
+  }
+  /** « Nom=code code / Nom=code » : [{ nom, effet }, ...]. */
+  const lireArbre = (texte) => texte.split(' / ').map((l) => { const [nom, effets] = l.split('='); return { nom, effet: effets.split(' ').map(lireCourt).reduce(joindre, {}) }; });
+  const paliers = (dix) => [0, 2, 4, 6, 8].map((i) => dix.slice(i, i + 2));
+  const legendes = Object.fromEntries(Object.entries(LEGENDES).map(([id, texte]) => [id, paliers(lireArbre(texte))])); // Legendes et Souverains, d'ou qu'ils viennent
   /** Les cinq paliers de quelqu'un : [[a, b], ...]. Le dernier choix est entre sa signature et son neuvieme talent. */
   function arbre(x, id) {
+    if (legendes[id]) return legendes[id];
     if (!ARBRES[id]) throw new Error(`Talents manquants : ${id}`);
-    const neuf = ARBRES[id].split(' / ').map((l) => { const [nom, effets] = l.split('='); return { nom, effet: Object.assign({}, ...effets.split(' ').map(lireCourt)) }; }); if (neuf.length !== 9) throw new Error(`Neuf talents attendus : ${id}`);
-    return [neuf.slice(0, 2), neuf.slice(2, 4), neuf.slice(4, 6), neuf.slice(6, 8), [{ nom: x.s[0], effet: deplier(x.s[1]) }, neuf[8]]];
+    const neuf = lireArbre(ARBRES[id]); if (neuf.length !== 9) throw new Error(`Neuf talents attendus : ${id}`);
+    return paliers([...neuf.slice(0, 8), { nom: x.s[0], effet: deplier(x.s[1]) }, neuf[8]]);
   }
 
   const marins = IDS.filter((id) => /^(Néo-)?Marine/.test(FICHES[id].camp)), pirates = IDS.filter((id) => !marins.includes(id) && /[ÉéE]quipage|pirate|Barbe|Famille|Chapeaux|Kujas|Armada|flotte|Supernova/.test(FICHES[id].camp)), garder = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   return {
-    IDS, RARETES, FICHES, technique, brut: map(brut), fruits: IDS.filter((id) => FICHES[id].fruit), attaques, talents: map(arbre), rarete: map((x) => RARETES[x.r - 1]), marins, pirates, liens: LIENS,
+    IDS, RARETES, FICHES, technique, brut: map(brut), fruits: IDS.filter((id) => FICHES[id].fruit), attaques, talents: map(arbre), legendes, rarete: map((x) => RARETES[x.r - 1]), marins, pirates, liens: LIENS,
     fiches: map(({ alias, camp: c, fruit, haki, prime }) => garder({ surnom: alias, camp: c, fruit, haki, prime })), presentations: map((x) => x.p), paroles: map((x) => x.v), postes: map((x) => x.m), dons: Object.fromEntries(IDS.filter((id) => FICHES[id].d).map((id) => [id, FICHES[id].d])),
   };
-})([typeof GENS_MERS !== 'undefined' ? GENS_MERS : require('./gens/mers.js'), typeof GENS_GUERRE !== 'undefined' ? GENS_GUERRE : require('./gens/guerre.js'), typeof GENS_MONDE !== 'undefined' ? GENS_MONDE : require('./gens/monde.js'), typeof GENS_LEGENDES !== 'undefined' ? GENS_LEGENDES : require('./gens/legendes.js')], [typeof GENS_ARBRES1 !== 'undefined' ? GENS_ARBRES1 : require('./gens/arbres1.js'), typeof GENS_ARBRES2 !== 'undefined' ? GENS_ARBRES2 : require('./gens/arbres2.js'), typeof GENS_ARBRES3 !== 'undefined' ? GENS_ARBRES3 : require('./gens/arbres3.js'), typeof GENS_ARBRES4 !== 'undefined' ? GENS_ARBRES4 : require('./gens/arbres4.js')], typeof GENS_LIENS !== 'undefined' ? GENS_LIENS : require('./gens/liens.js'));
+})([typeof GENS_MERS !== 'undefined' ? GENS_MERS : require('./gens/mers.js'), typeof GENS_GUERRE !== 'undefined' ? GENS_GUERRE : require('./gens/guerre.js'), typeof GENS_MONDE !== 'undefined' ? GENS_MONDE : require('./gens/monde.js'), typeof GENS_LEGENDES !== 'undefined' ? GENS_LEGENDES : require('./gens/legendes.js')], [typeof GENS_ARBRES1 !== 'undefined' ? GENS_ARBRES1 : require('./gens/arbres1.js'), typeof GENS_ARBRES2 !== 'undefined' ? GENS_ARBRES2 : require('./gens/arbres2.js'), typeof GENS_ARBRES3 !== 'undefined' ? GENS_ARBRES3 : require('./gens/arbres3.js'), typeof GENS_ARBRES4 !== 'undefined' ? GENS_ARBRES4 : require('./gens/arbres4.js')], typeof GENS_LIENS !== 'undefined' ? GENS_LIENS : require('./gens/liens.js'), typeof GENS_ARBRES_LEGENDES !== 'undefined' ? GENS_ARBRES_LEGENDES : require('./gens/arbres_legendes.js'));
 if (typeof module !== 'undefined') module.exports = GENS;

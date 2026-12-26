@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN) {
+var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS) {
   'use strict';
 
   let S = null; // scene en cours
@@ -8,7 +8,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   const VIOLET = '#d3a6ff', MOUILLE = '#a5ecff'; // coups annonces ; chutes a l'eau
   const ANNEAU = { duree: 780, ideal: 0.72, parfait: 62, bon: 135, debut: 130, suite: 70 }; // suite : le temps de voir le resultat avant que le coup parte
   const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
-  const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260 }; // en ms, a vitesse 1
+  const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260, pouvoir: 280 }; // en ms, a vitesse 1
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
   /** Ce que vaut l'equipe en Auto, face a un chef, a la difficulte choisie. */
   const sansOrdres = () => R.SANS_ORDRES[S.options.difficulte] || R.SANS_ORDRES.houle;
@@ -169,7 +169,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const choix = (cle, titre, detail, touche, bloque) => { const b = bouton('action' + (T.cle === cle ? ' choisi' : ''), titre, detail, () => commander({ type: 'cle', cle }), touche); b.disabled = bloque; b.setAttribute('aria-pressed', T.cle === cle); b.dataset.action = cle; return b; };
     /** Prix ou gain d'une action : des losanges d'elan, puis un mot. */
     const cout = (n, mot, gain) => { const s = el('small'), l = el('span', gain ? 'cout gain' : 'cout'); l.setAttribute('aria-label', `${gain ? 'rapporte' : 'coûte'} ${n} élan`); if (gain) l.append('+'); l.append(...Array.from({ length: n }, () => el('i'))); s.append(l, mot); return s; };
-    const attaque = (cle, gain, touche) => { const t = R.technique(cle, u), b = choix(cle, t.nom + (MAITRISE.SIGNES[u.maitrises[cle]] ? ' ' + MAITRISE.SIGNES[u.maitrises[cle]] : ''), cout(gain || t.cout, D.NATURES[t.nature].nom, gain), touche, S.e.elan.joueur < t.cout); b.title = FICHES.expliquer(t, u.id); actions.append(b); };
+    const attaque = (cle, gain, touche) => { const t = R.technique(cle, u), b = choix(cle, t.nom + (MAITRISE.SIGNES[u.maitrises[cle]] ? ' ' + MAITRISE.SIGNES[u.maitrises[cle]] : ''), cout(gain || t.cout, D.NATURES[t.nature].nom, gain), touche, S.e.elan.joueur < t.cout || (u.muet && cle !== 'attaque')); b.title = FICHES.expliquer(t, u.id); actions.append(b); };
     attaque('attaque', 1, '1'); u.techniques.forEach((cle, i) => attaque(cle, 0, TOUCHES_TECHNIQUES[i]));
     const garde = bouton('action', 'Garde', cout(1, 'finit le tour', 1), () => commander({ type: 'garde' }), '4'); garde.dataset.action = 'garde'; actions.append(garde);
     const pousse = choix('bousculer', 'Bousculer', 'Pousse d\'une case', '5', !R.bousculables(S.e, u).length); pousse.title = R.technique('bousculer', u).texte; actions.append(pousse);
@@ -236,7 +236,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (!visee) { if (s.deplacements.has(cleCase(h)) && !cible) majMenaces(R.deplacer(S.e, u.uid, h.x, h.y)); return; }
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
-    R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y).forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(etat, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: vises.length }; // certains talents frappent plus fort quand on touche plusieurs ennemis
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -320,6 +321,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const a = IA.annonce(S.e); if (!a) return;
     const u = unite(uid), t = R.technique(a.cle, u); S.e = R.annoncer(S.e, uid, a.cle, a.x, a.y); S.vis[uid].sens = Math.sign(a.x - u.x) || S.vis[uid].sens;
     flotter(uid, 'Prépare ' + t.nom, VIOLET, 21, 150); SONS.jouer('cri'); dire(`${nomDe(u)} prépare ${t.nom}. ${conseilAnnonce([u])}`); majHaut(); majSurbrillance(); majInfos(); await attendre(TEMPO.annonce);
+    if (S.e.signes.length > S.signes) { await montrerPouvoirs(); majHaut(); majSurbrillance(); majInfos(); }
   }
 
   // --- animations d'action ---------------------------------------------------
@@ -393,7 +395,16 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     S.e = note === 'parfait' ? R.gagnerElan(r.etat, 'joueur', 1) : r.etat; majSurbrillance();
     await montrerImpacts(r.impacts.filter((i) => !i.baril), D.PERSOS[unite(uid).id].couleur, uid);
     if (r.barils && r.barils.length) await sauter(r.barils); if (r.tirs && r.tirs.length) await tirer(r.tirs);
-    const souffles = r.impacts.filter((i) => i.baril); if (souffles.length) await montrerImpacts(souffles, '#ffb24a', uid); await replacer();
+    const souffles = r.impacts.filter((i) => i.baril); if (souffles.length) await montrerImpacts(souffles, '#ffb24a', uid); await montrerPouvoirs(); await replacer();
+  }
+
+  const OR_POUVOIR = '#ffd23f';
+  /** Les pouvoirs uniques qui viennent d'agir : leur nom au-dessus de qui les porte, puis ce qu'ils ont fait. */
+  async function montrerPouvoirs() {
+    const neufs = S.e.signes.slice(S.signes); S.signes = S.e.signes.length; if (!neufs.length || S.quitte) return;
+    [...new Set(neufs.map((s) => s.uid))].forEach((uid) => { const v = S.vis[uid]; flotter(uid, POUVOIRS.TOUS[unite(uid).pouvoir].nom, OR_POUVOIR, 25, 158); eclats(v.x, v.y, OR_POUVOIR, 18); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 96, couleur: OR_POUVOIR, duree: 460 }); });
+    SONS.jouer('cristal'); await attendre(TEMPO.pouvoir); if (S.quitte) return;
+    const effets = neufs.flatMap((s) => s.effets).map((i) => (i.montant ? { choc: 0, ...i } : i)); if (effets.length) await montrerImpacts(effets, OR_POUVOIR); await replacer();
   }
 
   /** Les barils explosent, l'un apres l'autre s'ils se suivent. */
@@ -450,6 +461,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (i.immunise) flotter(i.uid, 'Immunisé', '#e8ecef', 18);
     if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
     if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
+    if (i.muet) flotter(i.uid, 'Sans techniques', VIOLET, 22);
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);
@@ -499,6 +511,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (neufs.length) await accueillir(neufs); compterPoints(avant.prise, S.e.prise);
     if (S.e.but && S.e.but.type === 'sortie' && S.e.manche === S.e.but.arrivee && avant.manche < S.e.manche) { dire(`Le navire accoste ! Tout le monde sur ${S.enjeu || 'le quai'} !`); SONS.jouer('cloche'); await attendre(500); }
     if (monte) { dire('La marée monte : ne finis pas ton tour dans l\'eau.'); SONS.jouer('vent'); majHaut(); majSurbrillance(); } if (s.sonnes.length || monte) await attendre(500);
+    await montrerPouvoirs();
   }
 
   /** Une nouvelle equipe arrive en courant par la droite. */
@@ -556,7 +569,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   async function ouvrirCombat(racine, { titre, rencontre, objectif }) {
     const lignes = [rencontre, objectif].filter(Boolean), annonce = el('div', 'annonce', titre); annonce.setAttribute('role', 'status'); annonce.append(...lignes.map((l, i) => el('p', i || !rencontre ? 'annonce-objectif' : '', l)));
     racine.append(annonce); S.passer = false; await animer(TEMPO.titre + lignes.length * TEMPO.ligne, () => S.passer, true); S.passer = true; annonce.remove(); // un clic ou une touche suffit pour passer
-    if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis);
+    if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis); if (!S.quitte) await montrerPouvoirs();
   }
 
   /** Le Haki des Rois d'un combattant plie les plus faibles d'en face, avant le premier tour. */
@@ -599,7 +612,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
-    S = { e, vis, biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
+    S = { e, vis, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
+      biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine); brancher(toile, controle.signal); boucle(); rafraichir();
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
@@ -619,4 +633,4 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN);
+})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS);

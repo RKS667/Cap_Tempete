@@ -168,6 +168,11 @@ var BONUS = (function (GENS) {
   /** Part des PV rendue a chaque tour. */
   const regenDe = (u, liens) => somme(u, 'regen') + [...traitsDe(u), ...liens].reduce((s, x) => s + (x.regen || 0), 0);
 
-  return { ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, dureeDe, regenDe };
+  /** Combien de fois cette condition est remplie : 0, 1, ou une part. */
+  const compter = (si, x) => Number(CONDITIONS[si](x, {})), malade = (u) => CONDITIONS.cibleMalade({ autre: u });
+  /** Les etats de u, sans ceux de ce type. */
+  const sansType = (u, type) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type !== type));
+
+  return { compter, malade, sansType, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, dureeDe, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;

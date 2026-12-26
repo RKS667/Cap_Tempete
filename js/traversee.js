@@ -3,7 +3,7 @@ var TRAVERSEE = (function (D, R, LIBRES) {
   'use strict';
 
   const CLE = 'localgameop.traversee.v1';
-  const DEPART = 3, OFFRE_DEPART = 6, PLACES = 6, TAILLE_EQUIPE = 4, PAS_CHEF = 4, NIVEAU_DEPART = 5;
+  const DEPART = 3, OFFRE_DEPART = 6, PLACES = 6, { TAILLE_EQUIPE } = R, PAS_CHEF = 4, NIVEAU_DEPART = 5;
   const RECUP = { combat: 0.22, reserve: 0.4, terre: 0.3, escale: 0.5, fuite: 0.25, plancher: 0.1 }; // parts de vie
   const NIVEAU_RUDE = 2, CHANCE_RUDE = 0.5, CHANCE_MAREE = 0.35, CHANCE_TENIR = 0.2, MAREE_DEBUT = 2;
 
@@ -104,7 +104,7 @@ var TRAVERSEE = (function (D, R, LIBRES) {
 
   function monterABord(t, recrues) {
     const neufs = [...new Map(recrues.map((r) => [r.id, r])).values()].filter((r) => !membre(t, r.id)).slice(0, PLACES - t.equipage.length);
-    return neufs.reduce((s, r) => ({ ...s, equipage: [...s.equipage, { id: r.id, niveau: r.niveau, vie: r.vie || 0.6 }], equipe: s.equipe.length < TAILLE_EQUIPE ? [...s.equipe, r.id] : s.equipe }), t);
+    return neufs.reduce((s, r) => ({ ...s, equipage: [...s.equipage, { id: r.id, niveau: r.niveau, vie: r.vie || 0.6 }], equipe: R.equipePermise([...s.equipe, r.id]) ? [...s.equipe, r.id] : s.equipe }), t);
   }
 
   const ventsLibres = (t, des) => des.melanger(Object.keys(VENTS).filter((v) => !t.vents.includes(v))).map((cle) => ({ genre: 'vent', cle }));
@@ -149,7 +149,7 @@ var TRAVERSEE = (function (D, R, LIBRES) {
   function basculer(t, id) {
     if (!membre(t, id)) return t;
     if (t.equipe.includes(id)) return t.equipe.length > 1 ? { ...t, equipe: t.equipe.filter((x) => x !== id) } : t;
-    return t.equipe.length < TAILLE_EQUIPE ? { ...t, equipe: [...t.equipe, id] } : t;
+    return R.equipePermise([...t.equipe, id]) ? { ...t, equipe: [...t.equipe, id] } : t;
   }
   function debarquer(t, id) {
     const equipage = t.equipage.filter((m) => m.id !== id); if (!equipage.length || equipage.length === t.equipage.length) return t;

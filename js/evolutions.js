@@ -19,11 +19,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // Une chaine courte monte aussi haut que le troisieme cran d'une longue : personne ne reste a la traine faute de planches.
   const CRANS_MIN = 3, NIVEAU = { premier: 6, pas: 4, max: 38 };
   const COUTS = [20, 40, 70, 110, 160], COUT_SUITE = 30, PRIX_RARETE = { recrue: 0.5, veteran: 0.75, elite: 1, legende: 1.5, souverain: 2 };
-  const GAIN = { premier: 0.2, suivant: 0.15, plein: 4, ensuite: 0.06 }, PART_DEF = 0.6, ATTAQUE = 1.15; // ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
+  // Ce que vaut toute une chaine, selon la rarete : une longue chaine vaut un peu plus, mais personne ne depasse ceux d'au-dessus en ne faisant qu'evoluer.
+  const BOUT = { recrue: 0.55, veteran: 0.48, elite: 0.43, legende: 0.45, souverain: 0.48 }, PAR_CRAN = 0.015, COURBE = 0.8, PART_DEF = 0.6, ATTAQUE = 1.15; // ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
   /** Prix du n-ieme cran, a partir de 1, avant la rarete : 20, 40, 70, 110, 160, puis 30 de plus a chaque fois. */
   const prixCran = (n) => (n <= COUTS.length ? COUTS[n - 1] : COUTS[COUTS.length - 1] + COUT_SUITE * (n - COUTS.length));
-  /** Ce que valent n crans : +20 %, 35, 50, 65, puis 6 de plus a chaque fois. */
-  const gainDe = (n) => (n <= 0 ? 0 : GAIN.premier + GAIN.suivant * (Math.min(n, GAIN.plein) - 1) + GAIN.ensuite * Math.max(0, n - GAIN.plein));
+  /** Ce que valent n crans d'une chaine qui en compte `total` : les premiers comptent un peu plus que les derniers. */
+  const gainDe = (n, total, rarete) => (n <= 0 ? 0 : (BOUT[rarete] + PAR_CRAN * (total - CRANS_MIN)) * (n / total) ** COURBE);
 
   // --- les chaines -----------------------------------------------------------------------------------
   const SOI = 'soi', APOGEE = 'apogee', DEBUTS = 'À ses débuts';
@@ -62,8 +63,9 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n);
     return Math.round(somme * PRIX_RARETE[rarete]);
   }
-  /** Ce que valent `stade` evolutions de ce membre, au format des dons : { pv, atk, def }. */
-  function force(id, stade) { const f = de(id)[stade], g = f ? gainDe(f.crans) : 0; return g ? { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF } : null; }
+  const rond = (v) => Math.round(v * 1000) / 1000;
+  /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }. */
+  function force(id, stade, rarete) { const l = de(id), f = l[stade], g = f ? gainDe(f.crans, l[l.length - 1].crans, rarete) : 0; return g ? { pv: rond(1 + g), atk: rond(1 + g), def: rond(1 + g * PART_DEF) } : null; }
 
   /** Les planches du jeu, avec celles des apogees : la planche de chacun, marquee `aura` ; et celles des costumes. */
   const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))) });

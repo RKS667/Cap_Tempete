@@ -2,10 +2,11 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cap Tempête</title>
+<meta name="version-du-jeu" content="6a7d04384d74">
 <meta name="description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
 <meta property="og:title" content="Cap Tempête">
 <meta property="og:description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
@@ -15,12 +16,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/polices.css?v=932b550970">
-<link rel="stylesheet" href="css/matieres.css?v=509fadac36">
-<link rel="stylesheet" href="css/style.css?v=acb01bd804">
-<link rel="stylesheet" href="css/combat.css?v=25dc3b9070">
+<link rel="stylesheet" href="css/matieres.css?v=85242c40ea">
+<link rel="stylesheet" href="css/style.css?v=98da79a105">
+<link rel="stylesheet" href="css/combat.css?v=b7efec31cb">
 <link rel="stylesheet" href="css/tutoriel.css?v=dbb325f2f3">
 <link rel="stylesheet" href="css/carte.css?v=8ed0130854">
-<link rel="stylesheet" href="css/menus.css?v=b0d380d767">
+<link rel="stylesheet" href="css/menus.css?v=0d7fb92a7d">
 <link rel="stylesheet" href="css/taverne.css?v=23133693eb">
 <link rel="stylesheet" href="css/marche.css?v=d9ff1499aa">
 <link rel="stylesheet" href="css/theatre.css?v=163e5e9b6a">
@@ -39,20 +40,22 @@
 <link rel="preload" as="script" href="js/lib/three.min.js?v=4c79028140">
 <link rel="preload" as="script" href="js/images.js?v=e443d094a7">
 <link rel="preload" as="script" href="js/gens/mers.js?v=03b6d458cf">
-<link rel="preload" as="script" href="js/gens/guerre.js?v=c77418f02c">
-<link rel="preload" as="script" href="js/gens/monde.js?v=ffbea85d59">
-<link rel="preload" as="script" href="js/gens/legendes.js?v=808c1f80f0">
+<link rel="preload" as="script" href="js/gens/guerre.js?v=4ee322a509">
+<link rel="preload" as="script" href="js/gens/monde.js?v=004de89bb8">
+<link rel="preload" as="script" href="js/gens/legendes.js?v=064705d0a3">
 <link rel="preload" as="script" href="js/gens/liens.js?v=b99d15990c">
-<link rel="preload" as="script" href="js/gens/arbres1.js?v=3fa378b439">
-<link rel="preload" as="script" href="js/gens/arbres2.js?v=75c7bbe743">
-<link rel="preload" as="script" href="js/gens/arbres3.js?v=9831cb2fc7">
-<link rel="preload" as="script" href="js/gens/arbres4.js?v=9e910afb55">
-<link rel="preload" as="script" href="js/gens.js?v=60b8109e62">
+<link rel="preload" as="script" href="js/gens/arbres1.js?v=911f0276f1">
+<link rel="preload" as="script" href="js/gens/arbres2.js?v=7a7414c0db">
+<link rel="preload" as="script" href="js/gens/arbres3.js?v=313eb3a7b5">
+<link rel="preload" as="script" href="js/gens/arbres4.js?v=67420bdc6c">
+<link rel="preload" as="script" href="js/gens/arbres_legendes.js?v=ee33aae714">
+<link rel="preload" as="script" href="js/gens.js?v=4800f2b61f">
 <link rel="preload" as="script" href="js/evolutions/chaines.js?v=97bb95121a">
 <link rel="preload" as="script" href="js/evolutions/apogees.js?v=0b2afd385b">
-<link rel="preload" as="script" href="js/evolutions.js?v=3177afc55b">
+<link rel="preload" as="script" href="js/evolutions.js?v=f2fa5df96c">
 <link rel="preload" as="script" href="js/techniques.js?v=aeed766258">
-<link rel="preload" as="script" href="js/bonus.js?v=14c65d9763">
+<link rel="preload" as="script" href="js/bonus.js?v=7d823c5ea1">
+<link rel="preload" as="script" href="js/pouvoirs.js?v=85f0ae523a">
 <link rel="preload" as="script" href="js/archipel.js?v=2777d5dc60">
 <link rel="preload" as="script" href="js/donnees.js?v=636f7deda8">
 <link rel="preload" as="script" href="js/saga.js?v=68d016462d">
@@ -80,16 +83,16 @@
 <link rel="preload" as="script" href="js/saga/choeur_egghead.js?v=19c54d9d96">
 <link rel="preload" as="script" href="js/saga/choeur_elbaf.js?v=1b811dc259">
 <link rel="preload" as="script" href="js/choeur.js?v=632e8599ad">
-<link rel="preload" as="script" href="js/talents.js?v=e854b40a50">
-<link rel="preload" as="script" href="js/dons.js?v=5015f5a626">
+<link rel="preload" as="script" href="js/talents.js?v=af4a2c0450">
+<link rel="preload" as="script" href="js/dons.js?v=86c40a0496">
 <link rel="preload" as="script" href="js/histoire.js?v=ab01b06053">
 <link rel="preload" as="script" href="js/maitrise.js?v=172331b079">
-<link rel="preload" as="script" href="js/puissance.js?v=27dd0bb2c9">
-<link rel="preload" as="script" href="js/regles.js?v=abde26a696">
+<link rel="preload" as="script" href="js/puissance.js?v=88ac0717dc">
+<link rel="preload" as="script" href="js/regles.js?v=c985cbf2df">
 <link rel="preload" as="script" href="js/ordres.js?v=87086ebe05">
 <link rel="preload" as="script" href="js/arenes.js?v=b4767ca7ed">
 <link rel="preload" as="script" href="js/defis.js?v=9794c445b7">
-<link rel="preload" as="script" href="js/ia.js?v=70fd5a248b">
+<link rel="preload" as="script" href="js/ia.js?v=83684f05fd">
 <link rel="preload" as="script" href="js/bord.js?v=f6029d8270">
 <link rel="preload" as="script" href="js/flotte.js?v=92f870a0b6">
 <link rel="preload" as="script" href="js/navire.js?v=fb0021d181">
@@ -99,7 +102,7 @@
 <link rel="preload" as="script" href="js/chez_eux.js?v=e58695c6a3">
 <link rel="preload" as="script" href="js/dossiers.js?v=0803db2f45">
 <link rel="preload" as="script" href="js/rivaux.js?v=0944aa96e0">
-<link rel="preload" as="script" href="js/partie.js?v=43571c698a">
+<link rel="preload" as="script" href="js/partie.js?v=103961f2e6">
 <link rel="preload" as="script" href="js/taverne.js?v=905c867784">
 <link rel="preload" as="script" href="js/marche.js?v=632f942132">
 <link rel="preload" as="script" href="js/plans.js?v=80673755ee">
@@ -204,7 +207,7 @@
 <link rel="preload" as="script" href="js/hublot.js?v=a0a7c9f214">
 <link rel="preload" as="script" href="js/abordage.js?v=5501e3018b">
 <link rel="preload" as="script" href="js/lieux_libres.js?v=3520cc5899">
-<link rel="preload" as="script" href="js/traversee.js?v=ac636f87e2">
+<link rel="preload" as="script" href="js/traversee.js?v=e6db3704c9">
 <link rel="preload" as="script" href="js/partitions_arcs.js?v=10c9144d6e">
 <link rel="preload" as="script" href="js/airs.js?v=689941d4cd">
 <link rel="preload" as="script" href="js/synthe.js?v=41895c1014">
@@ -325,17 +328,17 @@
 <link rel="preload" as="script" href="js/hd/image.js?v=7eb097da09">
 <link rel="preload" as="script" href="js/hd/voiles3d.js?v=254fda597d">
 <link rel="preload" as="script" href="js/hd/vuehd.js?v=c747a01270">
-<link rel="preload" as="script" href="js/fiches.js?v=95a6a22d67">
+<link rel="preload" as="script" href="js/fiches.js?v=6e6b105be0">
 <link rel="preload" as="script" href="js/conseils.js?v=ed5408281f">
 <link rel="preload" as="script" href="js/guide.js?v=aaae3cfc0c">
-<link rel="preload" as="script" href="js/combat.js?v=337817170e">
+<link rel="preload" as="script" href="js/combat.js?v=21cd72c80b">
 <link rel="preload" as="script" href="js/apercu.js?v=4de40a7b96">
 <link rel="preload" as="script" href="js/carnet.js?v=9cc9e6d617">
 <link rel="preload" as="script" href="js/journal.js?v=1fbdbe1a4c">
 <link rel="preload" as="script" href="js/sillage.js?v=46600eff4d">
-<link rel="preload" as="script" href="js/voyage.js?v=ab3cb63e4c">
+<link rel="preload" as="script" href="js/voyage.js?v=06d57f01bd">
 <link rel="preload" as="script" href="js/escale.js?v=8be18726de">
-<link rel="preload" as="script" href="js/buts.js?v=0aec9e2741">
+<link rel="preload" as="script" href="js/buts.js?v=1c3bcfede6">
 <link rel="preload" as="script" href="js/bati2d.js?v=f8a9c0fed1">
 <link rel="preload" as="script" href="js/carte2d.js?v=45bf8b9bc4">
 <link rel="preload" as="script" href="js/zone2d.js?v=a8d053bbd8">
@@ -363,23 +366,24 @@
 <link rel="preload" as="script" href="js/chantier.js?v=3a2cf51a52">
 <link rel="preload" as="script" href="js/vitrine.js?v=53ab8c2891">
 <link rel="preload" as="script" href="js/affiche.js?v=ef7e5d8f51">
-<link rel="preload" as="script" href="js/entree.js?v=2667c5cc5f">
+<link rel="preload" as="script" href="js/entree.js?v=7024243733">
 <link rel="preload" as="script" href="js/levee.js?v=edaf4a57f9">
 <link rel="preload" as="script" href="js/tirage.js?v=de88903b68">
 <link rel="preload" as="script" href="js/comptoir.js?v=dfcb5f522e">
 <link rel="preload" as="script" href="js/glisser.js?v=07c8c44718">
-<link rel="preload" as="script" href="js/equipage.js?v=175abb974f">
-<link rel="preload" as="script" href="js/evoluer.js?v=592fd7c420">
-<link rel="preload" as="script" href="js/campagne.js?v=e890ad93cd">
-<link rel="preload" as="script" href="js/aide.js?v=41aceaf4e1">
+<link rel="preload" as="script" href="js/equipage.js?v=42587106fd">
+<link rel="preload" as="script" href="js/evoluer.js?v=76d7fa4b8a">
+<link rel="preload" as="script" href="js/campagne.js?v=bafb757657">
+<link rel="preload" as="script" href="js/aide.js?v=85515a3242">
 <link rel="preload" as="script" href="js/reglages.js?v=fbaca3bba7">
 <link rel="preload" as="script" href="js/places.js?v=2508a0091f">
 <link rel="preload" as="script" href="js/parties.js?v=d920dedb75">
 <link rel="preload" as="script" href="js/cliche.js?v=3b3ee0f1a8">
 <link rel="preload" as="script" href="js/notes.js?v=5b650d3d98">
 <link rel="preload" as="script" href="js/liaison.js?v=74a6a5ff83">
+<link rel="preload" as="script" href="js/nouveaute.js?v=f29f05fe9c">
 <link rel="preload" as="script" href="js/bloc.js?v=ddac3d7df5">
-<link rel="preload" as="script" href="js/ecrans.js?v=1748fe2ae3">
+<link rel="preload" as="script" href="js/ecrans.js?v=6f2ed6b581">
 </head>
 <body>
 <div id="cadre"><main id="scene"><p class="chargement" role="status">Cap Tempête<br>Ouverture…</p></main></div>
@@ -395,20 +399,22 @@
 <script src="js/lib/three.min.js?v=4c79028140"></script>
 <script src="js/images.js?v=e443d094a7"></script>
 <script src="js/gens/mers.js?v=03b6d458cf"></script>
-<script src="js/gens/guerre.js?v=c77418f02c"></script>
-<script src="js/gens/monde.js?v=ffbea85d59"></script>
-<script src="js/gens/legendes.js?v=808c1f80f0"></script>
+<script src="js/gens/guerre.js?v=4ee322a509"></script>
+<script src="js/gens/monde.js?v=004de89bb8"></script>
+<script src="js/gens/legendes.js?v=064705d0a3"></script>
 <script src="js/gens/liens.js?v=b99d15990c"></script>
-<script src="js/gens/arbres1.js?v=3fa378b439"></script>
-<script src="js/gens/arbres2.js?v=75c7bbe743"></script>
-<script src="js/gens/arbres3.js?v=9831cb2fc7"></script>
-<script src="js/gens/arbres4.js?v=9e910afb55"></script>
-<script src="js/gens.js?v=60b8109e62"></script>
+<script src="js/gens/arbres1.js?v=911f0276f1"></script>
+<script src="js/gens/arbres2.js?v=7a7414c0db"></script>
+<script src="js/gens/arbres3.js?v=313eb3a7b5"></script>
+<script src="js/gens/arbres4.js?v=67420bdc6c"></script>
+<script src="js/gens/arbres_legendes.js?v=ee33aae714"></script>
+<script src="js/gens.js?v=4800f2b61f"></script>
 <script src="js/evolutions/chaines.js?v=97bb95121a"></script>
 <script src="js/evolutions/apogees.js?v=0b2afd385b"></script>
-<script src="js/evolutions.js?v=3177afc55b"></script>
+<script src="js/evolutions.js?v=f2fa5df96c"></script>
 <script src="js/techniques.js?v=aeed766258"></script>
-<script src="js/bonus.js?v=14c65d9763"></script>
+<script src="js/bonus.js?v=7d823c5ea1"></script>
+<script src="js/pouvoirs.js?v=85f0ae523a"></script>
 <script src="js/archipel.js?v=2777d5dc60"></script>
 <script src="js/donnees.js?v=636f7deda8"></script>
 <script src="js/saga.js?v=68d016462d"></script>
@@ -436,16 +442,16 @@
 <script src="js/saga/choeur_egghead.js?v=19c54d9d96"></script>
 <script src="js/saga/choeur_elbaf.js?v=1b811dc259"></script>
 <script src="js/choeur.js?v=632e8599ad"></script>
-<script src="js/talents.js?v=e854b40a50"></script>
-<script src="js/dons.js?v=5015f5a626"></script>
+<script src="js/talents.js?v=af4a2c0450"></script>
+<script src="js/dons.js?v=86c40a0496"></script>
 <script src="js/histoire.js?v=ab01b06053"></script>
 <script src="js/maitrise.js?v=172331b079"></script>
-<script src="js/puissance.js?v=27dd0bb2c9"></script>
-<script src="js/regles.js?v=abde26a696"></script>
+<script src="js/puissance.js?v=88ac0717dc"></script>
+<script src="js/regles.js?v=c985cbf2df"></script>
 <script src="js/ordres.js?v=87086ebe05"></script>
 <script src="js/arenes.js?v=b4767ca7ed"></script>
 <script src="js/defis.js?v=9794c445b7"></script>
-<script src="js/ia.js?v=70fd5a248b"></script>
+<script src="js/ia.js?v=83684f05fd"></script>
 <script src="js/bord.js?v=f6029d8270"></script>
 <script src="js/flotte.js?v=92f870a0b6"></script>
 <script src="js/navire.js?v=fb0021d181"></script>
@@ -455,7 +461,7 @@
 <script src="js/chez_eux.js?v=e58695c6a3"></script>
 <script src="js/dossiers.js?v=0803db2f45"></script>
 <script src="js/rivaux.js?v=0944aa96e0"></script>
-<script src="js/partie.js?v=43571c698a"></script>
+<script src="js/partie.js?v=103961f2e6"></script>
 <script src="js/taverne.js?v=905c867784"></script>
 <script src="js/marche.js?v=632f942132"></script>
 <script src="js/plans.js?v=80673755ee"></script>
@@ -560,7 +566,7 @@
 <script src="js/hublot.js?v=a0a7c9f214"></script>
 <script src="js/abordage.js?v=5501e3018b"></script>
 <script src="js/lieux_libres.js?v=3520cc5899"></script>
-<script src="js/traversee.js?v=ac636f87e2"></script>
+<script src="js/traversee.js?v=e6db3704c9"></script>
 <script src="js/partitions_arcs.js?v=10c9144d6e"></script>
   <script src="js/airs.js?v=689941d4cd"></script>
 <script src="js/synthe.js?v=41895c1014"></script>
@@ -681,17 +687,17 @@
 <script src="js/hd/image.js?v=7eb097da09"></script>
 <script src="js/hd/voiles3d.js?v=254fda597d"></script>
 <script src="js/hd/vuehd.js?v=c747a01270"></script>
-<script src="js/fiches.js?v=95a6a22d67"></script>
+<script src="js/fiches.js?v=6e6b105be0"></script>
 <script src="js/conseils.js?v=ed5408281f"></script>
 <script src="js/guide.js?v=aaae3cfc0c"></script>
-<script src="js/combat.js?v=337817170e"></script>
+<script src="js/combat.js?v=21cd72c80b"></script>
 <script src="js/apercu.js?v=4de40a7b96"></script>
 <script src="js/carnet.js?v=9cc9e6d617"></script>
 <script src="js/journal.js?v=1fbdbe1a4c"></script>
 <script src="js/sillage.js?v=46600eff4d"></script>
-<script src="js/voyage.js?v=ab3cb63e4c"></script>
+<script src="js/voyage.js?v=06d57f01bd"></script>
 <script src="js/escale.js?v=8be18726de"></script>
-<script src="js/buts.js?v=0aec9e2741"></script>
+<script src="js/buts.js?v=1c3bcfede6"></script>
 <script src="js/bati2d.js?v=f8a9c0fed1"></script>
 <script src="js/carte2d.js?v=45bf8b9bc4"></script>
 <script src="js/zone2d.js?v=a8d053bbd8"></script>
@@ -719,22 +725,23 @@
 <script src="js/chantier.js?v=3a2cf51a52"></script>
 <script src="js/vitrine.js?v=53ab8c2891"></script>
 <script src="js/affiche.js?v=ef7e5d8f51"></script>
-<script src="js/entree.js?v=2667c5cc5f"></script>
+<script src="js/entree.js?v=7024243733"></script>
 <script src="js/levee.js?v=edaf4a57f9"></script>
 <script src="js/tirage.js?v=de88903b68"></script>
 <script src="js/comptoir.js?v=dfcb5f522e"></script>
 <script src="js/glisser.js?v=07c8c44718"></script>
-<script src="js/equipage.js?v=175abb974f"></script>
-<script src="js/evoluer.js?v=592fd7c420"></script>
-<script src="js/campagne.js?v=e890ad93cd"></script>
-<script src="js/aide.js?v=41aceaf4e1"></script>
+<script src="js/equipage.js?v=42587106fd"></script>
+<script src="js/evoluer.js?v=76d7fa4b8a"></script>
+<script src="js/campagne.js?v=bafb757657"></script>
+<script src="js/aide.js?v=85515a3242"></script>
 <script src="js/reglages.js?v=fbaca3bba7"></script>
 <script src="js/places.js?v=2508a0091f"></script>
 <script src="js/parties.js?v=d920dedb75"></script>
 <script src="js/cliche.js?v=3b3ee0f1a8"></script>
 <script src="js/notes.js?v=5b650d3d98"></script>
 <script src="js/liaison.js?v=74a6a5ff83"></script>
+<script src="js/nouveaute.js?v=f29f05fe9c"></script>
 <script src="js/bloc.js?v=ddac3d7df5"></script>
-<script src="js/ecrans.js?v=1748fe2ae3"></script>
+<script src="js/ecrans.js?v=6f2ed6b581"></script>
 </body>
 </html>

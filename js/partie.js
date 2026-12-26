@@ -3,7 +3,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
-  const NIVEAU_MAX = 40, TAILLE_EQUIPE = 4, DERNIERE_ILE = 'oeil', FIN_HAUTE = 'col';
+  const NIVEAU_MAX = 40, { TAILLE_EQUIPE } = R, DERNIERE_ILE = 'oeil', FIN_HAUTE = 'col';
   const PLANCHES = { foudre: 4, ile: 2, champion: 2, retour: 1 }, RANG_ENTRAINEMENT = 8;
   // Les premiers niveaux vont vite ; a partir de COURBE.des, chacun demande nettement plus que le precedent : on monte encore a la derniere ile.
   const COURBE = { des: 8, pente: 24, puissance: 1.5, prix: 0.4 }, raideur = (niveau) => COURBE.pente * Math.max(0, niveau - COURBE.des) ** COURBE.puissance, xpPour = (niveau) => Math.round(40 + niveau * 25 + raideur(niveau)); // prix : ce que l'entrainement paye en suit
@@ -56,9 +56,9 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Le gardien d'une ile qui reste a prendre est un mur : il faut etre pret. MURS : de combien il depasse les bandes de son ile, lui et les siens, en Houle.
   // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe preparee passe du premier coup trois a neuf fois sur dix, selon le chef.
   const MURS = {
-    ancres: 1.9, tonneaux: 2.4, carillon: 2.4, baratie: 2.2, semaphore: 2.0, lanterne: 4.6, cratere: 4.9, veilleurs: 3.5, salines: 2.7, sablier: 3.0, coques: 3.7,
-    voliere: 3, marmites: 2.9, serre: 4.0, duel: 3.3, citadelle: 3.8, brumes: 2.4, ambrelune: 3.5, oeil: 4.6, treille: 7.0, passe: 3.7, gueule: 3.3,
-    bastion: 3.5, miroirs: 3.6, golfe: 8, marche: 5.3, plateau: 5.6, fonderie: 5.8, quilles: 3.3, craie: 4.0, forge: 7.6, balise: 2.8, col: 7.1,
+    ancres: 1.9, tonneaux: 2.2, carillon: 2.9, baratie: 2.3, semaphore: 2.1, lanterne: 4.4, cratere: 4.9, veilleurs: 3.4, salines: 2.7, sablier: 3.0, coques: 3.3,
+    voliere: 2.4, marmites: 2.8, serre: 3.8, duel: 2.3, citadelle: 3.1, brumes: 1.9, ambrelune: 2.9, oeil: 3.0, treille: 4.5, passe: 2.6, gueule: 2.6,
+    bastion: 2.9, miroirs: 2.6, golfe: 5.5, marche: 3.5, plateau: 3.9, fonderie: 5.2, quilles: 3.3, craie: 4.0, forge: 5.9, balise: 2.4, col: 4.9,
   };
   const REVANCHE = { part: 0.08, max: 5 }, MUR = { atk: 0.8, usure: 0.13, part: { brise: 0.3, houle: 1, tempete: 1 } }; // atk : l'attaque monte moins vite que les PV ; part : ce que chaque difficulte garde du mur ; usure : ce qu'il en perd a chaque defaite contre lui, on ne reste jamais coince
   // Les combats a plusieurs vagues trainaient en longueur : la, le mur frappe plus et encaisse moins.
@@ -130,7 +130,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   function engager(p, id, niveau) {
     if (possede(p, id)) return p;
-    return { ...p, equipage: [...p.equipage, embarquer(id, niveau)], equipe: p.equipe.length < TAILLE_EQUIPE ? [...p.equipe, id] : p.equipe };
+    return { ...p, equipage: [...p.equipage, embarquer(id, niveau)], equipe: R.equipePermise([...p.equipe, id]) ? [...p.equipe, id] : p.equipe };
   }
 
   function gagnerXp(m, xp) {
@@ -145,16 +145,22 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return { ...p, ecus: p.ecus - prixEntrainement(m, p), equipage: p.equipage.map((x) => (x.id === id ? { ...x, niveau: x.niveau + 1 } : x)) };
   }
 
-  /** Met ou retire un membre de l'equipe de combat (1 a 4 personnes). */
+  /** Met ou retire un membre de l'equipe de combat : 1 a 4 personnes, deux Souverains au plus. */
   function basculerEquipe(p, id) {
     if (p.equipe.includes(id)) return p.equipe.length > 1 ? { ...p, equipe: p.equipe.filter((x) => x !== id) } : p;
-    return p.equipe.length < TAILLE_EQUIPE ? { ...p, equipe: [...p.equipe, id] } : p;
+    return R.equipePermise([...p.equipe, id]) ? { ...p, equipe: [...p.equipe, id] } : p;
   }
 
   /** entrant prend la place de sortant. S'il est deja au combat, les deux echangent. */
   function remplacer(p, sortant, entrant) {
     if (!p.equipe.includes(sortant) || !possede(p, entrant) || sortant === entrant) return p;
-    return { ...p, equipe: p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)) };
+    const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return R.equipePermise(equipe) ? { ...p, equipe } : p;
+  }
+  /** Les Souverains en trop d'une partie d'avant la limite passent en reserve ; les plus forts des autres prennent leur place. */
+  function limiterSouverains(p) {
+    if (R.equipePermise(p.equipe)) return p;
+    const trop = p.equipe.filter(R.souverain).slice(R.SOUVERAINS_MAX), garde = p.equipe.filter((id) => !trop.includes(id)), releve = p.equipage.filter((m) => !p.equipe.includes(m.id) && !R.souverain(m.id)).sort((a, b) => b.niveau - a.niveau).slice(0, trop.length);
+    return { ...p, equipe: [...garde, ...releve.map((m) => m.id)] };
   }
   /** Pose quelqu'un a la main. sur : celui sur qui on le lache, 'place' pour une place libre, 'reserve' pour la reserve. Rend la meme partie si rien ne change. */
   function deposer(p, qui, sur) {
@@ -175,7 +181,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
 
   // --- promotions ----------------------------------------------------------------
-  // Niveau et prix pour atteindre un rang : les fideles du depart finissent aussi forts que les legendes.
+  // Niveau et prix d'un galon. Il rapproche un personnage modeste des Legendes, sans l'y faire entrer : voir PASSAGES dans regles.js.
   const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 } };
   /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, bloque } ou null. bloque : niveau pas encore atteint. */
   function promotion(p, m) {
@@ -267,7 +273,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return { ...p, equipage, equipe, capitaine: bete(p.capitaine) ? equipe[0] : p.capitaine, pieces: (p.pieces || 0) + parties.reduce((s, m) => s + PIECES[D.PERSOS[m.id].rarete] * (1 + (m.eveil || 0)), 0), ...(p.croises ? { croises: p.croises.filter((id) => !bete(id)) } : {}) };
   }
   function moderniser(p1) {
-    const p = SAGA.rejoindre(liberer(p1));
+    const p = limiterSouverains(SAGA.rejoindre(liberer(p1)));
     const suites = p.fil ? [] : D.ILES.filter((i) => p.gagnees.includes(i.id)).flatMap((i) => i.suite); // d'avant le fil de l'histoire : une ile gagnee ouvrait deja la suite
     const comptoir = p.comptoir ? { ...COMPTOIR, ...p.comptoir } : { ...COMPTOIR, offertes: COMPTOIR.offertes + SAGA.prises(p).length * OFFERTES.ile }; // les iles deja prises paient leur tournee
     const ancien = (m) => m.talents && !m.choix, equipage = p.equipage.some(ancien) ? p.equipage.map((m) => (ancien(m) ? { ...m, choix: DONS.traduire(m.talents) } : m)) : p.equipage; // les anciens talents restent dans la partie : la version d'avant sait encore la lire

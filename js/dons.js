@@ -1,6 +1,6 @@
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
   'use strict';
 
   const PALIERS = [5, 10, 16, 23, 30], COTES = ['a', 'b'];
@@ -17,19 +17,20 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
   const direInflige = (r) => (r.si === 'blesse' ? `Plus il est blessé, plus il frappe fort : jusqu'à +${pct(r.facteur - 1)}` : `+${pct(r.facteur - 1)} de dégâts${QUAND[r.si](r)}`);
   const direSubit = (r) => (r.si === 'nature' ? `${pct(1 - r.facteur)} de dégâts en moins des attaques ${armes(r)}` : `${pct(1 - r.facteur)} de dégâts reçus en moins${QUAND[r.si](r)}`);
   const POSER = { brule: 'fait brûler', saigne: 'fait saigner', ralenti: 'ralentit', affaibli: 'affaiblit', brise: 'brise la défense', sonne: 'peut sonner' };
+  const SI_ART = { cibleFaible: ' sur une cible sous 40 % de PV', ciblePleine: ' sur une cible indemne', cibleMalade: ' sur une cible qui a un malus', loin: ' à 3 cases ou plus', contact: ' au contact', moitie: ' sous la moitié de ses PV', dos: ' dans le dos', premiere: ' la première fois', foule: ' par ennemi touché en plus' };
   /** Ce qui change dans une technique, en clair. */
-  function direArt(a) {
-    return [a.puissance && `+${pct(a.puissance - 1)} de dégâts`, a.portee && `+${plusieurs(a.portee, 'case')} de portée`, a.cout && `coûte ${-a.cout} élan de moins`, a.pousse && `repousse de ${plusieurs(a.pousse, 'case')} de plus`, a.etat && POSER[a.etat]].filter(Boolean).join(', ');
+  function direArt(a, t = {}) {
+    return [a.puissance && `+${pct(a.puissance - 1)} de dégâts`, a.si && `+${pct(a.facteur - 1)} de dégâts${SI_ART[a.si]}`, a.perce && `ignore ${pct(a.perce)} de la défense`, a.portee && `+${plusieurs(a.portee, 'case')} de portée`, a.cout && `coûte ${-a.cout} élan de moins`, a.gratuite && 'gratuite la première fois', a.pousse && `repousse de ${plusieurs(a.pousse, 'case')} de plus`, a.attire && `attire de ${plusieurs(a.attire, 'case')}`, a.etat && (POSER[a.etat] || `rend aussi ${nomEtat(a.etat)}`), a.efface && (t.puissance ? 'efface les bonus de la cible' : 'efface aussi les malus'), a.rend && `rend ${pct(a.rend)} des PV de plus`, a.vol && `rend ${pct(a.vol)} des dégâts en PV`, a.prime && `rend ${a.prime} élan si elle met K.O.`, a.siens && `puis ${nomEtat(a.siens)}`].filter(Boolean).join(', ');
   }
 
-  // neutre : valeur sans don. f : les valeurs se multiplient. l : listes mises bout a bout. Le reste s'ajoute, ou vaut vrai.
+  // neutre : valeur sans don. f : les valeurs se multiplient. l : listes mises bout a bout. haut : la plus grande compte seule. Le reste s'ajoute, ou vaut vrai.
   // regle : lue par bonus.js comme une force de plus. art : change une technique, voir armer.
-  const f = (dire) => ({ neutre: 1, f: true, dire }), n = (dire) => ({ neutre: 0, dire }), oui = (phrase) => ({ neutre: false, dire: () => phrase }), l = (dire) => ({ neutre: [], l: true, dire }), regle = (dire) => ({ regle: true, dire });
+  const f = (dire) => ({ neutre: 1, f: true, dire }), n = (dire) => ({ neutre: 0, dire }), haut = (dire) => ({ neutre: 0, haut: true, dire }), oui = (phrase) => ({ neutre: false, dire: () => phrase }), l = (dire) => ({ neutre: [], l: true, dire }), regle = (dire) => ({ regle: true, dire });
   const EFFETS = {
     pv: f(facteur('de PV')), atk: f(facteur('d\'attaque')), def: f(facteur('de défense')), choc: f(facteur('de dégâts en projetant contre un obstacle')), soins: f(facteur('de PV rendus par ses soins')), garde: f((v) => `En garde, il encaisse encore ${pct(1 - v)} de dégâts en moins`),
     vit: n((v) => `+${v} en vitesse`), mouvement: n((v) => `+${plusieurs(v, 'case')} de déplacement`), portee: n((v) => `+${v} de portée pour son attaque simple`), dos: n((v) => `Encore ${pct(v)} de dégâts en plus dans le dos`),
     epines: n((v) => `Renvoie ${pct(v)} des dégâts reçus au contact`), vol: n((v) => `Récupère ${pct(v)} des dégâts infligés`), regen: n((v) => `Récupère ${String(Math.round(v * 1000) / 10).replace('.', ',')} % de ses PV à chaque tour`), soinKo: n((v) => `Récupère ${pct(v)} de ses PV à chaque K.O.`),
-    elan: n((v) => `+${v} élan pour l'équipe au début du combat`), elanKo: n((v) => `+${v} élan de plus à chaque K.O.`), sursaut: n((v) => `Une fois par combat, se relève avec ${pct(v)} de ses PV`), soigne: n((v) => `Rend ${pct(v)} de leurs PV à ses voisins à chaque tour`),
+    elan: n((v) => `+${v} élan pour l'équipe au début du combat`), elanKo: n((v) => `+${v} élan de plus à chaque K.O.`), sursaut: haut((v) => `Une fois par combat, se relève avec ${pct(v)} de ses PV`), soigne: n((v) => `Rend ${pct(v)} de leurs PV à ses voisins à chaque tour`),
     eclat: n((v) => `Son attaque simple touche aussi les voisins de la cible, à ${pct(v)}`), poussee: n((v) => `Son attaque simple repousse de ${plusieurs(v, 'case')}`), seconde: n((v) => `Sous ${pct(v)} de ses PV, il se déchaîne`),
     vole: oui('Passe par-dessus les obstacles, l\'eau et les gens'), nage: oui('Ne perd rien en tombant à l\'eau'), sol: oui('Ne craint ni les braises ni la marée'), enchaine: oui('Une fois par combat, rejoue juste après un K.O.'), rois: oui('Au début du combat, plie les rangs inférieurs : Affaiblis, ou Sonnés s\'ils sont bien plus faibles'),
     depart: l((v) => `Commence chaque combat ${noms(v)}`), retour: l((v) => `Redevient ${noms(v)} toutes les 3 manches`), pose: l((v) => `Son attaque simple ${v.map((k) => POSER[k]).join(' et ')}`),
@@ -39,9 +40,10 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
   };
   const FUSIONNES = Object.entries(EFFETS).filter(([, x]) => 'neutre' in x), NEUTRE = Object.freeze(Object.fromEntries(FUSIONNES.map(([k, x]) => [k, x.neutre])));
 
+  const artDe = (id, k) => D.TECHNIQUES[D.PERSOS[id].techniques[EFFETS[k].art]];
   /** « +8 % d'attaque, +3 en vitesse. Commence chaque combat Rapide. » */
   function raconter(effet, id) {
-    const phrases = Object.entries(effet).map(([k, v]) => (EFFETS[k].art === undefined ? EFFETS[k].dire(v) : `${D.TECHNIQUES[D.PERSOS[id].techniques[EFFETS[k].art]].nom} : ${EFFETS[k].dire(v)}`)), courts = phrases.filter((p) => /^[+\d]/.test(p)), longs = phrases.filter((p) => !courts.includes(p));
+    const phrases = Object.entries(effet).map(([k, v]) => (EFFETS[k].art === undefined ? EFFETS[k].dire(v) : `${artDe(id, k).nom} : ${EFFETS[k].dire(v, artDe(id, k))}`)), courts = phrases.filter((p) => /^[+\d]/.test(p)), longs = phrases.filter((p) => !courts.includes(p));
     return [courts.join(', '), ...longs].filter(Boolean).map((p) => (p.endsWith('.') ? p : p + '.')).join(' ');
   }
 
@@ -62,23 +64,31 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
   // --- lire et reunir ---------------------------------------------------------------------------
   const FICHES = Object.fromEntries(Object.entries(TALENTS).flatMap(([id, a]) => a.flatMap((palier, i) => palier.map((t, k) => [`${id}:${i + 1}${COTES[k]}`, { ...t, texte: raconter(t.effet, id) }]))));
   // Une forme est un don comme un autre : « luffy@gear2 ». Ce que valent ses evolutions aussi : « luffy+3 ». Voir evolutions.js.
-  const FORMES = Object.fromEntries(Object.entries(EVOLUTIONS.PAR_PERSO).flatMap(([id, l]) => l.flatMap((f) => { const force = EVOLUTIONS.force(id, f.rang); return [...(f.effet ? [[`${id}@${f.cle}`, { nom: f.nom, effet: f.effet, texte: raconter(f.effet, id) }]] : []), ...(force ? [[`${id}+${f.rang}`, { nom: `Évolution ${f.rang}`, effet: force, texte: raconter(force, id) }]] : [])]; })));
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || null, estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const FORMES = Object.fromEntries(Object.entries(EVOLUTIONS.PAR_PERSO).flatMap(([id, l]) => l.flatMap((f) => { const force = EVOLUTIONS.force(id, f.rang, D.PERSOS[id].rarete); return [...(f.effet ? [[`${id}@${f.cle}`, { nom: f.nom, effet: f.effet, texte: raconter(f.effet, id) }]] : []), ...(force ? [[`${id}+${f.rang}`, { nom: `Évolution ${f.rang}`, effet: force, texte: raconter(force, id) }]] : [])]; })));
+  const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
     const liste = effets(cles); if (!liste.length) return NEUTRE;
-    return Object.fromEntries(FUSIONNES.map(([k, x]) => [k, liste.map((t) => t.effet[k]).filter((v) => v !== undefined).reduce((s, v) => (x.f ? s * v : x.l ? [...new Set([...s, ...v])] : typeof v === 'number' ? s + v : v), x.neutre)]));
+    return Object.fromEntries(FUSIONNES.map(([k, x]) => [k, liste.map((t) => t.effet[k]).filter((v) => v !== undefined).reduce((s, v) => (x.f ? s * v : x.haut ? Math.max(s, v) : x.l ? [...new Set([...s, ...v])] : typeof v === 'number' ? s + v : v), x.neutre)]));
   }
   /** Les effets que bonus.js lit comme des forces de plus : [{ nom, inflige, subit, ... }]. */
   const regles = (cles) => effets(cles).map((t) => ({ nom: t.nom, ...Object.fromEntries(Object.entries(t.effet).filter(([k]) => EFFETS[k].regle)) })).filter((r) => Object.keys(r).length > 1);
 
   const plus = (t, a, k) => (a[k] ? { [k]: (t[k] || 0) + a[k] } : {}), fois = (t, a, k) => (a[k] && t[k] ? { [k]: t[k] * a[k] } : {});
-  /** Une technique changee par un talent. aussi : etats poses en plus du sien. */
-  const forger = (t, a) => ({ ...t, ...plus(t, a, 'portee'), ...plus(t, a, 'pousse'), ...plus(t, a, 'cout'), ...fois(t, a, 'puissance'), ...(a.etat ? { aussi: [...(t.aussi || []), a.etat] } : {}) });
+  const joindre = (t, a, k, v) => (a[k] ? { [k]: [...(t[k] || []), v] } : {});
+  /**
+   * Une technique changee par un talent. aussi : etats poses en plus du sien. siens : ceux qu'il se donne. si : ses degats en plus sous condition, au nom du talent.
+   * perce : part de defense ignoree. vol : part des degats qu'il recupere. prime : elan rendu sur un K.O. attire : cases vers lui. rend : PV rendus en plus.
+   */
+  const forger = (t, a) => ({
+    ...t, ...['portee', 'pousse', 'cout', 'vol', 'prime', 'attire', 'perce'].reduce((o, k) => ({ ...o, ...plus(t, a, k) }), {}), ...fois(t, a, 'puissance'), ...(a.etat ? { aussi: [...(t.aussi || []), a.etat] } : {}),
+    ...joindre(t, a, 'siens', a.siens), ...joindre(t, a, 'si', { nom: a.nom, si: a.si, facteur: a.facteur }), ...(a.gratuite ? { gratuite: true } : {}), ...(a.efface ? { efface: true, ...(t.soin ? { purge: true } : {}) } : {}), ...(a.rend ? (t.soin ? { soin: t.soin + a.rend } : { rend: (t.rend || 0) + a.rend }) : {}),
+  });
   /** Attaques de `id` changees par ces dons : { cle: technique }. null si rien ne change, pour ne rien copier. */
   function armer(id, cles) {
-    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.map((t) => t.effet['art' + (i + 1)]).filter(Boolean)), simple = somme.pose.length || somme.poussee;
+    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee;
     if (!simple && somme.soins === 1 && !arts.flat().length) return null;
     const gagnees = (cles || []).filter((c) => c.startsWith(`${id}@`)).map((c) => EVOLUTIONS.attaqueDe({ id, forme: c.slice(id.length + 1) })).filter(Boolean);
     const siennes = [...D.PERSOS[id].techniques, ...gagnees].map((cle, i) => { const t = (arts[i] || []).reduce(forger, D.TECHNIQUES[cle]); return [cle, t.soin && somme.soins !== 1 ? { ...t, soin: t.soin * somme.soins } : t]; });
@@ -90,8 +100,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
   const arbre = (id, niveau, choix = [], eveil = 0) => TALENTS[id].map((_, i) => { const cles = COTES.map((c) => i + 1 + c); return { palier: PALIERS[i], ouvert: niveau >= PALIERS[i], eveille: eveil > i, choix: cles, pris: cles.find((c) => choix.includes(c)) || null }; });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
-  /** Cles des talents qui comptent au combat, de ses evolutions, et de la forme portee. */
-  const actifs = ({ id, niveau, choix, eveil, stade, forme }) => [...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme })];
+  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, et de la forme portee. */
+  const actifs = ({ id, niveau, choix, eveil, stade, forme }) => [...[POUVOIRS.cleDe(id)].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-5][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -100,5 +110,5 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS) {
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
   return { NEUTRE, PALIERS, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

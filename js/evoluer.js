@@ -10,7 +10,7 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS) {
     const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`); return { attaque: t ? { nom: t.nom, texte: t.texte } : null, particularite: don ? don.texte : '' };
   }
   /** Ce que valent toutes ses evolutions reunies, en une phrase. */
-  function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade); return f ? `${pct(f.atk)} de PV et d'attaque, ${pct(f.def)} de défense` : ''; }
+  function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.atk)} de PV et d'attaque, ${pct(f.def)} de défense` : ''; }
   /** Toutes ses formes : [{ cle, nom, image, etat, attaque, particularite }]. etat : portee, acquise, prochaine, future. */
   function lignes(m) {
     const stade = m.stade || 0, etat = (f) => (EVOLUTIONS.atteinte(m, f.cle) ? (f.cle === (m.forme || EVOLUTIONS.de(m.id)[0].cle) ? 'portee' : 'acquise') : f.rang === stade + 1 ? 'prochaine' : 'future');

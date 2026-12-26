@@ -6,32 +6,32 @@ var PUISSANCE = (function () {
 
   return {
     // recrues, du plus faible au plus fort selon le manga
-    marine_recrue: 0.85, pirate_recrue: 0.85, gaimon: 0.85, genzo: 0.85, bellmere: 0.85, helmeppo: 0.85, hiriluk: 0.85, spandam: 0.95, indigo: 0.85, hogback: 0.85, pudding: 0.85,
-    coby: 0.97, alvida: 0.9, pirate_tireur: 0.89, marine_sabreur: 0.98, arbalete: 0.85, momoo: 0.85, mohji: 0.85, cabaji: 1.07, pearl: 0.85, django: 0.93, miss_valentine: 0.96, iceburg: 0.85, olvia: 0.85, dadan: 0.85, koza: 0.93, ginny: 0.85, domino: 0.85, marguerite: 0.86, lulu: 0.85, blue_gilly: 0.85, rebecca: 0.85,
-    hache: 0.85, kuroobi: 1.01, hatchan: 0.85, tashigi: 0.99, mr5: 0.93, chat_mer: 0.96, calmar: 0.88, foxy: 0.98, absalom: 0.93, bepo: 0.85, adio: 0.85, curiel: 0.91, caribou: 0.85, baccarat: 0.85, sadie: 0.85, brulee: 0.85, wanda: 0.87, hack: 1.1, buffalo: 0.98,
-    morgan: 1.03, mr3: 0.85, wapol: 1.04, paulie: 0.92, seigneur_cote: 0.85, whitey_bay: 0.85, baby5: 1.14, lao_g: 0.97, hannyabal: 1.02,
-    machvise: 1, dellinger: 1.16,
+    marine_recrue: 0.81, pirate_recrue: 0.81, gaimon: 0.85, genzo: 0.77, bellmere: 0.75, helmeppo: 0.75, hiriluk: 0.75, spandam: 0.98, indigo: 0.85, hogback: 0.75, pudding: 0.75,
+    coby: 1.11, alvida: 0.81, pirate_tireur: 0.84, marine_sabreur: 0.89, arbalete: 0.86, momoo: 1.28, mohji: 0.8, cabaji: 0.79, pearl: 0.86, django: 0.88, miss_valentine: 1.26, iceburg: 0.8, olvia: 0.75, dadan: 0.79, koza: 0.84, ginny: 0.75, domino: 0.76, marguerite: 0.85, lulu: 0.86, blue_gilly: 0.93, rebecca: 1.03,
+    hache: 0.83, kuroobi: 1, hatchan: 0.75, tashigi: 0.89, mr5: 1.13, chat_mer: 1.16, calmar: 1.11, foxy: 0.86, absalom: 0.78, bepo: 1.15, adio: 0.87, curiel: 1.01, caribou: 0.75, baccarat: 0.83, sadie: 0.88, brulee: 0.78, wanda: 1, hack: 0.97, buffalo: 1.01,
+    morgan: 1.05, mr3: 0.75, wapol: 1.01, paulie: 0.89, seigneur_cote: 1.33, whitey_bay: 0.76, baby5: 1.23, lao_g: 0.82, hannyabal: 0.76,
+    machvise: 1.2, dellinger: 1.26,
     // veterans, du plus faible au plus fort selon le manga
-    shirahoshi: 0.87, sugar: 0.94, stussy: 0.92, nami: 0.85, usopp: 0.85, vivi: 0.99, kureha: 0.89, koala: 0.94, doll: 0.9, squard: 0.85, belo_betty: 0.85, violet: 0.89, chopper: 0.85,
-    bellamy: 0.86, kuro: 1.35, gin: 0.91, krieg: 1.02, buggy: 0.93, hina: 0.85, mr2: 1.34, wyper: 1.13, nola: 0.88, kalifa: 0.85, inazuma: 1.35, lafitte: 0.92, van_augur: 0.9, doc_q: 1, hody: 0.9, monet: 0.85, amande: 1.2, tamago: 1.35, senor_pink: 0.86, gladius: 0.95, ripley: 1.02, saga: 0.85, perona: 0.85, ain: 1.35, rakuyo: 0.96, pekoms: 0.96, hongo: 1.07, gab_snake: 0.88, bonk_monster: 0.89, caesar: 0.9, laboon: 0.9,
-    robin: 1, franky: 1.1, brook: 0.87, arlong: 1.17, zeff: 1.02, mr1: 0.98, pell: 1.35, calgara: 1.06, blueno: 0.85, bege: 1.05, apoo: 0.85, hawkins: 0.9, thatch: 1.15, oars_jr: 1.05, corazon: 1.04, bartolomeo: 1, hajrudin: 1.13, carrot: 1.35, pedro: 1.09, reiju: 1.14, niji: 1.35, yonji: 0.93, kinemon: 1.13, black_maria: 0.85, page_one: 1, kraken: 0.9, morley: 1.09, trebol: 0.9, diamante: 0.87,
-    smoker: 0.85, ivankov: 0.87, revolutionnaire: 1.03, revo_tireur: 1.07, killer: 1.35, sentomaru: 0.94, izo: 0.98, kaku: 1.35, ichiji: 1.18, ulti: 1.08, whos_who: 1.35,
+    shirahoshi: 0.83, sugar: 0.78, stussy: 0.85, nami: 0.75, usopp: 0.79, vivi: 1.04, kureha: 0.83, koala: 1, doll: 1, squard: 0.75, belo_betty: 0.99, violet: 1.15, chopper: 0.93,
+    bellamy: 1.11, kuro: 1.16, gin: 0.75, krieg: 1.12, buggy: 1.02, hina: 0.75, mr2: 1.18, wyper: 1.13, nola: 1.26, kalifa: 0.89, inazuma: 1.19, lafitte: 0.95, van_augur: 1.07, doc_q: 0.89, hody: 0.94, monet: 0.75, amande: 1.09, tamago: 0.89, senor_pink: 0.83, gladius: 1.15, ripley: 1.13, saga: 0.84, perona: 0.89, ain: 1.17, rakuyo: 1.11, pekoms: 1.02, hongo: 1.03, gab_snake: 1.08, bonk_monster: 0.98, caesar: 0.84, laboon: 1.19,
+    robin: 0.98, franky: 1.23, brook: 0.79, arlong: 1.14, zeff: 0.86, mr1: 1.02, pell: 1.41, calgara: 1.01, blueno: 1.11, bege: 1.11, apoo: 0.88, hawkins: 0.83, thatch: 1.24, oars_jr: 0.88, corazon: 1.1, bartolomeo: 1.04, hajrudin: 1.29, carrot: 1.45, pedro: 0.92, reiju: 1.32, niji: 1.45, yonji: 1.05, kinemon: 1.24, black_maria: 0.82, page_one: 1.2, kraken: 0.89, morley: 1.19, trebol: 1, diamante: 0.98,
+    smoker: 0.94, ivankov: 0.83, revolutionnaire: 0.95, revo_tireur: 1.19, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
     // elites, du plus faible au plus fort selon le manga
-    bonney: 1.1, uta: 0.88, vergo: 1.01, tesoro: 0.85, fisher_tiger: 0.98, pica: 1.04, chinjao: 1.14, judge: 0.91, vegapunk: 1.06, saul: 1.1, cavendish: 1.12,
-    crocodile: 0.95, lucci: 0.85, drake: 1.05, magellan: 1.18, moria: 1.35, oars: 1.03, kyros: 1.19, cracker: 1.03, smoothie: 0.95, burgess: 1.02, lucky_roux: 1.08, yasopp: 1.24, jozu: 1.12, vista: 1.04, killingham: 0.98, sommers: 0.89,
-    prince: 1.35, jinbe: 1.12, sabo: 0.98, eneru: 1.3, kid: 1.1, law: 1.2, ryuma: 1.11, shiryu: 1.35, hancock: 0.88, queen: 1.26, jack: 1.17, dorry: 1.25, broggy: 1.35, gunko: 1.23,
-    zoro: 1.28, ace: 1.35, marco: 0.89, yamato: 1.25,
-    luffy: 1.11,
+    bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, vegapunk: 1.13, saul: 1.03, cavendish: 1.18,
+    crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
+    zoro: 1.1, ace: 1.27, marco: 0.82, yamato: 1.3,
+    luffy: 1.07,
     // legendes, du plus faible au plus fort selon le manga
-    doflamingo: 0.98, kuma: 1.35, zephyr: 1.18, katakuri: 1, beckman: 1.14,
-    king: 0.99, fujitora: 0.85, kizaru: 1.35, aokiji: 1.09, shamrock: 1.04, gaban: 1.05, bullet: 1.09, nusjuro: 1.01, warcury: 1.15, ju_peter: 1.26, saturn: 1.14,
-    akainu: 1.35, sengoku: 1.14, garling: 1.15, shiki: 0.85, mihawk: 1.16,
-    garp: 1.32, rayleigh: 1.19, dragon: 0.97, loki: 0.85,
+    doflamingo: 0.95, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
+    king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, shamrock: 0.92, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
+    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, mihawk: 1.26,
+    garp: 1.19, rayleigh: 1.09, dragon: 0.99, loki: 0.85,
     // souverains, du plus faible au plus fort selon le manga
-    big_mom: 1.33,
-    shanks: 1.09, kaido: 1.17, teach: 0.97, harald: 1.15,
-    barbe_blanche: 1.23, xebec: 1.12,
-    roger: 1.29, imu: 1.33,
+    big_mom: 0.89,
+    shanks: 1.33, kaido: 1.1, teach: 0.96, harald: 1.07,
+    barbe_blanche: 1.08, xebec: 1.03,
+    roger: 1.24, imu: 1.18,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PUISSANCE;
