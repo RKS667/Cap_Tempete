@@ -13,7 +13,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
   function promotion(p, m) {
     const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix)) return [];
-    return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : ${m.grade ? 'second' : 'premier'} galon`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} écus`, part: p.ecus / o.prix }) }];
+    return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} écus`, part: p.ecus / o.prix }) }];
   }
   /** Sa prochaine evolution, quand son niveau la permet et qu'il ne manque plus que des pieces. */
   function evolution(p, m) {
@@ -44,7 +44,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   const AVANCE_RESERVE = 3, MAX_PISTES = 3; // niveaux d'avance a partir desquels un membre en reserve merite une place
   const enumerer = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]);
   // Une piste au plus par genre, pour que les trois proposees soient de vraies alternatives. Chacune renvoie { texte, detail, ou, id, mer } ou null.
-  function pistePromotion(p, equipe) { const m = equipe.find((x) => P.promouvable(p, x)); if (!m) return null; const o = P.promotion(p, m); return { ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} peut gagner un galon`, detail: `${o.prix} écus` }; }
+  function pistePromotion(p, equipe) { const m = equipe.find((x) => P.promouvable(p, x)); if (!m) return null; const o = P.promotion(p, m); return { ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} peut passer ${o.nom}`, detail: `${o.prix} écus` }; }
   function pisteEvolution(p, equipe) { const l = equipe.map((m) => ({ m, o: P.prochaineEvolution(p, m) })).filter(({ o }) => o && o.possible)[0]; return l ? { ou: 'equipage', id: l.m.id, texte: `${nomDe(l.m.id)} peut évoluer : ${l.o.nom}`, detail: `${l.o.prix} pièces` } : null; }
   function pisteTalents(equipe) { const l = equipe.filter(P.talentsLibres); return l.length ? { ou: 'equipage', id: l[0].id, texte: `Talents à choisir : ${enumerer(l.map((m) => nomDe(m.id)))}`, detail: 'gratuit' } : null; }
   function pisteReserve(p, equipe) {

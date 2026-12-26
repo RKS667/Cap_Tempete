@@ -209,6 +209,13 @@
 .volet .crans { display: inline-flex; gap: 3px; }
 .volet .crans i { width: 11px; height: 11px; opacity: 1; background: var(--papier2); box-shadow: 0 0 0 2px #7d5527; transform: rotate(45deg) scale(.82); }
 .volet .crans .plein { background: linear-gradient(135deg, #ffe08a 45%, #e0a02c 45%); box-shadow: 0 0 0 2px #24130c; }
+.navire-rarete { display: flex; align-items: center; gap: 8px; justify-self: start; margin-top: -3px; padding: 3px 12px 5px 8px; background: #24130c linear-gradient(90deg, color-mix(in srgb, var(--rarete) 34%, transparent), transparent); box-shadow: inset 0 -2px 0 var(--rarete); }
+.navire-rarete b { font: 400 18px/1 var(--titre); color: color-mix(in srgb, var(--rarete) 72%, #fff); }
+.navire-atouts { display: grid; gap: 2px; padding: 7px 12px 9px; font-size: 15px; line-height: 1.28; background: color-mix(in srgb, var(--rarete) 24%, transparent); box-shadow: inset 4px 0 0 var(--rarete); }
+.navire-atouts b { font: 400 18px/1.1 var(--titre); }
+.rade-navire::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--rarete); box-shadow: 0 -2px 0 #24130c; }
+.salle.sienne::before { content: ''; position: absolute; left: -6px; bottom: -6px; width: 21px; height: 21px; background: url(../assets/interface/ico_etoile.png) center / contain no-repeat; image-rendering: auto; }
+.salle-sienne { font-size: 15px; font-weight: 700; color: var(--rouge2); }
 .salle-effet { font-size: 17px; font-weight: 700; line-height: 1.3; }
 .suite { color: var(--vert); font-weight: 700; line-height: 1.3; }
 .batir { display: grid; justify-items: center; gap: 3px; min-height: 62px; align-content: center; }

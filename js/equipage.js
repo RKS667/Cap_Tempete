@@ -2,11 +2,11 @@
 var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE) {
   'use strict';
 
-  const place = (id) => TAVERNE.ORDRE.indexOf(D.PERSOS[id].rarete);
+  const rangDe = (m) => R.rareteAu(m.id, m.grade), place = (cle) => TAVERNE.ORDRE.indexOf(cle); // sa rarete d'aujourd'hui, promotions comprises
   const TRIS = {
-    rarete: { nom: 'Rareté', ordre: (a, b) => place(b.id) - place(a.id) || (b.stade || 0) - (a.stade || 0) || b.niveau - a.niveau },
+    rarete: { nom: 'Rareté', ordre: (a, b) => place(rangDe(b)) - place(rangDe(a)) || (b.stade || 0) - (a.stade || 0) || b.niveau - a.niveau },
     niveau: { nom: 'Niveau', ordre: (a, b) => b.niveau - a.niveau },
-    rang: { nom: 'Rang', ordre: (a, b) => R.rangDe(b.id, b.grade) - R.rangDe(a.id, a.grade) || b.niveau - a.niveau },
+    rang: { nom: 'Origine', ordre: (a, b) => place(D.PERSOS[b.id].rarete) - place(D.PERSOS[a.id].rarete) || b.niveau - a.niveau }, // sa rarete au tirage, sans ses promotions
     nom: { nom: 'Nom', ordre: (a, b) => nomDe(a.id).localeCompare(nomDe(b.id), 'fr') },
     recent: { nom: 'Arrivée', ordre: null }, // les derniers venus d'abord
   };
@@ -41,19 +41,19 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE) {
    * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
-    const { el } = ctx, rarete = (id) => TAVERNE.RARETES[D.PERSOS[id].rarete], style = (id) => `--style:${D.STYLES[D.PERSOS[id].style].couleur};--rarete:${rarete(id).couleur}`, attend = vue.echange !== null, etoiles = (id) => AFFICHE.etoiles(el, rarete(id).etoiles);
+    const { el } = ctx, rarete = (m) => TAVERNE.RARETES[rangDe(m)], style = (m) => `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${rarete(m).couleur}`, attend = vue.echange !== null, etoiles = (m) => AFFICHE.etoiles(el, rarete(m).etoiles);
     const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede); // serres : deja deux Souverains, l'un des deux doit sortir
-    const dire = (m) => `${nomDe(m.id)}, ${rarete(m.id).nom}, ${D.STYLES[D.PERSOS[m.id].style].nom}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
+    const dire = (m) => `${nomDe(m.id)}, ${rarete(m).nom}, ${D.STYLES[D.PERSOS[m.id].style].nom}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
     const jauge = (m) => el('span', { classe: 'xp' }, el('i', { style: `transform:scaleX(${part(m)})` }));
 
     function poste(id, k) {
       if (!id) return el('li', { classe: 'poste vide' }, 'Place libre');
       const m = P.membre(p, id), mene = k === 0, agir = () => (attend ? gestes.prendre(id) : gestes.choisir(id));
-      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(id), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, ctx.moteur().vignette(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178])), el('span', { classe: 'plaque' }, etoiles(id), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)));
+      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(m), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, ctx.moteur().vignette(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178])), el('span', { classe: 'plaque' }, etoiles(m), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)));
       if (evolue(p, m)) face.classList.add('evolue');
       return el('li', { classe: 'poste' }, face, el('button', { classe: 'meneur', 'aria-pressed': String(mene), 'data-meneur': id, title: mene ? 'C\'est lui qu\'on voit marcher sur les îles.' : `Mettre ${nomDe(id)} en tête : c'est lui qu'on verra marcher sur les îles.`, clic: () => gestes.mener(id) }, mene ? 'En tête' : 'Mettre en tête'));
     }
-    const tuile = (m) => el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${D.PERSOS[m.id].rarete}` + (vue.choisi === m.id ? ' choisi' : ''), style: style(m.id), 'data-membre': m.id, title: `${nomDe(m.id)}, ${rarete(m.id).nom}`, 'aria-label': dire(m), clic: () => gestes.choisir(m.id) }, ctx.moteur().vignette(EVOLUTIONS.image(m), 66, 58), etoiles(m.id), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau))));
+    const tuile = (m) => el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${rangDe(m)}` + (vue.choisi === m.id ? ' choisi' : ''), style: style(m), 'data-membre': m.id, title: `${nomDe(m.id)}, ${rarete(m).nom}`, 'aria-label': dire(m), clic: () => gestes.choisir(m.id) }, ctx.moteur().vignette(EVOLUTIONS.image(m), 66, 58), etoiles(m), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau))));
     const bouton = (champ, cle, texte) => el('button', { 'aria-pressed': String(vue[champ] === cle), 'data-reglage': `${champ}-${cle}`, clic: () => gestes.regler({ [champ]: cle }) }, texte);
 
     const postes = Array.from({ length: P.TAILLE_EQUIPE }, (_, k) => poste(p.equipe[k], k)), dispo = reserve(p, vue), n = aBord(p).length;

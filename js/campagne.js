@@ -6,9 +6,10 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
   const MARCHER = 'Marche avec ZQSD, les flèches ou un clic. Majuscule pour courir, E pour agir.';
   const nomDe = (id) => D.PERSOS[id].nom, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
+  const PAUSE_PROMOTION = 700; // en ms : deux promotions ne se suivent jamais dans le meme double clic
   /** ctx : outils des menus { scene, el, afficher, fondDecor, carteperso, cartemembre, retournable, mer, moteur, options, changerOption, ouvrirAide, ecranDefaite, avertir, animees, quitter }. */
   function creer(ctx) {
-    const { el, afficher, scene } = ctx; let partie = null, regarde = null, ileChoisie = null, merVue = null, vueEncadre = 'buts', vueEquipage = EQUIPAGE.VUE; TEMOIN.suivre('partie', () => partie);
+    const { el, afficher, scene } = ctx; let partie = null, regarde = null, ileChoisie = null, merVue = null, vueEncadre = 'buts', vueEquipage = EQUIPAGE.VUE, promuA = -PAUSE_PROMOTION; TEMOIN.suivre('partie', () => partie);
     const ecus = (n) => el('span', { classe: 'ecus' }, `${n} écus`), planches = (n) => el('span', { classe: 'planches' }, pluriel(n, 'planche')), pieces = (n) => el('span', { classe: 'gemmes', title: 'Pièces d\'évolution' }, pluriel(n, 'pièce'));
 
     // --- etat et bonnes nouvelles ---------------------------------------------------
@@ -247,10 +248,10 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       return el('button', { classe: 'talents-carte' + (c.possible ? ' a-choisir' : ''), 'data-action': 'evolutions', 'aria-label': `${dire} ${c.pris} sur ${c.total}`, clic: () => ouvrirEvolutions(m.id) }, dire, el('span', { classe: 'crans' }, `${c.pris}/${c.total}`));
     }
     const ouvrirEvolutions = (id) => EVOLUER.ouvrir(id, { el, vignette: ctx.moteur().vignette, lire: () => partie, calme: document.documentElement.dataset.animations === 'calmes', evoluer: () => { avancer(P.evoluer(partie, id)); SONS.jouer('victoire'); }, montrer: (cle) => { avancer(P.montrerForme(partie, id, cle)); SONS.jouer('pas'); }, fermer: ecranEquipage });
-    /** Promotion possible : un bouton dore des que le niveau y est, sinon le niveau a atteindre. */
+    /** Promotion possible : un bouton dore des que le niveau y est, sinon le niveau a atteindre. Un double clic n'en paie qu'une : la suivante attend que l'on ait vu la premiere. */
     function lignePromotion(m) {
-      const o = P.promotion(partie, m); if (!o) return m.grade ? el('p', { classe: 'promotion' }, 'Tous ses galons') : null; if (o.bloque) return el('p', { classe: 'promotion' }, `Nouveau galon au niveau ${o.niveau}`);
-      return el('button', { classe: 'promouvoir', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: () => { avancer(P.promouvoir(partie, m.id)); SONS.jouer('victoire'); noter('Promotion !', `${nomDe(m.id)} gagne un galon.`, 'or'); ecranEquipage(); } }, `Promouvoir${m.grade ? ' encore' : ''} (${o.prix} écus)`);
+      const o = P.promotion(partie, m); if (!o) return m.grade ? el('p', { classe: 'promotion' }, 'Promotions terminées') : null; if (o.bloque) return el('p', { classe: 'promotion' }, `${o.nom} au niveau ${o.niveau}`);
+      return el('button', { classe: 'promouvoir', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: () => { if (performance.now() - promuA < PAUSE_PROMOTION) return; promuA = performance.now(); avancer(P.promouvoir(partie, m.id)); SONS.jouer('victoire'); noter('Promotion !', `${nomDe(m.id)} passe ${o.nom}.`, 'or'); ecranEquipage(); } }, `Promouvoir ${o.nom} (${o.prix} écus)`);
     }
     function ouvrirTalents(id) {
       const d = el('dialog', { classe: 'talents-choix', 'aria-label': `Talents de ${nomDe(id)}` }); document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); ecranEquipage(); });

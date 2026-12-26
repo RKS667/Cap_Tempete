@@ -1,6 +1,6 @@
 // Onglet « Chantier » : le navire que l'on mene, en mer, ceux que l'on peut construire, et ses volets : navire, salles et postes, pieces, couleurs, ordres de bord, renom.
 // Regles : flotte.js, navire.js et bord.js. Le dessin des navires : bateaux.js. La mer : marine.js.
-var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN) {
+var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE) {
   'use strict';
 
   const VOLETS = { navire: 'Navire', salles: 'Salles', pieces: 'Pièces', couleurs: 'Couleurs', ordres: 'Ordres', renom: 'Renom' }, VUE = { volet: 'navire', salle: 'cuisine', navire: null, depuis: -9999 };
@@ -10,6 +10,17 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   const prix = (el, { ecus, planches }) => [el('span', { classe: 'ecus' }, `${ecus} écus`), el('span', { classe: 'planches' }, `${planches} planches`)];
   /** Le meme prix en petit : les icones disent la monnaie. */
   const prixCourt = (el, { ecus, planches }) => [el('span', { classe: 'ecus', 'aria-label': `${ecus} écus` }, String(ecus)), el('span', { classe: 'planches', 'aria-label': `${planches} planches` }, String(planches))];
+
+  // --- rarete et specialite -----------------------------------------------------------------------
+  /** La couleur d'une rarete de navire : celle des personnages qui ont autant d'etoiles. */
+  const couleurDe = (cle) => TAVERNE.RARETES[TAVERNE.ORDRE[FLOTTE.rarete(cle).etoiles - 1]].couleur, pourcent = (v) => `${Math.round(v * 100)} %`;
+  const enPlus = (salle) => (N.entiere(salle) ? `+${FLOTTE.SPECIALITE.plus}` : `+${pourcent(FLOTTE.SPECIALITE.part)}`);
+  const etoilesDe = (el, cle) => el('p', { classe: 'navire-rarete', style: `--rarete:${couleurDe(cle)}` }, AFFICHE.etoiles(el, FLOTTE.rarete(cle).etoiles), el('b', {}, FLOTTE.rarete(cle).nom));
+  /** Ce que sa rarete et sa specialite changent aux salles. */
+  function atouts(el, cle) {
+    const { force } = FLOTTE.rarete(cle), { nom, salles } = FLOTTE.NAVIRES[cle].specialite;
+    return el('div', { classe: 'navire-atouts', style: `--rarete:${couleurDe(cle)}` }, el('b', {}, `Spécialité : ${nom}`), el('span', {}, salles.map((k) => `${N.AMELIORATIONS[k].nom} ${enPlus(k)}`).join(', ')), force > 1 ? el('span', {}, `Toutes ses salles rapportent ${pourcent(force - 1)} de plus que sur un navire commun.`) : null);
+  }
 
   // --- le navire, en mer ------------------------------------------------------------------------
   const livreeDe = N.couleurs, montre = (p, vue) => (vue.volet === 'navire' && vue.navire && Object.hasOwn(FLOTTE.NAVIRES, vue.navire) ? vue.navire : FLOTTE.choisi(p));
@@ -27,7 +38,7 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
     const mien = FLOTTE.choisi(p);
     return el('ul', { classe: 'rade', 'aria-label': 'Les navires' }, ...FLOTTE.CLES.map((c) => {
       const o = FLOTTE.offre(p, c), { nom } = FLOTTE.NAVIRES[c], etat = c === mien ? 'le tien' : !o ? 'à toi' : o.plans ? 'plans à trouver' : 'à construire';
-      return el('li', {}, el('button', { classe: `nu rade-navire${c === cle ? ' choisi' : ''}${o ? (o.plans ? ' ferme' : ' plans') : ''}${c === mien ? ' mien' : ''}`, 'data-navire': c, 'aria-pressed': String(c === cle), title: nom, 'aria-label': `${nom}, ${etat}`, clic: () => gestes.regler({ volet: 'navire', navire: c }) }, BATEAUX.vignette(c, livreeDe(FLOTTE.aBord(p, c)), 56), o && !o.bloque ? el('i', { classe: 'prete', title: 'Tu peux le construire' }) : null));
+      return el('li', {}, el('button', { classe: `nu rade-navire${c === cle ? ' choisi' : ''}${o ? (o.plans ? ' ferme' : ' plans') : ''}${c === mien ? ' mien' : ''}`, 'data-navire': c, 'aria-pressed': String(c === cle), title: `${nom}, ${FLOTTE.rarete(c).nom.toLowerCase()}`, 'aria-label': `${nom}, ${FLOTTE.rarete(c).nom.toLowerCase()}, ${etat}`, style: `--rarete:${couleurDe(c)}`, clic: () => gestes.regler({ volet: 'navire', navire: c }) }, BATEAUX.vignette(c, livreeDe(FLOTTE.aBord(p, c)), 56), o && !o.bloque ? el('i', { classe: 'prete', title: 'Tu peux le construire' }) : null));
     }));
   }
 
@@ -40,7 +51,7 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
     const action = !o ? el('button', { classe: mien ? 'batir' : 'principal batir', disabled: mien, 'data-prendre': cle, clic: () => gestes.prendre(cle) }, el('b', {}, mien ? 'C\'est ton navire' : 'Prendre la mer avec lui'))
       : o.plans ? el('p', { classe: 'plans-ou' }, el('b', {}, connue ? `À gagner : ${ile.nom}` : 'Plus loin sur ta route'), connue ? offert : 'Tu trouveras ses plans sur une île que tu ne connais pas encore.')
         : el('button', { classe: o.bloque ? 'batir' : 'principal batir', disabled: Boolean(o.bloque), 'data-construire': cle, clic: () => gestes.construire(cle) }, el('b', {}, 'Construire'), el('span', {}, ...prix(el, o)), o.bloque ? el('small', {}, o.bloque) : null);
-    return [el('h2', {}, n.nom), el('p', { classe: 'navire-de' }, n.de), el('p', {}, FLOTTE.recit(p, cle)), el('p', { classe: 'salle-effet' }, FLOTTE.texte(cle)), action,
+    return [el('h2', {}, n.nom), el('p', { classe: 'navire-de' }, n.de), etoilesDe(el, cle), el('p', {}, FLOTTE.recit(p, cle)), el('p', { classe: 'salle-effet' }, FLOTTE.texte(cle)), atouts(el, cle), action,
       el('h3', {}, 'À son bord'), sallesDe(el, vu), el('p', {}, mien ? 'Ses salles, ses postes, ses pièces montées et ses couleurs sont à lui. Si tu en prends un autre, tu les retrouveras en revenant.' : o ? 'C\'est ce qu\'il a en sortant du chantier. Le reste sera à construire.' : 'Il est comme tu l\'as laissé.'), el('p', { classe: 'suite' }, `Il porte ${places} pièce${places > 1 ? 's' : ''}.${reste ? ` Encore ${reste} niveau${reste > 1 ? 'x' : ''} de salle pour une de plus.` : ''}`)];
   }
 
@@ -56,14 +67,14 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   function salles(el, p, choisie, vignette, gestes) {
     return el('ul', { classe: 'salles' }, ...Object.entries(N.AMELIORATIONS).map(([cle, a]) => {
       const n = N.niveauDe(p, cle), o = N.offre(p, cle), qui = B.occupant(p, cle);
-      return el('li', {}, el('button', { classe: `nu salle${choisie === cle ? ' choisie' : ''}${n ? '' : ' vide'}`, 'data-salle': cle, 'aria-pressed': String(choisie === cle), 'aria-label': `${a.nom}, niveau ${n} sur ${N.niveaux(cle)}${qui ? `, tenue par ${nomDe(qui.id)}` : ''}`, title: a.nom, clic: () => gestes.regler({ volet: 'salles', salle: cle }) },
+      return el('li', {}, el('button', { classe: `nu salle${choisie === cle ? ' choisie' : ''}${n ? '' : ' vide'}${FLOTTE.specialise(FLOTTE.choisi(p), cle) ? ' sienne' : ''}`, 'data-salle': cle, 'aria-pressed': String(choisie === cle), 'aria-label': `${a.nom}, niveau ${n} sur ${N.niveaux(cle)}${qui ? `, tenue par ${nomDe(qui.id)}` : ''}`, title: a.nom, clic: () => gestes.regler({ volet: 'salles', salle: cle }) },
         el('i', { classe: 'salle-ico', style: `background-image:url(assets/interface/ico_salle_${cle}.png)` }), qui && qui.libre && n ? el('span', { classe: 'salle-marin' }, vignette(P.imageDe(p, qui.id), 26, 26, 'tete')) : null, crans(el, n, N.niveaux(cle)), o && !o.bloque ? el('i', { classe: 'prete', title: 'Tu peux la payer' }) : null));
     }));
   }
   function voletSalles(el, p, { salle: cle }, vignette, gestes) {
-    const a = N.AMELIORATIONS[cle], n = N.niveauDe(p, cle), o = N.offre(p, cle), t = B.tenue(p, cle), rang = o && o.bloque && o.bloque.startsWith('Rang');
-    return [salles(el, p, cle, vignette, gestes), el('h2', {}, a.nom), el('p', { classe: 'salle-effet' }, n ? a.texte(N.force(cle, n, t)) + '.' : 'Pas encore construite.'),
-      o ? el('p', { classe: 'suite' }, `Ensuite\u00a0: ${a.texte(N.force(cle, o.niveau, t))}.`) : el('p', { classe: 'suite' }, 'On ne fera pas mieux.'),
+    const a = N.AMELIORATIONS[cle], n = N.niveauDe(p, cle), o = N.offre(p, cle), ici = FLOTTE.choisi(p), rang = o && o.bloque && o.bloque.startsWith('Rang');
+    return [salles(el, p, cle, vignette, gestes), el('h2', {}, a.nom), el('p', { classe: 'salle-effet' }, n ? a.texte(N.vaut(p, cle, n)) + '.' : 'Pas encore construite.'), FLOTTE.specialise(ici, cle) ? el('p', { classe: 'salle-sienne' }, `Spécialité de ton navire : ${enPlus(cle)}, déjà compté.`) : null,
+      o ? el('p', { classe: 'suite' }, N.vaut(p, cle, o.niveau) === N.vaut(p, cle, n) ? 'Elle donne déjà tout ce qu\'elle peut. L\'agrandir aide seulement à porter plus de pièces.' : `Ensuite\u00a0: ${a.texte(N.vaut(p, cle, o.niveau))}.`) : el('p', { classe: 'suite' }, 'On ne fera pas mieux.'),
       o ? el('button', { classe: o.bloque ? 'batir' : 'principal batir', disabled: Boolean(o.bloque), 'data-pose': cle, clic: () => gestes.ameliorer(cle) }, el('b', {}, rang ? o.bloque : n ? 'Agrandir' : 'Construire'), rang ? null : el('span', {}, ...prix(el, o)), o.bloque && !rang ? el('small', {}, o.bloque) : null) : null, poste(el, p, cle, vignette, gestes)];
   }
 
@@ -118,4 +129,4 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   }
 
   return { VOLETS, VUE, creer };
-})(NAVIRE, BORD, ABORDAGE, ORDRES, DONNEES, PIECES2D, PARTIE, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN);
+})(NAVIRE, BORD, ABORDAGE, ORDRES, DONNEES, PIECES2D, PARTIE, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE);

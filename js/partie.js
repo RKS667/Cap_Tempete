@@ -181,11 +181,11 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
 
   // --- promotions ----------------------------------------------------------------
-  // Niveau et prix d'un galon. Il rapproche un personnage modeste des Legendes, sans l'y faire entrer : voir PASSAGES dans regles.js.
+  // Niveau et prix d'une promotion. Elle monte d'une marche, et d'une seule : voir rareteAu et PASSAGES dans regles.js.
   const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 } };
   /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, bloque } ou null. bloque : niveau pas encore atteint. */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.RANG_MAX) return null; const { niveau, prix } = PROMOTIONS[rang]; return { rang, nom: D.RANGS[rang].nom, niveau, prix, bloque: m.niveau < niveau };
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.RANG_MAX) return null; const { niveau, prix } = PROMOTIONS[rang]; return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, bloque: m.niveau < niveau };
   }
   function promouvoir(p, id) {
     const m = membre(p, id), o = m && promotion(p, m); if (!o || o.bloque || p.ecus < o.prix) return p;

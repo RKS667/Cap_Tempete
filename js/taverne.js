@@ -4,11 +4,11 @@ var TAVERNE = (function (D, B, R, N, P) {
   'use strict';
 
   const RARETES = {
-    recrue: { nom: 'Recrue', etoiles: 1, part: 0.537, couleur: '#c98b5e' },
-    veteran: { nom: 'Vétéran', etoiles: 2, part: 0.34, couleur: '#a9c3d6' },
-    elite: { nom: 'Élite', etoiles: 3, part: 0.1, couleur: '#a98bff' },
-    legende: { nom: 'Légende', etoiles: 4, part: 0.02, couleur: '#f3bd3c' },
-    souverain: { nom: 'Souverain', etoiles: 5, part: 0.003, couleur: '#ff5f78' },
+    recrue: { nom: D.RANGS.recrue, etoiles: 1, part: 0.537, couleur: '#c98b5e' },
+    veteran: { nom: D.RANGS.veteran, etoiles: 2, part: 0.34, couleur: '#a9c3d6' },
+    elite: { nom: D.RANGS.elite, etoiles: 3, part: 0.1, couleur: '#a98bff' },
+    legende: { nom: D.RANGS.legende, etoiles: 4, part: 0.02, couleur: '#f3bd3c' },
+    souverain: { nom: D.RANGS.souverain, etoiles: 5, part: 0.003, couleur: '#ff5f78' },
   };
   // Une partie complete donne environ 150 tournees offertes : a ces taux, garanties comprises, une vingtaine d'Elites, cinq Legendes et un Souverain, sans payer.
   const ORDRE = Object.keys(RARETES), DIX = 10, GARANTIES = { elite: 10, legende: 50, souverain: 150 }; // au pire, a cette tournee

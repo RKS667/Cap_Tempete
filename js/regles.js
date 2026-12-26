@@ -51,6 +51,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 } } };
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
   const rangDe = (id, grade = 0) => Math.min(RANG_MAX, D.PERSOS[id].rang + grade);
+  const ECHELLE = Object.keys(D.RANGS);
+  /** Sa rarete aujourd'hui : chaque promotion le monte d'une marche, jamais de deux. */
+  const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
   // Une equipe de combat : quatre personnes, dont deux Souverains au plus.
   const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id) => D.PERSOS[id].rarete === 'souverain';
   const equipePermise = (ids) => ids.length <= TAILLE_EQUIPE && ids.filter(souverain).length <= SOUVERAINS_MAX;
@@ -793,7 +796,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   return {
-    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };

@@ -66,11 +66,8 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   /** jouable : tous sauf les betes. */
   const jouable = (id) => !SEULS.has(id), JOUABLES = Object.freeze(Object.keys(PERSOS).filter(jouable));
 
-  const RANGS = {
-    1: { nom: 'Recrue' },
-    2: { nom: 'Vétéran' },
-    3: { nom: 'Légende' },
-  };
+  // L'echelle des raretes, de bas en haut. Une promotion en monte une marche, voir REGLES.rareteAu.
+  const RANGS = { recrue: 'Recrue', veteran: 'Vétéran', elite: 'Élite', legende: 'Légende', souverain: 'Souverain' };
 
   /** Multiplicateurs des ennemis. « houle » est le jeu de base. meute : a quel point ils s'acharnent ensemble sur le meme (voir ia.js). */
   const DIFFICULTES = {

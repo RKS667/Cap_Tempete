@@ -23,7 +23,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     cuisine: { nom: 'Cambuse', texte: (v) => `+${v} élan au début de chaque combat`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
     proue: { nom: 'Figure de proue', texte: (v) => `On la voit de loin : +${pc(v)} de Légendes à la taverne`, valeurs: [0.003, 0.006, 0.009, 0.012, 0.015] },
     cale: { nom: 'Grande cale', texte: (v) => `+${pc(v)} d'écus gagnés`, valeurs: [0.08, 0.16, 0.24, 0.32, 0.4] },
-    hamacs: { nom: 'Hamacs', texte: (v) => `Ceux qui restent à bord gagnent ${pc(v)} de l'expérience`, valeurs: [0.6, 0.7, 0.8, 0.9, 1], plafond: 1 },
+    hamacs: { nom: 'Hamacs', texte: (v) => `Ceux qui restent à bord gagnent ${pc(v)} de l'expérience`, valeurs: [0.6, 0.7, 0.8, 0.9, 1], socle: 0.5, plafond: 1 }, // socle : ce que la reserve gagne deja sans hamac ; plafond : jamais plus que ceux qui se battent
     vigie: { nom: 'Nid-de-pie', texte: (v) => `+${v} en vitesse : ton équipe joue plus tôt`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
     infirmerie: { nom: 'Infirmerie', texte: (v) => `Chaque combattant récupère ${pc(v)} de ses PV à chaque tour`, valeurs: [0.005, 0.01, 0.015, 0.02, 0.025] },
     forge: { nom: 'Forge de bord', texte: (v) => `+${pc(v)} de dégâts`, valeurs: [0.02, 0.04, 0.06, 0.08, 0.1] },
@@ -50,9 +50,12 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   const niveaux = (cle) => AMELIORATIONS[cle].valeurs.length;
   const niveauDe = (p, cle) => (Object.hasOwn(NEUF, cle) ? p.navire || NEUF : BORD.de(p).salles)[cle] || 0;
   const entiere = (cle) => Number.isInteger(AMELIORATIONS[cle].valeurs[0]);
-  /** Ce qu'une salle apporte a ce niveau, avec qui la tient (voir BORD.tenue). */
-  const force = (cle, n, tenue = 0) => (n ? Math.min(AMELIORATIONS[cle].plafond || Infinity, BORD.renforcer(AMELIORATIONS[cle].valeurs[n - 1], entiere(cle), tenue)) : 0);
-  const valeur = (p, cle) => force(cle, niveauDe(p, cle), BORD.tenue(p, cle));
+  /** Ce que cette salle apporte au niveau n, sur le navire que l'on mene, avec qui la tient (voir FLOTTE.porter et BORD.tenue). */
+  function vaut(p, cle, n) {
+    if (!n) return 0; const { valeurs, socle = 0, plafond = Infinity } = AMELIORATIONS[cle], entier = entiere(cle);
+    return Math.min(plafond, BORD.renforcer(socle + FLOTTE.porter(FLOTTE.choisi(p), cle, valeurs[n - 1] - socle, entier), entier, BORD.tenue(p, cle)));
+  }
+  const valeur = (p, cle) => vaut(p, cle, niveauDe(p, cle));
   const total = (p) => Object.keys(AMELIORATIONS).reduce((s, k) => s + niveauDe(p, k), 0);
   /** Pieces que le navire peut porter. */
   const emplacements = (p) => GREEMENTS.filter((seuil) => total(p) >= seuil).length;
@@ -79,7 +82,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   /** Prochaine amelioration : { niveau, ecus, planches, texte, bloque } ou null si tout est fait. bloque : la raison, ou null. */
   function offre(p, cle) {
     const n = niveauDe(p, cle); if (n >= niveaux(cle)) return null; const palier = (AMELIORATIONS[cle].paliers || [])[n] ?? n, { ecus, planches } = PRIX[palier], requis = RANG_REQUIS[palier], manque = rang(p) < requis;
-    return { niveau: n + 1, ecus, planches, texte: AMELIORATIONS[cle].texte(AMELIORATIONS[cle].valeurs[n]), bloque: manque ? `Rang « ${RANGS[requis].nom} » requis` : p.ecus < ecus ? 'Pas assez d\'écus' : (p.planches || 0) < planches ? 'Pas assez de planches' : null };
+    return { niveau: n + 1, ecus, planches, texte: AMELIORATIONS[cle].texte(vaut(p, cle, n + 1)), bloque: manque ? `Rang « ${RANGS[requis].nom} » requis` : p.ecus < ecus ? 'Pas assez d\'écus' : (p.planches || 0) < planches ? 'Pas assez de planches' : null };
   }
   function ameliorer(p, cle) {
     const o = offre(p, cle); if (!o || o.bloque) return p;
@@ -108,12 +111,12 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet); // les pieces, et le navire lui-meme
   const attrait = (p) => valeur(p, 'proue') + somme(p, 'attrait'); // part de Legendes en plus a la taverne
   const partEcus = (p) => 1 + valeur(p, 'cale') + somme(p, 'ecus'), partXp = (p) => 1 + valeur(p, 'cartes') + somme(p, 'xp');
-  const partReserve = (p) => valeur(p, 'hamacs') || 0.5;
+  const partReserve = (p) => valeur(p, 'hamacs') || AMELIORATIONS.hamacs.socle;
   const remise = (p) => somme(p, 'tarif'), boisDeCoffre = (p) => somme(p, 'bois');
 
   const bordValide = (b) => BORD.valide(b, Object.fromEntries(Object.keys(AMELIORATIONS).map((k) => [k, niveaux(k)])));
   const valide = (n) => n === undefined || (!!n && typeof n === 'object' && Object.entries(n).every(([k, v]) => Object.hasOwn(NEUF, k) && Number.isInteger(v) && v >= 0 && v <= niveaux(k)));
 
-  return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, force, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
+  return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, vaut, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
 if (typeof module !== 'undefined') module.exports = NAVIRE;
