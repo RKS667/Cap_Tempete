@@ -66,6 +66,12 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function ouvrirJournal(volet) { JOURNAL.ouvrir(el, partie, { rejouer: (cle) => jouerScene(cle).then(() => { if (marche.ouverte()) marche.air(); else SONS.musique(AIRS.pourMer(merVue)); }) }, () => { const b = scene.querySelector('canvas[role="application"], [data-ico="quetes"]'); if (b) b.focus({ preventScroll: true }); }, volet); } // sur une ile, le clavier revient a la marche
     function auJournal(ev) { if (ev.key.toLowerCase() !== 'j' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector('dialog[open]') || scene.querySelector('.parole')) return; const b = scene.querySelector('[data-ico="quetes"]'); if (b) { ev.preventDefault(); b.click(); } }
     window.addEventListener('keydown', auJournal);
+    /** Echap, dans un ecran du bord : d'abord renoncer a un echange, sinon revenir en jeu, comme le premier onglet (l'ile, ou la carte en mer). */
+    function auRetour(ev) {
+      if (ev.key !== 'Escape' || ev.repeat || ev.defaultPrevented || document.querySelector('dialog[open]')) return; const b = scene.querySelector('.barre nav [data-ico="carte"]:not([aria-current])'); if (!b) return;
+      ev.preventDefault(); if (vueEquipage.echange && scene.querySelector('.page.echange')) { vueEquipage = { ...vueEquipage, echange: null }; ecranEquipage(); } else b.click();
+    }
+    window.addEventListener('keydown', auRetour);
 
     /** Un onglet ne fait signe que pour du neuf : ce qu'on a deja vu en y passant ne compte plus, meme si on l'a laisse la. */
     const vus = { equipage: [], chantier: [] };
@@ -84,9 +90,10 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const resteA = (i) => { const f = E.fouille(partie, i.id); return f.faits < f.total || P.defisDe(partie, i.id).length < i.defis.length ? 1 : 0; };
     /** Prochaine etape conseillee : l'ile ouverte la plus facile dont l'histoire n'est pas finie, sinon celle ou il reste des choses a faire. */
     const conseillee = (iles) => iles.filter((i) => ouverte(i) && !E.contee(partie, i.id)).sort((a, b) => a.niveau - b.niveau)[0] || iles.filter(ouverte).sort((a, b) => resteA(b) - resteA(a) || b.niveau - a.niveau)[0];
+    /** Le nom d'une ile sur la mer. Un clic la choisit ; elle passe au rouge, et un second clic y debarque. */
     function repere(i, choisie, but) {
-      const oui = ouverte(i), f = E.fouille(partie, i.id), etat = [gagnee(i) ? 'gagnée' : oui ? '' : 'fermée', P.defisDe(partie, i.id).length && `défis tenus : ${P.defisDe(partie, i.id).length} sur ${i.defis.length}`, f.faits && `fouillée ${f.faits} sur ${f.total}`].filter(Boolean).join(', ');
-      return el('button', { classe: 'ile' + (gagnee(i) ? ' gagnee' : '') + (choisie && i.id === choisie.id ? ' choisie' : '') + (i.id === but.id && !E.contee(partie, i.id) ? ' conseil' : ''), disabled: !oui, 'data-ile': i.id, 'aria-label': i.nom + (etat ? ', ' + etat : ''), clic: () => { ileChoisie = i.id; large.viser(null); ecranCarte(); scene.querySelector(`[data-ile="${i.id}"]`).focus({ preventScroll: true }); } }, el('span', {}, oui ? i.nom : '?'), CARTOUCHE.marques(el, partie, i));
+      const oui = ouverte(i), ici = Boolean(choisie) && i.id === choisie.id, f = E.fouille(partie, i.id), etat = [gagnee(i) ? 'gagnée' : oui ? '' : 'fermée', P.defisDe(partie, i.id).length && `défis tenus : ${P.defisDe(partie, i.id).length} sur ${i.defis.length}`, f.faits && `fouillée ${f.faits} sur ${f.total}`].filter(Boolean).join(', ');
+      return el('button', { classe: 'ile' + (gagnee(i) ? ' gagnee' : '') + (ici ? ' choisie' : '') + (i.id === but.id && !E.contee(partie, i.id) ? ' conseil' : ''), disabled: !oui, 'data-ile': i.id, 'aria-label': i.nom + (etat ? ', ' + etat : '') + (ici ? ', débarquer' : ''), title: ici ? `Débarquer : ${i.nom}` : false, clic: () => { if (ici) { accoster(P.ile(i.id)); return; } ileChoisie = i.id; large.viser(null); ecranCarte(); scene.querySelector(`[data-ile="${i.id}"]`).focus({ preventScroll: true }); } }, el('span', {}, oui ? i.nom : '?'), CARTOUCHE.marques(el, partie, i));
     }
     const hublot = HUBLOT.creer({ el, animees: () => ctx.animees() });
     function ecranCarte() {
@@ -207,8 +214,8 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
     function entete() {
       const f = E.fouille(partie, partie.escale.ile), q = E.quete(partie), a = E.plume(partie, partie.escale.ile);
-      return [el('div', {}, el('h2', {}, icon().nom), el('p', { role: 'status' }, q ? el('b', { classe: 'quete-nom' }, `${q.nom} `) : null, E.objectif(partie))), el('div', { classe: 'bourse' }, el('span', { title: 'Coffres, croix, messages, recrues et passages trouvés' }, `Fouille ${f.faits}/${f.total}`),
-a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\'est en cours, la flèche mène aux trouvailles qui restent.' : 'Fouille l\'île : à ce compte, la plume montre les trouvailles qui restent.' }, cadran(a.accordee), a.accordee ? `Veille-cap : encore ${a.reste}` : `Veille-cap ${a.faits}/${a.besoin}`) : null, ecus(partie.ecus), planches(partie.planches), partie.escale.entrain ? el('span', { title: 'Grâce au feu de camp' }, `Entrain +${E.ELAN_VEILLEE} élan`) : null)];
+      return [el('div', { classe: 'tete-ligne' }, el('h2', {}, icon().nom), el('div', { classe: 'bourse' }, el('span', { title: 'Coffres, croix, messages, recrues et passages trouvés' }, `Fouille ${f.faits}/${f.total}`),
+a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\'est en cours, la flèche mène aux trouvailles qui restent.' : 'Fouille l\'île : à ce compte, la plume montre les trouvailles qui restent.' }, cadran(a.accordee), a.accordee ? `Veille-cap : encore ${a.reste}` : `Veille-cap ${a.faits}/${a.besoin}`) : null, ecus(partie.ecus), planches(partie.planches), partie.escale.entrain ? el('span', { title: 'Grâce au feu de camp' }, `Entrain +${E.ELAN_VEILLEE} élan`) : null)), el('p', { role: 'status' }, q ? el('b', { classe: 'quete-nom' }, `${q.nom} `) : null, E.objectif(partie))];
     }
     const jaugeXp = (m) => el('div', { classe: 'xp' }, el('i', { style: `width:${m.niveau >= P.NIVEAU_MAX ? 100 : Math.min(100, m.xp / P.xpPour(m.niveau) * 100)}%` }));
     const bord = () => partie.equipe.map((id) => { const m = P.membre(partie, id), libres = P.talentsLibres(m), n = el('div', { classe: libres ? 'signale' : '', role: 'img', 'aria-label': `${nomDe(id)}, niveau ${m.niveau}` + (libres ? ', un talent à choisir' : '') }, ctx.moteur().vignette(EVOLUTIONS.image(m), 44, 44, 'tete'), el('small', {}, String(m.niveau)), jaugeXp(m)); n.title = `${nomDe(id)}, niveau ${m.niveau}, ${D.STYLES[D.PERSOS[id].style].nom}`; return n; });
@@ -264,6 +271,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         choisir: (qui) => regler({ choisi: qui, echange: null }), regler, chercher: (cherche) => { vueEquipage = { ...vueEquipage, cherche }; },
         prendre: (sortant) => { const entrant = vueEquipage.echange; avancer(P.remplacer(partie, sortant, entrant)); SONS.jouer('recrue'); regler({ echange: null, choisi: entrant }); const n = scene.querySelector(`[data-membre="${entrant}"]`); if (n) n.focus(); },
         mener: (qui) => { avancer(P.mener(partie, qui)); SONS.jouer('pas'); ecranEquipage(); },
+        deposer: (qui, sur) => { const q = P.deposer(partie, qui, sur); if (q === partie) return; avancer(q); SONS.jouer(q.equipe.includes(qui) ? 'recrue' : 'pas'); regler({ echange: null, choisi: qui }); },
       });
       page.dataset.choisi = id; if (avant !== id) page.querySelector('.fiche-membre').classList.add('neuve'); afficher(barre('equipage'), page);
       const neuve = page.querySelector('.reserve'), cible = actif && page.querySelector(actif); if (neuve) neuve.scrollTop = haut; if (cible) cible.focus({ preventScroll: true });

@@ -76,7 +76,7 @@
   /** Touche M : coupe ou remet le son, sur tous les ecrans. */
   function basculerSon(e) { if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return; changerOption({ muet: !options.muet }); REGLAGES.rafraichir(); avertir(options.muet ? 'Son coupé. M pour le remettre.' : 'Son remis.'); }
 
-  const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, options, revoirConseils);
+  const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, { ...options, notes: !EN_LIGNE }, revoirConseils);
 
   /** Les places de sauvegarde. repere : le geste qui garde le clavier. */
   function ecranParties({ demande = null, avis = '', repere = '' } = {}) {
@@ -113,7 +113,7 @@
     const tourner = (surDos) => { poser(surDos); if (surDos) dos.montrer(true); else dos.cacher(); (surDos ? dos.premier : voir).focus({ preventScroll: true }); };
     const auClic = (surDos) => (e) => { if (!e.target.closest('button')) { SONS.jouer('clic'); tourner(surDos); } };
     face.querySelector('.carte-image').append(voir); face.title = ''; face.addEventListener('click', auClic(true)); dos.noeud.addEventListener('click', auClic(false));
-    boite.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dos.noeud.contains(e.target)) tourner(false); });
+    boite.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dos.noeud.contains(e.target)) { e.preventDefault(); tourner(false); } });
     boite.append(el('div', { classe: 'pivot' }, face, dos.noeud)); poser(ouverte); if (ouverte) dos.montrer(false); return boite;
   }
 

@@ -61,6 +61,19 @@
 .echange .plaque { border-image-source: url(../assets/interface/bouton_vert.png); }
 .echange .plaque small { color: var(--craie); }
 .echange .meneur { display: none; }
+/* prendre quelqu'un a la souris et le poser ailleurs : js/glisser.js */
+.postes [data-membre], .reserve [data-membre] { cursor: grab; }
+.poste [data-membre] { touch-action: none; }
+.page.equipage { user-select: none; }
+.en-main, .en-main * { cursor: grabbing !important; }
+.en-main .prise { opacity: .35; }
+.en-main .meneur { display: none; }
+.en-main .vise .poste-face canvas, .en-main .vise .poste-face .vignette { opacity: .45; }
+.en-l-air { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; filter: drop-shadow(0 12px 5px rgba(12, 5, 2, .55)); }
+.en-main .vise .poste-face::before, .en-main .poste.vide.vise::before { width: 160px; height: 34px; background: radial-gradient(closest-side, rgba(160, 240, 140, .28) 66%, #8fe07a 70%, #8fe07a 80%, transparent 84%); }
+.en-main .poste.vide.vise::before { content: ''; position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); border-radius: 50%; }
+.en-main .vise .plaque { border-image-source: url(../assets/interface/bouton_vert.png); }
+.en-main li.vise .tuile, .etendue.en-main .poste.vise, .en-main .couchettes.vise { outline: 4px solid #8fe07a; outline-offset: -2px; }
 .echange .couchettes { opacity: .5; }
 /* la reserve en grand : l'equipe tient sur une ligne */
 .page.equipage.etendue { grid-template-rows: 132px 1fr; }

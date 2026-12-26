@@ -4,7 +4,7 @@ var SAGA_PUNK_HAZARD = (function () {
   'use strict';
 
   const ROLES = {
-    sos: { nom: 'Une voix qui claque des dents', id: 'v_homme_gaz' }, jaune: { nom: 'Un homme en jaune', id: 'v_homme_gaz' }, jaune_bis: { nom: 'Un homme en jaune', id: 'hache_gaz' }, law: { nom: 'Trafalgar Law', id: 'law', perso: 'law' }, penguin: { nom: 'Penguin', id: 'v_penguin' }, smoker: { nom: 'Smoker', id: 'smoker', perso: 'smoker' }, tashigi: { nom: 'Tashigi', id: 'tashigi', perso: 'tashigi' },
+    sos: { nom: 'Une voix qui claque des dents', id: 'v_homme_gaz' }, jaune: { nom: 'Un homme en jaune', id: 'v_homme_gaz' }, jaune_bis: { nom: 'Un homme en jaune', id: 'hache_gaz' }, law: { nom: 'Law', id: 'law', perso: 'law' }, penguin: { nom: 'Penguin', id: 'v_penguin' }, smoker: { nom: 'Smoker', id: 'smoker', perso: 'smoker' }, tashigi: { nom: 'Tashigi', id: 'tashigi', perso: 'tashigi' },
     colosse: { nom: 'Un colosse du G-5', id: 'v_g5' }, recrue: { nom: 'Une recrue du G-5', id: 'v_g5_transi' }, matelot: { nom: 'Un matelot du G-5', id: 'v_g5' }, mocha: { nom: 'Mocha', id: 'v_mocha' }, sind: { nom: 'Sind', id: 'v_sind' }, biyo: { nom: 'Biyo', id: 'v_biyo' },
     caesar: { nom: 'Caesar Clown', id: 'caesar', perso: 'caesar' }, monet: { nom: 'Monet', id: 'monet', perso: 'monet' }, vergo: { nom: 'Vergo', id: 'vergo', perso: 'vergo' }, kaido_loin: { nom: 'Kaido', id: 'kaido', perso: 'kaido' }, doffy: { nom: 'Doflamingo', id: 'doflamingo', perso: 'doflamingo' },
   };

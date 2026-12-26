@@ -1,5 +1,5 @@
 // Page Équipage : les places au combat, la reserve triee, et la carte de celui qu'on regarde.
-var EQUIPAGE = (function (D, R, P, EVOLUTIONS) {
+var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER) {
   'use strict';
 
   const TRIS = {
@@ -36,7 +36,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS) {
 
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
-   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id) }.
+   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
     const { el } = ctx, style = (id) => `--style:${D.STYLES[D.PERSOS[id].style].couleur}`, attend = vue.echange !== null;
@@ -58,20 +58,21 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS) {
     const trier = (cherche) => { let vus = 0; [...liste.children].forEach((li) => { li.hidden = !repond(li.dataset.nom, cherche); if (!li.hidden) vus++; }); personne.hidden = vus > 0; };
     function champ() {
       const c = el('input', { type: 'search', classe: 'chercher', placeholder: 'Un nom...', 'aria-label': 'Chercher quelqu\'un par son nom', 'data-reglage': 'cherche', value: vue.cherche, autocomplete: 'off', spellcheck: 'false' });
-      c.addEventListener('input', () => { trier(c.value); gestes.chercher(c.value); }); c.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !c.value) e.stopPropagation(); }); return c; // les raccourcis du jeu ne lisent pas ce qu'on tape
+      c.addEventListener('input', () => { trier(c.value); gestes.chercher(c.value); }); c.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || c.value) e.stopPropagation(); }); return c; // les raccourcis du jeu ne lisent pas ce qu'on tape ; Echap vide le champ, puis ramene au jeu
     }
     const outils = n > 1 ? el('div', { classe: 'reserve-outils' }, n > BEAUCOUP ? champ() : null, el('div', { role: 'group', 'aria-label': 'Montrer' }, ...filtres(p).map((f) => bouton('filtre', f.cle, f.nom))),
       el('button', { classe: 'tri', 'data-reglage': 'tri', title: `Trier par : ${TRIS[suivant].nom.toLowerCase()}`, clic: () => gestes.regler({ tri: suivant }) }, el('small', {}, 'Tri'), TRIS[vue.tri].nom), n > BEAUCOUP ? el('button', { classe: 'etendre', 'data-reglage': 'etendu', 'aria-pressed': String(vue.etendu), clic: () => gestes.regler({ etendu: !vue.etendu }) }, vue.etendu ? 'Réduire' : 'Tout voir') : null) : null;
     if (n > BEAUCOUP) trier(vue.cherche); else personne.hidden = true;
-    return el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
+    const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
         el('div', { classe: 'effectif-tete' }, el('h2', {}, attend ? `Qui laisse sa place à ${nomDe(vue.echange)} ?` : `Au combat : ${p.equipe.length} sur ${P.TAILLE_EQUIPE}`), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
         n ? el('div', { classe: 'reserve-cadre' }, liste, personne) : el('p', { classe: 'reserve-vide' }, 'Paie une tournée à la taverne : quelqu\'un se lèvera pour te suivre.')),
       el('div', { classe: 'fiche-membre' }, carte));
+    GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(EVOLUTIONS.image(P.membre(p, id)), 120, 122)), utile: (id, sur) => P.deposer(p, id, sur) !== p, poser: gestes.deposer }); return page;
   }
 
   return { VUE, TRIS, reserve, repond, aFaire, filtres, accorder, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

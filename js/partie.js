@@ -150,6 +150,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     if (!p.equipe.includes(sortant) || !possede(p, entrant) || sortant === entrant) return p;
     return { ...p, equipe: p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)) };
   }
+  /** Pose quelqu'un a la main. sur : celui sur qui on le lache, 'place' pour une place libre, 'reserve' pour la reserve. Rend la meme partie si rien ne change. */
+  function deposer(p, qui, sur) {
+    const dedans = p.equipe.includes(qui); if (!possede(p, qui)) return p; if (sur === 'reserve') return dedans ? basculerEquipe(p, qui) : p;
+    if (sur === 'place') return !dedans ? basculerEquipe(p, qui) : p.equipe[p.equipe.length - 1] === qui ? p : { ...p, equipe: [...p.equipe.filter((id) => id !== qui), qui] };
+    return p.equipe.includes(sur) ? remplacer(p, sur, qui) : remplacer(p, qui, sur);
+  }
   /** Le premier de l'equipe est celui qu'on voit marcher sur les iles. */
   const mener = (p, id) => (p.equipe.includes(id) && p.equipe[0] !== id ? { ...p, equipe: [id, ...p.equipe.filter((x) => x !== id)] } : p);
 
@@ -293,7 +299,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   return {
     CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
-    entrainer, basculerEquipe, remplacer, mener, victoire, valide, sauver, charger,
+    entrainer, basculerEquipe, remplacer, deposer, mener, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;

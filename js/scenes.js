@@ -4,7 +4,16 @@
 var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   'use strict';
 
-  const LISTE = Object.assign({}, ...paquets.map((q) => q.SCENES)), ROLES = Object.assign({}, ...paquets.map((q) => q.ROLES));
+  // --- les roles : chaque arc a les siens ------------------------------------------------
+  /** Les noms de role que deux arcs donnent a des gens differents : « garde », « captif »... Un personnage du jeu, lui, s'ecrit partout pareil. */
+  function partages() { const vus = {}; paquets.forEach((q) => Object.entries(q.ROLES).forEach(([cle, r]) => { (vus[cle] = vus[cle] || new Set()).add(JSON.stringify(r)); })); return new Set(Object.keys(vus).filter((cle) => vus[cle].size > 1)); }
+  /** Un arc dont les roles partages portent son numero (« captif@0 »), dans ses ROLES et partout ou ses scenes les citent : sinon le dernier arc charge prendrait la place des autres. */
+  function distinguer(q, n, communs) {
+    const sien = (cle) => (communs.has(cle) && Object.hasOwn(q.ROLES, cle) ? `${cle}@${n}` : cle), role = (t) => t.split('|').map(sien).join('|');
+    const relire = (x, champ) => (typeof x === 'string' ? (['qui', 'de', 'monte'].includes(champ) ? role(x) : x.replace(/\{([^}]+)\}/g, (_, t) => `{${role(t)}}`)) : Array.isArray(x) ? x.map((y) => relire(y, champ)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, relire(y, k)])) : x);
+    const ROLES = Object.fromEntries(Object.entries(q.ROLES).map(([cle, r]) => [sien(cle), r])); return { ROLES, SCENES: relire(q.SCENES) };
+  }
+  const communs = partages(), arcs = paquets.map((q, n) => distinguer(q, n, communs)), LISTE = Object.assign({}, ...arcs.map((q) => q.SCENES)), ROLES = Object.assign({}, ...arcs.map((q) => q.ROLES));
   const nomDe = (id) => (ROLES[id] ? ROLES[id].nom : D.PERSOS[id].nom);
 
   // --- la distribution ----------------------------------------------------------------
