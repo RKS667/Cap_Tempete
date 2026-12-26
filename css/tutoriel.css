@@ -1,0 +1,32 @@
+/* Le tutoriel : une bulle de papier, un voile troue, une fleche. Matieres : matieres.css. */
+.tuto-voile { position: absolute; inset: 0; width: 1280px; height: 720px; pointer-events: none; z-index: 5; }
+.tuto-voile .ombre { fill: rgba(12, 8, 18, .62); }
+.tuto-voile.leger .ombre { fill: rgba(12, 8, 18, .3); }
+.tuto-voile .trait { fill: none; stroke: #ffd76a; stroke-width: 4; stroke-dasharray: 14 8; animation: tuto-defile .9s linear infinite; }
+.tuto-voile .fleche path { fill: #ffd76a; stroke: #24130c; stroke-width: 4; paint-order: stroke; shape-rendering: crispEdges; }
+.tuto-voile .fleche text { font: 400 21px var(--titre); fill: #fff6dc; stroke: #24130c; stroke-width: 5; paint-order: stroke; }
+.tuto-voile .fleche path, .tuto-voile .fleche text { animation: tuto-saute .7s ease-in-out infinite alternate; }
+.tuto-voile.insiste .trait { animation: tuto-insiste .5s 2; }
+.tuto-voile.de-cote .fleche path, .tuto-voile.de-cote .fleche text { animation-name: tuto-pousse; }
+@keyframes tuto-pousse { from { translate: 0 0; } to { translate: 9px 0; } }
+@keyframes tuto-defile { to { stroke-dashoffset: -22; } }
+@keyframes tuto-saute { from { translate: 0 0; } to { translate: 0 -9px; } }
+@keyframes tuto-insiste { 50% { stroke: #ff5c4a; stroke-width: 12; } }
+
+.tuto { position: absolute; left: 380px; top: 104px; width: 520px; z-index: 6; display: grid; grid-template-columns: 84px 1fr; gap: 4px 16px; padding: 18px 24px 18px 22px; color: var(--encre); pointer-events: auto; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; animation: deplier .22s ease-out; }
+.hud:has(.tuto:not(.tuto-anneau)) .hud-infos { visibility: hidden; } /* la bulle prend sa place */
+.tuto.a-droite { left: 668px; }
+.tuto.a-gauche { left: 92px; }
+.tuto.sous-la-file { top: 168px; }
+.tuto > canvas, .tuto > .vignette { grid-row: span 2; align-self: start; margin-top: 5px; box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #e0a02c, 0 0 0 7px #24130c; }
+.tuto-texte small { display: block; font: 700 13.5px/1.2 var(--texte); letter-spacing: 0; color: #7a5230; }
+.tuto-texte b { display: block; margin: 1px 0 4px; font: 400 25px/1.1 var(--titre); color: var(--rouge2); }
+.tuto-texte p { font-size: 17px; line-height: 1.36; }
+.tuto-boutons { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
+.tuto-pas { display: flex; gap: 5px; margin-right: auto; }
+.tuto-pas i { width: 8px; height: 8px; background: #c9a978; box-shadow: 0 0 0 2px #7a5230; }
+.tuto-pas .fait { background: #e0a02c; }
+.tuto-boutons .tuto-passer { padding: 5px 10px 7px; font-size: 14px; }
+.tuto-anneau { display: block; left: 340px; top: 96px; width: 600px; padding: 16px 24px 18px; text-align: center; font: 400 25px/1.2 var(--titre); color: var(--rouge2); pointer-events: none; }
+
+[data-animations="calmes"] .tuto, [data-animations="calmes"] .tuto-voile * { animation: none; }

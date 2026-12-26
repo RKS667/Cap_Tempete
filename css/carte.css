@@ -1,0 +1,138 @@
+/* La carte marine : une mer plus large que l'ecran (js/hublot.js), iles, voiles, ratelier du bas, panneau du lieu choisi, et les annonces suspendues a la poutre. Matieres : matieres.css. */
+
+/* --- la mer et ses noms --- */
+.mer { position: absolute; left: 0; top: 64px; width: 950px; height: 656px; overflow: clip; cursor: grab; user-select: none; touch-action: pan-y; }
+.mer.tenue, .mer.tenue * { cursor: grabbing; }
+.nappe { position: absolute; left: 0; top: 0; }
+.carte-mer { height: 656px; display: block; }
+.ile { position: absolute; left: 0; top: 0; transform: translate(-50%, 34px); padding: 3px 9px 5px; font-size: 15px; white-space: nowrap; border-image: url(../assets/interface/petit_bois.png) 10 fill / 10px stretch; }
+.ile::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 156px; height: 112px; transform: translateX(-50%); }
+.ile:active:not(:disabled) { transform: translate(-50%, 36px); }
+.ile.gagnee { border-image-source: url(../assets/interface/petit_vert.png); }
+.ile.conseil { border-image-source: url(../assets/interface/petit_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+.ile.choisie { border-image-source: url(../assets/interface/petit_rouge.png); color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); z-index: 1; }
+.ile:disabled { border-image-source: url(../assets/interface/petit_sombre.png); filter: none; opacity: .75; pointer-events: none; }
+
+/* --- voir plus loin : une fleche a chaque bord, et la mer entiere en un trait --- */
+.vers[hidden] { display: none; }
+.vers { position: absolute; top: 334px; z-index: 2; display: flex; align-items: center; min-width: 40px; height: 44px; padding: 0 10px 5px; font: 400 17px/1 var(--titre); white-space: nowrap; border-image: url(../assets/interface/petit_bois.png) 10 fill / 10px stretch; }
+.vers.gauche { left: 8px; }
+.vers.droite { right: 20px; flex-direction: row-reverse; }
+.vers::before { content: ''; width: 0; height: 0; border: 9px solid transparent; border-width: 9px 13px 9px 0; border-right-color: #ffe08a; animation: vers 1.1s ease-in-out infinite alternate; }
+.vers.droite::before { border-width: 9px 0 9px 13px; border-color: transparent transparent transparent #ffe08a; animation-name: vers-droite; }
+.vers.nommee { border-image-source: url(../assets/interface/petit_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+.vers.nommee span { margin: 0 9px; }
+.vers.nommee::before { border-right-color: var(--rouge2); }
+.vers.droite.nommee::before { border-right-color: transparent; border-left-color: var(--rouge2); }
+@keyframes vers { to { transform: translateX(-4px); } }
+@keyframes vers-droite { to { transform: translateX(4px); } }
+[data-animations="calmes"] .vers::before { animation: none; }
+.reglette { position: absolute; left: 14px; bottom: 55px; z-index: 2; width: 908px; height: 13px; background: rgba(18, 26, 34, .62); box-shadow: 0 0 0 2px #24130c; cursor: pointer; }
+.reglette::before { content: ''; position: absolute; inset: -7px 0; }
+.point { position: absolute; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; background: #7d6a55; box-shadow: 0 0 0 1px #24130c; pointer-events: none; }
+.point.ouverte { background: #ffd36a; }
+.point.gagnee { background: #58b06f; }
+.fenetre-mer { position: absolute; top: -3px; bottom: -3px; background: rgba(255, 224, 138, .16); box-shadow: inset 0 0 0 2px #ffe08a; pointer-events: none; }
+.marques { display: inline-flex; gap: 1px; margin-left: 5px; vertical-align: -3px; }
+.marques i { width: 18px; height: 18px; background: url(../assets/interface/ico_etoile.png) center / 18px no-repeat; image-rendering: auto; }
+.marques [data-marque="drapeau"] { background-image: url(../assets/interface/ico_drapeau.png); }
+.marques [data-marque="foudre"] { background-image: url(../assets/interface/ico_foudre.png); }
+
+/* --- voiles au large --- */
+.navire-carte { position: absolute; left: 0; top: 0; width: 112px; height: 82px; pointer-events: none; will-change: transform; }
+.navire-carte > span { display: block; }
+.navire-carte canvas { display: block; animation: houle 3.1s ease-in-out infinite alternate; transform-origin: 50% 78%; }
+.navire-carte.ennemi canvas { animation-duration: 4.3s; }
+@keyframes houle { from { transform: rotate(-2.2deg) translateY(-1px); } to { transform: rotate(2.2deg) translateY(1.5px); } }
+[data-animations="calmes"] .navire-carte canvas { animation: none; }
+.ile.voile { transform: translate(-50%, 12px); display: flex; align-items: center; gap: 6px; padding: 2px 4px 4px 8px; font-size: 14px; border-image-source: url(../assets/interface/petit_sombre.png); z-index: 1; }
+.ile.voile::before { width: 84px; height: 66px; }
+.ile.voile:active:not(:disabled) { transform: translate(-50%, 14px); }
+.ile.voile small { min-width: 22px; padding: 1px 4px; font: 700 13px/16px var(--texte); text-align: center; text-shadow: none; color: var(--encre); background: var(--laiton); }
+.ile.voile.amiral { border-image-source: url(../assets/interface/petit_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+.ile.voile.amiral small { color: var(--craie); background: var(--rouge2); }
+.ile.voile.choisie { border-image-source: url(../assets/interface/petit_rouge.png); color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); }
+
+/* --- ratelier du bas : une poutre, et ce qui est cloue dessus --- */
+.ratelier { position: absolute; left: 0; bottom: 0; width: 946px; height: 52px; display: flex; align-items: center; gap: 6px; padding: 0 8px 4px 10px; background: url(../assets/interface/poutre.png) 0 100% repeat-x; image-rendering: pixelated; z-index: 2; }
+.ratelier > p { flex: 1; padding: 0 12px; font-size: 16px; text-shadow: 0 2px 0 #24130c, 0 0 6px #24130c; }
+.ratelier ul { flex: 1; min-width: 0; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mers { display: flex; gap: 6px; }
+.mers button, .ratelier li > * { position: relative; display: grid; align-content: center; gap: 1px; width: 100%; height: 46px; padding: 0 12px 6px; text-align: left; border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; }
+.mers button { width: 128px; border-image-source: url(../assets/interface/bouton_bois.png); }
+.mers button[aria-pressed="true"] { border-image-source: url(../assets/interface/bouton_bleu.png); }
+.ratelier b { font: 400 16px/1.1 var(--titre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ratelier small { font: 700 13.5px/1.1 var(--texte); letter-spacing: 0; color: #ffe08a; text-shadow: none; white-space: nowrap; }
+.mers button[aria-pressed="true"] small { color: #d5f3f8; }
+.part { position: absolute; left: 9px; bottom: 7px; max-width: calc(100% - 18px); height: 4px; background: var(--laiton); }
+.choix-vue { display: grid; grid-template-columns: repeat(3, 32px); gap: 3px; }
+.ratelier .choix { position: relative; width: 32px; height: 34px; padding: 0; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; }
+.ratelier .choix[aria-pressed="true"] { border-image-source: url(../assets/interface/petit_bleu.png); }
+.choix::before { content: ''; position: absolute; inset: 4px 4px 7px; background: url(../assets/interface/ico_boussole.png) center / 23px no-repeat; image-rendering: auto; }
+.choix[data-vue="contrats"]::before { background-image: url(../assets/interface/ico_contrat.png); }
+.choix[data-vue="quetes"]::before { background-image: url(../assets/interface/ico_quetes.png); background-size: 25px; }
+
+/* --- panneau du lieu choisi : une feuille clouee a droite --- */
+.panneau-ile { position: absolute; right: -8px; top: 72px; bottom: -10px; width: 352px; padding: 34px 30px 0; }
+.panneau-ile > p, .panneau-ile > h2 { margin-bottom: 12px; }
+.panneau-ile.serre { display: grid; grid-template-rows: 1fr auto; padding: 34px 26px 22px 28px; font-size: 16px; line-height: 1.35; }
+.lieu-page { display: grid; gap: 10px; align-content: start; min-height: 0; margin: 0 -8px 0 -5px; padding: 0 8px 8px 5px; overflow: hidden auto; }
+.lieu-tete { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: start; }
+.lieu-tete h2 { font-size: 29px; }
+.lieu-tete .sorte { grid-column: 1 / -1; font: 400 16px/1.1 var(--titre); color: var(--rouge2); }
+.niveau { padding: 2px 9px 4px; font: 400 16.5px/1.15 var(--titre); white-space: nowrap; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/petit_bois.png) 10 fill / 10px stretch; }
+.niveau.dur { border-image-source: url(../assets/interface/petit_rouge.png); }
+.niveau.facile { border-image-source: url(../assets/interface/petit_vert.png); }
+.vagues { display: grid; gap: 7px; }
+.adversaires { display: flex; align-items: center; gap: 9px; }
+.adversaires figure { font: 700 13.5px/1 var(--texte); text-align: center; }
+.adversaires canvas, .adversaires .vignette { display: block; margin-bottom: 5px; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #6d7c85; }
+.adversaires .rang3 canvas, .adversaires .rang3 .vignette { box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #e0a02c; }
+.adversaires .champion canvas, .adversaires .champion .vignette { background-image: linear-gradient(transparent 40%, rgba(194, 53, 42, .7)), url(../assets/interface/climats.png); }
+.adversaires .champion figcaption { color: var(--rouge2); }
+.rang-vague { width: 22px; font: 400 19px var(--titre); text-align: center; color: var(--encre2); }
+.lieu-butin { display: flex; align-items: center; gap: 9px; padding: 8px 0; border: solid rgba(125, 85, 39, .5); border-width: 2px 0; }
+.lieu-butin > span:not([class]) { font: 400 16px var(--titre); color: var(--encre2); }
+.lieu-butin > .xp { flex: 1; min-width: 40px; }
+.lieu-butin > b { font: 400 16px var(--titre); }
+.panneau-ile .lieu-butin .ecus, .panneau-ile .lieu-butin .planches { font-size: 19px; }
+.piece-ile { display: flex; align-items: center; gap: 11px; line-height: 1.25; }
+.piece-ile canvas { flex: none; width: 36px; height: 36px; image-rendering: pixelated; }
+.piece-ile b { font: 400 17px/1.15 var(--titre); }
+.defis { display: grid; gap: 6px; }
+.defis h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; }
+.defis small { font: 700 14px var(--texte); color: var(--encre2); }
+.defis ul { list-style: none; padding: 0; display: grid; gap: 6px; }
+.defis li { position: relative; display: grid; padding-left: 27px; line-height: 1.25; }
+.defis li::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: url(../assets/interface/ico_vide.png) center / 20px no-repeat; image-rendering: auto; opacity: .6; }
+.defis li.tenu::before { background-image: url(../assets/interface/ico_etoile.png); opacity: 1; }
+.defis li b { font: 400 17px/1.15 var(--titre); }
+.defi-gagne { color: #8a5406; }
+.panneau-ile .reputation, .foudre { font-size: 15px; color: var(--encre2); }
+.revanche { font-weight: 700; color: var(--vert); }
+.panneau-ile .rangee { padding-top: 8px; }
+.panneau-ile .rangee button { flex: 1; padding: 12px 6px 15px; }
+.trophee { display: grid; gap: 6px; padding: 11px 14px; background: #fff3cf; box-shadow: 0 0 0 2px #a5690f; }
+.trophee h3 { font-size: 18px; color: var(--rouge2); }
+.panneau-ile .astuce { font-size: 15px; color: var(--encre2); }
+
+/* --- annonces : une enseigne descend de la poutre, puis remonte --- */
+.notes { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: 410px; display: grid; gap: 2px; pointer-events: none; z-index: 5; }
+.note-vol { display: grid; gap: 1px; padding: 24px 22px 13px; text-align: center; font-size: 16px; line-height: 1.3; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/enseigne.png) 38 20 20 fill / 38px 20px 20px repeat stretch; image-rendering: pixelated; filter: drop-shadow(0 5px 0 rgba(18, 8, 4, .35)); transform-origin: 50% 0; animation: descendre .38s cubic-bezier(.2, 1.35, .5, 1); }
+.note-vol b { font: 400 21px/1.1 var(--titre); }
+.note-vol.or b { color: #ffe08a; }
+.note-vol.vert b { color: #a8e59b; }
+@keyframes descendre { from { opacity: 0; transform: translateY(-46px); } }
+[data-animations="calmes"] .note-vol { animation: none; }
+
+/* --- ceux de l'arc qui peuvent rejoindre l'equipage --- */
+.abord { display: grid; gap: 7px; }
+.abord h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; }
+.abord small { font: 700 14px var(--texte); color: var(--encre2); }
+.abord ul { display: flex; flex-wrap: wrap; gap: 8px; padding: 3px 4px; list-style: none; }
+.abord li { background: #b9a883; box-shadow: 0 0 0 2px #24130c; }
+.abord li canvas, .abord li .vignette { display: block; filter: brightness(0) opacity(.45); }
+.abord li.la { background: #e6d3a4; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #c2352a; }
+.abord li.pris { background: #cfe0dc; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #3f8f56; }
+.abord li.la canvas, .abord li.la .vignette, .abord li.pris canvas, .abord li.pris .vignette { filter: none; }
+.abord p { font-size: 15px; color: var(--encre2); }

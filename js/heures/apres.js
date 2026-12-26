@@ -1,0 +1,31 @@
+// L'heure d'apres : ce que devient le ciel d'un lieu quand son histoire a tourne. La pluie revient sur Alabasta, le jour se leve sur Thriller Bark, la Cage tombe sur Dressrosa.
+// CIELS : des ciels tout prets, que chaque lieu teinte de ses propres couleurs (celles de son eclaircie, dans js/iles/bourgs/). Un ciel vide garde l'horizon d'avant, et ne change que ses couleurs. Un lieu : le nom de son ciel, ou [nom, ce qu'il a de plus]. Globale HEURES_APRES.
+var HEURES_APRES = (function (N) {
+  'use strict';
+  const SANS = { foudre: false, etoiles: 0, cage: false, arc: false }, astre = (x, y, r, tons, plus) => ({ x, y, r, tons, lune: false, feu: false, route: tons[1], reflet: 1, rais: 0.34, halo: 0.85, ...plus });
+  const JOUR = { ombre: [0.93, 0.98, 1.1], clair: [1.05, 1.02, 0.94], couleur: 1.1, lueur: 0.5, rais: 0.34 }, CHAUD = { ombre: [0.99, 0.94, 1.08], clair: [1.09, 1, 0.88], couleur: 1.12, lueur: 0.56, rais: 0.4 }, NOIR = { ombre: [0.92, 0.96, 1.18], clair: [1, 1, 1.05], couleur: 1.1, lueur: 0.7, rais: 0.08 };
+  const CIELS = {
+    garder: { horizon: {} },
+    jour: { horizon: { ...SANS, astre: astre(0.68, 92, 19, ['#ffffff', '#fff8d8']), loin: [['tours', N.BLANCS]], pres: [['epars', N.BLANCS]] }, image: JOUR },
+    matin: { horizon: { ...SANS, astre: astre(0.3, 34, 23, ['#fffdec', '#ffe4a4'], { rais: 0.42, halo: 1 }), loin: [['moutons', N.ROSES], ['basses', N.ROSES]], pres: [['epars', N.ROSES]] }, image: { ...CHAUD, clair: [1.07, 1.01, 0.92] } },
+    soir: { horizon: { ...SANS, astre: astre(0.27, 22, 26, ['#fff0c0', '#ffa860'], { rais: 0.42, halo: 1 }), loin: [['basses', N.CORAIL], ['strie', ['#54407c', '#985480', '#dc7074', '#fc9c70', '#ffd090'], { haut: 130 }]], pres: [['epars', N.CORAIL]] }, image: CHAUD },
+    dore: { horizon: { ...SANS, astre: astre(0.26, 30, 26, ['#fffce0', '#ffd070'], { rais: 0.44, halo: 1 }), loin: [['mer_nues', N.ORANGES], ['tours', N.ORANGES]], pres: [] }, image: CHAUD },
+    pluie: { horizon: { ...SANS, astre: astre(0.6, 70, 0, ['#ffffff', '#e8f0f4'], { feu: true, rais: 0.16, halo: 0.6 }), loin: [['plafond', N.ACIER], ['pluie', ['#8ca4b8'], { x: 0.3, y: 70, l: 640 }]], pres: [['plafond', N.ACIER]] }, image: { ombre: [0.92, 0.99, 1.1], clair: [1, 1.01, 1], couleur: 1.06, lueur: 0.5, rais: 0.1, nuages: 0 } },
+    gris: { horizon: { ...SANS, astre: astre(0.3, 60, 17, ['#fffcf0', '#f4ecd8'], { rais: 0.2, halo: 0.7 }), loin: [['tours', N.ACIER], ['basses', N.ACIER]], pres: [['gros', N.ACIER]] }, image: { ombre: [0.95, 0.98, 1.06], clair: [1.02, 1.01, 0.97], couleur: 1, lueur: 0.48, rais: 0.18 } },
+    petales: { horizon: { ...SANS, astre: astre(0.68, 48, 20, ['#fffcf8', '#ffdce4'], { rais: 0.32, halo: 0.9 }), loin: [['tours', N.ROSES]], pres: [['epars', N.BONBON]] }, image: { ombre: [0.97, 0.95, 1.1], clair: [1.05, 1, 0.99], couleur: 1.12, lueur: 0.56, rais: 0.32 } },
+    bonbon: { horizon: { ...SANS, astre: astre(0.68, 78, 20, ['#fffff4', '#fff0c8']), loin: [['tours', N.BONBON]], pres: [['epars', N.BONBON]] }, image: { ombre: [1, 0.95, 1.06], clair: [1.05, 1.01, 0.95], couleur: 1.12, lueur: 0.52, rais: 0.4 } },
+    nuit: { horizon: { ...SANS, etoiles: 280, astre: astre(0.7, 74, 22, ['#fcfcf4', '#d4dcec'], { lune: true, rais: 0, halo: 0.65, route: '#dcecff', reflet: 1.1 }), loin: [['basses', N.NUIT]], pres: [['epars', N.NUIT]] }, image: NOIR },
+    cauchemar: { horizon: { ...SANS, etoiles: 90, astre: astre(0.3, 60, 32, ['#f4dcfc', '#c890e4'], { lune: true, rais: 0, halo: 0.9, route: '#d8a8f8' }), loin: [['plafond', N.VIOLETS], ['mer_nues', N.VIOLETS]], pres: [] }, image: { ...NOIR, ombre: [0.98, 0.9, 1.2], clair: [1.03, 0.96, 1.08] } },
+    feu: { horizon: { ...SANS, astre: astre(0.3, 20, 22, ['#ffe8a8', '#ff8c48'], { rais: 0.36, halo: 1 }), loin: [['plafond', N.BRAISE], ['basses', N.CORAIL]], pres: [['plafond', N.BRAISE]] }, image: { ombre: [1.03, 0.92, 1], clair: [1.1, 0.98, 0.86], couleur: 1.14, lueur: 0.66, rais: 0.34, nuages: 0 } },
+    cage: { horizon: { ...SANS, cage: true, astre: astre(0.3, 30, 24, ['#fff0c8', '#ff9c64'], { rais: 0.36, halo: 1 }), loin: [['moutons', N.BRAISE], ['basses', N.CORAIL]], pres: [] }, image: { ...CHAUD, ombre: [1.02, 0.92, 1.04] } },
+    estampe: { horizon: { ...SANS, fuji: { x: 0.68, h: 124, l: 400 }, astre: astre(0.3, 74, 26, ['#f8684c', '#e4503c'], { rais: 0, halo: 0.35, route: '#ffd0a8' }), loin: [['gazes', ['#a89cb4', '#f8d8d4', '#fff4ec', '#fffff8'], { nappes: [[0.18, 184, 330, 13], [0.5, 200, 300, 12], [0.86, 194, 360, 13], [0.64, 236, 300, 12], [0.1, 246, 300, 14], [0.4, 252, 340, 13]] }]], pres: [] }, image: { ombre: [0.96, 0.96, 1.08], clair: [1.05, 1.01, 0.94], couleur: 1.1, lueur: 0.5, rais: 0.24 } },
+  };
+  const LIEUX = {
+    cratere: { gateau: 'garder' }, salines: { ile: 'petales', bighorn: 'petales', paroi: 'petales', chateau: 'petales', pente: 'garder' }, sablier: { ile: 'pluie', erumalu: 'pluie', yuba: 'pluie', rainbase: 'pluie', alubarna: 'pluie', tombeau: 'garder' }, coques: { foret: 'jour' }, voliere: { shandora: 'dore', sommet: 'dore' },
+    serre: { cap: 'nuit', dock: 'nuit', ferraille: 'soir', gare: 'garder' }, citadelle: { place: 'feu', toit: 'garder', pont: 'jour' }, brumes: { ile: 'matin', cimetiere: 'matin', manoir: 'matin', jardin: 'matin', aube: 'matin' }, ambrelune: { parc: 'gris', racines: 'jour' }, treille: { village: 'soir' }, bastion: { place: 'soir' },
+    miroirs: { corail: 'garder', palais: 'garder', foret: 'garder', place: 'garder' }, golfe: { lac: 'matin', cour: 'garder', couloirs: 'garder', prod: 'garder' }, marche: { acacia: 'cage', corrida: 'cage', plateau: 'jour', port: 'garder' }, plateau: { mokomo: 'jour', baleine: 'jour', tete: 'garder' }, fonderie: { foret: 'bonbon', ville: 'soir', toit: 'soir', miroir: 'garder' },
+    quilles: { okobore: 'estampe', oden: 'estampe', udon: 'estampe', fleurs: 'garder', tokage: 'nuit' }, forge: { toit: ['dore', { eau: ['#b8785c', '#d49868', '#ecbc84', '#ffe8bc'] }], fete: 'garder', etage: 'garder' }, balise: { ville: 'feu', ferraille: 'matin', labo: 'feu' }, col: { racine: 'matin', village: 'cauchemar', aurust: 'cauchemar' },
+  };
+  return { CIELS, LIEUX };
+})(typeof NUES !== 'undefined' ? NUES : require('./nues.js'));
+if (typeof module !== 'undefined') module.exports = HEURES_APRES;

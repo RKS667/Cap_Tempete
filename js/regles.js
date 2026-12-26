@@ -1,0 +1,682 @@
+// Regles du combat. Fonctions pures : elles renvoient un nouvel etat, sans jamais modifier l'ancien.
+var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
+  'use strict';
+
+  const COLS = 8, LIGNES = 4, RETOUR = 3;
+  const ELAN_MAX = 10, ELAN_DEPART = 3;
+  const DISCORDE = 1.25; // un combattant blesse par son propre camp ne sait plus de qui se garder : il encaisse plus, jusqu'a la fin du combat
+  const ELAN_SECONDE = 2; // elan gagne par le camp d'un grand chef qui se dechaine
+  const PV_CHEF = 1.25; // le chef d'une ile encaisse plus
+  // Coups annonces : les attaques d'au moins COUT_ANNONCE elan se preparent un tour a l'avance
+  const COUT_ANNONCE = 3, PUISSANCE_ANNONCE = 1.5, FORMES_ANNONCEES = ['cible', 'ligne', 'zone', 'tour'];
+  const BONUS_NIVEAU = 0.075;
+  const DIRECTIONS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const TERRAINS = {
+    hauteur: { nom: 'Hauteur', texte: '+20 % de dégâts infligés' },
+    abri: { nom: 'Abri', texte: '-25 % de dégâts reçus' },
+    piege: { nom: 'Braises', texte: 'Blesse en fin de tour' },
+    eau: { nom: 'Marée', texte: 'Blesse en fin de tour' },
+    bloc: { nom: 'Obstacle', texte: 'Infranchissable' },
+    baril: { nom: 'Baril de poudre', texte: 'Explose quand on le frappe' },
+    borne: { nom: 'Borne', texte: 'La tenir en fin de manche rapporte un point' },
+    mer: { nom: 'Mer', texte: 'Pousse quelqu\'un dedans : il boit la tasse' },
+    glace: { nom: 'Glace', texte: 'Poussé dessus, on glisse jusqu\'au premier obstacle' },
+    canon: { nom: 'Canon chargé', texte: 'Frappé, il tire une fois, tout droit vers l\'autre camp' },
+    affut: { nom: 'Canon vide', texte: 'Il a déjà tiré' },
+    passerelle: { nom: 'Passerelle', texte: 'De l\'eau des deux côtés' },
+  };
+  const CHANCE_SONNER = 0.55, PERTES_TERRAIN = { piege: [0.08, 'Braises'], eau: [0.12, 'Marée'] };
+  const BORNES = ['3,1', '4,2']; // symetriques : aucune equipe n'est plus pres
+  const MACHINES = { baril: { part: 0.17 }, canon: { part: 0.2, reste: 'affut' } }; // part : PV perdus par ceux qui sont touches ; reste : ce que devient la case
+  const PLONGEON = { nage: 0.12, fruit: 0.26 }; // PV perdus en tombant a l'eau, sans ou avec un fruit du demon
+  /** Pousser quelqu'un avec les mains : ni degats, ni elan. Se lit comme une technique que tout le monde connait. */
+  const BOUSCULADE = { nom: 'Bousculer', forme: 'cible', nature: 'choc', portee: 1, cout: 0, puissance: 0, pousse: 1, texte: 'Pousse un voisin d\'une case, sans le blesser : à l\'eau, contre un mur, devant un canon.' };
+  const MANCHE_TEMPETE = 25, PART_TEMPETE = 0.03; // passe cette manche, chacun perd une part de PV qui grandit : aucun combat ne dure toujours
+  const FLOTS = [[0, 7], [1, 6], [2, 5]]; // colonnes noyees a chaque manche de maree : le milieu reste au sec
+  /** Bonus de voyage de l'equipe, neutres par defaut. etat : pose sur chacun au depart ; survie : coups mortels evites. */
+  const FAVEURS = { atk: 1, pv: 1, def: 1, vit: 0, mouvement: 0, elan: 0, elanEnnemi: 0, elanKo: 0, regen: 0, terrain: 1, choc: 1, dos: 0, survie: 0, etat: null, bordee: 0 };
+
+  // --- hasard reproductible -------------------------------------------------
+  function tirage(graine) {
+    const t = (graine + 0x6D2B79F5) | 0;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return { valeur: ((r ^ (r >>> 14)) >>> 0) / 4294967296, graine: t };
+  }
+
+  // --- creation -------------------------------------------------------------
+  /** dons : cles de talents ou de marques, voir dons.js. */
+  // Ce qu'un combattant gagne en passant au rang suivant : l'ecart moyen entre deux rangs.
+  const RANG_MAX = 3, PASSAGES = { 2: { pv: 1.4, atk: 1.23, def: 1.27 }, 3: { pv: 1.47, atk: 1.31, def: 1.4 } };
+  /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
+  const rangDe = (id, grade = 0) => Math.min(RANG_MAX, D.PERSOS[id].rang + grade);
+  function croissance(id, grade = 0) {
+    const passes = Object.keys(PASSAGES).map(Number).filter((r) => r > D.PERSOS[id].rang && r <= rangDe(id, grade)); return passes.reduce((f, r) => ({ pv: f.pv * PASSAGES[r].pv, atk: f.atk * PASSAGES[r].atk, def: f.def * PASSAGES[r].def }), { pv: 1, atk: 1, def: 1 });
+  }
+  function statsAuNiveau(id, niveau, dons, grade = 0) {
+    const p = D.PERSOS[id], f = 1 + BONUS_NIVEAU * (niveau - 1), g = DONS.reunir(dons), k = croissance(id, grade), v = (base, facteur) => Math.round(Math.round(base * f) * facteur);
+    return { pvMax: v(p.pv, g.pv * k.pv), atk: v(p.atk, g.atk * k.atk), def: v(p.def, g.def * k.def) };
+  }
+
+  /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. */
+  function creerUnite(uid, m, camp, x, y) {
+    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], s = statsAuNiveau(id, niveau, cles, grade), dons = DONS.reunir(cles);
+    return {
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
+      arts: DONS.armer(id, cles), regles: DONS.regles(cles), traits: [p.force, p.faiblesse], etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
+    };
+  }
+
+  /** Vrai s'il reste un chemin de gauche a droite sans casser de baril. */
+  function passage(cases) {
+    const vus = new Set(), file = Array.from({ length: LIGNES }, (_, y) => [0, y]);
+    while (file.length) { const [x, y] = file.pop(), cle = x + ',' + y; if (vus.has(cle) || !dansGrille(x, y) || PLEINS.includes(cases[cle])) continue; vus.add(cle); DIRECTIONS.forEach(([dx, dy]) => file.push([x + dx, y + dy])); }
+    return Array.from({ length: LIGNES }, (_, y) => (COLS - 1) + ',' + y).filter((c) => !PLEINS.includes(cases[c])).every((c) => vus.has(c));
+  }
+
+  /** barils : nombre de barils de poudre. bornes : vrai pour un combat de bornes. mares, verglas : nombre de cases de mer ou de glace. */
+  function creerTerrain(graine, { barils = 0, bornes = false, mares = 0, verglas = 0 } = {}) {
+    const cases = bornes ? Object.fromEntries(BORNES.map((c) => [c, 'borne'])) : {}; let g = graine;
+    const des = () => { const t = tirage(g); g = t.graine; return t.valeur; };
+    ['bloc', 'bloc', 'hauteur', 'hauteur', 'abri', 'abri', 'piege'].forEach((type) => {
+      for (let essai = 0; essai < 20; essai++) {
+        const x = 2 + Math.floor(des() * 4), y = Math.floor(des() * LIGNES), cle = x + ',' + y;
+        // jamais deux obstacles dans des colonnes voisines : il reste toujours un passage
+        const colonneBloquee = type === 'bloc' && Object.entries(cases).some(([k, v]) => v === 'bloc' && Math.abs(+k.split(',')[0] - x) < 2);
+        if (!cases[cle] && !colonneBloquee) { cases[cle] = type; return; }
+      }
+    });
+    for (let n = 0, essai = 0; n < barils && essai < 60; essai++) {
+      const cle = (2 + Math.floor(des() * 4)) + ',' + Math.floor(des() * LIGNES);
+      if (!cases[cle] && passage({ ...cases, [cle]: 'baril' })) { cases[cle] = 'baril'; n += 1; }
+    }
+    const couler = (type, nombre, rangs) => { const libres = rangs.flatMap((y) => [2, 3, 4, 5].map((x) => x + ',' + y)).filter((c) => !cases[c]); for (let n = 0; n < nombre && libres.length;) { const [cle] = libres.splice(Math.floor(des() * libres.length), 1); if (type === 'glace' || passage({ ...cases, [cle]: type })) { cases[cle] = type; n += 1; } } };
+    if (mares) couler('mer', mares, [0, 1, 2, 3]); if (verglas) couler('glace', verglas, [0, 1, 2, 3]); // tires en dernier : le reste du terrain ne change pas
+    return cases;
+  }
+
+  /** « chef » : le premier ennemi, plus solide, decide pour les autres. « tenir:n » : rester debout n manches. « prise:n » : n points aux bornes. */
+  function lireBut(but) {
+    if (!but) return null;
+    const [type, n] = but.split(':'); return type === 'chef' ? { type, uid: 'e0' } : type === 'prise' ? { type, points: Number(n) } : { type, manches: Number(n) };
+  }
+
+  const PLACES = [[1, 0], [1, 2], [0, 1], [0, 3]];
+  /** Applique les faveurs et les blessures (vie : part de PV restante) a un combattant du joueur. */
+  function favoriser(u, f, vie = 1) {
+    const pvMax = Math.round(u.pvMax * f.pv);
+    return { ...u, pvMax, pv: Math.max(1, Math.round(pvMax * vie)), atk: Math.round(u.atk * f.atk), def: Math.round(u.def * f.def), vit: u.vit + f.vit, mouvement: u.mouvement + f.mouvement, etats: f.etat ? { ...u.etats, [f.etat]: B.ETATS[f.etat].duree } : u.etats };
+  }
+
+  /**
+   * maree : manche ou l'eau commence a monter, 0 pour jamais. faveurs : voir FAVEURS. barils : nombre de barils de poudre.
+   * vagues : equipes ennemies qui debarquent l'une apres l'autre, apres `ennemis`. mares, verglas : voir creerTerrain.
+   * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
+   */
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null }) {
+    const faveurs = { ...FAVEURS, ...choisies };
+    const objectif = lireBut(but);
+    const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
+    const place = (liste, camp) => liste.slice(0, 4).map((m, i) => {
+      const [x, y] = PLACES[i], [cx, cy] = m.case || [camp === 'joueur' ? x : COLS - 1 - x, y];
+      return creerUnite(camp[0] + i, m, camp, cx, cy);
+    });
+    const sol = terrain && objectif && objectif.type === 'prise' ? { ...terrain, ...Object.fromEntries(BORNES.map((c) => [c, 'borne'])) } : terrain, entamer = (u) => ({ ...u, pv: Math.max(1, Math.round(u.pvMax * (1 - faveurs.bordee))) });
+    const etat = {
+      unites: [...place(joueurs, 'joueur').map((u, i) => favoriser(u, faveurs, joueurs[i].vie)), ...place(ennemis, 'ennemi').map(renforcer).map(entamer)],
+      terrain: sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
+      elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
+      vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+    };
+    return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
+  }
+
+  /** Haki des Rois d'un camp : les rangs inferieurs d'en face commencent Affaiblis, ou Sonnes s'ils sont bien plus bas. Un champion tient bon. */
+  function dominer(e, camp) {
+    const rois = vivants(e, camp).filter((u) => u.dons.rois).sort((a, b) => b.rang - a.rang)[0]; if (!rois) return e;
+    const saisis = vivants(e).filter((u) => u.camp !== camp && !u.marques.length && u.rang < rois.rang).map((u) => ({ par: rois.uid, uid: u.uid, etat: rois.rang - u.rang > 1 ? 'sonne' : 'affaibli' })).filter((s) => !B.immunise(unite(e, s.uid), s.etat));
+    return saisis.reduce((s, x) => poserEtat(s, rois, x.uid, x.etat).etat, { ...e, saisis: [...e.saisis, ...saisis] });
+  }
+
+  // --- lectures -------------------------------------------------------------
+  const vivant = (u) => u.pv > 0;
+  const vivants = (e, camp) => e.unites.filter((u) => vivant(u) && (!camp || u.camp === camp));
+  const unite = (e, uid) => e.unites.find((u) => u.uid === uid);
+  const uniteEn = (e, x, y) => e.unites.find((u) => vivant(u) && u.x === x && u.y === y);
+  const terrainEn = (e, x, y) => e.terrain[x + ',' + y];
+  const dansGrille = (x, y) => x >= 0 && y >= 0 && x < COLS && y < LIGNES;
+  const distance = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const PLEINS = ['bloc', 'baril', 'canon', 'affut', 'mer']; // on n'y tient pas debout
+  /** Vrai si tomber en (x, y), c'est tomber a l'eau. Un pont donne sur la mer devant et derriere ; a gauche et a droite, le navire continue. */
+  const estMer = (e, x, y) => (dansGrille(x, y) ? terrainEn(e, x, y) === 'mer' : e.large === true && x >= 0 && x < COLS);
+  const libre = (e, x, y) => dansGrille(x, y) && !PLEINS.includes(terrainEn(e, x, y)) && !uniteEn(e, x, y);
+  const maj = (e, uid, changement) => ({ ...e, unites: e.unites.map((u) => (u.uid === uid ? { ...u, ...changement } : u)) });
+  const borner = (v, a, b) => Math.max(a, Math.min(b, v));
+  const gagnerElan = (e, camp, n) => ({ ...e, elan: { ...e.elan, [camp]: borner(e.elan[camp] + n, 0, ELAN_MAX) } });
+  /** `u` : celui qui agit, utile pour l'attaque simple, qui change de nom et de nature selon le personnage. */
+  const technique = (cle, u) => (u && u.arts && u.arts[cle]) || (cle === 'attaque' ? D.ATTAQUES[u.id] : cle === 'bousculer' ? BOUSCULADE : D.TECHNIQUES[cle]);
+  /** La meme chose pour un menu, sans combattant : l'attaque de `id` telle que ses dons la changent. */
+  const arme = (id, cle, dons = []) => technique(cle, { id, arts: DONS.armer(id, dons) });
+  const porteeDe = (u, cle) => (cle === 'attaque' ? u.portee : technique(cle, u).portee);
+  const mouvementDe = (u) => Math.max(1, u.mouvement + B.somme(u, 'mouvement'));
+  const vitesseDe = (u) => u.vit + B.somme(u, 'vit');
+  const voisins = (e, u) => vivants(e, u.camp).filter((v) => v.uid !== u.uid && distance(u, v) === 1);
+  const tombes = (e, camp) => e.unites.filter((v) => v.camp === camp && !vivant(v)).length;
+  const liens = (e, u) => B.liensDe(vivants(e, u.camp).map((v) => v.id), u.id);
+
+  /** Cases atteignables : { "x,y": {x, y, chemin} }, depart compris. Qui vole survole tout, mais ne se pose que sur une case libre. */
+  function deplacements(e, u) {
+    const vole = u.dons.vole, depart = { x: u.x, y: u.y, chemin: [] }, vus = { [u.x + ',' + u.y]: depart };
+    let front = [depart];
+    for (let pas = 0; pas < mouvementDe(u); pas++) {
+      const suivant = [];
+      front.forEach((c) => DIRECTIONS.forEach(([dx, dy]) => {
+        const x = c.x + dx, y = c.y + dy, cle = x + ',' + y;
+        if (vus[cle] || !(vole ? dansGrille(x, y) : libre(e, x, y))) return;
+        vus[cle] = { x, y, chemin: [...c.chemin, { x, y }] };
+        suivant.push(vus[cle]);
+      }));
+      front = suivant;
+    }
+    return vole ? Object.fromEntries(Object.entries(vus).filter(([, c]) => c === depart || libre(e, c.x, c.y))) : vus;
+  }
+
+  function casesCharge(e, u, portee) {
+    const res = [];
+    DIRECTIONS.forEach(([dx, dy]) => {
+      for (let i = 1; i <= portee; i++) {
+        const x = u.x + dx * i, y = u.y + dy * i;
+        if (!dansGrille(x, y) || PLEINS.includes(terrainEn(e, x, y))) return;
+        const v = uniteEn(e, x, y);
+        if (v) { if (v.camp !== u.camp) res.push({ x, y }); return; }
+      }
+    });
+    return res;
+  }
+
+  /** Cases que l'on peut viser depuis la position de u. */
+  function casesVisables(e, u, cle) {
+    const t = technique(cle, u), portee = porteeDe(u, cle), res = [];
+    if (t.forme === 'tour' || t.forme === 'cri') return [{ x: u.x, y: u.y }];
+    if (t.forme === 'ligne') return DIRECTIONS.map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter((c) => dansGrille(c.x, c.y));
+    if (t.forme === 'charge') return casesCharge(e, u, portee);
+    for (let y = 0; y < LIGNES; y++) for (let x = 0; x < COLS; x++) {
+      const d = distance(u, { x, y });
+      if (d > portee || (d === 0 && t.forme !== 'soin') || terrainEn(e, x, y) === 'bloc') continue;
+      res.push({ x, y });
+    }
+    return res;
+  }
+
+  function carreAutour(u, t) {
+    const res = [];
+    for (let dy = -t.portee; dy <= t.portee; dy++) for (let dx = -t.portee; dx <= t.portee; dx++) {
+      if ((dx || dy || t.forme === 'cri') && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
+    }
+    return res;
+  }
+
+  /** Cases touchees quand u vise (x, y). */
+  function casesTouchees(e, u, cle, x, y) {
+    const t = technique(cle, u);
+    if (t.forme === 'tour' || t.forme === 'cri') return carreAutour(u, t);
+    if (t.forme === 'zone') return [[0, 0], ...DIRECTIONS].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((c) => dansGrille(c.x, c.y));
+    if (t.forme !== 'ligne') return [{ x, y }];
+    const dx = Math.sign(x - u.x), dy = Math.sign(y - u.y), res = [];
+    for (let i = 1; i <= t.portee; i++) {
+      const c = { x: u.x + dx * i, y: u.y + dy * i };
+      if (!dansGrille(c.x, c.y) || terrainEn(e, c.x, c.y) === 'bloc') break;
+      res.push(c);
+    }
+    return res;
+  }
+
+  function ciblesTouchees(e, u, cle, x, y) {
+    const forme = technique(cle, u).forme, allies = forme === 'soin' || forme === 'cri';
+    return casesTouchees(e, u, cle, x, y).map((c) => uniteEn(e, c.x, c.y))
+      .filter((v) => v && (forme === 'permute' ? v.uid !== u.uid : allies ? v.camp === u.camp : v.camp !== u.camp));
+  }
+
+  // --- barils et canons ----------------------------------------------------
+  const autourDe = (x, y) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: x + dx, y: y + dy }))).filter((c) => (c.x !== x || c.y !== y) && dansGrille(c.x, c.y));
+  /** Trajet du boulet d'un canon : tout droit vers l'autre camp, jusqu'au premier obstacle. */
+  function tirDe(e, c) {
+    const dx = c.x < COLS / 2 ? 1 : -1, res = [];
+    for (let x = c.x + dx; dansGrille(x, c.y) && terrainEn(e, x, c.y) !== 'bloc'; x += dx) res.push({ x, y: c.y });
+    return res;
+  }
+  /** Cases touchees quand la machine de la case c se declenche. */
+  const souffleDe = (e, c) => (terrainEn(e, c.x, c.y) === 'canon' ? tirDe(e, c) : autourDe(c.x, c.y));
+  /** Barils et canons que cette attaque ferait partir. */
+  const barilsTouches = (e, u, cle, x, y) => (technique(cle, u).puissance ? casesTouchees(e, u, cle, x, y).filter((c) => MACHINES[terrainEn(e, c.x, c.y)]) : []);
+  /** Vrai si quelqu'un est dans le souffle d'un baril, ou devant un canon. */
+  const barilUtile = (e, c) => souffleDe(e, c).some((v) => uniteEn(e, v.x, v.y));
+
+  /** Declenche les barils et les canons des `cases`, puis ceux qu'ils atteignent. camp : celui qui a tout provoque. */
+  function exploser(e0, cases, camp) {
+    const file = [...cases], barils = [], tirs = [], touches = []; let e = e0;
+    while (file.length) {
+      const c = file.shift(), genre = terrainEn(e, c.x, c.y), m = MACHINES[genre]; if (!m) continue;
+      const cle = c.x + ',' + c.y, zone = souffleDe(e, c), { [cle]: _, ...autres } = e.terrain;
+      if (genre === 'canon') tirs.push({ x: c.x, y: c.y, zone }); else barils.push(c);
+      e = { ...e, terrain: m.reste ? { ...autres, [cle]: m.reste } : autres };
+      zone.forEach((v) => { const u = uniteEn(e, v.x, v.y); if (MACHINES[terrainEn(e, v.x, v.y)]) file.push(v); if (u) touches.push({ uid: u.uid, genre }); });
+    }
+    const impacts = [];
+    touches.forEach(({ uid, genre }) => {
+      const u = unite(e, uid); if (!vivant(u)) return; const montant = Math.max(1, Math.round(u.pvMax * MACHINES[genre].part)), q = retenir(maj(e, uid, { pv: Math.max(0, u.pv - montant) }), u); e = q.etat;
+      impacts.push({ uid, montant, choc: 0, baril: true, ...(genre === 'canon' ? { canon: true } : {}), notes: [], allie: u.camp === camp, sauve: q.sauve, releve: q.releve, dechaine: q.dechaine, ko: unite(e, uid).pv <= 0 });
+    });
+    return { etat: barils.length && camp === 'joueur' && impacts.some((i) => !i.allie) ? noter(e, 'barils') : e, impacts, barils, tirs };
+  }
+
+  const viseesUtiles = (e, u, cle) => casesVisables(e, u, cle).filter((c) => ciblesTouchees(e, u, cle, c.x, c.y).length > 0 || barilsTouches(e, u, cle, c.x, c.y).some((b) => barilUtile(e, b)));
+
+  // --- degats ---------------------------------------------------------------
+  const raisonsStyle = (a, c) => (D.STYLES[a.style].bat === c.style ? [B.raison('Avantage', 1.25)] : D.STYLES[c.style].bat === a.style ? [B.raison('Désavantage', 0.82)] : []);
+
+  function raisonsPlace(e, a, c) {
+    const dos = (a.x - c.x) * c.sens < 0;
+    return [
+      ...(dos ? B.position(c, 'Dans le dos', 1.3 + a.dons.dos + (a.camp === 'joueur' ? e.faveurs.dos : 0), true) : a.x === c.x ? B.position(c, 'Flanc', 1.1, false) : []),
+      ...(terrainEn(e, a.x, a.y) === 'hauteur' ? [B.raison('Hauteur', 1.2)] : []),
+      ...(terrainEn(e, c.x, c.y) === 'abri' ? [B.raison('Abri', 0.75)] : []),
+      ...(c.garde ? [B.raison('En garde', 0.6 * c.dons.garde)] : []),
+      ...(c.discorde ? [B.raison('Discorde', DISCORDE)] : []),
+    ];
+  }
+
+  /** Une defense reduite s'exprime aussi comme un multiplicateur, pour l'affichage. */
+  function raisonsDefense(c) {
+    const part = B.produit(c, 'defense');
+    return part === 1 ? [] : [B.raison(B.ETATS.brise.nom, (70 + c.def) / (70 + c.def * part))];
+  }
+
+  /** Case d'arrivee d'une charge : la derniere case libre avant la cible. */
+  const arriveeCharge = (u, x, y) => ({ x: x - Math.sign(x - u.x), y: y - Math.sign(y - u.y) });
+
+  /** Calcule les degats sans hasard, avec les raisons a afficher : [{texte, facteur, bon}]. Une charge frappe depuis sa case d'arrivee. */
+  function estimer(e, depart, c, cle) {
+    const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
+    if (!t.puissance) return { montant: 0, notes: [] };
+    const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
+    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...B.raisons(a, c, contexte), ...raisonsMaitrise(a, cle)];
+    const brut = a.atk * t.puissance * (70 / (70 + c.def));
+    return { montant: Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut))), notes };
+  }
+
+  const raisonsMaitrise = (a, cle) => { const m = (a.maitrises || {})[cle]; return m ? [B.raison(MAITRISE.NOMS[m], MAITRISE.BONUS[m])] : []; };
+  /** Compte une attaque reussie par un membre de l'equipage. */
+  function exercer(e, u, cle) {
+    if (u.camp !== 'joueur') return e; const siens = e.usages[u.id] || {}; return { ...e, usages: { ...e.usages, [u.id]: { ...siens, [cle]: (siens[cle] || 0) + 1 } } };
+  }
+
+  /** Etats que garde c quand il recoit le soin t. */
+  const etatsGardes = (t, c) => (t.purge ? Object.fromEntries(Object.entries(c.etats).filter(([k]) => B.ETATS[k].type === 'bonus')) : c.etats);
+
+  /** PV rendus par le soin t a l'unite c. */
+  const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round(c.pvMax * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
+
+  /** Case ou remonte celui qui tombe a l'eau en (x, y) : la plus proche dans sa moitie du terrain, au sec si possible. */
+  function berge(e0, u, x, y) {
+    const e = maj(e0, u.uid, { x: -9, y: -9 }), dx = u.camp === 'joueur' ? 0 : COLS / 2, note = (c) => Math.abs(c.x - x) + Math.abs(c.y - y) + (PERTES_TERRAIN[terrainEn(e, c.x, c.y)] ? 4 : 0);
+    const libres = Array.from({ length: COLS / 2 * LIGNES }, (_, i) => ({ x: dx + i % (COLS / 2), y: Math.floor(i / (COLS / 2)) })).filter((c) => libre(e, c.x, c.y));
+    return libres.reduce((a, b) => (!a || note(b) < note(a) ? b : a), null) || { x: u.x, y: u.y };
+  }
+  /** Tombe a l'eau : perd des PV, surtout avec un fruit du demon, perd le coup prepare, remonte Ralenti de son cote. L'eau eteint les flammes. */
+  function plonger(e, uid, x, y) {
+    const u = unite(e, uid); if (u.dons.nage) return { etat: maj(e, uid, { ...berge(e, u, x, y), annonce: null, etats: sansEtat(u, 'brule') }), choc: 0, bu: 0, plouf: { x, y } };
+    const bu = Math.min(u.pv, Math.max(1, Math.round(u.pvMax * (u.fruit ? PLONGEON.fruit : PLONGEON.nage))));
+    const sorti = maj(e, uid, { ...berge(e, u, x, y), pv: u.pv - bu, annonce: null, etats: sansEtat(u, 'brule') });
+    return { etat: u.pv > bu ? poserEtat(sorti, u, uid, 'ralenti').etat : sorti, choc: 0, bu, plouf: { x, y } };
+  }
+
+  /** Repousse une unite a l'oppose de a, de n cases, ou plus loin sur la glace. Un choc contre un mur ou quelqu'un fait mal. */
+  function pousser(e, a, uid, n) {
+    const depart = unite(e, uid);
+    if (B.possede(depart, 'inebranlable')) return { etat: e, choc: 0 };
+    const dx = Math.sign(depart.x - a.x), dy = dx ? 0 : Math.sign(depart.y - a.y);
+    let x = depart.x, y = depart.y;
+    for (let i = 0; i < n || (i > 0 && terrainEn(e, x, y) === 'glace'); i++) {
+      if (estMer(e, x + dx, y + dy)) return plonger(e, uid, x + dx, y + dy);
+      if (!libre(e, x + dx, y + dy)) {
+        const choc = Math.round(depart.pvMax * 0.08 * a.dons.choc * (a.camp === 'joueur' && depart.camp === 'ennemi' ? e.faveurs.choc : 1));
+        return { etat: maj(e, uid, { x, y, pv: Math.max(0, depart.pv - choc) }), choc, contre: MACHINES[terrainEn(e, x + dx, y + dy)] ? { x: x + dx, y: y + dy } : null };
+      }
+      x += dx; y += dy;
+    }
+    return { etat: maj(e, uid, { x, y }), choc: 0 };
+  }
+
+  /** Repousse c, compte ce qui lui arrive et evite le K.O. si c'est possible. Renvoie { etat, choc, bu, plouf, contre, sauve, releve, dechaine }. */
+  function repousser(e0, a, c, n) {
+    const p = pousser(e0, a, c.uid, n), compte = c.camp === 'ennemi' && a.camp === 'joueur'; let e = p.etat;
+    if (compte && p.choc) e = noter(e, 'chocs'); if (compte && p.plouf) e = noter(e, 'plongeons');
+    return { bu: 0, plouf: null, contre: null, ...p, ...retenir(e, c) };
+  }
+
+  /** Bousculade : c recule d'une case, rien de plus. */
+  function heurter(e, a, c) {
+    const { etat, ...r } = repousser(e, a, c, BOUSCULADE.pousse); return { etat, impact: { uid: c.uid, montant: 0, notes: [], allie: false, ...r, ko: unite(etat, c.uid).pv <= 0 } };
+  }
+
+  const sansEtat = (u, nom) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => k !== nom));
+
+  /** Vrai si poser cet etat sur c change quelque chose. */
+  const etatUtile = (c, nom) => !c.etats[nom] && !B.immunise(c, nom);
+
+  /** Pose un etat. Renvoie { etat, suite } avec suite = { etatPose } ou { annule } ou { immunise }. */
+  function poserEtat(e, a, cid, nom) {
+    const c = unite(e, cid), contraire = B.ETATS[nom].contraire;
+    if (B.immunise(c, nom)) return { etat: e, suite: { immunise: nom } };
+    if (contraire && c.etats[contraire]) return { etat: maj(e, cid, { etats: sansEtat(c, contraire) }), suite: { annule: contraire } };
+    return { etat: maj(e, cid, { etats: { ...c.etats, [nom]: B.dureeDe(a, c, nom) } }), suite: { etatPose: nom } };
+  }
+
+  // --- actions --------------------------------------------------------------
+  function orienter(e, uid, x) {
+    const u = unite(e, uid);
+    return x === u.x ? e : maj(e, uid, { sens: Math.sign(x - u.x) });
+  }
+  const deplacer = (e, uid, x, y) => maj(orienter(e, uid, x), uid, { x, y });
+
+  /**
+   * Lance une technique. `precision` : multiplicateur du coup au bon moment (1 par defaut).
+   * Renvoie { etat, impacts: [{uid, montant, soin, choc, etatPose, annule, immunise, ko, notes}] }.
+   */
+  function agir(e0, uid, cle, x, y, precision = 1) {
+    const u = unite(e0, uid), t = technique(cle, u);
+    if (!vivant(u) || e0.elan[u.camp] < t.cout) return { etat: e0, impacts: [], refuse: true };
+    let e = gagnerElan(orienter(e0, uid, x), u.camp, -t.cout);
+    if (t.forme === 'charge') e = maj(e, uid, arriveeCharge(u, x, y));
+    const cibles = ciblesTouchees(e, unite(e, uid), cle, x, y).map((c) => c.uid), impacts = [], vises = barilsTouches(e, unite(e, uid), cle, x, y);
+    cibles.forEach((cid) => {
+      const r = appliquer(e, uid, cid, cle, precision); e = r.etat; impacts.push(r.impact);
+    });
+    if (cle === 'attaque' && u.dons.eclat && impacts[0] && impacts[0].montant) { const r = eclabousser(e, u, unite(e0, cibles[0]), impacts[0].montant); e = r.etat; impacts.push(...r.impacts); }
+    if (cibles.length && cle !== 'bousculer') e = exercer(e, u, cle);
+    const feu = exploser(e, [...vises, ...impacts.map((i) => i.contre).filter(Boolean)], u.camp); e = feu.etat;
+    if (t.forme === 'permute' && cibles.length) {
+      const a = unite(e, uid), c = unite(e, cibles[0]);
+      e = maj(maj(e, a.uid, { x: c.x, y: c.y }), c.uid, { x: a.x, y: a.y });
+    }
+    if (t.soi && impacts.some((i) => i.montant)) { const p = poserEtat(e, u, uid, t.soi); e = p.etat; impacts.push({ uid, allie: true, notes: [], ...p.suite }); }
+    impacts.push(...feu.impacts); if (cle === 'attaque') e = gagnerElan(e, u.camp, 1);
+    const prime = recompenser(e, uid, impacts.filter((i) => i.ko && !i.allie).length, true); impacts.push(...prime.impacts);
+    return { etat: verifierFin(prime.etat), impacts, barils: feu.barils, tirs: feu.tirs };
+  }
+
+  /** Effet attendu d'une action, sans hasard : pour l'apercu et pour l'IA. */
+  function prevoir(e, uid, cle, x, y) {
+    const r = agir({ ...e, prevision: true }, uid, cle, x, y), { prevision, ...etat } = r.etat;
+    return { ...r, etat };
+  }
+
+  function soigner(e, a, c, t, cle) {
+    const soin = soinDe({ ...t, soin: t.soin * MAITRISE.BONUS[(a.maitrises || {})[cle] || 0] }, c), soigne = maj(e, c.uid, { pv: c.pv + soin, etats: etatsGardes(t, c) }), p = t.etat ? poserEtat(soigne, a, c.uid, t.etat) : { etat: soigne, suite: {} };
+    return { etat: p.etat, impact: { uid: c.uid, soin, allie: true, notes: [], ...p.suite } };
+  }
+
+  function appliquer(e, uid, cid, cle, precision) {
+    const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
+    if (t.forme === 'soin') return soigner(e, a, c, t, cle);
+    if (t.forme === 'cri') { const p = poserEtat(e, a, cid, t.etat); return { etat: p.etat, impact: { uid: cid, allie, notes: [], ...p.suite } }; }
+    if (allie) return { etat: e, impact: { uid: cid, allie, notes: [] } };
+    return cle === 'bousculer' ? heurter(e, a, c) : blesser(e, a, c, cle, precision);
+  }
+
+  /** Cases de recul infligees a c. L'attaque simple fait reculer un ennemi qui prepare un coup, ce qui deplace sa zone. */
+  const reculDe = (t, cle, a, c) => t.pousse || (cle === 'attaque' && c.annonce && a.camp !== c.camp ? 1 : 0);
+
+  /** Etats de c apres un coup recu : ceux qui ne servent qu'une fois disparaissent. */
+  const etatsApresCoup = (c) => Object.fromEntries(Object.entries(c.etats).filter(([k]) => !B.ETATS[k].unique));
+
+  /** Hasard d'un coup : ecart de degats et sonnerie. Une prevision ignore le tirage, pour ne rien trahir au joueur. */
+  function hasard(e) {
+    if (e.prevision) return { ecart: 1, sonne: false, graine: e.graine };
+    const de1 = tirage(e.graine), de2 = tirage(de1.graine);
+    return { ecart: 0.95 + de1.valeur * 0.1, sonne: de2.valeur < CHANCE_SONNER, graine: de2.graine };
+  }
+
+  const noter = (e, fait) => ({ ...e, faits: { ...e.faits, [fait]: e.faits[fait] + 1 } });
+
+  /** L'attaque simple de u deborde sur les voisins de sa cible c, pour une part des degats. */
+  function eclabousser(e0, u, c, montant) {
+    return vivants(e0, c.camp).filter((v) => v.uid !== c.uid && distance(v, c) === 1).reduce(({ etat, impacts }, v) => {
+      const part = Math.max(1, Math.round(montant * u.dons.eclat)), r = retenir(maj(etat, v.uid, { pv: Math.max(0, unite(etat, v.uid).pv - part) }), v);
+      return { etat: r.etat, impacts: [...impacts, { uid: v.uid, montant: part, choc: 0, eclat: true, notes: [], allie: false, sauve: r.sauve, releve: r.releve, dechaine: r.dechaine, ko: unite(r.etat, v.uid).pv <= 0 }] };
+    }, { etat: e0, impacts: [] });
+  }
+
+  /** Ce que rapportent `ko` K.O. a uid : elan, PV, assurance, et parfois un second tour. aSonTour : faux pour un coup annonce, qui precede deja son tour. */
+  function recompenser(e0, uid, ko, aSonTour) {
+    const u = unite(e0, uid); if (!ko) return { etat: e0, impacts: [] };
+    const soin = vivant(u) ? soinDe({ soin: u.dons.soinKo * ko }, u) : 0, rejoue = aSonTour && u.dons.enchaine && !u.enchaine && vivant(u) && e0.actif === uid;
+    const e = maj(gagnerElan(e0, u.camp, gainKo(e0, u, ko)), uid, { trophees: u.trophees + ko, pv: u.pv + soin, ...(rejoue ? { enchaine: true } : {}) });
+    return { etat: rejoue ? { ...e, file: [uid, ...e.file] } : e, impacts: [...(soin ? [{ uid, soin, allie: true, notes: [] }] : []), ...(rejoue ? [{ uid, enchaine: true, allie: true, notes: [] }] : [])] };
+  }
+
+  /** Elan rapporte par les K.O. d'une action de u. */
+  const gainKo = (e, u, ko) => ko * (1 + u.dons.elanKo + (u.camp === 'joueur' ? e.faveurs.elanKo : 0));
+
+  /** Se relever : une fois par combat, avec une part de ses PV et en colere. Le coup qu'il preparait est perdu. */
+  function relever(e, uid) {
+    const u = unite(e, uid); if (u.pv > 0 || !u.dons.sursaut || u.releve) return { etat: e, releve: false };
+    return { etat: maj(e, uid, { pv: Math.max(1, Math.round(u.pvMax * u.dons.sursaut)), releve: true, annonce: null, etats: { elan: B.ETATS.elan.duree } }), releve: true };
+  }
+
+  /** Seconde phase d'un grand chef : une fois par combat, quand il passe sous le seuil. */
+  function dechainer(e, uid) {
+    const u = unite(e, uid); if (!u.dons.seconde || u.dechaine || u.camp !== 'ennemi' || u.pv <= 0 || u.pv > u.pvMax * u.dons.seconde) return { etat: e, dechaine: false };
+    return { etat: gagnerElan(maj(e, uid, { dechaine: true, etats: { elan: B.ETATS.elan.duree, bouclier: B.ETATS.bouclier.duree } }), u.camp, ELAN_SECONDE), dechaine: true };
+  }
+
+  /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
+  function retenir(e0, c) {
+    const { etat: e, releve } = relever(e0, c.uid); if (releve) return { etat: e, sauve: false, releve };
+    if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
+    return { etat: maj({ ...e, sursis: e.sursis - 1 }, c.uid, { pv: 1 }), sauve: true };
+  }
+
+  /** Vol de vie de l'attaquant et epines de la cible. Les epines ne mettent jamais K.O. */
+  function echanger(e, a, c, montant) {
+    if (a.camp === c.camp || !(a.dons.vol || c.dons.epines)) return { etat: e, gains: {} };
+    const moi = unite(e, a.uid), vol = Math.min(moi.pvMax - moi.pv, Math.round(montant * a.dons.vol)), epines = distance(a, c) === 1 ? Math.min(moi.pv + vol - 1, Math.round(montant * c.dons.epines)) : 0;
+    return { etat: maj(e, a.uid, { pv: moi.pv + vol - epines }), gains: { ...(vol > 0 ? { vol } : {}), ...(epines > 0 ? { epines } : {}) } };
+  }
+
+  function blesser(e0, a, c, cle, precision) {
+    const t = technique(cle, a), { montant: base, notes } = estimer(e0, a, c, cle);
+    const { ecart, sonne, graine } = hasard(e0);
+    const montant = Math.max(1, Math.round(base * precision * ecart)), touche = retenir(maj({ ...e0, graine }, c.uid, { pv: Math.max(0, c.pv - montant), etats: etatsApresCoup(c) }), c), { pv } = unite(touche.etat, c.uid);
+    let e = touche.etat, { sauve, releve, dechaine } = touche, suite = {}, pousse = { choc: 0, contre: null, plouf: null, bu: 0 };
+    const suites = [], debout = pv > 0 && !releve && !dechaine;
+    if (t.etat && debout && (t.etat !== 'sonne' || sonne)) { const p = poserEtat(e, a, c.uid, t.etat); e = p.etat; suite = p.suite; }
+    if (t.aussi && debout) t.aussi.filter((k) => k !== 'sonne' || sonne).forEach((k) => { const p = poserEtat(e, a, c.uid, k); e = p.etat; suites.push(p.suite); });
+    const recul = sauve || releve ? 0 : reculDe(t, cle, a, c); if (recul && pv > 0) { pousse = repousser(e, a, c, recul); e = pousse.etat; sauve = pousse.sauve; releve = pousse.releve; dechaine = dechaine || pousse.dechaine; }
+    const retour = echanger(e, a, c, montant); e = retour.etat;
+    return { etat: e, impact: { uid: c.uid, montant, notes, choc: pousse.choc, contre: pousse.contre, plouf: pousse.plouf, bu: pousse.bu, sauve, releve, dechaine, ...retour.gains, ...suite, ...(suites.length ? { suites } : {}), allie: false, ko: unite(e, c.uid).pv <= 0 } };
+  }
+
+  /** Ennemis au contact que u peut bousculer : un colosse ne bouge pas. */
+  const bousculables = (e, u) => vivants(e).filter((c) => c.camp !== u.camp && distance(u, c) === 1 && !B.possede(c, 'inebranlable'));
+  /** Vrai si le terrain se prete aux bousculades : de l'eau, de la glace ou un canon. */
+  const accidente = (e) => e.large || Object.values(e.terrain).some((t) => t === 'mer' || t === 'glace' || t === 'canon');
+  /** Vrai si l'on peut etre jete a l'eau depuis (x, y) : de la mer d'un cote, de la place pour pousser de l'autre. */
+  const auBord = (e, x, y) => DIRECTIONS.some(([dx, dy]) => estMer(e, x + dx, y + dy) && dansGrille(x - dx, y - dy) && !PLEINS.includes(terrainEn(e, x - dx, y - dy)));
+
+  const garder = (e, uid) => (vivant(unite(e, uid)) ? gagnerElan(maj(e, uid, { garde: true }), unite(e, uid).camp, 1) : e);
+
+  // --- coups annonces -------------------------------------------------------
+  const annoncable = (t) => Boolean(t.puissance) && t.cout >= COUT_ANNONCE && FORMES_ANNONCEES.includes(t.forme);
+
+  /** u prepare une grosse attaque. La visee est gardee par rapport a lui : le deplacer deplace son coup. */
+  function annoncer(e, uid, cle, x, y) {
+    const u = unite(e, uid), { cout } = technique(cle, u);
+    return e.elan[u.camp] < cout ? e : gagnerElan(maj(e, uid, { annonce: { cle, dx: x - u.x, dy: y - u.y } }), u.camp, -cout);
+  }
+
+  /** Vrai si le coup prepare par u va vraiment tomber : assomme, il le perdra. */
+  const prepare = (u) => Boolean(u.annonce) && !u.etats.sonne;
+
+  function casesAnnoncees(e, u) {
+    if (!prepare(u)) return [];
+    return casesTouchees(e, u, u.annonce.cle, u.x + u.annonce.dx, u.y + u.annonce.dy).filter((c) => dansGrille(c.x, c.y));
+  }
+
+  /** Ce qui tombera si personne ne bouge : [{ par, uid, montant, notes, allie }]. Les coups touchent les deux camps. */
+  function menaces(e) {
+    return vivants(e).filter(prepare).flatMap((u) => casesAnnoncees(e, u).map((c) => uniteEn(e, c.x, c.y)).filter((c) => c && c.uid !== u.uid).map((c) => {
+      const { montant, notes } = estimer(e, u, c, u.annonce.cle);
+      return { par: u.uid, uid: c.uid, montant: Math.round(montant * PUISSANCE_ANNONCE), notes, allie: c.camp === u.camp };
+    }));
+  }
+
+  /** Fait tomber le coup prepare par uid. Un allie du lanceur touche entre en Discorde et donne 1 elan a l'autre camp. */
+  function declencher(e0, uid, precision = 1) {
+    const u = unite(e0, uid); if (!u.annonce) return { etat: e0, impacts: [] };
+    const { cle } = u.annonce, t = technique(cle, u), cibles = menaces(e0).filter((m) => m.par === uid), autre = u.camp === 'joueur' ? 'ennemi' : 'joueur', vises = casesAnnoncees(e0, u).filter((c) => MACHINES[terrainEn(e0, c.x, c.y)]);
+    let e = maj(orienter(e0, uid, u.x + u.annonce.dx), uid, { annonce: null }); const impacts = [];
+    cibles.forEach(({ uid: cid, allie }) => {
+      const r = blesser(e, unite(e, uid), unite(e, cid), cle, PUISSANCE_ANNONCE * (allie ? 1 : precision)); e = r.etat;
+      if (allie) e = gagnerElan(maj(e, cid, { discorde: true }), autre, 1);
+      if (allie && u.camp === 'ennemi') e = noter(e, 'retournes');
+      impacts.push(allie ? { ...r.impact, discorde: true } : r.impact);
+    });
+    const feu = exploser(e, [...vises, ...impacts.map((i) => i.contre).filter(Boolean)], u.camp); e = feu.etat;
+    if (t.soi && impacts.length && vivant(unite(e, uid))) { const p = poserEtat(e, u, uid, t.soi); e = p.etat; impacts.push({ uid, allie: true, notes: [], ...p.suite }); }
+    impacts.push(...feu.impacts); const prime = recompenser(e, uid, impacts.filter((i) => i.ko && !i.discorde && !i.allie).length, false); impacts.push(...prime.impacts);
+    return { etat: verifierFin(prime.etat), impacts, barils: feu.barils, tirs: feu.tirs };
+  }
+
+  // --- deroulement ----------------------------------------------------------
+  function verifierFin(e) {
+    if (!vivants(e, 'joueur').length) return { ...e, fini: 'defaite' };
+    const chefTombe = e.but && e.but.type === 'chef' && !vivant(unite(e, e.but.uid));
+    return chefTombe || (!vivants(e, 'ennemi').length && !e.vagues.length) ? { ...e, fini: 'victoire' } : e;
+  }
+
+  const ordre = (e) => vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === 'joueur' ? -1 : 1)).map((u) => u.uid);
+
+  function pertesDe(e, u) {
+    const etats = Object.keys(u.etats).filter((k) => B.ETATS[k].perte).map((k) => [B.ETATS[k].perte, B.ETATS[k].nom]);
+    const sol = u.dons.sol ? null : PERTES_TERRAIN[terrainEn(e, u.x, u.y)], part = sol ? sol[0] * (u.camp === 'joueur' ? e.faveurs.terrain : 1) : 0;
+    const tempete = Math.max(0, e.manche - MANCHE_TEMPETE + 1) * PART_TEMPETE;
+    return [...etats, ...(part ? [[part, sol[1]]] : []), ...(tempete ? [[tempete, 'Tempête']] : [])];
+  }
+
+  // --- maree ----------------------------------------------------------------
+  /** Cases que l'eau prendra a la manche donnee : ni les obstacles, ni les hauteurs, ni la mer. */
+  function flotsDe(e, manche) {
+    const colonnes = (e.maree && FLOTS[manche - e.maree]) || [];
+    return colonnes.flatMap((x) => Array.from({ length: LIGNES }, (_, y) => ({ x, y }))).filter((c) => !['hauteur', 'eau', ...PLEINS].includes(terrainEn(e, c.x, c.y)));
+  }
+  /** Cases qui seront noyees a la prochaine manche, a montrer au joueur. */
+  const casesMaree = (e) => flotsDe(e, e.manche + 1);
+  function monterEau(e) {
+    const flots = flotsDe(e, e.manche);
+    return flots.length ? { ...e, terrain: { ...e.terrain, ...Object.fromEntries(flots.map((c) => [c.x + ',' + c.y, 'eau'])) } } : e;
+  }
+
+  /** Fin du tour de l'unite active : pertes, terrain, regeneration, durees. */
+  function finirTour(e) {
+    const u = unite(e, e.actif);
+    if (!u || !vivant(u)) return { etat: e, evenements: [] };
+    const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(u.pvMax * part)), cause }));
+    const reste = Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)), debout = relever(maj(e, u.uid, { pv: reste }), u.uid);
+    if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };
+    const colere = pertes.length ? dechainer(debout.etat, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
+    const apres = reste, soin = apres > 0 ? soinDe({ soin: B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0) }, { ...u, pv: apres }) : 0;
+    const etats = Object.fromEntries(Object.entries(u.etats).map(([k, n]) => [k, n - 1]).filter(([, n]) => n > 0));
+    const evenements = soin > 0 ? [...pertes, { uid: u.uid, soin, cause: 'Régénération' }] : pertes;
+    return { etat: verifierFin(maj(e, u.uid, { pv: apres + soin, etats })), evenements };
+  }
+
+  // --- vagues et bornes -------------------------------------------------------
+  const PART_SOUFFLE = 0.25; // PV rendus entre deux vagues a ceux qui sont encore debout
+  const souffler = (e) => ({ ...e, unites: e.unites.map((u) => (u.camp === 'joueur' && vivant(u) ? { ...u, pv: Math.min(u.pvMax, u.pv + Math.round(u.pvMax * PART_SOUFFLE)) } : u)) });
+  /** La vague suivante debarque a droite, sur des cases libres. Une nouvelle manche commence, sauf pour qui devait rejouer juste apres son tour. */
+  function debarquer(e0) {
+    const [equipe, ...vagues] = e0.vagues, rejoue = e0.file[0] === e0.actif ? [e0.actif] : [], places = [...PLACES.map(([x, y]) => [COLS - 1 - x, y]), ...Array.from({ length: COLS * LIGNES }, (_, i) => [COLS - 1 - Math.floor(i / LIGNES), i % LIGNES])], depart = e0.unites.filter((u) => u.camp === 'ennemi').length;
+    return equipe.slice(0, PLACES.length).reduce((e, m, i) => {
+      const [x, y] = places.find(([px, py]) => libre(e, px, py) && !['piege', 'eau'].includes(terrainEn(e, px, py))) || places.find(([px, py]) => libre(e, px, py)), u = creerUnite('e' + (depart + i), m, 'ennemi', x, y), pvMax = Math.round(u.pvMax * e.vigueur.pv);
+      return { ...e, unites: [...e.unites, { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * e.vigueur.atk) }] };
+    }, { ...souffler(e0), vagues, vague: e0.vague + 1, file: rejoue });
+  }
+
+  /** Points des bornes tenues, comptes a la fin d'une manche. */
+  function compterBornes(e) {
+    if (!e.but || e.but.type !== 'prise') return e;
+    const tenues = (camp) => Object.keys(e.terrain).filter((k) => e.terrain[k] === 'borne').filter((k) => { const u = uniteEn(e, ...k.split(',').map(Number)); return u && u.camp === camp; }).length;
+    const prise = { joueur: e.prise.joueur + tenues('joueur'), ennemi: e.prise.ennemi + tenues('ennemi') };
+    return { ...e, prise, fini: prise.joueur >= e.but.points ? 'victoire' : prise.ennemi >= e.but.points ? 'defaite' : null };
+  }
+
+  /** Etats que ses talents lui rendent, toutes les RETOUR manches. */
+  const renaitre = (e, u) => (u.dons.retour.length && e.manche > 1 && e.manche % RETOUR === 1 ? maj(e, u.uid, { etats: { ...u.etats, ...Object.fromEntries(u.dons.retour.map((k) => [k, B.ETATS[k].duree])) } }) : e);
+
+  /** Passe a l'unite suivante. `sonnes` : unites qui viennent de perdre leur tour. */
+  function tourSuivant(e0) {
+    let e = e0; const sonnes = [];
+    while (!e.fini) {
+      if (!vivants(e, 'ennemi').length && e.vagues.length) e = debarquer(e);
+      const enCours = e.file.filter((id) => vivant(unite(e, id)));
+      const nouvelleManche = !enCours.length, file = nouvelleManche ? ordre(e) : enCours;
+      if (nouvelleManche && e.actif) { e = compterBornes(e); if (e.fini) break; }
+      const u = unite(e, file[0]);
+      e = { ...e, file: file.slice(1), manche: e.manche + (nouvelleManche && e.actif ? 1 : 0), actif: u.uid };
+      if (nouvelleManche) e = monterEau(e);
+      if (e.but && e.manche > e.but.manches) return { etat: { ...e, fini: 'victoire' }, sonnes };
+      if (!u.etats.sonne) return { etat: gagnerElan(maj(renaitre(e, u), u.uid, { garde: false }), u.camp, 1), sonnes };
+      const { sonne, ...reste } = u.etats;
+      e = maj(e, u.uid, { etats: reste, garde: false, annonce: null }); sonnes.push(u.uid); // assomme : son coup est perdu
+    }
+    return { etat: e, sonnes };
+  }
+
+  // --- demonstration pour les menus -----------------------------------------
+  const DEMO = { x: 2, y: 1 };
+  /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. */
+  function ecartDemo(u, t, cle) {
+    if (t.forme === 'tour' || t.forme === 'cri') return 1;
+    return t.forme === 'soin' ? 2 : Math.min(porteeDe(u, cle), COLS - 1 - DEMO.x - (t.pousse || 0));
+  }
+
+  /** Cases a portee : celles que l'on peut viser pour une zone, sinon toutes celles que l'attaque peut toucher. */
+  function casesAtteignables(e, u, cle) {
+    if (technique(cle, u).forme === 'charge') return DIRECTIONS.flatMap(([dx, dy]) => Array.from({ length: porteeDe(u, cle) }, (_, i) => ({ x: u.x + dx * (i + 1), y: u.y + dy * (i + 1) }))).filter((c) => dansGrille(c.x, c.y));
+    if (technique(cle, u).forme === 'zone') return casesVisables(e, u, cle);
+    const vues = casesVisables(e, u, cle).flatMap((c) => casesTouchees(e, u, cle, c.x, c.y));
+    return [...new Map(vues.map((c) => [c.x + ',' + c.y, c])).values()];
+  }
+
+  /**
+   * Montre une attaque sur un terrain vide : ou elle porte, quelles cases elle touche,
+   * et ses degats sur un adversaire moyen du meme niveau. plus : { dons, grade } d'un membre de l'equipage.
+   */
+  function exemple(id, niveau, cle, plus = {}) {
+    const base = creerCombat({ joueurs: [{ ...plus, id, niveau }], ennemis: [{ id: 'marine_recrue', niveau }], terrain: {} });
+    const t = technique(cle, unite(base, 'j0')), allie = t.forme === 'soin' || t.forme === 'cri', cible = { x: DEMO.x + ecartDemo(unite(base, 'j0'), t, cle), y: DEMO.y };
+    const e = maj(maj(base, 'j0', DEMO), 'e0', { ...cible, camp: allie ? 'joueur' : 'ennemi' }), u = unite(e, 'j0');
+    const ids = Object.keys(D.PERSOS), def = ids.reduce((s, k) => s + statsAuNiveau(k, niveau).def, 0) / ids.length;
+    return {
+      lanceur: DEMO, cible, allie, portee: casesAtteignables(e, u, cle), touchees: casesTouchees(e, u, cle, cible.x, cible.y),
+      degats: t.puissance ? Math.max(1, Math.round(u.atk * t.puissance * (70 / (70 + def)))) : 0,
+    };
+  }
+
+  /** Les prochaines unites a jouer, pour la barre d'initiative. */
+  function prochains(e, n) {
+    const res = [e.actif, ...e.file].filter((id) => id && vivant(unite(e, id))), cycle = ordre(e);
+    while (cycle.length && res.length < n) res.push(...cycle);
+    return res.slice(0, n);
+  }
+
+  return {
+    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, casesMaree, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
+    arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
+  };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+if (typeof module !== 'undefined') module.exports = REGLES;

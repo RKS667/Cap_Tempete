@@ -1,0 +1,325 @@
+// Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
+// p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
+// Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA) {
+  'use strict';
+
+  const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
+  // dons : ceux qui permettent d'ouvrir, du plus naturel au plus malin.
+  const OBSTACLES = {
+    R: { nom: 'Rocher', dons: ['poigne'], ferme: 'Un rocher barre le passage. Il faudrait quelqu\'un de Poigne pour le pousser.', geste: 'Pousser le rocher', ouvert: 'le rocher roule sur le côté.', son: 'roche' },
+    V: { nom: 'Ronces', dons: ['lame', 'feu'], ferme: 'Des ronces épaisses comme le bras. Il faudrait une Lame pour les trancher, ou une Flamme.', geste: 'Dégager les ronces', ouvert: 'les ronces tombent d\'un seul coup.', son: 'lame' },
+    S: { nom: 'Grille', dons: ['ruse', 'bond'], ferme: 'Une grille, une serrure rouillée. Il faudrait quelqu\'un de Ruse pour la crocheter, ou un bon Bond pour l\'ouvrir de l\'autre côté.', geste: 'Ouvrir la grille', ouvert: 'la grille s\'ouvre en grinçant.', son: 'verrou' },
+    gouffre: { nom: 'Une passerelle rompue', dons: ['bond'], ferme: 'Deux poteaux, une corde qui pend, et trop d\'eau entre les deux. Il faudrait quelqu\'un capable d\'un sacré Bond.', geste: 'Retendre la passerelle', ouvert: 'la passerelle est retendue.', son: 'recrue' },
+    mur: { nom: 'Un mur qui sonne creux', dons: ['flair'], ferme: '', geste: 'Pousser la pierre', ouvert: 'la pierre pivote sans un bruit.', son: 'roche' },
+  };
+  const TYPES = { rocher: 'R', ronces: 'V', grille: 'S' }, obstacleDe = (o) => OBSTACLES[TYPES[o.type] || o.type || o.lettre];
+  const LETTRES = ['R', 'V', 'S'];
+  // Mots laisses sur les iles par ceux qui y sont passes.
+  const MOTS = [
+    'Si tu lis ça, tu as trouvé l\'endroit où je m\'assieds. Laisse-le propre.', 'Compté les vagues jusqu\'à dix mille. J\'ai perdu le fil à cause d\'un crabe.', 'Le chef dit que demain on part. Il le dit depuis mars.',
+    'Ne touche pas aux barils. Je répète pour le nouveau : ne touche PAS aux barils.', 'Échange sabre ébréché contre chaussettes sèches. Sérieux seulement.', 'J\'ai caché ma part là où personne ne creuse. Moi non plus, je ne sais plus où.',
+    'La grille grince. On l\'a huilée. Maintenant elle chante.', 'À la relève : le café est mauvais, la vue est belle, l\'inverse serait pire.', 'Mon équipage est parti sans moi. Je leur laisse une semaine d\'avance.',
+    'Quelqu\'un a gravé un cœur ici. On enquête. C\'est le cuisinier.', 'Celui qui garde le drapeau dort debout. Passe par derrière.', 'Trois jours sans vent. On a organisé une course d\'escargots. J\'ai perdu mon sabre.',
+  ];
+  // Ce qu'on se raconte autour du feu.
+  const VEILLEES = [
+    'On fait griller du poisson. Personne ne parle de demain, et c\'est très bien.', 'Quelqu\'un chante faux. Tout le monde reprend.', 'On compte les étoiles. Il en manque une, ou alors c\'est un phare.',
+    'Le ragoût a pris feu, puis le cuisinier, un peu. On rit encore.', 'Une partie de dés, deux tricheurs, aucune preuve.', 'On répare une voile en silence. Le fil suffit juste.', 'Chacun raconte sa pire tempête. Celle d\'aujourd\'hui arrive troisième.',
+  ];
+  const TROUPES = [[1, ['marine_recrue', 'pirate_recrue', 'pirate_tireur']], [3, ['hache', 'arbalete', 'marine_sabreur', 'pirate_tireur']], [7, ['hache', 'arbalete', 'marine_sabreur', 'pirate_tireur', 'pirate_recrue', 'marine_recrue']]];
+  // A partir de ce niveau, quelqu'un de connu mene la bande, s'il est chez lui sur cette ile (RIVAUX) ; sinon, la foule du lieu se mene toute seule.
+  const NIVEAU_MENEUR = 14;
+
+  // --- l'ile ------------------------------------------------------------------
+  const rangIle = (i) => D.ILES.indexOf(i), cartes = new Map();
+  /** Le plan a parcourir : { nom, biome, texte, plan, rencontres } d'une ile generee, ou la zone demandee d'une ile ecrite a la main. */
+  function lieu(idIle, zone) {
+    const c = CONTREES.lire(idIle); if (c) return c.zones[zone || c.debut]; if (cartes.has(idIle)) return cartes.get(idIle);
+    const i = P.ile(idIle), k = rangIle(i), cours = i.niveau < 4 ? [LETTRES[k % 3]] : [LETTRES[k % 3], LETTRES[(k + 1) % 3]];
+    const l = { nom: i.nom, biome: i.biome, texte: i.texte, rencontres: { 1: 'duel' }, plan: PLANS.generer(k + 1, { bandes: i.niveau < 3 ? 1 : i.niveau < 9 ? 2 : 3, cours, rencontre: i.niveau >= 3 && k % 2 === 0 }) }; cartes.set(idIle, l); return l;
+  }
+  const lire = (idIle, zone) => PLANS.lire(lieu(idIle, zone));
+  /** Le lieu ou l'on est, tel qu'il est en ce moment : son histoire peut avoir leve la brume, ou vide les canaux. */
+  const sol = (p) => { const l = lieu(p.escale.ile, p.escale.zone); return l.eclaircie && RECIT.vrai(p, p.escale.ile, l.eclaircie.si) ? l.eclaircie.lieu : l; };
+  const seule = (c) => Object.keys(c.zones).length === 1, zoneDe = (p) => { const c = CONTREES.lire(p.escale.ile); return p.escale.zone || (c ? c.debut : undefined); };
+  /** Ce qui remplit l'air du lieu quand son heure est venue (js/ciels.js), ou null. Un lieu peut en avoir plusieurs : la premiere possible l'emporte. */
+  const fete = (p) => { const { fete: l = [] } = lieu(p.escale.ile, p.escale.zone), f = [].concat(l).find((x) => RECIT.vrai(p, p.escale.ile, x.si)); return f ? f.genre : null; };
+  /** De combien de degres penche le lieu ou l'on est. `pente` : un nombre, ou une liste de { si, vaut } finie par un nombre. */
+  /** Quelqu'un a-t-il vole l'ombre du capitaine ? sansOmbre, sur l'ile : des listes de conditions ; il suffit que l'une d'elles soit vraie. */
+  const sansOmbre = (p) => { const c = CONTREES.lire(p.escale.ile); return Boolean(c && c.sansOmbre && c.sansOmbre.some((si) => RECIT.vrai(p, p.escale.ile, si))); };
+  const penche = (p) => { const l = [].concat(lieu(p.escale.ile, p.escale.zone).pente || 0), v = l.find((x) => typeof x === 'number' || RECIT.vrai(p, p.escale.ile, x.si)); return typeof v === 'number' ? v : v ? v.vaut : 0; };
+  let derniere = {}; // le dernier plan change par une epreuve : { lue, etat, vue }
+  /** Le plan ou l'on est, tel que l'epreuve de l'ile l'a change. */
+  function ici(p) {
+    const lue = PLANS.lire(sol(p)), d = epreuveIci(p); if (!d || !['caisses', 'ponts'].includes(d.genre)) return lue; const etat = etatJeu(p);
+    if (derniere.lue !== lue || derniere.etat !== etat) derniere = { lue, etat, vue: EPREUVES.deplacer(d, etat, lue) }; return derniere.vue;
+  }
+  const zonesDe = (idIle) => { const c = CONTREES.lire(idIle); return c ? Object.keys(c.zones) : [undefined]; };
+  const zoneOu = (idIle, cle) => zonesDe(idIle).find((z) => lire(idIle, z).objets.some((o) => o.cle === cle));
+  /** Un objet de l'ile : dans la zone ou l'on est d'abord, sinon ailleurs. */
+  const objetDe = (p, cle) => ici(p).objets.find((o) => o.cle === cle) || lire(p.escale.ile, zoneOu(p.escale.ile, cle)).objets.find((o) => o.cle === cle);
+
+  // --- etat des lieux -------------------------------------------------------------
+  // --- epreuves ------------------------------------------------------------------------
+  // Chaque ile a la sienne, sur sa premiere carte. Un autre lieu peut en avoir une aussi, dans l'histoire : zones.x.epreuve, avec le `fait` qu'elle donne.
+  const PASSIFS = ['travee', 'borne', 'brindille']; // on ne les touche pas : ils changent tout seuls
+  const EPREUVE = 'epreuve', epreuveDe = (idIle, zone) => { const c = CONTREES.lire(idIle); return (c && (!zone || zone === c.debut ? c.epreuve : c.zones[zone].epreuve)) || null; }, epreuveIci = (p) => epreuveDe(p.escale.ile, p.escale.zone), faitDe = (d) => d.fait || EPREUVE, etats = new Map();
+  const epreuveFaite = (p, idIle, d) => RECIT.faitsDe(p, idIle).includes(d ? faitDe(d) : EPREUVE);
+  /** Un etat de depart ou de fin par ile : le meme objet a chaque appel. */
+  const garder = (cle, faire) => { if (!etats.has(cle)) etats.set(cle, faire()); return etats.get(cle); };
+  const enCours = (p, d) => (d.fait ? (p.escale.jeux || {})[d.fait] : p.escale.jeu);
+  /** Ou en est l'epreuve : finie, en cours, ou au depart. */
+  function etatJeu(p) { const { ile, zone } = p.escale, d = epreuveIci(p), lue = lire(ile, zone), nom = ile + ' ' + (d.fait || ''); return epreuveFaite(p, ile, d) ? garder(nom + ' fini', () => EPREUVES.fini(d, lue)) : enCours(p, d) || garder(nom + ' debut', () => EPREUVES.debut(d, lue)); }
+  /** L'epreuve qui attend l'equipage ici, ou null si l'ile n'en a pas, si elle est faite, ou si son heure n'est pas venue. */
+  /** La glace d'une epreuve gagnee ne fait plus glisser : on a les bottes, ou le dial. */
+  const freine = (p) => { const d = epreuveIci(p); return Boolean(d) && d.genre === 'glace' && epreuveFaite(p, p.escale.ile, d); };
+  function epreuve(p) { const d = epreuveIci(p); return d && !epreuveFaite(p, p.escale.ile, d) && RECIT.vrai(p, p.escale.ile, d.si) ? d : null; }
+  const jouerEpreuve = (p, jeu) => { const { fait: f } = epreuveIci(p); return { ...p, escale: { ...p.escale, ...(f ? { jeux: { ...p.escale.jeux, [f]: jeu } } : { jeu }) } }; };
+  /** L'epreuve est reussie, une fois pour toutes. Renvoie le meme bilan qu'une scene. */
+  function reussir(p) { const { ile } = p.escale, c = CONTREES.lire(ile), d = epreuve(p); if (!d) return { p, texte: '' }; const { jeu, ...sans } = p.escale, { [faitDe(d)]: _, ...jeux } = p.escale.jeux || {}, escale = d.fait ? { ...p.escale, jeux } : sans, r = RECIT.appliquer(c, { ...p, escale }, ile, [{ fait: faitDe(d) }, ...d.puis]); return { ...r, p: degager(r.p), texte: '', pages: [{ id: null, nom: d.nom, texte: d.bravo }] }; }
+  /** Ce que l'epreuve montre d'un objet : { allume, ouvert, angle }, ou null. */
+  const aspect = (p, o) => { const d = o.jeu ? epreuveIci(p) : null; return d ? EPREUVES.aspect(d, etatJeu(p), o, ici(p)) : null; };
+
+  const VIVANTS = ['bande', 'gardien', 'rencontre', 'pnj', 'repere', 'passage']; // ceux-la ne font pas partie du decor d'un combat
+  const PART_PLUME = 0.6; // part des trouvailles d'une ile a faire pour accorder la plume du veille-cap
+  const DURABLES = ['coffre', 'cachette', 'carnet', 'rencontre', 'obstacle'];
+  const faitsDe = (p, idIle) => RECIT.lieuxDe(CONTREES.lire(idIle), p, idIle);
+  const fait = (p, cle) => faitsDe(p, p.escale.ile).includes(cle) || p.escale.battus.includes(cle);
+  const conquise = (p) => p.gagnees.includes(p.escale.ile);
+  const present = (p, o) => !o.si || RECIT.vrai(p, p.escale.ile, o.si), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
+  /** Faux quand l'objet a quitte l'ile. Le gardien d'une ile gagnee revient a chaque visite, avec un nouveau champion. */
+  function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)); }
+  /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
+  const visible = (p, o) => (actif(p, o) || (o.type === 'gouffre' && present(p, o))) && (o.genre !== 'cachette' || ici(p).objets.some((q) => q.genre === 'carnet' && fait(p, q.cle)) || flaire(p) || calee(p));
+  const ouvert = (p, o) => fait(p, o.cle);
+  /** Un brasero brule quand le recit le dit ; le drapeau de l'equipage flotte quand l'ile est gagnee. */
+  /** Une lampe allumee, ou le drapeau de l'ile : alors on rend ses couleurs, { teinte, embleme }. */
+  const allume = (p, o) => (o.genre === 'pavillon' ? hisse(p) && N.couleurs(p) : Boolean(o.allume) && RECIT.vrai(p, p.escale.ile, o.allume));
+  /** Vrai si l'on peut agir dessus : pas sur un simple decor, ni sur un mur creux que personne n'a remarque. */
+  const touchable = (p, o) => visible(p, o) && !['bande', 'passage', 'repere'].includes(o.genre) && !(o.genre === 'coffre' && ouvert(p, o)) && !(o.type === 'gouffre' && fait(p, o.cle)) && !(o.type === 'mur' && !flaire(p)) && !(o.genre === 'chose' && !(o.jeu && !PASSIFS.includes(o.jeu) && epreuve(p)) && !sceneDe(p, o));
+  /** Le drapeau de l'equipage flotte quand l'ile est gagnee et son gardien absent. */
+  const hisse = (p) => conquise(p) && (p.escale.battus.includes('G1') || !p.escale.revanche);
+  /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
+  function theatre(p, o) {
+    const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre));
+    return { ile, objets, etats: Object.fromEntries(objets.map((q) => { const a = aspect(p, q) || {}; return [q.cle, { visible: visible(p, q), ouvert: ouvert(p, q) || Boolean(a.ouvert), allume: allume(p, q) || Boolean(a.allume), angle: a.angle || 0 }]; })), x: o.x, y: o.y };
+  }
+  /** Le lieu du gardien, quand on l'affronte depuis la carte sans debarquer. */
+  function theatreDuGardien(p, idIle) { const zone = zonesDe(idIle).find((z) => lire(idIle, z).objets.some((o) => o.genre === 'gardien')), q = debarquer(p, idIle), la = zone ? { ...q, escale: { ...q.escale, zone } } : q, o = ici(la).objets.find((x) => x.genre === 'gardien'); return o ? theatre(la, o) : null; }
+  const noter = (p, cle) => RECIT.noterLieu(CONTREES.lire(p.escale.ile), p, p.escale.ile, cle);
+  const ecarter = (p, cle) => ({ ...p, escale: { ...p.escale, battus: [...new Set([...p.escale.battus, cle])] } });
+
+  /** Quelqu'un qu'on peut croiser et recruter ; plus personne quand ils sont tous a bord. */
+  const RECRUES = D.JOUABLES.filter((id) => D.PERSOS[id].rang === 2), aCroiser = (p, idIle) => { const chezEux = RIVAUX.de(P.ile(idIle)).noms; return RECRUES.filter((id) => chezEux.includes(id) && !P.possede(p, id) && !RECRUES_SAGA.ids(idIle).includes(id)); }; // quelqu'un du lieu, jamais tire dans tout le jeu
+  /** Une trouvaille faite, ou une rencontre qui n'a plus lieu d'etre. */
+  const trouvee = (p, idIle, o) => faitsDe(p, idIle).includes(o.cle) || (o.genre === 'rencontre' && !aCroiser(p, idIle).length);
+  /** Part de l'ile deja fouillee, epreuve comprise : { faits, total }. */
+  function fouille(p, idIle) { const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => DURABLES.includes(o.genre)), jeu = epreuveDe(idIle) ? 1 : 0; return { faits: l.filter((o) => trouvee(p, idIle, o)).length + (jeu && epreuveFaite(p, idIle) ? 1 : 0), total: l.length + jeu }; }
+
+  /** Le veille-cap, sur une ile ou il reste des choses a trouver : { faits, besoin, reste, accordee }. Une ile assez fouillee accorde la plume, qui mene alors au reste. */
+  function plume(p, idIle) {
+    if (!(p.sac || []).includes('veillecap')) return null; const { faits, total } = fouille(p, idIle), besoin = Math.ceil(total * PART_PLUME);
+    return faits < total ? { faits: Math.min(faits, besoin), besoin, reste: total - faits, accordee: faits >= besoin } : null;
+  }
+  const calee = (p) => { const a = plume(p, p.escale.ile); return Boolean(a && a.accordee); };
+
+  function debarquer(p, idIle) {
+    const c = CONTREES.lire(idIle), { depart } = lire(idIle), gagnee = p.gagnees.includes(idIle), escale = { ile: idIle, pos: depart, battus: [], entrain: false, combat: null, revanche: gagnee, ...(c ? { ...(seule(c) ? {} : { zone: c.debut }), entree: depart } : {}) };
+    return { ...(c && gagnee && !RECIT.faitsDe(p, idIle).length ? RECIT.noter(p, idIle, c.acquis) : p), escale };
+  }
+  const quitter = (p) => ({ ...p, escale: null });
+  const deplacer = (p, pos) => ({ ...p, escale: { ...p.escale, pos } });
+  /** Ramene l'equipage a l'abri : a l'entree de la zone, ou au bateau. */
+  const auBateau = (p) => ({ ...p, escale: { ...p.escale, combat: null, pos: p.escale.entree || lire(p.escale.ile).depart } });
+  /** Une page rechargee en plein combat ramene a l'abri. */
+  const reprendre = (p) => (p.escale && p.escale.combat ? auBateau(p) : p);
+  const engager = (p, cle) => ({ ...p, escale: { ...p.escale, combat: cle } });
+  /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
+  function franchir(p, o) { const { vers, note } = o; if (!present(p, o)) return p; const pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p; return { ...q, escale: { ...q.escale, zone: vers.zone, pos, entree: pos } }; }
+
+  const estActif = (p) => (o) => actif(p, o), libre = (p, x, y) => PLANS.libre(ici(p), estActif(p), x, y), passe = (p, a, b) => PLANS.passe(ici(p), estActif(p), a, b);
+  const chemin = (p, de, vers) => PLANS.chemin((x, y) => libre(p, x, y), de, vers), cheminVers = (p, de, vers) => PLANS.cheminVers(ici(p), estActif(p), de, vers);
+  const ronde = (p, o, ms) => PLANS.ronde(ici(p), o, ms);
+
+  // --- se reperer d'une zone a l'autre ----------------------------------------------------
+  /** Vrai devant une porte sans issue, ou que rien n'a encore ouverte. */
+  const close = (p, o) => !o.vers || Boolean(o.serrure && !RECIT.vrai(p, p.escale.ile, o.serrure));
+  /** Ce qu'on lit sur une porte close, ou rien si elle s'ouvre. ferme : un texte, ou une liste de { si, texte } dont le premier vrai l'emporte. */
+  function motFerme(p, o) { if (!close(p, o)) return ''; const l = [].concat(o.ferme || []).map((x) => (typeof x === 'string' ? { texte: x } : x)), q = l.find((x) => RECIT.vrai(p, p.escale.ile, x.si)); return q ? q.texte : 'Fermé.'; }
+  const issues = (p, zone) => lire(p.escale.ile, zone).objets.filter((o) => o.vers && present(p, o) && !close(p, o));
+  /** Porte ou passage a prendre, dans la zone ou l'on est, pour aller vers `but`. null si l'on y est deja. */
+  function versZone(p, but) {
+    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: o.vers.zone }));
+    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).filter((o) => !vues.has(o.vers.zone)).map((o) => ({ premier: q.premier, zone: o.vers.zone }))); }
+    return null;
+  }
+  /** Ce que montre la plume : une trouvaille d'ici, de preference a portee de pas, sinon la porte vers une zone ou il en reste. */
+  function tresor(p) {
+    const { ile } = p.escale, restes = (z) => lire(ile, z).objets.filter((o) => DURABLES.includes(o.genre) && present(p, o) && !trouvee(p, ile, o)), ici1 = restes(zoneDe(p)), pres = ici1.find((o) => cheminVers(p, p.escale.pos, o)); if (pres) return pres;
+    return zonesDe(ile).filter((z) => z !== zoneDe(p) && restes(z).length).map((z) => versZone(p, z)).find(Boolean) || ici1[0] || null;
+  }
+  /** L'objet ou mene la quete suivie, ou une trouvaille quand il n'y a plus de quete et que la plume est calee : lui-meme s'il est dans la zone, sinon la porte qui en rapproche. */
+  function guide(p) {
+    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (!q) return calee(p) ? tresor(p) : null; if (!q.ou) return null; const o = objetDe(p, q.ou); if (!present(p, o)) return null;
+    const zone = zoneOu(p.escale.ile, q.ou); return zone === zoneDe(p) ? o : versZone(p, zone);
+  }
+
+  // --- adversaires ---------------------------------------------------------------------
+  const grainePour = (p, o) => rangIle(P.ile(p.escale.ile)) * 97 + o.x * 31 + o.y * 7 + ((p.retours || {})[p.escale.ile] || 0) * 13;
+  const AVANCE_BANDE = 3, MARQUES_BANDE = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
+  /** Les bandes suivent l'equipe : un peu au-dessus de l'ile si elle a pris de l'avance, au niveau de l'equipe si l'ile est gagnee. */
+  const niveauBande = (p) => { const i = P.ile(p.escale.ile), moyen = P.niveauMoyen(p) - 1; return conquise(p) ? Math.max(i.niveau, moyen) : Math.max(1, i.niveau - 1, Math.min(i.niveau + AVANCE_BANDE, moyen)); };
+  const tailleBande = (n, g) => (n < 3 ? 2 : n < 12 ? 2 + g % 2 : n < 22 ? 3 : 3 + g % 2);
+  /** Une bande : deux a quatre adversaires, montes en grade avec leur niveau. Le meneur porte parfois une marque de champion. */
+  function bande(p, o) {
+    const n = niveauBande(p), g = grainePour(p, o), liste = RIVAUX.bandes(P.ile(p.escale.ile)) || TROUPES.filter(([seuil]) => n >= seuil).pop()[1].map((id) => ({ id })), taille = tailleBande(n, g), marque = n >= 6 && g % 3 === 0 ? MARQUES_BANDE[Math.floor(g / 3) % MARQUES_BANDE.length] : null;
+    const i = P.ile(p.escale.ile), attend = conquise(p) ? [] : i.ennemis, meneurs = RIVAUX.de(i).seuls || n < NIVEAU_MENEUR ? [] : RIVAUX.de(i).noms.filter((id) => !P.possede(p, id) && !attend.includes(id)); // jamais le gardien, qui attend plus loin
+    const qui = (k) => (k === 0 && meneurs.length ? { id: meneurs[g % meneurs.length] } : liste[(g + k) % liste.length]);
+    return Array.from({ length: taille }, (_, k) => { const { id, surnom, forme } = qui(k), force = Math.max(1, n - (k ? 1 : 0)); return P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau: force, grade: P.gradeAttendu(id, force) }, k === 0 ? marque : null, g + k); });
+  }
+  /** Personne a recruter sur l'ile : celle qui y vit (o.qui), sinon la premiere, dans un ordre fixe, qui manque a l'equipage. Les Legendes, elles, ne se croisent qu'a la taverne, et ceux de l'arc (recrues.js) attendent ailleurs sur l'ile. */
+  function recrue(p, o) {
+    const l = RECRUES, libres = aCroiser(p, p.escale.ile), depart = o.qui ? l.indexOf(o.qui) : grainePour({ ...p, retours: {} }, o) % l.length;
+    return [...l.slice(depart), ...l.slice(0, depart)].find((id) => libres.includes(id)) || null;
+  }
+  /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
+  // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus de l'equipe.
+  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.NIVEAU_MAX, Math.max(o.niveau || 0, niveauBande(p) + (o.marque ? HAUSSE_DUEL : 0)));
+  const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
+  const adversaires = (p, o) => (o.troupe ? troupe(p, o) : o.genre === 'gardien' ? P.ennemisDe(p, p.escale.ile) : o.genre === 'rencontre' ? [P.marquer({ id: recrue(p, o), niveau: P.ile(p.escale.ile).niveau + 2 })] : bande(p, o));
+
+  /** Reglages du combat contre l'objet `cle`, a donner a REGLES.creerCombat. */
+  function combat(p, cle, deDos = false) {
+    const o = objetDe(p, cle), i = P.ile(p.escale.ile), base = P.combatDe(p, p.escale.ile), plus = (deDos ? ELAN_SURPRISE : 0) + (p.escale.entrain ? ELAN_VEILLEE : 0), faveurs = { ...base.faveurs, elan: base.faveurs.elan + plus };
+    if (o.genre === 'gardien') return { ...base, faveurs };
+    return { joueurs: base.joueurs, ennemis: adversaires(p, o), vagues: [], but: o.but, barils: o.genre === 'bande' && i.niveau > 1 ? grainePour(p, o) % 3 : 0, maree: 0, ...ARENES.nature(i.biome), ordre: base.ordre, faveurs: { ...faveurs, pv: faveurs.pv / (1 + P.revanche(p, p.escale.ile)) } }; // la revanche ne vaut que contre le gardien
+  }
+
+  // --- recompenses -----------------------------------------------------------------------
+  const bois = (p, n) => n * (P.rangRenom(p) >= RANG_BOIS ? 2 : 1);
+  const butinCoffre = (p, o) => { const i = P.ile(p.escale.ile); return { ecus: 18 + i.niveau * 7 + o.x % 4 * 3, planches: bois(p, 1 + Math.floor(i.niveau / 8)) + N.boisDeCoffre(p) }; };
+  const butinCachette = (p) => { const i = P.ile(p.escale.ile); return { ecus: 40 + i.niveau * 12, planches: bois(p, 2 + Math.floor(i.niveau / 8)) }; };
+  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} écus`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
+
+  /** Celui qui ouvre l'obstacle : { membre, raison }, ou null. La raison vient de son don a lui, s'il en a un. */
+  function ouvreur(p, q) { const don = q.dons.find((d) => APTITUDES.porteur(p, d)); if (!don) return null; const membre = APTITUDES.porteur(p, don); return { membre, raison: APTITUDES.de(membre.id).find((x) => x.cle === don).raison }; }
+  // --- histoire de l'ile ------------------------------------------------------------------
+  /** Ce que la personne ou la chose a a dire, ou null. */
+  const sceneDe = (p, o) => { const c = CONTREES.lire(p.escale.ile); return c ? RECIT.scene(c, p, p.escale.ile, o.scene || o.cle) : null; };
+  /** La scene qui se joue toute seule en arrivant dans la zone : son repere, ou null. */
+  const accueil = (p) => ici(p).objets.find((o) => o.genre === 'repere' && sceneDe(p, o)) || null;
+  /** La quete suivie sur l'ile, ou null. */
+  const quete = (p) => { const c = CONTREES.lire(p.escale.ile); return c ? RECIT.suivie(c, p, p.escale.ile) : null; };
+  /** L'histoire de l'ile est-elle vecue jusqu'au bout, gardien compris ? */
+  const contee = (p, idIle) => { const c = CONTREES.lire(idIle); return p.gagnees.includes(idIle) && (!c || RECIT.contee(c, p, idIle)); };
+  /** Ou en est l'histoire d'une ile : { etat, texte, faites, total }, ou rien si elle n'en a pas. */
+  const histoire = (p, idIle) => { const c = CONTREES.lire(idIle), q = c && RECIT.quetes(c, p, idIle).find((x) => x.genre === 'principale'); return q && q.total > 1 ? q : null; };
+  /** La mer s'ouvre derriere chaque histoire finie : { p, nouvelles }. Une ile deja ouverte le reste. */
+  function ouvrirSuites(p) {
+    const nouvelles = [...new Set(p.gagnees.filter((id) => contee(p, id)).flatMap((id) => P.ile(id).suite))].filter((id) => !p.ouvertes.includes(id));
+    return { p: nouvelles.length ? { ...p, ouvertes: [...p.ouvertes, ...nouvelles] } : p, nouvelles };
+  }
+  /** L'ile ou l'histoire continue apres celle-ci : la suivante du recit, sinon une de celles qu'elle ouvre. Rien tant que l'histoire d'ici n'est pas finie, ni si tout est deja vecu la-bas. */
+  function suivante(p, idIle) {
+    if (!contee(p, idIle)) return null; const k = SAGA.ILES.indexOf(idIle), suite = [...(k < 0 ? [] : SAGA.ILES.slice(k + 1, k + 2)), ...P.ile(idIle).suite];
+    return suite.find((id) => p.ouvertes.includes(id) && !contee(p, id)) || null;
+  }
+  /** Ce qu'on laisse sur une ile en la quittant : { recrues, quetes, trouvailles }. */
+  const reste = (p, idIle) => { const c = CONTREES.lire(idIle), f = fouille(p, idIle); return { recrues: recrues(p, idIle).filter((r) => r.la && !r.abord).length, quetes: c ? RECIT.quetes(c, p, idIle).filter((q) => q.etat === 'en cours').length : 0, trouvailles: f.total - f.faits }; };
+  /** Range les quetes finies : { p, finies }. */
+  const solder = (p) => { const c = p.escale && CONTREES.lire(p.escale.ile); return c ? RECIT.solder(c, p, p.escale.ile) : { p, finies: [] }; };
+  /** Ceux de l'histoire qui peuvent rejoindre l'equipage sur cette ile : [{ id, abord, la, indice }]. la : il attend sur place en ce moment. */
+  const recrues = (p, idIle) => RECRUES_SAGA.liste(idIle).map(({ id, heros, si, indice, attend }) => { const la = !heros && RECIT.vrai(p, idIle, si); return { id, abord: P.possede(p, id), la, indice: heros || la ? indice : attend }; });
+  const visageDe = (p, o) => { const c = CONTREES.lire(p.escale.ile); return (c && RECIT.visage(c, p, p.escale.ile, o.gens || o.cle)) || null; };
+  /** « ! » : quelque chose de neuf a dire. « ? » : on attend ce que l'equipage rapporte. Rien sinon. */
+  const signeDe = (p, o) => { const s = present(p, o) ? sceneDe(p, o) : null; return s ? s.signe : ''; };
+  /** Une scene, au format des autres lieux. fin : action a accomplir quand les pages sont lues. */
+  const deScene = (s) => ({ titre: s.titre, pages: s.pages, signe: s.signe, neuve: s.neuve, fin: `fin:${s.rang}`, choix: s.choix.map((c) => ({ nom: c.nom, action: `choix:${s.rang}:${c.rang}` })) });
+  function jouer(p, o, action) {
+    const c = CONTREES.lire(p.escale.ile), [, rang, choix] = action.split(':'), cle = o.scene || o.cle; if (!c || !c.scenes[cle] || !c.scenes[cle][rang]) return { p, texte: '' };
+    const r = RECIT.conclure(c, p, p.escale.ile, cle, Number(rang), choix === undefined ? null : Number(choix)), vers = RECIT.destination(r.suite), q = vers ? franchir(r.p, { vers }) : r.p; return { ...r, p: q, texte: '' };
+  }
+
+  /** Ce que propose un lieu : { titre, texte, choix, qui }, ou null si l'action est immediate. */
+  const ATTENTES = ['« Tu débarques, et tu veux déjà te battre ? Tu ne sais même pas ce qui se passe ici. Va voir. Moi, je ne bouge pas. »', '« Pas maintenant. Un combat sans raison, c\'est du bruit. Trouve la tienne, et reviens. »', '« Tu n\'as parlé à personne, ça se voit. Les gens d\'ici ont des choses à te dire. »', '« Je me bats contre ceux qui savent pourquoi ils sont là. Toi, pas encore. »'];
+  /** Ce que l'histoire demande encore avant le gardien. Rien sur une ile deja gagnee. */
+  const avantLui = (p) => { const c = CONTREES.lire(p.escale.ile); return c && !conquise(p) ? RECIT.avantGardien(c, p, p.escale.ile) : ''; };
+  const PROPOSER = {
+    bateau: (p) => { const s = suivante(p, p.escale.ile); return { titre: 'Ta barque', texte: 'Le navire attend au large. On rentre à bord ?', choix: [...(s ? [{ nom: `Cap sur ${P.ile(s).nom}`, action: 'cap' }] : []), { nom: s ? 'Ouvrir la carte' : 'Reprendre la mer', action: 'mer' }] }; },
+    feu: (p) => (p.escale.entrain ? { titre: 'Feu de camp', texte: 'Il reste des braises. L\'équipage est déjà d\'attaque.', choix: [] } : { titre: 'Feu de camp', texte: `Une pause avant la suite ? L'équipage repartira de bonne humeur : +${ELAN_VEILLEE} élan aux combats de cette escale.`, choix: [{ nom: 'Veiller ensemble', action: 'veiller' }] }),
+    obstacle(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { titre: q.nom, qui: P.imageDe(p, m.membre.id), texte: m.raison || `${D.PERSOS[m.membre.id].nom} s'en approche et retrousse ses manches.`, choix: [{ nom: q.geste, action: 'ouvrir' }] } : { titre: q.nom, texte: q.ferme, choix: [] }; },
+    rencontre(p, o) { const id = recrue(p, o); return id ? { titre: D.PERSOS[id].nom, qui: id, texte: VOIX.duel(id), choix: [{ nom: 'Relever le défi', action: 'combat' }] } : { titre: 'Un vieux marin', texte: 'Ton équipage est au complet, on dirait. Ça se fête.', choix: [] }; },
+    gardien(p, o) { const c = adversaires(p, o), avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? 'Ils sont revenus' : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? 'L\'île n\'est jamais longtemps sans prétendant. Celui-là a l\'air coriace.' : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
+    pavillon: (p) => (hisse(p) ? { titre: 'Ton drapeau', texte: 'Il claque au vent. On le voit depuis le large.', choix: [] } : { titre: 'Le mât de l\'île', texte: 'Un drapeau qui n\'est pas le tien. Écarte le gardien d\'abord.', choix: [] }),
+  };
+  const proposer = (p, cle) => { const o = objetDe(p, cle), s = o.genre === 'gardien' && avantLui(p) ? null : sceneDe(p, o); return s ? deScene(s) : PROPOSER[o.genre] ? PROPOSER[o.genre](p, o) : null; };
+
+  /** Range un tresor dans la partie. Renvoie { p, texte, payes, montees, son }. */
+  function ranger(p, cle, gain, texte, tresor) { const r = P.trouver(noter(p, cle), gain, tresor); return { p: r.partie, texte: texte + dire(gain) + '.', payes: r.payes, montees: r.montees, son: 'coffre' }; }
+  /** Le mot laisse sur l'ile : le sien, ou un mot de passage. */
+  const motDe = (p) => { const c = CONTREES.lire(p.escale.ile); return (c && c.mot) || MOTS[rangIle(P.ile(p.escale.ile)) % MOTS.length]; };
+  const FAIRE = {
+    coffre: (p, o) => ranger(p, o.cle, butinCoffre(p, o), 'Le coffre s\'ouvre : ', true),
+    cachette: (p, o) => ranger(p, o.cle, butinCachette(p), 'Sous la croix, une caisse cerclée de cuivre : ', true),
+    carnet(p, o) { const texte = motDe(p), r = ranger(p, o.cle, { xp: 20 + P.ile(p.escale.ile).niveau * 8, niveau: P.ile(p.escale.ile).niveau }, '', false); return { ...r, texte, page: true, note: ici(p).objets.some((q) => q.genre === 'cachette' && !faitsDe(p, p.escale.ile).includes(q.cle)) ? `Au dos, une croix marque un endroit de l'île. ${r.texte}` : r.texte, son: 'page' }; },
+    ouvrir(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { p: noter(p, o.cle), texte: `${D.PERSOS[m.membre.id].nom} s'en charge : ${q.ouvert}`, son: q.son } : null; },
+    veiller: (p) => ({ p: { ...p, escale: { ...p.escale, entrain: true } }, texte: VEILLEES[(rangIle(P.ile(p.escale.ile)) + ((p.retours || {})[p.escale.ile] || 0)) % VEILLEES.length], son: 'soin' }),
+  };
+  const COTES = [[0, 1], [1, 0], [-1, 0], [0, -1]];
+  /** Quelque chose vient d'apparaitre la ou se tient le capitaine : il fait un pas de cote, de plain-pied. Sans place autour, rien ne change (voir retrouver). */
+  function degager(p) {
+    const e = p.escale; if (!e || !e.pos || libre(p, e.pos.x, e.pos.y)) return p;
+    const pas = COTES.map(([x, y]) => ({ x: e.pos.x + x, y: e.pos.y + y })).find((c) => passe(p, e.pos, c)); return pas ? deplacer(p, pas) : p;
+  }
+  /** Fait `action` sur l'objet `cle`. Renvoie { p, texte, ... } ; p est inchange si c'est impossible. */
+  const accomplir = (p, cle, action) => { const r = agirSur(p, cle, action); return { ...r, p: degager(r.p) }; };
+  function agirSur(p, cle, action) {
+    const o = objetDe(p, cle), rien = { p, texte: '' }; if (!o || !visible(p, o)) return rien; if (/^(fin|choix):/.test(action)) return jouer(p, o, action);
+    if (o.genre === 'carnet' && fait(p, cle)) return { p, texte: motDe(p), page: true, note: '', son: 'page' };
+    if (o.genre === 'coffre' && fait(p, cle)) return rien; const f = FAIRE[o.genre] || ({ obstacle: action === 'ouvrir' && FAIRE.ouvrir, feu: action === 'veiller' && !p.escale.entrain && FAIRE.veiller })[o.genre]; return (f && f(p, o)) || rien;
+  }
+
+  /** Victoire contre une bande ou une recrue. Le gardien passe par PARTIE.victoire. Renvoie { p, bilan }. */
+  const vaincre = (p, cle, issue) => { const r = battre(p, cle, issue); return { ...r, p: degager(r.p) }; };
+  function battre(p0, cle, { etat }) {
+    const o = objetDe(p0, cle), ennemis = adversaires(p0, o), i = P.ile(p0.escale.ile), duel = o.genre === 'rencontre', p = duel ? noter(p0, cle) : ecarter(p0, cle);
+    const venus = duel ? [{ id: ennemis[0].id, niveau: ennemis[0].niveau }] : [], { partie, bilan } = P.escarmouche(p, ennemis, { venus, etat, ecus: 10 + i.niveau * 4, planches: 1, part: PART_BANDE }), apres = o.gagne ? RECIT.noter(partie, p0.escale.ile, o.gagne) : partie, attente = o.ensuite ? { attente: [...new Set([...(apres.attente || []), o.ensuite])] } : {}; return { p: { ...apres, ...attente, escale: { ...apres.escale, combat: null } }, bilan }; // o.ensuite : la scene que l'histoire joue juste apres ce combat
+  }
+  /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. */
+  function conquerir(p) {
+    const { ile } = p.escale, c = CONTREES.lire(ile), e = ecarter(c && zoneOu(ile, 'G1') !== zoneDe(p) ? RECIT.noter(p, ile, c.acquis) : p, 'G1'); return degager({ ...e, escale: { ...e.escale, combat: null } });
+  }
+
+  /** Prochaine chose a faire, en une phrase. */
+  function objectif(p) {
+    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (q) return q.texte;
+    const { faits, total } = fouille(p, p.escale.ile), g = objetDe(p, 'G1');
+    if (actif(p, g)) return conquise(p) ? 'Un champion occupe le mât. Bats-le, ou fouille l\'île.' : 'Trouve le gardien et prends l\'île.';
+    return faits < total ? 'L\'île est à toi. Il reste des choses à trouver.' : 'L\'île est à toi, et fouillée de fond en comble.';
+  }
+
+  const zoneConnue = (e) => { const c = CONTREES.lire(e.ile); return c && e.zone !== undefined ? Object.hasOwn(c.zones, e.zone) : !c || seule(c) || Boolean(c.redessinee); }; // sans zone : une partie d'avant les villages, sur la carte de l'ile
+  const jeuValide = (e) => { const d = epreuveDe(e.ile); return !d || EPREUVES.valide(d, lire(e.ile), e.jeu); };
+  /** Les epreuves en cours dans les autres lieux : chacune existe encore, et son etat tient debout. */
+  const jeuxValides = (e) => !e.jeux || (typeof e.jeux === 'object' && Object.entries(e.jeux).every(([f, etat]) => { const z = zonesDe(e.ile).find((x) => { const d = epreuveDe(e.ile, x); return d && d.fait === f; }); return Boolean(z) && EPREUVES.valide(epreuveDe(e.ile, z), lire(e.ile, z), etat); }));
+  const valide = (p) => { const e = p.escale; return !e || (Boolean(P.ile(e.ile)) && zoneConnue(e) && jeuValide(e) && jeuxValides(e) && p.ouvertes.includes(e.ile) && Array.isArray(e.battus) && !!e.pos && Number.isInteger(e.pos.x) && Number.isInteger(e.pos.y) && libre(p, e.pos.x, e.pos.y)); };
+
+  const SORTIES = ['passage', 'porte', 'bateau'];
+  /** Un lieu redessine a pu refermer un mur autour du capitaine : plus de chemin vers l'entree, ni vers aucune sortie. */
+  const enferme = (p) => { const { pos, entree } = p.escale || {}; return Boolean(entree) && !chemin(p, pos, entree) && !ici(p).objets.some((o) => SORTIES.includes(o.genre) && cheminVers(p, pos, o)); };
+  /** Une partie que l'on rouvre. Si quelque chose a pousse sous les pieds du capitaine ou autour de lui depuis, il repart de l'entree du lieu, sans rien perdre de sa visite ; si l'escale ne veut plus rien dire, il retrouve la carte. */
+  function retrouver(p) {
+    if (valide(p) && !enferme(p)) return p; const e = p.escale; if (!P.ile(e.ile) || !zoneConnue(e)) return quitter(p);
+    return [e.entree, lire(e.ile, e.zone).depart].filter(Boolean).map((pos) => ({ ...p, escale: { ...e, pos } })).find(valide) || quitter(p);
+  }
+
+  /** Part d'une mer deja accomplie, de 0 a 1 : iles gagnees, defis tenus, lieux trouves. */
+  function progres(p, mer) {
+    const l = P.connues(p, mer).map((i) => ({ f: fouille(p, i.id), i })), fait = l.reduce((n, { f, i }) => n + f.faits + (p.gagnees.includes(i.id) ? 1 : 0) + ((p.defis || {})[i.id] || []).length, 0);
+    return fait / l.reduce((n, { f, i }) => n + f.total + 1 + i.defis.length, 0);
+  }
+
+  return { theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+if (typeof module !== 'undefined') module.exports = ESCALE;

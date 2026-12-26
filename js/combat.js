@@ -1,0 +1,600 @@
+// Deroulement d'un combat : tours, commandes du joueur, animations.
+var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN) {
+  'use strict';
+
+  let S = null; // scene en cours
+
+  const TOUCHES_TECHNIQUES = ['2', '3', '7']; // la troisieme vient de l'evolution portee
+  const VIOLET = '#d3a6ff', MOUILLE = '#a5ecff'; // coups annonces ; chutes a l'eau
+  const ANNEAU = { duree: 780, ideal: 0.72, parfait: 62, bon: 135, debut: 130, suite: 70 }; // suite : le temps de voir le resultat avant que le coup parte
+  const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
+  const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260 }; // en ms, a vitesse 1
+  const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
+  const PRECISION = { attaque: { parfait: 1.3, bon: 1.12, rate: 1 }, defense: { parfait: 0.5, bon: 0.78, rate: 1 } };
+
+  // --- outils ----------------------------------------------------------------
+  const cleCase = (c) => c.x + ',' + c.y;
+  const unite = (uid) => R.unite(S.e, uid);
+  /** Nom affiche : celui du perso, ou le sien propre quand l'histoire lui en donne un. */
+  const nomDe = (u) => u.surnom || D.PERSOS[u.id].nom;
+  const vide = () => ({ deplacements: new Set(), cibles: new Set(), allies: new Set(), zone: new Set(), menaces: new Set(), flots: new Set(), reculs: [] });
+  const pct = (part) => Math.round(part * 100) + '\u00a0%';
+  const doux = (p) => (p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2);
+
+  /** Vitesse du moment : celle choisie, un peu plus pour les ennemis, bien plus si le joueur maintient Espace. */
+  function allureDe(scene) {
+    const u = R.unite(scene.e, scene.e.actif), ennemi = u && u.camp === 'ennemi';
+    return scene.options.vitesse * (ennemi ? ALLURE.ennemi : 1) * (scene.presse && !scene.tour ? ALLURE.presse : 1);
+  }
+
+  /** Anime pendant `ms`, ou jusqu'a ce que fn renvoie true. `reel` : ignore l'acceleration (pour l'anneau). */
+  function animer(ms, fn, reel) {
+    const scene = S;
+    return new Promise((fini) => {
+      let ecoule = 0, avant = performance.now();
+      const pas = (t) => {
+        if (scene.quitte) return fini();
+        ecoule += (TEMOIN.fige() ? 0 : Math.max(0, Math.min(60, t - avant))) * (reel ? 1 : allureDe(scene)); avant = t;
+        const p = Math.min(1, ecoule / ms), assez = fn(p) === true;
+        return p < 1 && !assez ? requestAnimationFrame(pas) : fini();
+      };
+      requestAnimationFrame(pas);
+    });
+  }
+  const attendre = (ms, reel) => animer(ms, () => {}, reel);
+
+  function flotter(uid, texte, couleur, corps = 26, haut = 118) {
+    const v = S.vis[uid], pile = S.textes.filter((f) => f.uid === uid && f.p < 0.45), hauteur = pile.reduce((s, f, i) => s + (i ? f.corps : (f.corps + corps) / 2), 0);
+    S.textes = [...S.textes, { uid, texte, couleur, corps, x: v.x, sol: v.y, y: v.y - haut - hauteur, p: 0, duree: 1150 }];
+  }
+  const effet = (type, champs) => { S.effets = [...S.effets, { type, p: 0, duree: 380, z: 1, sens: 1, ...champs }]; };
+  function eclats(x, sol, couleur, n) {
+    const neufs = Array.from({ length: n }, () => { const a = Math.random() * 6.28, f = 2 + Math.random() * 6; return { x, y: sol - 60, sol, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 2, g: 0.28, r: 2 + Math.random() * 4, vie: 1, usure: 0.03 + Math.random() * 0.03, couleur }; });
+    S.particules = [...S.particules, ...neufs].slice(-260);
+  }
+
+  function glisser(uid, x, y, ms, anim = 'course') {
+    const v = S.vis[uid], x0 = v.x, y0 = v.y; if (Math.hypot(x - x0, y - y0) < 2) return Promise.resolve();
+    if (anim) v.anim = anim;
+    return animer(ms, (p) => { v.x = x0 + (x - x0) * doux(p); v.y = y0 + (y - y0) * doux(p); });
+  }
+
+  /** Suit un chemin d'une traite : la vitesse ne retombe pas a chaque case. */
+  function suivre(uid, points, ms, vole = false) {
+    const v = S.vis[uid], n = points.length - 1; let etape = -1; v.anim = 'course';
+    return animer(ms, (p) => {
+      const q = Math.min(n, (p * 0.6 + doux(p) * 0.4) * n), i = Math.min(n - 1, Math.floor(q)), a = points[i], b = points[i + 1], k = q - i;
+      if (i !== etape) { etape = i; SONS.jouer('pas'); if (Math.abs(b.x - a.x) > 30) v.sens = Math.sign(b.x - a.x); }
+      v.x = a.x + (b.x - a.x) * k; v.y = a.y + (b.y - a.y) * k; if (vole) v.vol = p >= 1 ? 0 : Math.min(1, 4 * p, 4 * (1 - p)) * HAUTEUR_VOL;
+    });
+  }
+
+  // --- interface -------------------------------------------------------------
+  function el(balise, classe, texte) { const n = document.createElement(balise); if (classe) n.className = classe; if (texte !== undefined) n.textContent = texte; return n; }
+
+  function bouton(classe, titre, detail, action, touche) {
+    const b = el('button', classe); b.type = 'button'; b.append(el('strong', '', titre)); if (detail) b.append(typeof detail === 'string' ? el('small', '', detail) : detail);
+    if (touche) { b.append(el('kbd', '', touche)); b.setAttribute('aria-keyshortcuts', touche); }
+    b.addEventListener('click', () => { SONS.jouer('clic'); action(); }); return b;
+  }
+
+  /** Ordre de bord, une fois par combat. Le survoler montre ce qu'il ferait. */
+  function boutonOrdre() {
+    const o = S.e.ordre && ORDRES.lire(S.e.ordre), b = bouton('petit hud-ordre', o ? o.nom : '', o ? o.court : '', () => commander({ type: 'ordre' }), '6'), voir = (oui) => () => { S.ordreVu = oui; majSurbrillance(); };
+    b.hidden = !o; if (o) b.title = `Ordre de ton navire, une fois par combat, sans finir ton tour. ${o.texte}`; ['pointerenter', 'focus'].forEach((t) => b.addEventListener(t, voir(true))); ['pointerleave', 'blur'].forEach((t) => b.addEventListener(t, voir(false))); return b;
+  }
+
+  function monterHud(racine) {
+    const h = el('div', 'hud'); h.dataset.climat = S.biome; const haut = el('div', 'hud-haut'), bas = el('div', 'hud-bas');
+    const elan = (camp, nom) => { const b = el('div', 'elan elan-' + camp); b.append(el('span', '', nom), el('div', 'elan-points')); return b; };
+    const file = el('ol', 'file'); file.setAttribute('aria-label', 'Ordre des tours');
+    haut.append(elan('joueur', 'Ton élan'), file, elan('ennemi', 'Élan ennemi'));
+    const reglages = el('div', 'hud-reglages');
+    const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false');
+    const vite = bouton('petit', 'Vitesse ' + S.options.vitesse, '', () => { const v = S.options.vitesse % VITESSE_MAX + 1; S.options = { ...S.options, vitesse: v }; vite.firstChild.textContent = 'Vitesse ' + v; S.surOption({ vitesse: v }); });
+    const quitter = bouton('petit', 'Abandonner', '', () => { if (quitter.dataset.sur) { S.quitte = true; commander({ type: 'reglage' }); } else { quitter.dataset.sur = '1'; quitter.firstChild.textContent = 'Sûr ?'; setTimeout(() => { delete quitter.dataset.sur; quitter.firstChild.textContent = 'Abandonner'; }, 2500); } });
+    reglages.append(auto, vite, quitter);
+    const message = el('p', 'hud-message'); message.setAttribute('role', 'status');
+    const infos = el('div', 'hud-infos'); infos.hidden = true;
+    const defis = el('ul', 'hud-defis');
+    const ordre = boutonOrdre();
+    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, file, message, defis, ordre, infos, bas, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
+  }
+
+  const dire = (texte) => { S.hud.message.textContent = texte; };
+
+  /** Change un attribut ou une classe seulement s'il est different : ecrire dans la page coute cher. */
+  const ecrire = (n, champ, valeur) => { if (n[champ] !== valeur) n[champ] = valeur; };
+
+  /** File des tours : chaque place garde son portrait tant que c'est le meme combattant. */
+  function majFile() {
+    const suite = R.prochains(S.e, PLACES_FILE), places = S.hud.file.children;
+    suite.forEach((uid, i) => {
+      const u = unite(uid), pret = R.prepare(u), li = places[i] || S.hud.file.appendChild(el('li')), taille = i ? 42 : 54;
+      const qui = EVOLUTIONS.image(u); if (li.dataset.id !== qui) { li.dataset.id = qui; li.replaceChildren(S.vignette(qui, taille, taille, 'tete')); }
+      ecrire(li, 'className', u.camp + (i ? '' : ' actif') + (pret ? ' prepare' : '') + (u.marques.length ? ' champion' : '')); ecrire(li, 'title', nomDe(u) + (pret ? ' prépare ' + R.technique(u.annonce.cle, u).nom : ''));
+    });
+    while (places.length > suite.length) places[places.length - 1].remove();
+  }
+
+  function majElan(camp) {
+    const n = S.hud.elan[camp], plein = S.e.elan[camp]; if (!n.children.length) n.append(...Array.from({ length: R.ELAN_MAX }, () => el('i')));
+    [...n.children].forEach((i, k) => ecrire(i, 'className', k < plein ? 'plein' : '')); n.setAttribute('aria-label', plein + ' sur ' + R.ELAN_MAX);
+  }
+
+  function majHaut() {
+    if (!S.fougue && AIRS.emballe(S.e)) { S.fougue = true; SONS.fougue(1); } // une fois emballee, la musique le reste jusqu'au bout
+    majFile(); ['joueur', 'ennemi'].forEach(majElan);
+    majDefis();
+  }
+
+  const SIGNES = { tenu: 'en bonne voie', afaire: 'à faire', perdu: 'manqué' };
+  /** Numero de manche et defis de l'ile, a jour. */
+  const suiteDe = () => { const { but, prise, vague, vaguesTotal } = S.e; return (vaguesTotal > 1 ? `, vague ${vague} sur ${vaguesTotal}` : '') + (but && but.type === 'prise' ? `. Bornes : toi ${prise.joueur}, eux ${prise.ennemi}, sur ${but.points}` : ''); };
+  const manches = () => { const max = S.e.but && S.e.but.manches, maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
+
+  function majDefis() {
+    const defis = S.suivre(S.e).map((d) => { const li = el('li', d.statut); li.append(el('b', '', d.nom), ' ', el('span', '', d.texte)); li.title = d.texte; li.setAttribute('aria-label', `${d.nom}, ${SIGNES[d.statut]}. ${d.texte}`); return li; });
+    S.hud.defis.setAttribute('aria-label', ['Manche', S.objectif && 'objectif', defis.length && 'défis de l\'île'].filter(Boolean).join(', '));
+    S.hud.defis.replaceChildren(el('li', 'manche', manches()), ...(S.objectif ? [el('li', 'objectif', S.objectif)] : []), ...defis);
+  }
+
+  /** Bulle du combattant survole : force, faiblesse, etats, liens. */
+  function majInfos() {
+    const h = S.survol, u = h && R.uniteEn(S.e, h.x, h.y), sol = h && !u && R.terrainEn(S.e, h.x, h.y); S.hud.infos.hidden = !u && !sol; if (!u && !sol) return;
+    if (sol) { S.hud.infos.classList.toggle('a-gauche', h.x >= R.COLS / 2); S.hud.infos.replaceChildren(FICHES.lieu(sol)); return; }
+    S.hud.infos.classList.toggle('a-gauche', u.x >= R.COLS / 2); // du cote oppose, pour ne pas cacher les voisins
+    S.hud.infos.replaceChildren(FICHES.bulle(u, R.liens(S.e, u)));
+  }
+
+  function majBas() {
+    S.hud.racine.classList.toggle('en-action', !S.tour); // un conseil ne s'affiche que quand c'est au joueur de choisir
+    S.hud.ordre.disabled = !S.tour || !ORDRES.possible(S.e); if (!S.e.ordre && !S.hud.ordre.hidden) { S.hud.ordre.classList.add('donne'); S.hud.ordre.querySelector('small').textContent = 'ordre donné'; }
+    const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
+    const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
+    infos.append(el('strong', '', nomDe(u)), el('span', 'style', `${u.stade ? `${EVOLUTIONS.trouver(u.id, u.forme).nom}. ` : ''}Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', `${u.pv} / ${u.pvMax} PV`));
+    infos.append(FICHES.resume(u, R.liens(S.e, u)));
+    fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
+    if (!T) { actions.append(el('p', 'attente', u.camp === 'joueur' ? 'En action…' : 'Tour de l\'adversaire… Maintiens Espace pour accélérer.')); return; }
+    const choix = (cle, titre, detail, touche, bloque) => { const b = bouton('action' + (T.cle === cle ? ' choisi' : ''), titre, detail, () => commander({ type: 'cle', cle }), touche); b.disabled = bloque; b.setAttribute('aria-pressed', T.cle === cle); b.dataset.action = cle; return b; };
+    /** Prix ou gain d'une action : des losanges d'elan, puis un mot. */
+    const cout = (n, mot, gain) => { const s = el('small'), l = el('span', gain ? 'cout gain' : 'cout'); l.setAttribute('aria-label', `${gain ? 'rapporte' : 'coûte'} ${n} élan`); if (gain) l.append('+'); l.append(...Array.from({ length: n }, () => el('i'))); s.append(l, mot); return s; };
+    const attaque = (cle, gain, touche) => { const t = R.technique(cle, u), b = choix(cle, t.nom + (MAITRISE.SIGNES[u.maitrises[cle]] ? ' ' + MAITRISE.SIGNES[u.maitrises[cle]] : ''), cout(gain || t.cout, D.NATURES[t.nature].nom, gain), touche, S.e.elan.joueur < t.cout); b.title = FICHES.expliquer(t, u.id); actions.append(b); };
+    attaque('attaque', 1, '1'); u.techniques.forEach((cle, i) => attaque(cle, 0, TOUCHES_TECHNIQUES[i]));
+    const garde = bouton('action', 'Garde', cout(1, 'finit le tour', 1), () => commander({ type: 'garde' }), '4'); garde.dataset.action = 'garde'; actions.append(garde);
+    const pousse = choix('bousculer', 'Bousculer', 'Pousse d\'une case', '5', !R.bousculables(S.e, u).length); pousse.title = R.technique('bousculer', u).texte; actions.append(pousse);
+    const retour = bouton('action retour', 'Annuler', '', () => commander({ type: 'annuler' }), 'Échap'); retour.disabled = !T.cle && (!T.bouge || T.fixe); actions.append(retour);
+  }
+
+  // --- choix du joueur -------------------------------------------------------
+  /** Conseil face aux coups annonces ; un colosse ne recule pas, inutile de le suggerer. */
+  const conseilAnnonce = (lanceurs) => 'Zone violette : un coup va y tomber. ' + (lanceurs.every((u) => B.possede(u, 'inebranlable')) ? 'Quitte-la : rien ne fait reculer celui qui le prépare.' : 'Quitte-la, ou frappe celui qui le prépare avec l\'attaque simple : il recule s\'il a la place.');
+  /** Une commande donnee pendant que le combattant marche est gardee : elle part des qu'il arrive. */
+  const gardable = (c) => c.type === 'cle' || c.type === 'garde' || (c.type === 'case' && Boolean(R.uniteEn(S.e, c.x, c.y)));
+  const commander = (c) => { if (!S) return; if (S.resoudre) { const r = S.resoudre; S.resoudre = null; r(c); } else if (S.marche && gardable(c)) S.gardee = c; };
+  const attendreCommande = () => new Promise((ok) => { const c = S.gardee; S.gardee = null; if (c) ok(c); else S.resoudre = ok; });
+
+  /** Baril ou canon charge : on peut l'attaquer comme quelqu'un. */
+  const machine = (c) => { const t = R.terrainEn(S.e, c.x, c.y); return t === 'baril' || t === 'canon' ? t : null; };
+  /** Trouve la visee qui touche la case cliquee : quelqu'un, un baril ou un canon. */
+  function viseePour(u, cle, x, y) {
+    const v = R.casesVisables(S.e, u, cle), exact = v.find((c) => c.x === x && c.y === y);
+    const visee = exact || v.find((c) => R.casesTouchees(S.e, u, cle, c.x, c.y).some((k) => k.x === x && k.y === y));
+    return visee && (R.ciblesTouchees(S.e, u, cle, visee.x, visee.y).length || R.barilsTouches(S.e, u, cle, visee.x, visee.y).length) ? visee : null;
+  }
+
+  /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */
+  function approche(u, cible) {
+    const options = Object.values(R.deplacements(S.e, u)).map((c) => { const e = R.deplacer(S.e, u.uid, c.x, c.y), moi = R.unite(e, u.uid); return R.distance(moi, cible) <= u.portee ? { c, note: R.estimer(e, moi, cible, 'attaque').montant - c.chemin.length * 0.5 } : null; }).filter(Boolean);
+    return options.length ? options.reduce((a, b) => (b.note > a.note ? b : a)).c : null;
+  }
+
+  const libelleCri = (c, etat) => (c.etats[B.ETATS[etat].contraire] ? 'Retire ' + B.ETATS[B.ETATS[etat].contraire].nom : B.ETATS[etat].nom);
+
+  /** Zones annoncees et degats a venir dans l'etat e : le vrai, ou celui qu'aurait le combat apres le geste survole. */
+  function majMenaces(e) {
+    S.surbrillance.menaces = new Set(R.vivants(e).flatMap((u) => R.casesAnnoncees(e, u)).map(cleCase));
+    S.surbrillance.flots = new Set(R.casesMaree(e).map(cleCase));
+    S.alertes = R.menaces(e).map(({ uid, montant, allie }) => ({ uid, montant, allie }));
+  }
+
+  /** Ou finiront ceux que le geste repousse : une fleche par personne, jusqu'a la case d'arrivee, ou jusqu'a l'eau. */
+  function prevoirReculs(etat, prevu, s) {
+    s.reculs = prevu.impacts.filter((i) => !i.baril).map((i) => { const a = R.unite(etat, i.uid), b = R.unite(prevu.etat, i.uid), but = i.plouf || b; return i.plouf || (i.choc !== undefined && (a.x !== b.x || a.y !== b.y)) ? { de: { x: a.x, y: a.y }, a: { x: but.x, y: but.y }, eau: Boolean(i.plouf) } : null; }).filter(Boolean);
+  }
+  /** Ce que donnerait l'ordre de bord, montre quand on le survole. */
+  function prevoirOrdre(s) {
+    const r = ORDRES.donner(S.e); prevoirReculs(S.e, r, s); if (S.e.ordre === 'doublon') S.apercu.push({ uid: S.e.actif, montant: 0, notes: [], bon: true, libelle: 'Rejoue' });
+    r.impacts.filter((i) => !i.baril).forEach((i) => { const perte = (i.choc || 0) + (i.bu || 0), libelle = i.soin ? '+' + i.soin : i.etatPose ? B.ETATS[i.etatPose].nom : perte ? '−' + perte + suiteDuCoup(i) : i.choc !== undefined ? 'recule' : ''; if (libelle) S.apercu.push({ uid: i.uid, montant: perte, notes: [], bon: Boolean(i.allie), libelle }); });
+    prevoirSouffle(r.impacts.filter((i) => i.baril), s);
+  }
+  const suiteDuCoup = (i) => (!i ? '' : i.plouf ? ' À L\'EAU' : i.choc ? ' choc' : '');
+
+  function majSurbrillance() {
+    const s = vide(), T = S.tour; S.apercu = []; S.surbrillance = s; majMenaces(S.e); if (!T) return;
+    const u = unite(S.e.actif), h = S.survol;
+    if (S.ordreVu && ORDRES.possible(S.e)) { prevoirOrdre(s); return; }
+    const cle = T.cle || 'attaque';
+    if (!T.cle && !T.bouge) Object.values(R.deplacements(S.e, u)).forEach((c) => s.deplacements.add(cleCase(c)));
+    const forme = R.technique(cle, u).forme, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
+    visables.forEach((v) => (T.cle && forme !== 'zone' ? R.casesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
+    if (!h) return;
+    if (R.terrainEn(S.e, h.x, h.y) === 'canon') R.tirDe(S.e, h).forEach((c) => s.zone.add(cleCase(c)));
+    let depuis = u, etat = S.e; const cible = R.uniteEn(S.e, h.x, h.y);
+    if (!T.cle && !T.bouge && cible && cible.camp !== u.camp && R.distance(u, cible) > u.portee) { const c = approche(u, cible); if (c) { etat = R.deplacer(S.e, u.uid, c.x, c.y); depuis = R.unite(etat, u.uid); s.zone.add(cleCase(c)); } }
+    const visee = depuis === u ? viseePour(u, cle, h.x, h.y) : cible;
+    if (!visee) { if (s.deplacements.has(cleCase(h)) && !cible) majMenaces(R.deplacer(S.e, u.uid, h.x, h.y)); return; }
+    const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
+    if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
+    R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y).forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(etat, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
+  }
+
+  /** Ajoute a l'apercu ce que les barils feront, amis compris. */
+  function prevoirSouffle(souffles, s) {
+    souffles.forEach((i) => { const u = unite(i.uid), deja = S.apercu.find((a) => a.uid === i.uid && a.montant), montant = i.montant + (deja ? deja.montant : 0), a = { uid: i.uid, montant, notes: deja ? deja.notes : [], bon: false, libelle: `−${montant} ${u.camp === 'joueur' ? 'AÏE' : 'boum'}` }; S.apercu = [...S.apercu.filter((x) => x !== deja), a]; s.zone.add(cleCase(u)); });
+  }
+
+  const rafraichir = () => { majHaut(); majBas(); majSurbrillance(); majInfos(); };
+
+  /** Montre le conseil du moment, une fois pour toutes. Renvoie de quoi le retirer. */
+  function conseiller(uid) {
+    const vus = S.options.conseils || [], c = CONSEILS.prochain(S.e, uid, vus, { minutage: S.options.minutage }); if (!c) return null;
+    const conseils = [...vus, c.cle]; S.options = { ...S.options, conseils }; S.surOption({ conseils, aideVue: true }); return CONSEILS.monter(S.hud.racine, c);
+  }
+  /** Note des conseils comme deja vus : le tutoriel les a dits a sa facon. */
+  const marquerVus = (cles) => { const conseils = [...new Set([...(S.options.conseils || []), ...cles])]; S.options = { ...S.options, conseils }; S.surOption({ conseils, aideVue: true }); };
+  async function tourJoueur(uid) { const guide = Boolean(S.guide && S.guide.actif()), retirer = guide ? () => {} : conseiller(uid); try { await jouerTour(uid, Boolean(retirer)); } finally { if (retirer) retirer(); } }
+
+  /** conseille : un conseil est deja a l'ecran, inutile de repeter la consigne habituelle. */
+  async function jouerTour(uid, conseille) {
+    let depart = S.e; S.gardee = null; S.tour = { cle: null, bouge: false, fixe: false }; const contre = R.menaces(S.e).filter((m) => !m.allie).map((m) => unite(m.par)); dire(contre.length ? conseilAnnonce(contre) : conseille ? '' : 'Déplace-toi (cases bleues), puis attaque ou choisis une technique.');
+    const revenir = () => { S.e = depart; const u = unite(uid), p = RENDU.proj(u.x, u.y); Object.assign(S.vis[uid], { x: p.x, y: p.y, sens: u.sens }); S.tour = { cle: null, bouge: false, fixe: false }; };
+    for (;;) {
+      // Auto et Abandonner peuvent etre presses pendant une marche : on les verifie avant d'attendre
+      if (S.quitte) return;
+      const fixe = S.tour.fixe; // un ordre donne apres un deplacement : on ne revient plus en arriere
+      if (S.auto) { if (S.tour.bouge && !fixe) revenir(); S.tour = null; await tourOrdi(uid, fixe); return; }
+      rafraichir(); if (S.guide) { await S.guide.tour(uid, S.tour); if (S.quitte || S.auto) continue; }
+      const c = await attendreCommande(), u = unite(uid), T = S.tour;
+      if (c.type === 'reglage') continue;
+      if (S.guide && !S.guide.permet(c)) continue;
+      if (c.type === 'garde') { S.tour = null; S.e = R.garder(S.e, uid); flotter(uid, 'Garde', '#bfe4ff', 22); SONS.jouer('parade'); await attendre(TEMPO.garde); return; }
+      if (c.type === 'ordre') { if (!ORDRES.possible(S.e)) continue; S.tour = null; await donnerOrdre(uid); if (tourFini(uid)) return; depart = S.e; S.tour = { cle: null, bouge: T.bouge, fixe: T.bouge }; continue; }
+      if (c.cle === 'bousculer' && !R.bousculables(S.e, u).length) { dire('Personne à bousculer à côté de toi.'); SONS.jouer('refus'); continue; }
+      if (c.type === 'cle') { S.tour = { ...T, cle: T.cle === c.cle ? null : c.cle }; if (c.clavier && S.tour.cle) viserPremier(u, S.tour.cle); dire(S.tour.cle ? conseil(S.tour.cle, u) : 'Choisis une case ou une action.'); continue; }
+      if (c.type === 'annuler') {
+        if (T.cle) S.tour = { ...T, cle: null };
+        else if (T.bouge && !T.fixe) revenir();
+        continue;
+      }
+      if (await jouerCase(uid, u, T, c)) return;
+    }
+  }
+
+  /** Au clavier, le curseur saute sur la cible la plus proche, sauf s'il en montre deja une. */
+  function viserPremier(u, cle) {
+    const l = cle === 'bousculer' ? R.bousculables(S.e, u) : R.viseesUtiles(S.e, u, cle), h = S.survol; if (!l.length || (h && l.some((v) => v.x === h.x && v.y === h.y))) return;
+    const [{ x, y }] = [...l].sort((a, b) => R.distance(u, a) - R.distance(u, b)); S.survol = { x, y };
+  }
+
+  const conseil = (cle, u) => FICHES.expliquer(R.technique(cle, u), u.id, u.talents);
+
+  /** Traite un clic sur une case. Renvoie true si le tour est termine. */
+  async function jouerCase(uid, u, T, c) {
+    const cible = R.uniteEn(S.e, c.x, c.y), refuser = (texte) => { dire(texte); SONS.jouer('refus'); return false; };
+    if (T.cle === 'bousculer' && !R.bousculables(S.e, u).some((b) => b.x === c.x && b.y === c.y)) return refuser(cible ? 'Impossible de le faire reculer.' : 'Personne à bousculer ici.');
+    if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y); return true; }
+    if (cible && cible.camp !== u.camp) {
+      if (R.distance(u, cible) > u.portee) { const a = T.bouge ? null : approche(u, cible); if (!a) return refuser('Hors de portée ce tour-ci.'); S.tour = null; rafraichir(); await marcher(uid, a); } else { S.tour = null; rafraichir(); }
+      await executer(uid, 'attaque', cible.x, cible.y); return true;
+    }
+    if (machine(c)) { const v = viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(machine(c) === 'canon' ? 'Ce canon est hors de portée. Va te placer à côté.' : 'Ce baril est hors de portée. Approche-toi, mais pas trop.'); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
+    const but = T.bouge ? null : R.deplacements(S.e, u)[cleCase(c)];
+    if (!but || !but.chemin.length) return T.bouge ? refuser('Tu as déjà bougé. Attaque, ou mets-toi en garde.') : refuser('Case inaccessible.');
+    S.tour = null; majSurbrillance(); S.marche = true; await marcher(uid, but); S.marche = false; S.tour = { cle: null, bouge: true, fixe: false }; dire('Attaque, utilise une technique, ou mets-toi en garde.'); return false;
+  }
+
+  /** fixe : le combattant a deja marche, il ne fait plus qu'agir. */
+  async function tourOrdi(uid, fixe) {
+    rafraichir(); dire(unite(uid).camp === 'joueur' ? '' : nomDe(unite(uid)) + ' réfléchit…'); await attendre(TEMPO.reflexion); if (S.quitte) return;
+    if (ORDRES.possible(S.e) && ORDRES.utile(S.e)) { await donnerOrdre(uid); if (tourFini(uid)) return; }
+    const choix = IA.choisir(S.e, fixe); await marcher(uid, choix.case); if (S.quitte) return;
+    if (choix.action) await executer(uid, choix.action.cle, choix.action.x, choix.action.y);
+    else { S.e = R.garder(S.e, uid); flotter(uid, 'Garde', '#bfe4ff', 22); await attendre(TEMPO.garde); }
+    if (!S.quitte) await preparer(uid);
+  }
+
+  /** En fin de tour, un ennemi peut annoncer une grosse attaque : elle tombera au debut de son prochain tour. */
+  async function preparer(uid) {
+    const a = IA.annonce(S.e); if (!a) return;
+    const u = unite(uid), t = R.technique(a.cle, u); S.e = R.annoncer(S.e, uid, a.cle, a.x, a.y); S.vis[uid].sens = Math.sign(a.x - u.x) || S.vis[uid].sens;
+    flotter(uid, 'Prépare ' + t.nom, VIOLET, 21, 150); SONS.jouer('cri'); dire(`${nomDe(u)} prépare ${t.nom}. ${conseilAnnonce([u])}`); majHaut(); majSurbrillance(); majInfos(); await attendre(TEMPO.annonce);
+  }
+
+  // --- animations d'action ---------------------------------------------------
+  async function marcher(uid, but) {
+    const v = S.vis[uid];
+    if (but.chemin.length) await suivre(uid, [{ x: v.x, y: v.y }, ...but.chemin.map((c) => RENDU.proj(c.x, c.y))], TEMPO.case * but.chemin.length + TEMPO.arrivee, unite(uid).dons.vole);
+    if (S.quitte) return;
+    S.e = R.deplacer(S.e, uid, but.x, but.y); v.sens = unite(uid).sens; v.anim = 'attente';
+  }
+
+  /** Anneau a rythme : renvoie 'parfait', 'bon' ou 'rate'. */
+  async function minutage(uid, defense) {
+    if (!S.options.minutage || S.auto || S.presse) return 'rate';
+    const a = { uid, p: 0, ideal: ANNEAU.ideal, defense, resultat: null }; S.anneau = a;
+    S.frappe = () => { const ms = a.p * ANNEAU.duree; if (a.resultat || ms < ANNEAU.debut) return; const ecart = Math.abs(ms - ANNEAU.ideal * ANNEAU.duree); a.resultat = ecart <= ANNEAU.parfait ? 'parfait' : ecart <= ANNEAU.bon ? 'bon' : 'rate'; };
+    const lenteur = S.guide ? S.guide.anneau(defense) : 1, limite = ANNEAU.ideal * ANNEAU.duree + ANNEAU.bon; let vu = null; // au-dela, il est trop tard : inutile de faire attendre
+    await animer(ANNEAU.duree * lenteur, (p) => { const ms = p * ANNEAU.duree; if (!a.resultat) { a.p = p; return ms > limite || S.presse; } if (vu === null) vu = ms; return ms - vu >= ANNEAU.suite; }, true);
+    S.frappe = null; S.anneau = null; const r = a.resultat || 'rate'; if (S.guide) S.guide.apresAnneau(r, defense);
+    if (r !== 'rate') { flotter(uid, defense ? (r === 'parfait' ? 'Parade !' : 'Bloqué') : (r === 'parfait' ? 'Parfait !' : 'Bien !'), r === 'parfait' ? '#ffe06b' : '#d8f0ff', 24, 176); SONS.jouer(r === 'parfait' ? 'parfait' : 'parade'); }
+    return r;
+  }
+
+  /** Points au sol utiles aux effets, en pixels de la scene. */
+  function lieuxDe(u, cle, x, y) {
+    const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, touches = R.ciblesTouchees(S.e, u, cle, x, y).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
+    return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: cle === 'attaque' || R.technique(cle, u).puissance ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
+  }
+
+  /** Joue les sons d'une mise en scene au bon moment. Renvoie une fonction a appeler avec l'avancement, de 0 a 1. */
+  function partitionner(sons, impact) { let joues = 0; return (p) => { while (joues < sons.length && sons[joues].quand <= p * impact) { SONS.jouer(sons[joues].nom); joues += 1; } }; }
+
+  /** Joue une mise en scene de GESTES qui n'est pas une attaque : chute, canon, ordre. lieux : { lanceur, cible, fin, cases } en points au sol. */
+  async function mettreEnScene(cle, lieux) {
+    const m = GESTES.composer(cle, 'souffle', { sens: 1, loin: false, couleur: '#ffffff', fin: lieux.cible, ...lieux }), sonner = partitionner(m.sons, m.impact);
+    m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); await animer(m.impact, sonner); S.secousse = Math.max(S.secousse, m.secousse);
+  }
+
+  /** Grosse attaque : la scene s'assombrit et l'energie afflue autour du lanceur, en boucle, jusqu'au depart du coup. */
+  function prendreElan(u, cle, x, y) {
+    const m = GESTES.elan(cle, lieuxDe(u, cle, x, y)); if (!m) return;
+    if (!S.calme) S.voile.but = m.voile; m.effets.forEach(({ retard, ...f }) => effet(f.type, f));
+  }
+
+  /** Lance la mise en scene de l'attaque. Renvoie { impact, secousse, sons } : quand les degats tombent, et avec quelle force. */
+  function lancerEffets(u, cle, x, y) {
+    S.effets = S.effets.filter((f) => !f.boucle);
+    const m = GESTES.composer(cle, R.technique(cle, u).nature, lieuxDe(u, cle, x, y));
+    m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); return m;
+  }
+
+  /** Joue le geste de l'attaque, avec l'anneau si `vise` est touche. Renvoie la note, ou null si le joueur a quitte. */
+  async function jouerGeste(uid, cle, x, y, vise) {
+    const u = unite(uid), v = S.vis[uid], t = R.technique(cle, u); S.devant = uid; dire(nomDe(u) + ' : ' + t.nom); flotter(uid, t.nom, '#fff3cf', cle === 'attaque' ? 18 : 23, 150);
+    const contact = t.forme === 'charge' || (t.forme === 'cible' && R.distance(u, { x, y }) === 1), but = RENDU.proj(x, y);
+    if (contact) await glisser(uid, but.x - 66 * v.sens * RENDU.zoom(y), but.y + 2, t.forme === 'charge' ? 300 : 200);
+    if (S.quitte) return null;
+    v.anim = 'attaque'; v.prog = 0; let note = 'rate'; prendreElan(u, cle, x, y);
+    const elan = animer(TEMPO.elan, (p) => { v.prog = p * 0.5; });
+    if (vise) note = await minutage(vise, u.camp !== 'joueur'); await elan; if (S.quitte) return null;
+    const { impact, secousse, sons } = lancerEffets(u, cle, x, y), sonner = partitionner(sons, impact);
+    await animer(impact, (p) => { v.prog = 0.5 + p * 0.25; sonner(p); });
+    animer(TEMPO.suite, (p) => { v.prog = 0.75 + p * 0.24; }); // le geste finit sa course pendant que les degats s'affichent
+    S.secousse = Math.max(S.secousse, secousse); S.voile.but = 0;
+    return S.quitte ? null : note;
+  }
+
+  /** Applique le resultat { etat, impacts } d'un geste, avec le point d'elan d'un coup parfait. */
+  async function conclure(uid, r, note) {
+    S.e = note === 'parfait' ? R.gagnerElan(r.etat, 'joueur', 1) : r.etat; majSurbrillance();
+    await montrerImpacts(r.impacts.filter((i) => !i.baril), D.PERSOS[unite(uid).id].couleur, uid);
+    if (r.barils && r.barils.length) await sauter(r.barils); if (r.tirs && r.tirs.length) await tirer(r.tirs);
+    const souffles = r.impacts.filter((i) => i.baril); if (souffles.length) await montrerImpacts(souffles, '#ffb24a', uid); await replacer();
+  }
+
+  /** Les barils explosent, l'un apres l'autre s'ils se suivent. */
+  async function sauter(barils) {
+    dire(barils.length > 1 ? 'Réaction en chaîne !' : 'Le baril explose !');
+    barils.forEach(({ x, y }, n) => { const q = RENDU.proj(x, y), p = -n * 0.35; [['boule', { y: q.y - 34, r: 118, couleur: '#ffb24a', duree: 420 }], ['onde', { y: q.y, r: 190, couleur: '#ffe2a0', duree: 460 }], ['fumee', { y: q.y, r: 84, couleur: '#5b5048', duree: 900 }]].forEach(([type, f]) => effet(type, { x: q.x, sol: q.y, p, ...f })); eclats(q.x, q.y, '#ff9a3c', 34); eclats(q.x, q.y, '#6b4a2c', 16); });
+    SONS.jouer('seisme'); SONS.jouer('coupFort'); S.secousse = Math.max(S.secousse, 24); await attendre(TEMPO.souffle);
+  }
+
+  /** Les canons tires crachent leur boulet, tout droit vers l'autre camp. */
+  async function tirer(tirs) {
+    dire(tirs.length > 1 ? 'Bordée !' : 'Le canon tire !');
+    await Promise.all(tirs.map(({ x, y, zone }) => { const q = RENDU.proj(x, y), bout = zone.length ? zone[zone.length - 1] : { x, y }, fin = RENDU.proj(bout.x, bout.y); return mettreEnScene('canon', { lanceur: q, cible: fin, fin, cases: zone.map((c) => RENDU.proj(c.x, c.y)), sens: Math.sign(bout.x - x) || 1 }); }));
+  }
+
+  /** Chute : roule jusqu'a l'eau, disparait dans une gerbe, puis remonte de son cote. */
+  async function culbuter(i) {
+    const v = S.vis[i.uid], u = unite(i.uid), q = RENDU.proj(i.plouf.x, i.plouf.y); await glisser(i.uid, q.x, q.y, TEMPO.culbute, 'touche'); if (S.quitte) return;
+    mettreEnScene('plouf', { lanceur: q, cible: q, cases: [q] }); flotter(i.uid, D.PERSOS[u.id].fruit ? 'Coule à pic !' : 'À l\'eau !', MOUILLE, 32); flotter(i.uid, '−' + i.bu, '#fff', 28); v.flash = 0; await animer(TEMPO.plongee, (p) => { v.plonge = p; });
+    if (i.ko || S.quitte) return;
+    const r = RENDU.proj(u.x, u.y); Object.assign(v, { x: r.x, y: r.y, sens: u.sens, plonge: 0, alpha: 0, anim: 'attente' }); eclats(r.x, r.y, MOUILLE, 12); await animer(TEMPO.remonte, (p) => { v.alpha = p; });
+  }
+
+  /** Vrai si le tour s'arrete la : combat quitte ou fini, ou combattant couche par son propre ordre de bord (un baril souffle a cote de lui). */
+  const tourFini = (uid) => S.quitte || S.e.fini || !R.vivant(unite(uid));
+
+  /** Ordre de bord : une aide du navire, donnee pendant le tour de uid sans le finir, sauf s'il en tombe. */
+  async function donnerOrdre(uid) {
+    const { cle, nom, court } = ORDRES.lire(S.e.ordre), r = ORDRES.donner(S.e), moi = unite(uid), vises = cle === 'doublon' ? [moi] : R.vivants(S.e, cle === 'filet' || cle === 'deferlante' ? 'ennemi' : 'joueur'), sol = (c) => RENDU.proj(c.x, c.y);
+    const n = el('div', 'annonce ordre', nom); n.setAttribute('role', 'status'); n.append(el('p', '', court)); S.hud.racine.parentNode.append(n); SONS.jouer('cloche'); dire(''); rafraichir(); await attendre(TEMPO.ordre);
+    if (!S.quitte) await mettreEnScene('ordre_' + cle, { lanceur: cle !== 'deferlante' ? sol(moi) : S.e.large ? sol({ x: 5.4, y: -1 }) : sol({ x: -1.5, y: 1.5 }), cible: sol(vises[0]), fin: S.e.large ? sol({ x: 5.8, y: R.LIGNES }) : sol({ x: R.COLS, y: 1.5 }), cases: vises.map(sol) });
+    if (!S.quitte) { if (cle === 'tournee') flotter(uid, '+' + (r.etat.elan.joueur - S.e.elan.joueur) + ' élan', '#ffe06b', 28); if (cle === 'doublon') flotter(uid, 'Rejouera juste après', '#ffe06b', 24); await conclure(uid, r, 'rate'); } n.remove();
+  }
+
+  async function executer(uid, cle, x, y) {
+    S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
+    const note = await jouerGeste(uid, cle, x, y, adverses.length && cle !== 'bousculer' ? adverses[0].uid : null); if (!note) return; // pousser ne blesse pas : pas d'anneau
+    await conclure(uid, R.agir(S.e, uid, cle, x, y, PRECISION[u.camp === 'joueur' ? 'attaque' : 'defense'][note]), note);
+  }
+
+  /** Le coup prepare au tour precedent tombe, sur ceux qui sont restes dans la zone, amis ou ennemis. */
+  async function tomberAnnonce(uid) {
+    const u = unite(uid), { cle, dx, dy } = u.annonce, vises = R.menaces(S.e).filter((m) => m.par === uid), adverse = vises.find((m) => !m.allie);
+    rafraichir(); S.vis[uid].sens = Math.sign(dx) || S.vis[uid].sens;
+    const note = R.casesAnnoncees(S.e, u).length ? await jouerGeste(uid, cle, u.x + dx, u.y + dy, adverse ? adverse.uid : null) : 'rate'; if (!note) return;
+    if (!vises.length) { flotter(uid, 'Dans le vide !', '#bfe4ff', 24, 176); SONS.jouer('parade'); }
+    await conclure(uid, R.declencher(S.e, uid, PRECISION.defense[note]), note);
+  }
+
+  /** Texte flottant quand un etat est pose, annule par son contraire, ou refuse. */
+  function annoncerEtat(i) {
+    if (i.etatPose) flotter(i.uid, B.ETATS[i.etatPose].nom, B.ETATS[i.etatPose].couleur, 20);
+    if (i.annule) flotter(i.uid, 'Plus ' + B.ETATS[i.annule].nom, '#e8ecef', 18);
+    if (i.immunise) flotter(i.uid, 'Immunisé', '#e8ecef', 18);
+    if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
+    if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
+    if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
+    if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
+    if (i.releve) seRelever(i.uid);
+    if (i.dechaine) seDechainer(i.uid);
+  }
+
+  const DUREE_COLERE = 1500, HAUTEUR_VOL = 46;
+  /** Un grand chef change de phase : banniere, onde rouge et secousse. */
+  function seDechainer(uid) {
+    const u = unite(uid), v = S.vis[uid], n = el('div', 'annonce colere', `${nomDe(u)} se déchaîne !`); n.setAttribute('role', 'status'); n.append(el('p', '', 'Galvanisé, Protégé, et +2 élan pour son camp.')); S.hud.racine.parentNode.append(n); setTimeout(() => n.remove(), DUREE_COLERE);
+    flotter(uid, 'Seconde phase !', '#ff7a5c', 32, 170); eclats(v.x, v.y, '#ff5c4a', 44); S.secousse = Math.max(S.secousse || 0, 14); SONS.jouer('colere');
+  }
+  const seRelever = (uid) => { flotter(uid, 'Se relève !', '#ffd76a', 30, 150); eclats(S.vis[uid].x, S.vis[uid].y, '#ffd76a', 26); SONS.jouer('cri'); };
+  /** Vie volee par l'attaquant, et piquants qu'il s'est pris. */
+  function rendreCompte(uid, impacts) {
+    const total = (champ) => impacts.reduce((n, i) => n + (i[champ] || 0), 0), vol = total('vol'), epines = total('epines');
+    if (vol) flotter(uid, '+' + vol, '#9ff0bd', 24); if (epines) { flotter(uid, `−${epines} piquants`, '#d9a0ff', 22); S.vis[uid].flash = 0.7; }
+  }
+
+  async function montrerImpacts(impacts, couleur, auteur) {
+    impacts.forEach((i) => {
+      const v = S.vis[i.uid];
+      if (i.soin !== undefined) { flotter(i.uid, '+' + i.soin, '#9ff0bd', 30); eclats(v.x, v.y, '#9ff0bd', 14); SONS.jouer('soin'); annoncerEtat(i); return; }
+      if (i.montant) { const fort = i.montant > unite(i.uid).pvMax * 0.28; v.flash = 1; v.anim = 'touche'; flotter(i.uid, String(i.montant + i.choc), fort ? '#ffd23f' : '#fff', fort ? 42 : 32); eclats(v.x, v.y, couleur, fort ? 26 : 14); S.secousse = Math.max(S.secousse, fort ? 20 : 9); SONS.jouer(fort ? 'coupFort' : 'coup'); if (i.choc) flotter(i.uid, 'Choc !', '#ffb36b', 20); }
+      else if (i.choc !== undefined) { v.anim = 'touche'; if (i.choc) { v.flash = 0.8; flotter(i.uid, String(i.choc), '#fff', 28); flotter(i.uid, 'Choc !', '#ffb36b', 20); eclats(v.x, v.y, '#ffd9a8', 12); S.secousse = Math.max(S.secousse, 9); SONS.jouer('coup'); } }
+      annoncerEtat(i);
+    });
+    if (auteur) rendreCompte(auteur, impacts); majHaut(); majInfos(); await attendre(impacts.length ? TEMPO.apresCoup : 80); await Promise.all(impacts.filter((i) => i.plouf).map(culbuter)); await tomber(impacts.filter((i) => i.ko).map((i) => i.uid));
+  }
+
+  async function tomber(uids) {
+    if (!uids.length) return; uids.forEach((uid) => { S.vis[uid].anim = 'ko'; flotter(uid, 'K.O.', '#ff8d76', 34); }); SONS.jouer('ko'); await attendre(TEMPO.chute);
+    await animer(TEMPO.disparition, (p) => uids.forEach((uid) => { S.vis[uid].alpha = 1 - p; }));
+  }
+
+  /** Ramene tout le monde sur sa case. */
+  async function replacer() {
+    await Promise.all(R.vivants(S.e).map((u) => { const p = RENDU.proj(u.x, u.y), v = S.vis[u.uid], cases = Math.hypot(p.x - v.x, p.y - v.y) / 110; return glisser(u.uid, p.x, p.y, Math.max(TEMPO.retour, cases * TEMPO.glisse), v.anim === 'touche' ? null : 'course'); })); // sur la glace, on glisse plus longtemps
+    S.devant = null; R.vivants(S.e).forEach((u) => Object.assign(S.vis[u.uid], { anim: 'attente', sens: u.sens }));
+  }
+
+  async function finDeTour() {
+    const f = R.finirTour(S.e); S.e = f.etat; f.evenements.forEach((x) => { if (x.releve) { seRelever(x.uid); return; } if (x.dechaine) { seDechainer(x.uid); return; } if (x.soin) { flotter(x.uid, x.cause + ' +' + x.soin, '#9ff0bd', 20); return; } flotter(x.uid, x.cause + ' −' + x.montant, '#ffb36b', 22); S.vis[x.uid].flash = 0.7; });
+    if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); }
+    if (S.e.fini || S.quitte) return;
+    const s = R.tourSuivant(S.e), avant = S.e; s.sonnes.forEach((uid) => flotter(uid, 'Sonné : passe son tour', '#ffe06b', 20)); const monte = s.etat.terrain !== S.e.terrain, neufs = s.etat.unites.filter((u) => !S.vis[u.uid]); neufs.forEach((u, i) => { S.vis[u.uid] = apparence(u, i); }); S.e = s.etat;
+    if (neufs.length) await accueillir(neufs); compterPoints(avant.prise, S.e.prise);
+    if (monte) { dire('La marée monte : ne finis pas ton tour dans l\'eau.'); SONS.jouer('vent'); majHaut(); majSurbrillance(); } if (s.sonnes.length || monte) await attendre(500);
+  }
+
+  /** Une nouvelle equipe arrive en courant par la droite. */
+  async function accueillir(neufs) {
+    const n = el('div', 'annonce', `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`); n.setAttribute('role', 'status'); n.append(el('p', '', neufs.map(nomDe).join(', '))); R.vivants(S.e, 'joueur').forEach((u) => flotter(u.uid, 'Reprend son souffle', '#9ff0bd', 20));
+    S.hud.racine.parentNode.append(n); SONS.jouer('cri'); majHaut(); majSurbrillance(); neufs.forEach((u) => { const v = S.vis[u.uid]; v.x += 260; v.alpha = 0; v.anim = 'course'; });
+    await Promise.all(neufs.map((u) => { const v = S.vis[u.uid], q = RENDU.proj(u.x, u.y); return animer(TEMPO.debarque, (p) => { v.alpha = Math.min(1, p * 2.5); v.x = q.x + 260 * (1 - doux(p)); }); }));
+    neufs.forEach((u) => { S.vis[u.uid].anim = 'attente'; }); S.passer = false; await animer(TEMPO.vague, () => S.passer, true); S.passer = true; n.remove();
+  }
+  function compterPoints(avant, apres) {
+    const [moi, eux] = ['joueur', 'ennemi'].map((c) => apres[c] - avant[c]); if (!moi && !eux) return;
+    dire(`Fin de manche. Bornes : ${moi ? `+${moi} pour toi` : 'rien pour toi'}, ${eux ? `+${eux} pour eux` : 'rien pour eux'}.`); SONS.jouer(moi >= eux ? 'cristal' : 'refus'); majHaut();
+  }
+
+  // --- entrees ---------------------------------------------------------------
+  /** Vrai si la case c, sous le pointeur, doit l'emporter sur le perso u dessine par-dessus. deborde : on ne touche de lui que ce qu'un geant a de plus qu'un homme. */
+  function caseAvantPerso(c, u, deborde) {
+    const visable = (q) => S.surbrillance.cibles.has(cleCase(q)) || S.surbrillance.allies.has(cleCase(q)); if (visable(u)) return false;
+    if (visable(c)) return true;
+    const occupant = R.uniteEn(S.e, c.x, c.y), libre = !occupant && S.surbrillance.deplacements.has(cleCase(c));
+    if (libre && deborde) return true;
+    return u.camp === 'joueur' && Boolean(libre || (occupant && occupant.camp !== 'joueur'));
+  }
+
+  function brancher(toile, signal) {
+    const point = (ev) => { const b = toile.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * RENDU.L, (ev.clientY - b.top) / b.height * RENDU.H]; };
+    const viser = (ev) => { const [px, py] = point(ev), montree = S.guide && S.guide.sous(px, py); if (montree) return montree; const c = S.vue.caseSous(px, py), u = S.vue.uniteSous(S, px, py); return !u || (c && caseAvantPerso(c, u, !S.vue.uniteSous(S, px, py, true))) ? c : { x: u.x, y: u.y }; };
+    const survoler = (c) => { if ((c && cleCase(c)) === (S.survol && cleCase(S.survol))) return; S.survol = c; majSurbrillance(); majInfos(); };
+    toile.addEventListener('pointermove', (ev) => survoler(viser(ev)), { signal }); toile.addEventListener('pointerleave', () => survoler(null), { signal });
+    window.addEventListener('pointerdown', (ev) => { S.passer = true; S.appui = Boolean(S.tour || S.marche); if (S.frappe && !ev.target.closest('button')) S.frappe(); }, { signal });
+    // un clic commence avant le tour du joueur (pour passer l'ouverture, par exemple) ne donne pas d'ordre
+    toile.addEventListener('click', (ev) => { const c = viser(ev); survoler(c); if (c && S.appui && (S.tour || S.marche)) commander({ type: 'case', ...c }); }, { signal });
+    window.addEventListener('keydown', (ev) => {
+      if (S.guide && S.guide.touche(ev)) return;
+      if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; if (S.frappe) S.frappe(); } return; }
+      if (!(S.tour || S.marche) || document.querySelector('dialog[open]')) return;
+      const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
+      if (fleches) { ev.preventDefault(); const c = S.survol || u; survoler({ x: Math.max(0, Math.min(R.COLS - 1, c.x + fleches[0])), y: Math.max(0, Math.min(R.LIGNES - 1, c.y + fleches[1])) }); return; }
+      if (cles[n]) { if (S.e.elan.joueur >= R.technique(cles[n], u).cout && (n !== '5' || S.marche || R.bousculables(S.e, u).length)) commander({ type: 'cle', cle: cles[n], clavier: true }); else SONS.jouer('refus'); }
+      else if (n === '4') commander({ type: 'garde' }); else if (n === '6') { if (S.tour && ORDRES.possible(S.e)) commander({ type: 'ordre' }); else SONS.jouer('refus'); } else if (ev.code === 'Escape') commander({ type: 'annuler' });
+      else if (ev.code === 'Enter' && S.survol && !(ev.target instanceof HTMLButtonElement)) commander({ type: 'case', ...S.survol });
+    }, { signal });
+    window.addEventListener('keyup', (ev) => { if (ev.code !== 'Space') return; S.presse = false; if (!S.tour) ev.preventDefault(); }, { signal });
+    window.addEventListener('blur', () => { S.presse = false; }, { signal });
+  }
+
+  function boucle() {
+    const scene = S; let avant = performance.now();
+    const pas = (t) => { if (scene.termine) return; const dt = TEMOIN.fige() ? 0 : Math.max(0, Math.min(50, t - avant)); avant = t; scene.allure = allureDe(scene); RENDU.avancer(scene, dt); scene.vue.dessiner(t, dt); if (scene.guide) scene.guide.dessiner(); requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
+  }
+
+  /** Titre de l'ile, puis la rencontre et l'objectif s'il y en a : le temps de les lire. */
+  async function ouvrirCombat(racine, { titre, rencontre, objectif }) {
+    const lignes = [rencontre, objectif].filter(Boolean), annonce = el('div', 'annonce', titre); annonce.setAttribute('role', 'status'); annonce.append(...lignes.map((l, i) => el('p', i || !rencontre ? 'annonce-objectif' : '', l)));
+    racine.append(annonce); S.passer = false; await animer(TEMPO.titre + lignes.length * TEMPO.ligne, () => S.passer, true); S.passer = true; annonce.remove(); // un clic ou une touche suffit pour passer
+    if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis);
+  }
+
+  /** Le Haki des Rois d'un combattant plie les plus faibles d'en face, avant le premier tour. */
+  async function plier(saisis) {
+    const auteurs = [...new Set(saisis.map((s) => s.par))]; auteurs.forEach((uid) => { const v = S.vis[uid]; flotter(uid, 'Haki des Rois', '#ffd23f', 30, 165); eclats(v.x, v.y, '#ffd23f', 40); });
+    S.secousse = Math.max(S.secousse, 12); SONS.jouer('colere'); await attendre(420); if (S.quitte) return;
+    saisis.forEach((s) => { const e = B.ETATS[s.etat]; S.vis[s.uid].flash = 0.8; flotter(s.uid, e.nom, e.couleur, 24); }); await attendre(620);
+  }
+
+  /** Les ennemis encore debout quand l'objectif est rempli. */
+  async function reddition() {
+    const restants = S.e.fini === 'victoire' ? R.vivants(S.e, 'ennemi') : []; if (!restants.length) return;
+    restants.forEach((u) => flotter(u.uid, 'Se rend !', '#fff3cf', 24)); dire({ chef: 'Leur chef est hors combat : ils se rendent.', prise: 'Les bornes sont à toi : ils abandonnent.' }[S.e.but.type] || 'Tu as tenu bon : ils abandonnent.'); await attendre(TEMPO.reddition);
+  }
+
+  /** Ce qu'on voit d'un combattant : place a l'ecran, geste en cours, vie affichee. */
+  const apparence = (u, i) => { const p = RENDU.proj(u.x, u.y); return { x: p.x, y: p.y, dy: 0, sens: u.sens, anim: 'attente', prog: 0, alpha: 1, plonge: 0, flash: 0, pv: u.pv, decalage: i * 370, vol: 0 }; };
+
+  /**
+   * Joue un combat complet dans `racine`.
+   * config : { joueurs, ennemis, biome, graine, titre, options, vigueur, suivre, surOption, moteur }
+   * but : objectif des regles ; objectif et rencontre : phrases a afficher.
+   * suivre : (etat) => [{ nom, texte, statut }], les defis a afficher.
+   * tuto : memoire de TUTORIEL, pour un combat explique pas a pas.
+   * moteur : RENDU (classique) ou VUEHD, tous deux avec creerVue(S, config).
+   * Renvoie { issue: 'victoire' | 'defaite' | 'abandon', etat } : etat est l'etat final des regles.
+   */
+  /** Pour le bloc-notes : le combat en cours, chacun a sa place, et ce que montrent les ronds du joueur. */
+  const temoigner = (config, marques) => ({ titre: config.titre, biome: config.biome, graine: config.graine, objectif: config.objectif || '', manche: S.e.manche, actif: S.e.actif, unites: S.e.unites.map(({ uid, id, forme, camp, niveau, x, y, pv, pvMax }) => ({ uid, id, forme, camp, niveau, x, y, pv, pvMax })), marques: marques.map(([x, y]) => { const u = S.vue.uniteSous(S, x, y); return { case: S.vue.caseSous(x, y), unite: u ? u.uid : null }; }) });
+
+  async function lancer(racine, config) {
+    document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
+    (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
+    const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
+    S = { e, vis, biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
+    S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
+    racine.replaceChildren(...S.vue.noeuds); monterHud(racine); brancher(toile, controle.signal); boucle(); rafraichir();
+    if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
+    const taire = TEMOIN.suivre('combat', (marques) => temoigner(config, marques)); await ouvrirCombat(racine, config); if (S.guide && !S.quitte) await S.guide.ouvrir();
+    try {
+      while (!S.e.fini && !S.quitte) {
+        const u = unite(S.e.actif);
+        if (u.annonce) { await tomberAnnonce(u.uid); if (S.e.fini || S.quitte) break; if (!R.vivant(unite(u.uid))) { await finDeTour(); continue; } } // tombe sous son propre baril : il ne joue pas
+        if (S.guide && u.camp === 'ennemi') { rafraichir(); await S.guide.tour(u.uid, null); if (S.quitte) break; }
+        if (u.camp === 'joueur' && !S.auto) await tourJoueur(u.uid); else await tourOrdi(u.uid);
+        if (S.e.fini || S.quitte) break;
+        await finDeTour();
+      }
+      if (!S.quitte) { rafraichir(); await reddition(); await attendre(500); }
+      return { issue: S.e.fini || 'abandon', etat: S.e };
+    } finally { taire(); S.termine = true; controle.abort(); S.vue.liberer(); }
+  }
+
+  return { lancer, lire: () => S };
+})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN);

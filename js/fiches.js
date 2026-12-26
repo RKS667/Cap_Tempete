@@ -1,0 +1,88 @@
+// Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
+var FICHES = (function (D, B, R, DONS, EVOLUTIONS) {
+  'use strict';
+
+  const FLECHES = { bonus: '▲', malus: '▼', force: '▲', faiblesse: '▼' };
+  /** Espace insecable avant « % », « : » et compagnie, pour ne pas les laisser seuls en debut de ligne. */
+  const typo = (t) => t.replace(/ (?=[%:;?!])/g, '\u00a0');
+  const tours = (n) => n + (n > 1 ? ' tours' : ' tour');
+
+  function noeud(balise, classe, texte) {
+    const n = document.createElement(balise); n.className = classe;
+    if (texte !== undefined) n.textContent = texte;
+    return n;
+  }
+
+  /** Etiquette d'un etat, avec ses tours restants. */
+  function etat(cle, restants) {
+    const e = B.ETATS[cle], n = noeud('span', 'pastille ' + e.type, `${FLECHES[e.type]} ${e.nom} ${restants}`);
+    n.style.setProperty('--teinte', e.couleur); n.title = `${e.nom} : ${e.texte} (${tours(restants)})`; return n;
+  }
+
+  function lien(l) {
+    const n = noeud('span', 'pastille ' + (l.rancune ? 'malus' : 'lien'), (l.rancune ? FLECHES.malus + ' ' : '') + l.nom);
+    n.title = typo(`${l.nom} : ${B.texteLien(l)}`); return n;
+  }
+
+  /** Ligne « force » ou « faiblesse » avec son explication. */
+  function trait(cle) {
+    const t = B.TRAITS[cle], n = noeud('p', 'trait ' + t.type);
+    n.append(noeud('b', '', `${FLECHES[t.type]}\u00a0${t.nom}`), ' ' + typo(t.texte)); return n;
+  }
+  const traits = (id) => [trait(D.PERSOS[id].force), trait(D.PERSOS[id].faiblesse)];
+
+  /** Etats poses par l'attaque t du personnage id, avec leur duree. */
+  function effetsDe(t, id, dons = []) {
+    const donneur = { traits: [D.PERSOS[id].force, D.PERSOS[id].faiblesse], regles: DONS.regles(dons) };
+    return [t.etat, ...(t.aussi || []), t.soi].filter(Boolean).map((cle) => ({ cle, ...B.ETATS[cle], fleche: FLECHES[B.ETATS[cle].type], duree: tours(B.dureeDonnee(donneur, cle)) }));
+  }
+
+  /** Explication complete d'une attaque du personnage id : nature, effet, etat pose et sa duree. */
+  function expliquer(t, id, dons) {
+    const effets = effetsDe(t, id, dons).map((e) => `${e.nom} : ${e.texte} (${e.duree}).`);
+    return [`${t.nom} (${D.NATURES[t.nature].nom}).`, t.texte, ...effets].map(typo).join(' ');
+  }
+  /** Ligne « fruit du demon » : l'eau lui coute plus cher. Rien pour les autres. */
+  const fruit = (id) => (D.PERSOS[id].fruit ? [(() => { const n = noeud('p', 'trait faiblesse fruit'); n.append(noeud('b', '', '▼\u00a0Fruit du démon'), typo(` ne sait plus nager : tomber à l'eau lui coûte ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV, contre ${Math.round(R.PLONGEON.nage * 100)} %.`)); return n; })()] : []);
+  /** Ce qu'est la case survolee, quand elle a quelque chose de special. */
+  function lieu(type) { const t = R.TERRAINS[type], n = noeud('div', 'bulle bulle-lieu'); n.append(noeud('strong', '', t.nom), noeud('p', '', typo(t.texte + '.'))); return n; }
+  /** Ses attaques ; `forme` ajoute celle de son evolution. */
+  const attaquesDe = (id, forme) => [D.ATTAQUES[id], ...[...D.PERSOS[id].techniques, EVOLUTIONS.attaqueDe({ id, forme })].filter(Boolean).map((k) => D.TECHNIQUES[k])];
+
+  /** Liens en service dans une equipe, chacun une seule fois. */
+  const liensActifs = (ids) => [...new Set(ids.flatMap((id) => B.liensDe(ids, id)))];
+
+  /** Noms de ceux qui profitent vraiment du lien, ou que la rancune gene. */
+  const concernes = (l, ids) => ids.filter((id) => B.liensDe(ids, id).includes(l)).map((id) => D.PERSOS[id].nom).join(', ');
+
+  /** Version courte pour la barre du bas : un etat en toutes lettres, ou plusieurs en jetons, puis le nombre de liens. */
+  function resume(u, liens) {
+    const etats = Object.entries(u.etats), rang = noeud('span', 'pastilles' + (etats.length > 1 ? ' serrees' : ''));
+    rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (etats.length > 1) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; }));
+    if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(`${l.nom} : ${B.texteLien(l)}`)).join('\n'); rang.append(p); }
+    return rang;
+  }
+
+  function ligneLiens(ids, vide) {
+    const actifs = liensActifs(ids), n = noeud('p', 'liens');
+    if (!actifs.length) { n.textContent = vide; return n; }
+    actifs.forEach((l) => { const g = noeud('span', 'lien-detail'); g.append(lien(l), ` ${concernes(l, ids)} : ${B.texteLien(l)}`.replace(/ (?=[%:])/g, '\u00a0')); n.append(g); });
+    return n;
+  }
+
+  /** Bulle affichee quand on survole un combattant. */
+  function bulle(u, liens) {
+    const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
+    rang.append(...etats.map(([k, t]) => etat(k, t)), ...liens.map(lien));
+    const attaque = R.technique('attaque', u);
+    n.append(noeud('strong', '', p.nom), noeud('p', '', `${D.STYLES[u.style].nom}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...traits(u.id), ...fruit(u.id));
+    if (rang.childNodes.length) n.append(rang);
+    u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
+    if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
+    if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
+    if (u.discorde) n.append(noeud('p', 'prepare', typo(`Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)));
+    return n;
+  }
+
+  return { FLECHES, noeud, typo, traits, fruit, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
+})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS);

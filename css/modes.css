@@ -1,0 +1,95 @@
+/* Dos des cartes, duel libre, Grande Traversee, Aventure. Matieres : matieres.css. */
+
+/* --- dos des cartes : une ardoise de bois, les attaques en plaques --- */
+.carte-voir { padding: 4px 9px 6px; font-size: 14px; }
+.pivot .carte-image .carte-voir { position: absolute; right: 4px; top: 4px; }
+.dos { position: absolute; inset: 0; transform: rotateY(180deg); display: flex; flex-direction: column; gap: 6px; padding: 17px 18px 14px; overflow: hidden; color: var(--papier); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.dos header { display: flex; justify-content: space-between; align-items: center; }
+.dos h3 { font-size: 22px; color: var(--craie); }
+.demo { display: block; flex: none; width: 100%; aspect-ratio: 576 / 318; background: #1d3a44; box-shadow: 0 0 0 2px #120805, 0 0 0 4px #a5690f; }
+.dos-attaque { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 11px 9px; text-align: left; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; }
+.dos-attaque b { font: 400 16.5px/1.1 var(--titre); color: var(--vif); }
+.dos-attaque span { flex: none; font: 700 13.5px/1 var(--texte); letter-spacing: 0; color: #ffe08a; }
+.dos-attaque[aria-pressed="true"] { border-image-source: url(../assets/interface/petit_bleu.png); }
+.dos-attaque[aria-pressed="true"] b { color: var(--craie); }
+.dos-details { display: grid; gap: 3px; padding-top: 4px; font-size: 15px; line-height: 1.32; }
+.dos-infos { color: #ffe08a; font-weight: 700; }
+.dos-effet.bonus b { color: #a8e59b; }
+.dos-effet.malus b { color: #ffab96; }
+.dos-maitrise { font-size: 14px; color: #a8e59b; }
+
+/* --- titre : la difficulte --- */
+.difficulte { margin-top: 10px; }
+.difficulte .options { margin-top: 5px; }
+.difficulte-texte { font-size: 15px; color: var(--papier2); }
+
+/* --- duel libre : deux camps face a face, et tout le monde sur l'etagere --- */
+.page.duel { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding: 84px 18px 14px; }
+.duel-haut { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
+.duel-haut > button { min-height: 74px; padding: 12px 26px 16px; font-size: 25px; }
+.duel-camp { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 18px 13px; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.duel-camp.choisi { border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; background: var(--bois); }
+.duel-camp > button { justify-self: start; }
+.duel-camp > button:last-child { grid-column: 2; grid-row: 1; justify-self: end; }
+.duel-camp > .liens { grid-column: 1 / -1; min-height: 24px; font-size: 14.5px; color: var(--papier2); }
+.duel-equipe { grid-column: 1 / -1; display: flex; gap: 4px; height: 108px; }
+.duel-liste { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px; align-content: start; overflow-y: auto; margin: 0 -18px -14px; padding: 14px 20px 14px 22px; background: linear-gradient(rgba(26, 13, 10, .8), rgba(26, 13, 10, .66)); box-shadow: inset 0 3px 0 #24130c, inset 0 5px 0 rgba(255, 214, 140, .28); }
+.duel-perso { display: grid; justify-items: center; align-content: start; gap: 4px; padding: 9px 3px 11px; font-size: 13.5px; line-height: 1.1; }
+.duel-perso .vignette, .duel-perso canvas { background: var(--papier2); }
+.duel-perso .vignette { height: 50px; overflow: hidden; }
+.duel-perso.choisi[aria-pressed="true"] { border-image-source: url(../assets/interface/bouton_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+
+/* --- la Grande Traversee --- */
+.record { margin: 32px 10px 0 0; font: 400 17px/1.1 var(--titre); color: #ffe08a; text-shadow: var(--relief); }
+.depart { width: 928px; max-width: 100%; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 22px; margin: 0 auto 16px; padding: 14px 20px 16px 22px; font: 400 20px var(--titre); }
+.depart p:first-child { font: 400 16px/1.35 var(--texte, inherit); }
+.page.voyage { display: grid; grid-template-columns: 494px 1fr; gap: 20px; padding: 90px 18px 18px 22px; }
+.bord { display: grid; align-content: start; align-self: start; gap: 9px; padding: 16px 18px 18px; background: rgba(26, 13, 10, .72); box-shadow: 0 0 0 3px #24130c, inset 0 2px 0 rgba(255, 214, 140, .28); }
+.bord h3 { font-size: 22px; color: var(--craie); text-shadow: var(--relief); }
+.equipiers { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.equipiers li { display: grid; grid-template-columns: 50px 1fr 112px auto; align-items: center; gap: 11px; padding: 9px 13px 10px 11px; border: 0 solid transparent; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; image-rendering: pixelated; }
+.equipiers li.dedans { border-image-source: url(../assets/interface/petit_bois.png); }
+.equipiers .vignette, .equipiers canvas { background: var(--papier2); }
+.equipiers b { font: 400 17px/1.1 var(--titre); }
+.equipiers small { font-size: 14px; color: var(--papier2); }
+.equipiers button { padding: 6px 9px 8px; font-size: 14.5px; }
+.equipiers button.choisi { border-image-source: url(../assets/interface/petit_bleu.png); }
+.equipiers .adieu { font-size: 14px; color: var(--papier2); }
+.equipiers .vie { margin-top: 5px; }
+.vents { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 14.5px; }
+.vents li { display: grid; line-height: 1.28; }
+.vents b { font: 400 16px/1.15 var(--titre); color: var(--ecume); }
+.vents span { color: var(--papier2); }
+.routes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+.routes > p { grid-column: 1 / -1; font: 400 19px/1.25 var(--titre); color: var(--craie); text-shadow: var(--relief); }
+.route { display: flex; flex-direction: column; gap: 9px; padding: 28px 28px 24px; font-size: 16px; line-height: 1.34; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; }
+.route h3 { font-size: 25px; }
+.route.rude h3 { color: var(--rouge2); }
+.route-lieu { margin-top: -7px; color: var(--encre2); }
+.route-note { font-weight: 700; color: var(--rouge2); }
+.route-butin { margin-top: auto; padding-top: 10px; border-top: 2px solid rgba(125, 85, 39, .5); }
+.sillage { grid-column: 1 / -1; padding: 14px; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; }
+.sillage > div { position: relative; width: 696px; height: 160px; max-width: 100%; }
+.sillage canvas:not(.sillage-bateau) { width: 100%; height: 100%; }
+.sillage ol { list-style: none; margin: 0; padding: 0; }
+.sillage li { position: absolute; transform: translateX(-50%); font: 400 15px/1 var(--titre); color: var(--encre2); }
+.sillage li.passee { opacity: .7; }
+.sillage li.ici { font-size: 18px; color: var(--rouge2); }
+.sillage-bateau { position: absolute; transform: translate(-50%, -100%); animation: sillage-houle 2.4s steps(4) infinite alternate; }
+@keyframes sillage-houle { from { margin-top: -2px; } to { margin-top: 3px; } }
+[data-animations="calmes"] .sillage-bateau { animation: none; }
+.panneau.butins { width: 940px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.butins h2 { color: var(--rouge2); }
+.butins-choix { display: grid; grid-auto-flow: column; grid-auto-columns: 262px; gap: 14px; justify-content: center; }
+.butin { display: flex; flex-direction: column; gap: 9px; min-height: 214px; padding: 20px 20px 18px; color: var(--papier); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.butin h3 { font-size: 24px; color: var(--craie); }
+.butin-genre { font-weight: 700; color: var(--ecume); }
+.butin.risque .butin-genre { color: #ffab96; }
+.butin button { margin-top: auto; }
+.etat-bord { font-size: 15.5px; color: var(--encre2); }
+.finir { justify-self: start; margin-top: 6px; padding: 7px 12px 9px; font-size: 14.5px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--papier2); }
+
+/* --- l'Aventure : l'equipage dans un dialogue, et ce qui arrive en mer --- */
+.panneau.evenement { width: 740px; display: grid; gap: 17px; }
+.evenement h2 { font-size: 40px; color: var(--rouge2); }
+.evenement > p { font-size: 19px; line-height: 1.42; }

@@ -1,0 +1,56 @@
+/* Mise en place des ecrans. Matieres, boutons, panneaux et enseignes : matieres.css. Combat, exploration et dialogues : plus bas. */
+
+/* cartes de personnages : le cadre dit le rang, bois, fer ou laiton */
+.grille { display: grid; gap: 14px; }
+.grille.quatre { grid-template-columns: repeat(4, 1fr); }
+.grille.auto { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
+.carte { display: flex; flex-direction: column; gap: 5px; padding: 18px 18px 16px; text-align: center; color: var(--encre); background: url(../assets/interface/papier.png); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 / 12px; image-rendering: pixelated; }
+.carte.rang2 { border-image: url(../assets/interface/cadre_fer.png) 12 / 12px; }
+.carte.rang3 { border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; }
+.carte-image { display: grid; place-items: end center; padding-top: 6px; background: var(--papier2) 50% 70% / cover no-repeat; box-shadow: inset 0 0 0 2px #24130c, inset 0 -26px 22px -14px rgba(28, 12, 16, .5); }
+.carte h3 { font-size: 24px; }
+.carte-sous, .carte-stats, .carte-tech { font-size: 14.5px; color: var(--encre2); }
+.carte-sous b { filter: brightness(.68); }
+.carte-stats { font-variant-numeric: lining-nums tabular-nums; }
+.carte-tech { color: var(--encre); min-height: 2.6em; }
+.carte > button, .carte .rangee { margin-top: auto; }
+.carte .rangee button { flex: 1; padding: 8px 4px 10px; font-size: 15.5px; }
+.carte button.choisi { border-image-source: url(../assets/interface/bouton_bleu.png); }
+.xp { margin-bottom: 4px; }
+
+/* cartes a deux faces de l'equipage : les attaques sont au dos */
+.retournable { display: grid; perspective: 1100px; }
+.pivot { position: relative; display: grid; transform-style: preserve-3d; transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); }
+.retournee .pivot { transform: rotateY(180deg); }
+.pivot > .carte, .dos { cursor: pointer; backface-visibility: hidden; }
+.pivot > .carte { min-height: 440px; }
+.retournable:hover .carte { box-shadow: 0 0 0 2px var(--laiton); }
+.pivot .carte-image { position: relative; }
+.pivot .carte-image .carte-voir { position: absolute; right: 5px; top: 5px; }
+
+.defi-gagne { font-weight: 600; }
+
+.page > .liens { margin-bottom: 16px; max-width: none; }
+
+[data-animations="calmes"] * { transition: none !important; }
+
+/* --- rendu HD-2D --------------------------------------------------------- */
+canvas.pixel { image-rendering: pixelated; display: block; }
+.vignette { display: inline-flex; align-items: flex-end; justify-content: center; }
+/* le petit paysage derriere une tete : neuf climats cote a cote, choisis par le data-climat d'un parent ; sans lui, la mer (recherche/outils/fonds_climats.py) */
+.adversaires canvas, .adversaires .vignette, .fiche canvas, .fiche .vignette, .file li, .ile-bord canvas, .ile-bord .vignette, .parole-tete, .tuto > canvas, .tuto > .vignette { background: url(../assets/interface/climats.png) calc(var(--climat, 0) * 12.5%) 0 / 900% 100%; }
+[data-climat="plage"] { --climat: 1; }
+[data-climat="jungle"] { --climat: 2; }
+[data-climat="port"] { --climat: 3; }
+[data-climat="neige"] { --climat: 4; }
+[data-climat="ruines"] { --climat: 5; }
+[data-climat="desert"] { --climat: 6; }
+[data-climat="volcan"] { --climat: 7; }
+[data-climat="tempete"] { --climat: 8; }
+.titre.en-scene { background: linear-gradient(90deg, rgba(20, 14, 38, .84), rgba(20, 14, 38, .58) 30%, transparent 54%); }
+.titre.en-scene h1 { text-shadow: 0 4px 0 rgba(20, 14, 38, .7); }
+
+.grille.trois { grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; }
+
+.page > h2:not(:first-child) { margin-bottom: 8px; }
+

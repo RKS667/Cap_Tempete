@@ -1,0 +1,92 @@
+// Les evolutions : a force de tirer quelqu'un que l'on a deja, on gagne des pieces d'evolution. Elles font passer au moment suivant de son histoire :
+// une autre image, une attaque de plus, et des forces en plus qui restent. Les chaines sont ecrites dans js/evolutions/*.js, dans l'ordre du manga.
+// Un membre porte `stade` (combien d'evolutions il a faites) et `forme` (celle qu'il montre, parmi celles qu'il a). Aucune donnee de combat n'est lue ici.
+var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
+  'use strict';
+
+  const si = (condition, facteur) => ({ si: condition, facteur });
+  // La particularite d'une forme, tant qu'on la porte. Rien que des avantages : une evolution ne retire jamais rien.
+  const GENRES = {
+    vif: { vit: 4, mouvement: 1 }, jeune: { vit: 3, atk: 1.06 }, brutal: { atk: 1.12 }, mur: { def: 1.2 }, tenace: { pv: 1.14 },
+    allonge: { portee: 1 }, feu: { pose: ['brule'] }, froid: { pose: ['ralenti'] }, malaise: { pose: ['affaibli'] }, tranchant: { pose: ['saigne'] },
+    soin: { soigne: 0.04 }, meneur: { elan: 1, vit: 2 }, vengeur: { inflige: si('vengeance', 1.2) }, ombre: { depart: ['esquive'], dos: 0.2 },
+    geant: { eclat: 0.35, pv: 1.08 }, aile: { vole: true, vit: 2 }, roi: { rois: true }, seul: { inflige: si('seul', 1.18) }, equipe: { inflige: si('entoure', 1.14) },
+    epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) },
+    repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
+  };
+
+  // --- la force et le prix d'une evolution -----------------------------------------------------------
+  // Une chaine courte monte aussi haut que le troisieme cran d'une longue : personne ne reste a la traine faute de planches.
+  const CRANS_MIN = 3, NIVEAU = { premier: 6, pas: 4, max: 38 };
+  const COUTS = [20, 40, 70, 110, 160], COUT_SUITE = 30, PRIX_RARETE = { recrue: 0.5, veteran: 0.75, elite: 1, legende: 1.5, souverain: 2 };
+  const GAIN = { premier: 0.2, suivant: 0.15, plein: 4, ensuite: 0.06 }, PART_DEF = 0.6, ATTAQUE = 1.15; // ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
+  /** Prix du n-ieme cran, a partir de 1, avant la rarete : 20, 40, 70, 110, 160, puis 30 de plus a chaque fois. */
+  const prixCran = (n) => (n <= COUTS.length ? COUTS[n - 1] : COUTS[COUTS.length - 1] + COUT_SUITE * (n - COUTS.length));
+  /** Ce que valent n crans : +20 %, 35, 50, 65, puis 6 de plus a chaque fois. */
+  const gainDe = (n) => (n <= 0 ? 0 : GAIN.premier + GAIN.suivant * (Math.min(n, GAIN.plein) - 1) + GAIN.ensuite * Math.max(0, n - GAIN.plein));
+
+  // --- les chaines -----------------------------------------------------------------------------------
+  const SOI = 'soi', APOGEE = 'apogee', DEBUTS = 'À ses débuts';
+  const lireForme = (texte) => { const [cle, nom, genre, attaque, nature, patron, matiere] = texte.split('|'); return { cle, nom, genre, attaque, nature, patron, matiere }; };
+  const imageDe = (id, cle) => (cle === SOI ? id : `${id}_${cle}`);
+  function batir(id, formes) {
+    const n = formes.length - 1;
+    return Object.freeze(formes.map((f, rang) => ({
+      cle: f.cle, nom: f.nom, rang, crans: rang === n && n < CRANS_MIN ? CRANS_MIN : rang, image: imageDe(id, f.cle), aura: f.cle === APOGEE,
+      effet: f.genre ? GENRES[f.genre] : null, attaque: f.attaque ? `${id}_${f.cle}` : null, geste: f.attaque ? { nature: f.nature, patron: f.patron, matiere: f.matiere || null } : null, ecrit: f,
+    })));
+  }
+  const PAR_PERSO = Object.freeze({
+    ...Object.fromEntries(Object.entries(CHAINES).map(([id, l]) => [id, batir(id, l.map(lireForme))])),
+    ...Object.fromEntries(Object.entries(APOGEES).map(([id, texte]) => [id, batir(id, [{ cle: SOI, nom: DEBUTS }, lireForme(`${APOGEE}|${texte}`)])])),
+  });
+  /** Les attaques gagnees en evoluant, au format de techniques.js : { luffy_gear2: technique }. */
+  const TECHNIQUES = Object.freeze(Object.fromEntries(Object.values(PAR_PERSO).flat().filter((f) => f.attaque).map((f) => {
+    const t = GENS.technique([f.ecrit.attaque, f.ecrit.nature, f.ecrit.patron]); return [f.attaque, t.puissance ? { ...t, puissance: Math.round(t.puissance * ATTAQUE * 100) / 100 } : t];
+  })));
+
+  const de = (id) => PAR_PERSO[id] || [], trouver = (id, cle) => de(id).find((f) => f.cle === cle) || null, max = (id) => Math.max(0, de(id).length - 1);
+  /** La forme de quelqu'un qui vient d'embarquer. null s'il n'a pas de chaine. */
+  const depart = (id) => (de(id).length ? de(id)[0].cle : null);
+  /** Des allures sans pouvoir, pour les combattants sans nom : « hache:zombie » dans une troupe. Leurs planches sont celles d'un autre, repeintes (recherche/outils/zombies.py, costumes.py et captif.py). */
+  const COSTUMES = Object.freeze({ hache: ['zombie', 'blugori', 'poisson', 'gaz', 'famille', 'cent_betes', 'biscuit', 'cauchemar'], arbalete: ['zombie', 'poisson'], pirate_recrue: ['zombie', 'poisson', 'famille', 'cent_betes', 'biscuit', 'cauchemar'], pirate_tireur: ['gaz', 'famille', 'cent_betes', 'cauchemar'], hatchan: ['hyouzou'], marguerite: ['brune', 'rousse', 'pierre'], nola: ['anaconda', 'cobra'], marine_sabreur: ['geolier'], marine_recrue: ['geolier'], dorry: ['demon'], broggy: ['demon'], loki: ['captif'] }), costume = (m) => ((COSTUMES[m.id] || []).includes(m.forme) ? `${m.id}_${m.forme}` : null);
+  /** L'image d'un membre, d'un adversaire ou d'un combattant : celle de la forme qu'il porte, ou la sienne. */
+  const image = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.image : costume(m) || m.id; };
+  /** L'attaque de la forme portee, ou null. */
+  const attaqueDe = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.attaque : null; };
+  /** La suivante, ou null s'il a tout atteint. */
+  const suivante = (m) => de(m.id)[(m.stade || 0) + 1] || null;
+  const niveauPour = (rang) => Math.min(NIVEAU.max, NIVEAU.premier + NIVEAU.pas * (rang - 1));
+  /** Prix, en pieces, de l'evolution de rang donne. */
+  function prix(id, rang, rarete) {
+    const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n);
+    return Math.round(somme * PRIX_RARETE[rarete]);
+  }
+  /** Ce que valent `stade` evolutions de ce membre, au format des dons : { pv, atk, def }. */
+  function force(id, stade) { const f = de(id)[stade], g = f ? gainDe(f.crans) : 0; return g ? { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF } : null; }
+
+  /** Les planches du jeu, avec celles des apogees : la planche de chacun, marquee `aura` ; et celles des costumes. */
+  const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))) });
+
+  // --- dons : la forme se lit « luffy@gear2 », ses evolutions « luffy+3 » ; voir dons.js -------------
+  /** Les cles des dons d'un membre : ce que valent ses evolutions, et la particularite de la forme qu'il porte. */
+  function dons({ id, stade = 0, forme = null }) { const f = forme && trouver(id, forme); return [...(stade ? [`${id}+${stade}`] : []), ...(f && f.effet ? [`${id}@${forme}`] : [])]; }
+
+  /** Peut-il montrer cette forme ? Il l'a atteinte en evoluant, ou il l'avait deja avant les evolutions. */
+  const atteinte = (m, cle) => { const f = trouver(m.id, cle); return Boolean(f) && (f.rang <= (m.stade || 0) || (m.gardees || []).includes(cle)); };
+
+  // --- sauvegarde --------------------------------------------------------------------------------------
+  function valide(m) {
+    const { stade = 0, forme = null, gardees = [] } = m; if (!Number.isInteger(stade) || stade < 0 || stade > max(m.id)) return false;
+    return Array.isArray(gardees) && gardees.every((cle) => trouver(m.id, cle)) && (forme === null || atteinte(m, forme));
+  }
+  /** Un membre d'avant les evolutions : chaque epoque qu'il avait compte pour une evolution. gardees : les allures qu'il avait deja et que son stade n'atteint pas encore ; elles restent a lui. */
+  function moderniser(m) {
+    if (m.stade !== undefined) return m;
+    const { epoques = [], epoque, souvenirs, ...reste } = m, connues = [...new Set([...epoques, SOI])].filter((cle) => trouver(m.id, cle)), stade = Math.min(max(m.id), epoques.length), gardees = connues.filter((cle) => trouver(m.id, cle).rang > stade);
+    return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
+  }
+
+  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, avecApogees, dons, valide, moderniser };
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
+if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

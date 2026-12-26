@@ -1,0 +1,85 @@
+/* Apres le combat (victoire, defaite), aide et reglage du son. Matieres : matieres.css. */
+
+/* --- victoire : l'equipage debout sur les lieux, et la feuille du butin --- */
+.bilan { position: absolute; inset: 0; }
+.bilan > header { position: absolute; left: 0; right: 0; top: 0; padding: 24px 590px 60px 36px; background: linear-gradient(rgba(24, 10, 5, .8), rgba(24, 10, 5, 0)); }
+.bilan > header h2 { font: 900 78px/.9 var(--titre); color: #ffe08a; -webkit-text-stroke: 8px #24130c; paint-order: stroke fill; filter: drop-shadow(0 5px 0 #8a1d1b); animation: tomber .45s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.bilan > header p { margin-top: 10px; font: 400 21px/1.25 var(--titre); color: var(--craie); text-shadow: var(--relief); }
+@keyframes tomber { from { opacity: 0; transform: translateY(-26px) scale(1.12); } }
+.bilan-debout { position: absolute; left: 26px; bottom: 168px; width: 660px; display: flex; justify-content: center; align-items: flex-end; }
+.bilan-debout > * { flex: 0 1 150px; animation: saut .36s ease-out 4 alternate; }
+.bilan-debout > :nth-child(even) { animation-delay: .12s; }
+.bilan.au-large .bilan-debout { left: 22px; width: 510px; }
+@keyframes saut { to { transform: translateY(-15px); } }
+.bilan-equipe { position: absolute; left: 20px; bottom: 18px; width: 676px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; margin: 0; padding: 0; }
+.bilan-equipe li { position: relative; display: grid; grid-template-columns: 46px 1fr; gap: 0 10px; padding: 13px 14px 13px 13px; border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; }
+.bilan-equipe canvas { grid-row: span 2; background: var(--papier2); }
+.bilan-equipe .nom { font: 400 17px/1.15 var(--titre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bilan-equipe b { font-size: 14.5px; color: #ffe08a; }
+.bilan-equipe .xp { grid-column: 1 / -1; margin: 8px 0 0; }
+.bilan-equipe .xp i { width: 100%; transform-origin: 0 50%; }
+.bilan-equipe small { grid-column: 1 / -1; min-height: 18px; font: 700 13.5px/18px var(--texte); color: #ffb39a; }
+.bilan-equipe .monte { border-image-source: url(../assets/interface/bouton_bleu.png); animation: gagner .5s ease-out; }
+@keyframes gagner { 0% { transform: scale(1); } 35% { transform: scale(1.07); filter: brightness(1.5); } 100% { transform: scale(1); } }
+.panneau.bilan-butin { left: auto; right: 14px; top: 12px; width: 560px; max-height: 696px; transform: none; padding: 32px 36px 28px; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 14px; overflow: hidden; animation: glisser .4s ease-out backwards; }
+@keyframes glisser { from { opacity: 0; transform: translateX(40px); } }
+.bilan-pages { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; overflow-y: auto; margin: -4px -10px 0 -4px; padding: 4px 10px 4px 4px; }
+.bilan-pages .recrues { display: grid; gap: 8px; }
+.bilan-pages .grille.auto { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+.bilan-pages .epilogue { margin: 0; }
+.bilan-butin .rangee { flex-wrap: wrap; gap: 8px; }
+.bilan-butin .rangee button { flex: 1 1 auto; padding: 12px 10px 15px; white-space: nowrap; }
+.bilan .arrive { animation: arriver .32s ease-out backwards; animation-delay: calc(var(--rang) * 95ms + .55s); }
+@keyframes arriver { from { opacity: 0; transform: translateY(12px); } }
+.bilan.montre .arrive, [data-animations="calmes"] .bilan * { animation: none; }
+.gains { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding-bottom: 11px; border-bottom: 2px solid rgba(125, 85, 39, .5); font: 400 22px/1.1 var(--titre); font-variant-numeric: lining-nums tabular-nums; }
+.gains .ecus, .gains .planches, .gains .gemmes { font-size: 22px; }
+.gains .gemmes, .bilan .gemmes { color: #5b3a94; }
+.xp-gagnee { color: #1f6b9b; }
+.gain-renom { display: grid; gap: 6px; padding: 11px 16px 13px; background: #fff3cf; box-shadow: 0 0 0 2px #a5690f; }
+.gain-renom .xp i { background: linear-gradient(#ffeda8 40%, #f5c04a 40%); transition: width 1s ease-out .15s; }
+.gain-renom.monte { background: #ffe9a8; box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #f0b437; }
+.gain-renom.monte b { font: 400 23px/1.1 var(--titre); color: var(--rouge2); }
+.gain-rang { font-weight: 700; }
+.montees { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.montees figure { display: grid; justify-items: center; font: 700 14px/1.2 var(--texte); }
+.montees canvas, .montees .vignette { background: var(--papier2); }
+.montees figcaption { display: grid; }
+.montees b { color: var(--rouge2); }
+.nouvelles-iles b, .maitrises b { font: 400 17px var(--titre); color: var(--vert); }
+
+/* --- defaite, fin d'etape : une feuille au milieu --- */
+.resultat .grille.auto { grid-template-columns: repeat(auto-fit, 236px); justify-content: center; width: 780px; }
+.resultat .feuillet { max-width: 620px; margin: 0; }
+.resultat .rangee button { padding-left: 20px; padding-right: 20px; }
+.pistes { display: grid; gap: 9px; width: 520px; text-align: left; }
+.pistes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pistes button { width: 100%; display: flex; justify-content: space-between; gap: 14px; text-align: left; font-size: 17px; }
+.pistes b { flex: none; font-weight: 400; color: #ffe08a; }
+
+/* --- aide par themes --- */
+dialog.aide:not(.journal) { width: 920px; height: 630px; padding: 32px 40px 28px; overflow: hidden; }
+dialog.aide:not(.journal)[open] { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 13px; }
+.aide-themes { display: flex; gap: 5px; }
+.aide-themes button { flex: 1; padding: 7px 6px 9px; font-size: 16px; white-space: nowrap; }
+dialog.aide dl { display: block; columns: auto; margin: 0; padding-right: 10px; overflow-y: auto; }
+dialog.aide dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 9px 0; border-bottom: 2px solid rgba(125, 85, 39, .25); }
+dialog.aide dt { line-height: 1.25; }
+dialog.aide dd { margin: 0; font-size: 16.5px; line-height: 1.38; }
+dialog.aide .touches { margin: 0; font-size: 15px; }
+dialog.aide .rangee { align-items: center; }
+
+/* --- reglage du son : une rainure et un clou de laiton --- */
+.option.plus { border-image-source: url(../assets/interface/petit_sombre.png); color: #cdb28a; }
+dialog.son { width: 520px; max-width: none; margin: auto; padding: 34px 40px 32px; }
+dialog.son[open] { display: grid; gap: 17px; }
+.son label { display: grid; grid-template-columns: 100px 1fr 58px; align-items: center; gap: 14px; font: 400 20px var(--titre); }
+.son output { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.son input[type="range"] { appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
+.son input[type="range"]::-webkit-slider-runnable-track { height: 12px; background: #24130c; box-shadow: inset 0 3px 0 #120805, 0 1px 0 rgba(255, 236, 190, .6); }
+.son input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 28px; margin-top: -8px; background: linear-gradient(#ffeda8 22%, #f5c04a 22% 70%, #a5690f 70%); box-shadow: 0 0 0 3px #24130c; }
+.son input[type="range"]::-moz-range-track { height: 12px; background: #24130c; }
+.son input[type="range"]::-moz-range-thumb { width: 18px; height: 26px; border: 3px solid #24130c; border-radius: 0; background: #f5c04a; }
+.son-choix { display: flex; gap: 8px; }
+.son-choix .option { flex: 1; padding: 9px 10px 11px; font-size: 16.5px; }
+.son p { margin: 0; font-size: 15.5px; color: var(--encre2); }

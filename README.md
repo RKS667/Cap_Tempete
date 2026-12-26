@@ -1,0 +1,19 @@
+# Cap Tempête
+
+Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.
+
+**Jouer : https://rks667.github.io/cap-tempete/**
+
+Sur ordinateur, avec Chrome, Edge, Opera ou Firefox. Le premier chargement est le plus long. F11 pour le plein écran.
+La partie se sauvegarde toute seule dans le navigateur de chacun.
+
+## Les touches
+- Marcher : flèches, ou clic. Courir : Majuscule.
+- Parler, ouvrir, entrer : E, Entrée ou Espace.
+- Combat : à la souris, un premier combat explique tout.
+
+## Sans internet
+Télécharge le dépôt (bouton vert « Code », puis « Download ZIP ») et double-clique sur `index.html`.
+
+---
+Projet de fan, gratuit, sans lien avec Eiichiro Oda, Shueisha, Toei Animation ni Bandai Namco. One Piece et ses personnages leur appartiennent.

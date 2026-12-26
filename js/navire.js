@@ -1,0 +1,119 @@
+// Renom de l'equipage et navire : la progression longue de la campagne. Fonctions pures.
+var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
+  'use strict';
+
+  // Chaque rang ouvre quelque chose de concret.
+  const RANGS = [
+    { seuil: 0, nom: 'Coquille sans nom', gain: 'Une barque, trois bras et des dettes.' },
+    { seuil: 150, nom: 'Équipage remarqué', gain: 'Chantier naval : premier niveau de chaque amélioration.' },
+    { seuil: 450, nom: 'Nom qui circule', gain: 'Taverne : dix tournées d\'un coup pour le prix de neuf.' },
+    { seuil: 1000, nom: 'Terreur des criques', gain: 'Chantier naval : deuxième niveau.' },
+    { seuil: 1900, nom: 'Équipage redouté', gain: 'Taverne : un quart de moins sur chaque tournée.' },
+    { seuil: 3200, nom: 'Fléau de Grand Line', gain: 'Chantier naval : troisième niveau.' },
+    { seuil: 5200, nom: 'Maîtres de Grand Line', gain: 'Taverne : ceux qui embarquent ont le niveau de ton équipe.' },
+    { seuil: 9000, nom: 'Voile du Nouveau Monde', gain: 'Chantier naval : quatrième niveau. Deux fois plus de planches dans les coffres.' },
+    { seuil: 15000, nom: 'Légende du large', gain: 'Chantier naval : cinquième et dernier niveau. Entraînement moitié prix.' },
+    { seuil: 24000, nom: 'Nom gravé dans la pierre', gain: 'Plus rien à prouver. Reste le plaisir.' },
+  ];
+  const RANG_REQUIS = [1, 3, 5, 7, 8], PRIX = [{ ecus: 80, planches: 4 }, { ecus: 260, planches: 10 }, { ecus: 620, planches: 20 }, { ecus: 1300, planches: 36 }, { ecus: 2400, planches: 55 }];
+  const pc = (v) => `${(Math.round(v * 1000) / 10).toString().replace('.', ',')} %`;
+  const AMELIORATIONS = {
+    coque: { nom: 'Coque renforcée', texte: (v) => `+${pc(v)} de PV pour toute l'équipe`, valeurs: [0.03, 0.06, 0.09, 0.12, 0.16] },
+    canons: { nom: 'Canons', texte: (v) => `Une bordée ouvre chaque combat : les ennemis perdent ${pc(v)} de PV`, valeurs: [0.03, 0.05, 0.07, 0.09, 0.12] },
+    cuisine: { nom: 'Cambuse', texte: (v) => `+${v} élan au début de chaque combat`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
+    proue: { nom: 'Figure de proue', texte: (v) => `On la voit de loin : +${pc(v)} de Légendes à la taverne`, valeurs: [0.003, 0.006, 0.009, 0.012, 0.015] },
+    cale: { nom: 'Grande cale', texte: (v) => `+${pc(v)} d'écus gagnés`, valeurs: [0.08, 0.16, 0.24, 0.32, 0.4] },
+    hamacs: { nom: 'Hamacs', texte: (v) => `Ceux qui restent à bord gagnent ${pc(v)} de l'expérience`, valeurs: [0.6, 0.7, 0.8, 0.9, 1], plafond: 1 },
+    vigie: { nom: 'Nid-de-pie', texte: (v) => `+${v} en vitesse : ton équipe joue plus tôt`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
+    infirmerie: { nom: 'Infirmerie', texte: (v) => `Chaque combattant récupère ${pc(v)} de ses PV à chaque tour`, valeurs: [0.005, 0.01, 0.015, 0.02, 0.025] },
+    forge: { nom: 'Forge de bord', texte: (v) => `+${pc(v)} de dégâts`, valeurs: [0.02, 0.04, 0.06, 0.08, 0.1] },
+    cartes: { nom: 'Cabine des cartes', texte: (v) => `+${pc(v)} d'expérience pour tout l'équipage`, valeurs: [0.04, 0.08, 0.12, 0.16, 0.2] },
+  };
+  // Couleurs du pavillon et emblemes : rien qu'une question de gout, payee en planches. Six emblemes sont des trophees, pris aux navires amiraux.
+  const LIVREES = {
+    couleur: { lagon: { nom: 'Lagon', teinte: '#2fae9f', planches: 0 }, corail: { nom: 'Corail', teinte: '#e2574c', planches: 8 }, soleil: { nom: 'Soleil', teinte: '#eebc3a', planches: 8 }, prune: { nom: 'Prune', teinte: '#8a5bc0', planches: 12 }, mousse: { nom: 'Mousse', teinte: '#5f9b4a', planches: 12 }, givre: { nom: 'Givre', teinte: '#8fc7ea', planches: 18 }, encre: { nom: 'Encre', teinte: '#2d3550', planches: 18 }, braise: { nom: 'Braise', teinte: '#f07a2e', planches: 24 } },
+    embleme: { aucun: { nom: 'Aucun', planches: 0 }, ancre: { nom: 'Ancre', planches: 10 }, vague: { nom: 'Vague', planches: 10 }, etoile: { nom: 'Étoile', planches: 18 }, lune: { nom: 'Lune', planches: 18 }, eclair: { nom: 'Éclair', planches: 28 }, phare: { nom: 'Phare', planches: 40 },
+      chope: { nom: 'Chope', amiral: 'ricaneur' }, tortue: { nom: 'Tortue', amiral: 'tortue' }, tour: { nom: 'Tour', amiral: 'intraitable' }, masque: { nom: 'Masque', amiral: 'rideau' }, plume: { nom: 'Plume', amiral: 'plume' }, rire: { nom: 'Grand rire', amiral: 'rire' } },
+  };
+  // Emblemes de voile : grilles de 9 cases sur 9, dessinees pour le jeu.
+  const EMBLEMES = {
+    ancre: '....1.... ...1.1... ....1.... ..11111.. ....1.... 1...1...1 11..1..11 .11.1.11. ..11111..', vague: '......... ..111.... .1..11... 1....1..1 1.....11. .11...... 1..11...1 .....111. .........',
+    etoile: '....1.... ....1.... ...111... 111111111 .1111111. ..11111.. ..11.11.. .11...11. .1.....1.', lune: '...111... .111..... .11...... 111...... 111...... 111.....1 .111...11 ..111111. ....11...',
+    eclair: '.....11.. ....11... ...11.... ..11111.. ....111.. ....11... ...11.... ..11..... ..1......', phare: '....1.... ...111... 1..1.1..1 ...111... 1..111..1 ...1.1... ..11111.. ..1...1.. .1111111.',
+    chope: '..1.1.1.. .1111111. .111111.. .11111111 .111111.1 .111111.1 .11111111 .111111.. .111111..', tortue: '....1.... ...111... .1.111.1. ..11111.. .1111111. .1111111. ..11111.. .1.111.1. ....1....', tour: '.1.1.1.1. .1111111. ..11111.. ..11.11.. ..11111.. ..11111.. ..11111.. .1111111. 111111111',
+    masque: '.1111111. 111111111 1..111..1 111111111 111111111 1.11111.1 11.....11 .1111111. ...111...', plume: '......111 .....1111 ....1111. ...11111. ..1111... ..1111... .111..... .1....... 1........', rire: '......... 1.......1 11.....11 111111111 1.1.1.1.1 1.1.1.1.1 .1111111. ..11111.. .........',
+  };
+  const LIVREE_DEPART = { couleur: 'lagon', embleme: 'aucun' };
+  const NEUF = Object.freeze({ coque: 0, canons: 0, cuisine: 0, proue: 0, cale: 0, hamacs: 0 }); // les salles d'origine ; les autres sont rangees dans p.bord
+  const GREEMENTS = [0, 4, 11, 20, 32]; // niveaux de salle, en tout, a partir desquels le navire porte une piece de plus
+
+  const niveaux = (cle) => AMELIORATIONS[cle].valeurs.length;
+  const niveauDe = (p, cle) => (Object.hasOwn(NEUF, cle) ? p.navire || NEUF : BORD.de(p).salles)[cle] || 0;
+  const entiere = (cle) => Number.isInteger(AMELIORATIONS[cle].valeurs[0]);
+  /** Ce qu'une salle apporte a ce niveau, avec qui la tient (voir BORD.tenue). */
+  const force = (cle, n, tenue = 0) => (n ? Math.min(AMELIORATIONS[cle].plafond || Infinity, BORD.renforcer(AMELIORATIONS[cle].valeurs[n - 1], entiere(cle), tenue)) : 0);
+  const valeur = (p, cle) => force(cle, niveauDe(p, cle), BORD.tenue(p, cle));
+  const total = (p) => Object.keys(AMELIORATIONS).reduce((s, k) => s + niveauDe(p, k), 0);
+  /** Pieces que le navire peut porter. */
+  const emplacements = (p) => GREEMENTS.filter((seuil) => total(p) >= seuil).length;
+  /** Niveaux de salle qui manquent pour porter une piece de plus, ou null s'il en porte deja le plus possible. */
+  const avantPlace = (p) => { const suite = GREEMENTS[emplacements(p)]; return suite === undefined ? null : suite - total(p); };
+
+  // --- renom ------------------------------------------------------------------
+  const PART_DEFI = 0.3, PART_FOUDRE = 0.25, RENOM_LIEU = 12, RENOM_RECRUE = 25, RENOM_PRISE = 12, RENOM_QUETE = 30, RENOM_BETE = 40;
+  /** Le renom se deduit de tout ce que l'equipage a accompli : rien a sauver en plus. */
+  function renom(p) {
+    const prises = SAGA.prises(p), iles = D.ILES.filter((i) => prises.includes(i.id)).reduce((s, i) => s + i.prime, 0), defis = D.ILES.reduce((s, i) => s + ((p.defis || {})[i.id] || []).length * Math.round(i.prime * PART_DEFI), 0);
+    const lieux = Object.values(p.lieux || {}).reduce((s, l) => s + l.length, 0) * RENOM_LIEU; const foudres = D.ILES.filter((i) => (p.foudres || []).includes(i.id)).reduce((s, i) => s + Math.round(i.prime * PART_FOUDRE), 0); return iles + defis + foudres + lieux + Math.max(0, p.equipage.length - 3) * RENOM_RECRUE + (p.contrats ? p.contrats.faits * 40 : 0) + (p.quetes || []).length * RENOM_QUETE + (p.betes ? p.betes.vaincues.length * RENOM_BETE : 0) + renomEnMer(p.abordages);
+  }
+  /** Une prise ordinaire compte un peu, un navire amiral compte sa prime. */
+  const renomEnMer = (a) => (a ? a.faits * RENOM_PRISE + D.AMIRAUX.filter((x) => a.amiraux.includes(x.id)).reduce((s, x) => s + x.prime, 0) : 0);
+  const rangDe = (points) => RANGS.filter((r) => points >= r.seuil).length - 1;
+  const rang = (p) => rangDe(renom(p));
+  /** { points, rang, nom, suivant, part } : ou en est l'equipage avant le prochain rang. */
+  function etape(points) {
+    const r = rangDe(points), suivant = RANGS[r + 1] || null, bas = RANGS[r].seuil; return { points, rang: r, nom: RANGS[r].nom, suivant, part: suivant ? (points - bas) / (suivant.seuil - bas) : 1 };
+  }
+
+  // --- chantier ----------------------------------------------------------------
+  /** Prochaine amelioration : { niveau, ecus, planches, texte, bloque } ou null si tout est fait. bloque : la raison, ou null. */
+  function offre(p, cle) {
+    const n = niveauDe(p, cle); if (n >= niveaux(cle)) return null; const palier = (AMELIORATIONS[cle].paliers || [])[n] ?? n, { ecus, planches } = PRIX[palier], requis = RANG_REQUIS[palier], manque = rang(p) < requis;
+    return { niveau: n + 1, ecus, planches, texte: AMELIORATIONS[cle].texte(AMELIORATIONS[cle].valeurs[n]), bloque: manque ? `Rang « ${RANGS[requis].nom} » requis` : p.ecus < ecus ? 'Pas assez d\'écus' : (p.planches || 0) < planches ? 'Pas assez de planches' : null };
+  }
+  function ameliorer(p, cle) {
+    const o = offre(p, cle); if (!o || o.bloque) return p;
+    return { ...p, ecus: p.ecus - o.ecus, planches: p.planches - o.planches, ...(Object.hasOwn(NEUF, cle) ? { navire: { ...NEUF, ...p.navire, [cle]: o.niveau } } : { bord: { ...BORD.de(p), salles: { ...BORD.de(p).salles, [cle]: o.niveau } } }) };
+  }
+  // --- couleurs -------------------------------------------------------------------
+  const livree = (p) => ({ couleur: (p.livree || LIVREE_DEPART).couleur, embleme: (p.livree || LIVREE_DEPART).embleme });
+  const teinte = (p) => LIVREES.couleur[livree(p).couleur].teinte;
+  /** Ce que le navire montre en mer : la couleur, l'embleme, son mat et sa toile. */
+  const couleurs = (p) => ({ teinte: teinte(p), embleme: livree(p).embleme, ...FLOTTE.pont(p) });
+  /** Vrai si le joueur a deja ce choix : gratuit, paye, ou pris a un amiral. */
+  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
+  /** Choisit une couleur ou un embleme. Le premier choix se paie, les suivants sont libres. */
+  function peindre(p, genre, cle) {
+    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || (p.planches || 0) < o.planches)) return p;
+    return { ...p, planches: (p.planches || 0) - (neuf ? o.planches : 0), livree: { ...livree(p), prises: neuf ? [...prises, cle] : prises, [genre]: cle } };
+  }
+  const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && Array.isArray(l.prises));
+
+  /** Vrai si au moins une amelioration est payable tout de suite. */
+  /** Ce que le Chantier peut faire tout de suite : les navires a construire, et le prochain niveau des salles. */
+  const possibles = (p) => [...FLOTTE.possibles(p), ...Object.keys(AMELIORATIONS).filter((k) => { const o = offre(p, k); return o && !o.bloque; }).map((k) => `${k}:${niveauDe(p, k)}`)], disponible = (p) => possibles(p).length > 0;
+
+  /** Bonus de combat donnes par le navire : ce qu'il est, ses salles, ceux qui les tiennent, ses pieces. */
+  const faveurs = (p) => FLOTTE.joindre(p, BORD.joindre(p, { ...R.FAVEURS, pv: 1 + valeur(p, 'coque'), atk: 1 + valeur(p, 'forge'), bordee: valeur(p, 'canons'), elan: valeur(p, 'cuisine'), vit: valeur(p, 'vigie'), regen: valeur(p, 'infirmerie') }));
+  const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet); // les pieces, et le navire lui-meme
+  const attrait = (p) => valeur(p, 'proue') + somme(p, 'attrait'); // part de Legendes en plus a la taverne
+  const partEcus = (p) => 1 + valeur(p, 'cale') + somme(p, 'ecus'), partXp = (p) => 1 + valeur(p, 'cartes') + somme(p, 'xp');
+  const partReserve = (p) => valeur(p, 'hamacs') || 0.5;
+  const remise = (p) => somme(p, 'tarif'), boisDeCoffre = (p) => somme(p, 'bois');
+
+  const bordValide = (b) => BORD.valide(b, Object.fromEntries(Object.keys(AMELIORATIONS).map((k) => [k, niveaux(k)])));
+  const valide = (n) => n === undefined || (!!n && typeof n === 'object' && Object.entries(n).every(([k, v]) => Object.hasOwn(NEUF, k) && Number.isInteger(v) && v >= 0 && v <= niveaux(k)));
+
+  return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, force, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
+if (typeof module !== 'undefined') module.exports = NAVIRE;

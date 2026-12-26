@@ -1,0 +1,91 @@
+/* Marche sur les iles : ce qui se pose par-dessus le decor, dialogue, panneau de lieu, fleche de quete, passage au noir. */
+.lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ile-hud { position: absolute; inset: 0; pointer-events: none; }
+.ile-hud > *, .ile-hud button { pointer-events: auto; }
+.ile-hud > .fete { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.ile-tete { position: absolute; left: 14px; top: 12px; max-width: 600px; display: grid; gap: 7px; padding: 13px 20px 15px; pointer-events: none !important; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.ile-tete h2 { font-size: 26px; color: var(--craie); text-shadow: var(--relief); }
+.ile-tete p { font-size: 16px; line-height: 1.32; }
+.quete-nom { margin-right: 6px; font: 400 17px var(--titre); color: #ffe08a; }
+.bourse { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 15.5px; font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--papier2); }
+.bourse .ecus, .bourse .planches { font-size: 17px; }
+.cap-tete { display: inline-flex; align-items: center; gap: 6px; }
+
+/* le menu : des enseignes pendues au bord de l'ecran */
+.ile-menu { position: absolute; right: 12px; top: -12px; display: flex; gap: 4px; }
+.ile-menu button { position: relative; min-height: 62px; padding: 26px 13px 9px; font-size: 17px; border-image: url(../assets/interface/enseigne.png) 38 20 20 fill / 38px 20px 20px repeat stretch; }
+.ile-menu button[data-ico] { width: 54px; padding: 26px 0 9px; font-size: 0; }
+.ile-menu button[data-ico]::before { content: ''; position: absolute; left: 11px; top: 21px; width: 32px; height: 32px; background: center / 32px no-repeat; image-rendering: pixelated; }
+.ile-menu button:active:not(:disabled) { transform: none; filter: brightness(.92); }
+
+/* l'equipe, en bas a gauche */
+.ile-bord { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 10px; padding: 14px 16px 15px; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.ile-bord > div { position: relative; }
+.ile-bord canvas, .ile-bord .vignette { display: block; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #6d7c85; }
+.ile-bord small { position: absolute; right: -5px; bottom: 9px; padding: 0 4px; font: 700 13px/16px var(--texte); background: #24130c; color: #ffe08a; }
+.ile-bord .xp { height: 7px; margin: 7px -4px 0; padding: 1px; }
+.ile-bord .signale::after { content: ''; position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; background: url(../assets/interface/ico_etoile.png) center / 20px no-repeat; image-rendering: auto; }
+.ile-bord .repos { opacity: .5; }
+
+/* ce que l'on peut faire ici, et ce qui vient de se passer */
+.invite { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: flex; align-items: center; gap: 11px; padding: 11px 20px 14px 14px; font-size: 19px; border-image-source: url(../assets/interface/bouton_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+.invite:active:not(:disabled) { transform: translate(-50%, 2px); }
+.invite[hidden], .ile-message[hidden] { display: none; }
+kbd { display: inline-grid; place-items: center; min-width: 24px; padding: 2px 6px 4px; font: 700 14px/1.1 var(--texte); letter-spacing: 0; text-shadow: none; color: var(--craie); background: #24130c; box-shadow: inset 0 -3px 0 #40261a; }
+.ile-message { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: 640px; padding: 12px 24px 15px; text-align: center; font-size: 17px; line-height: 1.35; pointer-events: none; border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; }
+
+/* --- dialogue : une feuille, un portrait encadre, un nom sur sa plaque --- */
+.parole { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 800px; min-height: 164px; display: flex; gap: 22px; padding: 28px 34px 26px 30px; color: var(--encre); cursor: pointer; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .4)); }
+.parole:focus { outline: none; }
+/* au clavier, c'est la fleche « suite » qui montre ou l'on est : un cadre autour de la feuille couperait la plaque du nom */
+.parole:focus-visible .parole-suite { outline: 3px solid var(--rouge2); outline-offset: 4px; }
+.parole-tete { flex: none; align-self: start; display: grid; place-items: end center; width: 104px; height: 104px; margin: 4px 0 0 4px; overflow: hidden; box-shadow: 0 0 0 2px #24130c, 0 0 0 6px #e0a02c, 0 0 0 8px #24130c; }
+.parole-corps { flex: 1; display: grid; gap: 9px; align-content: start; }
+.parole h3 { justify-self: start; margin-top: -44px; padding: 5px 16px 8px; font-size: 21px; color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); border: 0 solid transparent; border-image: url(../assets/interface/bouton_bois.png) 18 fill / 18px repeat stretch; }
+.parole-texte { min-height: 54px; font-size: 19.5px; line-height: 1.42; }
+.parole-texte .reste { visibility: hidden; }
+.parole .rangee { flex-wrap: wrap; gap: 8px; }
+.parole .note, .note { font: 700 16px/1.35 var(--texte); color: var(--vert); }
+.parole-suite { position: absolute; right: 26px; bottom: 16px; width: 20px; height: 20px; font-size: 0; background: url(../assets/interface/ico_fleche.png) center / 20px no-repeat; image-rendering: auto; rotate: 180deg; }
+.parole-suite[hidden], .parole-tete[hidden], .parole h3[hidden], .parole .note[hidden] { display: none; }
+[data-animations="vives"] .parole { animation: parole-entre .16s ease-out; }
+[data-animations="vives"] .parole-suite { animation: parole-suite .5s steps(2) infinite alternate; }
+@keyframes parole-entre { from { opacity: 0; transform: translate(-50%, 14px); } }
+@keyframes parole-suite { to { transform: translateY(-5px); } }
+
+.lieu-dit { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: grid; gap: 1px; min-width: 300px; padding: 16px 46px 20px; text-align: center; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/bouton_bois.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; pointer-events: none !important; }
+.lieu-dit b { font: 400 34px/1.05 var(--titre); text-shadow: var(--relief); }
+.lieu-dit span { font-size: 17px; color: #ffe08a; }
+[data-animations="vives"] .lieu-dit { animation: lieu-dit 2.6s ease-in-out both; }
+@keyframes lieu-dit { 0% { opacity: 0; transform: translate(-50%, -14px); } 14%, 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; } }
+
+.fleche-quete { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.fleche-quete[hidden] { display: none; }
+.fleche-quete::before { content: ''; position: absolute; left: -13px; top: -10px; width: 26px; height: 22px; background: var(--laiton); clip-path: polygon(0 0, 50% 34%, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 rgba(6, 20, 26, .6)); }
+[data-animations="vives"] .fleche-quete::before { animation: fleche-quete .7s ease-in-out infinite alternate; }
+@keyframes fleche-quete { to { transform: translateY(7px); } }
+
+.voile-noir { position: absolute; inset: 0; background: #0b1418; opacity: 0; pointer-events: none; }
+.voile-noir.ferme { opacity: 1; }
+[data-animations="vives"] .voile-noir { transition: opacity .2s linear; }
+
+/* Veille-cap : une dalle d'ardoise a huit pans, une aiguille en forme de plume. */
+.cadran { position: relative; flex: none; display: inline-block; width: 46px; height: 46px; background: linear-gradient(150deg, #56718a, #2c4054 60%, #22333f); clip-path: polygon(29% 0, 71% 0, 100% 29%, 100% 71%, 71% 100%, 29% 100%, 0 71%, 0 29%); }
+.cadran::before { content: ''; position: absolute; inset: 4px; background: linear-gradient(150deg, #3b5468, #233645); clip-path: inherit; }
+.cadran i { position: absolute; left: 12%; top: 37%; width: 76%; height: 26%; background: linear-gradient(90deg, #7a3d1c, #d98a4a 45%, #ffd9a0); clip-path: polygon(0 44%, 20% 40%, 32% 6%, 46% 26%, 58% 0, 70% 22%, 82% 12%, 100% 50%, 82% 88%, 70% 78%, 58% 100%, 46% 74%, 32% 94%, 20% 60%, 0 56%); transform: rotate(var(--cap, 0deg)); }
+[data-animations="vives"] .cadran:not(.sur) i { animation: plume-cherche 2.4s ease-in-out infinite alternate; }
+@keyframes plume-cherche { 0% { transform: rotate(calc(var(--cap, 0deg) - 16deg)); } 40% { transform: rotate(calc(var(--cap, 0deg) + 11deg)); } 70% { transform: rotate(calc(var(--cap, 0deg) - 6deg)); } 100% { transform: rotate(calc(var(--cap, 0deg) + 4deg)); } }
+.cap-ile { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: rgba(61, 143, 134, .16); border-radius: 4px; font-size: 14px; }
+.cap-tete .cadran { width: 24px; height: 24px; }
+.cap-tete .cadran::before { inset: 2px; }
+
+/* --- l'epreuve de l'ile : une petite plaque en bas a droite, avec une jauge quand il faut viser ou tenir --- */
+.epreuve { position: absolute; right: 14px; bottom: 12px; width: 296px; display: grid; gap: 5px; padding: 14px 20px 17px; pointer-events: none !important; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.epreuve[hidden], .epreuve span:empty, .jauge-jeu[hidden], .jauge-jeu i[hidden] { display: none; }
+.epreuve b { font: 400 21px/1.1 var(--titre); color: #ffe08a; text-shadow: var(--relief); }
+.epreuve span { font-size: 16px; line-height: 1.32; color: var(--craie); font-variant-numeric: lining-nums tabular-nums; }
+.jauge-jeu { position: relative; height: 18px; margin-top: 3px; padding: 3px; background: #24130c; box-shadow: inset 0 2px 0 #120805, 0 1px 0 rgba(255, 236, 190, .28); overflow: hidden; }
+.jauge-jeu i { position: absolute; top: 3px; bottom: 3px; }
+.jauge-jeu .niveau { left: 3px; right: 3px; transform-origin: 0 50%; background: linear-gradient(#ffeda8 40%, #f5c04a 40%); }
+.jauge-jeu .cible { background: linear-gradient(#a6dc86 40%, #4d9a4a 40%); }
+.jauge-jeu .aiguille { top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--craie); box-shadow: 0 0 0 2px #24130c; }

@@ -1,0 +1,154 @@
+/* Matieres et composants communs a tous les ecrans : bois, parchemin, laiton, corde.
+   Les images viennent de recherche/outils/textures_interface.py ; deux pixels d'ecran par pixel d'art. */
+:root {
+  --encre: #2a160c; --encre2: #6a4826; --papier: #f3e2b9; --papier2: #e2c78c; --craie: #fff3d2;
+  --bois: #2f1b13; --bois2: #40261a; --bois3: #6b452f; --laiton: #f5c04a; --laiton2: #a5690f;
+  --rouge: #c2352a; --rouge2: #8a1d1b; --ecume: #8ad8e8; --mer: #266f9f; --vert: #236039;
+  --titre: "Enseigne du Cap", "Arial Narrow", sans-serif; --texte: "Plume du Cap", "Segoe UI", system-ui, sans-serif;
+  --relief: 0 2px 0 #24130c, 0 -1px 0 #24130c, 1px 0 0 #24130c, -1px 0 0 #24130c, 0 3px 0 rgba(20, 8, 4, .55);
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #120a07; }
+body { font: 500 16px/1.4 var(--texte); font-variant-numeric: lining-nums; color: var(--papier); }
+#cadre { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; overflow: hidden; background: var(--bois); }
+/* Une fenetre s'affiche au-dessus de la page : l'agrandissement du cadre ne la touche pas. Elle suit l'ecran avec --k, pose par ajuster() ; ses tailles se donnent donc en px de 1280 x 720, jamais en vw ou vh. Le theatre a sa propre mesure. */
+#cadre dialog:not(.theatre) { zoom: var(--k, 1); }
+#scene { position: absolute; inset: 0; }
+h1, h2, h3 { font-family: var(--titre); font-weight: 400; line-height: 1.05; letter-spacing: .3px; text-wrap: balance; }
+h1:focus, h2:focus { outline: none; }
+h2 { font-size: 34px; }
+h3 { font-size: 22px; }
+.rangee { display: flex; gap: 8px; }
+.attention { color: var(--rouge2); font-weight: 700; }
+.fond { position: absolute; inset: 0; width: 100%; height: 100%; }
+.chargement { position: absolute; inset: 0; display: grid; place-content: center; padding: 0 160px; text-align: center; font: 26px var(--titre); }
+.avis { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 14px 26px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/bouton_rouge.png) 18 fill / 18px repeat stretch; z-index: 9; }
+
+/* --- boutons : une planche clouee. La teinte dit le role : bois neutre, rouge pour l'action principale, or pour une recompense, bleu pour ce qui est choisi --- */
+button { font: 400 18px/1.1 var(--titre); letter-spacing: .4px; color: var(--craie); background: none; border: 0 solid transparent; border-radius: 0; padding: 11px 16px 13px; cursor: pointer; border-image: url(../assets/interface/bouton_bois.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; text-shadow: 0 2px 0 rgba(30, 12, 6, .75); transition: filter .12s, transform .12s; }
+button:hover:not(:disabled) { filter: brightness(1.13); }
+button:active:not(:disabled) { transform: translateY(2px); }
+button:focus-visible { outline: 3px solid #ffeda8; outline-offset: 2px; }
+button:disabled { filter: grayscale(.55) brightness(.72); cursor: not-allowed; }
+button.principal { border-image-source: url(../assets/interface/bouton_rouge.png); }
+button.dore { border-image-source: url(../assets/interface/bouton_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+button.petit, .option, .reserve-outils button, .aide-themes button { padding: 5px 12px 7px; font-size: 15.5px; border-image: url(../assets/interface/petit_bois.png) 10 fill / 10px stretch; }
+button[aria-pressed="true"]:not(.nu) { border-image-source: url(../assets/interface/bouton_bleu.png); }
+button.petit[aria-pressed="true"], .option[aria-pressed="true"], .reserve-outils button[aria-pressed="true"], .aide-themes button[aria-pressed="true"] { border-image-source: url(../assets/interface/petit_bleu.png); }
+button.nu { border-image: none; text-shadow: none; }
+
+/* --- monnaies : une petite icone devant le nombre --- */
+.ecus, .planches, .gemmes { display: inline-flex; align-items: center; gap: 6px; font: 400 20px/1 var(--titre); letter-spacing: .3px; white-space: nowrap; color: #ffe08a; }
+.planches { color: #f0b98a; }
+.gemmes { color: #d9c2ff; }
+.ecus::before, .planches::before, .gemmes::before { content: ''; flex: none; width: 23px; height: 23px; background: url(../assets/interface/ico_ecu.png) center / 23px no-repeat; image-rendering: auto; }
+.planches::before { background-image: url(../assets/interface/ico_planche.png); }
+.gemmes::before { background-image: url(../assets/interface/ico_piece.png); }
+
+/* --- feuilles de parchemin --- */
+.panneau, .panneau-ile, .aide, .talents-choix, dialog.son, .feuille { color: var(--encre); background: none; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .35)); }
+.panneau { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 34px 38px; max-height: 690px; overflow: auto; }
+.panneau.large { width: 1140px; }
+.panneau.large > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.panneau.large > p { max-width: 78ch; margin-bottom: 14px; }
+.panneau .ecus, .panneau-ile .ecus, .feuille .ecus { color: #8a5406; }
+.panneau .planches, .panneau-ile .planches, .feuille .planches { color: #7d421a; }
+.evoluer .gemmes { color: #5b3a94; }
+.resultat { min-width: 480px; max-width: 860px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.resultat h2 { font-size: 48px; color: var(--rouge2); }
+.panneau.resultat.a-droite { left: 66%; }
+.aide { width: 760px; max-width: none; padding: 26px 36px; margin: auto; }
+.aide::backdrop, .talents-choix::backdrop, dialog.son::backdrop { background: rgba(18, 8, 4, .72); }
+.aide dl { display: grid; grid-template-columns: 130px 1fr; gap: 7px 16px; margin: 12px 0; }
+.aide dt { font: 400 19px var(--titre); color: var(--rouge2); }
+.aide .touches { margin-bottom: 12px; color: var(--encre2); }
+
+/* --- planche sombre : listes, compteurs, tout ce qui se pose sur un decor --- */
+.ardoise { color: var(--papier); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+
+/* --- jauges : une rainure dans le bois --- */
+.xp, .vie { display: block; height: 10px; padding: 2px; background: #24130c; border-radius: 0; box-shadow: inset 0 2px 0 #120805, 0 1px 0 rgba(255, 236, 190, .28); overflow: hidden; }
+.xp i, .vie i { display: block; height: 100%; background: linear-gradient(#8ad8e8 40%, #3c97c0 40%); }
+.vie i { background: linear-gradient(#a8e59b 40%, #55ad68 40%); }
+.vie.basse i { background: linear-gradient(#f58d66 40%, #d84c35 40%); }
+
+/* --- barre du haut : une poutre, et les onglets pendus dessous --- */
+.barre { position: absolute; inset: 0 0 auto; height: 76px; z-index: 3; display: flex; align-items: flex-start; gap: 5px; padding: 14px 14px 0; background: url(../assets/interface/poutre.png) 0 0 repeat-x; image-rendering: pixelated; pointer-events: none; }
+.barre > *, .barre nav > * { pointer-events: auto; }
+.barre nav { display: flex; gap: 6px; margin-right: auto; }
+.barre h2 { margin: 24px auto 0 0; font-size: 30px; color: var(--craie); text-shadow: var(--relief); }
+.barre button { position: relative; min-height: 58px; padding: 22px 11px 9px; font-size: 18px; border-image: url(../assets/interface/enseigne.png) 38 20 20 fill / 38px 20px 20px repeat stretch; }
+.barre button[data-ico] { padding-left: 49px; }
+.barre button[data-ico]::before { content: ''; position: absolute; left: 7px; top: 15px; width: 40px; height: 40px; background: center / 40px no-repeat; image-rendering: auto; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .45)); transition: transform .16s cubic-bezier(.3, 1.7, .5, 1); }
+.barre button[data-ico]:hover::before { transform: rotate(-7deg) scale(1.1); }
+.barre button[aria-current], .barre button[aria-pressed="true"]:not(.nu) { border-image-source: url(../assets/interface/enseigne_choisie.png); }
+.barre button[aria-current] { min-height: 62px; padding-top: 25px; }
+.barre button[aria-current]::before { top: 18px; }
+.barre button:active:not(:disabled) { transform: none; filter: brightness(.92); }
+[data-ico="carte"]::before { background-image: url(../assets/interface/ico_carte.png) !important; }
+[data-ico="equipage"]::before { background-image: url(../assets/interface/ico_equipage.png) !important; }
+[data-ico="taverne"]::before { background-image: url(../assets/interface/ico_taverne.png) !important; }
+[data-ico="chantier"]::before { background-image: url(../assets/interface/ico_chantier.png) !important; }
+[data-ico="portraits"]::before { background-image: url(../assets/interface/ico_portraits.png) !important; }
+[data-ico="quetes"]::before { background-image: url(../assets/interface/ico_quetes.png) !important; }
+[data-ico="aide"]::before { background-image: url(../assets/interface/ico_aide.png) !important; }
+[data-ico="menu"]::before { background-image: url(../assets/interface/ico_menu.png) !important; }
+.point { position: absolute; left: -7px; top: 6px; width: 22px; height: 22px; background: url(../assets/interface/ico_alerte.png) center / 22px no-repeat; image-rendering: auto; }
+.bourse-bord { display: flex; gap: 11px; align-items: center; margin-top: 16px; padding: 10px 13px 12px; }
+
+/* --- pages : chaque onglet est un lieu --- */
+.page { position: absolute; inset: 0; padding: 92px 28px 24px; overflow: auto; background: var(--bois2) url(../assets/interface/lames_sombres.png); image-rendering: pixelated; }
+/* une page posee sur un vrai paysage (VUEHD.paysage) : on voit au travers, un peu assombri en bas, la ou l'on lit */
+.page.vue { background: linear-gradient(rgba(20, 10, 16, .1), rgba(20, 10, 16, .34)); image-rendering: auto; }
+.page h2 { color: var(--craie); text-shadow: var(--relief); }
+.page .feuille h2, .page .panneau h2 { color: var(--encre); text-shadow: none; }
+.page > h2 { margin-bottom: 14px; font-size: 30px; }
+.page > p { margin-bottom: 16px; max-width: 75ch; }
+.page > button { margin-top: 18px; }
+
+/* --- titre --- */
+.titre { position: absolute; inset: 0; display: grid; grid-template-columns: 460px 1fr; align-items: center; padding: 0 40px 0 64px; background: linear-gradient(90deg, rgba(24, 10, 5, .78), rgba(24, 10, 5, .42) 32%, transparent 52%); }
+.titre h1 { font: 900 112px/.84 var(--titre); letter-spacing: 1px; color: #ffe08a; -webkit-text-stroke: 10px #24130c; paint-order: stroke fill; filter: drop-shadow(0 7px 0 #8a1d1b) drop-shadow(0 4px 0 rgba(20, 8, 4, .6)); }
+.accroche { position: relative; margin: 36px 0 18px; font-size: 19px; max-width: 380px; color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); }
+.titre-menu { display: grid; gap: 9px; width: 340px; }
+.titre-menu > button { text-align: left; font-size: 24px; padding: 13px 22px 16px; }
+.titre-menu .rangee button { flex: 1; font-size: 17px; padding: 10px 6px 12px; white-space: nowrap; }
+.titre-menu .parties-barre { display: flex; justify-content: space-between; align-items: baseline; border-image-source: url(../assets/interface/bouton_bleu.png); }
+.parties-barre small { font: 700 15px/1 var(--texte); color: #cfe4f2; }
+.mes-parties { width: 1080px; }
+.parties-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.une-partie { display: grid; align-content: start; gap: 8px; min-height: 218px; padding: 16px 20px 18px; border: 3px solid rgba(92, 54, 26, .45); border-radius: 6px; background: rgba(255, 246, 220, .42); }
+.une-partie.active { border-color: #2f77b4; background: rgba(255, 250, 232, .8); }
+.une-partie.libre { align-content: space-between; border-style: dashed; background: rgba(92, 54, 26, .07); }
+.une-partie header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; }
+.une-partie h3 { margin: 0; font: 400 28px/1 var(--titre); }
+.une-partie header small { font-size: 15px; font-weight: 700; color: #6d4526; }
+.une-partie.active header small { color: #1f5f95; }
+.partie-equipe { display: flex; align-items: center; gap: 4px; }
+.partie-equipe b { margin-left: 10px; font: 400 18px/1.1 var(--titre); color: #7a4a08; }
+.une-partie p { margin: 0; line-height: 1.3; }
+.partie-fil { font-size: 17px; font-weight: 700; }
+.partie-chiffres { font-size: 15.5px; }
+.une-partie .rangee { margin-top: 4px; align-items: center; }
+.une-partie .rangee button { padding: 9px 15px 11px; font-size: 17px; }
+.une-partie .danger { border-image-source: url(../assets/interface/bouton_rouge.png); }
+.titre-heros { display: flex; align-items: flex-end; justify-content: center; align-self: end; padding-bottom: 72px; }
+.titre-heros canvas { margin: 0 -8px; }
+.options { display: flex; flex-wrap: wrap; gap: 6px; width: 400px; margin-top: 6px; }
+.option { white-space: nowrap; }
+.option[aria-pressed="false"] { border-image-source: url(../assets/interface/petit_sombre.png); color: #cdb28a; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--laiton) transparent; }
+[data-animations="calmes"] * { transition: none !important; }
+.barre nav, .barre > button { flex: none; }
+.bourse-bord { flex: 0 1 auto; min-width: 0; }
+.bourse-bord > * { flex: none; }
+.barre .bourse-bord button.jauge-renom { flex: 0 1 auto; }
+.bourse-bord:has(.prime) { gap: 8px; }
+.barre:has(.prime) nav { gap: 3px; }
+.barre:has(.prime) nav button { padding-right: 8px; }
+.barre .bourse-bord:has(.prime) button.jauge-renom { min-width: 96px; grid-template-columns: minmax(0, auto); }
+.bourse-bord:has(.prime) .jauge-renom b { overflow: hidden; text-overflow: ellipsis; }
+.bourse-bord:has(.prime) .jauge-renom small { display: none; } /* la prime prend la place : le compte exact reste dans l'infobulle et au chantier */
+.barre button.seul { width: 50px; padding: 22px 0 9px; }
+.barre button.seul::before { left: 5px !important; }

@@ -1,0 +1,107 @@
+/* Le combat : ce qui se pose par-dessus la grille. Matieres : matieres.css. */
+.toile { position: absolute; inset: 0; width: 1280px; height: 720px; cursor: pointer; touch-action: none; }
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud button { pointer-events: auto; }
+
+/* --- en haut : l'elan des deux camps, et la file des tours --- */
+.hud-haut { position: absolute; inset: 8px 12px auto; display: grid; grid-template-columns: 262px 1fr 262px; align-items: start; }
+.elan { justify-self: start; padding: 8px 16px 13px; font: 400 16px/1 var(--titre); color: #ffe08a; border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; }
+.elan-ennemi { justify-self: end; text-align: right; color: #ffb39a; }
+.elan-points { display: flex; gap: 8px; margin: 8px 3px 0; }
+.elan-ennemi .elan-points { flex-direction: row-reverse; }
+.elan-points i, .cout i { width: 12px; height: 12px; transform: rotate(45deg); background: #24130c; box-shadow: 0 0 0 2px #120805, inset 2px 2px 0 #0c0503; }
+.elan-joueur .plein, .cout i { background: linear-gradient(135deg, #ffeda8 45%, #f5c04a 45%); box-shadow: 0 0 0 2px #120805; }
+.elan-ennemi .plein { background: linear-gradient(135deg, #f58d66 45%, #d84c35 45%); box-shadow: 0 0 0 2px #120805; }
+.file { list-style: none; padding: 4px 0 0; display: flex; justify-content: center; align-items: flex-start; gap: 9px; }
+.file li { position: relative; line-height: 0; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #3c97c0, 0 0 0 6px #24130c; }
+.file li.ennemi { background-image: linear-gradient(rgba(232, 96, 64, .3), rgba(190, 48, 32, .62)), url(../assets/interface/climats.png); box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #d84c35, 0 0 0 6px #24130c; }
+.file li.actif { box-shadow: 0 0 0 2px #24130c, 0 0 0 6px #f5c04a, 0 0 0 8px #24130c; margin: 2px 3px 0; }
+.file li.champion::before { content: ''; position: absolute; left: -8px; top: -8px; width: 18px; height: 18px; background: url(../assets/interface/ico_etoile.png) center / 18px no-repeat; image-rendering: auto; z-index: 1; }
+.file li.prepare { box-shadow: 0 0 0 2px #24130c, 0 0 0 6px #b57bff, 0 0 0 8px #24130c; }
+.file li.prepare::after { content: '!'; position: absolute; right: -4px; bottom: -4px; width: 18px; font: 400 17px/18px var(--titre); text-align: center; background: #d3a6ff; color: #24130c; box-shadow: 0 0 0 2px #24130c; }
+.hud-reglages { position: absolute; right: 12px; top: 66px; display: flex; gap: 5px; }
+
+/* --- a gauche : ce qui se passe, la manche, l'objectif et les defis --- */
+.hud-gauche { position: absolute; left: 12px; top: 70px; display: grid; justify-items: start; gap: 4px; }
+.hud-message, .hud-defis li { padding: 5px 12px 7px; font-size: 15px; line-height: 1.3; border: 0 solid transparent; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; image-rendering: pixelated; }
+.hud-message { max-width: 420px; font-size: 16px; }
+.hud-message:empty { display: none; }
+.hud-defis { list-style: none; padding: 0; display: grid; justify-items: start; gap: 4px; }
+.hud-defis li { position: relative; max-width: 420px; padding: 3px 11px 5px 31px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud-defis li::before { content: ''; position: absolute; left: 8px; top: 4px; width: 18px; height: 18px; background: url(../assets/interface/ico_vide.png) center / 18px no-repeat; image-rendering: auto; }
+.hud-defis b { font: 400 15px/1.2 var(--titre); color: #ffe08a; margin-right: 4px; }
+.hud-defis .manche, .hud-defis .objectif { padding-left: 12px; font: 400 16.5px/1.25 var(--titre); color: var(--craie); }
+.hud-defis .objectif { color: #ffe08a; }
+.hud-defis .manche::before, .hud-defis .objectif::before { display: none; }
+.hud-defis .tenu::before { background-image: url(../assets/interface/ico_etoile.png); }
+.hud-defis .perdu { color: #a98f78; }
+.hud-defis .perdu b { color: #ff9f88; text-decoration: line-through; }
+.hud-ordre { display: grid; grid-template-columns: auto 1fr; column-gap: 11px; align-items: center; padding: 9px 18px 12px 12px !important; text-align: left; border-image: url(../assets/interface/bouton_or.png) 18 fill / 18px repeat stretch !important; color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
+.hud-ordre kbd { order: -1; grid-row: span 2; }
+.hud-ordre strong { font: 400 18px/1.1 var(--titre); }
+.hud-ordre small { font: 700 14px/1.2 var(--texte); letter-spacing: 0; text-shadow: none; }
+.hud-ordre.donne { border-image-source: url(../assets/interface/bouton_sombre.png) !important; color: var(--papier2); text-shadow: none; }
+.hud-ordre[hidden] { display: none; }
+
+/* --- en bas : le combattant, et ce qu'il peut faire --- */
+.hud-bas { position: absolute; inset: auto 0 0; height: 104px; display: flex; align-items: center; gap: 14px; padding: 6px 14px 0; background: url(../assets/interface/lames_sombres.png); image-rendering: pixelated; box-shadow: inset 0 3px 0 #120805, inset 0 6px 0 #a5690f, inset 0 9px 0 #120805; }
+.fiche { display: flex; align-items: center; gap: 14px; width: 290px; flex: none; }
+.fiche canvas, .fiche .vignette { flex: none; margin-left: 6px; box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #e0a02c, 0 0 0 7px #24130c; }
+.fiche div { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; font-size: 14.5px; line-height: 1.25; color: var(--papier2); }
+.fiche strong, .fiche .style, .fiche .vie { grid-column: 1 / -1; }
+.fiche strong { font: 400 21px/1.05 var(--titre); color: var(--craie); white-space: nowrap; }
+.fiche .vie { height: 11px; margin: 4px 0 2px; }
+.fiche .pv { font: 700 14px/1.1 var(--texte); font-variant-numeric: lining-nums tabular-nums; color: #b9ecab; }
+.fiche .pastilles { justify-self: end; flex-wrap: nowrap; min-height: 21px; margin: 0; }
+.fiche .serrees { gap: 2px; }
+.fiche .serrees .pastille { padding: 1px 3px; }
+.actions { display: flex; gap: 6px; flex: 1; }
+.action { position: relative; flex: 1 1 0; min-width: 0; height: 78px; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 8px 6px 9px; text-align: center; }
+.action strong { font: 400 17px/1.05 var(--titre); }
+.action small { display: inline-flex; align-items: center; gap: 6px; font: 700 14px/1.1 var(--texte); letter-spacing: 0; text-shadow: none; color: #ffe9b0; }
+.cout { display: inline-flex; align-items: center; gap: 6px; padding-left: 2px; }
+.cout i { width: 9px; height: 9px; }
+.cout.gain { font: 400 16px/1 var(--titre); color: #b9ecab; }
+.cout.gain i { background: linear-gradient(135deg, #d8f7cd 45%, #55ad68 45%); }
+.action kbd { position: absolute; left: 4px; top: -8px; min-width: 20px; padding: 1px 4px 3px; font-size: 13px; }
+.action.choisi { border-image-source: url(../assets/interface/bouton_bleu.png); }
+.action.retour { flex: 0 0 92px; }
+.attente { font: 400 19px var(--titre); color: var(--papier2); }
+
+/* --- grandes annonces : une planche en travers de l'ecran --- */
+.annonce { position: absolute; left: 0; right: 0; top: 250px; padding: 26px 22px 30px; text-align: center; font: 400 58px/1.05 var(--titre); color: var(--craie); text-shadow: var(--relief); background: url(../assets/interface/lames_sombres.png); image-rendering: pixelated; box-shadow: inset 0 3px 0 #120805, inset 0 7px 0 #a5690f, inset 0 10px 0 #120805, inset 0 -3px 0 #120805, inset 0 -7px 0 #a5690f, inset 0 -10px 0 #120805, 0 8px 0 rgba(18, 8, 4, .35); pointer-events: none; }
+.annonce p { margin-top: 10px; font: 500 21px/1.35 var(--texte); text-shadow: 0 2px 0 rgba(20, 8, 4, .8); }
+.annonce .annonce-objectif { font: 400 24px/1.25 var(--titre); color: #ffe08a; }
+.annonce.colere, .annonce.ordre { top: 104px; padding: 18px 22px 20px; font-size: 40px; }
+.annonce.colere { color: #ffb39a; }
+.annonce.ordre { color: #ffe08a; }
+.annonce.colere p, .annonce.ordre p { margin-top: 4px; font-size: 18px; }
+
+/* --- conseil : une feuille epinglee sous la file des tours --- */
+.hud-conseil { position: absolute; left: 434px; top: 80px; width: 412px; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 12px; padding: 18px 24px 20px; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; animation: deplier .28s cubic-bezier(.2, 1.3, .4, 1); }
+.hud-conseil b { grid-column: 1 / -1; font: 400 21px/1.1 var(--titre); color: var(--rouge2); }
+.hud-conseil p { font-size: 16px; line-height: 1.34; }
+@keyframes deplier { from { opacity: 0; transform: translateY(-14px); } }
+.hud.en-action .hud-conseil { visibility: hidden; }
+[data-animations="calmes"] .hud-conseil { animation: none; }
+
+/* --- bulle du combattant ou du terrain survole --- */
+.hud-infos { position: absolute; right: 12px; top: 112px; width: 318px; }
+.hud-infos.a-gauche { right: auto; left: 12px; top: 170px; }
+.bulle { display: grid; gap: 4px; padding: 15px 20px 17px; font-size: 14.5px; line-height: 1.32; color: var(--papier); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.bulle strong { font: 400 21px/1.1 var(--titre); color: var(--craie); }
+.bulle .champion, .bulle .prepare { font-weight: 700; }
+.bulle .talents { color: #cfe3dd; }
+.bulle .prepare { color: #dcb8ff; }
+.trait { font-size: 14px; line-height: 1.3; }
+.trait.force b { color: var(--vert); }
+.trait.faiblesse b { color: var(--rouge2); }
+.bulle .trait.force b, .bulle .bonne { color: #a8e59b; }
+.bulle .trait.faiblesse b, .bulle .mauvaise { color: #ffab96; }
+
+/* --- etats et liens : de petites etiquettes --- */
+.pastilles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.pastille { --teinte: #cfd8c8; flex: none; padding: 2px 7px; font: 700 13px/1.25 var(--texte); color: #1c100a; background: var(--teinte); box-shadow: inset 0 -2px 0 rgba(20, 8, 4, .22); white-space: nowrap; }
+.pastille.lien { background: var(--ecume); }
+.pastille.malus:not([style]) { background: #f0a08c; }
+.liens { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 15px; }
