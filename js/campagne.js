@@ -1,5 +1,5 @@
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -128,9 +128,10 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
 
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
-    async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null }) {
+    async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null, fiche = { genre: air === 'gardien' ? 'chef' : 'bande', lieu: i.id } }) {
       const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom, c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.id ? [] : RUMEURS.ECRANS.carte); // en pleine mer, on entend encore les vagues
-      return COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: (Date.now() % 1e9) | 0, titre, options: o, annonces: o.annonces, moteur: ctx.moteur(), vigueur: P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
+      const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: (Date.now() % 1e9) | 0, titre, options: o, annonces: o.annonces, moteur: ctx.moteur(), vigueur: P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
+      ctx.relever({ ...fiche, joueurs: c.joueurs, ennemis: c.ennemis, difficulte: o.difficulte, r }); return r;
     }
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV${p.gagnees.includes(id) ? '.' : ', et tu connais ses coups : ce gardien est moins solide.'}` : ''; }; // une ile deja gagnee n'a plus de mur a user
@@ -149,7 +150,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     // --- au large ----------------------------------------------------------------------------------
-    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, noter, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
+    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, pieces, noter, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
 
     // --- victoire --------------------------------------------------------------------------------
     function blocRenom([avant, apres]) {
@@ -202,11 +203,11 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     /** On met le cap sur une ile. Une bete peut surgir en route : voir monstres.js. */
     async function accoster(i) {
       const { p, bete } = MONSTRES.naviguer(partie, i.id); avancer(p); if (!bete) { debarquer(i); return; }
-      SONS.musique('gardien'); SONS.jouer('plouf'); setTimeout(() => SONS.jouer('rugissement'), GUEULE); const moyen = P.niveauMoyen(partie), choix = await SURGIR.montrer(bete, { el, vignette: ctx.moteur().vignette, pieces: pieces(MONSTRES.piecesDe(partie, bete)), attention: bete.niveau > moyen + 2 ? `Ton équipe est de niveau ${moyen}. Cette bête est redoutable.` : '' });
+      SONS.musique('gardien'); SONS.jouer('plouf'); setTimeout(() => SONS.jouer('rugissement'), GUEULE); const moyen = P.niveauMoyen(partie), choix = await SURGIR.montrer(bete, { el, vignette: ctx.moteur().vignette, jauge: DANGER.jauge(el, bete.danger), butin: [pieces(bete.pieces), ecus(bete.ecus), planches(bete.planches), ...(MONSTRES.neuve(partie, bete) ? [el('small', {}, 'Première fois : pièces doublées')] : [])], attention: bete.niveau > moyen + 2 ? `Ton équipe est de niveau ${moyen}. Cette bête est redoutable.` : '' });
       if (choix === 'fuite') { avancer(MONSTRES.fuir(partie)); SONS.jouer('pas'); debarquer(i); return; } affronterBete(i, bete);
     }
     async function affronterBete(i, bete) {
-      const p = partie, c = MONSTRES.combat(p, bete), r = await livrer({ biome: c.biome }, c, { titre: bete.nom, air: 'gardien' }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      const p = partie, c = MONSTRES.combat(p, bete), r = await livrer({ biome: c.biome }, c, { titre: bete.nom, air: 'gardien', fiche: { genre: 'bete', lieu: bete.cle } }); if (r.issue === 'abandon') { ecranCarte(); return; }
       if (r.issue === 'defaite') { avancer(r.seuls ? lecon(p, bete.niveau) : MONSTRES.resister(lecon(p, bete.niveau))); const blessee = MONSTRES.naviguer(partie, i.id).bete; ctx.ecranDefaite(() => affronterBete(i, blessee), ecranCarte, r.seuls ? `La bête garde la route.${SEULS}` : 'La bête garde la route, mais elle est blessée : elle aura un niveau de moins. Tu regagnes le port avec un peu d\'expérience.', pistes()); return; }
       const v = MONSTRES.vaincre(p, bete, r); avancer(v.partie, true); ecranVictoire({ id: bete.cle, nom: bete.nom, biome: c.biome }, { nouvelles: [], defis: [], ...v.bilan }, false, () => debarquer(i), p);
     }
@@ -290,6 +291,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         prendre: (sortant) => { const entrant = vueEquipage.echange; avancer(P.remplacer(partie, sortant, entrant)); SONS.jouer('recrue'); regler({ echange: null, choisi: entrant }); const n = scene.querySelector(`[data-membre="${entrant}"]`); if (n) n.focus(); },
         mener: (qui) => { avancer(P.mener(partie, qui)); SONS.jouer('pas'); ecranEquipage(); },
         deposer: (qui, sur) => { const q = P.deposer(partie, qui, sur); if (q === partie) return; avancer(q); SONS.jouer(q.equipe.includes(qui) ? 'recrue' : 'pas'); regler({ echange: null, choisi: qui }); },
+        former: () => FORMATION.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, changer: (q) => { avancer(q); SONS.jouer('pas'); }, fermer: () => ecranEquipage() }),
       });
       page.dataset.choisi = id; if (avant !== id) page.querySelector('.fiche-membre').classList.add('neuve'); afficher(barre('equipage'), page);
       const neuve = page.querySelector('.reserve'), cible = actif && page.querySelector(actif); if (neuve) neuve.scrollTop = haut; if (cible) cible.focus({ preventScroll: true });
@@ -346,7 +348,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     async function affronterAlvida() {
       const tuto = TUTORIEL.memoire(); // garde d'un essai a l'autre : une lecon donnee ne se repete pas
       for (;;) {
-        const p = partie, c = { ...PROLOGUE.combat(p), tuto }, r = await livrer({ biome: c.biome }, c, { titre: 'L\'abordage d\'Alvida', air: 'gardien' }); if (r.issue === 'abandon') return false;
+        const p = partie, c = { ...PROLOGUE.combat(p), tuto }, r = await livrer({ biome: c.biome }, c, { titre: 'L\'abordage d\'Alvida', air: 'gardien', fiche: { genre: 'tutoriel' } }); if (r.issue === 'abandon') return false;
         if (r.issue === 'victoire') { const v = PROLOGUE.vaincre(p, r); avancer(v.partie, true); await new Promise((suite) => { ecranVictoire({ id: PROLOGUE.APRES, nom: 'Alvida', biome: c.biome }, { nouvelles: [], defis: [], ...v.bilan, mots: 'Alvida s\'envole. Son canard reste là, avec ses plans : tu peux le construire au Chantier.', suite: 'Continuer' }, false, suite, p); }); return true; }
         avancer(lecon(p, PROLOGUE.NIVEAU)); if (!(await new Promise((choisir) => { ctx.ecranDefaite(() => choisir(true), () => choisir(false), 'Alvida vous jette tous à l\'eau, et rit très fort. Vous remontez dans la barque, avec un peu d\'expérience.'); }))) return false;
       }
@@ -357,4 +359,4 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION);

@@ -5,7 +5,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   'use strict';
 
   const si = (condition, facteur) => ({ si: condition, facteur });
-  // La particularite d'une forme, tant qu'on la porte. Rien que des avantages : une evolution ne retire jamais rien.
+  // Ce qu'une forme a de plus. Ses forces (ACQUIS) restent pour toujours, quelle que soit la forme portee ; le reste, son pouvoir, ne vaut que tant qu'on la porte.
   const GENRES = {
     vif: { vit: 4, mouvement: 1 }, jeune: { vit: 3, atk: 1.06 }, brutal: { atk: 1.12 }, mur: { def: 1.2 }, tenace: { pv: 1.14 },
     allonge: { portee: 1 }, feu: { pose: ['brule'] }, froid: { pose: ['ralenti'] }, malaise: { pose: ['affaibli'] }, tranchant: { pose: ['saigne'] },
@@ -26,6 +26,10 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Ce que valent n crans d'une chaine qui en compte `total` : les premiers comptent un peu plus que les derniers. */
   const gainDe = (n, total, rarete) => (n <= 0 ? 0 : (BOUT[rarete] + PAR_CRAN * (total - CRANS_MIN)) * (n / total) ** COURBE);
 
+  // Une evolution ne retire jamais rien : chaque force monte au moins de PAS_MIN, meme juste apres une forme qui l'avait fait bondir.
+  const ACQUIS = ['pv', 'atk', 'def', 'vit', 'mouvement'], PAS_MIN = { pv: 0.02, atk: 0.02, def: 0.02 };
+  const garder = (effet, acquis) => (effet ? Object.fromEntries(Object.entries(effet).filter(([k]) => ACQUIS.includes(k) === acquis)) : null);
+
   // --- les chaines -----------------------------------------------------------------------------------
   const SOI = 'soi', APOGEE = 'apogee', DEBUTS = 'À ses débuts';
   const lireForme = (texte) => { const [cle, nom, genre, attaque, nature, patron, matiere] = texte.split('|'); return { cle, nom, genre, attaque, nature, patron, matiere }; };
@@ -34,7 +38,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const n = formes.length - 1;
     return Object.freeze(formes.map((f, rang) => ({
       cle: f.cle, nom: f.nom, rang, crans: rang === n && n < CRANS_MIN ? CRANS_MIN : rang, image: imageDe(id, f.cle), aura: f.cle === APOGEE,
-      effet: f.genre ? GENRES[f.genre] : null, attaque: f.attaque ? `${id}_${f.cle}` : null, geste: f.attaque ? { nature: f.nature, patron: f.patron, matiere: f.matiere || null } : null, ecrit: f,
+      effet: garder(GENRES[f.genre], false), bond: garder(GENRES[f.genre], true) || {}, attaque: f.attaque ? `${id}_${f.cle}` : null, geste: f.attaque ? { nature: f.nature, patron: f.patron, matiere: f.matiere || null } : null, ecrit: f,
     })));
   }
   const PAR_PERSO = Object.freeze({
@@ -90,14 +94,27 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return Math.round(somme * PRIX_RARETE[rarete] * (SACRES[id] ? SACRES[id].part : 1));
   }
   const rond = (v) => Math.round(v * 1000) / 1000;
-  /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }. */
-  function force(id, stade, rarete) { const l = de(id), f = l[stade], g = f ? gainDe(f.crans, l[l.length - 1].crans, rarete) : 0; return g ? { pv: rond(1 + g), atk: rond(1 + g), def: rond(1 + g * PART_DEF) } : null; }
+  /** Les forces de chaque stade d'une chaine, a partir de rien : { pv, atk, def, vit, mouvement }. Ce que vaut le cran, plus le bond de la forme ; et jamais moins que le stade d'avant. */
+  function monter(id, rarete) {
+    const l = de(id), total = l.length ? l[l.length - 1].crans : 0;
+    return l.slice(1).reduce((faits, f) => {
+      const avant = faits[faits.length - 1], g = gainDe(f.crans, total, rarete), vaut = { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF };
+      const forces = Object.fromEntries(Object.entries(vaut).map(([k, v]) => [k, rond(Math.max(v * (f.bond[k] || 1), avant[k] + PAS_MIN[k]))]));
+      return [...faits, { ...forces, vit: Math.max(avant.vit, f.bond.vit || 0), mouvement: Math.max(avant.mouvement, f.bond.mouvement || 0) }];
+    }, [{ pv: 1, atk: 1, def: 1, vit: 0, mouvement: 0 }]);
+  }
+  const MONTEES = new Map();
+  /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }, avec vit et mouvement s'il en a gagne. null avant la premiere. */
+  function force(id, stade, rarete) {
+    const cle = `${id}/${rarete}`; if (!MONTEES.has(cle)) MONTEES.set(cle, monter(id, rarete));
+    const f = stade > 0 && MONTEES.get(cle)[stade]; return f ? Object.fromEntries(Object.entries(f).filter(([, v]) => v)) : null;
+  }
 
   /** Les planches du jeu, avec celles des apogees et des sacres : la planche de chacun, marquee `aura` ; et celles des costumes. */
   const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))), ...Object.fromEntries(Object.keys(SACRES).flatMap((id) => de(id).filter((f) => planches[f.image]).map((f) => [`${f.image}_${SACRE}`, { ...planches[f.image], aura: true, sacre: true }]))) });
 
   // --- dons : la forme se lit « luffy@gear2 », ses evolutions « luffy+3 » ; voir dons.js -------------
-  /** Les cles des dons d'un membre : ce que valent ses evolutions, et la particularite de la forme qu'il porte. */
+  /** Les cles des dons d'un membre : ce que valent ses evolutions, et le pouvoir de la forme qu'il porte, avec son attaque. */
   function dons({ id, stade = 0, forme = null }) { const f = forme && trouver(id, forme); return [...(stade ? [`${id}+${stade}`] : []), ...(f && f.effet ? [`${id}@${forme}`] : [])]; }
 
   /** Peut-il montrer cette forme ? Il l'a atteinte en evoluant, ou il l'avait deja avant les evolutions. */

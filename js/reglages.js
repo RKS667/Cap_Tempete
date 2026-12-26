@@ -4,17 +4,21 @@ var REGLAGES = (function (SONS) {
 
   const phrase = (t) => t[0].toUpperCase() + t.slice(1) + '.';
   /**
-   * Les themes et leurs lignes ; aDroite : ouvre la seconde colonne. Une ligne a des choix, un curseur (de 0 a 1), ou sinon un interrupteur ; envers : l'option vaut vrai quand il est coupe.
-   * @param {{ difficultes: object, hd: boolean, notes: boolean }} permis hd : la carte graphique suit. notes : quelqu'un les recoit.
+   * Les themes et leurs lignes ; aDroite : ouvre la seconde colonne. Une ligne a des choix, un curseur (de 0 a 1), un bouton, ou sinon un interrupteur ; envers : l'option vaut vrai quand il est coupe.
+   * @param {{ difficultes: object, hd: boolean, notes: boolean, envoi: boolean, releve: { nombre: () => number, garder: () => void } }} permis hd : la carte graphique suit. notes : quelqu'un les recoit. envoi : les statistiques peuvent partir toutes seules.
    */
-  const themes = ({ difficultes, hd, notes }) => [
+  const themes = ({ difficultes, hd, notes, envoi, releve }) => [
     { nom: 'Combat', lignes: [
       { champ: 'difficulte', nom: 'Difficulté', choix: Object.entries(difficultes).map(([cle, d]) => [cle, d.nom]), texte: (o) => phrase(difficultes[o.difficulte].texte) },
       { champ: 'vitesse', nom: 'Vitesse', choix: [[1, '1'], [2, '2'], [3, '3']], texte: () => 'Se change aussi en plein combat.' },
       { champ: 'minutage', nom: 'Coups au bon moment', texte: () => 'Clique quand le cercle touche l\'anneau, pour frapper plus fort ou parer.' },
       { champ: 'annonces', nom: 'Coups annoncés', texte: () => 'Un ennemi marqué « ! » prépare une grosse attaque : à toi de l\'éviter.' },
     ] },
-    ...(notes ? [{ nom: 'Notes', lignes: [{ champ: 'notes', nom: 'Mode notes', texte: () => 'Touche N : montre à Claude ce qui te gêne.' }] }] : []),
+    { nom: 'Aider le jeu', lignes: [
+      ...(notes ? [{ champ: 'notes', nom: 'Mode notes', texte: () => 'Touche N : montre à Claude ce qui te gêne.' }] : []),
+      ...(envoi ? [{ champ: 'stats', nom: 'Envoyer mes statistiques', texte: () => 'Tes équipes et tes résultats, sans rien sur toi.' }] : []),
+      { champ: 'fichier', nom: 'Mes statistiques', bouton: 'Enregistrer', agir: () => releve.garder(), texte: () => (releve.nombre() ? `Combats notés : ${releve.nombre()}. Le fichier est à donner à l'auteur du jeu.` : 'Un fichier à donner à l\'auteur du jeu, après un premier combat.') },
+    ] },
     { nom: 'Son', aDroite: true, lignes: [
       { champ: 'muet', nom: 'Son', envers: true, texte: () => 'La touche M le coupe ou le remet.' },
       { champ: 'volMusique', nom: 'Musique', curseur: true }, { champ: 'volBruits', nom: 'Bruitages', curseur: true, essai: 'coup' },
@@ -40,10 +44,11 @@ var REGLAGES = (function (SONS) {
       c.addEventListener('input', () => poser(champ, { [champ]: Number(c.value) / 100, muet: false })); if (essai) c.addEventListener('change', () => SONS.jouer(essai)); return el('div', { classe: 'reglage-curseur' }, c, valeur);
     };
     const basculer = ({ champ, nom, envers = false }) => {
-      const actif = () => lire()[champ] !== envers, b = el('button', { classe: 'interrupteur', role: 'switch', 'aria-label': nom, 'data-champ': champ, clic: () => poser(champ, { [champ]: !lire()[champ] }) });
+      const actif = () => Boolean(lire()[champ]) !== envers, b = el('button', { classe: 'interrupteur', role: 'switch', 'aria-label': nom, 'data-champ': champ, clic: () => poser(champ, { [champ]: !lire()[champ] }) });
       marques.push(() => { b.setAttribute('aria-checked', String(actif())); b.textContent = actif() ? 'Activé' : 'Coupé'; }); return b;
     };
-    const ligne = (q) => { const texte = q.texte && el('small', {}); if (texte) marques.push(() => { texte.textContent = q.texte(lire()); }); return el('div', { classe: 'reglage' }, el('div', {}, el('b', {}, q.nom), texte), (q.choix ? choisir : q.curseur ? glisser : basculer)(q)); };
+    const presser = ({ champ, nom, bouton, agir }) => el('button', { classe: 'option', 'aria-label': `${nom} : ${bouton}`, 'data-champ': champ, disabled: !permis.releve.nombre(), clic: agir }, bouton);
+    const ligne = (q) => { const texte = q.texte && el('small', {}); if (texte) marques.push(() => { texte.textContent = q.texte(lire()); }); return el('div', { classe: 'reglage' }, el('div', {}, el('b', {}, q.nom), texte), (q.choix ? choisir : q.curseur ? glisser : q.bouton ? presser : basculer)(q)); };
     const d = el('dialog', { classe: 'reglages', 'aria-labelledby': 'reglages-titre' }, el('h2', { id: 'reglages-titre' }, 'Réglages'),
       el('div', { classe: 'reglages-themes' }, ...themes(permis).map((t) => el('section', { classe: t.aDroite ? 'a-droite' : '' }, el('h3', {}, t.nom), ...t.lignes.map(ligne)))), el('button', { classe: 'principal', clic: () => d.close() }, 'Fermer'));
     marquer(); remarquer = marquer; document.getElementById('cadre').append(d);

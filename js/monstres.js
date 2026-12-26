@@ -1,6 +1,6 @@
 // Les betes de mer : elles surgissent quand le navire fait route vers une ile. Mini-boss au combat, jamais membres de l'equipage. Fonctions pures.
 // p.betes : { trajets, prochaine, port, vaincues, attend }. prochaine : a quel trajet la suivante surgit. attend : celle qui barre encore la route, { cle, niveau, sel }. La fenetre de rencontre est dans surgir.js.
-var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA) {
+var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   'use strict';
 
   // carrure : sa taille a l'ecran, en mini-boss ; suite : celle qu'elle a quand elle en accompagne une autre. des : niveau a partir duquel on la croise. forcee : elle ne laisse pas passer, il faut se battre.
@@ -15,7 +15,8 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA) {
     { cle: 'kraken_nord', id: 'kraken', carrure: 1.4, forme: 'nord', des: 19, forcee: true, titre: 'La fureur du Nord', texte: 'La mer gèle, puis se brise. Des bras barbelés crèvent la glace des deux côtés du navire à la fois.' },
   ];
   const PREMIERE = 1, ECART = [3, 3], SUITE = [6, 14]; // en trajets : la premiere surgit vite, puis une tous les 3 a 5. SUITE : niveaux ou elle vient avec une, puis deux autres betes
-  const PIECES = { premiere: 20, ensuite: 8 }, BUTIN = { ecus: [45, 12], planches: 7, part: 1.1 }, ECART_NIVEAU = 1, ECART_MAX = 3, MANCHE_NAUFRAGE = 14;
+  const BUTIN = { pieces: 12, premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // ce que rapporte un danger moyen ; la premiere victoire sur chacune double ses pieces. Voir danger.js
+    ECART_NIVEAU = 1, ECART_MAX = 3, MANCHE_NAUFRAGE = 14;
 
   const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom);
   const etatDe = (p) => ({ trajets: 0, prochaine: PREMIERE, port: null, vaincues: [], attend: null, ...p.betes });
@@ -31,7 +32,8 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA) {
   function preparer(p, b, niveau, sel) {
     const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= niveau), nombre = SUITE.filter((n) => niveau >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
     const chef = P.marquer({ id: b.id, niveau, carrure: b.carrure, ...(b.forme ? { surnom: nomDe(b), stade: EVOLUTIONS.trouver(b.id, b.forme).rang, forme: b.forme } : {}) }, 'b_geante');
-    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), ennemis: [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))] };
+    const ennemis = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
+    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: payer(BUTIN.pieces) * (etatDe(p).vaincues.includes(b.cle) ? 1 : BUTIN.premiere), ennemis };
   }
 
   /** Le navire fait route vers une ile. Renvoie { p, bete } : bete est null quand la mer reste calme. Revenir a l'ile que l'on vient de quitter ne compte pas. */
@@ -52,14 +54,14 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA) {
     const canons = [N.niveauDe(p, 'canons') >= 2 ? 2 : 1, 0];
     return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: bete.ennemis, boss: true, vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: bete.forcee ? 'largesoir' : 'large', livrees: [N.couleurs(p), { teinte: '#3c4a44', embleme: 'aucun' }], terrain: ARENES.pont({ graine: bete.graine, canons }) };
   }
-  /** Pieces d'evolution qu'elle rapporte. */
-  const piecesDe = (p, bete) => (etatDe(p).vaincues.includes(bete.cle) ? PIECES.ensuite : PIECES.premiere);
+  /** Est-ce la premiere fois qu'on peut la vaincre ? */
+  const neuve = (p, bete) => !etatDe(p).vaincues.includes(bete.cle);
   /** Victoire : { partie, bilan }. */
   function vaincre(p, bete, { etat }) {
-    const pieces = piecesDe(p, bete), { partie, bilan } = P.escarmouche(p, bete.ennemis, { etat, ecus: BUTIN.ecus[0] + bete.niveau * BUTIN.ecus[1], planches: BUTIN.planches, part: BUTIN.part }), e = etatDe(p);
+    const { pieces } = bete, { partie, bilan } = P.escarmouche(p, bete.ennemis, { etat, ecus: bete.ecus, planches: bete.planches, part: DANGER.partDe(BUTIN.part, bete.danger) }), e = etatDe(p);
     const apres = P.gagnerPieces({ ...partie, betes: { ...e, attend: null, vaincues: [...new Set([...e.vaincues, bete.cle])] } }, pieces); return { partie: apres, bilan: { ...bilan, pieces, bete: true, renom: [N.renom(p), N.renom(apres)] } };
   }
 
-  return { LISTE, lire, nomDe, naviguer, fuir, resister, combat, piecesDe, vaincre };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+  return { LISTE, lire, nomDe, naviguer, fuir, resister, combat, neuve, vaincre };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = MONSTRES;

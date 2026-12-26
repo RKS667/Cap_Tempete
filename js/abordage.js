@@ -1,13 +1,15 @@
 // Rencontres en mer : deux voiles croisent toujours dans les parages, et les navires amiraux gardent les ordres de bord. Fonctions pures.
 // p.abordages : { faits, amiraux, vague }. vague : { prises, reprise }, ce qui a ete pris depuis la derniere accalmie, et l'heure ou les voiles reviennent. p.ordre : l'ordre de bord choisi. Les amiraux sont dans archipel.js.
-var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA) {
+var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER) {
   'use strict';
 
-  const MER_HAUTE_NIVEAU = 17, VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, PLANCHES_AMIRAL = 12, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand');
+  const MER_HAUTE_NIVEAU = 17, VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand');
+  // ecus, planches, pieces et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
+  const PRIME_AMIRAL = { planches: 12, pieces: 15 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine
   const GENRES = {
-    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 14], planches: 3, part: 0.7, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
-    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [25, 9], planches: 6, part: 1, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
-    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [30, 10], planches: 5, part: 0.8, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
+    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 13], planches: 3, pieces: 4, part: 0.85, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
+    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
+    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
   };
   const NOMS = [['Le Goéland', 'La Chandelle', 'Le Tonneau', 'La Dérive', 'Le Hareng', 'La Marmite', 'Le Cormoran', 'La Semelle', 'Le Rasoir', 'La Girouette', 'Le Gourdin', 'La Mandoline'], ['Borgne', 'en Retard', 'sans Fond', 'de Travers', 'qui Grince', 'de Minuit', 'du Dimanche', 'sans Scrupule', 'à Crédit', 'du Bout du Monde']];
 
@@ -50,15 +52,15 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA) {
   }
 
   function voile(p, mer, k, pris) {
-    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.max(1, niveauMer(p, mer) + g.ecart), lieu = mouiller(p, mer, d, pris, 'voile');
-    return { id: `v${k}`, genre, nom: `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis: equipage(p, niveau, genre, d), ecus: g.ecus[0] + niveau * g.ecus[1], planches: g.planches, part: g.part, livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
+    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.max(1, niveauMer(p, mer) + g.ecart), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
+    return { id: `v${k}`, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: payer(g.pieces), part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
   }
 
   /** Le prochain amiral de cette mer, des que l'equipage y a gagne assez d'iles. */
   function amiral(p, mer) {
     const a = D.AMIRAUX.find((x) => x.mer === mer && !etatDe(p).amiraux.includes(x.id)); if (!a || SAGA.prises(p).filter((id) => P.ile(id).mer === mer).length < a.apres) return null;
     const force = P.niveauSuivi(p, a.niveau), ennemis = a.ennemis.map((id, k) => { const niveau = force - (k ? 1 : 0); return { ...P.marquer({ id, niveau }, k ? null : a.marque, k), grade: P.gradeAttendu(id, niveau) }; });
-    const [x, y] = mouiller(p, mer, des(brouiller(a.id + p.ouvertes.length)), [], 'amiral'); return { ...a, x, y, livree: { teinte: a.livree[0], embleme: a.livree[1] }, rang: 3, niveau: force, genre: 'amiral', amiral: true, sorte: 'Navire amiral', ennemis, ecus: a.prime, planches: PLANCHES_AMIRAL, part: PART_AMIRAL };
+    const danger = DANGER.mesurer(p, ennemis), payer = (n) => Math.max(n, DANGER.payer(n, danger)), [x, y] = mouiller(p, mer, des(brouiller(a.id + p.ouvertes.length)), [], 'amiral'); return { ...a, x, y, livree: { teinte: a.livree[0], embleme: a.livree[1] }, rang: 3, niveau: force, genre: 'amiral', amiral: true, sorte: 'Navire amiral', ennemis, danger, ecus: payer(a.prime), planches: payer(PRIME_AMIRAL.planches), pieces: payer(PRIME_AMIRAL.pieces), part: PART_AMIRAL };
   }
 
   /** Le prochain amiral a prendre : { amiral, iles, present }, ou null s'il n'y en a plus ou que sa mer est encore fermee. iles : iles gagnees dans sa mer. */
@@ -81,7 +83,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA) {
   /** Victoire en mer. Un amiral laisse son ordre de bord. Renvoie { partie, bilan }. */
   function vaincre(p, v, { etat }, maintenant = Date.now()) {
     const { partie, bilan } = P.escarmouche(p, v.ennemis, { etat, ecus: v.ecus, planches: v.planches, part: v.part }), e = etatDe(p), abordages = { ...e, faits: e.faits + 1, ...(v.amiral ? { amiraux: [...e.amiraux, v.id] } : { vague: compter(p, maintenant) }) };
-    const apres = { ...partie, abordages, ...(v.amiral && !p.ordre ? { ordre: v.ordre } : {}) }; const offertes = v.amiral ? P.OFFERTES.amiral : 0; return { partie: P.offrir(apres, offertes), bilan: { ...bilan, offertes, ordre: v.amiral ? v.ordre : null, renom: [N.renom(p), N.renom(apres)] } };
+    const apres = { ...partie, abordages, ...(v.amiral && !p.ordre ? { ordre: v.ordre } : {}) }; const offertes = v.amiral ? P.OFFERTES.amiral : 0; return { partie: P.gagnerPieces(P.offrir(apres, offertes), v.pieces), bilan: { ...bilan, offertes, pieces: v.pieces, ordre: v.amiral ? v.ordre : null, renom: [N.renom(p), N.renom(apres)] } };
   }
 
   // --- ordres de bord -------------------------------------------------------------------
@@ -90,5 +92,5 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA) {
   const choisirOrdre = (p, cle) => (ordres(p).includes(cle) ? { ...p, ordre: cle } : p);
 
   return { GENRES, ACCALMIE, accalmie, voiles, prochain, combat, vaincre, ordres, choisirOrdre };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof CAP !== 'undefined' ? CAP : require('./cap.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof CAP !== 'undefined' ? CAP : require('./cap.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ABORDAGE;

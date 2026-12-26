@@ -1,11 +1,11 @@
 // Au large : ton navire qui vogue sur la carte, les voiles a aborder et ce qu'on y gagne. Regles : abordage.js. Routes : cap.js.
-var LARGE = (function (D, P, N, A, O, H, CAP, BATEAUX, FLOTTE, CARTOUCHE) {
+var LARGE = (function (D, P, N, A, O, H, CAP, BATEAUX, FLOTTE, CARTOUCHE, DANGER) {
   'use strict';
 
   const direReste = (n) => (n > 1 ? `Encore ${n} navires à prendre, puis la mer se videra dix minutes.` : 'Le dernier navire avant dix minutes de mer vide.');
   const COURT = { marchand: 'Marchand', chasseur: 'Chasseur', poudriere: 'Poudrière' };
 
-  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, feter, carte, troupe, ecus, planches, noter }. */
+  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, feter, carte, troupe, ecus, planches, pieces, noter }. */
   function creer(ctx, jeu) {
     const { el } = ctx; let vogue = null, merDuNavire = 0, choisie = null, dessin = null;
     const livree = N.couleurs;
@@ -54,12 +54,12 @@ var LARGE = (function (D, P, N, A, O, H, CAP, BATEAUX, FLOTTE, CARTOUCHE) {
     function panneau(v) {
       const p = jeu.partie(), moyen = P.niveauMoyen(p), dur = v.niveau > moyen + 1, capitaine = v.ennemis[0].id;
       return el('aside', { classe: 'panneau-ile serre voile' }, el('div', { classe: 'lieu-page' }, CARTOUCHE.entete(el, v.nom, v.niveau, moyen, v.sorte), el('p', {}, v.texte), jeu.troupe([v.ennemis]), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif('chef', [capitaine])),
-        dur ? el('p', { classe: 'attention' }, `Ton équipe est de niveau ${moyen}. Ce navire est trop fort pour elle.`) : null, el('div', { classe: 'lieu-butin' }, el('span', {}, 'Butin'), jeu.ecus(v.ecus), jeu.planches(v.planches)), v.amiral ? trophee(v) : null,
+        dur ? el('p', { classe: 'attention' }, `Ton équipe est de niveau ${moyen}. Ce navire est trop fort pour elle.`) : null, DANGER.jauge(el, v.danger), el('div', { classe: 'lieu-butin' }, el('span', {}, 'Butin'), jeu.ecus(v.ecus), jeu.planches(v.planches), jeu.pieces(v.pieces)), v.amiral ? trophee(v) : null,
         v.amiral ? null : el('p', { classe: 'accalmie-avant' }, direReste(A.accalmie(p).reste)), el('p', { classe: 'astuce' }, 'Entre les deux coques, c\'est l\'eau : bouscule-les dedans, surtout ceux qui ont mangé un fruit du démon.')), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => aborder(v) }, 'Aborder')));
     }
 
     async function aborder(v) {
-      const p = jeu.partie(), c = A.combat(p, v), r = await jeu.livrer({ biome: c.biome }, c, { titre: v.nom, note: v.amiral ? 'Navire amiral.' : '', air: v.amiral ? 'gardien' : 'abordage' }); if (r.issue === 'abandon') { jeu.carte(); return; }
+      const p = jeu.partie(), c = A.combat(p, v), r = await jeu.livrer({ biome: c.biome }, c, { titre: v.nom, note: v.amiral ? 'Navire amiral.' : '', air: v.amiral ? 'gardien' : 'abordage', fiche: { genre: v.amiral ? 'amiral' : 'navire', lieu: v.amiral ? v.id : v.genre } }); if (r.issue === 'abandon') { jeu.carte(); return; }
       if (r.issue === 'defaite') { jeu.avancer(jeu.lecon(p, v.niveau)); ctx.ecranDefaite(() => aborder(v), jeu.carte, 'Vous regagnez votre bord à la nage, avec un peu d\'expérience. Le navire croise toujours dans les parages.', jeu.pistes()); return; }
       const { partie, bilan } = A.vaincre(p, v, r); choisie = null; jeu.avancer(partie, true); if (!v.amiral && !A.accalmie(partie).reste) jeu.noter('La mer se vide', 'Quinze navires pris : plus personne n\'ose sortir du port. Des voiles reviendront dans dix minutes. L\'histoire, elle, n\'attend pas.', 'or'); jeu.feter(v, c.biome, bilan, p);
     }
@@ -70,4 +70,4 @@ var LARGE = (function (D, P, N, A, O, H, CAP, BATEAUX, FLOTTE, CARTOUCHE) {
   }
 
   return { creer };
-})(DONNEES, PARTIE, NAVIRE, ABORDAGE, ORDRES, HISTOIRE, CAP, BATEAUX, FLOTTE, CARTOUCHE);
+})(DONNEES, PARTIE, NAVIRE, ABORDAGE, ORDRES, HISTOIRE, CAP, BATEAUX, FLOTTE, CARTOUCHE, DANGER);

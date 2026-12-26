@@ -1,5 +1,5 @@
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE) {
   'use strict';
 
   const CLE_OPTIONS = 'localgameop.options.v1';
@@ -13,7 +13,7 @@
   function lireOptions() {
     try {
       const o = JSON.parse(localStorage.getItem(CLE_OPTIONS)) || {};
-      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false };
+      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null };
     } catch (err) { console.warn('Options illisibles', err); return OPTIONS_BASE; }
   }
   const animees = () => options.animations; // actives d'office, meme si Windows a coupe les siennes : le joueur choisit dans les reglages
@@ -68,15 +68,19 @@
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages })));
+    if (ENVOI && options.stats === null && RELEVE.nombre() >= RELEVE.PAQUET) RELEVE.demander({ el, dans: () => scene.querySelector('.titre'), repondre: (stats) => changerOption({ stats }) });
   }
 
   // --- reglages --------------------------------------------------------------
   /** Ce qu'un reglage change a l'ecran titre, derriere la fenetre. */
   const REDESSINENT = ['animations', 'hd'];
   function apresReglage(champ) { if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); }
-  const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
+  const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
   /** Touche M : coupe ou remet le son, sur tous les ecrans. */
   function basculerSon(e) { if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return; changerOption({ muet: !options.muet }); REGLAGES.rafraichir(); avertir(options.muet ? 'Son coupé. M pour le remettre.' : 'Son remis.'); }
+
+  /** Les statistiques d'un combat de l'aventure, pour equilibrer le jeu. Elles ne partent que si le joueur l'a voulu, voir releve.js. */
+  const ENVOI = EN_LIGNE && Boolean(RELEVE.ADRESSE), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: ENVOI && options.stats === true });
 
   const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, { ...options, notes: !EN_LIGNE }, revoirConseils);
 
@@ -126,7 +130,7 @@
     if (moteur() === VUEHD) { const fond = VUEHD.carte(iles, etat, nom); fond.className = 'fond'; return { fond, toile: null }; }
     const toile = el('canvas', { classe: 'carte-mer', 'aria-hidden': 'true' }); CARTE2D.dessiner(toile, iles, etat); return { fond: null, toile };
   }
-  const campagne = CAMPAGNE.creer({ scene, el, afficher, fondDecor, carteperso, cartemembre, retournable, mer, moteur, options: () => options, changerOption, ouvrirAide, ecranDefaite, avertir, animees, quitter: () => ecranTitre() });
+  const campagne = CAMPAGNE.creer({ scene, el, afficher, fondDecor, carteperso, cartemembre, retournable, mer, moteur, options: () => options, changerOption, relever: consigner, ouvrirAide, ecranDefaite, avertir, animees, quitter: () => ecranTitre() });
 
   /** Le bloc-notes du joueur, touche N, sur tous les ecrans. */
   const bloc = BLOC.creer({ el, actif: () => options.notes && !EN_LIGNE, rendu: () => (moteur() === VUEHD ? 'HD' : 'classique'), reglages: () => ({ difficulte: options.difficulte, vitesse: options.vitesse, minutage: options.minutage, annonces: options.annonces, animations: animees() }) });
@@ -173,4 +177,4 @@
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre')) });
   RENDU.charger((p) => avancement(p / 2)).then(preparerIles).then(chargerHd).then(() => { enCharge = false; ecranTitre(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE);

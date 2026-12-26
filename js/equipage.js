@@ -38,7 +38,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE) {
 
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
-   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
+   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former() }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
     const { el } = ctx, rarete = (m) => TAVERNE.RARETES[rangDe(m)], style = (m) => `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${rarete(m).couleur}`, attend = vue.echange !== null, etoiles = (m) => AFFICHE.etoiles(el, rarete(m).etoiles);
@@ -68,7 +68,8 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE) {
     if (n > BEAUCOUP) trier(vue.cherche); else personne.hidden = true;
     const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
-        el('div', { classe: 'effectif-tete' }, el('h2', {}, attend ? (serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`) : `Au combat : ${p.equipe.length} sur ${P.TAILLE_EQUIPE}`), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens),
+        el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
+          : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
         n ? el('div', { classe: 'reserve-cadre' }, liste, personne) : el('p', { classe: 'reserve-vide' }, 'Paie une tournée à la taverne : quelqu\'un se lèvera pour te suivre.')),

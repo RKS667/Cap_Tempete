@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS) {
+var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO) {
   'use strict';
 
   let S = null; // scene en cours
@@ -87,7 +87,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     b.hidden = !o; if (o) b.title = `Ordre de ton navire, une fois par combat, sans finir ton tour. ${o.texte}`; ['pointerenter', 'focus'].forEach((t) => b.addEventListener(t, voir(true))); ['pointerleave', 'blur'].forEach((t) => b.addEventListener(t, voir(false))); return b;
   }
 
-  function monterHud(racine) {
+  function monterHud(racine, signal) {
     const h = el('div', 'hud'); h.dataset.climat = S.biome; const haut = el('div', 'hud-haut'), bas = el('div', 'hud-bas');
     const elan = (camp, nom) => { const b = el('div', 'elan elan-' + camp); b.append(el('span', '', nom), el('div', 'elan-points')); return b; };
     const file = el('ol', 'file'); file.setAttribute('aria-label', 'Ordre des tours');
@@ -96,12 +96,13 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); rappel.hidden = !(S.auto && S.boss); if (S.auto && S.boss) { dire(direSansOrdres()); SONS.jouer('refus'); } commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false'); if (S.boss) auto.title = direSansOrdres();
     const vite = bouton('petit', 'Vitesse ' + S.options.vitesse, '', () => { const v = S.options.vitesse % VITESSE_MAX + 1; S.options = { ...S.options, vitesse: v }; vite.firstChild.textContent = 'Vitesse ' + v; S.surOption({ vitesse: v }); });
     const quitter = bouton('petit', 'Abandonner', '', () => { if (quitter.dataset.sur) { S.quitte = true; commander({ type: 'reglage' }); } else { quitter.dataset.sur = '1'; quitter.firstChild.textContent = 'Sûr ?'; setTimeout(() => { delete quitter.dataset.sur; quitter.firstChild.textContent = 'Abandonner'; }, 2500); } });
-    reglages.append(auto, vite, quitter, rappel);
+    const memento = MEMENTO.creer({ noeud: el, unites: () => S.e.unites, nomDe, annonces: S.options.annonces, signal });
+    reglages.append(memento.noeud, auto, vite, quitter, rappel);
     const message = el('p', 'hud-message'); message.setAttribute('role', 'status');
     const infos = el('div', 'hud-infos'); infos.hidden = true;
     const defis = el('ul', 'hud-defis');
     const ordre = boutonOrdre();
-    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, file, message, defis, ordre, infos, bas, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
+    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, file, message, defis, ordre, infos, bas, memento, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
   }
 
   const dire = (texte) => { S.hud.message.textContent = texte; };
@@ -127,7 +128,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   function majHaut() {
     if (!S.fougue && AIRS.emballe(S.e)) { S.fougue = true; SONS.fougue(1); } // une fois emballee, la musique le reste jusqu'au bout
-    majFile(); ['joueur', 'ennemi'].forEach(majElan);
+    majFile(); S.hud.memento.maj(); ['joueur', 'ennemi'].forEach(majElan);
     majDefis();
   }
 
@@ -615,7 +616,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     S = { e, vis, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
-    racine.replaceChildren(...S.vue.noeuds); monterHud(racine); brancher(toile, controle.signal); boucle(); rafraichir();
+    racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir();
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
     const taire = TEMOIN.suivre('combat', (marques) => temoigner(config, marques)); await ouvrirCombat(racine, config); if (S.guide && !S.quitte) await S.guide.ouvrir();
     try {
@@ -633,4 +634,4 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS);
+})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO);

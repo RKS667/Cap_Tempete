@@ -1,5 +1,5 @@
 // La fenetre des evolutions : ou en est quelqu'un, ce qu'il deviendra ensuite et ce que cela lui apporte, puis toutes ses formes. Les regles sont dans partie.js et evolutions.js.
-var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
+var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   'use strict';
 
   const DUREE = 1500, BASCULE = 820; // la metamorphose, en ms ; BASCULE : quand la nouvelle forme apparait dans la lumiere
@@ -7,12 +7,20 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
 
   const etoilesDe = (rarete) => Object.keys(D.RANGS).indexOf(rarete) + 1;
 
-  /** Ce que donne une forme, en clair : son attaque, puis sa particularite. */
+  const BONDS = { pv: 'PV', atk: 'attaque', def: 'défense', vit: 'vitesse', mouvement: 'déplacement' };
+  /** Ce que donne une forme, en clair : son attaque, le bond de force qui reste pour toujours, et le pouvoir qui ne vaut qu'avec elle. */
   function apports(id, f) {
-    const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`); return { attaque: t ? { nom: t.nom, texte: t.texte } : null, particularite: don ? don.texte : '' };
+    const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`), forces = Object.keys(f.bond || {}).map((k) => BONDS[k]);
+    return { attaque: t ? { nom: t.nom, texte: t.texte } : null, bond: forces.length ? `Grand bond en ${forces.join(' et en ')}, gardé pour toujours.` : '', particularite: don && don.texte ? `Avec cette forme : ${don.texte}` : '' };
   }
   /** Ce que valent toutes ses evolutions reunies, en une phrase. */
-  function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.atk)} de PV et d'attaque, ${pct(f.def)} de défense` : ''; }
+  function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.pv)} de PV, ${pct(f.atk)} d'attaque, ${pct(f.def)} de défense` : ''; }
+  /** Ses forces a ce stade, avec ses talents et son rang, comme sur sa carte. */
+  function forcesDe(m, stade) { const l = DONS.actifs({ ...m, stade }), g = DONS.reunir(l), s = R.statsAuNiveau(m.id, m.niveau, l, m.grade); return { PV: s.pvMax, Attaque: s.atk, Défense: s.def, Vitesse: D.PERSOS[m.id].vit + g.vit, Déplacement: D.PERSOS[m.id].mouvement + g.mouvement }; }
+  /** Ce que la prochaine evolution fait gagner, en chiffres : [{ nom, avant, apres }]. Vitesse et deplacement seulement s'ils bougent. */
+  function gains(m) {
+    const avant = forcesDe(m, m.stade || 0), apres = forcesDe(m, (m.stade || 0) + 1); return Object.keys(avant).map((nom) => ({ nom, avant: avant[nom], apres: apres[nom] })).filter((x, i) => i < 3 || x.apres !== x.avant);
+  }
   /** Toutes ses formes : [{ cle, nom, image, etat, attaque, particularite }]. etat : portee, acquise, prochaine, future. */
   function lignes(m) {
     const stade = m.stade || 0, etat = (f) => (EVOLUTIONS.atteinte(m, f.cle) ? (f.cle === (m.forme || EVOLUTIONS.de(m.id)[0].cle) ? 'portee' : 'acquise') : f.rang === stade + 1 ? 'prochaine' : 'future');
@@ -41,14 +49,14 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
     document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); fermer(); }); d.addEventListener('cancel', (e) => { if (occupe) e.preventDefault(); });
 
     const mot = (x) => { const m = motRang(P.membre(lire(), id), x); return m ? el('p', { classe: `evoluer-royal ${x.ouvre}` }, m) : null; };
-    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.particularite ? el('p', {}, x.particularite) : null);
+    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null);
     const portrait = (x, classe) => el('div', { classe: `evoluer-corps ${classe}` }, vignette(x.image, 210, 200));
 
     /** A droite : la suivante, son prix, et le bouton. Ou la fin du chemin. */
     function suite(p, m, l) {
-      const o = P.prochaineEvolution(p, m); if (!o) return el('section', { classe: 'evoluer-suite fin' }, el('div', { classe: 'evoluer-mots' }, el('h3', {}, 'Au bout du chemin'), el('p', {}, 'Toutes ses formes sont à toi. Porte celle que tu veux.')));
+      const o = P.prochaineEvolution(p, m); if (!o) return el('section', { classe: 'evoluer-suite fin' }, el('div', { classe: 'evoluer-mots' }, el('h3', {}, 'Au bout du chemin'), el('p', {}, 'Toutes ses formes sont à toi. Porte celle que tu veux : sa force reste la même.')));
       const x = l[o.rang], fait = Math.min(1, (p.pieces || 0) / o.prix), agir = () => metamorphoser(x);
-      return el('section', { classe: 'evoluer-suite' }, portrait(x, 'a-venir'), el('div', {}, textes(x), el('p', { classe: 'evoluer-force' }, `${forceDe(id, o.rang)} en tout.`),
+      return el('section', { classe: 'evoluer-suite' }, portrait(x, 'a-venir'), el('div', {}, textes(x), el('dl', { classe: 'evoluer-gains' }, ...gains(m).filter((g) => g.apres > g.avant).map((g) => el('div', {}, el('dt', {}, g.nom), el('dd', {}, String(g.avant), el('i', { 'aria-hidden': 'true' }, '→'), el('b', {}, String(g.apres)))))),
         el('span', { classe: 'xp', role: 'img', 'aria-label': `${p.pieces || 0} pièces sur ${o.prix}` }, el('i', { style: `width:${Math.round(fait * 100)}%` })), el('button', { classe: 'dore', 'data-evoluer': o.cle, disabled: !o.possible, clic: agir }, direPrix(o))));
     }
     function tuile(x) {
@@ -74,6 +82,6 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
     remplir(); d.showModal(); centrer(); return d;
   }
 
-  return { lignes, motRoyal, motRang, cheminDuRang, compte, forceDe, direPrix, ouvrir };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'));
+  return { lignes, gains, motRoyal, motRang, cheminDuRang, compte, forceDe, direPrix, ouvrir };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUER;

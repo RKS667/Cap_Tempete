@@ -105,5 +105,5 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
     montrer(); expedier(); return { montrer, poser, lister };
   }
 
-  return { creer, ecran, toucher };
+  return { creer, ecran, toucher, telecharger };
 })(TEMOIN, CLICHE, NOTES, LIAISON, SONS);

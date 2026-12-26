@@ -80,7 +80,29 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
   /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
   const permise = (p, ids) => R.equipePermise(ids, gradeDe(p));
-  const combattant = (p, id) => { const m = membre(p, id); return { ...m, dons: DONS.actifs(m) }; };
+  const combattant = (p, id) => { const m = membre(p, id), place = p.formation && placesDe(p)[id]; return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}) }; };
+
+  // --- la formation : ou chacun commence, dans tous les combats ---------------------------------------
+  // p.formation : { id: [colonne, ligne] }, ce que le joueur a choisi. Absente tant qu'il n'a rien change. Sur le terrain, regles.js decale celui dont la case est prise par un rocher.
+  const meme = (a, b) => a[0] === b[0] && a[1] === b[1];
+  /** La place de chacun de ceux qui se battent : la sienne, ou la premiere libre des places d'origine. */
+  function placesDe(p) {
+    const voulues = p.formation || {}, prises = [], prendre = (c) => { prises.push(c); return c; }, libre = (c) => !prises.some((x) => meme(x, c)), siennes = Object.fromEntries(p.equipe.filter((id) => voulues[id] && libre(voulues[id])).map((id) => [id, prendre(voulues[id])]));
+    return Object.fromEntries(p.equipe.map((id) => [id, siennes[id] || prendre(R.PLACES.find(libre))]));
+  }
+  /** Pose quelqu'un sur cette case. Si elle est prise, les deux echangent. Rend la meme partie si rien ne change. */
+  function placer(p, id, ou) {
+    const avant = placesDe(p); if (!avant[id] || !placeValide(ou) || meme(avant[id], ou)) return p; const autre = p.equipe.find((x) => meme(avant[x], ou));
+    return { ...p, formation: { ...avant, [id]: ou, ...(autre ? { [autre]: avant[id] } : {}) } };
+  }
+  /** Tout le monde revient aux places d'origine. */
+  const reformer = (p) => { const { formation, ...reste } = p; return formation ? reste : p; };
+  const placeValide = (c) => Array.isArray(c) && c.length === 2 && c.every(Number.isInteger) && c[0] >= 0 && c[0] < R.ZONE && c[1] >= 0 && c[1] < R.LIGNES;
+  /** L'equipe a change : qui entre prend la place, sur le terrain, de qui sort. */
+  function heriter(p, q) {
+    if (!p.formation || p.equipe === q.equipe) return q; const avant = placesDe(p), sortis = p.equipe.filter((id) => !q.equipe.includes(id)), entres = q.equipe.filter((id) => !p.equipe.includes(id));
+    return { ...q, formation: Object.fromEntries(q.equipe.map((id) => [id, avant[id] || avant[sortis[entres.indexOf(id)]]]).filter(([, c]) => c)) };
+  }
 
   /** Le nom qu'un adversaire porte sur cette ile. chef : celui du premier ; surnoms : un par adversaire. */
   const nomSurPlace = (i, n) => (i.surnoms || [i.chef])[n];
@@ -157,7 +179,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** entrant prend la place de sortant. S'il est deja au combat, les deux echangent. */
   function remplacer(p, sortant, entrant) {
     if (!p.equipe.includes(sortant) || !possede(p, entrant) || sortant === entrant) return p;
-    const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return permise(p, equipe) ? { ...p, equipe } : p;
+    const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return permise(p, equipe) ? heriter(p, { ...p, equipe }) : p;
   }
   /** Les Souverains en trop d'une partie d'avant la limite passent en reserve ; les plus forts des autres prennent leur place. */
   function limiterSouverains(p) {
@@ -309,7 +331,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       && liste(p.ouvertes) && p.ouvertes.length > 0 && p.ouvertes.every((id) => ile(id)) && liste(p.gagnees)
       && liste(p.taverne) && p.taverne.every((o) => o && D.PERSOS[o.id] && Number.isFinite(o.prix)) && Number.isFinite(p.ecus) && Number.isFinite(p.graine)
       && (p.croises === undefined || (liste(p.croises) && p.croises.every((id) => Object.hasOwn(D.PERSOS, id))))
-      && table(p.recits, mots) && mots(p.sac) && mots(p.quetes) && mots(p.vues) && mots(p.attente) && PRIME.valide(p.prime) && SAGA.valide(p)
+      && table(p.formation, placeValide) && table(p.recits, mots) && mots(p.sac) && mots(p.quetes) && mots(p.vues) && mots(p.attente) && PRIME.valide(p.prime) && SAGA.valide(p)
       && table(p.defis, liste) && table(p.retours, Number.isFinite) && table(p.revanches, (n) => Number.isInteger(n) && n >= 0) && table(p.lieux, liste) && N.valide(p.navire) && N.bordValide(p.bord) && merValide(p) && N.livreeValide(p.livree) && FLOTTE.valide(p.flotte) && FLOTTE.amarresValides(p.amarres, (navire, bord) => N.valide(navire) && N.bordValide(bord), N.livreeValide) && (p.foudres === undefined || (liste(p.foudres) && p.foudres.every((id) => ile(id)))) && C.valide(p.contrats)
       && ['planches', 'pieces'].every((k) => p[k] === undefined || (Number.isInteger(p[k]) && p[k] >= 0)) && betesValides(p.betes) && (p.escale === undefined || p.escale === null || (typeof p.escale === 'object' && Boolean(ile(p.escale.ile))));
   }
@@ -324,7 +346,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   return {
     CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
-    entrainer, basculerEquipe, remplacer, deposer, mener, victoire, valide, sauver, charger,
+    entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;

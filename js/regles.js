@@ -127,7 +127,19 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Le terrain, drapeaux poses sur toutes les cases ou l'on peut marcher. */
   const marquer = (t, but) => (!but || !DRAPEAUX[but.type] ? t : { ...t, ...Object.fromEntries(DRAPEAUX[but.type].flatMap((x) => Array.from({ length: LIGNES }, (_, y) => x + ',' + y)).filter((c) => !['mer', 'eau', 'passerelle', 'canon', ...PLEINS].includes(t[c])).map((c) => [c, 'borne'])) });
 
-  const PLACES = [[1, 0], [1, 2], [0, 1], [0, 3]];
+  const PLACES = [[1, 0], [1, 2], [0, 1], [0, 3]], ZONE = 3; // ZONE : les colonnes ou ton equipe peut commencer
+  const DEBOUT = [undefined, 'hauteur', 'abri', 'glace', 'borne', 'passerelle'];
+  /**
+   * Ou chacun de tes combattants commence : [[x, y], ...]. case : place imposee par l'histoire. place : celle que le joueur a choisie, voir partie.js ;
+   * si un rocher, de l'eau ou quelqu'un l'occupe, la case libre la plus proche. Ceux dont la place est libre passent d'abord : personne ne la leur prend.
+   */
+  function installer(joueurs, terrain, prises) {
+    const cle = ([x, y]) => x + ',' + y, pris = new Set([...prises, ...joueurs.filter((m) => m.case).map((m) => m.case)].map(cle)), ou = joueurs.map((m, i) => m.case || (m.place ? null : PLACES[i])); ou.filter(Boolean).forEach((c) => pris.add(cle(c)));
+    const bonne = (c) => !pris.has(cle(c)) && DEBOUT.includes(terrain[cle(c)]), prendre = (i, c) => { ou[i] = c; pris.add(cle(c)); }, zone = Array.from({ length: ZONE * LIGNES }, (_, k) => [k % ZONE, Math.floor(k / ZONE)]);
+    joueurs.forEach((m, i) => { if (!ou[i] && bonne(m.place)) prendre(i, m.place); });
+    joueurs.forEach((m, i) => { if (ou[i]) return; const loin = ([x, y]) => Math.abs(x - m.place[0]) + Math.abs(y - m.place[1]) + x / 10; prendre(i, zone.filter(bonne).sort((a, b) => loin(a) - loin(b))[0] || PLACES[i]); });
+    return ou;
+  }
   /** Applique les faveurs et les blessures (vie : part de PV restante) a un combattant du joueur. */
   function favoriser(u, f, vie = 1) {
     const pvMax = Math.round(u.pvMax * f.pv);
@@ -143,14 +155,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but);
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
-    const place = (liste, camp) => liste.slice(0, 4).map((m, i) => {
-      const [x, y] = PLACES[i], [cx, cy] = m.case || [camp === 'joueur' ? x : COLS - 1 - x, y];
-      return creerUnite(camp[0] + i, m, camp, cx, cy);
-    });
+    const eux = ennemis.slice(0, 4).map((m, i) => m.case || [COLS - 1 - PLACES[i][0], PLACES[i][1]]);
     const sol = terrain && objectif && objectif.type === 'prise' ? { ...terrain, ...Object.fromEntries(BORNES.map((c) => [c, 'borne'])) } : terrain, entamer = (u) => ({ ...u, pv: Math.max(1, Math.round(u.pvMax * (1 - faveurs.bordee))) });
+    const lieu = marquer(sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), objectif), nous = installer(joueurs.slice(0, 4), lieu, eux), place = (liste, camp, ou) => liste.slice(0, 4).map((m, i) => creerUnite(camp[0] + i, m, camp, ...ou[i]));
     const etat = {
-      unites: [...place(joueurs, 'joueur').map((u, i) => favoriser(u, faveurs, joueurs[i].vie)), ...place(ennemis, 'ennemi').map(renforcer).map(entamer)],
-      terrain: marquer(sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), objectif), large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
+      unites: [...place(joueurs, 'joueur', nous).map((u, i) => favoriser(u, faveurs, joueurs[i].vie)), ...place(ennemis, 'ennemi', eux).map(renforcer).map(entamer)],
+      terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
       vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
@@ -797,7 +807,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   return {
-    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
