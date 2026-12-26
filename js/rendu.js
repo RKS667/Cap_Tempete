@@ -321,7 +321,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   function dessinerVignette(c, id, l, h, cadrage) {
     const [x, y, pl, ph, ax] = PLANCHES[id].anims.attente[0]; c.imageSmoothingQuality = 'high';
     if (cadrage === 'tete') { const cote = ph * 0.6; c.drawImage(image(id), x + Math.max(0, Math.min(pl - cote, ax - cote / 2)), y, Math.min(cote, pl), cote, 0, 0, l * 2 * Math.min(1, pl / cote), h * 2); return; }
-    const f = Math.min(l * 2 / pl, h * 2 / ph) * 0.96; c.drawImage(image(id), x, y, pl, ph, l - pl * f / 2, h * 2 - ph * f, pl * f, ph * f);
+    const pose = typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, pose, l * 2, h * 2); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
   }
 
   /** Planche d'un personnage, pour l'animer hors combat. */

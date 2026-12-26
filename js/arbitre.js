@@ -3,7 +3,7 @@ var ARBITRE = (function (E, SONS) {
   'use strict';
 
   const MARGE = 3, ECOUTE = { rapide: 420, lent: 1500 }, RIEN = { sols: [], jets: [], acteurs: [], etats: null }; // MARGE : cases autour de l'epreuve ou sa plaque s'affiche ; ECOUTE : temps entre deux coups de cloche, en ms
-  const TOUJOURS = ['course', 'frappe']; // une fois lancees, elles continuent meme si l'on s'eloigne
+  const TOUJOURS = ['course', 'frappe', 'sauvetage']; // une fois lancees, elles continuent meme si l'on s'eloigne
 
   /** Rectangle qui entoure tout ce qui sert a l'epreuve. */
   function etendue(d, lue) {

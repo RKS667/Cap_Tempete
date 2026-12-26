@@ -106,7 +106,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   /** Les effets du combat, a l'echelle de la scene. Une charge frappe depuis la case voisine de la cible. */
   function miseEnScene(cle, t, x, couleur) {
     const lanceur = pied(t.forme === 'charge' ? { ...x.cible, x: x.cible.x - 1 } : x.lanceur), cases = x.touchees.map(pied), fin = pied(x.touchees.reduce((m, c) => (c.x > m.x ? c : m)));
-    return GESTES.composer(cle, t.nature, { lanceur, cible: pied(x.cible), fin, cases, touches: [lanceur, pied(x.cible)], sens: 1, couleur, echelle: ECHELLE_EFFETS, loin: x.cible.x - x.lanceur.x > 1 });
+    return GESTES.composer(t.geste || cle, t.nature, { lanceur, cible: pied(x.cible), fin, cases, touches: [lanceur, pied(x.cible)], sens: 1, couleur, echelle: ECHELLE_EFFETS, loin: x.cible.x - x.lanceur.x > 1 });
   }
 
   /** dessous : seulement les marques au sol, qui s'effacent avant la fin de la boucle ; sinon tout le reste. */

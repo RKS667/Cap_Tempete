@@ -2,11 +2,15 @@
 var MARQUES2D = (function () {
   'use strict';
 
-  // forme : 'anneau', 'pave', 'bouche' ou 'trait' ; teinte : r,g,b ; part : opacite
+  // forme : 'anneau', 'pave', 'bouche', 'trait', 'nappe' (de l'eau : m.l et m.p, sa taille en cases) ou 'frange' (son bord d'ecume) ; teinte : r,g,b ; part : opacite
   const TONS = {
     or: { forme: 'anneau', teinte: '255,215,106', part: 0.95 }, cible: { forme: 'anneau', teinte: '255,240,190', part: 0.6 }, rayon: { forme: 'trait', teinte: '255,247,196', part: 0.9 }, regard: { forme: 'pave', teinte: '255,86,70', part: 0.34 },
+    mer: { forme: 'nappe', teinte: '34,84,118', part: 0.8, haut: 0.09 }, ecume: { forme: 'frange', teinte: '226,244,250', part: 0.92, haut: 0.11 },
     calme: { forme: 'bouche', teinte: '18,14,30', part: 0.34 }, gronde: { forme: 'bouche', teinte: '255,140,60', part: 0.62 }, vif: { forme: 'pave', teinte: '255,120,60', part: 0.5 },
   };
+  const FLOCON = 9; // largeur d'un paquet d'ecume, en pixels
+  /** De combien l'ecume avance ici, en pixels : des bosses qui bougent lentement, jamais une ligne droite. */
+  const bosse = (k, t) => 5 + Math.round(4 * Math.sin(k * 0.9 + t / 420) + 3 * Math.sin(k * 2.3 - t / 610));
   /** Les demi-cases qu'un rayon traverse, du milieu de la case vers ses bords. Au bout, il continue tout droit jusqu'a ce qui l'arrete. */
   const branches = ({ liens = [] }) => (liens.length === 1 ? [liens[0], liens[0].map((v) => -v)] : liens);
   // coeur, bord ; haut : en unites
@@ -18,6 +22,8 @@ var MARQUES2D = (function () {
   function marquer(c, pose, m, t) {
     const q = TONS[m.ton], x = pose.x(m.x), y = pose.y(m.x, m.y), bat = 0.82 + Math.sin(t / 170 + m.x + m.y) * 0.18, { CL, CH } = pose;
     if (q.forme === 'pave') { c.fillStyle = `rgba(${q.teinte},${q.part * bat})`; c.fillRect(x - CL / 2, y - CH / 2, CL + 0.6, CH + 0.6); return; }
+    if (q.forme === 'nappe') { const l = CL * m.l + 0.6, p = CH * m.p + 0.6, x0 = x - l / 2, y0 = y - p / 2; c.fillStyle = `rgba(${q.teinte},${q.part})`; c.fillRect(x0, y0, l, p); if (m.ton === 'mer') { c.fillStyle = 'rgba(150,206,226,.35)'; for (let k = 0; k < m.l; k++) c.fillRect(x0 + ((k * 61 + t / 40) % l), y0 + (k * 37 % 10) / 10 * p, 22, 2); } return; }
+    if (q.forme === 'frange') { const l = CL * m.l, x0 = x - l / 2, rang = Math.round(m.x * CL / FLOCON); for (let k = 0; k * FLOCON < l; k++) { const h = bosse(rang + k, t); c.fillStyle = 'rgba(34,84,118,.55)'; c.fillRect(x0 + k * FLOCON, y - h - 3, Math.min(FLOCON, l - k * FLOCON) + 0.5, 3); c.fillStyle = `rgba(${q.teinte},${q.part})`; c.fillRect(x0 + k * FLOCON, y - h, Math.min(FLOCON, l - k * FLOCON) + 0.5, h + 8 + bosse(rang + k + 9, t)); } return; }
     if (q.forme === 'trait') {
       const eclat = q.part * (0.9 + Math.sin(t / 200) * 0.1); branches(m).forEach(([dx, dy]) => { [[dx ? CH * 0.42 : CL * 0.34, 0.42], [4, 1]].forEach(([demi, part]) => {
         const g = dx ? c.createLinearGradient(0, y - demi, 0, y + demi) : c.createLinearGradient(x - demi, 0, x + demi, 0); [[0, 0], [0.3, 0.35], [0.5, 1], [0.7, 0.35], [1, 0]].forEach(([k, v]) => g.addColorStop(k, `rgba(${q.teinte},${v * part * eclat})`)); c.fillStyle = g;

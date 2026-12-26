@@ -382,8 +382,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
 
   // --- portraits -------------------------------------------------------------
   function vignette(id, l, h, cadrage = 'corps') {
-    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = PIXELS[id].anims.attente[0], tete = cadrage === 'tete', cote = Math.round(ph * 0.6), sl = tete ? cote : pl, sh = tete ? cote : ph; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; toile.setAttribute('aria-hidden', 'true');
-    const f = Math.min(l / sl, h / sh) * (tete ? 1 : 0.96); toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => toile.getContext('2d').drawImage(images.prendre(id).im, x + (tete ? Math.max(0, Math.min(pl - cote, ax - cote / 2)) : 0), y, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh);
+    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = PIXELS[id].anims.attente[0], tete = cadrage === 'tete', cote = Math.round(ph * 0.6), k = tete ? null : CADRER.corps(id, { pl, ph, ax }, ph, l, h), sl = tete ? cote : k.sl, sh = tete ? cote : ph, de = tete ? Math.max(0, Math.min(pl - cote, ax - cote / 2)) : k.de; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; toile.setAttribute('aria-hidden', 'true');
+    const f = tete ? 1 : k.f; toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => { const c = toile.getContext('2d'); c.drawImage(images.prendre(id).im, x + de, y, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh); if (k) CADRER.estomper(c, sl, sh, k.coupe); };
     if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); }));
     if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette'; boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return boite;
   }

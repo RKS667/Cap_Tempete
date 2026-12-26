@@ -78,7 +78,7 @@ var EVO_CHAINES = {
   bullet: ['soi|L\'héritier du démon', 'colosse|Le monstre d\'acier|geant|Ultimate Faust|choc|marteau|fer'],
   king: ['soi|L\'incendie', 'alber|Alber|feu|Omori Karyudon|feu|deluge:brule|lave'],
   yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace'],
-  vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|meneur|Greffe de cellules souches|foudre|miracle|lumiere'],
+  vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
 };

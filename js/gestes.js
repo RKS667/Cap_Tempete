@@ -19,6 +19,7 @@ var GESTES = (function (MISES, ECLATS) {
   const SCENES = {
     bousculer: g(['coup@0'], 90, 4, [['anneaux', 'cible', 0, 300, { r: 44, ...BLANC }], ['fumee', 'cible', 40, 420, { r: 34, ...POUSSIERE }]]),
     plouf: g(['plouf@0'], 60, 7, [['colonne', 'cible', 0, 560, { r: 30, h: 150, ...EAU }], ['pointes', 'cible', 0, 480, { r: 46, h: 74, ...EAU }], ['onde', 'cible', 40, 760, { r: 96, n: 2, ecart: 150, ...EAU }], ['fumee', 'cible', 60, 640, { r: 44, ...BLANC }]]),
+    soin_simple: g(['soin@60'], 220, 0, [['onde', 'lanceur', 0, 720, { r: 210, n: 2, ecart: 170, ...JADE }], ['colonne', 'touches', 120, 700, { r: 34, h: 130, ecart: 45, ...JADE }], ['bulles', 'touches', 170, 860, { r: 46, h: 120, ecart: 45, ...JADE }]]), // l'attaque simple d'un soigneur
     canon: g(['canon@0', 'coupFort@170'], 300, 24, [['boule', 'lanceur', 0, 280, { r: 58, ...POUDRE }], ['fumee', 'lanceur', 20, 980, { r: 54, ...BLANC }], ['projectile', 'ligne', 0, 260, { r: 16, ...SUIE }], ['etoile', 'cases', 110, 300, { r: 44, ecart: 34, ...POUDRE }], ['debris', 'cases', 130, 560, { r: 62, ecart: 34, ...ROCHE }], ['fumee', 'cases', 150, 640, { r: 32, ecart: 34, ...POUSSIERE }]]),
     ordre_tournee: g(['recrue@0'], 320, 0, [['aura', 'cases', 0, 820, { r: 40, h: 120, ecart: 60, ...OR }], ['etoile', 'cases', 120, 380, { r: 40, haut: 60, ecart: 60, ...OR }]]),
     ordre_filet: g(['voile@0', 'coup@260'], 340, 8, [['comete', 'ciel', 0, 280, { r: 26, ecart: 50, c: '#a08a5e', c2: '#efe2b8' }], ['spirale', 'cases', 240, 620, { r: 74, ecart: 50, c: '#a08a5e', c2: '#efe2b8' }]]),

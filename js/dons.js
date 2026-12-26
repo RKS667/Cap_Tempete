@@ -87,13 +87,13 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     ...t, ...['portee', 'pousse', 'cout', 'vol', 'prime', 'attire', 'perce'].reduce((o, k) => ({ ...o, ...plus(t, a, k) }), {}), ...fois(t, a, 'puissance'), ...(a.etat ? { aussi: [...(t.aussi || []), a.etat] } : {}),
     ...joindre(t, a, 'siens', a.siens), ...joindre(t, a, 'si', { nom: a.nom, si: a.si, facteur: a.facteur }), ...(a.gratuite ? { gratuite: true } : {}), ...(a.efface ? { efface: true, ...(t.soin ? { purge: true } : {}) } : {}), ...(a.rend ? (t.soin ? { soin: t.soin + a.rend } : { rend: (t.rend || 0) + a.rend }) : {}),
   });
-  /** Attaques de `id` changees par ces dons : { cle: technique }. null si rien ne change, pour ne rien copier. */
+  /** Attaques de `id` changees par ces dons : { cle: technique }. null si rien ne change, pour ne rien copier. Une attaque simple qui soigne ne pousse pas et ne pose rien : elle touche les siens. */
   function armer(id, cles) {
     const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee;
-    if (!simple && somme.soins === 1 && !arts.flat().length) return null;
+    const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return null;
     const gagnees = (cles || []).filter((c) => c.startsWith(`${id}@`)).map((c) => EVOLUTIONS.attaqueDe({ id, forme: c.slice(id.length + 1) })).filter(Boolean);
     const siennes = [...D.PERSOS[id].techniques, ...gagnees].map((cle, i) => { const t = (arts[i] || []).reduce(forger, D.TECHNIQUES[cle]); return [cle, t.soin && somme.soins !== 1 ? { ...t, soin: t.soin * somme.soins } : t]; });
-    return { ...Object.fromEntries(siennes), ...(simple ? { attaque: { ...D.ATTAQUES[id], aussi: somme.pose, ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
+    return { ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple ? { attaque: { ...base, aussi: somme.pose, ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
   }
 
   // --- l'arbre d'un membre ----------------------------------------------------------------------

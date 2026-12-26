@@ -107,6 +107,22 @@ var EPREUVES = (function (PLANS) {
       toucher: (d, e, cle, { ms }) => (cle === d.depart ? { e: { depuis: ms, faits: 0 }, touche: cle, mot: d.signal } : { e }), marques: (d, e, m) => { const o = e.depuis === null ? null : objet(m.lue, d.bornes[e.faits]); return o ? [{ x: o.x, y: o.y, ton: 'or' }] : []; },
       tic(d, e, m) { if (e.depuis === null) return { e }; if (m.ms - e.depuis > d.temps * 1000) return { e: GENRES.course.debut(), rate: true, mot: d.rate }; const o = objet(m.lue, d.bornes[e.faits]); if (ecart(o, m.ici) > 1.15) return { e }; const faits = e.faits + 1; return { e: { ...e, faits }, touche: o.cle, gagne: faits === d.bornes.length }; },
     },
+    // prevenir tout le monde avant que l'eau n'arrive, puis se mettre a l'abri. gens : [{ cle, id, x, y, ou, dit }] ; eau : { bas, haut, pas } : elle prend une rangee tous les `pas` ms ; refuge : la case devant la porte ou ils courent.
+    // Qui est prevenu le reste, meme s'il faut resonner la cloche.
+    sauvetage: {
+      debut: () => ({ depuis: null, sauves: [], fuites: {} }), aspect: (d, e, o) => ({ allume: o.cle === d.depart && e.depuis !== null }), fini: (d) => ({ depuis: null, sauves: d.gens.map((g) => g.cle), fuites: {} }),
+      compte(d, e) { if (e.depuis === null) return ''; const reste = enBas(d, e); return reste.length ? `${e.sauves.length} sur ${d.gens.length}. ${reste[0].ou}` : d.fin; },
+      toucher: (d, e, cle, { ms }) => (cle === d.depart && e.depuis === null ? { e: { ...e, depuis: ms, fuites: {} }, touche: cle, mot: d.signal } : { e }),
+      tic(d, e, m) {
+        if (e.depuis === null) return { e }; const bord = rive(d, e, m.ms), noye = (q) => q.y > bord + MOUILLE, reste = enBas(d, e);
+        if (noye(m.ici) || reste.some(noye)) return { e: { ...e, depuis: null, fuites: {} }, renvoi: { x: d.abri[0], y: d.abri[1] }, mot: d.rate };
+        const g = reste.find((q) => ecart(q, m.ici) <= VOIX); if (g) { const route = [{ x: g.x, y: g.y }, ...(PLANS.cheminVers(m.lue, () => true, g, abriDe(d)) || [])]; return { e: { ...e, sauves: [...e.sauves, g.cle], fuites: { ...e.fuites, [g.cle]: { ms: m.ms, route } } }, touche: g.cle, mot: g.dit }; }
+        return !reste.length && ecart(abriDe(d), m.ici) <= VOIX ? { e, gagne: true } : { e };
+      },
+      acteurs: (d, e, m) => d.gens.flatMap((g) => { if (!e.sauves.includes(g.cle)) return [{ cle: g.cle, id: g.id, x: g.x, y: g.y, sens: m.ici.x < g.x ? -1 : 1 }]; const f = e.fuites[g.cle], p = f && enFuite(f, m.ms); return p ? [{ cle: g.cle, id: g.id, ...p, court: true }] : []; }),
+      marques: (d, e, m) => (e.depuis === null ? [] : [...nappes(m.lue, rive(d, e, m.ms), d.eau.bas), ...(enBas(d, e).length ? enBas(d, e).map(({ x, y }) => ({ x, y, ton: 'or' })) : [{ ...abriDe(d), ton: 'or' }])]),
+      jets: (d, e, m) => (e.depuis === null ? [] : ecume(m.lue, rive(d, e, m.ms), m.ms)),
+    },
     // attraper une bete : elle file de perchoir en perchoir. prises : fois ou il faut la toucher ; peur : distance ou elle entend courir
     gibier: {
       debut: () => ({ ou: 0, de: 0, part: 0, prises: 0 }), compte: (d, e) => `${e.prises} sur ${d.prises}`, aspect: () => ({}), fini: (d) => ({ ...GENRES.gibier.debut(), prises: d.prises }), toucher: (d, e) => ({ e }), acteurs: (d, e, m) => [{ cle: 'bete', id: d.bete, ...placeBete(d, e, m.ms) }],
@@ -131,6 +147,20 @@ var EPREUVES = (function (PLANS) {
       toucher(d, e, cle) { if (!d.cloches.includes(cle) || e.trouvees.includes(cle)) return { e }; const trouvees = [...e.trouvees, cle]; return { e: { trouvees }, touche: cle, gagne: trouvees.length === d.cloches.length, mot: (d.mots || [])[e.trouvees.length] }; },
     },
   };
+  // --- sauvetage : la mer qui monte ------------------------------------------------------------
+  const VOIX = 1.35, MOUILLE = 0.35, FUITE = 7, EMBRUNS = 5; // VOIX : distance ou l'on previent quelqu'un ; MOUILLE : eau que l'on supporte, en cases ; FUITE : cases par seconde de ceux qui courent ; EMBRUNS : une gerbe toutes les tant de cases
+  const abriDe = (d) => ({ x: d.refuge[0], y: d.refuge[1] }), enBas = (d, e) => d.gens.filter((g) => !e.sauves.includes(g.cle)).sort((a, b) => b.y - a.y);
+  /** Jusqu'ou l'eau est montee : tout ce qui est plus bas que cette ligne est noye. */
+  const rive = (d, e, ms) => Math.max(d.eau.haut - 0.5, d.eau.bas + 0.5 - (ms - e.depuis) / d.eau.pas);
+  /** Ou en est quelqu'un qui court vers l'abri, ou null une fois entre. */
+  function enFuite({ ms, route }, a) { const n = (a - ms) / 1000 * FUITE, i = Math.floor(n); if (i >= route.length - 1) return null; const [p, q] = [route[i], route[i + 1]], t = n - i; return { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, sens: q.x < p.x ? -1 : 1 }; }
+  /** Les morceaux de sol d'une rangee : [[x, longueur]]. Un muret les coupe. */
+  function morceaux(plan, y) { const l = []; [...(plan[y] || '')].forEach((c, x) => { if (!'._'.includes(c)) return; const q = l[l.length - 1]; if (q && q[0] + q[1] === x) q[1] += 1; else l.push([x, 1]); }); return l; }
+  /** L'eau sur le quai, d'un seul tenant par morceau de rangee, et sa ligne d'ecume. */
+  function nappes({ plan }, bord, bas) {
+    const l = []; for (let y = Math.round(bord); y <= bas; y++) { const haut = Math.max(bord, y - 0.5), p = y + 0.5 - haut; if (p <= 0.01) continue; morceaux(plan, y).forEach(([x, n]) => { l.push({ x: x + (n - 1) / 2, y: haut + p / 2, l: n, p, ton: 'mer' }); if (haut === bord) for (let k = 0; k < n; k++) l.push({ x: x + k, y: bord, l: 1, p: 0.62, ton: 'ecume' }); }); } return l;
+  }
+  const ecume = ({ plan }, bord, ms) => morceaux(plan, Math.round(bord)).flatMap(([x, n]) => Array.from({ length: Math.ceil(n / EMBRUNS) }, (_, k) => ({ x: x + Math.min(n - 1, k * EMBRUNS + Math.floor(ms / 1300 + k) % EMBRUNS), y: Math.round(bord), part: (ms / 1300 + k * 0.37) % 1 })));
   /** Place de la bete : posee, ou en route vers son nouveau perchoir. */
   function placeBete(d, e, ms) {
     const [x1, y1] = d.perchoirs[e.ou], [x0, y0] = d.perchoirs[e.de], long = Math.hypot(x1 - x0, y1 - y0), duree = long / (d.allure || LENT) * 1000, t = duree ? Math.min(1, (ms - e.part) / duree) : 1;
@@ -184,6 +214,21 @@ var EPREUVES = (function (PLANS) {
   function feutre(d, lue) { const l = { ...lue, objets: lue.objets.map((o) => (o.jeu === 'brindille' ? { ...o, plat: false } : o)) }, c = PLANS.cheminVers(l, actif, { x: d.abri[0], y: d.abri[1] }, objet(lue, d.but)); return c ? c.length : null; }
   /** course : nombre de cases du plus court trajet qui passe par toutes les bornes, dans l'ordre ; Infinity si une borne est hors d'atteinte. */
   function parcours(d, lue) { let n = 0, de = null; for (const cle of [d.depart, ...d.bornes]) { const o = objet(lue, cle); if (de) { const vues = distances(lue, de, cle === d.bornes[0] ? d.depart : null); if (!vues.has(o.x + ',' + o.y)) return Infinity; n += vues.get(o.x + ',' + o.y); } de = o; } return n; }
+  /** sauvetage : { duree, ordre } du plus court trajet qui previent tout le monde et finit au refuge sans se faire prendre, a `allure` cases par seconde ; null si c'est impossible. */
+  function sauver(d, lue, allure) {
+    const depart = objet(lue, d.depart), e0 = { ...debut(d, lue), depuis: 0 }, tous = (1 << d.gens.length) - 1, but = abriDe(d), vus = new Set();
+    const pres = (c, ms, s) => d.gens.reduce((n, g, i) => (ecart(g, c) <= VOIX ? n | (1 << i) : n), s.pris), noter = (s, pris) => d.gens.reduce((l, g, i) => ((pris & ~s.pris) >> i & 1 ? [...l, g.cle] : l), s.ordre);
+    let file = VOISINES.map(([dx, dy]) => ({ x: depart.x + dx, y: depart.y + dy })).filter((c) => PLANS.libre(lue, actif, c.x, c.y)).map((c) => ({ c, pris: 0, ordre: [] }));
+    for (let n = 0; file.length; n++) {
+      const ms = n / allure * 1000, bord = rive(d, e0, ms), suite = [];
+      for (const s of file) {
+        const pris = pres(s.c, ms, s), ordre = noter(s, pris); if (s.c.y > bord + MOUILLE || d.gens.some((g, i) => !(pris >> i & 1) && g.y > bord + MOUILLE)) continue; if (pris === tous && ecart(but, s.c) <= VOIX) return { duree: ms, ordre };
+        for (const [dx, dy] of VOISINES) { const c = { x: s.c.x + dx, y: s.c.y + dy }, k = `${c.x},${c.y},${pris}`; if (vus.has(k) || !PLANS.passe(lue, actif, s.c, c)) continue; vus.add(k); suite.push({ c, pris, ordre }); }
+      }
+      file = suite;
+    }
+    return null;
+  }
   const soluble = (d, lue, de) => effort(d, lue, de) < Infinity;
   const PAS_MS = 200; // une case en marchant
   /** Epreuves ou l'on guette le bon moment (guet, souffles) : { duree, attente, route } du trajet le plus court depuis `de`, au temps ms0, sans jamais se faire prendre. null si c'est impossible. attente : temps passe sans bouger ; route : une case tous les PAS_MS. */
@@ -225,6 +270,6 @@ var EPREUVES = (function (PLANS) {
   /** Vrai si l'on peut garder ou l'on en est dans la partie : pas de chronometre en cours. */
   const durable = (d) => ['ordre', 'lampes', 'caisses', 'miroirs', 'ponts', 'fouilles', 'brume'].includes(d.genre);
 
-  return { GENRES: Object.keys(GENRES), debut, fini, valide, toucher, tic, pousser, compte, aspect, jauge, marques: image('marques'), jets: image('jets'), acteurs: image('acteurs'), deplacer, durable, soluble, effort, passage, feutre, parcours, glissades, glisser, rayon, champ, regard, souffle, aiguille, ecouter };
+  return { GENRES: Object.keys(GENRES), debut, fini, valide, toucher, tic, pousser, compte, aspect, jauge, marques: image('marques'), jets: image('jets'), acteurs: image('acteurs'), deplacer, durable, soluble, effort, passage, feutre, parcours, sauver, glissades, glisser, rayon, champ, regard, souffle, aiguille, ecouter };
 })(typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'));
 if (typeof module !== 'undefined') module.exports = EPREUVES;

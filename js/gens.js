@@ -66,7 +66,9 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
     const [forme, portee, puissance, cout, plus, texte] = PATRONS[patron](etat); return { nom, nature, forme, portee, puissance, cout, ...plus, texte };
   }
   const SIMPLES = { choc: 'Un coup franc, à bout portant.', lame: 'Une taille nette.', feu: 'Ça brûle un peu.', foudre: 'Une décharge brève.', tir: 'Un tir, de loin.', souffle: 'Un souffle bref.' };
-  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], texte: SIMPLES[x.a[1]] }, ...x.t.map(technique)]);
+  // Une attaque simple qui soigne au lieu de frapper : [nom, nature, 'soin']. Gratuite, elle rapporte un elan comme les autres.
+  const SOIN_SIMPLE = { forme: 'soin', etendue: 'autour', portee: 2, soin: 0.15, puissance: 0, geste: 'soin_simple', texte: 'Rend 15 % des PV aux alliés à 2 cases, lui compris.' };
+  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...(x.a[2] === 'soin' ? SOIN_SIMPLE : { texte: SIMPLES[x.a[1]] }) }, ...x.t.map(technique)]);
 
   // --- talents : neuf ecrits pour chacun dans js/gens/arbres*.js, et sa signature, sur sa fiche ---------
   const si = (condition, facteur, plus) => ({ si: condition, facteur, ...plus });

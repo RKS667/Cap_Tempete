@@ -17,7 +17,7 @@ var PUISSANCE = (function () {
     robin: 0.98, franky: 1.23, brook: 0.79, arlong: 1.14, zeff: 0.93, mr1: 1.02, pell: 1.41, calgara: 1.01, blueno: 1.11, bege: 1.11, apoo: 0.88, hawkins: 0.83, thatch: 1.24, oars_jr: 0.88, corazon: 1.13, bartolomeo: 1.04, hajrudin: 1.29, carrot: 1.45, pedro: 0.92, reiju: 1.39, niji: 1.45, yonji: 1.05, kinemon: 1.24, black_maria: 0.82, page_one: 1.2, kraken: 0.89, morley: 1.19, trebol: 1, diamante: 0.98,
     smoker: 0.94, ivankov: 0.88, revolutionnaire: 0.95, revo_tireur: 1.19, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
     // elites, du plus faible au plus fort selon le manga
-    bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, vegapunk: 1.15, saul: 1.03, cavendish: 1.18,
+    bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, vegapunk: 1.3, saul: 1.03, cavendish: 1.18,
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
     prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
     zoro: 1.1, ace: 1.27, marco: 0.82, yamato: 1.3,

@@ -195,6 +195,9 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     return visee && (R.ciblesTouchees(S.e, u, cle, visee.x, visee.y).length || R.barilsTouches(S.e, u, cle, visee.x, visee.y).length) ? visee : null;
   }
 
+  /** Vrai si son attaque simple blesse ; celle de certains soigneurs rend des PV. */
+  const frappe = (u) => Boolean(R.technique('attaque', u).puissance);
+
   /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */
   function approche(u, cible) {
     const options = Object.values(R.deplacements(S.e, u)).map((c) => { const e = R.deplacer(S.e, u.uid, c.x, c.y), moi = R.unite(e, u.uid); return R.distance(moi, cible) <= u.portee ? { c, note: R.estimer(e, moi, cible, 'attaque').montant - c.chemin.length * 0.5 } : null; }).filter(Boolean);
@@ -229,10 +232,11 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const cle = T.cle || 'attaque';
     if (!T.cle && !T.bouge) Object.values(R.deplacements(S.e, u)).forEach((c) => s.deplacements.add(cleCase(c)));
     const coup = R.technique(cle, u), { forme } = coup, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
-    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
+    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : !T.cle && amis ? R.ciblesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
     if (!h) return;
     if (R.terrainEn(S.e, h.x, h.y) === 'canon') R.tirDe(S.e, h).forEach((c) => s.zone.add(cleCase(c)));
     let depuis = u, etat = S.e; const cible = R.uniteEn(S.e, h.x, h.y);
+    if (!T.cle && cible && cible.camp !== u.camp && !frappe(u)) return;
     if (!T.cle && !T.bouge && cible && cible.camp !== u.camp && R.distance(u, cible) > u.portee) { const c = approche(u, cible); if (c) { etat = R.deplacer(S.e, u.uid, c.x, c.y); depuis = R.unite(etat, u.uid); s.zone.add(cleCase(c)); } }
     const visee = depuis === u ? viseePour(u, cle, h.x, h.y) : cible;
     if (!visee) { if (s.deplacements.has(cleCase(h)) && !cible) majMenaces(R.deplacer(S.e, u.uid, h.x, h.y)); return; }
@@ -298,10 +302,12 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const cible = R.uniteEn(S.e, c.x, c.y), refuser = (texte) => { dire(texte); SONS.jouer('refus'); return false; };
     if (T.cle === 'bousculer' && !R.bousculables(S.e, u).some((b) => b.x === c.x && b.y === c.y)) return refuser(cible ? 'Impossible de le faire reculer.' : 'Personne à bousculer ici.');
     if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y); return true; }
+    if (cible && !frappe(u)) { const v = cible.camp === u.camp && viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(cible.camp === u.camp ? 'Trop loin pour le soigner.' : `${R.technique('attaque', u).nom} soigne, et ne blesse personne. Choisis une technique.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     if (cible && cible.camp !== u.camp) {
       if (R.distance(u, cible) > u.portee) { const a = T.bouge ? null : approche(u, cible); if (!a) return refuser('Hors de portée ce tour-ci.'); S.tour = null; rafraichir(); await marcher(uid, a); } else { S.tour = null; rafraichir(); }
       await executer(uid, 'attaque', cible.x, cible.y); return true;
     }
+    if (machine(c) && !frappe(u)) return refuser(`${R.technique('attaque', u).nom} soigne, et ne déclenche rien.`);
     if (machine(c)) { const v = viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(machine(c) === 'canon' ? 'Ce canon est hors de portée. Va te placer à côté.' : 'Ce baril est hors de portée. Approche-toi, mais pas trop.'); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     const but = T.bouge ? null : R.deplacements(S.e, u)[cleCase(c)];
     if (!but || !but.chemin.length) return T.bouge ? refuser('Tu as déjà bougé. Attaque, ou mets-toi en garde.') : refuser('Case inaccessible.');
@@ -351,7 +357,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   /** Points au sol utiles aux effets, en pixels de la scene. */
   function lieuxDe(u, cle, x, y) {
     const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, touches = R.ciblesTouchees(S.e, u, cle, x, y).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
-    return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: cle === 'attaque' || R.technique(cle, u).puissance ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
+    return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: R.technique(cle, u).puissance ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
   }
 
   /** Joue les sons d'une mise en scene au bon moment. Renvoie une fonction a appeler avec l'avancement, de 0 a 1. */
@@ -372,7 +378,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   /** Lance la mise en scene de l'attaque. Renvoie { impact, secousse, sons } : quand les degats tombent, et avec quelle force. */
   function lancerEffets(u, cle, x, y) {
     S.effets = S.effets.filter((f) => !f.boucle);
-    const m = GESTES.composer(cle, R.technique(cle, u).nature, lieuxDe(u, cle, x, y));
+    const t = R.technique(cle, u), m = GESTES.composer(t.geste || cle, t.nature, lieuxDe(u, cle, x, y));
     m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); return m;
   }
 
