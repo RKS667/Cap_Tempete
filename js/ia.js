@@ -2,7 +2,7 @@
 var IA = (function (R, B, D) {
   'use strict';
 
-  const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, plouf: 12, bord: -3, bordFruit: -7 };
+  const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
   const ANNONCES_MAX = 2, NOTE_ANNONCE_MIN = 8; // peu de coups prepares a la fois, pour que le terrain reste lisible
   // interet de poser chaque etat, en points de degats
   const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
@@ -35,6 +35,9 @@ var IA = (function (R, B, D) {
     }, 0);
   }
 
+  /** Un ennemi frappe de preference celui que les siens ont deja entame. vigueur.meute : 0 en Brise, ou chacun joue pour soi. */
+  const acharnement = (e, u, c, montant) => (u.camp === 'ennemi' && e.vigueur && e.vigueur.meute ? Math.min(montant, c.pv) * POIDS.meute * e.vigueur.meute * (1 - Math.max(0, c.pv - montant) / c.pvMax) : 0);
+
   function noterAction(e, u, cle, vise) {
     const t = R.technique(cle, u), cibles = R.ciblesTouchees(e, u, cle, vise.x, vise.y), barils = noterBarils(e, u, cle, vise);
     if (!cibles.length && barils <= 0) return -Infinity;
@@ -46,12 +49,20 @@ var IA = (function (R, B, D) {
       if (c.camp === u.camp) return note + POIDS.allie;
       const { montant } = R.estimer(e, u, c, cle), ko = montant >= c.pv;
       const prime = e.but && e.but.uid === c.uid ? POIDS.chef : 1; // le chef a terre, le combat est gagne
-      return note + Math.min(montant, c.pv) * prime + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);
+      return note + Math.min(montant, c.pv) * prime + acharnement(e, u, c, montant) + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);
     }, (cibles.length ? valeurEtat(u, t.soi) + noterDeviation(e, u, cle, vise) : 0) - t.cout * POIDS.elan + barils + chute);
   }
 
   /** Degats annonces sur la case de u. */
   const menaceSur = (e, u) => (e.annonces ? R.menaces(e).filter((m) => m.uid === u.uid).reduce((s, m) => s + Math.min(m.montant, u.pv) + (m.montant >= u.pv ? POIDS.ko : 0), 0) : 0);
+
+  /** Interet d'une case pour l'objectif : tenir une borne, entrer dans le lieu defendu, ou se rapprocher du quai quand le navire arrive. */
+  function noterDrapeau(e, u, c) {
+    if (!e.but || !['prise', 'garde', 'sortie'].includes(e.but.type)) return 0; const dessus = R.terrainEn(e, c.x, c.y) === 'borne';
+    if (e.but.type === 'prise') return dessus ? POIDS.borne : 0;
+    if (e.but.type === 'garde') return dessus && u.camp === 'ennemi' ? POIDS.borne : 0;
+    return u.camp === 'ennemi' || e.manche < e.but.arrivee - 2 ? 0 : dessus ? POIDS.quai : -(R.COLS - 2 - c.x) * POIDS.versQuai;
+  }
 
   function noterCase(e, u, c) {
     const adversaires = R.vivants(e).filter((v) => v.camp !== u.camp), aDistance = u.portee > 1;
@@ -59,7 +70,7 @@ var IA = (function (R, B, D) {
     const menaces = adversaires.filter((v) => R.distance(v, c) <= v.portee + 1).length;
     const ecart = aDistance ? Math.abs(proche - u.portee) : proche - 1;
     const noyee = e.maree && R.casesMaree(e).some((k) => k.x === c.x && k.y === c.y) ? MAREE_PROCHE : 0;
-    const borne = e.but && e.but.type === 'prise' && R.terrainEn(e, c.x, c.y) === 'borne' ? POIDS.borne : 0;
+    const borne = noterDrapeau(e, u, c);
     const chute = R.accidente(e) && !B.possede(u, 'inebranlable') && R.auBord(e, c.x, c.y) ? (D.PERSOS[u.id].fruit ? POIDS.bordFruit : POIDS.bord) : 0;
     return (VALEUR_TERRAIN[R.terrainEn(e, c.x, c.y)] || 0) + borne + noyee + chute - ecart * POIDS.approche
       - menaces * u.pvMax * POIDS.danger * (aDistance ? 0.5 : 0.1) - menaceSur(e, u) * POIDS.menace;

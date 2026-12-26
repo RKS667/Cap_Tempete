@@ -65,7 +65,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA) {
   /** Reglages du combat, a donner a REGLES.creerCombat. Les canons du chantier arment aussi ton pont. Passe la manche du naufrage, les coques prennent l'eau : rien ne traine. */
   function combat(p, v) {
     const canons = [N.niveauDe(p, 'canons') >= CANONS_DOUBLES ? 2 : 1, v.niveau >= NIVEAU_DEUX_CANONS ? 2 : 1];
-    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: v.ennemis, vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: v.amiral ? 'largesoir' : 'large', livrees: [N.couleurs(p), v.livree], terrain: v.amiral ? ARENES.lire(v.pont) : ARENES.pont({ graine: v.graine, canons, barils: (GENRES[v.genre] || {}).barils }) };
+    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: v.ennemis, boss: Boolean(v.amiral), vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: v.amiral ? 'largesoir' : 'large', livrees: [N.couleurs(p), v.livree], terrain: v.amiral ? ARENES.lire(v.pont) : ARENES.pont({ graine: v.graine, canons, barils: (GENRES[v.genre] || {}).barils }) };
   }
 
   /** Victoire en mer. Un amiral laisse son ordre de bord. Renvoie { partie, bilan }. */

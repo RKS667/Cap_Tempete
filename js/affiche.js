@@ -1,8 +1,8 @@
-// Une affiche de prime : le dos, avec une gemme a la couleur de sa rarete, et la face, avec celui qui se leve. Elle se retourne quand on lui ajoute la classe `montre`.
+// Une affiche de prime : le dos, le meme pour toutes, et la face, avec celui qui se leve. Elle se retourne quand on lui ajoute la classe `montre`.
 var AFFICHE = (function (D, T, DOSSIERS, EVOLUTIONS) {
   'use strict';
 
-  const BRILLE = ['elite', 'legende', 'souverain']; // leur gemme luit deja quand l'affiche est face cachee
+  const BRILLE = ['elite', 'legende', 'souverain']; // une fois retournees, elles luisent ; face cachee, rien ne les distingue
   const etoiles = (el, n) => el('span', { classe: 'etoiles', role: 'img', 'aria-label': n > 1 ? `${n} étoiles` : '1 étoile' }, ...Array.from({ length: n }, () => el('i')));
   /** Sa prime dans la serie ; sans prime connue, son surnom ou son camp : on n'en invente pas. Renvoie { prime, texte }. */
   function ligne(id) {
@@ -17,7 +17,7 @@ var AFFICHE = (function (D, T, DOSSIERS, EVOLUTIONS) {
     const r = T.RARETES[t.rarete], nom = D.PERSOS[t.id].nom, l = ligne(t.id), [large, haut] = grand ? [252, 218] : [150, 118];
     return el('button', { classe: `affiche${grand ? ' grande' : ''}${BRILLE.includes(t.rarete) ? ' brille' : ''}`, 'data-rarete': t.rarete, 'data-rang': String(i), style: `--halo:${r.couleur};--pente:${grand ? -1.2 : pente(i)}deg`, 'aria-label': `Affiche ${i + 1}, face cachée`, clic }, el('span', { classe: 'affiche-pivot' },
       el('span', { classe: 'affiche-dos', 'aria-hidden': 'true' }, el('i', { classe: 'affiche-sceau' })),
-      el('span', { classe: 'affiche-face', 'aria-hidden': 'true' }, el('b', { classe: 'affiche-titre' }, 'WANTED'), el('span', { classe: 'affiche-photo' }, vignette(EVOLUTIONS.image(t), large, haut)), el('b', { classe: `affiche-nom${nom.length > 12 ? ' long' : ''}` }, nom),
+      el('span', { classe: 'affiche-face', 'aria-hidden': 'true' }, el('b', { classe: 'affiche-titre' }, 'WANTED'), el('span', { classe: 'affiche-photo' }, vignette(EVOLUTIONS.image(t), large, haut), el('b', { classe: 'affiche-rarete' }, r.nom)), el('b', { classe: `affiche-nom${nom.length > 12 ? ' long' : ''}` }, nom),
         el('span', { classe: `affiche-prime${l.prime ? '' : ' surnom'}` }, l.texte, l.prime ? el('small', {}, 'berrys') : null), el('span', { classe: 'affiche-rang' }, etoiles(el, r.etoiles), el('small', { title: `${r.nom} : ${T.pourcent(t.chance)} de chances à cette tournée` }, T.pourcent(t.chance)))),
       el('span', { classe: `affiche-mot${t.neuf ? ' neuf' : ''}`, 'aria-hidden': 'true' }, mot)));
   }

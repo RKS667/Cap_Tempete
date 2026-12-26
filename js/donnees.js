@@ -52,7 +52,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   // Ceux qui ont mange un fruit du demon : l'eau leur coute bien plus cher. Le cas de Dragon n'est pas connu, il n'y est donc pas.
   const FRUITS = new Set(['revolutionnaire', 'revo_tireur', 'luffy', 'bellamy', 'smoker', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'katakuri', 'ivankov', 'kuma', 'sengoku', 'akainu', 'barbe_blanche', 'big_mom', 'kaido', 'loki', ...GENS.fruits]);
 
-  // La rarete a la taverne. Au combat, seul le rang compte : une Elite a le rang d'un Veteran, un Souverain celui d'une Legende.
+  // La rarete a la taverne. Au combat, une Elite a le rang d'un Veteran et un Souverain celui d'une Legende ; la place de chacun est dans puissance.js.
   const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido'] };
   const rareteDe = (id, rang) => GENS.rarete[id] || Object.keys(RARES).find((r) => RARES[r].includes(id)) || ['recrue', 'veteran', 'legende'][rang - 1];
 
@@ -72,11 +72,11 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     3: { nom: 'Légende' },
   };
 
-  /** Multiplicateurs des ennemis. « houle » est le jeu de base. */
+  /** Multiplicateurs des ennemis. « houle » est le jeu de base. meute : a quel point ils s'acharnent ensemble sur le meme (voir ia.js). */
   const DIFFICULTES = {
-    brise: { nom: 'Brise', pv: 0.85, atk: 0.85, texte: 'ennemis plus faibles' },
-    houle: { nom: 'Houle', pv: 1, atk: 1, texte: 'réglage normal' },
-    tempete: { nom: 'Tempête', pv: 1.3, atk: 1.45, texte: 'ennemis plus solides et plus forts' },
+    brise: { nom: 'Brise', pv: 0.85, atk: 0.85, meute: 0, texte: 'ennemis plus faibles' },
+    houle: { nom: 'Houle', pv: 1, atk: 1, meute: 1, texte: 'réglage normal' },
+    tempete: { nom: 'Tempête', pv: 1.3, atk: 1.45, meute: 1.5, texte: 'ennemis plus solides et plus forts' },
   };
 
   const CAPITAINES = ['luffy', 'zoro', 'nami', 'prince'];
@@ -85,15 +85,15 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   // suite : iles ouvertes par la victoire. Les detours et la seconde mer sont dans archipel.js, avec la place de chaque ile sur les cartes (PLACES).
   const PREMIERES = [
     { id: 'ancres', nom: 'Shells Town', biome: 'plage', niveau: 1, prime: 70, ennemis: ['morgan', 'marine_recrue', 'marine_recrue'], but: 'chef', marques: ['c_grand'], defis: ['intact', 'rapide:3'], suite: ['tonneaux'], texte: 'Une ville tient sous la botte de sa propre base de la Marine.' },
-    { id: 'carillon', nom: 'Village de Sirop', biome: 'jungle', niveau: 3, prime: 120, ennemis: ['kuro', 'django', 'pirate_recrue'], but: 'chef', marques: ['c_vif'], defis: ['choc', 'trio'], suite: ['baratie'], texte: 'Un village tranquille, un menteur, et une vérité que personne ne veut croire.' },
+    { id: 'carillon', nom: 'Village de Sirop', biome: 'jungle', niveau: 3, prime: 120, ennemis: ['kuro', 'django', 'pirate_recrue'], but: 'garde:3', enjeu: 'le village', marques: ['c_vif'], defis: ['choc', 'trio'], suite: ['baratie'], texte: 'Un village tranquille, un menteur, et une vérité que personne ne veut croire.' },
     { id: 'lanterne', nom: 'Loguetown', biome: 'port', niveau: 6, prime: 220, ennemis: ['smoker', 'tashigi', 'marine_sabreur'], but: 'tenir:4', marques: ['c_grand'], defis: ['intact', 'lien'], suite: ['cratere'], texte: 'La ville où le Roi des pirates est né, et où il est mort en souriant.' },
     { id: 'salines', nom: 'Royaume de Drum', surnoms: ['Wapol', 'Garde de Drum', 'Archer de Drum'], biome: 'neige', niveau: 8, prime: 255, ennemis: ['wapol', 'hache', 'arbalete'], but: 'chef', defis: ['rapide:5', 'intact'], suite: ['sablier'], texte: 'Une île d\'hiver, des pics droits comme des tambours, et une seule médecin pour tout un pays.' },
     { id: 'ambrelune', nom: 'Archipel Sabaody', surnoms: ['Amiral Kizaru', 'Sentomaru', 'PX-1'], biome: 'plage', niveau: 16, prime: 620, ennemis: ['kizaru', 'sentomaru', 'kuma'], but: 'tenir:5', formes: { kizaru: 'amiral', sentomaru: 'apogee', kuma: 'corsaire' }, defis: ['trio', 'intact'], suite: ['treille'], texte: 'Soixante-dix-neuf arbres géants, et des bulles qui montent. La moitié du chemin s\'arrête ici.' },
-    { id: 'sablier', nom: 'Royaume d\'Alabasta', surnoms: ['Sir Crocodile', 'Billion au sabre', 'Billion à l\'arbalète'], biome: 'desert', niveau: 9, prime: 280, ennemis: ['crocodile', 'hache', 'arbalete'], but: 'chef', defis: ['choc', 'lien'], suite: ['coques'], texte: 'Un royaume de sable où il n\'a pas plu depuis trois ans. Et un héros que tout le monde remercie.' },
+    { id: 'sablier', nom: 'Royaume d\'Alabasta', surnoms: ['Sir Crocodile', 'Billion au sabre', 'Billion à l\'arbalète'], biome: 'desert', niveau: 9, prime: 280, ennemis: ['crocodile', 'hache', 'arbalete'], but: 'chrono:8', enjeu: 'Une fois sec, tu ne peux plus le toucher.', defis: ['choc', 'lien'], suite: ['coques'], texte: 'Un royaume de sable où il n\'a pas plu depuis trois ans. Et un héros que tout le monde remercie.' },
     { id: 'voliere', nom: 'Skypiea', surnoms: ['Eneru', 'Soldat divin', 'Archer divin'], biome: 'neige', niveau: 11, prime: 330, ennemis: ['eneru', 'hache', 'arbalete'], but: 'chef', defis: ['retour', 'intact'], suite: ['serre'], texte: 'Un pays posé sur les nuages. On y vit bien, on y parle bas, et quelqu\'un écoute.' },
     { id: 'forge', nom: 'Onigashima', surnoms: ['Kaido', 'Garde aux Cent Bêtes', 'Tireur aux Cent Bêtes'], biome: 'volcan', niveau: 27, prime: 2300, ennemis: ['kaido', 'hache', 'pirate_tireur'], but: 'chef', formes: { hache: 'cent_betes', pirate_recrue: 'cent_betes', pirate_tireur: 'cent_betes' }, defis: ['rapide:6', 'choc'], suite: ['balise'], texte: 'Un crâne à deux cornes, posé sur la mer. Trente mille pirates y font la fête. Cette nuit seulement.' },
     { id: 'bastion', nom: 'Marineford', surnoms: ['Amiral Akainu', 'Amiral Aokiji', 'Amiral Kizaru'], biome: 'port', niveau: 19, prime: 900, ennemis: ['akainu', 'aokiji', 'kizaru'], formes: { akainu: 'amiral', aokiji: 'glace', kizaru: 'amiral' }, but: 'tenir:5', defis: ['trio', 'retour'], suite: ['miroirs', 'duel'], texte: 'Le quartier général de la Marine. Un échafaud, cent mille soldats, et une heure écrite dans le journal.' },
-    { id: 'brumes', nom: 'Thriller Bark', surnoms: ['Gecko Moria', 'Oars, numéro 900', 'Général zombie', 'Archer zombie'], biome: 'jungle', niveau: 15, prime: 540, ennemis: ['moria', 'oars', 'hache', 'arbalete'], but: 'chef', formes: { moria: 'ombre', oars: 'demon', hache: 'zombie', arbalete: 'zombie' }, defis: ['intact', 'retour'], suite: ['ambrelune'], texte: 'Une île sur un bateau, dans un brouillard qui ne se lève pas. Ceux qui en sortent n\'ont plus d\'ombre.' },
+    { id: 'brumes', nom: 'Thriller Bark', surnoms: ['Gecko Moria', 'Oars, numéro 900', 'Général zombie', 'Archer zombie'], biome: 'jungle', niveau: 15, prime: 540, ennemis: ['moria', 'oars', 'hache', 'arbalete'], but: 'chrono:7', enjeu: 'Au lever du soleil, qui a perdu son ombre part en fumée.', formes: { moria: 'ombre', oars: 'demon', hache: 'zombie', arbalete: 'zombie' }, defis: ['intact', 'retour'], suite: ['ambrelune'], texte: 'Une île sur un bateau, dans un brouillard qui ne se lève pas. Ceux qui en sortent n\'ont plus d\'ombre.' },
     { id: 'duel', nom: 'Falaise du Duel', biome: 'plage', niveau: 14, prime: 440, ennemis: ['mihawk', 'shanks', 'rayleigh'], defis: ['retour', 'rapide:5'], suite: ['oeil'], texte: 'Trois lames plantées au sommet. Leurs propriétaires attendent.' },
     { id: 'golfe', nom: 'Punk Hazard', surnoms: ['Caesar Clown', 'Homme en jaune', 'Tireur masqué'], biome: 'volcan', niveau: 21, prime: 1100, ennemis: ['caesar', 'hache', 'pirate_tireur'], but: 'chef', formes: { hache: 'gaz', pirate_tireur: 'gaz' }, marques: ['c_vif'], barils: 3, defis: ['poudre', 'trio'], suite: ['marche'], texte: 'Une moitié d\'île qui brûle, une moitié qui gèle. Au milieu, un laboratoire interdit, et des rires d\'enfants.' },
     { id: 'cratere', nom: 'Little Garden', surnoms: ['Mr. 3', 'Statue de cire', 'Statue de cire'], biome: 'jungle', niveau: 7, prime: 230, ennemis: ['mr3', 'mr3', 'mr3'], defis: ['rapide:5', 'lien'], suite: ['salines'], texte: 'Une jungle d\'avant les hommes. Pour ceux qui y vivent, c\'est un tout petit jardin.' },

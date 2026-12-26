@@ -150,15 +150,20 @@ var HISTOIRE = (function (D, GENS) {
 
   /**
    * Objectif d'une ile en une phrase.
-   * @param {string|null|undefined} but « chef », « tenir:n », « prise:n », ou rien
+   * @param {string|null|undefined} but « chef », « tenir:n », « prise:n », « chrono:n », « garde:n », « sortie:n », ou rien
    * @param {string[]} ennemis le premier est le chef
    * @param {number} vagues nombre d'equipes ennemies a la suite
    * @param {string} chef son nom, s'il en a un a lui
+   * @param {string} enjeu le lieu a defendre (garde) ou a rejoindre (sortie) ; ou, en une phrase, ce qui arrive quand le temps manque (chrono)
    */
-  function objectif(but, ennemis, vagues = 1, chef = '') {
-    if (but === 'chef') return `Bats ${chef || D.PERSOS[ennemis[0]].nom} : les autres se rendront.`;
-    if (but && but.startsWith('prise')) return `Marque ${but.split(':')[1]} points : un par borne tenue en fin de manche. Ou bats tout le monde.`;
-    if (but) return `Tiens ${but.split(':')[1]} manches, ou bats tout le monde.`;
+  function objectif(but, ennemis, vagues = 1, chef = '', enjeu = '') {
+    const [genre, n] = (but || '').split(':'), lui = chef || D.PERSOS[ennemis[0]].nom;
+    if (genre === 'chef') return `Bats ${lui} : les autres se rendront.`;
+    if (genre === 'chrono') return `Bats ${lui} avant la fin de la manche ${n}. ${enjeu}`.trim();
+    if (genre === 'garde') return `Bats ${lui}. Un ennemi dans ${enjeu || 'la place'}, derrière toi, en fin de manche : à ${n}, c'est perdu.`;
+    if (genre === 'sortie') return `Le navire accoste à la manche ${n}. Dès lors, finis une manche avec tous les tiens sur ${enjeu || 'le quai'}, derrière eux.`;
+    if (genre === 'prise') return `Marque ${n} points : un par drapeau tenu en fin de manche. Ou bats tout le monde.`;
+    if (genre === 'tenir') return `Tiens ${n} manches, ou bats tout le monde.`;
     return vagues > 1 ? `Repousse ${vagues} vagues d'adversaires.` : 'Bats tout le monde.';
   }
 

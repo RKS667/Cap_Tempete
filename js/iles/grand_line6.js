@@ -63,7 +63,7 @@ var GRAND_LINE6 = (function () {
     quete: { nom: 'Un signal pour la mer', faire: 'Tourne les miroirs du quai, pour mener la lumière jusqu\'à la grande lentille.', ou: 'm1', retour: 'Va dire au vieux détenu ce que tu as vu, au large.', bilan: 'Trois éclats de lampe, au bout du monde. « Moi non plus. »' },
     scenes: {},
     arrivee: ['Il n\'y a pas d\'île. Il y a un quai, une porte, et des chaînes grosses comme des arbres qui descendent dans l\'eau noire. La prison est dessous. Autour, des dos immenses tournent, sans se presser.'],
-    titre: 'Le directeur', but: 'Tiens le quai face au poison de Magellan, le temps que le navire parte.', fin: 'Le poison s\'arrête au bord du quai. Il ne sait pas nager. Lui non plus.', mot: 'J\'ai demandé à visiter. On m\'a dit que les visites étaient très longues. J\'ai laissé ma lampe au vieux qui lave le quai. Il m\'a demandé de quelle couleur était la mer, vue de loin. A.',
+    titre: 'Le directeur', but: 'Échappe au poison de Magellan, et monte à bord avec tous les tiens.', fin: 'Le poison s\'arrête au bord du quai. Il ne sait pas nager. Lui non plus.', mot: 'J\'ai demandé à visiter. On m\'a dit que les visites étaient très longues. J\'ai laissé ma lampe au vieux qui lave le quai. Il m\'a demandé de quelle couleur était la mer, vue de loin. A.',
   };
 
   // --- une baie gelee d'un coup, et cent mille personnes dessus ----------------------------------------------------------------

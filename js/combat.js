@@ -10,6 +10,9 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
   const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260 }; // en ms, a vitesse 1
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
+  /** Ce que vaut l'equipe en Auto, face a un chef, a la difficulte choisie. */
+  const sansOrdres = () => R.SANS_ORDRES[S.options.difficulte] || R.SANS_ORDRES.houle;
+  const coutSansOrdres = () => `−${Math.round((1 - sansOrdres().attaque) * 100)} % de dégâts, +${Math.round((sansOrdres().defense - 1) * 100)} % reçus`, direSansOrdres = () => `Face à un chef, personne ne se bat bien sans tes ordres : ${coutSansOrdres()}.`;
   const PRECISION = { attaque: { parfait: 1.3, bon: 1.12, rate: 1 }, defense: { parfait: 0.5, bon: 0.78, rate: 1 } };
 
   // --- outils ----------------------------------------------------------------
@@ -89,11 +92,11 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const elan = (camp, nom) => { const b = el('div', 'elan elan-' + camp); b.append(el('span', '', nom), el('div', 'elan-points')); return b; };
     const file = el('ol', 'file'); file.setAttribute('aria-label', 'Ordre des tours');
     haut.append(elan('joueur', 'Ton élan'), file, elan('ennemi', 'Élan ennemi'));
-    const reglages = el('div', 'hud-reglages');
-    const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false');
+    const reglages = el('div', 'hud-reglages'), rappel = el('div', 'hud-sans-ordres', `Sans tes ordres : ${coutSansOrdres()}`); rappel.hidden = true;
+    const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); rappel.hidden = !(S.auto && S.boss); if (S.auto && S.boss) { dire(direSansOrdres()); SONS.jouer('refus'); } commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false'); if (S.boss) auto.title = direSansOrdres();
     const vite = bouton('petit', 'Vitesse ' + S.options.vitesse, '', () => { const v = S.options.vitesse % VITESSE_MAX + 1; S.options = { ...S.options, vitesse: v }; vite.firstChild.textContent = 'Vitesse ' + v; S.surOption({ vitesse: v }); });
     const quitter = bouton('petit', 'Abandonner', '', () => { if (quitter.dataset.sur) { S.quitte = true; commander({ type: 'reglage' }); } else { quitter.dataset.sur = '1'; quitter.firstChild.textContent = 'Sûr ?'; setTimeout(() => { delete quitter.dataset.sur; quitter.firstChild.textContent = 'Abandonner'; }, 2500); } });
-    reglages.append(auto, vite, quitter);
+    reglages.append(auto, vite, quitter, rappel);
     const message = el('p', 'hud-message'); message.setAttribute('role', 'status');
     const infos = el('div', 'hud-infos'); infos.hidden = true;
     const defis = el('ul', 'hud-defis');
@@ -129,9 +132,16 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   const SIGNES = { tenu: 'en bonne voie', afaire: 'à faire', perdu: 'manqué' };
+  /** Ou en est l'objectif, a la suite du numero de manche. */
+  const SUITES = {
+    prise: (but, prise) => `. Drapeaux : toi ${prise.joueur} sur ${but.points}, eux ${prise.ennemi} sur ${but.leurs}`,
+    garde: (but, prise) => `. Dans ${S.enjeu || 'la place'} : ${prise.ennemi} sur ${but.points}`,
+    sortie: (but) => (S.e.manche < but.arrivee ? `. Le navire accoste à la manche ${but.arrivee}` : `. Sur ${S.enjeu || 'le quai'} : ${R.auxDrapeaux(S.e, 'joueur').length} sur ${R.vivants(S.e, 'joueur').length}`),
+    chrono: (but) => (S.e.manche === but.limite ? '. Dernière chance !' : ''),
+  };
   /** Numero de manche et defis de l'ile, a jour. */
-  const suiteDe = () => { const { but, prise, vague, vaguesTotal } = S.e; return (vaguesTotal > 1 ? `, vague ${vague} sur ${vaguesTotal}` : '') + (but && but.type === 'prise' ? `. Bornes : toi ${prise.joueur}, eux ${prise.ennemi}, sur ${but.points}` : ''); };
-  const manches = () => { const max = S.e.but && S.e.but.manches, maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
+  const suiteDe = () => { const { but, prise, vague, vaguesTotal } = S.e; return (vaguesTotal > 1 ? `, vague ${vague} sur ${vaguesTotal}` : '') + (but && SUITES[but.type] ? SUITES[but.type](but, prise) : ''); };
+  const manches = () => { const max = S.e.but && (S.e.but.manches || S.e.but.limite), maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
 
   function majDefis() {
     const defis = S.suivre(S.e).map((d) => { const li = el('li', d.statut); li.append(el('b', '', d.nom), ' ', el('span', '', d.texte)); li.title = d.texte; li.setAttribute('aria-label', `${d.nom}, ${SIGNES[d.statut]}. ${d.texte}`); return li; });
@@ -321,6 +331,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   /** Anneau a rythme : renvoie 'parfait', 'bon' ou 'rate'. */
+  /** Ce que vaut un geste. En Auto contre un chef, les siens se battent sans ordres. */
+  const justesse = (geste, note) => (S.auto && S.boss ? sansOrdres()[geste] : PRECISION[geste][note]);
   async function minutage(uid, defense) {
     if (!S.options.minutage || S.auto || S.presse) return 'rate';
     const a = { uid, p: 0, ideal: ANNEAU.ideal, defense, resultat: null }; S.anneau = a;
@@ -419,7 +431,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   async function executer(uid, cle, x, y) {
     S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
     const note = await jouerGeste(uid, cle, x, y, adverses.length && cle !== 'bousculer' ? adverses[0].uid : null); if (!note) return; // pousser ne blesse pas : pas d'anneau
-    await conclure(uid, R.agir(S.e, uid, cle, x, y, PRECISION[u.camp === 'joueur' ? 'attaque' : 'defense'][note]), note);
+    await conclure(uid, R.agir(S.e, uid, cle, x, y, justesse(u.camp === 'joueur' ? 'attaque' : 'defense', note)), note);
   }
 
   /** Le coup prepare au tour precedent tombe, sur ceux qui sont restes dans la zone, amis ou ennemis. */
@@ -428,7 +440,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     rafraichir(); S.vis[uid].sens = Math.sign(dx) || S.vis[uid].sens;
     const note = R.casesAnnoncees(S.e, u).length ? await jouerGeste(uid, cle, u.x + dx, u.y + dy, adverse ? adverse.uid : null) : 'rate'; if (!note) return;
     if (!vises.length) { flotter(uid, 'Dans le vide !', '#bfe4ff', 24, 176); SONS.jouer('parade'); }
-    await conclure(uid, R.declencher(S.e, uid, PRECISION.defense[note]), note);
+    await conclure(uid, R.declencher(S.e, uid, justesse('defense', note)), note);
   }
 
   /** Texte flottant quand un etat est pose, annule par son contraire, ou refuse. */
@@ -485,6 +497,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (S.e.fini || S.quitte) return;
     const s = R.tourSuivant(S.e), avant = S.e; s.sonnes.forEach((uid) => flotter(uid, 'Sonné : passe son tour', '#ffe06b', 20)); const monte = s.etat.terrain !== S.e.terrain, neufs = s.etat.unites.filter((u) => !S.vis[u.uid]); neufs.forEach((u, i) => { S.vis[u.uid] = apparence(u, i); }); S.e = s.etat;
     if (neufs.length) await accueillir(neufs); compterPoints(avant.prise, S.e.prise);
+    if (S.e.but && S.e.but.type === 'sortie' && S.e.manche === S.e.but.arrivee && avant.manche < S.e.manche) { dire(`Le navire accoste ! Tout le monde sur ${S.enjeu || 'le quai'} !`); SONS.jouer('cloche'); await attendre(500); }
     if (monte) { dire('La marée monte : ne finis pas ton tour dans l\'eau.'); SONS.jouer('vent'); majHaut(); majSurbrillance(); } if (s.sonnes.length || monte) await attendre(500);
   }
 
@@ -497,7 +510,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
   function compterPoints(avant, apres) {
     const [moi, eux] = ['joueur', 'ennemi'].map((c) => apres[c] - avant[c]); if (!moi && !eux) return;
-    dire(`Fin de manche. Bornes : ${moi ? `+${moi} pour toi` : 'rien pour toi'}, ${eux ? `+${eux} pour eux` : 'rien pour eux'}.`); SONS.jouer(moi >= eux ? 'cristal' : 'refus'); majHaut();
+    if (S.e.but.type === 'garde') { dire(`Fin de manche. Ils entrent dans ${S.enjeu || 'la place'} : ${apres.ennemi} sur ${S.e.but.points}.`); SONS.jouer('refus'); majHaut(); return; }
+    dire(`Fin de manche. Drapeaux : ${moi ? `+${moi} pour toi` : 'rien pour toi'}, ${eux ? `+${eux} pour eux` : 'rien pour eux'}.`); SONS.jouer(moi >= eux ? 'cristal' : 'refus'); majHaut();
   }
 
   // --- entrees ---------------------------------------------------------------
@@ -552,10 +566,17 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     saisis.forEach((s) => { const e = B.ETATS[s.etat]; S.vis[s.uid].flash = 0.8; flotter(s.uid, e.nom, e.couleur, 24); }); await attendre(620);
   }
 
+  /** L'objectif est manque alors qu'il reste du monde debout : on dit pourquoi. */
+  async function echouer() {
+    const { but } = S.e; if (S.e.fini !== 'defaite' || !but || !R.vivants(S.e, 'joueur').length) return;
+    dire({ chrono: `Trop tard. ${S.enjeu || 'Ils ont filé.'}`, garde: `Ils ont pris ${S.enjeu || 'la place'}. C'est perdu.`, prise: 'Les drapeaux sont à eux. C\'est perdu.' }[but.type]); await attendre(TEMPO.reddition * 2);
+  }
+
   /** Les ennemis encore debout quand l'objectif est rempli. */
   async function reddition() {
+    if (S.e.fini === 'victoire' && S.e.but && S.e.but.type === 'sortie' && R.vivants(S.e, 'ennemi').length) { dire('Tout le monde est à bord. On largue les amarres !'); await attendre(TEMPO.reddition * 2); return; }
     const restants = S.e.fini === 'victoire' ? R.vivants(S.e, 'ennemi') : []; if (!restants.length) return;
-    restants.forEach((u) => flotter(u.uid, 'Se rend !', '#fff3cf', 24)); dire({ chef: 'Leur chef est hors combat : ils se rendent.', prise: 'Les bornes sont à toi : ils abandonnent.' }[S.e.but.type] || 'Tu as tenu bon : ils abandonnent.'); await attendre(TEMPO.reddition);
+    restants.forEach((u) => flotter(u.uid, 'Se rend !', '#fff3cf', 24)); dire((S.e.but.uid ? 'Leur chef est hors combat : ils se rendent.' : S.e.but.type === 'prise' ? 'Les drapeaux sont à toi : ils abandonnent.' : '') || 'Tu as tenu bon : ils abandonnent.'); await attendre(TEMPO.reddition);
   }
 
   /** Ce qu'on voit d'un combattant : place a l'ecran, geste en cours, vie affichee. */
@@ -568,7 +589,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
    * suivre : (etat) => [{ nom, texte, statut }], les defis a afficher.
    * tuto : memoire de TUTORIEL, pour un combat explique pas a pas.
    * moteur : RENDU (classique) ou VUEHD, tous deux avec creerVue(S, config).
-   * Renvoie { issue: 'victoire' | 'defaite' | 'abandon', etat } : etat est l'etat final des regles.
+   * boss : un chef d'ile, un amiral ou une bete : Auto y est bien moins fort.
+   * Renvoie { issue: 'victoire' | 'defaite' | 'abandon', etat, seuls } : etat est l'etat final des regles ; seuls : l'equipe s'est surtout battue en Auto.
    */
   /** Pour le bloc-notes : le combat en cours, chacun a sa place, et ce que montrent les ronds du joueur. */
   const temoigner = (config, marques) => ({ titre: config.titre, biome: config.biome, graine: config.graine, objectif: config.objectif || '', manche: S.e.manche, actif: S.e.actif, unites: S.e.unites.map(({ uid, id, forme, camp, niveau, x, y, pv, pvMax }) => ({ uid, id, forme, camp, niveau, x, y, pv, pvMax })), marques: marques.map(([x, y]) => { const u = S.vue.uniteSous(S, x, y); return { case: S.vue.caseSous(x, y), unite: u ? u.uid : null }; }) });
@@ -577,7 +599,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
-    S = { e, vis, biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
+    S = { e, vis, biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine); brancher(toile, controle.signal); boucle(); rafraichir();
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
@@ -587,12 +609,12 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
         const u = unite(S.e.actif);
         if (u.annonce) { await tomberAnnonce(u.uid); if (S.e.fini || S.quitte) break; if (!R.vivant(unite(u.uid))) { await finDeTour(); continue; } } // tombe sous son propre baril : il ne joue pas
         if (S.guide && u.camp === 'ennemi') { rafraichir(); await S.guide.tour(u.uid, null); if (S.quitte) break; }
-        if (u.camp === 'joueur' && !S.auto) await tourJoueur(u.uid); else await tourOrdi(u.uid);
+        if (u.camp === 'joueur' && !S.auto) await tourJoueur(u.uid); else await tourOrdi(u.uid); if (u.camp === 'joueur') S.menes = { tours: S.menes.tours + 1, seuls: S.menes.seuls + (S.auto ? 1 : 0) };
         if (S.e.fini || S.quitte) break;
         await finDeTour();
       }
-      if (!S.quitte) { rafraichir(); await reddition(); await attendre(500); }
-      return { issue: S.e.fini || 'abandon', etat: S.e };
+      if (!S.quitte) { rafraichir(); await echouer(); await reddition(); await attendre(500); }
+      return { issue: S.e.fini || 'abandon', etat: S.e, seuls: S.menes.seuls * 2 > S.menes.tours };
     } finally { taire(); S.termine = true; controle.abort(); S.vue.liberer(); }
   }
 

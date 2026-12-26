@@ -374,3 +374,9 @@
 .partance-mots .partance-reste { font-size: 17px; opacity: .92; }
 @keyframes partance-pose { from { transform: rotate(6deg) translateY(-60px) scale(1.12); opacity: 0; } }
 [data-animations="calmes"] .partance, [data-animations="calmes"] .partance *, [data-animations="calmes"] .partance::after { animation: none; }
+/* Les salles d'un navire que l'on regarde : dix icones et leur niveau, sans rien a presser. */
+.salles-vues { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; }
+.salles-vues li { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.salles-vues .salle-ico { width: 30px; height: 30px; }
+.salles-vues b { font-size: 17px; }
+.salles-vues .vide { opacity: .4; filter: grayscale(.85); }

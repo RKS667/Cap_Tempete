@@ -1,10 +1,11 @@
 // Regles du combat. Fonctions pures : elles renvoient un nouvel etat, sans jamais modifier l'ancien.
-var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
+var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE) {
   'use strict';
 
   const COLS = 8, LIGNES = 4, RETOUR = 3;
   const ELAN_MAX = 10, ELAN_DEPART = 3;
   const DISCORDE = 1.25; // un combattant blesse par son propre camp ne sait plus de qui se garder : il encaisse plus, jusqu'a la fin du combat
+  const SANS_ORDRES = { brise: { attaque: 0.2, defense: 2.8 }, houle: { attaque: 0.8, defense: 1.25 }, tempete: { attaque: 0.85, defense: 1.2 } }; // Auto contre un chef : sans personne pour les commander, les siens frappent moins fort et encaissent plus
   const ELAN_SECONDE = 2; // elan gagne par le camp d'un grand chef qui se dechaine
   const PV_CHEF = 1.25; // le chef d'une ile encaisse plus
   // Coups annonces : les attaques d'au moins COUT_ANNONCE elan se preparent un tour a l'avance
@@ -18,7 +19,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
     eau: { nom: 'Marée', texte: 'Blesse en fin de tour' },
     bloc: { nom: 'Obstacle', texte: 'Infranchissable' },
     baril: { nom: 'Baril de poudre', texte: 'Explose quand on le frappe' },
-    borne: { nom: 'Borne', texte: 'La tenir en fin de manche rapporte un point' },
+    borne: { nom: 'Drapeau', texte: 'Compte à la fin de chaque manche, selon ton objectif' },
     mer: { nom: 'Mer', texte: 'Pousse quelqu\'un dedans : il boit la tasse' },
     glace: { nom: 'Glace', texte: 'Poussé dessus, on glisse jusqu\'au premier obstacle' },
     canon: { nom: 'Canon chargé', texte: 'Frappé, il tire une fois, tout droit vers l\'autre camp' },
@@ -55,12 +56,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
   }
   function statsAuNiveau(id, niveau, dons, grade = 0) {
     const p = D.PERSOS[id], f = 1 + BONUS_NIVEAU * (niveau - 1), g = DONS.reunir(dons), k = croissance(id, grade), v = (base, facteur) => Math.round(Math.round(base * f) * facteur);
-    return { pvMax: v(p.pv, g.pv * k.pv), atk: v(p.atk, g.atk * k.atk), def: v(p.def, g.def * k.def) };
+    const cran = PUISSANCE[id] || 1; return { pvMax: v(p.pv, g.pv * k.pv * cran), atk: v(p.atk, g.atk * k.atk * cran), def: v(p.def, g.def * k.def) };
   }
 
-  /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. */
+  /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. */
   function creerUnite(uid, m, camp, x, y) {
-    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], s = statsAuNiveau(id, niveau, cles, grade), dons = DONS.reunir(cles);
+    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace ? { ...brut, pvMax: Math.round(brut.pvMax * m.coriace) } : brut, dons = DONS.reunir(cles);
     return {
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
@@ -96,11 +97,20 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
     return cases;
   }
 
-  /** « chef » : le premier ennemi, plus solide, decide pour les autres. « tenir:n » : rester debout n manches. « prise:n » : n points aux bornes. */
+  // Cases marquees d'un drapeau, selon l'objectif : les bornes a prendre, l'entree du lieu a defendre (derriere toi), ou le quai a rejoindre (derriere eux).
+  const DRAPEAUX = { garde: [0], sortie: [COLS - 1, COLS - 2] };
+  /**
+   * « chef » : le premier ennemi, plus solide, decide pour les autres. « tenir:n » : rester debout n manches. « prise:n » : n points aux drapeaux.
+   * « chrono:n » : battre le chef avant la fin de la manche n. « garde:n » : battre le chef sans que les siens finissent n fois une manche dans le lieu defendu. « sortie:n » : a partir de la manche n, la finir avec tous les siens encore debout sur le quai.
+   */
+  const AVANCE = 1.5; // aux drapeaux, il leur faut plus de points qu'a toi : le temps de comprendre et de monter les deloger
   function lireBut(but) {
     if (!but) return null;
-    const [type, n] = but.split(':'); return type === 'chef' ? { type, uid: 'e0' } : type === 'prise' ? { type, points: Number(n) } : { type, manches: Number(n) };
+    const [type, n] = but.split(':'); return { chef: { type, uid: 'e0' }, chrono: { type, uid: 'e0', limite: Number(n) }, garde: { type, uid: 'e0', points: Number(n) }, prise: { type, points: Number(n), leurs: Math.ceil(Number(n) * AVANCE) }, sortie: { type, arrivee: Number(n) }, tenir: { type, manches: Number(n) } }[type];
   }
+
+  /** Le terrain, drapeaux poses sur toutes les cases ou l'on peut marcher. */
+  const marquer = (t, but) => (!but || !DRAPEAUX[but.type] ? t : { ...t, ...Object.fromEntries(DRAPEAUX[but.type].flatMap((x) => Array.from({ length: LIGNES }, (_, y) => x + ',' + y)).filter((c) => !['mer', 'eau', 'passerelle', 'canon', ...PLEINS].includes(t[c])).map((c) => [c, 'borne'])) });
 
   const PLACES = [[1, 0], [1, 2], [0, 1], [0, 3]];
   /** Applique les faveurs et les blessures (vie : part de PV restante) a un combattant du joueur. */
@@ -125,7 +135,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
     const sol = terrain && objectif && objectif.type === 'prise' ? { ...terrain, ...Object.fromEntries(BORNES.map((c) => [c, 'borne'])) } : terrain, entamer = (u) => ({ ...u, pv: Math.max(1, Math.round(u.pvMax * (1 - faveurs.bordee))) });
     const etat = {
       unites: [...place(joueurs, 'joueur').map((u, i) => favoriser(u, faveurs, joueurs[i].vie)), ...place(ennemis, 'ennemi').map(renforcer).map(entamer)],
-      terrain: sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
+      terrain: marquer(sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), objectif), large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
       vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
@@ -553,7 +563,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
   // --- deroulement ----------------------------------------------------------
   function verifierFin(e) {
     if (!vivants(e, 'joueur').length) return { ...e, fini: 'defaite' };
-    const chefTombe = e.but && e.but.type === 'chef' && !vivant(unite(e, e.but.uid));
+    const chefTombe = e.but && e.but.uid && !vivant(unite(e, e.but.uid));
     return chefTombe || (!vivants(e, 'ennemi').length && !e.vagues.length) ? { ...e, fini: 'victoire' } : e;
   }
 
@@ -605,12 +615,14 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
     }, { ...souffler(e0), vagues, vague: e0.vague + 1, file: rejoue });
   }
 
-  /** Points des bornes tenues, comptes a la fin d'une manche. */
+  /** Ceux d'un camp qui se tiennent sur une case a drapeau. */
+  const auxDrapeaux = (e, camp) => vivants(e, camp).filter((u) => terrainEn(e, u.x, u.y) === 'borne');
+  /** Ce que valent les drapeaux a la fin d'une manche : des points pour qui les tient, ou le depart de ceux qui les ont tous rejoints. */
   function compterBornes(e) {
-    if (!e.but || e.but.type !== 'prise') return e;
-    const tenues = (camp) => Object.keys(e.terrain).filter((k) => e.terrain[k] === 'borne').filter((k) => { const u = uniteEn(e, ...k.split(',').map(Number)); return u && u.camp === camp; }).length;
-    const prise = { joueur: e.prise.joueur + tenues('joueur'), ennemi: e.prise.ennemi + tenues('ennemi') };
-    return { ...e, prise, fini: prise.joueur >= e.but.points ? 'victoire' : prise.ennemi >= e.but.points ? 'defaite' : null };
+    const but = e.but; if (!but || !['prise', 'garde', 'sortie'].includes(but.type)) return e;
+    if (but.type === 'sortie') return e.manche >= but.arrivee && auxDrapeaux(e, 'joueur').length === vivants(e, 'joueur').length ? { ...e, fini: 'victoire' } : e;
+    const prise = { joueur: e.prise.joueur + (but.type === 'prise' ? auxDrapeaux(e, 'joueur').length : 0), ennemi: e.prise.ennemi + auxDrapeaux(e, 'ennemi').length };
+    return { ...e, prise, fini: prise.joueur >= but.points ? 'victoire' : prise.ennemi >= (but.leurs || but.points) ? 'defaite' : null };
   }
 
   /** Etats que ses talents lui rendent, toutes les RETOUR manches. */
@@ -628,6 +640,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
       e = { ...e, file: file.slice(1), manche: e.manche + (nouvelleManche && e.actif ? 1 : 0), actif: u.uid };
       if (nouvelleManche) e = monterEau(e);
       if (e.but && e.manche > e.but.manches) return { etat: { ...e, fini: 'victoire' }, sonnes };
+      if (e.but && e.manche > e.but.limite) return { etat: { ...e, fini: 'defaite' }, sonnes };
       if (!u.etats.sonne) return { etat: gagnerElan(maj(renaitre(e, u), u.uid, { garde: false }), u.camp, 1), sonnes };
       const { sonne, ...reste } = u.etats;
       e = maj(e, u.uid, { etats: reste, garde: false, annonce: null }); sonnes.push(u.uid); // assomme : son coup est perdu
@@ -674,9 +687,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS) {
   }
 
   return {
-    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, casesMaree, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'));
 if (typeof module !== 'undefined') module.exports = REGLES;

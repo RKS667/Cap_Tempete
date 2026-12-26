@@ -1,18 +1,19 @@
-// Mise en scene d'une tournee : les chopes claquent sur le comptoir, les affiches de prime s'abattent face cachee, et on les retourne une a une. Les plus rares ont droit a leur entree en scene.
+// Mise en scene d'une tournee : les chopes claquent sur le comptoir, les affiches de prime s'abattent face cachee, et on les retourne une a une : chacune a son suspense (levee.js), et les plus rares leur entree en scene (entree.js).
 // derouler() est une fonction pure (les temps) ; montrer() construit la scene. Qui se leve est deja decide : voir taverne.js.
-var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE) {
+var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
   'use strict';
 
   // En millisecondes. Les chopes d'abord, puis une affiche apres l'autre ; cadence : entre deux affiches quand on les retourne toutes.
-  const TEMPS = { chopes: 700, ecart: 80, vol: 320, cadence: 170, retourne: 260 }, GRANDS = ['elite', 'legende', 'souverain'];
+  const TEMPS = { chopes: 700, ecart: 80, vol: 320, cadence: 170 }, GRANDS = ['elite', 'legende', 'souverain'];
   const SONS_DE = { recrue: 'clic', veteran: 'recrue', elite: 'cristal', legende: 'parfait', souverain: 'victoire' };
 
   /** Quand chaque affiche part et se pose : [{ part, pose }]. calme : tout est deja la. */
   const derouler = (tirages, calme = false) => tirages.map((_, i) => { const part = calme ? 0 : TEMPS.chopes + i * TEMPS.ecart; return { part, pose: calme ? 0 : part + TEMPS.vol }; });
   /** A-t-il droit a son entree ? Toujours quand il est seul ; sinon a partir d'Elite. */
   const enScene = (t, seul) => seul || GRANDS.includes(t.rarete);
-  /** Le temps que prend un lot si l'on retourne tout d'un coup, sans rien passer. */
-  function duree(tirages) { const l = derouler(tirages), seul = tirages.length === 1; return l[l.length - 1].pose + tirages.reduce((s, t) => s + TEMPS.cadence + (enScene(t, seul) ? TEMPS.retourne + ENTREE.MONTEE[t.rarete] + ENTREE.TENUE[t.rarete] : 0), 0); }
+
+  /** Le temps que prend un lot si l'on retourne tout d'un coup, sans rien passer : les petits se retournent sur le comptoir, les grands gardent leur suspense. */
+  function duree(tirages) { const l = derouler(tirages), seul = tirages.length === 1; return l[l.length - 1].pose + tirages.reduce((s, t) => s + TEMPS.cadence + (enScene(t, seul) ? LEVEE.deroule(t.rarete, true).fin + ENTREE.MONTEE[t.rarete] + ENTREE.TENUE[t.rarete] : 0), 0); }
 
   const plusRare = (tirages) => T.ORDRE[Math.max(...tirages.map((t) => T.ORDRE.indexOf(t.rarete)))];
   /** Le son de ceux qui se montrent au meme instant : celui du plus rare, seul. */
@@ -53,9 +54,10 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE) {
     function conclure() { titre.textContent = resumer(tirages); d.classList.add('fini'); pied.replaceChildren(...(encore ? [el('button', { classe: 'dore', clic: () => finir(encore.faire) }, encore.texte)] : []), clore); dire.textContent = annonce(tirages); clore.focus({ preventScroll: true }); }
     /** Retourne une affiche ; attend la fin de son entree en scene, s'il en a une. */
     async function retourner(i) {
-      if (vues[i] || occupe || fini) return; const t = tirages[i]; occupe = true; jouer('retourne'); decouvrir(i);
-      if (enScene(t, seul) && !saut) { await attendre(TEMPS.retourne); if (!fini && !saut) await ENTREE.montrer(t, { el, dans: d, planche, jouer, son: son([t]), mot: detail(t), calme, seule: tout, surPassage: (f) => { passer = f; } }); passer = null; } else if (!saut) jouer(son([t]));
-      occupe = false; if (fini) return; if (vues.every(Boolean)) conclure(); else if (!tout) { dire.textContent = annonce([t]); viser(i); }
+      if (vues[i] || occupe || fini) return; const t = tirages[i], scene = enScene(t, seul), passage = (f) => { passer = f; }; occupe = true;
+      if (saut) decouvrir(i); else if (tout && !scene) { jouer('retourne'); decouvrir(i); } else await LEVEE.montrer(t, { el, dans: d, source: affiches[i], carte: AFFICHE.creer(t, i, { el, vignette, grand: true, mot: seul ? detail(t) : apport(t), clic: () => {} }), jouer, vite: tout, scene, surRetour: () => decouvrir(i), surPassage: passage });
+      if (scene && !saut) { if (!fini) await ENTREE.montrer(t, { el, dans: d, planche, jouer, son: son([t]), mot: detail(t), calme, seule: tout, surPassage: passage }); } else if (!saut) jouer(son([t]));
+      passer = null; occupe = false; if (fini) return; if (vues.every(Boolean)) conclure(); else if (!tout) { dire.textContent = annonce([t]); viser(i); }
     }
     /** Le clavier va a la premiere affiche encore cachee. */
     const viser = (i) => { const k = vues.findIndex((v, n) => !v && n > i), j = k < 0 ? vues.indexOf(false) : k; if (j >= 0) affiches[j].focus({ preventScroll: true }); };
@@ -80,5 +82,5 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE) {
   }
 
   return { TEMPS, derouler, enScene, duree, son, apport, detail, annonce, resumer, montrer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof ENTREE !== 'undefined' ? ENTREE : require('./entree.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof ENTREE !== 'undefined' ? ENTREE : require('./entree.js'), typeof LEVEE !== 'undefined' ? LEVEE : require('./levee.js'));
 if (typeof module !== 'undefined') module.exports = TIRAGE;

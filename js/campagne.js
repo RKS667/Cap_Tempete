@@ -14,8 +14,13 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     // --- etat et bonnes nouvelles ---------------------------------------------------
     /** Range la nouvelle partie. Un rang gagne se fete tout de suite, sauf si l'ecran s'en charge. */
     function avancer(nouvelle, discret = false) {
-      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = nouvelle; if (ancienne) saluerMers(ancienne); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
+      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = FLOTTE.accorder(nouvelle); if (ancienne) saluerNavire(ancienne); if (ancienne) saluerMers(ancienne); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
       if (!discret && avant !== null && apres > avant) { SONS.jouer('recrue'); noter(`Nouveau rang : ${N.RANGS[apres].nom}`, N.RANGS[apres].gain, 'or'); }
+    }
+    /** L'histoire lui donne un autre navire : on dit que ses salles sont a lui, et que celles de l'ancien attendent. Au Chantier, le panneau le dit deja. */
+    function saluerNavire(ancienne) {
+      const avant = FLOTTE.choisi(ancienne), cle = FLOTTE.choisi(partie); if (avant === cle || scene.querySelector('.page.chantier')) return; const { nom } = FLOTTE.NAVIRES[cle];
+      noter(nom, `Il a ses propres salles : va voir au Chantier. Celles de l'ancien navire (${FLOTTE.NAVIRES[avant].nom}) t'attendent à son bord.`, 'or');
     }
     /** Une mer explore a fond se fete une fois : a l'instant ou elle l'est. */
     function saluerMers(avant) { [1, 2].forEach((m) => { if (E.progres(partie, m) >= 1 && E.progres(avant, m) < 1) { SONS.jouer('victoire'); noter(`${D.MERS[m].nom} n'a plus de secret`, 'Toutes les îles, tous les défis, tous les trésors.', 'or'); } }); }
@@ -123,17 +128,18 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
     async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null }) {
-      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.id ? [] : RUMEURS.ECRANS.carte); // en pleine mer, on entend encore les vagues
+      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom, c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.id ? [] : RUMEURS.ECRANS.carte); // en pleine mer, on entend encore les vagues
       return COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: (Date.now() % 1e9) | 0, titre, options: o, annonces: o.annonces, moteur: ctx.moteur(), vigueur: P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
     }
+    const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV${p.gagnees.includes(id) ? '.' : ', et tu connais ses coups : ce gardien est moins solide.'}` : ''; }; // une ile deja gagnee n'a plus de mur a user
     const defisRestants = (p, i) => i.defis.filter((d) => !P.defisDe(p, i.id).includes(d) && (ctx.options().annonces || !F.lire(d).annonces));
-    /** Ce que laisse une defaite. gardien : l'ile dont on a affronte le gardien, ou rien. */
-    const lecon = (p, niveau, gardien) => { const r = gardien ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
+    /** Ce que laisse une defaite. gardien : l'ile dont on a affronte le gardien, ou rien. seuls : l'equipe s'est battue en Auto, et n'a rien appris de lui. */
+    const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
 
     async function combattreIle(i) {
       const p = partie, c = P.combatDe(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
-      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
+      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}${r.seuls ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
     /** Applique la victoire sur une ile et la fete. ranger : derniere retouche a la partie. suite : ecran d'apres. */
@@ -200,7 +206,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
     async function affronterBete(i, bete) {
       const p = partie, c = MONSTRES.combat(p, bete), r = await livrer({ biome: c.biome }, c, { titre: bete.nom, air: 'gardien' }); if (r.issue === 'abandon') { ecranCarte(); return; }
-      if (r.issue === 'defaite') { avancer(MONSTRES.resister(lecon(p, bete.niveau))); const blessee = MONSTRES.naviguer(partie, i.id).bete; ctx.ecranDefaite(() => affronterBete(i, blessee), ecranCarte, 'La bête garde la route, mais elle est blessée : elle aura un niveau de moins. Tu regagnes le port avec un peu d\'expérience.', pistes()); return; }
+      if (r.issue === 'defaite') { avancer(r.seuls ? lecon(p, bete.niveau) : MONSTRES.resister(lecon(p, bete.niveau))); const blessee = MONSTRES.naviguer(partie, i.id).bete; ctx.ecranDefaite(() => affronterBete(i, blessee), ecranCarte, r.seuls ? `La bête garde la route.${SEULS}` : 'La bête garde la route, mais elle est blessée : elle aura un niveau de moins. Tu regagnes le port avec un peu d\'expérience.', pistes()); return; }
       const v = MONSTRES.vaincre(p, bete, r); avancer(v.partie, true); ecranVictoire({ id: bete.cle, nom: bete.nom, biome: c.biome }, { nouvelles: [], defis: [], ...v.bilan }, false, () => debarquer(i), p);
     }
     function debarquer(i) { const premiere = !E.fouille(partie, i.id).faits && !partie.gagnees.length, montrer = () => ecranIle(premiere ? MARCHER : i.texte); avancer(E.debarquer(partie, i.id)); finie = E.contee(partie, i.id); suivreIle(); if (auPrologue()) prologue(montrer); else jouerMoment(i.id + ':arrivee').then(montrer); }
@@ -227,7 +233,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const r = await livrer(i, c, { titre: gardien ? i.nom : o.genre === 'rencontre' || o.marque ? 'Un duel à la loyale' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : '', air: gardien ? 'gardien' : 'combat', decor, lieu });
       if (r.issue === 'victoire' && gardien) { gagner(i, avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle('Ton drapeau flotte sur l\'île.'); }); return; }
       if (r.issue === 'victoire') { const v = E.vaincre(avant, cle, r); avancer(v.p); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); for (const suite of SCENES.enAttente(partie)) await jouerScene(suite); suivreIle(); ecranIle(resumer(v.bilan)); return; }
-      if (r.issue === 'defaite') { SONS.jouer('defaite'); avancer(E.auBateau(lecon(avant, c.ennemis[0].niveau, gardien ? i.id : null))); ecranIle('Vous vous réveillez à l\'abri, un peu plus aguerris. ' + (gardien ? direRevanche(partie, i.id) : 'Rien n\'est perdu.')); const [x] = BUTS.pistes(partie); if (x) noter('Pour revenir plus fort', `${x.texte} (${x.detail}).`); return; }
+      if (r.issue === 'defaite') { SONS.jouer('defaite'); avancer(E.auBateau(lecon(avant, c.ennemis[0].niveau, gardien ? i.id : null, r.seuls))); ecranIle('Vous vous réveillez à l\'abri, un peu plus aguerris. ' + (gardien ? direRevanche(partie, i.id) + (r.seuls ? SEULS : '') : 'Rien n\'est perdu.')); const [x] = BUTS.pistes(partie); if (x) noter('Pour revenir plus fort', `${x.texte} (${x.detail}).`); return; }
       avancer(E.auBateau(avant)); ecranIle('Vous vous repliez à l\'abri.');
     }
 
@@ -307,7 +313,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     /** D'une partie a l'autre, rien de ce qu'on regardait ne doit rester : ni recherche, ni navire ouvert, ni signes deja vus. */
     function oublierVues() { regarde = null; ileChoisie = null; merVue = null; vueEquipage = EQUIPAGE.VUE; quai = { ...CHANTIER.VUE }; vus.equipage = []; vus.chantier = []; large.oublier(); hublot.oublier(); }
     function reprendre(sauvee) {
-      const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = p; oublierVues(); if (interrompu) avancer(p);
+      const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = FLOTTE.accorder(p); oublierVues(); if (interrompu) avancer(p);
       const montrer = () => { if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
       if (auPrologue()) prologue(montrer); else if (aRattraper().length) rattraper().then(montrer); else montrer();
     }

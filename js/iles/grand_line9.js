@@ -40,7 +40,7 @@ var GRAND_LINE9 = (function () {
       epave_zou: [{ dit: ['Des caisses vides, marquées d\'une tête de mort et de trois lettres : GAZ. Tu connais cette écriture. Tu l\'as vue sur une île moitié glace, moitié feu.'] }],
     },
     arrivee: ['Du brouillard, et une tour grise qui monte, qui monte, et qui ne finit pas. La tour a des ongles. Sous tes pieds, tout doucement, l\'île fait un pas.'],
-    titre: 'Le peuple qui n\'avait rien dit', but: 'Tiens les deux bornes du front, et fais plier Jack.', fin: 'Le silence revient. Sous tes pieds, quelque chose d\'immense attend. Il attend qu\'on lui dise.', mot: 'J\'ai demandé mon chemin à l\'île. Elle a tourné la tête. J\'ai eu si peur que j\'ai dit merci. Elle sentait la pluie. A.',
+    titre: 'Le peuple qui n\'avait rien dit', but: 'Tiens les deux drapeaux du front, et fais plier Jack.', fin: 'Le silence revient. Sous tes pieds, quelque chose d\'immense attend. Il attend qu\'on lui dise.', mot: 'J\'ai demandé mon chemin à l\'île. Elle a tourné la tête. J\'ai eu si peur que j\'ai dit merci. Elle sentait la pluie. A.',
   };
 
   return [plateau];

@@ -12,10 +12,10 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   const prixCourt = (el, { ecus, planches }) => [el('span', { classe: 'ecus', 'aria-label': `${ecus} écus` }, String(ecus)), el('span', { classe: 'planches', 'aria-label': `${planches} planches` }, String(planches))];
 
   // --- le navire, en mer ------------------------------------------------------------------------
-  const livreeDe = N.couleurs, montre = (p, vue) => (vue.navire && Object.hasOwn(FLOTTE.NAVIRES, vue.navire) ? vue.navire : FLOTTE.choisi(p));
+  const livreeDe = N.couleurs, montre = (p, vue) => (vue.volet === 'navire' && vue.navire && Object.hasOwn(FLOTTE.NAVIRES, vue.navire) ? vue.navire : FLOTTE.choisi(p));
   /** La mer, et le navire qui y danse avec l'equipe a son bord. Un navire qui n'est pas encore a lui passe a vide. */
   function mer(el, p, cle, vue, { planche, calme }) {
-    const livree = livreeDe(p), bord = FLOTTE.possede(p, cle) ? [...p.equipe].reverse().map((id) => planche(P.imageDe(p, id))) : [], { x, y, k, entree, equipage } = MOUILLAGE;
+    const livree = livreeDe(FLOTTE.aBord(p, cle)), bord = FLOTTE.possede(p, cle) ? [...p.equipe].reverse().map((id) => planche(P.imageDe(p, id))) : [], { x, y, k, entree, equipage } = MOUILLAGE;
     return LUEURS.animer(el, 'chantier-mer', (c, ms) => {
       const t = calme ? 0 : ms, arrive = calme ? 1 : 1 - (1 - Math.max(0, Math.min(1, (performance.now() - vue.depuis) / entree))) ** 3, X = x - (1 - arrive) * 820, Y = y + Math.sin(t / 900) * 5, tangage = Math.sin(t / 1300 + 1) * 0.012; MARINE.peindre(c, 'mer', CAMERA, t);
       const d = MARINE.vider(); d.translate(X, Y); d.rotate(tangage); d.translate(-X, -Y); const vu = BATEAUX.dessiner(d, cle, livree, { x: X, y: Y, k, ms: t, n: bord.length, porter: (q, places) => places.forEach((o, i) => { if (PANTIN.prete(bord[i])) PANTIN.dessiner(q, bord[i], { x: o.x, y: o.y, haut: equipage, large: 110, ms: t + i * 340 }); }) });
@@ -24,21 +24,24 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   }
   /** Tous les navires, sous celui que l'on regarde. */
   function rade(el, p, cle, gestes) {
-    const livree = livreeDe(p), mien = FLOTTE.choisi(p);
+    const mien = FLOTTE.choisi(p);
     return el('ul', { classe: 'rade', 'aria-label': 'Les navires' }, ...FLOTTE.CLES.map((c) => {
       const o = FLOTTE.offre(p, c), { nom } = FLOTTE.NAVIRES[c], etat = c === mien ? 'le tien' : !o ? 'à toi' : o.plans ? 'plans à trouver' : 'à construire';
-      return el('li', {}, el('button', { classe: `nu rade-navire${c === cle ? ' choisi' : ''}${o ? (o.plans ? ' ferme' : ' plans') : ''}${c === mien ? ' mien' : ''}`, 'data-navire': c, 'aria-pressed': String(c === cle), title: nom, 'aria-label': `${nom}, ${etat}`, clic: () => gestes.regler({ volet: 'navire', navire: c }) }, BATEAUX.vignette(c, livree, 56), o && !o.bloque ? el('i', { classe: 'prete', title: 'Tu peux le construire' }) : null));
+      return el('li', {}, el('button', { classe: `nu rade-navire${c === cle ? ' choisi' : ''}${o ? (o.plans ? ' ferme' : ' plans') : ''}${c === mien ? ' mien' : ''}`, 'data-navire': c, 'aria-pressed': String(c === cle), title: nom, 'aria-label': `${nom}, ${etat}`, clic: () => gestes.regler({ volet: 'navire', navire: c }) }, BATEAUX.vignette(c, livreeDe(FLOTTE.aBord(p, c)), 56), o && !o.bloque ? el('i', { classe: 'prete', title: 'Tu peux le construire' }) : null));
     }));
   }
 
+  /** Les salles d'un navire, d'un coup d'oeil : une icone et un niveau. Celles qui manquent sont pales. */
+  const sallesDe = (el, vu) => el('ul', { classe: 'salles-vues', 'aria-label': 'Ses salles' }, ...Object.entries(N.AMELIORATIONS).map(([cle, a]) => { const n = N.niveauDe(vu, cle); return el('li', { classe: n ? '' : 'vide', title: `${a.nom} : ${n ? `niveau ${n}` : 'à construire'}` }, el('i', { classe: 'salle-ico', style: `background-image:url(assets/interface/ico_salle_${cle}.png)` }), el('b', {}, String(n))); }));
+
   // --- volet du navire ----------------------------------------------------------------------------
   function voletNavire(el, p, vue, vignette, gestes) {
-    const cle = montre(p, vue), n = FLOTTE.NAVIRES[cle], o = FLOTTE.offre(p, cle), mien = FLOTTE.choisi(p) === cle, reste = N.avantPlace(p), ile = FLOTTE.ileDes(cle), connue = ile && p.ouvertes.includes(ile.id), offert = n.offert ? `${n.offert} te l'offrira.` : `Son ancien capitaine en garde les plans.`;
+    const cle = montre(p, vue), n = FLOTTE.NAVIRES[cle], o = FLOTTE.offre(p, cle), mien = FLOTTE.choisi(p) === cle, vu = FLOTTE.aBord(p, cle), places = N.emplacements(vu), reste = mien ? N.avantPlace(vu) : null, ile = FLOTTE.ileDes(cle), connue = ile && p.ouvertes.includes(ile.id), offert = n.offert ? `${n.offert} te l'offrira.` : `Son ancien capitaine en garde les plans.`;
     const action = !o ? el('button', { classe: mien ? 'batir' : 'principal batir', disabled: mien, 'data-prendre': cle, clic: () => gestes.prendre(cle) }, el('b', {}, mien ? 'C\'est ton navire' : 'Prendre la mer avec lui'))
       : o.plans ? el('p', { classe: 'plans-ou' }, el('b', {}, connue ? `À gagner : ${ile.nom}` : 'Plus loin sur ta route'), connue ? offert : 'Tu trouveras ses plans sur une île que tu ne connais pas encore.')
         : el('button', { classe: o.bloque ? 'batir' : 'principal batir', disabled: Boolean(o.bloque), 'data-construire': cle, clic: () => gestes.construire(cle) }, el('b', {}, 'Construire'), el('span', {}, ...prix(el, o)), o.bloque ? el('small', {}, o.bloque) : null);
     return [el('h2', {}, n.nom), el('p', { classe: 'navire-de' }, n.de), el('p', {}, FLOTTE.recit(p, cle)), el('p', { classe: 'salle-effet' }, FLOTTE.texte(cle)), action,
-      el('h3', {}, 'À son bord'), el('p', {}, 'Salles, pièces et couleurs te suivent d\'un navire à l\'autre.'), el('p', { classe: 'suite' }, `Il porte ${N.emplacements(p)} pièce${N.emplacements(p) > 1 ? 's' : ''}.${reste ? ` Encore ${reste} niveau${reste > 1 ? 'x' : ''} de salle pour une de plus.` : ''}`)];
+      el('h3', {}, 'À son bord'), sallesDe(el, vu), el('p', {}, mien ? 'Ses salles, ses postes, ses pièces montées et ses couleurs sont à lui. Si tu en prends un autre, tu les retrouveras en revenant.' : o ? 'C\'est ce qu\'il a en sortant du chantier. Le reste sera à construire.' : 'Il est comme tu l\'as laissé.'), el('p', { classe: 'suite' }, `Il porte ${places} pièce${places > 1 ? 's' : ''}.${reste ? ` Encore ${reste} niveau${reste > 1 ? 'x' : ''} de salle pour une de plus.` : ''}`)];
   }
 
   // --- volet des salles ------------------------------------------------------------------------
