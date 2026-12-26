@@ -72,6 +72,18 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Cette forme est-elle de celles d'un Souverain ? */
   const royale = (id, rang) => { const f = formeDuSacre(id); return Boolean(f) && rang >= f.rang; };
 
+  // --- les promotions se meritent ---------------------------------------------------------------------
+  // Le dernier rang d'une promotion ordinaire (Elite pour une Recrue ou un Veteran, Legende pour une Elite) demande d'avoir evolue. CRANS_DU_RANG : la premiere forme qui en vaut autant l'ouvre,
+  // soit le meme prix pour tous ceux d'une rarete, qu'ils aient une evolution ou cinq. FORMES_DU_RANG : ceux qui evoluent bien plus que les autres attendent plus longtemps.
+  const RANG_MERITE = 3, CRANS_DU_RANG = 3, FORMES_DU_RANG = Object.freeze({ zoro: 'disciple', luffy: 'gear4' });
+  /** La forme qui ouvre ce rang a quelqu'un, ou null si le niveau y suffit. */
+  function formeDuRang(id, rang) {
+    if (rang > RANG_MERITE) return formeDuSacre(id); if (rang < RANG_MERITE) return null;
+    return FORMES_DU_RANG[id] ? trouver(id, FORMES_DU_RANG[id]) : de(id).find((f) => f.crans >= CRANS_DU_RANG) || null;
+  }
+  /** Combien d'evolutions il lui manque encore pour ce rang. */
+  const avantRang = (m, rang) => { const f = formeDuRang(m.id, rang); return f ? Math.max(0, f.rang - (m.stade || 0)) : 0; };
+
   /** Prix, en pieces, de l'evolution de rang donne. */
   function prix(id, rang, rarete) {
     const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n);
@@ -103,6 +115,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, avecApogees, dons, valide, moderniser };
+  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

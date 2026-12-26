@@ -24,7 +24,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
 
   // Les adversaires rattrapent une part de l'avance prise par l'equipe : explorer aide, sans rendre la suite sans danger.
-  const SUIVI = { part: 0.75, gardien: 0.75 }, niveauSuivi = (p, niveau, part = SUIVI.part) => Math.min(NIVEAU_MAX, niveau + Math.floor(Math.max(0, niveauMoyen(p) - niveau) * part));
+  const SUIVI = { part: 0.75, gardien: 0.85 }, niveauSuivi = (p, niveau, part = SUIVI.part) => Math.min(NIVEAU_MAX, niveau + Math.floor(Math.max(0, niveauMoyen(p) - niveau) * part));
 
   const nombreEnnemis = (i) => Math.min(i.max || 4, i.ennemis.length);
   const niveaux = (ids, niveau) => ids.map((id, rang) => ({ id, niveau: Math.max(1, niveau - (rang ? 1 : 0)) }));
@@ -54,19 +54,19 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const ARDEUR_MAX = 24; // au-dela, seuls les niveaux comptent : sans ce plafond, la derniere ile devenait un mur
   const ARDEUR = { brise: { pv: 0.012, atk: 0.032 }, houle: { pv: 0.043, atk: 0.076 }, tempete: { pv: 0.048, atk: 0.078 } };
   // Le gardien d'une ile qui reste a prendre est un mur : il faut etre pret. MURS : de combien il depasse les bandes de son ile, lui et les siens, en Houle.
-  // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe preparee passe du premier coup trois a neuf fois sur dix, selon le chef.
+  // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe ordinaire passe du premier coup neuf fois sur dix au debut, une fois sur deux a la fin.
   const MURS = {
-    ancres: 1.9, tonneaux: 2.2, carillon: 2.9, baratie: 2.3, semaphore: 2.1, lanterne: 4.4, cratere: 4.9, veilleurs: 3.4, salines: 2.7, sablier: 3.0, coques: 3.3,
-    voliere: 2.4, marmites: 2.8, serre: 3.8, duel: 2.3, citadelle: 3.1, brumes: 1.9, ambrelune: 2.9, oeil: 3.0, treille: 4.5, passe: 2.6, gueule: 2.6,
-    bastion: 2.9, miroirs: 2.6, golfe: 5.5, marche: 3.5, plateau: 3.9, fonderie: 5.2, quilles: 3.3, craie: 4.0, forge: 5.9, balise: 2.4, col: 4.9,
+    ancres: 2.1, tonneaux: 2.1, carillon: 2.7, baratie: 2.2, semaphore: 2.0, lanterne: 4.9, cratere: 4.9, veilleurs: 3.3, salines: 2.9, sablier: 3.0, coques: 2.9,
+    voliere: 2.3, marmites: 2.7, serre: 3.6, duel: 2.4, citadelle: 2.8, brumes: 1.5, ambrelune: 3.0, oeil: 3.5, treille: 5.2, passe: 3.0, gueule: 3.0,
+    bastion: 3.0, miroirs: 3.2, golfe: 7.8, marche: 4.7, plateau: 5.9, fonderie: 6.3, quilles: 4.2, craie: 5.1, forge: 8, balise: 3.2, col: 6.5,
   };
   const REVANCHE = { part: 0.08, max: 5 }, MUR = { atk: 0.8, usure: 0.13, part: { brise: 0.3, houle: 1, tempete: 1 } }; // atk : l'attaque monte moins vite que les PV ; part : ce que chaque difficulte garde du mur ; usure : ce qu'il en perd a chaque defaite contre lui, on ne reste jamais coince
   // Les combats a plusieurs vagues trainaient en longueur : la, le mur frappe plus et encaisse moins.
-  const VIFS = { balise: 1.5, passe: 1.35, fonderie: 1.1, miroirs: 1.15, quilles: 1.25, citadelle: 1 };
+  const VIFS = { brumes: 1.2, golfe: 1, marche: 1, forge: 0.85, balise: 1.5, passe: 1.35, fonderie: 1.1, miroirs: 1.15, quilles: 1.25, citadelle: 1 };
   const mur = (difficulte, idIle, defaites) => { const part = MUR.part[difficulte], m = 1 + ((MURS[idIle] || 1) - 1) * (part === undefined ? 1 : part) * (1 - MUR.usure * Math.min(REVANCHE.max, defaites)); return { pv: m, atk: m ** (VIFS[idIle] || MUR.atk) }; };
-  // Une bande ordinaire doit couter quelque chose elle aussi. Sa force vient peu a peu : rien au niveau 1, tout au niveau `plein`.
-  const BANDES = { pv: 0.75, atk: 1.1, plein: 30 };
-  const bande = (difficulte, niveau) => { const part = MUR.part[difficulte], t = (part === undefined ? 1 : part) * Math.min(1, (niveau - 1) / (BANDES.plein - 1)); return { pv: 1 + BANDES.pv * t, atk: 1 + BANDES.atk * t }; };
+  // Une bande ordinaire doit couter quelque chose elle aussi. Sa force vient peu a peu : rien au niveau 1, tout au niveau `plein`, puis `ensuite` de plus a chaque niveau : l'equipage a alors un grand navire, des talents et des evolutions.
+  const BANDES = { pv: 0.75, atk: 1.1, plein: 30, ensuite: 0.08 };
+  const bande = (difficulte, niveau) => { const part = MUR.part[difficulte], t = (part === undefined ? 1 : part) * (Math.min(1, (niveau - 1) / (BANDES.plein - 1)) + Math.max(0, niveau - BANDES.plein) * BANDES.ensuite); return { pv: 1 + BANDES.pv * t, atk: 1 + BANDES.atk * t }; };
   /** gardien : l'ile dont on affronte le gardien, ou rien. defaites : combien de fois il nous a deja repousses. Meme use, il garde plus de PV qu'une bande de son niveau. */
   const vigueurDe = (difficulte, niveau, gardien = null, defaites = 0) => { const d = D.DIFFICULTES[difficulte] || D.DIFFICULTES.houle, a = ARDEUR[difficulte] || ARDEUR.houle, n = Math.min(niveau, ARDEUR_MAX) - 1, b = bande(difficulte, niveau), m = gardien ? mur(difficulte, gardien, defaites) : b; return { ...d, pv: d.pv * (1 + a.pv * n) * Math.max(m.pv, b.pv), atk: d.atk * (1 + a.atk * n) * m.atk }; };
 
@@ -188,10 +188,17 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 }, 4: { niveau: 30, prix: 6000 } };
   /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, ou deux Souverains deja au combat avec lui. null si rien. */
   const freinSacre = (p, m, niveau) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
-  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque } ou null. attend : ce qui manque, « niveau », « forme » ou « place ». */
+  /** Ce qui empeche encore une promotion ordinaire : des evolutions, ou le niveau. Qui a deja ete promu avant cette regle garde son rang. */
+  const freinRang = (m, rang, niveau) => (EVOLUTIONS.avantRang(m, rang) ? 'forme' : m.niveau < niveau ? 'niveau' : null);
+  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions } ou null. attend : ce qui manque, « niveau », « forme » ou « place ». forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { niveau, prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, attend = roi ? freinSacre(p, m, niveau) : m.niveau < niveau ? 'niveau' : null;
-    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend) };
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { niveau, prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, attend = roi ? freinSacre(p, m, niveau) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
+    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang) };
+  }
+  /** Le rang, en rarete, qu'une forme ouvre a quelqu'un : « elite », « legende », « souverain », ou null. */
+  function rangOuvert(id, f) {
+    if (EVOLUTIONS.royale(id, f.rang)) return 'souverain'; const reste = R.RANG_MAX - D.PERSOS[id].rang, ouvre = reste > 0 && EVOLUTIONS.formeDuRang(id, R.RANG_MAX);
+    return ouvre && ouvre.cle === f.cle ? R.rareteAu(id, reste) : null;
   }
   function promouvoir(p, id) {
     const m = membre(p, id), o = m && promotion(p, m); if (!o || o.bloque || p.ecus < o.prix) return p;
@@ -292,7 +299,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.rangMax(m.id) && !(EVOLUTIONS.sacre(m) && EVOLUTIONS.avantSacre(m)));
   /** Prises en mer, et l'ordre de bord choisi parmi ceux des amiraux battus. */
   function merValide({ abordages: a, ordre }) {
-    const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false;
+    const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false; const { vague: v } = a; if (v !== undefined && !(v && Number.isInteger(v.prises) && v.prises >= 0 && Number.isFinite(v.reprise))) return false;
     const pris = a.amiraux.map((id) => D.AMIRAUX.find((x) => x.id === id)); return pris.every(Boolean) && (sans || pris.some((x) => x.ordre === ordre));
   }
   function valide(p) {
@@ -316,7 +323,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));

@@ -5,6 +5,8 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
   const DUREE = 1500, BASCULE = 820; // la metamorphose, en ms ; BASCULE : quand la nouvelle forme apparait dans la lumiere
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`, pct = (v) => `+${Math.round((v - 1) * 100)}\u00a0%`;
 
+  const etoilesDe = (rarete) => Object.keys(D.RANGS).indexOf(rarete) + 1;
+
   /** Ce que donne une forme, en clair : son attaque, puis sa particularite. */
   function apports(id, f) {
     const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`); return { attaque: t ? { nom: t.nom, texte: t.texte } : null, particularite: don ? don.texte : '' };
@@ -14,15 +16,20 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
   /** Toutes ses formes : [{ cle, nom, image, etat, attaque, particularite }]. etat : portee, acquise, prochaine, future. */
   function lignes(m) {
     const stade = m.stade || 0, etat = (f) => (EVOLUTIONS.atteinte(m, f.cle) ? (f.cle === (m.forme || EVOLUTIONS.de(m.id)[0].cle) ? 'portee' : 'acquise') : f.rang === stade + 1 ? 'prochaine' : 'future');
-    return EVOLUTIONS.de(m.id).map((f) => ({ cle: f.cle, nom: f.nom, rang: f.rang, image: f.image, etat: etat(f), royale: EVOLUTIONS.royale(m.id, f.rang), ...apports(m.id, f) })).map((x) => (x.etat === 'portee' || x.etat === 'acquise' ? { ...x, image: EVOLUTIONS.image({ id: m.id, forme: x.cle, grade: m.grade }) } : x));
+    return EVOLUTIONS.de(m.id).map((f) => ({ cle: f.cle, nom: f.nom, rang: f.rang, image: f.image, etat: etat(f), ouvre: P.rangOuvert(m.id, f), ...apports(m.id, f) })).map((x) => (x.etat === 'portee' || x.etat === 'acquise' ? { ...x, image: EVOLUTIONS.image({ id: m.id, forme: x.cle, grade: m.grade }) } : x));
+  }
+  /** Ce que dit une forme qui ouvre un rang. '' quand il n'y a plus rien a apprendre. */
+  function motRang(m, x) {
+    if (!x.ouvre) return ''; if (x.ouvre === 'souverain') return motRoyal(m, x); const o = P.promotion({ equipe: [] }, m), nom = D.PERSOS[m.id].nom, rang = D.RANGS[x.ouvre]; if (!o || o.sacre) return '';
+    return x.etat === 'portee' || x.etat === 'acquise' ? `${nom} peut passer ${rang}, depuis sa carte d'équipage${m.niveau < o.niveau ? `, dès le niveau ${o.niveau}` : ''}.` : `Elle permet à ${nom} de passer ${rang}.`;
   }
   /** Ce que dit une forme de Souverain, selon ou en est le heros. '' quand il n'y a plus rien a apprendre. */
   function motRoyal(m, x) {
     const nom = D.PERSOS[m.id].nom, acquise = x.etat === 'portee' || x.etat === 'acquise'; if (!acquise && !EVOLUTIONS.avantSacre(m)) return ''; if (EVOLUTIONS.sacre(m)) return `${nom} est Souverain.`;
     return acquise ? `${nom} peut devenir Souverain, depuis sa carte d'équipage${(m.grade || 0) + 1 < EVOLUTIONS.gradeDuSacre(m.id) ? ', une fois Légende' : ''}.` : `Elle ouvre à ${nom} le rang de Souverain et son pouvoir unique.`;
   }
-  /** Le chemin qui reste avant le sacre, en une phrase. '' si ce rang n'est pas pour lui, ou s'il l'a deja. */
-  function cheminDuSacre(m) { const n = EVOLUTIONS.avantSacre(m); return n ? ` Souverain dans ${pluriel(n, 'évolution')}.` : ''; }
+  /** Le chemin qui reste avant son prochain rang, en une phrase. '' si rien ne lui manque de ce cote, ou s'il n'en a plus a prendre. */
+  function cheminDuRang(m) { const l = lignes(m).filter((x) => x.ouvre && (x.etat === 'prochaine' || x.etat === 'future')), x = l.find((y) => motRang(m, y)); return x ? ` ${D.RANGS[x.ouvre]} dans ${pluriel(x.rang - (m.stade || 0), 'évolution')}.` : ''; }
   /** Pour le bouton de la carte : { pris, total, possible }. null si sa chaine est vide. */
   function compte(p, m) { const total = EVOLUTIONS.max(m.id); return total ? { pris: m.stade || 0, total, possible: Boolean((P.prochaineEvolution(p, m) || {}).possible) } : null; }
   /** Ce qui bloque la prochaine evolution, ou ce qu'elle coute. */
@@ -33,8 +40,8 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
     const nom = D.PERSOS[id].nom, d = el('dialog', { classe: 'evoluer', 'aria-label': `Évolutions de ${nom}` }), dire = el('p', { classe: 'hors-champ', role: 'status' }); let vue = null, occupe = false;
     document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); fermer(); }); d.addEventListener('cancel', (e) => { if (occupe) e.preventDefault(); });
 
-    const mot = (x) => { const m = x.royale ? motRoyal(P.membre(lire(), id), x) : ''; return m ? el('p', { classe: 'evoluer-royal' }, m) : null; };
-    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.royale ? el('p', { classe: 'evoluer-rang' }, AFFICHE.etoiles(el, 5), el('b', {}, D.RANGS.souverain)) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.particularite ? el('p', {}, x.particularite) : null);
+    const mot = (x) => { const m = motRang(P.membre(lire(), id), x); return m ? el('p', { classe: `evoluer-royal ${x.ouvre}` }, m) : null; };
+    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.particularite ? el('p', {}, x.particularite) : null);
     const portrait = (x, classe) => el('div', { classe: `evoluer-corps ${classe}` }, vignette(x.image, 210, 200));
 
     /** A droite : la suivante, son prix, et le bouton. Ou la fin du chemin. */
@@ -45,13 +52,13 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
         el('span', { classe: 'xp', role: 'img', 'aria-label': `${p.pieces || 0} pièces sur ${o.prix}` }, el('i', { style: `width:${Math.round(fait * 100)}%` })), el('button', { classe: 'dore', 'data-evoluer': o.cle, disabled: !o.possible, clic: agir }, direPrix(o))));
     }
     function tuile(x) {
-      const acquise = x.etat === 'portee' || x.etat === 'acquise', b = el('button', { 'data-forme': x.cle, 'aria-pressed': String(x.etat === 'portee'), 'aria-label': `${x.nom}${x.royale ? ', forme de Souverain' : ''}${acquise ? '' : ', pas encore atteinte'}`, clic: () => { vue = x.cle; if (x.etat === 'acquise') montrer(x.cle); remplir(x.cle); } }, vignette(x.image, 84, 78), el('span', {}, x.nom));
-      return el('li', { classe: `${x.etat}${vue === x.cle ? ' vue' : ''}${x.royale ? ' royale' : ''}` }, b, x.royale ? el('i', { classe: 'ruban-royal', 'aria-hidden': 'true' }, D.RANGS.souverain) : null);
+      const acquise = x.etat === 'portee' || x.etat === 'acquise', b = el('button', { 'data-forme': x.cle, 'aria-pressed': String(x.etat === 'portee'), 'aria-label': `${x.nom}${x.ouvre ? `, ouvre le rang ${D.RANGS[x.ouvre]}` : ''}${acquise ? '' : ', pas encore atteinte'}`, clic: () => { vue = x.cle; if (x.etat === 'acquise') montrer(x.cle); remplir(x.cle); } }, vignette(x.image, 84, 78), el('span', {}, x.nom));
+      return el('li', { classe: `${x.etat}${vue === x.cle ? ' vue' : ''}${x.ouvre ? ` ouvre ${x.ouvre}` : ''}` }, b, x.ouvre ? el('i', { classe: 'ruban-rang', 'aria-hidden': 'true' }, D.RANGS[x.ouvre]) : null);
     }
     function remplir(garde) {
       const p = lire(), m = P.membre(p, id), l = lignes(m), portee = l.find((x) => x.etat === 'portee'), montree = l.find((x) => x.cle === vue) || portee, haut = d.querySelector('ol') ? d.querySelector('ol').scrollLeft : null;
       const loin = montree.etat === 'future' || montree.etat === 'prochaine';
-      d.replaceChildren(el('header', {}, el('div', {}, el('h2', {}, `Évolutions de ${nom}`), el('p', {}, m.stade ? `${pluriel(m.stade, 'évolution')} sur ${EVOLUTIONS.max(id)} : ${forceDe(id, m.stade)}.${cheminDuSacre(m)}` : 'Les doubles de la taverne donnent des pièces. Elles servent à faire évoluer qui tu veux.' + cheminDuSacre(m))), el('span', { classe: 'gemmes' }, pluriel(p.pieces || 0, 'pièce')), el('button', { clic: () => d.close() }, 'Fermer')),
+      d.replaceChildren(el('header', {}, el('div', {}, el('h2', {}, `Évolutions de ${nom}`), el('p', {}, m.stade ? `${pluriel(m.stade, 'évolution')} sur ${EVOLUTIONS.max(id)} : ${forceDe(id, m.stade)}.${cheminDuRang(m)}` : 'Les doubles de la taverne donnent des pièces. Elles servent à faire évoluer qui tu veux.' + cheminDuRang(m))), el('span', { classe: 'gemmes' }, pluriel(p.pieces || 0, 'pièce')), el('button', { clic: () => d.close() }, 'Fermer')),
         el('div', { classe: 'evoluer-scene' }, el('section', { classe: 'evoluer-forme' }, portrait(montree, loin ? 'a-venir' : ''), textes(montree)), suite(p, m, l)), el('ol', { 'aria-label': 'Toutes ses formes' }, ...l.map(tuile)), dire);
       const liste = d.querySelector('ol'); liste.scrollLeft = haut || 0;
       const b = garde && liste.querySelector(`[data-forme="${garde}"]`); if (b) b.focus({ preventScroll: true });
@@ -67,6 +74,6 @@ var EVOLUER = (function (D, P, DONS, EVOLUTIONS, AFFICHE) {
     remplir(); d.showModal(); centrer(); return d;
   }
 
-  return { lignes, motRoyal, cheminDuSacre, compte, forceDe, direPrix, ouvrir };
+  return { lignes, motRoyal, motRang, cheminDuRang, compte, forceDe, direPrix, ouvrir };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUER;

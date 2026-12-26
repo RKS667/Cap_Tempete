@@ -136,3 +136,9 @@
 .abord li.pris { background: #cfe0dc; box-shadow: 0 0 0 2px #24130c, 0 0 0 4px #3f8f56; }
 .abord li.la canvas, .abord li.la .vignette, .abord li.pris canvas, .abord li.pris .vignette { filter: none; }
 .abord p { font-size: 15px; color: var(--encre2); }
+
+/* --- accalmie : quinze navires pris, plus une voile pendant dix minutes --- */
+.accalmie { position: absolute; left: 16px; top: 88px; width: 392px; z-index: 2; padding: 13px 18px 15px; font-size: 16px; line-height: 1.3; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; }
+.accalmie strong { font: 400 18px/1.2 var(--titre); color: #ffe08a; }
+.accalmie b { white-space: nowrap; color: #ffe08a; }
+.panneau-ile .accalmie-avant { font-size: 15px; font-weight: 700; color: var(--rouge2); }

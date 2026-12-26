@@ -13,7 +13,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
   function promotion(p, m) {
     const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix) || o.attend === 'place') return [];
-    if (o.attend === 'forme') { const but = EVOLUTIONS.formeDuSacre(m.id).rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : devenir ${o.nom}`, detail: `${fait}/${but} évolutions`, part: fait / but }]; }
+    if (o.attend === 'forme') { const but = o.forme.rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : ${o.sacre ? 'devenir' : 'passer'} ${o.nom}`, detail: `${fait}/${but} évolution${but > 1 ? 's' : ''}`, part: fait / but }]; }
     return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} écus`, part: p.ecus / o.prix }) }];
   }
   /** Sa prochaine evolution, quand son niveau la permet et qu'il ne manque plus que des pieces. */
@@ -54,7 +54,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
   function pisteNavire(p) { const [pose] = Object.keys(N.AMELIORATIONS).map((cle) => ({ cle, o: N.offre(p, cle) })).filter(({ o }) => o && !o.bloque); return pose ? { ou: 'chantier', texte: `Navire : ${N.AMELIORATIONS[pose.cle].nom}`, detail: `${pose.o.ecus} écus` } : null; }
   const pisteIle = (p, ile) => { if (!ile) return null; const f = E.fouille(p, ile); return f.faits < f.total ? { ou: 'ile', id: ile, texte: 'Débarquer et fouiller l\'île', detail: 'écus et planches' } : null; };
-  const pisteMer = (p) => (SAGA.prises(p).length ? { ou: 'mer', mer: p.ouvertes.some((id) => P.ile(id).mer === 2) ? 2 : 1, texte: 'Aborder une voile', detail: 'expérience et écus' } : null);
+  const pisteMer = (p) => (SAGA.prises(p).length && ABORDAGE.accalmie(p).reste ? { ou: 'mer', mer: p.ouvertes.some((id) => P.ile(id).mer === 2) ? 2 : 1, texte: 'Aborder une voile', detail: 'expérience et écus' } : null);
   /** Ce qui rend plus fort tout de suite, du plus utile au moins utile. Rien d'impayable. ile : celle ou l'on vient de perdre, s'il y en a une. */
   function pistes(p, ile = null) {
     const equipe = p.equipe.map((id) => P.membre(p, id));

@@ -162,11 +162,18 @@
 canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canvas.aura.sacree, .evoluer .evoluer-corps:not(.a-venir) canvas.aura.sacree { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #ff5f78) drop-shadow(0 0 8px rgba(255, 60, 96, .85)); }
 /* les formes de Souverain : un ruban rouge sur leur tuile, cinq etoiles au-dessus de leur nom */
 .evoluer li { position: relative; }
-.evoluer li.royale button { box-shadow: 0 0 0 3px #d5324f, 0 0 12px rgba(255, 95, 120, .75); }
-.ruban-royal { position: absolute; left: -3px; right: -3px; top: 62px; padding: 2px 0 3px; font: 400 14px/1 var(--titre); font-style: normal; text-align: center; color: #fff3e2; text-shadow: 0 1px 0 #4d0615; background: linear-gradient(90deg, #8d1530, #e0405e 50%, #8d1530); box-shadow: 0 2px 0 rgba(40, 6, 14, .55); pointer-events: none; }
+.evoluer li.ouvre { --bord: #8a63e8; --lueur: rgba(169, 139, 255, .75); --ruban: #4b2d9c, #8a63e8 50%, #4b2d9c; }
+.evoluer li.ouvre.legende { --bord: #d9971c; --lueur: rgba(243, 189, 60, .75); --ruban: #8f5606, #d9921a 50%, #8f5606; }
+.evoluer li.ouvre.souverain { --bord: #d5324f; --lueur: rgba(255, 95, 120, .75); --ruban: #8d1530, #e0405e 50%, #8d1530; }
+.evoluer li.ouvre button { box-shadow: 0 0 0 3px var(--bord), 0 0 12px var(--lueur); }
+.ruban-rang { position: absolute; left: -3px; right: -3px; top: 62px; padding: 2px 0 3px; font: 400 14px/1 var(--titre); font-style: normal; text-align: center; color: #fff3e2; text-shadow: 0 1px 0 rgba(40, 6, 14, .8); background: linear-gradient(90deg, var(--ruban)); box-shadow: 0 2px 0 rgba(40, 6, 14, .55); pointer-events: none; }
 .evoluer-rang { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 4px 16px 5px 9px; background: linear-gradient(90deg, #a81d3a, #4d0e1c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.evoluer-rang.elite { background: linear-gradient(90deg, #6b45cf, #38217a); }
+.evoluer-rang.legende { background: linear-gradient(90deg, #b8760f, #6b3f05); }
 .evoluer-rang b { font: 400 17px/1 var(--titre); color: #fff3e2; }
 .evoluer-royal { color: #a3203c; font-weight: 700; }
+.evoluer-royal.elite { color: #5632b0; }
+.evoluer-royal.legende { color: #84500a; }
 .metamorphose { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #fff3cf, #f3bd3c 38%, rgba(70, 24, 8, .97) 74%); animation: metamorphose-fond .4s ease-out both; }
 .metamorphose > * { grid-area: 1 / 1; }
 .metamorphose .evoluer-corps { transform: scale(1.5); filter: brightness(0) invert(1); }

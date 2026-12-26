@@ -108,14 +108,14 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       const refaire = (ou) => { ecranCarte(); const b = scene.querySelector(ou); if (b) b.focus({ preventScroll: true }); };
       const bas = CARTOUCHE.ratelier(el, partie, { mer, ouvertes: hauteOuverte ? [1, 2] : [1], vue: vueEncadre, mener, journal: ouvrirJournal, voir: (vue) => { vueEncadre = vue; refaire(`[data-vue="${vue}"]`); }, voirMer: (m) => { merVue = m; ileChoisie = null; large.viser(null); refaire(`[data-mer="${m}"]`); } });
       const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))];
-      const page = el('div', { classe: 'mer' + (relief.fond ? ' relief' : '') }, nappe, ...reperes.map((x) => x.n)), points = iles.map((i) => ({ q: i, classe: gagnee(i) ? 'gagnee' : ouverte(i) ? 'ouverte' : '' }));
-      afficher(relief.fond, barre('carte'), page, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
+      const calme = large.calme(), page = el('div', { classe: 'mer' + (relief.fond ? ' relief' : '') }, nappe, ...reperes.map((x) => x.n)), points = iles.map((i) => ({ q: i, classe: gagnee(i) ? 'gagnee' : ouverte(i) ? 'ouverte' : '' }));
+      afficher(relief.fond, barre('carte'), page, calme, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
     }
 
     /** Mene la ou un but ou une piste se joue : { ou, id, mer }. */
     function mener({ ou, id, mer }) {
       if (ou === 'equipage') { if (id) vueEquipage = { ...vueEquipage, choisi: id, echange: null }; ecranEquipage(); return; } if (ou === 'chantier') { ecranChantier(); return; }
-      hublot.rappeler(); if (ou === 'ile') { ileChoisie = id; large.viser(null); merVue = P.ile(id).mer; } else { merVue = mer; large.viser(id || ABORDAGE.voiles(partie, mer)[0].id); } ecranCarte();
+      hublot.rappeler(); if (ou === 'ile') { ileChoisie = id; large.viser(null); merVue = P.ile(id).mer; } else { merVue = mer; large.viser(id || (ABORDAGE.voiles(partie, mer)[0] || { id: null }).id); } ecranCarte();
     }
     /** Apres une defaite : trois facons concretes de revenir plus fort, a un clic. */
     function pistes(ile) {
@@ -149,7 +149,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     // --- au large ----------------------------------------------------------------------------------
-    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
+    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, noter, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
 
     // --- victoire --------------------------------------------------------------------------------
     function blocRenom([avant, apres]) {
@@ -248,9 +248,9 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       return el('button', { classe: 'talents-carte' + (c.possible ? ' a-choisir' : ''), 'data-action': 'evolutions', 'aria-label': `${dire} ${c.pris} sur ${c.total}`, clic: () => ouvrirEvolutions(m.id) }, dire, el('span', { classe: 'crans' }, `${c.pris}/${c.total}`));
     }
     const ouvrirEvolutions = (id) => EVOLUER.ouvrir(id, { el, vignette: ctx.moteur().vignette, lire: () => partie, calme: document.documentElement.dataset.animations === 'calmes', evoluer: () => { avancer(P.evoluer(partie, id)); SONS.jouer('victoire'); }, montrer: (cle) => { avancer(P.montrerForme(partie, id, cle)); SONS.jouer('pas'); }, fermer: ecranEquipage });
-    /** Promotion possible : un bouton dore des que le niveau y est, sinon le niveau a atteindre. Un double clic n'en paie qu'une : la suivante attend que l'on ait vu la premiere. */
+    /** Promotion possible : un bouton dore des que le niveau et les evolutions y sont, sinon ce qui manque. Un double clic n'en paie qu'une : la suivante attend que l'on ait vu la premiere. */
     function lignePromotion(m) {
-      const o = P.promotion(partie, m); if (!o) return m.grade ? el('p', { classe: 'promotion' }, 'Promotions terminées') : null; if (o.sacre) return ligneSacre(m, o); if (o.bloque) return el('p', { classe: 'promotion' }, `${o.nom} au niveau ${o.niveau}`);
+      const o = P.promotion(partie, m); if (!o) return m.grade ? el('p', { classe: 'promotion' }, 'Promotions terminées') : null; if (o.sacre) return ligneSacre(m, o); if (o.attend === 'forme') return el('p', { classe: 'promotion', title: `Il faut atteindre « ${o.forme.nom} » dans ses évolutions${m.niveau < o.niveau ? `, et le niveau ${o.niveau}` : ''}.` }, `${o.nom} : encore ${pluriel(o.evolutions, 'évolution')}`); if (o.bloque) return el('p', { classe: 'promotion' }, `${o.nom} au niveau ${o.niveau}`);
       return el('button', { classe: 'promouvoir', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: () => { if (performance.now() - promuA < PAUSE_PROMOTION) return; promuA = performance.now(); avancer(P.promouvoir(partie, m.id)); SONS.jouer('victoire'); noter('Promotion !', `${nomDe(m.id)} passe ${o.nom}.`, 'or'); ecranEquipage(); } }, `Promouvoir ${o.nom} (${o.prix} écus)`);
     }
     /** Le pouvoir unique, en tete des talents. Celui du heros se lit avant d'etre a lui : on sait ce qui l'attend. */
