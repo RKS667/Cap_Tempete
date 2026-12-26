@@ -1,0 +1,81 @@
+/* Le donjon d'Impel Down : la coupe de la prison, ceux qui attendent en bas, et le sac. Matieres et boutons : matieres.css. Le panneau de droite : carte.css. */
+
+.descente { position: absolute; inset: 0; }
+.descente .panneau-ile { top: 12px; }
+.descente .panneau-ile .rangee { flex-wrap: wrap; gap: 8px; }
+.descente .panneau-ile .rangee button { flex: 1 1 auto; padding: 11px 10px 14px; white-space: nowrap; }
+.descente-menu { position: absolute; left: 336px; top: 16px; }
+
+/* --- la coupe : six etages, du jour au noir --- */
+.coupe { position: absolute; left: 14px; top: 14px; bottom: 14px; width: 306px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 18px 20px 16px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/cadre_fer.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.coupe h2 { font-size: 31px; line-height: 1; text-align: center; color: var(--craie); text-shadow: var(--relief); }
+.coupe ol { position: relative; display: grid; grid-template-rows: repeat(6, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.coupe li { position: relative; display: grid; grid-template-columns: 30px 1fr 26px; align-items: center; gap: 9px; padding: 0 9px 0 11px; overflow: hidden; background: #120b0a var(--vue) center / cover no-repeat; image-rendering: auto; box-shadow: 0 0 0 2px #1a0f0b, 0 0 0 4px #57626b; transition: box-shadow .3s; }
+.coupe li::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12, 6, 5, .88) 38%, rgba(12, 6, 5, .28)); }
+.coupe li > * { position: relative; }
+.coupe li > b { font: 400 34px/1 var(--titre); text-align: center; text-shadow: var(--relief); }
+.coupe li span { display: grid; gap: 3px; min-width: 0; }
+.coupe li strong { font: 400 19px/1 var(--titre); text-shadow: var(--relief); }
+.coupe li small { font: 700 13.5px/1.12 var(--texte); color: #ecd6ab; text-shadow: 0 1px 2px #000; }
+.coupe li i { width: 26px; height: 26px; background: url(../assets/interface/ico_verrou.png) center / 24px no-repeat; }
+.coupe .ferme { filter: saturate(.55) brightness(.8); }
+.coupe .pris i { background-image: url(../assets/interface/ico_trophee.png); }
+.coupe .pris small { color: #a9e08c; }
+.coupe .ici { box-shadow: 0 0 0 2px #1a0f0b, 0 0 0 5px var(--laiton), 0 0 20px 2px rgba(245, 192, 74, .55); }
+.coupe .ici::before { background: linear-gradient(90deg, rgba(12, 6, 5, .78) 34%, rgba(12, 6, 5, .06)); }
+.coupe .ici small { color: #ffe08a; }
+.coupe .ici i { visibility: hidden; }
+.coupe-moi { position: absolute; right: -9px; top: calc((100% + 7px) / 6 * var(--rang)); height: calc((100% - 35px) / 6); display: grid; place-items: center; }
+.coupe-moi > * { border-radius: 50%; background: #2c4a63; box-shadow: 0 0 0 3px var(--laiton), 0 0 0 5px #24130c, 0 4px 10px rgba(0, 0, 0, .6); }
+.coupe-sac { min-height: 58px; padding: 7px 10px 8px 50px; background: rgba(10, 6, 5, .6) url(../assets/interface/ico_sac.png) 9px center / 32px no-repeat; box-shadow: inset 0 0 0 2px rgba(245, 192, 74, .5); }
+.coupe-sac.vide { box-shadow: inset 0 0 0 2px rgba(255, 243, 210, .18); }
+.coupe-sac b { display: block; margin-bottom: 4px; font: 400 16px/1 var(--titre); }
+.coupe-sac > span { display: flex; flex-wrap: wrap; gap: 3px 11px; font: 400 16.5px/1.1 var(--titre); }
+.coupe-sac .rien { font: 700 14px/1.1 var(--texte); color: #cdb68c; }
+
+/* --- au milieu : qui attend --- */
+.descente-chef { position: absolute; left: 340px; width: 566px; bottom: 22px; display: grid; justify-items: center; gap: 2px; color: var(--craie); text-align: center; text-shadow: var(--relief); pointer-events: none; }
+.descente-chef small { font: 400 18px/1 var(--titre); color: #ffe0a0; }
+.descente-chef b { font: 400 46px/1 var(--titre); }
+.descente-pris { position: absolute; left: 340px; width: 566px; top: 74px; display: grid; justify-items: center; gap: 7px; color: var(--craie); text-shadow: var(--relief); pointer-events: none; animation: descente-pris 3.6s ease-out both; }
+.descente-pris b { font: 400 40px/1 var(--titre); color: #ffe08a; }
+.descente-pris span { display: flex; align-items: center; gap: 12px; font: 400 19px/1.1 var(--titre); }
+.descente-debout { position: absolute; left: 340px; width: 566px; bottom: 96px; display: flex; justify-content: center; align-items: flex-end; }
+.descente-debout > * { margin: 0 -14px; }
+@keyframes descente-pris { 0% { opacity: 0; transform: translateY(-16px); } 9%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+/* --- a droite : la grille et les paliers --- */
+.descente-regles { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.descente-regles li { padding-left: 33px; min-height: 26px; background: center left / 25px no-repeat; }
+.descente-regles [data-ico="fleche"] { position: relative; }
+.descente-regles [data-ico="fleche"]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 25px; background: url(../assets/interface/ico_fleche.png) center / 25px no-repeat; transform: rotate(180deg); } /* plus bas */
+.descente-regles [data-ico="sac"] { background-image: url(../assets/interface/ico_sac.png); }
+.descente-regles [data-ico="alerte"] { background-image: url(../assets/interface/ico_alerte.png); }
+.descente-regles [data-ico="equipage"] { background-image: url(../assets/interface/ico_equipage.png); }
+.descente-reste { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 9px 0; border: solid rgba(125, 85, 39, .5); border-width: 2px 0; }
+.descente-reste p { margin: 0; }
+.jetons { display: flex; gap: 5px; }
+.jetons i { width: 17px; height: 17px; border-radius: 50%; background: rgba(60, 34, 14, .3); box-shadow: inset 0 0 0 2px rgba(60, 34, 14, .55); }
+.jetons i.plein { background: radial-gradient(circle at 35% 30%, #f28a72, var(--rouge) 60%); box-shadow: 0 0 0 2px #5a1712; }
+.descente .lieu-butin { flex-wrap: wrap; gap: 4px 11px; }
+.descente .lieu-butin > * { font-size: 17px; }
+.descente .lieu-butin .gemmes, .sac-perdu .gemmes { color: #5b3a94; }
+.descente .lieu-butin.tresor { padding: 9px 10px; background: rgba(245, 192, 74, .3); border-color: #b07a1c; }
+.descente-choix { font-weight: 700; color: var(--rouge2); }
+.sac-perdu { display: flex; justify-content: center; gap: 12px; opacity: .75; text-decoration: line-through; }
+.sac-perdu b { text-decoration: none; }
+
+/* --- la ligne du donjon, dans le panneau de l'ile sur la carte --- */
+.donjon-ligne { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 7px 9px 8px; background: rgba(60, 40, 60, .16); box-shadow: inset 0 0 0 2px rgba(90, 50, 80, .4); }
+.donjon-ligne p { margin: 0; }
+
+:is([data-animations="calmes"], .calme) .descente-pris { animation: none; }
+
+/* --- l'annonce : l'histoire d'Impel Down est finie, la prison devient un donjon --- */
+.partance.prison { background: radial-gradient(circle at 30% 44%, #7a3440, #1c0d18 76%); }
+.partance.prison::after { background: #12080f; }
+.partance.prison .partance-mots { gap: 11px; } .partance.prison h2 { font-size: 42px; } .partance.prison .partance-mots > p { font-size: 17.5px; }
+.prison-regles { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; counter-reset: regle; }
+.prison-regles li { counter-increment: regle; position: relative; display: grid; padding: 6px 12px 8px 46px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 2px rgba(255, 190, 130, .2); }
+.prison-regles li::before { content: counter(regle); position: absolute; left: 14px; top: 7px; font: 400 25px/1 var(--titre); color: #ffb072; }
+.prison-regles b { font: 400 18px/1.2 var(--titre); color: #ffd9a0; } .prison-regles span { font-size: 16px; line-height: 1.3; }

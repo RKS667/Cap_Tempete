@@ -82,7 +82,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
     rang.append(...etats.map(([k, t]) => etat(k, t)), ...liens.map(lien));
     const attaque = R.technique('attaque', u);
-    n.append(noeud('strong', '', p.nom), noeud('p', '', `${SOIGNEURS.metier(u.id)}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...traits(u.id), ...(u.mange ? mange(u.mange.slice('fruit@'.length)) : []), ...fruit(u.fruit));
+    n.append(noeud('strong', '', p.nom), noeud('p', '', `${SOIGNEURS.metier(u.id)}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...(u.seul ? [(() => { const l = noeud('p', 'trait force'); l.append(noeud('b', '', `${FLECHES.force}\u00a0${u.id === 'kizaru' ? 'À la vitesse de la lumière' : 'Seul contre tous'}`), ' Joue deux fois par manche.'); return l; })()] : []), ...traits(u.id), ...(u.mange ? mange(u.mange.slice('fruit@'.length)) : []), ...fruit(u.fruit));
     if (rang.childNodes.length) n.append(rang);
     u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));

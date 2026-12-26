@@ -30,8 +30,6 @@ var POUVOIRS = (function () {
       inflige: (e, u, { c }) => ((u.memo.vus || []).includes(c.uid) ? 1 : 1.35), apres: (e, u, { touches }, O) => retenir(e, u, { vus: [...new Set([...(u.memo.vus || []), ...touches])] }, O) },
     rayleigh: { nom: 'Deux ans de leçons', texte: 'À chacun de ses tours, l\'allié le plus proche apprend : Galvanisé, puis Protégé, puis Insaisissable, et on recommence.',
       tour: (e, u, x, O) => { const eleve = siens(e, u, O).sort(parDistance(u, O))[0], n = u.memo.lecon || 0; return eleve ? O.poser(O.montrer(retenir(e, u, { lecon: n + 1 }, O), u), u, eleve.uid, LECONS[n % LECONS.length]) : e; } },
-    garp: { nom: 'Poing après poing', texte: 'Chaque coup de suite sur le même ennemi fait 15 % de dégâts de plus, jusqu\'à +60 %.',
-      inflige: (e, u, { c }) => (u.memo.sur === c.uid ? 1 + 0.15 * Math.min(4, u.memo.serie) : 1), apres: (e, u, { touches }, O) => { const c = touches.includes(u.memo.sur) ? u.memo.sur : touches[0]; return c ? retenir(e, u, { sur: c, serie: c === u.memo.sur ? u.memo.serie + 1 : 1 }, O) : e; } },
     sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens, lui compris, passe sous 40 % de ses PV, il devient Protégé.',
       allieTouche: (e, u, { c }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * 0.4 && !vus.includes(v.uid) ? O.poser(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v.uid, 'bouclier') : e; } },
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
@@ -48,6 +46,8 @@ var POUVOIRS = (function () {
       apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => enVie(e, uid, O)); return l.length ? l.reduce((s, uid) => O.poser(s, u, uid, O.unite(s, uid).fruit ? 'affaibli' : 'brise'), O.montrer(e, u)) : e; } },
     doflamingo: { nom: 'Marionnettes', texte: 'Après une technique, l\'ennemi touché frappe malgré lui le plus proche des siens, à 3 cases ou moins, à 80 % de sa force.',
       apres: (e, u, { touches, cle }, O) => { if (cle === 'attaque') return e; const paires = touches.map((uid) => enVie(e, uid, O)).filter(Boolean).flatMap((c) => siens(e, c, O).filter((v) => O.distance(c, v) <= 3).sort(parDistance(c, O)).slice(0, 1).map((v) => [c, v])); if (!paires.length) return e; const [c, v] = paires[0]; return O.infliger(O.montrer(e, u), u, v.uid, O.estimer(e, c, v, 'attaque').montant * 0.8); } },
+    vegapunk: { nom: 'Les six satellites', texte: 'À chaque manche, un satellite se branche sur l\'allié le plus blessé, lui compris : il récupère 5 % de ses PV et perd un malus.',
+      manche: (e, u, x, O) => { const c = O.vivants(e, u.camp).filter((v) => v.pv < v.pvMax || O.malade(v)).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; return c ? O.soigner(O.oterMalus(O.montrer(e, u), c.uid), u, c.uid, c.pvMax * 0.05) : e; } },
     gaban: { nom: 'Prendre en tenaille', texte: '+40 % de dégâts sur un ennemi qu\'un autre des tiens tient déjà au contact.',
       inflige: (e, u, { c }, O) => (siens(e, u, O).some((v) => O.distance(v, c) === 1) ? 1.4 : 1) },
     bullet: { nom: 'Fusion de ferraille', texte: 'Chaque coup reçu l\'épaissit, six fois au plus : +7 % de dégâts et 5 % de dégâts reçus en moins à chaque fois.',
@@ -72,6 +72,11 @@ var POUVOIRS = (function () {
       apres: (e, u, { touches, montant }, O) => { if (!montant) return e; const l = adverses(e, u, O).filter((c) => !touches.includes(c.uid) && O.distance(u, c) <= 3).sort(parDistance(u, O)).slice(0, 2); return l.length ? l.reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.4), O.montrer(e, u)) : e; } },
 
     // --- souverains
+    garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',
+      inflige: (e, u, { c }) => (u.memo.sur === c.uid ? 1 + 0.2 * Math.min(4, u.memo.serie) : 1),
+      apres: (e, u, { touches }, O) => {
+        const c = touches.includes(u.memo.sur) ? u.memo.sur : touches[0]; if (!c) return e; const serie = c === u.memo.sur ? u.memo.serie + 1 : 1, vus = u.memo.vus || [], f = retenir(e, u, { sur: c, serie }, O);
+        return serie >= 3 && !vus.includes(c) && enVie(f, c, O) ? O.poser(O.montrer(retenir(f, u, { vus: [...vus, c] }, O), u), u, c, 'sonne') : f; } },
     shanks: { nom: 'Il efface l\'avenir', texte: 'Une fois toutes les 3 manches, il brise d\'un regard le coup que prépare un ennemi, qui devient Affaibli.',
       annonce: (e, u, { par }, O) => (e.manche >= (u.memo.pret || 0) ? O.poser(O.maj(O.montrer(retenir(e, u, { pret: e.manche + 3 }, O), u), par, { annonce: null }), u, par, 'affaibli') : e) },
     barbe_blanche: { nom: 'On ne touche pas à ses fils', texte: 'Une fois par combat, un allié qui allait tomber reste debout avec 30 % de ses PV. Barbe Blanche y laisse 10 % des siens.', sauve: { part: 0.3, prix: 0.1 } },

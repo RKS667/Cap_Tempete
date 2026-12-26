@@ -2,7 +2,7 @@
 var MAINTIEN = (function () {
   'use strict';
 
-  const DUREE = 5000, TOUCHES = ['Enter', 'NumpadEnter', 'Space'], RAPPEL = 1600; // en ms. RAPPEL : le mot qui reste apres un clic trop court
+  const DUREE = 3000, TOUCHES = ['Enter', 'NumpadEnter', 'Space'], RAPPEL = 1600; // en ms. RAPPEL : le mot qui reste apres un clic trop court
 
   /**
    * @param {Function} el @param {{ texte: string, classe?: string, duree?: number, faire: () => void }} o faire : appele une fois, au bout de la duree

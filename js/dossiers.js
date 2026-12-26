@@ -26,7 +26,7 @@ var DOSSIERS = (function (GENS) {
     mihawk: { surnom: 'Œil de faucon', camp: 'Cross Guild, ancien grand corsaire', haki: DEUX, prime: 3590000000 },
     shanks: { surnom: 'Le Roux', camp: 'Équipage du Roux, Empereur', haki: TOUS, prime: 4048900000 },
     rayleigh: { surnom: 'Le Seigneur des ténèbres', camp: 'Ancien second de Roger', haki: TOUS },
-    garp: { surnom: 'Garp au poing', camp: 'Marine, vice-amiral', haki: DEUX },
+    garp: { surnom: 'Garp au poing, le héros de la Marine', camp: 'Marine, vice-amiral', haki: TOUS },
     sengoku: { surnom: 'Sengoku le Bouddha', camp: 'Marine, ancien amiral en chef', fruit: 'Hito Hito no Mi, modèle Daibutsu', haki: TOUS },
     akainu: { surnom: 'Le Chien rouge, Sakazuki', camp: 'Marine, amiral en chef', fruit: 'Magu Magu no Mi', haki: DEUX },
     barbe_blanche: { surnom: 'Edward Newgate', camp: 'Équipage de Barbe Blanche, Empereur', fruit: 'Gura Gura no Mi', haki: TOUS, prime: 5046000000 },

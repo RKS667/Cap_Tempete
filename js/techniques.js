@@ -96,7 +96,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
     garp: [
       simple('Ai aru Kobushi', 'choc', 'Le poing d\'un grand-père fâché.'),
       tech('Genkotsu Meteor', 'choc', 'cible', 5, 1.4, 3, { pousse: 1 }, 'Un boulet lancé à la main, à très longue portée.'),
-      tech('Galaxy Impact', 'choc', 'cible', 1, 2.2, 5, { pousse: 2 }, 'Un seul coup, énorme. Repousse de 2 cases.')],
+      tech('Galaxy Impact', 'choc', 'zone', 2, 1.75, 5, { pousse: 1 }, 'Le poing tombe, l\'onde rase une croix de 5 cases et repousse.')],
     sengoku: [
       simple('Paume dorée', 'choc', 'Une claque de géant.'),
       cri('Garde du Grand Bouddha', 'souffle', 1, 'bouclier', 3, 'Sa stature protège les alliés voisins.'),

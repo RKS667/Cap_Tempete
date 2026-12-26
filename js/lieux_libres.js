@@ -36,6 +36,6 @@ var LIEUX_LIBRES = (function () {
   function vue(nom, rang = 0) {
     const l = VUES[nom], v = Array.isArray(l[0]) ? l[Math.abs(Math.trunc(rang)) % l.length] : l; return { ...meubler(...v), cle: `vue ${v.join(' ')}` };
   }
-  return { LIEUX, VUES, noms, theatre, vue };
+  return { LIEUX, VUES, noms, theatre, meubler, vue };
 })();
 if (typeof module !== 'undefined') module.exports = LIEUX_LIBRES;

@@ -50,7 +50,7 @@ var IA = (function (R, B, D) {
     if (cle === 'bousculer') { const gain = noterChute(e, u, cle, vise) + barils; return gain > 0 ? gain : -Infinity; }
     const chute = t.pousse && R.accidente(e) ? noterChute(e, u, cle, vise) : 0;
     return cibles.reduce((note, c) => {
-      if (t.forme === 'soin') return note + noterSoin(t, c);
+      if (t.forme === 'soin' && c.camp === u.camp) return note + noterSoin(t, c);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
       const { montant } = R.estimer({ ...e, touches: cibles.length }, u, c, cle), ko = montant >= c.pv;

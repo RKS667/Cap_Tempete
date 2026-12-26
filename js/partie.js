@@ -57,12 +57,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe ordinaire passe du premier coup neuf fois sur dix au debut, une fois sur deux a la fin.
   const MURS = {
     ancres: 2.0, tonneaux: 1.9, carillon: 2.5, baratie: 2.1, semaphore: 2.0, lanterne: 4.5, cratere: 4.8, veilleurs: 3.2, salines: 3.0, sablier: 3.1, coques: 3.3,
-    voliere: 2.4, marmites: 2.7, serre: 3.7, duel: 2.6, citadelle: 2.8, brumes: 1.5, ambrelune: 3.0, oeil: 3.9, treille: 5.4, passe: 3.4, gueule: 3.5,
+    voliere: 2.4, marmites: 2.7, serre: 3.7, duel: 2.6, citadelle: 2.8, brumes: 1.5, ambrelune: 3.0, oeil: 3.9, treille: 5.4, passe: 3.4, gueule: 1.5,
     bastion: 3.3, miroirs: 3.7, golfe: 8, marche: 5.2, plateau: 6.4, fonderie: 6.3, quilles: 4.1, craie: 5.0, forge: 7.8, balise: 3.1, col: 6.1,
   };
   const REVANCHE = { part: 0.08, max: 5 }, MUR = { atk: 0.8, usure: 0.13, part: { brise: 0.3, houle: 1, tempete: 1 } }; // atk : l'attaque monte moins vite que les PV ; part : ce que chaque difficulte garde du mur ; usure : ce qu'il en perd a chaque defaite contre lui, on ne reste jamais coince
   // Les combats a plusieurs vagues trainaient en longueur : la, le mur frappe plus et encaisse moins.
-  const VIFS = { brumes: 1.2, golfe: 1, marche: 1, forge: 0.85, balise: 1.5, passe: 1.35, fonderie: 1.1, miroirs: 1.15, quilles: 1.25, citadelle: 1 };
+  const VIFS = { brumes: 1.2, golfe: 1, marche: 1, forge: 0.85, balise: 1.5, passe: 1.35, fonderie: 1.1, miroirs: 1.15, quilles: 1.25, citadelle: 1, gueule: 1.25 };
   const mur = (difficulte, idIle, defaites) => { const part = MUR.part[difficulte], m = 1 + ((MURS[idIle] || 1) - 1) * (part === undefined ? 1 : part) * (1 - MUR.usure * Math.min(REVANCHE.max, defaites)); return { pv: m, atk: m ** (VIFS[idIle] || MUR.atk) }; };
   // Une bande ordinaire doit couter quelque chose elle aussi. Sa force vient peu a peu : rien au niveau 1, tout au niveau `plein`, puis `ensuite` de plus a chaque niveau : l'equipage a alors un grand navire, des talents et des evolutions.
   const BANDES = { pv: 0.75, atk: 1.1, plein: 30, ensuite: 0.08 };
@@ -324,6 +324,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false; const { vague: v } = a; if (v !== undefined && !(v && Number.isInteger(v.prises) && v.prises >= 0 && Number.isFinite(v.reprise) && (v.proie === undefined || (!!v.proie && typeof v.proie === 'object')))) return false; if (a.chasses !== undefined && !(Number.isInteger(a.chasses) && a.chasses >= 0)) return false;
     const pris = a.amiraux.map((id) => D.AMIRAUX.find((x) => x.id === id)); return pris.every(Boolean) && (sans || pris.some((x) => x.ordre === ordre));
   }
+  /** Le donjon d'Impel Down : ses comptes. La descente en cours, elle, se verifie dans donjon.js. */
+  const donjonValide = (d) => d === undefined || (!!d && ['faites', 'record', 'reussies'].every((k) => Number.isInteger(d[k]) && d[k] >= 0) && Number.isFinite(d.derniere) && (d.cours === null || typeof d.cours === 'object'));
   const coffreValide = (c) => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0]) && c[0] > 0 && Number.isFinite(c[1]); // [fois ouvert, quand] : voir escale.js
   function valide(p) {
     const liste = (l) => Array.isArray(l), table = (t, bon) => t === undefined || (!!t && typeof t === 'object' && Object.values(t).every(bon)), mots = (l) => l === undefined || (liste(l) && l.every((x) => typeof x === 'string'));
@@ -335,15 +337,20 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       && (p.croises === undefined || (liste(p.croises) && p.croises.every((id) => Object.hasOwn(D.PERSOS, id))))
       && table(p.formation, placeValide) && table(p.recits, mots) && mots(p.sac) && mots(p.quetes) && mots(p.vues) && mots(p.attente) && PRIME.valide(p.prime) && SAGA.valide(p) && FRUITIER.valide(p)
       && table(p.defis, liste) && table(p.retours, Number.isFinite) && table(p.revanches, (n) => Number.isInteger(n) && n >= 0) && table(p.lieux, liste) && table(p.coffres, coffreValide) && N.valide(p.navire) && N.bordValide(p.bord) && merValide(p) && N.livreeValide(p.livree) && FLOTTE.valide(p.flotte) && FLOTTE.amarresValides(p.amarres, (navire, bord) => N.valide(navire) && N.bordValide(bord), N.livreeValide) && (p.foudres === undefined || (liste(p.foudres) && p.foudres.every((id) => ile(id)))) && C.valide(p.contrats)
-      && ['planches', 'pieces'].every((k) => p[k] === undefined || (Number.isInteger(p[k]) && p[k] >= 0)) && betesValides(p.betes) && (p.escale === undefined || p.escale === null || (typeof p.escale === 'object' && Boolean(ile(p.escale.ile))));
+      && ['planches', 'pieces'].every((k) => p[k] === undefined || (Number.isInteger(p[k]) && p[k] >= 0)) && betesValides(p.betes) && donjonValide(p.donjon) && (p.escale === undefined || p.escale === null || (typeof p.escale === 'object' && Boolean(ile(p.escale.ile))));
   }
   let adresse = CLE; // ou s'enregistre la partie en cours : voir places.js
   const situer = (cle) => { adresse = cle; };
   function sauver(p) {
     try { localStorage.setItem(adresse, JSON.stringify(p)); return true; } catch (err) { console.warn('Sauvegarde impossible', err); return false; }
   }
+  /** Quelqu'un que le jeu a fait monter de rang depuis, comme Vegapunk : sa promotion est deja dans sa fiche, et son prix est rendu. Sans cela, toute la partie serait refusee. */
+  function solder(p) {
+    if (!p || !Array.isArray(p.equipage)) return p; const enTrop = (m) => Boolean(m && D.PERSOS[m.id] && Number.isInteger(m.grade)) && m.grade > 0 && D.PERSOS[m.id].rang + m.grade === R.rangMax(m.id) + 1, l = p.equipage.filter(enTrop);
+    return l.length ? { ...p, ecus: p.ecus + l.reduce((s, m) => s + PROMOTIONS[R.rangMax(m.id)].prix, 0), equipage: p.equipage.map((m) => (enTrop(m) ? { ...m, grade: m.grade - 1 } : m)) } : p;
+  }
   /** Une partie ecrite, relue et mise a jour, ou null si elle ne veut rien dire. */
-  function lire(texte) { try { const p = JSON.parse(texte); return valide(p) ? moderniser(p) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
+  function lire(texte) { try { const p = solder(JSON.parse(texte)); return valide(p) ? moderniser(p) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {

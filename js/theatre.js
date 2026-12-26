@@ -1,6 +1,6 @@
 // Le theatre : joue une scene animee par-dessus le jeu. Un decor qui glisse, des acteurs pris dans leurs planches, du temps qu'il fait, et la boite de dialogue.
 // Les scenes viennent de scenes.js, deja pretes pour la partie. Toutes les places sont en parts du decor : x 0 a gauche, 1 a droite ; y 0 en haut, 1 en bas (les pieds).
-var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, STATURES, TEMOIN, RUMEURS, MAINTIEN) {
+var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, STATURES, TEMOIN, RUMEURS, MAINTIEN, DOULEUR) {
   'use strict';
 
   const EN_SCENE = 1.3, A_BORD_MAX = 1.15; // un geant reste dans le cadre, et ses voisins de banc aussi
@@ -119,6 +119,11 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
     anneau: (c, q, p, n, z, cam, e) => { const a = Math.sin(p * (e.ms || 600) / 420) * 0.75, x = q.x + Math.sin(a) * 74 * z, y = q.y + Math.cos(a) * 74 * z; c.strokeStyle = '#e8dcc0'; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(x, y); c.stroke(); c.strokeStyle = '#dfe6ec'; c.lineWidth = 6 * z; c.beginPath(); c.arc(x, y + 16 * z, 15 * z, 0, 7); c.stroke(); c.strokeStyle = '#8894a0'; c.lineWidth = 2 * z; c.beginPath(); c.arc(x, y + 16 * z, 19 * z, 0, 7); c.stroke(); },
     /** Un sabre qui tourne dans l'air, de (x, y) a (x2, y2). tours : combien de fois. */
     sabre: (c, q, p, n, z, cam, e) => { const b = versEcran(cam, entre(e.x, e.x2, p), entre(e.y, e.y2, p) - Math.sin(p * Math.PI) * (e.arc || 0)), k = 1.5 * z; c.save(); c.translate(b.x, b.y); c.rotate(Math.PI + p * (e.tours || 2) * 2 * Math.PI); c.fillStyle = '#e8f0f6'; c.fillRect(-3 * k, -46 * k, 6 * k, 62 * k); c.fillStyle = '#b8a0d8'; c.fillRect(-3 * k, -46 * k, 2 * k, 62 * k); c.fillStyle = '#d9a441'; c.fillRect(-10 * k, 14 * k, 20 * k, 5 * k); c.fillStyle = '#7a2430'; c.fillRect(-3.5 * k, 19 * k, 7 * k, 24 * k); c.restore(); },
+    /** La douleur que Kuma sort des corps (douleur.js). Une bulle qui va de (x, y) a (x2, y2) et de r a r2 ; des perles, de (x, y) vers (x2, y2) ; ce que sent qui la touche ; et la flaque qu'elle laisse. */
+    bulle: (c, q, p, n, z, cam, e) => { const d = DOULEUR.doux(p / (e.arrive || 1)), b = versEcran(cam, entre(e.x, e.x2 === undefined ? e.x : e.x2, d), entre(e.y, e.y2 === undefined ? e.y : e.y2, d)); DOULEUR.bulle(c, { x: b.x, y: b.y + Math.sin(p * (e.ms || 600) / 640) * 5 * z, rayon: entre(e.r, e.r2 === undefined ? e.r : e.r2, d) * cam.zoom, pixel: POINT * cam.zoom, ms: p * (e.ms || 600) }); },
+    perles: (c, q, p, n, z, cam, e) => { const b = versEcran(cam, e.x2, e.y2); DOULEUR.filet(c, { x: q.x, y: q.y, x2: b.x, y2: b.y, ms: p * (e.ms || 600), pixel: POINT * cam.zoom, graine: n, rayon: 9 * z, force: borne(p * 8) * borne((1 - p) * 8) }); },
+    supplice: (c, q, p, n, z, cam, e) => DOULEUR.supplice(c, { x: q.x, y: q.y, p, ms: p * (e.ms || 600), z, l: L, h: H }),
+    flaque: (c, q, p, n, z, cam) => DOULEUR.flaque(c, { x: q.x, y: q.y, p, z, pixel: POINT * cam.zoom }),
     lueur: (c, q, p, n, z, cam, e) => { const r = 360 * z, g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); g.addColorStop(0, e.ton === 'coeur' ? 'rgba(255,170,205,.8)' : 'rgba(255,236,170,.75)'); g.addColorStop(1, e.ton === 'coeur' ? 'rgba(255,130,180,0)' : 'rgba(255,220,130,0)'); c.globalAlpha = Math.sin(p * Math.PI); c.fillStyle = g; c.fillRect(0, 0, L, H); c.globalAlpha = 1; },
   };
   /** Une rangee de tetes, de dos, au bas de l'image. n : combien. */
@@ -146,7 +151,7 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
   }
 
   /**
-   * Joue une scene preparee par SCENES. La promesse est tenue quand le rideau tombe. La premiere fois, il faut tenir « Passer » cinq secondes ; une scene deja vue se passe d'un clic.
+   * Joue une scene preparee par SCENES. La promesse est tenue quand le rideau tombe. La premiere fois, il faut tenir « Passer » trois secondes ; une scene deja vue se passe d'un clic.
    * @param {{ el: Function, moteur: Function, animees: Function }} ctx @param {{ cle: string, titre: string, plans: object[], connue: boolean, climat?: string }} scene climat : celui de l'ile ou l'on est, derriere les visages
    */
   function jouer(ctx, scene) {
@@ -177,8 +182,9 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
         const calme = !ctx.animees(), p = calme ? 1 : borne(t / (plan.glisse || Math.max(mur(), 7000))), secoue = !calme && plan.secousse && t < plan.secousse ? (1 - t / plan.secousse) * 13 : 0, cam = cadrer(plan.vue, p); c.save(); c.fillStyle = '#08060c'; c.fillRect(0, 0, L, H); if (secoue) c.translate((hasard(Math.floor(t / 30)) - 0.5) * secoue * 2, (hasard(Math.floor(t / 30) + 9) - 0.5) * secoue * 2);
         if (CIELS[plan.fond]) MARINE.peindre(c, plan.fond, cam, calme ? 0 : ms); else if (plan.fond && plan.fond !== 'noir') { const { im } = photo(plan.fond); if (im.naturalWidth) { const lz = L * cam.zoom, hz = H * cam.zoom, a = versEcran(cam, 0, 0); c.imageSmoothingQuality = 'high'; c.drawImage(im, a.x, a.y, lz, hz); } }
         if (plan.teinte) { c.globalAlpha = plan.teinte[1]; c.fillStyle = plan.teinte[0]; c.fillRect(0, 0, L, H); c.globalAlpha = 1; }
+        const jouerEffets = (dessous) => (plan.effets || []).forEach((e, k) => { if (Boolean(e.dessous) !== dessous) return; const q = (t - (e.de || 0)) / (e.ms || 600); if (q >= 0 && q <= 1) EFFETS[e.type](c, versEcran(cam, e.x === undefined ? 0.5 : e.x, e.y === undefined ? 0.5 : e.y), q, k * 17 + rang, cam.zoom * (e.t || 1), cam, e); }); jouerEffets(true); // dessous : au sol, sous les personnages
         const parle = boite.quiParle(); (plan.barques || []).forEach((b) => dessinerBateau(c, moteur, cam, plan.fond, b, t, calme ? 0 : ms, parle)); [...plan.acteurs].sort((a, b) => placer(a, t).sol - placer(b, t).sol).forEach((a) => dessinerActeur(c, moteur, cam, a, t, parle === a.image));
-        (plan.effets || []).forEach((e, k) => { const q = (t - (e.de || 0)) / (e.ms || 600); if (q >= 0 && q <= 1) EFFETS[e.type](c, versEcran(cam, e.x === undefined ? 0.5 : e.x, e.y === undefined ? 0.5 : e.y), q, k * 17 + rang, cam.zoom * (e.t || 1), cam, e); });
+        jouerEffets(false);
         if (plan.foule) dessinerFoule(c, plan.foule, calme ? 0 : ms); (plan.ambiance || []).forEach((n) => AMBIANCES[n](c, calme ? 4000 : ms)); c.restore(); if (plan.avis) dessinerAvis(c, moteur, plan.avis, calme ? 9000 : t, plan.pages.length > 0);
       }
       function pas(ms) {
@@ -196,5 +202,5 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
   }
 
   return { jouer, placer, cadrer, image, AMBIANCES: Object.keys(AMBIANCES), EFFETS: Object.keys(EFFETS), CIELS: Object.keys(CIELS), NAVIRES, BARQUE };
-})(typeof PAROLE !== 'undefined' ? PAROLE : require('./parole.js'), typeof SONS !== 'undefined' ? SONS : null, typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FILM !== 'undefined' ? FILM : null, typeof MARINE !== 'undefined' ? MARINE : require('./marine.js'), typeof BATEAUX !== 'undefined' ? BATEAUX : null, typeof BOUFFEES !== 'undefined' ? BOUFFEES : null, typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'), typeof TEMOIN !== 'undefined' ? TEMOIN : require('./temoin.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof MAINTIEN !== 'undefined' ? MAINTIEN : require('./maintien.js'));
+})(typeof PAROLE !== 'undefined' ? PAROLE : require('./parole.js'), typeof SONS !== 'undefined' ? SONS : null, typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FILM !== 'undefined' ? FILM : null, typeof MARINE !== 'undefined' ? MARINE : require('./marine.js'), typeof BATEAUX !== 'undefined' ? BATEAUX : null, typeof BOUFFEES !== 'undefined' ? BOUFFEES : null, typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'), typeof TEMOIN !== 'undefined' ? TEMOIN : require('./temoin.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof MAINTIEN !== 'undefined' ? MAINTIEN : require('./maintien.js'), typeof DOULEUR !== 'undefined' ? DOULEUR : require('./douleur.js'));
 if (typeof module !== 'undefined') module.exports = THEATRE;

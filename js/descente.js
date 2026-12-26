@@ -1,0 +1,104 @@
+// L'ecran du donjon d'Impel Down : la coupe de la prison a gauche, ceux qui attendent au milieu, le sac et le choix a droite. Regles : donjon.js.
+var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOLUTIONS, SONS, AIRS) {
+  'use strict';
+
+  const TIC = 1000, GRAINE = 5, ORDRE = ['ecus', 'planches', 'pieces', 'offertes'];
+  const REGLES = [
+    ['fleche', 'Plus tu descends, plus c\'est dur, et plus le sac se remplit.'], ['sac', 'Après chaque étage, tu remontes avec le sac, ou tu continues.'], ['alerte', 'Une défaite ou un abandon, et tout le sac reste en bas.'], ['equipage', 'L\'équipe ne change plus avant la remontée.'],
+  ];
+  const duree = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, '0')}` : `${s} s`; };
+  const vide = (sac) => ORDRE.every((k) => !sac[k]);
+
+  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix: { ecus, planches, pieces, tournees }, equipage, sortir, fruit(cle), quitter }. */
+  function creer(ctx, jeu) {
+    const { el } = ctx, bouton = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom);
+    let avant = null; // la partie telle qu'elle etait en haut de l'escalier, pour montrer les niveaux gagnes a la remontee
+    const butin = (g) => ORDRE.filter((k) => g[k]).map((k) => jeu.prix[k === 'offertes' ? 'tournees' : k](g[k]));
+
+    // --- la coupe de la prison ------------------------------------------------------------------
+    /** fait : combien d'etages sont pris ; la : ou l'on se tient, null quand on est en haut. */
+    function coupe(fait, la, sac) {
+      const p = jeu.partie(), record = DONJON.lire(p).record, chef = la === null ? null : ctx.moteur().vignette(P.imageDe(p, p.equipe[0]), 44, 44, 'tete');
+      const etage = (et, k) => { const etat = k < fait ? 'pris' : k === la ? 'ici' : 'ferme'; return el('li', { classe: etat, style: `--vue: url(../assets/lieux/donjon_${k + 1}.jpg)`, 'aria-current': k === la ? 'step' : false }, el('b', {}, String(k + 1)), el('span', {}, el('strong', {}, et.nom), el('small', {}, k < fait ? 'Franchi' : k === la ? 'Tu es ici' : k < record ? 'Déjà vu' : et.sous)), el('i', { 'aria-hidden': 'true' })); };
+      return el('nav', { classe: 'coupe', 'aria-label': 'Les six étages' }, el('h2', {}, 'Impel Down'), el('ol', {}, ...DONJON.ETAGES.map(etage), chef ? el('span', { classe: 'coupe-moi', style: `--rang: ${la}`, 'aria-hidden': 'true' }, chef) : null), el('div', { classe: 'coupe-sac' + (vide(sac) ? ' vide' : '') }, el('b', {}, 'Dans le sac'), vide(sac) ? el('span', { classe: 'rien' }, 'Rien pour l\'instant') : el('span', {}, ...butin(sac))));
+    }
+    /** Pose l'ecran : le vrai lieu, ceux qui s'y tiennent, et les trois colonnes. */
+    function poser(k, images, ...colonnes) {
+      const et = DONJON.ETAGES[k], relief = Boolean(ctx.moteur().fond); ctx.afficher(ctx.fondDecor(et.biome, GRAINE, images, 'palier', DONJON.lieu(k)), el('section', { classe: 'descente' }, relief ? null : el('div', { classe: 'descente-debout', 'aria-hidden': 'true' }, ...images.map((i) => ctx.moteur().vignette(i, 150, 190))), ...colonnes, bouton('Menu', jeu.quitter, 'petit descente-menu', { title: 'Revenir au menu. Ta descente t\'attendra.' })));
+      const b = ctx.scene.querySelector('.descente .principal:not(:disabled)'); if (b) b.focus({ preventScroll: true }); SONS.musique(AIRS.pourLieu({ ile: DONJON.ILE, zone: et.ou[0], biome: et.biome }));
+    }
+
+    // --- en haut, devant la grille -----------------------------------------------------------------
+    function descentes() {
+      const temps = el('b', {}, ''), points = el('span', { classe: 'jetons', 'aria-hidden': 'true' }), texte = el('p', {}), n = el('div', { classe: 'descente-reste' }, points, texte); let montre = null;
+      const dire = () => { const { restantes, attente } = DONJON.passages(jeu.partie()); if (montre !== restantes) { if (montre !== null && restantes > montre) { grille(); return false; } montre = restantes; points.replaceChildren(...Array.from({ length: DONJON.DESCENTES }, (_, k) => el('i', { classe: k < restantes ? 'plein' : '' }))); texte.replaceChildren(restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}. ` : 'La grille est fermée. ', ...(attente ? ['Trois nouvelles dans ', temps, '.'] : [])); } temps.textContent = duree(attente); return true; };
+      dire(); let vue = false; const tour = setInterval(() => { if (!n.isConnected) { if (vue) clearInterval(tour); return; } vue = true; if (!dire()) clearInterval(tour); }, TIC); return n;
+    }
+    function grille(avis = '') {
+      const p = jeu.partie(), { record, reussies } = DONJON.lire(p), { restantes } = DONJON.passages(p);
+      poser(0, p.equipe.map((id) => P.imageDe(p, id)), coupe(0, null, DONJON.VIDE), el('aside', { classe: 'panneau-ile serre' }, el('div', { classe: 'lieu-page' }, el('header', { classe: 'lieu-tete' }, el('p', { classe: 'sorte' }, 'La grille'), el('h2', {}, 'Les six enfers')),
+        avis ? el('p', { classe: 'attention' }, avis) : null, el('p', {}, 'Deux cent quarante et une évasions. Hannyabal, directeur par intérim, jure que ses six étages tiennent encore, et que personne n\'ira au fond. Il a parié toute la caisse de la prison.'),
+        el('ul', { classe: 'descente-regles' }, ...REGLES.map(([ico, t]) => el('li', { 'data-ico': ico }, t))), descentes(), record ? el('p', { classe: 'descente-record' }, el('b', {}, 'Ton record : '), reussies ? `le fond, ${reussies} fois.` : `étage ${record}.`) : null),
+      el('div', { classe: 'rangee' }, bouton('Descendre', entrer, 'principal', { disabled: !restantes }), bouton('Équipe', jeu.equipage), bouton('Partir', jeu.sortir))));
+    }
+    function entrer() { const p = jeu.partie(), q = DONJON.entrer(p); if (q === p) { grille(); return; } avant = p; jeu.avancer(q, true); SONS.jouer('cloche'); palier(); }
+
+    // --- sur un palier -------------------------------------------------------------------------------
+    /** arrivee : ce qu'on vient de gagner, null si l'on n'a encore rien battu. */
+    function palier({ arrivee = null, avis = '' } = {}) {
+      const p = jeu.partie(), { cours } = DONJON.lire(p), k = cours.fait, x = DONJON.etage(p), moyen = P.niveauMoyen({ ...p, equipe: cours.equipe }), nom = x.ennemis[0].surnom || D.PERSOS[x.qui].nom;
+      const feuille = el('aside', { classe: 'panneau-ile serre' }, el('div', { classe: 'lieu-page' }, CARTOUCHE.entete(el, x.nom, x.niveau, moyen, `Étage ${x.rang} sur ${DONJON.DERNIER}`), avis ? el('p', { classe: 'attention' }, avis) : null, el('p', {}, el('em', {}, x.sous + ' '), x.texte), CARTOUCHE.troupe(el, ctx.moteur().vignette, [x.ennemis]), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), HISTOIRE.objectif('chef', [x.qui])), DANGER.jauge(el, x.danger),
+        el('div', { classe: 'lieu-butin' + (x.dernier ? ' tresor' : '') }, el('span', {}, x.dernier ? 'Le grand coffre' : 'À prendre'), ...butin(x.gain)), k ? el('p', { classe: 'descente-choix' }, 'Si tu perds ici, tout le sac est perdu.') : null),
+      el('div', { classe: 'rangee' }, bouton(k ? `Descendre à l'étage ${x.rang}` : 'Combattre', combattre, 'principal'), k ? bouton('Remonter avec le sac', remonter, 'dore') : null));
+      poser(k, x.ennemis.map((m) => EVOLUTIONS.image(m)), coupe(k, k, cours.sac), arrivee ? el('div', { classe: 'descente-pris', role: 'status' }, el('b', {}, `Étage ${k} franchi`), el('span', {}, ...butin(arrivee), 'dans le sac')) : null, el('div', { classe: 'descente-chef' }, el('small', {}, 'Il t\'attend en bas'), el('b', {}, nom)), feuille);
+    }
+    async function combattre() {
+      const p = DONJON.engager(jeu.partie()), x = DONJON.etage(p), k = x.rang - 1; jeu.avancer(p, true);
+      const r = await jeu.livrer({ id: DONJON.ILE, biome: x.biome }, DONJON.combat(p), { titre: `Étage ${x.rang} : ${x.nom}`, note: 'Si tu perds ou si tu abandonnes, le sac est perdu.', air: 'gardien', lieu: DONJON.lieu(k), fiche: { genre: 'donjon', lieu: `etage${x.rang}` } });
+      if (r.issue !== 'victoire') { perdu(p, x, r.issue); return; }
+      const g = DONJON.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes);
+      if (g.fini) { fond(g); return; } jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); palier({ arrivee: g.gain });
+    }
+    function perdu(p, x, issue) {
+      const { sac } = DONJON.lire(p).cours, q = DONJON.perdre(p); jeu.avancer(issue === 'defaite' ? jeu.lecon(q, x.niveau) : q); avant = null;
+      ctx.ecranDefaite(() => grille(), jeu.sortir, `On vous remonte par le col, et on vous pose devant la grille. ${vide(sac) ? 'Le sac était vide, au moins.' : 'Le sac est resté en bas.'}`, vide(sac) ? null : el('p', { classe: 'sac-perdu' }, el('b', {}, 'Perdu : '), ...butin(sac)));
+    }
+
+    // --- la remontee ------------------------------------------------------------------------------------
+    /** Le sac se vide sur le pont. fruit : celui du grand coffre, s'il y en avait un. */
+    function verser({ titre, mots, sac, k, fruit = null }) {
+      const p = jeu.partie(), { restantes } = DONJON.passages(p), et = DONJON.ETAGES[k], depuis = avant && avant.equipe.every((id) => P.possede(p, id)) ? { ...avant, equipe: p.equipe } : p; avant = null; SONS.musique('victoire'); SONS.jouer('victoire');
+      const suite = () => { if (fruit) jeu.fruit(fruit).then(() => grille()); else grille(); };
+      BILAN.montrer(ctx, { biome: et.biome, lieu: DONJON.lieu(k), titre, mots, avant: depuis, apres: p, recrues: [], gagner: () => SONS.jouer('parfait'), blocs: [fruit ? el('p', { classe: 'defi-gagne' }, el('b', {}, 'Tout au fond du coffre : '), 'un fruit du démon.') : null, el('p', {}, restantes ? `Encore ${CARTOUCHE.pluriel(restantes, 'descente')} avant que la grille se ferme.` : 'La grille se ferme derrière toi. Elle rouvrira dans une heure.')],
+        gains: [{ classe: 'ecus', valeur: sac.ecus, ecrire: (n) => `+${n} berrys` }, { classe: 'planches', valeur: sac.planches, ecrire: (n) => '+' + CARTOUCHE.pluriel(n, 'planche') }, { classe: 'gemmes', valeur: sac.pieces, ecrire: (n) => '+' + CARTOUCHE.pluriel(n, 'pièce') }, ...(sac.offertes ? [{ classe: 'tournees', valeur: sac.offertes, ecrire: (n) => '+' + CARTOUCHE.pluriel(n, 'tournée') + (n > 1 ? ' offertes' : ' offerte') }] : [])],
+        boutons: [bouton(fruit ? 'Voir le fruit' : 'Revenir à la grille', suite, 'principal'), fruit ? null : bouton('Partir', jeu.sortir)] });
+    }
+    function remonter() { const { cours } = DONJON.lire(jeu.partie()), r = DONJON.remonter(jeu.partie()); jeu.avancer(r.p); jeu.noter.contrats(r.payes); verser({ titre: 'Le sac est à toi !', mots: `Vous remontez avant l'étage ${cours.fait + 1}. En haut, Hannyabal compte les étages, et il blêmit.`, sac: r.sac, k: cours.fait - 1 }); }
+    const fond = (g) => verser({ titre: 'Le fond d\'Impel Down !', mots: 'Six étages, et plus rien en dessous. Hannyabal a perdu son pari. Il demande si tu peux ne pas l\'écrire dans le registre.', sac: g.sac, k: DONJON.DERNIER - 1, fruit: g.fruit });
+
+    /** Ouvre le donjon : la descente en cours, ou la grille. */
+    function ouvrir() {
+      const { p, issue } = DONJON.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p);
+      if (DONJON.lire(p).cours) { palier({ avis: issue === 'reprise' ? 'Le combat s\'était coupé. Tu peux le refaire, une seule fois.' : '' }); return; } grille(issue === 'perdue' ? 'Le combat s\'est coupé deux fois : le sac est resté en bas.' : '');
+    }
+    return { ouvrir };
+  }
+
+  /** L'histoire d'Impel Down vient de finir : la prison devient un donjon, et voici comment. La promesse dit si l'on y descend tout de suite. */
+  const DITES = [['Six étages, un combat à chaque fois', 'Plus tu descends, plus c\'est dur, et plus ton sac se remplit.'], ['Remonter, ou continuer', 'Après chaque victoire, sors avec ton sac, ou tente l\'étage du dessous.'], ['Une défaite, et le sac est perdu', `Il faut tout reprendre du premier étage. Tu as ${DONJON.DESCENTES} descentes, puis une heure d\'attente.`], ['Tout en bas, un trésor énorme', 'Le dernier étage est redoutable. Ce qu\'il garde aussi.']];
+  function presenter(el) {
+    return new Promise((fini) => {
+      let descendre = false; const oui = el('button', { classe: 'principal', clic: () => { descendre = true; d.close(); } }, 'Descendre maintenant'), non = el('button', { clic: () => d.close() }, 'Plus tard');
+      const d = el('dialog', { classe: 'partance prison', 'aria-label': 'Le donjon d\'Impel Down' }, el('div', { classe: 'partance-vue', 'aria-hidden': 'true' }, el('img', { src: 'assets/scenes/impel_large.jpg', alt: '' })),
+        el('div', { classe: 'partance-mots' }, el('p', { classe: 'partance-titre' }, 'On en sort une fois. Et deux ?'), el('h2', {}, 'Le donjon d\'Impel Down'), el('p', {}, 'La prison a refermé ses portes et remis du monde à chaque étage. Reviens quand tu veux : tente d\'atteindre le fond, et d\'en ressortir.'), el('ul', { classe: 'prison-regles' }, ...DITES.map(([a, b]) => el('li', {}, el('b', {}, a), el('span', {}, b)))),
+          el('div', { classe: 'rangee' }, oui, non), el('p', { classe: 'partance-reste' }, 'Tu le retrouveras sur la carte, en choisissant Impel Down.')));
+      d.addEventListener('close', () => { d.remove(); fini(descendre); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); oui.focus();
+    });
+  }
+  /** La ligne du donjon, dans le panneau de l'ile sur la carte. null tant qu'il est ferme. */
+  function ligne(el, p, ouvrir) {
+    if (!DONJON.ouvert(p)) return null; const { restantes, attente } = DONJON.passages(p); return el('div', { classe: 'donjon-ligne' }, el('p', {}, el('b', {}, 'Le donjon. '), restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}.` : `Rouvre dans ${duree(attente)}.`), el('button', { classe: 'petit', clic: ouvrir }, 'Descendre'));
+  }
+  return { creer, ligne, presenter, duree };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONJON !== 'undefined' ? DONJON : require('./donjon.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
+if (typeof module !== 'undefined') module.exports = DESCENTE;

@@ -74,7 +74,7 @@ var GRAND_LINE5 = (function () {
     quete: { nom: 'Huit bras, une recette', faire: 'Suis la recette de Pappag, dans l\'ordre, avec les quatre ustensiles du bosquet.', ou: 'tako_pate', retour: 'Rapporte la portion à Pappag, près du stand.', bilan: 'Huit boulettes, une file d\'attente, et une étoile de mer très fière.' },
     scenes: {},
     arrivee: ['Des arbres hauts comme des montagnes, les pieds dans la mer. Du sol, des bulles montent sans arrêt, grosses comme des barriques. Quelqu\'un passe au-dessus de toi, assis dans l\'une d\'elles. Il lit le journal.'],
-    titre: 'La lumière', but: 'Tiens tête à l\'amiral Kizaru, le temps que quelqu\'un arrive.', fin: 'Tu es encore debout. C\'est déjà beaucoup, contre la lumière.', mot: 'La lampe du bosquet 27 s\'est éteinte trois jours durant. Je n\'ai trouvé personne à qui le dire. Il n\'y avait plus personne. A.',
+    titre: 'La lumière', but: 'Tiens tête à l\'amiral Kizaru, le temps que quelqu\'un arrive.', fin: 'Tu es encore en vie. C\'est déjà beaucoup, contre la lumière.', mot: 'La lampe du bosquet 27 s\'est éteinte trois jours durant. Je n\'ai trouvé personne à qui le dire. Il n\'y avait plus personne. A.',
   };
 
   return [brumes, ambrelune];

@@ -195,8 +195,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     return visee && (R.ciblesTouchees(S.e, u, cle, visee.x, visee.y).length || R.barilsTouches(S.e, u, cle, visee.x, visee.y).length) ? visee : null;
   }
 
-  /** Vrai si son attaque simple blesse ; celle de certains soigneurs rend des PV. */
-  const frappe = (u) => Boolean(R.technique('attaque', u).puissance);
+  /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
+  const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
 
   /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */
   function approche(u, cible) {
@@ -232,7 +232,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const cle = T.cle || 'attaque';
     if (!T.cle && !T.bouge) Object.values(R.deplacements(S.e, u)).forEach((c) => s.deplacements.add(cleCase(c)));
     const coup = R.technique(cle, u), { forme } = coup, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
-    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : !T.cle && amis ? R.ciblesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
+    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : !T.cle && amis ? R.ciblesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis && !(c.camp && c.camp !== u.camp) ? s.allies : s.cibles).add(cleCase(c))));
     if (!h) return;
     if (R.terrainEn(S.e, h.x, h.y) === 'canon') R.tirDe(S.e, h).forEach((c) => s.zone.add(cleCase(c)));
     let depuis = u, etat = S.e; const cible = R.uniteEn(S.e, h.x, h.y);
@@ -243,7 +243,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
     const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: vises.length }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -302,12 +302,12 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const cible = R.uniteEn(S.e, c.x, c.y), refuser = (texte) => { dire(texte); SONS.jouer('refus'); return false; };
     if (T.cle === 'bousculer' && !R.bousculables(S.e, u).some((b) => b.x === c.x && b.y === c.y)) return refuser(cible ? 'Impossible de le faire reculer.' : 'Personne à bousculer ici.');
     if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y); return true; }
-    if (cible && !frappe(u)) { const v = cible.camp === u.camp && viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(cible.camp === u.camp ? 'Trop loin pour le soigner.' : `${R.technique('attaque', u).nom} soigne, et ne blesse personne. Choisis une technique.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
+    if (cible && soigne(u) && (cible.camp === u.camp || !frappe(u))) { const v = cible.camp === u.camp && viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(cible.camp === u.camp ? 'Trop loin pour le soigner.' : `${R.technique('attaque', u).nom} soigne, et ne blesse personne. Choisis une technique.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     if (cible && cible.camp !== u.camp) {
       if (R.distance(u, cible) > u.portee) { const a = T.bouge ? null : approche(u, cible); if (!a) return refuser('Hors de portée ce tour-ci.'); S.tour = null; rafraichir(); await marcher(uid, a); } else { S.tour = null; rafraichir(); }
       await executer(uid, 'attaque', cible.x, cible.y); return true;
     }
-    if (machine(c) && !frappe(u)) return refuser(`${R.technique('attaque', u).nom} soigne, et ne déclenche rien.`);
+    if (machine(c) && soigne(u)) return refuser(`${R.technique('attaque', u).nom} soigne, et ne déclenche rien.`);
     if (machine(c)) { const v = viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(machine(c) === 'canon' ? 'Ce canon est hors de portée. Va te placer à côté.' : 'Ce baril est hors de portée. Approche-toi, mais pas trop.'); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     const but = T.bouge ? null : R.deplacements(S.e, u)[cleCase(c)];
     if (!but || !but.chemin.length) return T.bouge ? refuser('Tu as déjà bougé. Attaque, ou mets-toi en garde.') : refuser('Case inaccessible.');
@@ -356,8 +356,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   /** Points au sol utiles aux effets, en pixels de la scene. */
   function lieuxDe(u, cle, x, y) {
-    const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, touches = R.ciblesTouchees(S.e, u, cle, x, y).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
-    return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: R.technique(cle, u).puissance ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
+    const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, coup = R.technique(cle, u), touches = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => !coup.mixte || c.camp === u.camp).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
+    return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: coup.puissance && !coup.mixte ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
   }
 
   /** Joue les sons d'une mise en scene au bon moment. Renvoie une fonction a appeler avec l'avancement, de 0 a 1. */

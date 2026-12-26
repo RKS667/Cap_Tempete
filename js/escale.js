@@ -1,7 +1,7 @@
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -140,6 +140,8 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const quitter = (p) => ({ ...p, escale: null });
   const deplacer = (p, pos) => ({ ...p, escale: { ...p.escale, pos } });
   /** Ramene l'equipage a l'abri : a l'entree de la zone, ou au bateau. */
+  /** Il nous a battus : la prochaine fois, il sera un peu moins frais. Un defi en Auto ne l'use pas. */
+  const ceder = (p, cle) => { const o = objetDe(p, cle); return o && estSeul(o) ? { ...p, revanches: { ...p.revanches, [cleSeul(p, o)]: Math.min(SEUL.max, ((p.revanches || {})[cleSeul(p, o)] || 0) + 1) } } : p; };
   const auBateau = (p) => ({ ...p, escale: { ...p.escale, combat: null, pos: p.escale.entree || lire(p.escale.ile).depart } });
   /** Une page rechargee en plein combat ramene a l'abri. */
   const reprendre = (p) => (p.escale && p.escale.combat ? auBateau(p) : p);
@@ -194,15 +196,32 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus de l'equipe.
-  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.NIVEAU_MAX, Math.max(o.niveau || 0, niveauBande(p) + (o.marque ? HAUSSE_DUEL : 0)));
+  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.NIVEAU_MAX, Math.max(o.niveau || 0, niveauBande(p) + (o.marque ? HAUSSE_DUEL : 0), estSeul(o) ? P.niveauMoyen(p) : 0));
+  // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js). Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. Chaque defaite contre lui l'use, on ne reste jamais coince.
+  const SEUL = { part: 1, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
+  function tremper(p, o, m) {
+    const vise = TREMPES.de(m.id) * SEUL.part, use = 1 - SEUL.usure * Math.min(SEUL.max, (p.revanches || {})[cleSeul(p, o)] || 0), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(p, [m]).mesure)) * use;
+    const coriace = Math.min(SEUL.endurance, t ** SEUL.pv); return { ...m, seul: true, coriace, hargne: t * t / coriace * SEUL.coups }; // au bout de son endurance, le reste passe dans ses coups
+  }
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
-  const adversaires = (p, o) => (o.troupe ? troupe(p, o) : o.genre === 'gardien' ? P.ennemisDe(p, p.escale.ile) : o.genre === 'rencontre' ? [P.marquer({ id: recrue(p, o), niveau: P.ile(p.escale.ile).niveau + 2 })] : bande(p, o));
+  const adversaires = (p, o) => { const l = venir(p, o); return estSeul(o) ? [tremper(p, o, l[0])] : l; };
+  const venir = (p, o) => (o.troupe ? troupe(p, o) : o.genre === 'gardien' ? P.ennemisDe(p, p.escale.ile) : o.genre === 'rencontre' ? [P.marquer({ id: recrue(p, o), niveau: Math.max(P.ile(p.escale.ile).niveau + 2, P.niveauMoyen(p)) })] : bande(p, o));
 
-  /** Reglages du combat contre l'objet `cle`, a donner a REGLES.creerCombat. */
+  // Les combats que l'histoire veut perdus : a Sabaody, personne ne tient tete a l'amiral. danger : celui qu'on lui donne, quelle que soit l'equipe (1 : une chance sur deux). La defaite y fait avancer l'histoire comme une victoire ; tenir quand meme est un exploit, et se paie. but : ce qu'on y demande. Regle pour moins d'une victoire sur cent, voir recherche/36-donjon.md.
+  const PERDUS = { ambrelune: { danger: 1, but: 'tenir:8', enjeu: 'Personne n\'y arrive.' } }, EXPLOIT = { ecus: 5000, pieces: 80, offertes: 5 }, sansEspoir = (p, idIle) => Object.hasOwn(PERDUS, idIle) && !p.gagnees.includes(idIle);
+  const ENDURE = 1.8; // il ne foudroie pas : on se bat quatre ou cinq manches, et on tombe
+  function accabler(p, l) {
+    const plus = Math.max(0, P.niveauMoyen(p) + 2 - l[0].niveau), hausses = l.map((m) => ({ ...m, niveau: Math.min(P.NIVEAU_MAX, m.niveau + plus) })), t = Math.max(1, PERDUS[p.escale.ile].danger / DANGER.mesurer(p, hausses).mesure);
+    return hausses.map((m, k) => ({ ...m, coriace: t * ENDURE, hargne: t / ENDURE, ...(k ? {} : { seul: true }) })); // l'amiral va a la vitesse de la lumiere : deux tours par manche
+  }
+  /** Tenir tete a l'imbattable : ce que cela rapporte en plus. */
+  const recompenserExploit = (p) => ({ ...p, ecus: p.ecus + EXPLOIT.ecus, pieces: (p.pieces || 0) + EXPLOIT.pieces, comptoir: { ...p.comptoir, offertes: p.comptoir.offertes + EXPLOIT.offertes } });
+
+  /** Reglages du combat contre l'objet `cle`, a donner a REGLES.creerCombat. perdu : l'histoire veut qu'on le perde. */
   function combat(p, cle, deDos = false) {
     const o = objetDe(p, cle), i = P.ile(p.escale.ile), base = P.combatDe(p, p.escale.ile), plus = (deDos ? ELAN_SURPRISE : 0) + (p.escale.entrain ? ELAN_VEILLEE : 0), faveurs = { ...base.faveurs, elan: base.faveurs.elan + plus };
-    if (o.genre === 'gardien') return { ...base, faveurs };
-    return { joueurs: base.joueurs, ennemis: adversaires(p, o), vagues: [], but: o.but, barils: o.genre === 'bande' && i.niveau > 1 ? grainePour(p, o) % 3 : 0, maree: 0, ...ARENES.nature(i.biome), ordre: base.ordre, faveurs: { ...faveurs, pv: faveurs.pv / (1 + P.revanche(p, p.escale.ile)) } }; // la revanche ne vaut que contre le gardien
+    if (o.genre === 'gardien') return sansEspoir(p, p.escale.ile) ? { ...base, faveurs, ennemis: accabler(p, base.ennemis), but: PERDUS[p.escale.ile].but, enjeu: PERDUS[p.escale.ile].enjeu, defaites: 0, perdu: true } : { ...base, faveurs };
+    return { joueurs: base.joueurs, ennemis: adversaires(p, o), boss: estSeul(o), vagues: [], but: o.but, barils: o.genre === 'bande' && i.niveau > 1 ? grainePour(p, o) % 3 : 0, maree: 0, ...ARENES.nature(i.biome), ordre: base.ordre, faveurs: { ...faveurs, pv: faveurs.pv / (1 + P.revanche(p, p.escale.ile)) } }; // la revanche ne vaut que contre le gardien
   }
 
   // --- recompenses -----------------------------------------------------------------------
@@ -333,6 +352,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     return fait / l.reduce((n, { f, i }) => n + f.total + 1 + i.defis.length, 0);
   }
 
-  return { theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
+  return { SEUL, estSeul, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

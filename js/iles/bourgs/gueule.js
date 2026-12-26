@@ -76,7 +76,7 @@ var BOURG_GUEULE = (function (PLUME) {
   const niveau6 = {
     nom: 'L\'Enfer éternel', sous: 'Étage 6. Ceux dont on a effacé les noms', biome: 'ruines', interieur: 'maison', tapis: [],
     tons: { plancher: ['#24242e', '#34343f', '#4a4a56', '#6c6c78'], tapis: ['#24242e', '#34343f', '#4a4a56', '#6c6c78'], murs: { haut: '#4c4c58', clair: '#646470', bas: ['#1c1c24', '#2c2c36', '#44444f', '#64646f'] } },
-    plan: ['.................', '..g....g....g....', '.................', '.................', '.................', '.................', '.................', '.................', 'p...............1', '.................'], legende: { g: ['grille_six', 4, 1, {}], 1: { genre: 'coffre', cle: 'coffre_six' } },
+    plan: ['.................', '..g....g....g....', '.................', '.................', '.................', '.................', '.................', '.................', '................1', '.................'], legende: { g: ['grille_six', 4, 1, {}], 1: { genre: 'coffre', cle: 'coffre_six' } },
     choses: [
       { cle: 'jinbe_cellule', genre: 'pnj', x: 8, y: 3, sens: 1, si: ['!jinbe_libre'], gens: 'jinbe_cellule' }, { cle: 'croco_cellule', genre: 'pnj', x: 13, y: 3, sens: -1, si: ['!jinbe_libre'], gens: 'croco_cellule' }, chose('cellule_vide', 'chaines_vides', 3, 3, 'Regarder la cellule vide'), { cle: 'vieux_six', genre: 'pnj', x: 14, y: 6, sens: -1, si: ['jinbe_libre'], gens: 'vieux_six' },
     ],
@@ -84,7 +84,7 @@ var BOURG_GUEULE = (function (PLUME) {
   };
 
   const gens = {
-    hancock_porte: { nom: 'Boa Hancock', id: 'hancock', masque: { si: [BOA], nom: 'Boa Marigold', id: 'v_marigold' } }, domino_porte: { nom: 'Domino, geôlière en chef', id: 'domino', masque: { si: ['chef:domino'], nom: 'Un geôlier zélé', id: 'v_geolier' } }, jinbe_quai: { nom: 'Jinbe', id: 'jinbe', masque: { si: [JINBE], nom: 'Un évadé aux grands bras', id: 'v_detenu_gros' } },
+    hancock_porte: { nom: 'Boa Hancock', id: 'hancock', masque: { si: [BOA], nom: 'Boa Marigold', id: 'v_marigold' } }, domino_porte: { nom: 'Domino, geôlière en chef', id: 'domino', masque: { si: ['chef:domino'], nom: 'Un geôlier zélé', id: 'v_geolier' } }, jinbe_quai: { nom: 'Jinbe', id: 'jinbe', masque: { si: [JINBE], nom: 'Un évadé aux grands bras', id: 'v_detenu_gros' } }, registre: { nom: 'Le geôlier au registre', id: 'v_geolier' },
     evade: { nom: 'Buggy, en fuite', id: 'buggy', masque: { si: [BUGGY], nom: 'Un évadé qui se croit discret', id: 'v_detenu' } }, evade_apres: { nom: 'Buggy', id: 'buggy', masque: { si: [BUGGY], nom: 'Un évadé reconnaissant', id: 'v_detenu' } }, gorilles: { nom: 'Blugori', id: 'b_blugori' }, teach_monte: { nom: 'Barbe Noire', id: 'teach', masque: { si: ['chef:teach'], nom: 'Shiryu à la pluie', id: 'shiryu' } }, shiki_fan: { nom: 'Un détenu admiratif', id: 'v_detenu_gros' },
     affame_1: { nom: 'Un détenu maigre', id: 'v_detenu' }, affame_2: { nom: 'Un détenu qui parle aux murs', id: 'v_detenu' }, affame_3: { nom: 'Un grand détenu', id: 'v_detenu_gros' }, cirier: { nom: 'Mr. 3', id: 'mr3', masque: { si: [TROIS], nom: 'Un ancien de Baroque Works', id: 'v_detenu' } }, sphinx: { nom: 'Le sphinx', id: 'b_sphinx' },
     magellan_pont: { nom: 'Magellan, directeur', id: 'magellan', masque: { si: ['chef:magellan'], nom: 'Le geôlier au seau', id: 'v_geolier' } }, hannyabal_garde: { nom: 'Hannyabal, sous-directeur', id: 'hannyabal' }, hannyabal_debout: { nom: 'Hannyabal', id: 'hannyabal', masque: { si: ['chef:hannyabal'], nom: 'Un geôlier debout', id: 'v_geolier' } }, ami: { nom: 'Mr. 2', id: 'mr2', masque: { si: [BON], nom: 'Un Newkama au grand cœur', id: 'v_newkama' } }, loup: { nom: 'Un loup de l\'Enfer glacé', id: 'b_loup' },
@@ -102,6 +102,10 @@ var BOURG_GUEULE = (function (PLUME) {
       { si: ['depart'], dit: ['Deux cent quarante et un évadés. Je les ai comptés trois fois. J\'aime que les choses soient rangées. (Elle ajuste ses lunettes.) La prochaine fois, passez par l\'accueil.'] },
       { si: ['entre'], dit: ['Visite terminée. Tout est en ordre. Personne n\'est entré, personne n\'est sorti. (Elle regarde ton ombre, longtemps.) ... Tiens. J\'ai une poussière dans l\'œil. Les deux.'] },
       { dit: ['Capacité : illimitée. Évasions : une, en vingt ans. Température de l\'étage quatre : on ne la mesure plus, les thermomètres fondent. Vous n\'avez pas de badge. ... Vous êtes avec l\'Impératrice ? Pardon. Je n\'ai rien vu.'] },
+    ],
+    registre: [
+      { si: ['!registre_vu'], signe: '!', dit: ['Vous revoilà ? Par l\'ENTRÉE ? (Il tourne les pages, très vite.) Le directeur par intérim a fait un pari avec toute la garnison. Ses six étages tiennent encore, il dit. Personne n\'ira au fond. Personne.', 'On a remis du monde à chaque palier. Plus on descend, pire c\'est. Ce que vous ramassez, vous le gardez... si vous remontez avec. Une signature ici. Et là. Et là, si vous mourez.'], choix: [oui('Signer et descendre', { puis: [{ fait: 'registre_vu' }, { ecran: 'donjon' }] }), oui('Plus tard', { puis: [{ fait: 'registre_vu' }] })] },
+      { dit: ['Trois descentes, puis je ferme une heure, le temps de tout ranger. Hannyabal regarde le registre toutes les dix minutes. Il a des cernes. Vous descendez ?'], choix: [oui('Descendre', { puis: [{ ecran: 'donjon' }] })] },
     ],
     evade: [
       { si: ['evade_vu'], dit: ['Vas-y, vas-y ! Je surveille tes ARRIÈRES ! De très loin ! C\'est un rôle capital !'] },
@@ -158,7 +162,7 @@ var BOURG_GUEULE = (function (PLUME) {
   return {
     lieux: { cramoisi, betes, brasier, glace, newkama, niveau6 }, gens, scenes: { ...SHIKI.scenes, ...histoire },
     objets: { pains: { nom: 'Trois pains chauds', dit: 'Avec du sel dessus. Un par étage : les feuilles, les bêtes, le feu.' } },
-    acquis: ['entre', 'evade_vu', 'gorilles_battus', 'cirier_libre', 'feux_baisses', 'poison', 'ami_suivi', 'gueri', 'jinbe_libre', 'hannyabal_battu', 'teach_vu'],
+    acquis: ['entre', 'evade_vu', 'gorilles_battus', 'cirier_libre', 'feux_baisses', 'poison', 'ami_suivi', 'gueri', 'jinbe_libre', 'hannyabal_battu', 'teach_vu', 'registre_vu'],
     fete: { si: ['depart'], genre: 'envol' }, embleme: { genre: 'chose', modele: 'tour_impel', x: 17, y: 3, l: 11, p: 3 },
 
     chemins: [
@@ -167,7 +171,7 @@ var BOURG_GUEULE = (function (PLUME) {
       { de: 'betes', a: 'brasier', porte: { x: 23, y: 6, modele: 'puits_impel', invite: 'Sauter, encore', serrure: [['cirier_libre', APRES]], ferme: 'Un puits si profond qu\'on n\'en voit pas le fond. Il fait très chaud, en dessous. Il vaudrait mieux demander à quelqu\'un qui connaît la maison.' }, sortie: { x: 20, y: 27, sens: 'sud', l: 5 } },
       { de: 'brasier', a: 'glace', porte: { x: 23, y: 6, modele: 'porte_impel', invite: 'Descendre dans le froid', serrure: [['poison', APRES]], ferme: 'Une porte couverte de givre, au bout du pont. Entre elle et toi, il y a les brûleurs, et quelqu\'un.' }, sortie: { x: 21, y: 27, sens: 'sud', l: 5 } },
     ],
-    choses: [{ cle: 'hancock_porte', genre: 'pnj', x: 20, y: 21, sens: 1, si: ['!entre'], gens: 'hancock_porte' }, { cle: 'domino_porte', genre: 'pnj', x: 18, y: 9, sens: 1, gens: 'domino_porte' }, { cle: 'jinbe_quai', genre: 'pnj', x: 20, y: 24, sens: 1, si: [APRES, '!depart'], gens: 'jinbe_quai' }],
+    choses: [{ cle: 'hancock_porte', genre: 'pnj', x: 20, y: 21, sens: 1, si: ['!entre'], gens: 'hancock_porte' }, { cle: 'domino_porte', genre: 'pnj', x: 18, y: 9, sens: 1, gens: 'domino_porte' }, { cle: 'jinbe_quai', genre: 'pnj', x: 20, y: 24, sens: 1, si: [APRES, '!depart'], gens: 'jinbe_quai' }, { cle: 'registre', genre: 'pnj', x: 24, y: 9, sens: -1, si: ['depart'], gens: 'registre' }],
 
     histoire: {
       nom: 'Six étages vers le bas', bilan: 'Tu voulais chercher quelqu\'un. Tu as remonté tous les autres.', etapes: [

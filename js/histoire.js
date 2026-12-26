@@ -163,7 +163,7 @@ var HISTOIRE = (function (D, GENS) {
     if (genre === 'garde') return `Bats ${lui}. Un ennemi dans ${enjeu || 'la place'}, derrière toi, en fin de manche : à ${n}, c'est perdu.`;
     if (genre === 'sortie') return `Le navire accoste à la manche ${n}. Dès lors, finis une manche avec tous les tiens sur ${enjeu || 'le quai'}, derrière eux.`;
     if (genre === 'prise') return `Marque ${n} points : un par drapeau tenu en fin de manche. Ou bats tout le monde.`;
-    if (genre === 'tenir') return `Tiens ${n} manches, ou bats tout le monde.`;
+    if (genre === 'tenir') return `Tiens ${n} manches, ou bats tout le monde. ${enjeu}`.trim();
     return vagues > 1 ? `Repousse ${vagues} vagues d'adversaires.` : 'Bats tout le monde.';
   }
 

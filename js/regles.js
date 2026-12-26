@@ -73,12 +73,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     const u = unite(e, uid), t = u.arts && u.arts[cle]; return maj(e, uid, { faites: { ...u.faites, [cle]: (u.faites[cle] || 0) + 1 }, ...(t && t.plein ? { arts: { ...u.arts, [cle]: { ...t, cout: t.plein, plein: 0 } } } : {}) });
   }
 
-  /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. */
+  /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. hargne : la meme chose pour son attaque. seul : il affronte toute une equipe a lui seul, et joue deux fois par manche. */
   function creerUnite(uid, m, camp, x, y) {
-    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace ? { ...brut, pvMax: Math.round(brut.pvMax * m.coriace) } : brut, dons = DONS.reunir(cles);
+    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.seul ? { seul: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: [p.force, p.faiblesse], etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -275,9 +275,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   function ciblesTouchees(e, u, cle, x, y) {
-    const forme = technique(cle, u).forme, allies = forme === 'soin' || forme === 'cri';
-    return casesTouchees(e, u, cle, x, y).map((c) => uniteEn(e, c.x, c.y))
-      .filter((v) => v && (forme === 'permute' ? v.uid !== u.uid : allies ? v.camp === u.camp : v.camp !== u.camp));
+    const { forme, mixte } = technique(cle, u), allies = forme === 'soin' || forme === 'cri', la = casesTouchees(e, u, cle, x, y).map((c) => uniteEn(e, c.x, c.y)).filter(Boolean);
+    if (mixte) return [...la.filter((v) => v.camp === u.camp), ...la.filter((v) => v.camp !== u.camp)]; // les siens d'abord
+    return la.filter((v) => (forme === 'permute' ? v.uid !== u.uid : allies ? v.camp === u.camp : v.camp !== u.camp));
   }
 
   // --- barils et canons ----------------------------------------------------
@@ -291,7 +291,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Cases touchees quand la machine de la case c se declenche. */
   const souffleDe = (e, c) => (terrainEn(e, c.x, c.y) === 'canon' ? tirDe(e, c) : autourDe(c.x, c.y));
   /** Barils et canons que cette attaque ferait partir. */
-  const barilsTouches = (e, u, cle, x, y) => (technique(cle, u).puissance ? casesTouchees(e, u, cle, x, y).filter((c) => MACHINES[terrainEn(e, c.x, c.y)]) : []);
+  const barilsTouches = (e, u, cle, x, y) => (technique(cle, u).puissance && !technique(cle, u).mixte ? casesTouchees(e, u, cle, x, y).filter((c) => MACHINES[terrainEn(e, c.x, c.y)]) : []);
   /** Vrai si quelqu'un est dans le souffle d'un baril, ou devant un canon. */
   const barilUtile = (e, c) => souffleDe(e, c).some((v) => uniteEn(e, v.x, v.y));
 
@@ -505,7 +505,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   function appliquer(e, uid, cid, cle, precision) {
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
-    if (t.forme === 'soin') return soigner(e, a, c, t, cle);
+    if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
     if (allie) return { etat: e, impact: { uid: cid, allie, notes: [] } };
     return cle === 'bousculer' ? heurter(e, a, c) : blesser(e, a, c, cle, precision);
@@ -692,7 +692,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     return chefTombe || (!vivants(e, 'ennemi').length && !e.vagues.length) ? { ...e, fini: 'victoire' } : e;
   }
 
-  const ordre = (e) => vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === 'joueur' ? -1 : 1)).map((u) => u.uid);
+  /** Qui joue, et quand, dans une manche : du plus vif au plus lent. Qui est seul contre tous revient une seconde fois, une demi-equipe plus loin. */
+  function ordre(e) {
+    const file = vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === 'joueur' ? -1 : 1)).map((u) => u.uid), seul = file.findIndex((uid) => unite(e, uid).seul); if (seul < 0) return file;
+    const autres = file.length - 1, saut = Math.ceil(autres / 2), ou = seul + saut <= autres ? seul + saut + 1 : Math.max(0, seul - saut); return [...file.slice(0, ou), file[seul], ...file.slice(ou)];
+  }
 
   function pertesDe(e, u) {
     const etats = Object.keys(u.etats).filter((k) => B.ETATS[k].perte).map((k) => [B.ETATS[k].perte, B.ETATS[k].nom]);
@@ -718,11 +722,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   function finirTour(e) {
     const u = unite(e, e.actif);
     if (!u || !vivant(u)) return { etat: e, evenements: [] };
-    const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(u.pvMax * part)), cause }));
+    const portion = u.seul ? 0.5 : 1; // deux tours par manche : chacun ne compte que pour moitie dans ce qui ronge et ce qui soigne
+    const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(u.pvMax * part * portion)), cause }));
     const reste = Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)), debout = relever(maj(e, u.uid, { pv: reste }), u.uid);
     if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };
     const colere = pertes.length ? dechainer(debout.etat, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
-    const apres = reste, soin = apres > 0 ? soinDe({ soin: B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0) }, { ...u, pv: apres }) : 0;
+    const apres = reste, soin = apres > 0 ? soinDe({ soin: (B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0)) * portion }, { ...u, pv: apres }) : 0;
     const etats = Object.fromEntries(Object.entries(u.etats).map(([k, n]) => [k, n - 1]).filter(([, n]) => n > 0));
     const evenements = soin > 0 ? [...pertes, { uid: u.uid, soin, cause: 'Régénération' }] : pertes;
     return { etat: verifierFin(maj(e, u.uid, { pv: apres + soin, etats, muet: false })), evenements };
@@ -801,7 +806,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     const ids = Object.keys(D.PERSOS), def = ids.reduce((s, k) => s + statsAuNiveau(k, niveau).def, 0) / ids.length;
     return {
       lanceur: DEMO, cible, allie, portee: casesAtteignables(e, u, cle), touchees: casesTouchees(e, u, cle, cible.x, cible.y),
-      degats: t.puissance ? Math.max(1, Math.round(u.atk * t.puissance * (70 / (70 + def)))) : 0,
+      degats: t.puissance && !allie ? Math.max(1, Math.round(u.atk * t.puissance * (70 / (70 + def)))) : 0,
     };
   }
 

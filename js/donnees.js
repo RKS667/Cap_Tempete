@@ -38,7 +38,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     mihawk: ['Mihawk', 3, 'lame', 168, 45, 18, 15, 3, 1, 'vigilant', 'orgueil', '#7df0c0'],
     shanks: ['Shanks', 3, 'lame', 174, 43, 19, 16, 4, 1, 'meneur', 'angleMort', '#ff6b5c'],
     rayleigh: ['Rayleigh', 3, 'lame', 170, 41, 20, 15, 4, 1, 'vigilant', 'souffleCourt', '#e9f4ff'],
-    garp: ['Garp', 3, 'poigne', 196, 43, 22, 12, 3, 1, 'volonte', 'souffleCourt', '#ffb14a'],
+    garp: ['Garp', 3, 'poigne', 210, 46, 23, 13, 3, 1, 'volonte', 'souffleCourt', '#ffb14a'],
     sengoku: ['Sengoku', 3, 'poigne', 190, 40, 24, 11, 3, 1, 'meneur', 'encaisse', '#ffe06b'],
     akainu: ['Akainu', 3, 'poigne', 190, 45, 21, 11, 3, 1, 'flammes', 'craintSouffle', '#ff5a2a'],
     barbe_blanche: ['Barbe Blanche', 3, 'lame', 220, 45, 23, 9, 2, 1, 'colosse', 'souffleCourt', '#f3f6ff'],
@@ -53,7 +53,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   const FRUITS = new Set(['revolutionnaire', 'revo_tireur', 'luffy', 'bellamy', 'smoker', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'katakuri', 'ivankov', 'kuma', 'sengoku', 'akainu', 'barbe_blanche', 'big_mom', 'kaido', 'loki', ...GENS.fruits]);
 
   // La rarete a la taverne. Au combat, une Elite a le rang d'un Veteran et un Souverain celui d'une Legende ; la place de chacun est dans puissance.js.
-  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido'] };
+  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido', 'garp'] };
   const rareteDe = (id, rang) => GENS.rarete[id] || Object.keys(RARES).find((r) => RARES[r].includes(id)) || ['recrue', 'veteran', 'legende'][rang - 1];
 
   const PERSOS = Object.fromEntries(Object.entries(BRUT).map(([id, b]) => [id, {

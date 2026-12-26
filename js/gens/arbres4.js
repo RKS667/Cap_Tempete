@@ -22,7 +22,6 @@ var GENS_ARBRES4 = {
   // --- Wano, ile aux Oeufs
   kinemon: "Chignon de samouraï=vit3 / Jambes retrouvées=mvt / Feu du renard=1f15 / Taille du renard=1r1 1h12 / Trancher la flamme=<feu25 / Neuf fourreaux=>entoure14 / Rideau de feu=2r1 2x / Parade instantanée=2g / Un habit pour chacun=dep:bouclier atk5",
   stussy: "Talons de reine=>contact12 / Rouge sang=vol10 / Baiser de vampire=1r1 1v12 / Crocs profonds=1v32 / Clone du MADS=dep:esquive / Rokushiki=atk8 / Ailes de chauve-souris=2>esquive / Plongeon nocturne=2r1 2v12 / Agente du CP0=dos30",
-  vegapunk: "Pomme géante=pv12 / Punk Records=elan1 / Nanomachines à distance=1r1 1y8 / Nanomachines éclair=1y12 / Six satellites=<loin18 / Bouclier à bulles=gar35 / Rayon concentré du docteur=2d35 / Rayon économe=2c1 2l12 / Quatre cents ans d'avance=im:affaibli,brise,sonne",
 
   // --- les doyens et les chevaliers
   gunko: "Lunettes de sainte=>loin12 / Bandelettes=<contact14 / Flèche de route=1>rapide / Voie rapide=1u1 / Marcher sur les flèches=mvt / Aro Aro : rebond=<tir25 / Flèches serrées=2f15 / Flèche-nœud=2:ralenti / Ordre du maître=>superieur20",

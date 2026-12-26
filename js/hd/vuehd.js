@@ -322,7 +322,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   // --- fond anime des menus --------------------------------------------------
   // Ou se tient l'equipage derriere un menu : premiere colonne, pas, camera. Sur un navire, il reste sur son pont.
   // large : place totale, que l'equipe se partage si elle est nombreuse.
-  const POSES = { titre: { x: 4.1, pas: 1.12, cadrage: { x: 0.35, y: 1.05, z: -0.6, d: 8.6 } }, victoire: { x: 1.22, pas: 0.92, large: 3.7, joie: true, cadrage: { x: 1.35, y: 0.66, z: 0.05, d: 9 } }, pont: { x: 0.12, pas: 0.9, large: 2.72, joie: true, cadrage: { x: 0.42, y: 0.66, z: 0.05, d: 9 } } };
+  const POSES = { titre: { x: 4.1, pas: 1.12, cadrage: { x: 0.35, y: 1.05, z: -0.6, d: 8.6 } }, victoire: { x: 1.22, pas: 0.92, large: 3.7, joie: true, cadrage: { x: 1.35, y: 0.66, z: 0.05, d: 9 } }, pont: { x: 0.12, pas: 0.9, large: 2.72, joie: true, cadrage: { x: 0.42, y: 0.66, z: 0.05, d: 9 } }, palier: { x: 2.1, pas: 0.82, cadrage: { x: 0.02, y: 0.95, z: -0.4, d: 8.4 } } };
   const SAUTS = 2300;
   /** Petits sauts de joie, chacun a son rythme, juste apres une victoire. */
   const joie = (ms, i) => (ms > SAUTS ? 0 : Math.abs(Math.sin(ms / 170 + i * 0.9)) * 0.2 * (1 - ms / SAUTS));
@@ -338,7 +338,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const ranger = (persos, lampes, effets, decor) => { persos.forEach(({ o }) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); effets.liberer(); decor.liberer(); lampes.forEach((l) => l.dispose()); };
   const hautPixels = (camera) => H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360));
 
-  /** Diorama vivant derriere un menu ; `ids` : personnages a y placer ; `nom` : leur pose, 'titre' ou 'victoire' ; `ou` : le vrai lieu, voir monterDecor. */
+  /** Diorama vivant derriere un menu ; `ids` : personnages a y placer ; `nom` : leur pose, voir POSES ; `ou` : le vrai lieu, voir monterDecor. */
   function fond(biome, graine, ids = [], nom = 'titre', ou = null) {
     const pose = POSES[nom === 'victoire' && AMBIANCES[biome].navire ? 'pont' : nom], pas = Math.min(pose.pas, (pose.large || Infinity) / Math.max(1, ids.length - 1)), { toile } = preparer(), calme = calmes(); arreterFond();
     const decor = monterDecor({ lieu: ou, biome, graine, cases: false }, {}), effets = EFFETS3D.creer(decor.scene, decor.ambiance, X.des(graine + 5)), camera = creerCamera(), persos = aligner(decor, ids, (i) => { const p = RENDU.proj(pose.x + i * pas, 1.5 + (i % 2) * 0.7); return { x: p.x, y: p.y, sens: !pose.joie && i === ids.length - 1 && i ? -1 : 1 }; });

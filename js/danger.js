@@ -9,7 +9,7 @@ var DANGER = (function (R, P, N) {
   const EGALITE = 1.65, METIER = 0.0178, BETE = 1.15; // EGALITE : l'ecart de chiffres qu'une equipe bien menee rattrape ; METIER : ce que les talents et les pouvoirs y ajoutent a chaque niveau ; BETE : elle ne se repousse pas, et elle est chez elle dans l'eau
 
   /** Force d'un camp : tous ses PV fois tous ses degats, sous la racine. fois : ce qui les multiplie, { pv, atk }. */
-  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0), coriace: m.coriace || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk, 0) * fois.atk); };
+  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
   /** L'equipe du joueur, evolutions, talents et rangs compris. */
   function equipeDe(p) { const l = p.equipe.map((id) => P.combattant(p, id)), plancher = Math.max(...l.map((m) => m.niveau)) - GRADINS; return l.map((m) => ({ ...m, niveau: Math.max(plancher, m.niveau) })); }
 
