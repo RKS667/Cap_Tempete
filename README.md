@@ -2,7 +2,7 @@
 
 Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.
 
-**Jouer : https://rks667.github.io/cap-tempete/**
+**Jouer : https://rks667.github.io/Cap_Tempete/**
 
 Sur ordinateur, avec Chrome, Edge, Opera ou Firefox. Le premier chargement est le plus long. F11 pour le plein écran.
 La partie se sauvegarde toute seule dans le navigateur de chacun.
