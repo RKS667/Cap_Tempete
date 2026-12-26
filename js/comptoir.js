@@ -41,7 +41,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE) {
 
   function contrat(el, a, paie, annonces) {
     const c = C.lire(a), bloque = c.annonces && !annonces;
-    return el('li', { classe: 'contrat' }, el('h3', {}, c.nom), el('p', {}, bloque ? 'Active « Coups annoncés » dans le menu pour l\'avancer.' : c.texte), el('span', { classe: 'xp' }, el('i', { style: `width:${Math.round(c.fait / c.but * 100)}%` })),
+    return el('li', { classe: 'contrat' }, el('h3', {}, c.nom), el('p', {}, bloque ? 'Active « Coups annoncés » dans les réglages du menu pour l\'avancer.' : c.texte), el('span', { classe: 'xp' }, el('i', { style: `width:${Math.round(c.fait / c.but * 100)}%` })),
       el('span', { classe: 'contrat-pied' }, el('b', {}, `${c.fait} sur ${c.but}`), el('span', { classe: 'ecus', role: 'img', title: 'Écus gagnés', 'aria-label': `${paie.ecus} écus` }, String(paie.ecus)), el('span', { classe: 'planches', role: 'img', title: 'Planches gagnées', 'aria-label': pluriel(paie.planches, 'planche') }, String(paie.planches))));
   }
 

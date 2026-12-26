@@ -1,0 +1,40 @@
+/* Les reglages : la roue crantee de l'ecran titre, et la fenetre qu'elle ouvre. */
+
+/* --- la roue --- */
+.roue { position: absolute; right: 26px; top: 24px; width: 76px; height: 76px; padding: 0; }
+.roue::before { content: ''; position: absolute; inset: 7px 7px 9px; background: url(../assets/interface/ico_reglages.png) center / 60px no-repeat; image-rendering: auto; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .45)); transition: transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+.roue:hover::before, .roue:focus-visible::before { transform: rotate(45deg); }
+[data-animations="calmes"] .roue::before { transition: none; }
+
+/* --- la fenetre : deux colonnes de themes --- */
+.reglages { width: 980px; max-width: none; margin: auto; padding: 32px 44px 30px; }
+.reglages h2 { margin: 0; }
+.reglages > .principal { justify-self: center; min-width: 190px; }
+.reglages[open] { display: grid; gap: 16px; }
+.reglages-themes { columns: 2; column-gap: 44px; }
+.reglages section { break-inside: avoid; }
+.reglages section.a-droite { break-before: column; padding-top: 0; }
+.reglages section + section:not(.a-droite) { padding-top: 14px; }
+.reglages h3 { margin: 0; padding-bottom: 5px; font: 400 21px/1.1 var(--titre); color: var(--rouge2); border-bottom: 3px solid rgba(125, 85, 39, .5); }
+.reglage { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; min-height: 56px; padding: 6px 0; border-bottom: 2px solid rgba(125, 85, 39, .22); }
+.reglage:last-child { border-bottom: 0; }
+.reglage b { display: block; font: 400 19px/1.15 var(--titre); }
+.reglage small { display: block; margin-top: 3px; font: 500 15px/1.25 var(--texte); color: var(--encre2); }
+.reglage-choix { display: flex; gap: 6px; }
+.option { white-space: nowrap; }
+.option[aria-pressed="false"] { border-image-source: url(../assets/interface/petit_sombre.png); color: #cdb28a; }
+
+/* --- interrupteur : un clou de laiton qui passe d'un cote a l'autre --- */
+.interrupteur { display: flex; align-items: center; justify-content: space-between; gap: 9px; width: 108px; padding: 6px 9px 8px; font-size: 16px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: #cdb28a; }
+.interrupteur::before { content: ''; flex: none; width: 16px; height: 20px; background: linear-gradient(#e9d3a5 22%, #b08a5a 22% 70%, #6d4526 70%); box-shadow: 0 0 0 3px #24130c; }
+.interrupteur[aria-checked="true"] { flex-direction: row-reverse; border-image-source: url(../assets/interface/petit_bleu.png); color: var(--craie); }
+.interrupteur[aria-checked="true"]::before { background: linear-gradient(#ffeda8 22%, #f5c04a 22% 70%, #a5690f 70%); }
+
+/* --- curseur : une rainure et un clou de laiton --- */
+.reglage-curseur { display: grid; grid-template-columns: 190px 52px; align-items: center; gap: 12px; font: 400 18px var(--titre); }
+.reglage-curseur output { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.reglage-curseur input { appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
+.reglage-curseur input::-webkit-slider-runnable-track { height: 12px; background: #24130c; box-shadow: inset 0 3px 0 #120805, 0 1px 0 rgba(255, 236, 190, .6); }
+.reglage-curseur input::-webkit-slider-thumb { appearance: none; width: 20px; height: 28px; margin-top: -8px; background: linear-gradient(#ffeda8 22%, #f5c04a 22% 70%, #a5690f 70%); box-shadow: 0 0 0 3px #24130c; }
+.reglage-curseur input::-moz-range-track { height: 12px; background: #24130c; }
+.reglage-curseur input::-moz-range-thumb { width: 18px; height: 26px; border: 3px solid #24130c; border-radius: 0; background: #f5c04a; }

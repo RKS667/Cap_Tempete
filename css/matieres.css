@@ -46,7 +46,7 @@ button.nu { border-image: none; text-shadow: none; }
 .gemmes::before { background-image: url(../assets/interface/ico_piece.png); }
 
 /* --- feuilles de parchemin --- */
-.panneau, .panneau-ile, .aide, .talents-choix, dialog.son, .feuille { color: var(--encre); background: none; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .35)); }
+.panneau, .panneau-ile, .aide, .talents-choix, .reglages, .feuille { color: var(--encre); background: none; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .35)); }
 .panneau { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 34px 38px; max-height: 690px; overflow: auto; }
 .panneau.large { width: 1140px; }
 .panneau.large > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -58,7 +58,7 @@ button.nu { border-image: none; text-shadow: none; }
 .resultat h2 { font-size: 48px; color: var(--rouge2); }
 .panneau.resultat.a-droite { left: 66%; }
 .aide { width: 760px; max-width: none; padding: 26px 36px; margin: auto; }
-.aide::backdrop, .talents-choix::backdrop, dialog.son::backdrop { background: rgba(18, 8, 4, .72); }
+.aide::backdrop, .talents-choix::backdrop, .reglages::backdrop { background: rgba(18, 8, 4, .72); }
 .aide dl { display: grid; grid-template-columns: 130px 1fr; gap: 7px 16px; margin: 12px 0; }
 .aide dt { font: 400 19px var(--titre); color: var(--rouge2); }
 .aide .touches { margin-bottom: 12px; color: var(--encre2); }
@@ -110,7 +110,7 @@ button.nu { border-image: none; text-shadow: none; }
 .titre { position: absolute; inset: 0; display: grid; grid-template-columns: 460px 1fr; align-items: center; padding: 0 40px 0 64px; background: linear-gradient(90deg, rgba(24, 10, 5, .78), rgba(24, 10, 5, .42) 32%, transparent 52%); }
 .titre h1 { font: 900 112px/.84 var(--titre); letter-spacing: 1px; color: #ffe08a; -webkit-text-stroke: 10px #24130c; paint-order: stroke fill; filter: drop-shadow(0 7px 0 #8a1d1b) drop-shadow(0 4px 0 rgba(20, 8, 4, .6)); }
 .accroche { position: relative; margin: 36px 0 18px; font-size: 19px; max-width: 380px; color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); }
-.titre-menu { display: grid; gap: 9px; width: 340px; }
+.titre-menu { display: grid; gap: 11px; width: 400px; }
 .titre-menu > button { text-align: left; font-size: 24px; padding: 13px 22px 16px; }
 .titre-menu .rangee button { flex: 1; font-size: 17px; padding: 10px 6px 12px; white-space: nowrap; }
 .titre-menu .parties-barre { display: flex; justify-content: space-between; align-items: baseline; border-image-source: url(../assets/interface/bouton_bleu.png); }
@@ -134,9 +134,6 @@ button.nu { border-image: none; text-shadow: none; }
 .une-partie .danger { border-image-source: url(../assets/interface/bouton_rouge.png); }
 .titre-heros { display: flex; align-items: flex-end; justify-content: center; align-self: end; padding-bottom: 72px; }
 .titre-heros canvas { margin: 0 -8px; }
-.options { display: flex; flex-wrap: wrap; gap: 6px; width: 400px; margin-top: 6px; }
-.option { white-space: nowrap; }
-.option[aria-pressed="false"] { border-image-source: url(../assets/interface/petit_sombre.png); color: #cdb28a; }
 
 * { scrollbar-width: thin; scrollbar-color: var(--laiton) transparent; }
 [data-animations="calmes"] * { transition: none !important; }

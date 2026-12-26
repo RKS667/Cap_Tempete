@@ -126,7 +126,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
 
     async function combattreIle(i) {
       const p = partie, c = P.combatDe(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
-      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans le menu.'), pistes(i.id)); return; }
+      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
     /** Applique la victoire sur une ile et la fete. ranger : derniere retouche a la partie. suite : ecran d'apres. */

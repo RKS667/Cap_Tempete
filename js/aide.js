@@ -36,7 +36,7 @@ var AIDE = (function () {
     ] },
     { nom: 'Les autres modes', regles: [
       ['Traversée', 'Un voyage à part, sans fin. Deux routes à chaque étape, un butin à prendre, et des blessures qui restent. La marée noie les bords.'], ['Duel libre', 'Compose les deux équipes et choisis le lieu. Rien à gagner, rien à perdre.'],
-      ['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit, écris ce qui ne va pas : la note part chez Claude avec l\'endroit exact, et sa réponse s\'affiche dans le jeu. Le mode s\'éteint au menu.'],
+      ['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit, écris ce qui ne va pas : la note part chez Claude avec l\'endroit exact, et sa réponse s\'affiche dans le jeu. Le mode s\'éteint dans les réglages du menu.'],
     ] },
   ];
 

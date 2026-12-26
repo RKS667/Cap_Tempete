@@ -68,18 +68,3 @@ dialog.aide dt { line-height: 1.25; }
 dialog.aide dd { margin: 0; font-size: 16.5px; line-height: 1.38; }
 dialog.aide .touches { margin: 0; font-size: 15px; }
 dialog.aide .rangee { align-items: center; }
-
-/* --- reglage du son : une rainure et un clou de laiton --- */
-.option.plus { border-image-source: url(../assets/interface/petit_sombre.png); color: #cdb28a; }
-dialog.son { width: 520px; max-width: none; margin: auto; padding: 34px 40px 32px; }
-dialog.son[open] { display: grid; gap: 17px; }
-.son label { display: grid; grid-template-columns: 100px 1fr 58px; align-items: center; gap: 14px; font: 400 20px var(--titre); }
-.son output { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
-.son input[type="range"] { appearance: none; width: 100%; height: 30px; margin: 0; background: none; cursor: pointer; }
-.son input[type="range"]::-webkit-slider-runnable-track { height: 12px; background: #24130c; box-shadow: inset 0 3px 0 #120805, 0 1px 0 rgba(255, 236, 190, .6); }
-.son input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 28px; margin-top: -8px; background: linear-gradient(#ffeda8 22%, #f5c04a 22% 70%, #a5690f 70%); box-shadow: 0 0 0 3px #24130c; }
-.son input[type="range"]::-moz-range-track { height: 12px; background: #24130c; }
-.son input[type="range"]::-moz-range-thumb { width: 18px; height: 26px; border: 3px solid #24130c; border-radius: 0; background: #f5c04a; }
-.son-choix { display: flex; gap: 8px; }
-.son-choix .option { flex: 1; padding: 9px 10px 11px; font-size: 16.5px; }
-.son p { margin: 0; font-size: 15.5px; color: var(--encre2); }

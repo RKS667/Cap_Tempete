@@ -22,7 +22,7 @@ dialog.theatre:focus { outline: none; }
 .theatre-passer { position: absolute; z-index: 1; right: 18px; top: 66px; font-size: 16px; }
 .theatre-passer[hidden] { display: none; }
 .calme .theatre-carton.vu, .calme .theatre-rideau.clin { animation: none; }
-@media (prefers-reduced-motion: reduce) { .theatre-carton.vu, .theatre-rideau.clin { animation: none; } .theatre-rideau { transition: none; } }
+.calme .theatre-rideau { transition: none; }
 
 /* la prime de l'equipage, dans la barre du haut */
 .prime { display: inline-flex; align-items: center; padding: 3px 10px 5px; font: 900 17px/1 var(--titre); color: #3c2413; background: #e8d5a6; box-shadow: 0 0 0 2px #6a4a28, 0 3px 0 rgba(20, 8, 4, .5); transform: rotate(-2deg); }
