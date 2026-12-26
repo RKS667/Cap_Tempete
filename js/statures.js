@@ -54,13 +54,13 @@ var STATURES = (function (CORPS) {
   /** De combien agrandir le dessin de cette image. 1 pour une bete, un habitant ou un inconnu. */
   function de(id) {
     if (HABITANTS[id]) return HABITANTS[id];
-    const image = id.replace(/_(apogee|zombie)$/, ''), taille = cm(image), corps = CORPS[image], colosse = COLOSSES[personne(image)]; if (!taille || !corps) return 1;
+    const image = id.replace(/_(apogee|sacre|zombie)$/, ''), taille = cm(image), corps = CORPS[image], colosse = COLOSSES[personne(image)]; if (!taille || !corps) return 1;
     if (colosse) return BASE * colosse / corps;
     return borner(BASE * Math.min(PLAFOND, (taille / MOYEN) ** DOUCEUR) * (POSTURES[image] || 1) / corps, ETIRER);
   }
   const CASE = 70, DRESSE = 1.12, SIGNE = 1.65, AIR = 0.28; // une case, en pixels ; ce dont un dessin est etire vers le haut ; la hauteur d'un signe au-dessus d'une tete ordinaire ; l'air qu'on laisse, en cases
   /** A quelle hauteur ecrire un signe pour qu'il passe au-dessus de cette tete, et pas sur le visage d'un geant. echelle : la taille que le lieu impose, s'il en impose une. */
-  function dessus(id, echelle) { const corps = CORPS[id.replace(/_(apogee|zombie)$/, '')], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
+  function dessus(id, echelle) { const corps = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
 
   return { CM, COMME, FORMES, POSTURES, COLOSSES, HABITANTS, cm, de, dessus };
 })(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'));

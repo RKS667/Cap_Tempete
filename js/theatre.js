@@ -42,7 +42,7 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
   }
   function dessinerActeur(c, moteur, cam, a, t, parleur) {
     const e = placer(a, t); if (e.alpha <= 0) return; const pl = moteur.planche(a.image), im = pl.image, pose = e.pose === 'attente' && parleur ? 'parle' : e.pose, f = image(pl.anims, pose, e.depuis), at = pl.anims.attente[0]; if (!im || !im.naturalWidth) return;
-    const haut = (PIXELS[a.image.replace(/_apogee$/, '')] || { haut: 84 }).haut, k = haut * Math.min(a.nu ? A_BORD_MAX : EN_SCENE, STATURES.de(a.image)) / at[5] * TAILLE * e.t * cam.zoom, q = versEcran(cam, e.x, e.y), sol = versEcran(cam, e.x, e.sol), [x, y, l, h, ax, ay] = f, vole = a.vole ? Math.sin(t / 420) * 7 * cam.zoom - 26 * cam.zoom : 0, tremble = a.tremble ? Math.sin(t * 0.09) * 2.4 : 0;
+    const haut = (PIXELS[a.image.replace(/_(apogee|sacre)$/, '')] || { haut: 84 }).haut, k = haut * Math.min(a.nu ? A_BORD_MAX : EN_SCENE, STATURES.de(a.image)) / at[5] * TAILLE * e.t * cam.zoom, q = versEcran(cam, e.x, e.y), sol = versEcran(cam, e.x, e.sol), [x, y, l, h, ax, ay] = f, vole = a.vole ? Math.sin(t / 420) * 7 * cam.zoom - 26 * cam.zoom : 0, tremble = a.tremble ? Math.sin(t * 0.09) * 2.4 : 0;
     c.save(); c.globalAlpha = e.alpha; if (!a.nu && !a.sansOmbre) { c.fillStyle = 'rgba(10,8,16,.34)'; c.beginPath(); c.ellipse(sol.x, sol.y, l * k * 0.34, l * k * 0.085, 0, 0, 7); c.fill(); }
     c.translate(q.x + tremble, q.y + vole); c.scale(e.sens < 0 ? -1 : 1, 1); if (a.penche) c.rotate(a.penche); c.imageSmoothingEnabled = !pl.pixel; if (a.ombre) c.filter = 'brightness(0)'; c.drawImage(im, x, y, l, h, -ax * k, -ay * k, l * k, h * k); c.restore();
   }

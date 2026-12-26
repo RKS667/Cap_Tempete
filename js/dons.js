@@ -101,7 +101,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
   /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, et de la forme portee. */
-  const actifs = ({ id, niveau, choix, eveil, stade, forme }) => [...[POUVOIRS.cleDe(id)].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme })];
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-5][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.

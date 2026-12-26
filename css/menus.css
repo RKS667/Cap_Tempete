@@ -104,6 +104,8 @@
 @keyframes presenter { from { opacity: 0; transform: translateX(14px); } }
 [data-animations="calmes"] .echange .poste-face, [data-animations="calmes"] .fiche-membre > * { animation: none; }
 .promotion { font-size: 15px; font-weight: 700; color: var(--encre2); }
+.promotion.sacre-attend { color: #a3203c; }
+.fiche-membre .pivot > .carte:has(.sacrer) { padding-top: 13px; padding-bottom: 12px; }
 .promouvoir { border-image-source: url(../assets/interface/bouton_or.png); color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
 
 /* --- talents : cinq paliers, deux chemins --- */
@@ -121,6 +123,7 @@
 .talents-choix li { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 10px; align-items: stretch; }
 .pouvoir-unique { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 1px 14px; margin: 0 0 9px; padding: 7px 14px 9px; color: var(--encre); background: color-mix(in srgb, var(--rarete) 30%, transparent); box-shadow: inset 0 0 0 2px #24130c, inset 6px 0 0 var(--rarete); }
 .pouvoir-unique small { order: 1; font: 700 13px/1 var(--texte); opacity: .8; }
+.pouvoir-unique.a-venir { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--rarete) 20%, transparent) 0 9px, transparent 9px 18px); }
 .pouvoir-unique b { font: 400 22px/1.1 var(--titre); }
 .pouvoir-unique span { order: 2; grid-column: 1 / 3; font-size: 15.5px; line-height: 1.28; }
 .talents-choix .palier { align-self: center; font: 400 21px var(--titre); color: var(--rouge2); }
@@ -156,6 +159,14 @@
 .evoluer .a-venir canvas, .evoluer .prochaine canvas { filter: brightness(.16) saturate(.4); opacity: .82; }
 .evoluer .future canvas { filter: brightness(0); opacity: .55; }
 .evoluer .portee canvas.aura, .evoluer .acquise canvas.aura, .evoluer .evoluer-corps:not(.a-venir) canvas.aura, canvas.aura { filter: drop-shadow(0 0 2px #ffd75a) drop-shadow(0 0 5px rgba(255, 190, 60, .85)); }
+canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canvas.aura.sacree, .evoluer .evoluer-corps:not(.a-venir) canvas.aura.sacree { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #ff5f78) drop-shadow(0 0 8px rgba(255, 60, 96, .85)); }
+/* les formes de Souverain : un ruban rouge sur leur tuile, cinq etoiles au-dessus de leur nom */
+.evoluer li { position: relative; }
+.evoluer li.royale button { box-shadow: 0 0 0 3px #d5324f, 0 0 12px rgba(255, 95, 120, .75); }
+.ruban-royal { position: absolute; left: -3px; right: -3px; top: 62px; padding: 2px 0 3px; font: 400 14px/1 var(--titre); font-style: normal; text-align: center; color: #fff3e2; text-shadow: 0 1px 0 #4d0615; background: linear-gradient(90deg, #8d1530, #e0405e 50%, #8d1530); box-shadow: 0 2px 0 rgba(40, 6, 14, .55); pointer-events: none; }
+.evoluer-rang { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 4px 16px 5px 9px; background: linear-gradient(90deg, #a81d3a, #4d0e1c); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.evoluer-rang b { font: 400 17px/1 var(--titre); color: #fff3e2; }
+.evoluer-royal { color: #a3203c; font-weight: 700; }
 .metamorphose { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #fff3cf, #f3bd3c 38%, rgba(70, 24, 8, .97) 74%); animation: metamorphose-fond .4s ease-out both; }
 .metamorphose > * { grid-area: 1 / 1; }
 .metamorphose .evoluer-corps { transform: scale(1.5); filter: brightness(0) invert(1); }

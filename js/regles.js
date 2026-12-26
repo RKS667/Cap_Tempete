@@ -48,15 +48,16 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   // --- creation -------------------------------------------------------------
   /** dons : cles de talents ou de marques, voir dons.js. */
   // Ce qu'un combattant gagne en passant au rang suivant, selon sa rarete : de quoi rattraper une part du retard, jamais de quoi doubler les Legendes.
-  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 } } };
+  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 }, 4: { pv: 1.1, atk: 1.06, def: 1.3 } } }; // 4 : le sacre, qui met le heros a la hauteur des plus grands
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
-  const rangDe = (id, grade = 0) => Math.min(RANG_MAX, D.PERSOS[id].rang + grade);
+  const rangMax = (id) => RANG_MAX + (EVOLUTIONS.formeDuSacre(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain
   const ECHELLE = Object.keys(D.RANGS);
   /** Sa rarete aujourd'hui : chaque promotion le monte d'une marche, jamais de deux. */
   const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
   // Une equipe de combat : quatre personnes, dont deux Souverains au plus.
-  const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id) => D.PERSOS[id].rarete === 'souverain';
-  const equipePermise = (ids) => ids.length <= TAILLE_EQUIPE && ids.filter(souverain).length <= SOUVERAINS_MAX;
+  const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id, grade = 0) => rareteAu(id, grade) === 'souverain';
+  /** gradeDe(id) : ses promotions. */
+  const equipePermise = (ids, gradeDe = () => 0) => ids.length <= TAILLE_EQUIPE && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX;
   function croissance(id, grade = 0) {
     const gains = PASSAGES[D.PERSOS[id].rarete] || {}, passes = Object.keys(gains).map(Number).filter((r) => r > D.PERSOS[id].rang && r <= rangDe(id, grade)); return passes.reduce((f, r) => ({ pv: f.pv * gains[r].pv, atk: f.atk * gains[r].atk, def: f.def * gains[r].def }), { pv: 1, atk: 1, def: 1 });
   }
@@ -76,7 +77,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   function creerUnite(uid, m, camp, x, y) {
     const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace ? { ...brut, pvMax: Math.round(brut.pvMax * m.coriace) } : brut, dons = DONS.reunir(cles);
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: [p.force, p.faiblesse], etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -796,7 +797,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   return {
-    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    COLS, LIGNES, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };

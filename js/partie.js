@@ -77,6 +77,9 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function combatDe(p, idIle) {
     const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour && RIVAUX.mot(i) ? { mot: RIVAUX.mot(i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, boss: !retour, defaites: (p.revanches || {})[idIle] || 0, but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
+  const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
+  /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
+  const permise = (p, ids) => R.equipePermise(ids, gradeDe(p));
   const combattant = (p, id) => { const m = membre(p, id); return { ...m, dons: DONS.actifs(m) }; };
 
   /** Le nom qu'un adversaire porte sur cette ile. chef : celui du premier ; surnoms : un par adversaire. */
@@ -130,7 +133,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   function engager(p, id, niveau) {
     if (possede(p, id)) return p;
-    return { ...p, equipage: [...p.equipage, embarquer(id, niveau)], equipe: R.equipePermise([...p.equipe, id]) ? [...p.equipe, id] : p.equipe };
+    return { ...p, equipage: [...p.equipage, embarquer(id, niveau)], equipe: permise(p, [...p.equipe, id]) ? [...p.equipe, id] : p.equipe };
   }
 
   function gagnerXp(m, xp) {
@@ -148,18 +151,18 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Met ou retire un membre de l'equipe de combat : 1 a 4 personnes, deux Souverains au plus. */
   function basculerEquipe(p, id) {
     if (p.equipe.includes(id)) return p.equipe.length > 1 ? { ...p, equipe: p.equipe.filter((x) => x !== id) } : p;
-    return R.equipePermise([...p.equipe, id]) ? { ...p, equipe: [...p.equipe, id] } : p;
+    return permise(p, [...p.equipe, id]) ? { ...p, equipe: [...p.equipe, id] } : p;
   }
 
   /** entrant prend la place de sortant. S'il est deja au combat, les deux echangent. */
   function remplacer(p, sortant, entrant) {
     if (!p.equipe.includes(sortant) || !possede(p, entrant) || sortant === entrant) return p;
-    const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return R.equipePermise(equipe) ? { ...p, equipe } : p;
+    const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return permise(p, equipe) ? { ...p, equipe } : p;
   }
   /** Les Souverains en trop d'une partie d'avant la limite passent en reserve ; les plus forts des autres prennent leur place. */
   function limiterSouverains(p) {
-    if (R.equipePermise(p.equipe)) return p;
-    const trop = p.equipe.filter(R.souverain).slice(R.SOUVERAINS_MAX), garde = p.equipe.filter((id) => !trop.includes(id)), releve = p.equipage.filter((m) => !p.equipe.includes(m.id) && !R.souverain(m.id)).sort((a, b) => b.niveau - a.niveau).slice(0, trop.length);
+    if (permise(p, p.equipe)) return p;
+    const trop = p.equipe.filter((id) => R.souverain(id, gradeDe(p)(id))).slice(R.SOUVERAINS_MAX), garde = p.equipe.filter((id) => !trop.includes(id)), releve = p.equipage.filter((m) => !p.equipe.includes(m.id) && !R.souverain(m.id, m.grade)).sort((a, b) => b.niveau - a.niveau).slice(0, trop.length);
     return { ...p, equipe: [...garde, ...releve.map((m) => m.id)] };
   }
   /** Pose quelqu'un a la main. sur : celui sur qui on le lache, 'place' pour une place libre, 'reserve' pour la reserve. Rend la meme partie si rien ne change. */
@@ -181,11 +184,14 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
 
   // --- promotions ----------------------------------------------------------------
-  // Niveau et prix d'une promotion. Elle monte d'une marche, et d'une seule : voir rareteAu et PASSAGES dans regles.js.
-  const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 } };
-  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, bloque } ou null. bloque : niveau pas encore atteint. */
+  // Niveau et prix d'une promotion. Elle monte d'une marche, et d'une seule : voir rareteAu et PASSAGES dans regles.js. Le rang 4 est celui du sacre : voir EVOLUTIONS.
+  const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 }, 4: { niveau: 30, prix: 6000 } };
+  /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, ou deux Souverains deja au combat avec lui. null si rien. */
+  const freinSacre = (p, m, niveau) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
+  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque } ou null. attend : ce qui manque, « niveau », « forme » ou « place ». */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.RANG_MAX) return null; const { niveau, prix } = PROMOTIONS[rang]; return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, bloque: m.niveau < niveau };
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { niveau, prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, attend = roi ? freinSacre(p, m, niveau) : m.niveau < niveau ? 'niveau' : null;
+    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend) };
   }
   function promouvoir(p, id) {
     const m = membre(p, id), o = m && promotion(p, m); if (!o || o.bloque || p.ecus < o.prix) return p;
@@ -193,7 +199,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
   const promouvable = (p, m) => { const o = promotion(p, m); return Boolean(o && !o.bloque && p.ecus >= o.prix); };
   /** Rang attendu d'un adversaire de ce niveau, quand il revient defendre une ile gagnee. */
-  const gradeAttendu = (id, niveau) => Object.entries(PROMOTIONS).filter(([rang, x]) => Number(rang) > D.PERSOS[id].rang && niveau >= x.niveau).length;
+  const gradeAttendu = (id, niveau) => Object.entries(PROMOTIONS).filter(([rang, x]) => Number(rang) > D.PERSOS[id].rang && Number(rang) <= R.RANG_MAX && niveau >= x.niveau).length;
 
   // --- recompenses ---------------------------------------------------------------
   /** Partage l'experience : part entiere au combat, part de la reserve a bord. */
@@ -283,7 +289,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const eveilValide = (m) => m.eveil === undefined || (Number.isInteger(m.eveil) && m.eveil >= 0 && m.eveil <= EVEIL_MAX);
   const comptoirValide = (c) => c === undefined || (!!c && Object.keys(COMPTOIR).every((k) => (k === 'sansElite' && c[k] === undefined) || (Number.isInteger(c[k]) && c[k] >= 0))); // les Elites sont venues plus tard
   const betesValides = (b) => b === undefined || (!!b && ['trajets', 'prochaine'].every((k) => Number.isInteger(b[k]) && b[k] >= 0) && (b.port === null || typeof b.port === 'string') && Array.isArray(b.vaincues) && b.vaincues.every((x) => typeof x === 'string') && (!b.attend || (typeof b.attend.cle === 'string' && ['niveau', 'sel'].every((k) => Number.isInteger(b.attend[k]) && b.attend[k] >= 1))));
-  const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.RANG_MAX);
+  const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.rangMax(m.id) && !(EVOLUTIONS.sacre(m) && EVOLUTIONS.avantSacre(m)));
   /** Prises en mer, et l'ordre de bord choisi parmi ceux des amiraux battus. */
   function merValide({ abordages: a, ordre }) {
     const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false;

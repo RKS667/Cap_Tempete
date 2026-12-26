@@ -12,7 +12,8 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
     return [{ genre: 'talent', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : un talent`, detail: `niv. ${m.niveau}/${but}`, part: versNiveau(m, DONS.PALIERS.filter((n) => n <= m.niveau).pop() || 1, but) }];
   }
   function promotion(p, m) {
-    const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix)) return [];
+    const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix) || o.attend === 'place') return [];
+    if (o.attend === 'forme') { const but = EVOLUTIONS.formeDuSacre(m.id).rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : devenir ${o.nom}`, detail: `${fait}/${but} évolutions`, part: fait / but }]; }
     return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} écus`, part: p.ecus / o.prix }) }];
   }
   /** Sa prochaine evolution, quand son niveau la permet et qu'il ne manque plus que des pieces. */

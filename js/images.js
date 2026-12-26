@@ -10,7 +10,7 @@ var IMAGES = (function () {
   function recevoir(id, src) { const suite = attentes.get(id); if (suite) { attentes.delete(id); suite(src); } }
 
   /** L'apogee de quelqu'un n'a pas d'image a elle : c'est la sienne, entouree d'or. Voir evolutions.js. */
-  const source = (id) => id.replace(/_apogee$/, '');
+  const source = (id) => id.replace(/_(apogee|sacre)$/, '');
   const parFichier = (id) => Promise.resolve(`assets/persos/${id}.png`);
   /** Deux demandes en meme temps pour la meme image : un seul script, et la meme promesse. */
   const parScript = (id) => { if (!venues.has(id)) { const p = amener(id); venues.set(id, p); const oublier = () => venues.delete(id); p.then(oublier, oublier); } return venues.get(id); };

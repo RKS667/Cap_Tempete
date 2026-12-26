@@ -125,7 +125,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   function surEcran(c, v) { const p = v.clone().project(c); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
 
   // --- personnages -----------------------------------------------------------
-  const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura;\n';
+  const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura; uniform vec3 lueur;\n';
   const NUAGES = { jour: 0.24, nuit: 0.1 }, GRAND_JOUR = 1.8; // force de l'ombre des nuages ; GRAND_JOUR : un soleil plus faible que ca, c'est la nuit
   const ECLAIR = 0.05, eclatDe = (d) => (d.eclat ? d.eclat() * ECLAIR : 0); // ce que la foudre du lointain eclaircit de l'image
   const ombrages = (a) => (a.image && a.image.nuages !== undefined ? a.image.nuages : a.dedans || a.ferme || a.sousTerre ? 0 : a.soleil[1] >= GRAND_JOUR ? NUAGES.jour : NUAGES.nuit);
@@ -136,13 +136,25 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     if (!a.image) return null; if (!tirages.has(a)) { const [teinte, , [x, , z]] = a.soleil, { rais = 0, nuages, ...image } = a.image; tirages.set(a, { ...(a.horizon ? { loin: 60 } : {}), ...image, rais, halo: rais * 0.9, dore: teinte, ou: [0.5 + 0.66 * x / Math.hypot(x, z), z < 0 ? 1.1 : 1.3] }); } return tirages.get(a);
   }
 
+  // Ceux a leur apogee ont un contour d'or. Celui qu'on a sacre bat du blanc au rouge, avec une lueur dans le dos.
+  const OR_APOGEE = [1.5, 1.12, 0.32], BLANC_SACRE = new T.Color(1.7, 1.6, 1.45), ROUGE_SACRE = new T.Color(1.7, 0.36, 0.42), BATTEMENT = 520, LUEUR = { large: 1.75, haut: 1.6, force: 0.62 }; // LUEUR : large et haut, en hauteurs de corps
+  // Un halo rouge aux bords trames, comme le reste du dessin : plein au milieu, puis de moins en moins de points.
+  const halo = () => X.texture('sacre', () => X.sprite(144, 144, (c) => {
+    const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TONS = ['255,226,206', '255,138,128', '232,48,84', '168,16,62'];
+    for (let y = 0; y < 144; y++) for (let x = 0; x < 144; x++) { const d = Math.hypot(x - 71.5, y - 71.5) / 71.5, force = (1 - d) * 4 + SEUILS[(y % 4) * 4 + x % 4] / 16 - 0.5; if (d >= 1 || force < 0.35) continue; const n = Math.max(0, Math.min(3, 3 - Math.floor(force))); c.fillStyle = `rgba(${TONS[n]},${[0.85, 0.7, 0.5, 0.32][n]})`; c.fillRect(x, y, 1, 1); }
+  }), { repete: false });
+  /** La lueur d'un sacre, derriere lui : elle ne cache personne et ne fait pas d'ombre. */
+  function lueurSacree(haut) {
+    const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
+  }
+
   /** Perso pixel : eclaire par le decor, lisere de lumiere cote soleil, disparition en pixels. */
   function creerPerso(id, { bord: couleurBord, soleil: [, , [, sy, sz]] }, versSoleil, carrure = 1) {
-    const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, aura: { value: p.aura ? 1 : 0 } };
+    const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, aura: { value: p.aura ? 1 : 0 }, lueur: { value: new T.Color(...OR_APOGEE) } };
     const face = sz < 0 ? [sy / Math.hypot(sy, sz), sz / Math.hypot(sy, sz)] : [0.85, 0.53]; for (let i = 0; i < 4; i++) g.attributes.normal.setXYZ(i, 0, ...face); // a contre-jour, il se tourne vers la lumiere : on doit toujours bien le voir
     const m = new T.MeshLambertMaterial({ map: texture(id), alphaTest: 0.5, side: T.DoubleSide });
-    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = PIXEL_AVANT + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 grain = floor(vMapUv / texel); if (fract(sin(dot(grain, vec2(12.9898, 78.233))) * 43758.5) > fondu) discard; float vide = 1. - step(.5, texture2D(map, vMapUv + jour * texel).a); float cerne = 1. - step(.5, min(min(texture2D(map, vMapUv + vec2(texel.x, 0.)).a, texture2D(map, vMapUv - vec2(texel.x, 0.)).a), min(texture2D(map, vMapUv + vec2(0., texel.y)).a, texture2D(map, vMapUv - vec2(0., texel.y)).a)));').replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * .6) * .94; outgoingLight += bordure * (diffuseColor.rgb * .8 + .12) * vide * .7; outgoingLight = mix(outgoingLight, vec3(1.5, 1.12, .32), aura * cerne); outgoingLight = mix(outgoingLight, vec3(1.15), eclat * .62) * vif;\n#include <opaque_fragment>'); };
-    m.customProgramCacheKey = () => 'perso'; const mesh = new T.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false; return { id, carrure: carrure * STATURES.de(id), mesh, uniformes: u, pose: null, sol: 0, versSoleil };
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = PIXEL_AVANT + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 grain = floor(vMapUv / texel); if (fract(sin(dot(grain, vec2(12.9898, 78.233))) * 43758.5) > fondu) discard; float vide = 1. - step(.5, texture2D(map, vMapUv + jour * texel).a); float cerne = 1. - step(.5, min(min(texture2D(map, vMapUv + vec2(texel.x, 0.)).a, texture2D(map, vMapUv - vec2(texel.x, 0.)).a), min(texture2D(map, vMapUv + vec2(0., texel.y)).a, texture2D(map, vMapUv - vec2(0., texel.y)).a)));').replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * .6) * .94; outgoingLight += bordure * (diffuseColor.rgb * .8 + .12) * vide * .7; outgoingLight = mix(outgoingLight, lueur, aura * cerne); outgoingLight = mix(outgoingLight, vec3(1.15), eclat * .62) * vif;\n#include <opaque_fragment>'); };
+    m.customProgramCacheKey = () => 'perso'; const mesh = new T.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false; const sacree = p.sacre ? lueurSacree(p.haut / UNITE) : null; if (sacree) mesh.add(sacree); return { sacree, id, carrure: carrure * STATURES.de(id), mesh, uniformes: u, pose: null, sol: 0, versSoleil };
   }
 
   function poser(o, pose) {
@@ -160,11 +172,13 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const i = Math.floor((ms + v.decalage) / (v.anim === 'ko' ? 420 : 190)) % (2 * n - 2); return liste[i < n ? i : 2 * n - 2 - i];
   }
 
+  /** Le contour et la lueur d'un sacre battent comme un tambour. */
+  function battre(o, v, ms) { const calme = document.documentElement.dataset.animations === 'calmes', b = calme ? 0.5 : 0.5 + 0.5 * Math.sin(ms / BATTEMENT * Math.PI); o.uniformes.lueur.value.copy(BLANC_SACRE).lerp(ROUGE_SACRE, b); o.sacree.material.opacity = LUEUR.force * (0.72 + 0.28 * b) * v.alpha; }
   /** surface(x, z) : hauteur de l'eau ou plonge celui qui tombe. */
   function animerPerso(o, v, ms, dt, hauteurSol, surface) {
     const m = versMonde(v.x, v.y), couche = v.anim === 'ko' && !PIXELS[o.id].anims.ko.length; o.sol += (hauteurSol(m.x, m.z) - o.sol) * (1 - Math.exp(-dt / 55)); poser(o, choisirPose(o.id, v, ms));
     const souffle = v.anim === 'attente' ? 1 + Math.sin((ms + v.decalage) / 320) * 0.012 : 1; const chute = v.plonge ? v.plonge * v.plonge : 0, y = chute ? o.sol * (1 - chute) + (surface(m.x, m.z) - PIXELS[o.id].haut / UNITE * ETIRE * o.carrure * 1.04) * chute : o.sol; o.mesh.position.set(m.x, y + 0.012 + (v.vol || 0) / UNITE, m.z + 0.06); o.mesh.scale.set(v.sens * o.carrure, ETIRE * souffle * o.carrure, 1); o.mesh.rotation.z = couche ? 1.25 * v.sens : 0;
-    o.uniformes.fondu.value = v.alpha; o.uniformes.eclat.value = Math.min(1, v.flash); o.uniformes.jour.value.x = o.versSoleil * v.sens; o.mesh.visible = v.alpha > 0.01; o.mesh.castShadow = v.alpha > 0.5;
+    if (o.sacree) battre(o, v, ms); o.uniformes.fondu.value = v.alpha; o.uniformes.eclat.value = Math.min(1, v.flash); o.uniformes.jour.value.x = o.versSoleil * v.sens; o.mesh.visible = v.alpha > 0.01; o.mesh.castShadow = v.alpha > 0.5;
   }
 
   // --- marquages au sol ------------------------------------------------------
@@ -368,7 +382,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
 
   // --- portraits -------------------------------------------------------------
   function vignette(id, l, h, cadrage = 'corps') {
-    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = PIXELS[id].anims.attente[0], tete = cadrage === 'tete', cote = Math.round(ph * 0.6), sl = tete ? cote : pl, sh = tete ? cote : ph; toile.width = sl; toile.height = sh; toile.className = PIXELS[id].aura ? 'pixel aura' : 'pixel'; toile.setAttribute('aria-hidden', 'true');
+    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = PIXELS[id].anims.attente[0], tete = cadrage === 'tete', cote = Math.round(ph * 0.6), sl = tete ? cote : pl, sh = tete ? cote : ph; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; toile.setAttribute('aria-hidden', 'true');
     const f = Math.min(l / sl, h / sh) * (tete ? 1 : 0.96); toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => toile.getContext('2d').drawImage(images.prendre(id).im, x + (tete ? Math.max(0, Math.min(pl - cote, ax - cote / 2)) : 0), y, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh);
     if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); }));
     if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette'; boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return boite;

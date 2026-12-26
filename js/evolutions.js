@@ -51,24 +51,38 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const depart = (id) => (de(id).length ? de(id)[0].cle : null);
   /** Des allures sans pouvoir, pour les combattants sans nom : « hache:zombie » dans une troupe. Leurs planches sont celles d'un autre, repeintes (recherche/outils/zombies.py, costumes.py et captif.py). */
   const COSTUMES = Object.freeze({ hache: ['zombie', 'blugori', 'poisson', 'gaz', 'famille', 'cent_betes', 'biscuit', 'cauchemar'], arbalete: ['zombie', 'poisson'], pirate_recrue: ['zombie', 'poisson', 'famille', 'cent_betes', 'biscuit', 'cauchemar'], pirate_tireur: ['gaz', 'famille', 'cent_betes', 'cauchemar'], hatchan: ['hyouzou'], marguerite: ['brune', 'rousse', 'pierre'], nola: ['anaconda', 'cobra'], marine_sabreur: ['geolier'], marine_recrue: ['geolier'], dorry: ['demon'], broggy: ['demon'], loki: ['captif'] }), costume = (m) => ((COSTUMES[m.id] || []).includes(m.forme) ? `${m.id}_${m.forme}` : null);
-  /** L'image d'un membre, d'un adversaire ou d'un combattant : celle de la forme qu'il porte, ou la sienne. */
-  const image = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.image : costume(m) || m.id; };
+  /** L'image d'un membre, d'un adversaire ou d'un combattant : celle de la forme qu'il porte, ou la sienne. Un sacre garde sa planche, marquee `sacre` : on le voit partout. */
+  const image = (m) => { const f = m.forme && trouver(m.id, m.forme), i = f ? f.image : costume(m) || m.id; return sacre(m) ? `${i}_${SACRE}` : i; };
   /** L'attaque de la forme portee, ou null. */
   const attaqueDe = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.attaque : null; };
   /** La suivante, ou null s'il a tout atteint. */
   const suivante = (m) => de(m.id)[(m.stade || 0) + 1] || null;
   const niveauPour = (rang) => Math.min(NIVEAU.max, NIVEAU.premier + NIVEAU.pas * (rang - 1));
+  // --- le sacre --------------------------------------------------------------------------------------
+  // Luffy est le heros : le seul qui puisse finir Souverain sans l'etre ne. forme : celle qui lui ouvre ce rang, avec toutes les suivantes ;
+  // grade : le nombre de promotions qui en font un Souverain ; part : ce que coutent ses evolutions a cote de celles des autres. Sa force de Souverain est dans regles.js, son pouvoir dans pouvoirs.js.
+  const SACRES = Object.freeze({ luffy: { forme: 'tambour', grade: 2, part: 0.5 } }), SACRE = 'sacre';
+  /** Est-il devenu Souverain ? */
+  const sacre = ({ id, grade = 0 }) => Boolean(SACRES[id]) && grade >= SACRES[id].grade;
+  /** La forme a partir de laquelle il peut le devenir, ou null si ce rang ne lui est pas ouvert. */
+  const formeDuSacre = (id) => (SACRES[id] ? trouver(id, SACRES[id].forme) : null);
+  const gradeDuSacre = (id) => (SACRES[id] ? SACRES[id].grade : null);
+  /** Combien d'evolutions il lui manque encore pour y pretendre. */
+  const avantSacre = (m) => { const f = formeDuSacre(m.id); return f ? Math.max(0, f.rang - (m.stade || 0)) : null; };
+  /** Cette forme est-elle de celles d'un Souverain ? */
+  const royale = (id, rang) => { const f = formeDuSacre(id); return Boolean(f) && rang >= f.rang; };
+
   /** Prix, en pieces, de l'evolution de rang donne. */
   function prix(id, rang, rarete) {
     const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n);
-    return Math.round(somme * PRIX_RARETE[rarete]);
+    return Math.round(somme * PRIX_RARETE[rarete] * (SACRES[id] ? SACRES[id].part : 1));
   }
   const rond = (v) => Math.round(v * 1000) / 1000;
   /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }. */
   function force(id, stade, rarete) { const l = de(id), f = l[stade], g = f ? gainDe(f.crans, l[l.length - 1].crans, rarete) : 0; return g ? { pv: rond(1 + g), atk: rond(1 + g), def: rond(1 + g * PART_DEF) } : null; }
 
-  /** Les planches du jeu, avec celles des apogees : la planche de chacun, marquee `aura` ; et celles des costumes. */
-  const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))) });
+  /** Les planches du jeu, avec celles des apogees et des sacres : la planche de chacun, marquee `aura` ; et celles des costumes. */
+  const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))), ...Object.fromEntries(Object.keys(SACRES).flatMap((id) => de(id).filter((f) => planches[f.image]).map((f) => [`${f.image}_${SACRE}`, { ...planches[f.image], aura: true, sacre: true }]))) });
 
   // --- dons : la forme se lit « luffy@gear2 », ses evolutions « luffy+3 » ; voir dons.js -------------
   /** Les cles des dons d'un membre : ce que valent ses evolutions, et la particularite de la forme qu'il porte. */
@@ -89,6 +103,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, avecApogees, dons, valide, moderniser };
+  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, avecApogees, dons, valide, moderniser };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
