@@ -16,4 +16,6 @@ La partie se sauvegarde toute seule dans le navigateur de chacun.
 Télécharge le dépôt (bouton vert « Code », puis « Download ZIP ») et double-clique sur `index.html`.
 
 ---
+L'exécution de Gol D. Roger, au début du jeu, est un extrait de l'anime (© E.O./S., T.A.), tiré de la [vidéo officielle de Crunchyroll FR](https://www.youtube.com/watch?v=JMwp0-0cBGQ).
+
 Projet de fan, gratuit, sans lien avec Eiichiro Oda, Shueisha, Toei Animation ni Bandai Namco. One Piece et ses personnages leur appartiennent.
