@@ -38,7 +38,7 @@ var FLOTTE = (function (D, BORD, SAGA) {
   /** Ce qu'il faut pour l'avoir : { ecus, planches, bloque, plans } ou null s'il est deja a lui. plans : l'ile ou les trouver, tant qu'on ne les a pas. */
   function offre(p, cle) {
     if (possede(p, cle)) return null; const { prix = { ecus: 0, planches: 0 }, plans } = NAVIRES[cle], ferme = !plansTrouves(p, cle);
-    return { ...prix, plans: ferme ? plans : null, bloque: ferme ? 'Plans à trouver' : p.ecus < prix.ecus ? 'Pas assez d\'écus' : (p.planches || 0) < prix.planches ? 'Pas assez de planches' : null };
+    return { ...prix, plans: ferme ? plans : null, bloque: ferme ? 'Plans à trouver' : p.ecus < prix.ecus ? 'Pas assez de berrys' : (p.planches || 0) < prix.planches ? 'Pas assez de planches' : null };
   }
   const avec = (p, plus) => ({ ...p, flotte: { choisi: choisi(p), acquis: acquis(p), ...plus } });
   // --- a chaque navire son reglage ---------------------------------------------------------

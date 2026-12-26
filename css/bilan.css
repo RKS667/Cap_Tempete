@@ -33,7 +33,7 @@
 @keyframes arriver { from { opacity: 0; transform: translateY(12px); } }
 .bilan.montre .arrive, [data-animations="calmes"] .bilan * { animation: none; }
 .gains { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding-bottom: 11px; border-bottom: 2px solid rgba(125, 85, 39, .5); font: 400 22px/1.1 var(--titre); font-variant-numeric: lining-nums tabular-nums; }
-.gains .ecus, .gains .planches, .gains .gemmes { font-size: 22px; }
+.gains .ecus, .gains .planches, .gains .gemmes, .gains .tournees { font-size: 22px; }
 .gains .gemmes, .bilan .gemmes { color: #5b3a94; }
 .xp-gagnee { color: #1f6b9b; }
 .gain-renom { display: grid; gap: 6px; padding: 11px 16px 13px; background: #fff3cf; box-shadow: 0 0 0 2px #a5690f; }

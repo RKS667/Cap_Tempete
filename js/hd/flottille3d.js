@@ -21,5 +21,5 @@ var FLOTTILLE3D = (function (T, X, K, FLOTTE3D) {
   /** Roulis, tangage et flamme au vent. */
   function tanguer(g, t, phase) { const u = g.userData; u.corps.position.y = Math.sin(t * 1.5 + phase) * 0.025; u.corps.rotation.set(Math.sin(t * 1.2 + phase) * 0.05, 0, Math.sin(t * 1.7 + phase * 2) * 0.035); u.flamme.rotation.y = Math.sin(t * 3.1 + phase) * 0.35; u.sillage.rotation.y = 0; }
 
-  return { maquette, orienter, tanguer };
+  return { maquette, orienter, tanguer, ecume };
 })(THREE, TEXTURES, KIT, FLOTTE3D);

@@ -12,7 +12,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE) {
   function boutonTournee(el, p, n, payer) {
     const { ecus, offertes, possible } = T.devis(p, n), manque = ecus - p.ecus;
     return el('button', { classe: `dore tournee${n > 1 ? ' dix' : ''}`, disabled: !possible, 'data-tournees': n, clic: () => payer(n) }, el('span', { classe: 'tournee-chopes', 'aria-hidden': 'true' }, ...Array.from({ length: n > 1 ? 3 : 1 }, () => el('i'))), el('b', {}, n > 1 ? 'Dix tournées' : 'Une tournée'),
-      possible ? el('span', { classe: 'tournee-prix' }, offertes ? el('span', { classe: 'offerte' }, ecus ? pluriel(offertes, 'offerte') : offertes > 1 ? 'offertes' : 'offerte') : null, ecus ? el('span', { classe: 'ecus' }, `${ecus} écus`) : null) : el('span', { classe: 'tournee-prix' }, el('small', {}, `Il manque ${manque} écus`)));
+      possible ? el('span', { classe: 'tournee-prix' }, offertes ? el('span', { classe: 'offerte' }, ecus ? pluriel(offertes, 'offerte') : offertes > 1 ? 'offertes' : 'offerte') : null, ecus ? el('span', { classe: 'ecus' }, `${ecus} berrys`) : null) : el('span', { classe: 'tournee-prix' }, el('small', {}, `Il manque ${manque} berrys`)));
   }
 
   const UN = { recrue: 'une Recrue', veteran: 'un Vétéran', elite: 'une Élite', legende: 'une Légende', souverain: 'un Souverain' };
@@ -42,7 +42,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE) {
   function contrat(el, a, paie, annonces) {
     const c = C.lire(a), bloque = c.annonces && !annonces;
     return el('li', { classe: 'contrat' }, el('h3', {}, c.nom), el('p', {}, bloque ? 'Active « Coups annoncés » dans les réglages du menu pour l\'avancer.' : c.texte), el('span', { classe: 'xp' }, el('i', { style: `width:${Math.round(c.fait / c.but * 100)}%` })),
-      el('span', { classe: 'contrat-pied' }, el('b', {}, `${c.fait} sur ${c.but}`), el('span', { classe: 'ecus', role: 'img', title: 'Écus gagnés', 'aria-label': `${paie.ecus} écus` }, String(paie.ecus)), el('span', { classe: 'planches', role: 'img', title: 'Planches gagnées', 'aria-label': pluriel(paie.planches, 'planche') }, String(paie.planches))));
+      el('span', { classe: 'contrat-pied' }, el('b', {}, `${c.fait} sur ${c.but}`), el('span', { classe: 'ecus', role: 'img', title: 'Berrys gagnés', 'aria-label': `${paie.ecus} berrys` }, String(paie.ecus)), el('span', { classe: 'planches', role: 'img', title: 'Planches gagnées', 'aria-label': pluriel(paie.planches, 'planche') }, String(paie.planches))));
   }
 
   /** Sous les trois : qui est au milieu, sa rarete, sa chance, et de quoi voir les autres. */

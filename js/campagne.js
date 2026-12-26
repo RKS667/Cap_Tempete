@@ -10,7 +10,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
   /** ctx : outils des menus { scene, el, afficher, fondDecor, carteperso, cartemembre, retournable, mer, moteur, options, changerOption, ouvrirAide, ecranDefaite, avertir, animees, quitter }. */
   function creer(ctx) {
     const { el, afficher, scene } = ctx; let partie = null, regarde = null, ileChoisie = null, merVue = null, vueEncadre = 'buts', vueEquipage = EQUIPAGE.VUE, promuA = -PAUSE_PROMOTION; TEMOIN.suivre('partie', () => partie);
-    const ecus = (n) => el('span', { classe: 'ecus' }, `${n} écus`), planches = (n) => el('span', { classe: 'planches' }, pluriel(n, 'planche')), pieces = (n) => el('span', { classe: 'gemmes', title: 'Pièces d\'évolution' }, pluriel(n, 'pièce'));
+    const ecus = (n) => el('span', { classe: 'ecus' }, `${n} berrys`), planches = (n) => el('span', { classe: 'planches' }, pluriel(n, 'planche')), pieces = (n) => el('span', { classe: 'gemmes', title: 'Pièces d\'évolution' }, pluriel(n, 'pièce'));
 
     // --- etat et bonnes nouvelles ---------------------------------------------------
     /** Range la nouvelle partie. Un rang gagne se fete tout de suite, sauf si l'ecran s'en charge. */
@@ -29,7 +29,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function noter(titre, texte, genre = '') {
       const cadre = document.getElementById('cadre'), pile = cadre.querySelector('.notes') || cadre.appendChild(el('div', { classe: 'notes', role: 'status' })), n = el('div', { classe: 'note-vol ' + genre }, el('b', {}, titre), el('span', {}, texte)); pile.append(n); setTimeout(() => n.remove(), DUREE_NOTE);
     }
-    const paie = (c) => `+${c.ecus} écus, +${pluriel(c.planches, 'planche')}`;
+    const paie = (c) => `+${c.ecus} berrys, +${pluriel(c.planches, 'planche')}`;
     const noterContrats = (payes) => payes.forEach((c) => { SONS.jouer('parfait'); noter('Contrat rempli : ' + c.nom, paie(c)); });
     const aPlacer = (p) => p.equipage.reduce((n, m) => n + P.talentsLibres(m), 0);
     const direMaitrise = (m) => { const cle = m.cle === 'attaque' ? D.ATTAQUES[m.id] : D.TECHNIQUES[m.cle]; return `${nomDe(m.id)} : ${cle.nom} ${MAITRISE.SIGNES[m.rang]} +${Math.round((MAITRISE.BONUS[m.rang] - 1) * 100)} %`; };
@@ -52,8 +52,11 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function ouvrirMer() { const { p, nouvelles } = E.ouvrirSuites(partie); if (!nouvelles.length) return; avancer(p); nouveauCap(nouvelles); }
 
     /** Apres tout ce qui change l'ile : les quetes finies, puis les nouvelles iles. */
-    const suivreIle = () => { solder(); ouvrirMer(); const i = partie.escale && partie.escale.ile; if (i && !finie && E.contee(partie, i)) { finie = true; enPartance = E.suivante(partie, i); } };
-    let finie = false, enPartance = null; // finie : l'histoire de l'ile ou l'on marche l'etait deja ; enPartance : elle vient de finir, voici la suivante. La question se pose une fois ses dernieres scenes jouees.
+    const suivreIle = () => { solder(); ouvrirMer(); payerCompletes(); const i = partie.escale && partie.escale.ile; if (i && !finie && E.contee(partie, i)) { finie = true; enPartance = E.suivante(partie, i); } };
+    /** Les iles dont toutes les quetes sont finies : payees tout de suite, fetees des que plus rien ne se joue a l'ecran. */
+    function payerCompletes() { const { p, iles, gains } = COMPLETE.verser(partie); if (!iles.length) return; avancer(p); aFeter.push({ iles, gains }); }
+    async function feterCompletes() { while (aFeter.length) await COMPLETE.feter(aFeter.shift(), { el, vue: (id) => PARTANCE.VUES[id], jouer: SONS.jouer }); }
+    const aFeter = []; let finie = false, enPartance = null; // finie : l'histoire de l'ile ou l'on marche l'etait deja ; enPartance : elle vient de finir, voici la suivante. La question se pose une fois ses dernieres scenes jouees.
 
     // --- scenes de l'histoire -------------------------------------------------------------
     /** Joue une scene. Elle est notee avant d'etre jouee : fermer le jeu au milieu ne la relance pas, le journal la garde. */
@@ -87,7 +90,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function barre(actif) {
       const onglet = (nom, cle, action, point) => el('button', { 'aria-current': actif === cle ? 'page' : false, classe: point ? 'signale' : '', 'data-ico': cle, clic: action }, nom, point ? el('i', { classe: 'point', 'aria-label': 'à voir' }) : null);
       const premier = partie.escale ? onglet('L\'île', 'carte', () => ecranIle()) : onglet('Carte', 'carte', ecranCarte);
-      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('Portraits', 'portraits', () => ecranPortraits())), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Écus', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
+      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('Portraits', 'portraits', () => ecranPortraits())), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
     }
 
     // --- cartes marines --------------------------------------------------------------------
@@ -109,7 +112,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       const bas = CARTOUCHE.ratelier(el, partie, { mer, ouvertes: hauteOuverte ? [1, 2] : [1], vue: vueEncadre, mener, journal: ouvrirJournal, voir: (vue) => { vueEncadre = vue; refaire(`[data-vue="${vue}"]`); }, voirMer: (m) => { merVue = m; ileChoisie = null; large.viser(null); refaire(`[data-mer="${m}"]`); } });
       const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))];
       const calme = large.calme(), page = el('div', { classe: 'mer' + (relief.fond ? ' relief' : '') }, nappe, ...reperes.map((x) => x.n)), points = iles.map((i) => ({ q: i, classe: gagnee(i) ? 'gagnee' : ouverte(i) ? 'ouverte' : '' }));
-      afficher(relief.fond, barre('carte'), page, calme, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
+      afficher(relief.fond, barre('carte'), page, calme, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); payerCompletes(); feterCompletes(); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
     }
 
     /** Mene la ou un but ou une piste se joue : { ou, id, mer }. */
@@ -150,7 +153,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     // --- au large ----------------------------------------------------------------------------------
-    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, pieces, noter, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
+    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, pieces, tournees: (n) => el('span', { classe: 'tournees' }, pluriel(n, 'tournée')), enAuto: SEULS, noter, annoncer: (sorte, titre, texte) => { SONS.jouer(sorte === 'roi' ? 'rugissement' : 'cloche'); noter(titre, texte, 'or'); }, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
 
     // --- victoire --------------------------------------------------------------------------------
     function blocRenom([avant, apres]) {
@@ -167,7 +170,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
         ordre ? el('div', { classe: 'trophee' }, el('h3', {}, 'Pris à son bord'), ligne('', `Ordre « ${ordre.nom} ». `, ordre.texte), el('p', {}, 'Ton ordre et ton emblème se choisissent au Chantier.')) : null,
         recrues.length ? el('div', { classe: 'recrues' }, el('h3', {}, recrues.length > 1 ? 'Ils rejoignent l\'équipage' : 'Rejoint l\'équipage'), el('div', { classe: 'grille auto' }, ...recrues)) : null,
         iles.length ? ligne('nouvelles-iles', iles.length > 1 ? 'Nouvelles îles : ' : 'Nouvelle île : ', iles.join(', ')) : null, b.foudre ? ligne('defi-gagne', '⚡ Gagnée en Tempête. ', 'La foudre brille sur ta carte.') : null,
-        b.defis.length ? ligne('defi-gagne', b.defis.length > 1 ? 'Défis tenus : ' : 'Défi tenu : ', b.defis.map((d) => F.lire(d).nom).join(', ') + ` (${b.defis.length * P.primeDefi(i)} écus de la prime).`) : null, ...b.payes.map((c) => ligne('defi-gagne', 'Contrat rempli : ', `${c.nom} (${paie(c)}).`)),
+        b.defis.length ? ligne('defi-gagne', b.defis.length > 1 ? 'Défis tenus : ' : 'Défi tenu : ', b.defis.map((d) => F.lire(d).nom).join(', ') + ` (${b.defis.length * P.primeDefi(i)} berrys de la prime).`) : null, ...b.payes.map((c) => ligne('defi-gagne', 'Contrat rempli : ', `${c.nom} (${paie(c)}).`)),
         b.maitrises.length ? ligne('maitrises', 'Maîtrise : ', b.maitrises.map(direMaitrise).join(', ')) : null, b.premiere ? el('blockquote', { classe: 'feuillet' }, el('h3', {}, `${H.coupure(i.id) ? 'Dans le journal du matin' : 'Page trouvée'} : ${H.page(i.id).titre}`), el('p', {}, H.page(i.id).texte)) : null, bientot(),
       ];
     }
@@ -175,7 +178,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function ecranVictoire(i, b, finale, suite, avant) {
       const reste = aPlacer(partie), mots = b.mots ? b.mots : b.bete ? `${i.nom} replonge en grondant. La route est libre.` : b.ordre ? `${i.nom} baisse pavillon. Son capitaine te salue.` : i.nom + ' est à toi.', bouton = (nom, clic, classe = '') => el('button', { classe, clic }, nom); SONS.musique('victoire'); SONS.jouer('victoire');
       BILAN.montrer(ctx, { biome: i.biome, lieu: i.lieu, titre: finale ? (i.id === FIN_RONDE ? 'La tempête se lève' : 'Le soleil se lève sur Elbaf') : 'Victoire !', mots, avant, apres: partie, recrues: b.recrues, gagner: () => SONS.jouer('parfait'), blocs: blocsVictoire(i, b, finale),
-        gains: [{ classe: 'ecus', valeur: b.ecus, ecrire: (n) => `+${n} écus` }, { classe: 'planches', valeur: b.planches, ecrire: (n) => '+' + pluriel(n, 'planche') }, { classe: 'xp-gagnee', valeur: b.xp, ecrire: (n) => `+${n} XP` }, ...(b.pieces ? [{ classe: 'gemmes', valeur: b.pieces, ecrire: (n) => '+' + pluriel(n, 'pièce') }] : []), ...(b.offertes ? [{ classe: 'tournees', valeur: b.offertes, ecrire: (n) => '+' + pluriel(n, 'tournée') + (n > 1 ? ' offertes' : ' offerte') }] : [])],
+        gains: [{ classe: 'ecus', valeur: b.ecus, ecrire: (n) => `+${n} berrys` }, { classe: 'planches', valeur: b.planches, ecrire: (n) => '+' + pluriel(n, 'planche') }, { classe: 'xp-gagnee', valeur: b.xp, ecrire: (n) => `+${n} XP` }, ...(b.pieces ? [{ classe: 'gemmes', valeur: b.pieces, ecrire: (n) => '+' + pluriel(n, 'pièce') }] : []), ...(b.offertes ? [{ classe: 'tournees', valeur: b.offertes, ecrire: (n) => '+' + pluriel(n, 'tournée') + (n > 1 ? ' offertes' : ' offerte') }] : [])],
         boutons: b.suite ? [bouton(b.suite, suite, 'principal')] : [bouton(partie.escale ? 'Retourner sur l\'île' : 'Reprendre la mer', suite, 'principal'), partie.comptoir.offertes ? bouton('Aller à la taverne', () => ecranTaverne()) : null, reste ? bouton(`Choisir ${pluriel(reste, 'talent')}`, ecranEquipage) : null, N.disponible(partie) ? bouton('Améliorer le navire', ecranChantier) : null] });
     }
 
@@ -185,7 +188,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       ile: sol, graine: () => 101 + D.ILES.indexOf(icon()) * 13 + E.zonesDe(partie.escale.ile).indexOf(partie.escale.zone) * 7, lire: () => E.ici(partie), libre: (x, y) => E.libre(partie, x, y), passe: (a, b) => E.passe(partie, a, b), chemin: (de, vers) => E.chemin(partie, de, vers), cheminVers: (de, vers) => E.cheminVers(partie, de, vers), ronde: (o, ms) => E.ronde(partie, o, ms), surprise: E.surprise,
       pos: () => partie.escale.pos, poser: (pos) => { partie = E.deplacer(partie, pos); }, garder: () => avancer(partie), chef: () => P.imageDe(partie, partie.equipe[0]), suite: () => CHOEUR.autour(partie).equipe.slice(1).map((id) => P.imageDe(partie, id)),
       actif: (o) => E.actif(partie, o), visible: (o) => E.visible(partie, o), ouvert: (o) => E.ouvert(partie, o), allume: (o) => E.allume(partie, o), ids: (o) => E.adversaires(partie, o).map(EVOLUTIONS.image), qui: (o) => E.recrue(partie, o), touchable: (o) => E.touchable(partie, o), visage: (o) => E.visageDe(partie, o), signe: (o) => E.signeDe(partie, o), guide: () => E.guide(partie), acces: E.acces, ferme: (o) => E.motFerme(partie, o),
-      epreuve: () => E.epreuve(partie), freine: () => E.freine(partie), etatEpreuve: () => E.etatJeu(partie), noterEpreuve: (e) => avancer(E.jouerEpreuve(partie, e)), reussirEpreuve, aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance), demanderCap, planNu: () => E.lire(partie.escale.ile, partie.escale.zone),
+      epreuve: () => E.epreuve(partie), freine: () => E.freine(partie), etatEpreuve: () => E.etatJeu(partie), noterEpreuve: (e) => avancer(E.jouerEpreuve(partie, e)), reussirEpreuve, aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance || aFeter.length), demanderCap, planNu: () => E.lire(partie.escale.ile, partie.escale.zone),
       franchir: (o) => { avancer(E.franchir(partie, o)); suivreIle(); }, accueil: () => E.accueil(partie), jouer: jouerScene, accueillir: accueillirABord, ecran: (nom) => quitterVers({ chantier: ecranChantier, taverne: ecranTaverne }[nom]), partir: () => { if (!enPartance) reprendreLaMer(); },
       proposer: (c) => E.proposer(partie, c), accomplir, combattre: (c, deDos) => combattreEscale(c, deDos), entete: () => entete(), bord: () => bord(),
       menu: [['Équipage', () => quitterVers(ecranEquipage), 'equipage'], ['Chantier', () => quitterVers(ecranChantier), 'chantier'], ['Quêtes', () => ouvrirJournal(), 'quetes', 'J'], ['Aide', () => ctx.ouvrirAide(), 'aide'], ['Menu', () => quitterVers(ctx.quitter), 'menu']],
@@ -194,6 +197,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const mettreLeCap = (i) => { avancer(E.quitter(partie)); marche.fermer(); ileChoisie = merVue = null; accoster(i); };
     /** L'histoire d'ici est finie : on part pour l'ile suivante, ou on reste. Vrai si l'on part. */
     async function demanderCap() {
+      if (aFeter.length) { await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); await feterCompletes(); if (!enPartance) return false; }
       const ici = icon(), vers = P.ile(enPartance); enPartance = null; await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); SONS.jouer('cloche');
       const part = await PARTANCE.demander({ ici, vers, niveau: P.ennemisDe(partie, vers.id)[0].niveau, moyen: P.niveauMoyen(partie), reste: E.reste(partie, ici.id) }, { el, vignette: ctx.moteur().vignette, chef: P.imageDe(partie, partie.equipe[0]) }); if (part) mettreLeCap(vers); return part;
     }
@@ -229,7 +233,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     const bord = () => partie.equipe.map((id) => { const m = P.membre(partie, id), libres = P.talentsLibres(m), n = el('div', { classe: libres ? 'signale' : '', role: 'img', 'aria-label': `${nomDe(id)}, niveau ${m.niveau}` + (libres ? ', un talent à choisir' : '') }, ctx.moteur().vignette(EVOLUTIONS.image(m), 44, 44, 'tete'), el('small', {}, String(m.niveau)), jaugeXp(m)); n.title = `${nomDe(id)}, niveau ${m.niveau}, ${D.STYLES[D.PERSOS[id].style].nom}`; return n; });
 
     /** Une phrase sur le butin d'un petit combat. */
-    const resumer = (b) => ['Victoire !', `+${b.ecus} écus, +${b.xp} XP${b.planches ? `, +${pluriel(b.planches, 'planche')}` : ''}.`, b.recrues.length ? `À bord : ${b.recrues.map(nomDe).join(', ')}.` : ''].filter(Boolean).join(' ');
+    const resumer = (b) => ['Victoire !', `+${b.ecus} berrys, +${b.xp} XP${b.planches ? `, +${pluriel(b.planches, 'planche')}` : ''}.`, b.recrues.length ? `À bord : ${b.recrues.map(nomDe).join(', ')}.` : ''].filter(Boolean).join(' ');
     async function combattreEscale(cle, deDos = false) {
       const avant = partie, decor = sol().biome, o = E.objetDe(avant, cle), lieu = E.theatre(avant, o), i = { ...icon(), biome: decor, lieu }, gardien = o.genre === 'gardien', c = E.combat(avant, cle, deDos), tentes = gardien ? defisRestants(avant, i) : []; marche.fermer(); avancer(E.engager(avant, cle));
       const r = await livrer(i, c, { titre: gardien ? i.nom : o.genre === 'rencontre' || o.marque ? 'Un duel à la loyale' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : '', air: gardien ? 'gardien' : 'combat', decor, lieu });
@@ -252,7 +256,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     /** Promotion possible : un bouton dore des que le niveau et les evolutions y sont, sinon ce qui manque. Un double clic n'en paie qu'une : la suivante attend que l'on ait vu la premiere. */
     function lignePromotion(m) {
       const o = P.promotion(partie, m); if (!o) return m.grade ? el('p', { classe: 'promotion' }, 'Promotions terminées') : null; if (o.sacre) return ligneSacre(m, o); if (o.attend === 'forme') return el('p', { classe: 'promotion', title: `Il faut atteindre « ${o.forme.nom} » dans ses évolutions${m.niveau < o.niveau ? `, et le niveau ${o.niveau}` : ''}.` }, `${o.nom} : encore ${pluriel(o.evolutions, 'évolution')}`); if (o.bloque) return el('p', { classe: 'promotion' }, `${o.nom} au niveau ${o.niveau}`);
-      return el('button', { classe: 'promouvoir', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: () => { if (performance.now() - promuA < PAUSE_PROMOTION) return; promuA = performance.now(); avancer(P.promouvoir(partie, m.id)); SONS.jouer('victoire'); noter('Promotion !', `${nomDe(m.id)} passe ${o.nom}.`, 'or'); ecranEquipage(); } }, `Promouvoir ${o.nom} (${o.prix} écus)`);
+      return el('button', { classe: 'promouvoir', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: () => { if (performance.now() - promuA < PAUSE_PROMOTION) return; promuA = performance.now(); avancer(P.promouvoir(partie, m.id)); SONS.jouer('victoire'); noter('Promotion !', `${nomDe(m.id)} passe ${o.nom}.`, 'or'); ecranEquipage(); } }, `Promouvoir ${o.nom} (${o.prix} berrys)`);
     }
     /** Le pouvoir unique, en tete des talents. Celui du heros se lit avant d'etre a lui : on sait ce qui l'attend. */
     function pouvoirDe(m) {
@@ -263,7 +267,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function ligneSacre(m, o) {
       const manque = { forme: () => `Souverain à partir de ${EVOLUTIONS.formeDuSacre(m.id).nom}`, niveau: () => `Souverain au niveau ${o.niveau}`, place: () => 'Déjà deux Souverains au combat' }[o.attend]; if (manque) return el('p', { classe: 'promotion sacre-attend', title: o.attend === 'place' ? `Mets l'un des deux en réserve, et ${nomDe(m.id)} pourra devenir Souverain.` : '' }, manque());
       const agir = async () => { if (partie.ecus < o.prix) return; const avant = m; avancer(P.promouvoir(partie, m.id)); const apres = P.membre(partie, m.id); if (apres.grade === avant.grade) return; await SACRE.montrer(avant, apres, { el, planche: ctx.moteur().planche, jouer: SONS.jouer, calme: calmes() }); ecranEquipage(); };
-      return el('button', { classe: 'promouvoir sacrer', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: agir }, `Devenir Souverain (${o.prix} écus)`);
+      return el('button', { classe: 'promouvoir sacrer', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: agir }, `Devenir Souverain (${o.prix} berrys)`);
     }
     function ouvrirTalents(id) {
       const d = el('dialog', { classe: 'talents-choix', 'aria-label': `Talents de ${nomDe(id)}` }); document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); ecranEquipage(); });
@@ -278,7 +282,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function carteDe(m, ouverte) {
       const dedans = partie.equipe.includes(m.id), max = m.niveau >= P.NIVEAU_MAX, prix = P.prixEntrainement(m, partie), jauge = jaugeXp(m); jauge.setAttribute('role', 'img'); jauge.setAttribute('aria-label', `${m.xp} sur ${P.xpPour(m.niveau)} d'expérience`);
       const placer = () => { if (!dedans && P.basculerEquipe(partie, m.id) === partie) { vueEquipage = { ...vueEquipage, echange: m.id }; ecranEquipage(); scene.querySelector('.poste-face:not(:disabled)').focus(); return; } avancer(P.basculerEquipe(partie, m.id)); SONS.jouer('pas'); ecranEquipage(); };
-      const c = ctx.cartemembre(m, jauge, boutonTalents(m), boutonEvolutions(m), lignePromotion(m), el('button', { classe: 'placer' + (dedans ? '' : ' principal'), 'data-action': 'placer', disabled: dedans && partie.equipe.length < 2, clic: placer }, dedans ? 'Mettre en réserve' : 'Envoyer au combat'), el('button', { 'data-action': 'entrainer', disabled: max || partie.ecus < prix, clic: () => { avancer(P.entrainer(partie, m.id)); SONS.jouer('soin'); ecranEquipage(); } }, max ? 'Niveau maximum' : `Entraîner : niv. ${m.niveau + 1} (${prix} écus)`));
+      const c = ctx.cartemembre(m, jauge, boutonTalents(m), boutonEvolutions(m), lignePromotion(m), el('button', { classe: 'placer' + (dedans ? '' : ' principal'), 'data-action': 'placer', disabled: dedans && partie.equipe.length < 2, clic: placer }, dedans ? 'Mettre en réserve' : 'Envoyer au combat'), el('button', { 'data-action': 'entrainer', disabled: max || partie.ecus < prix, clic: () => { avancer(P.entrainer(partie, m.id)); SONS.jouer('soin'); ecranEquipage(); } }, max ? 'Niveau maximum' : `Entraîner : niv. ${m.niveau + 1} (${prix} berrys)`));
       if (dedans) c.classList.add('dedans'); return ctx.retournable(c, m, ouverte);
     }
     /** Ce qui permet de retrouver le bouton actif apres avoir redessine la page. */

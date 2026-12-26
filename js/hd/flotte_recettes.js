@@ -1,4 +1,4 @@
-// Les recettes des navires : douze que l'on peut mener, d'apres One Piece, et cinq que l'on croise. Voir flotte3d.js pour les outils.
+// Les recettes des navires : douze que l'on peut mener, d'apres One Piece, et neuf que l'on croise. Voir flotte3d.js pour les outils.
 (function (T, F, K, B, DECOUPE3D) {
   'use strict';
 
@@ -85,6 +85,19 @@
       const y = g.point(0.72, 0.84, 1).y; corps.add(rond(0.34, 0.4, 0.3, acier, 1.45, y, 0, 14), oeuf(0.32, couleur('#6c7a8a'), [1, 0.7, 1], 1.45, y + 0.34, 0), deux((s) => debout(rond(0.075, 0.095, 0.8, couleur('#3a4048'), 0, 0, 0, 10), 1.6, y + 0.4, s * 0.13, [0, 0, -1.35])), sabords(g, [0.2, 0.32, 0.7, 0.8], 0.5, { cadre: '#eef0ee', volet: '#34588e' }));
       corps.add(oeuf(0.48, blanc, [1, 0.98, 0.96], X, Y + 0.12, 0), oeuf(0.3, blanc, [1.15, 0.78, 1.04], X + 0.42, Y - 0.04, 0), oeuf(0.13, couleur(NOIR), [0.8, 0.75, 1.1], X + 0.76, Y + 0.12, 0), deux((s) => groupe(debout(oeuf(0.3, brun, [0.62, 1.2, 0.34]), X - 0.12, Y + 0.08, s * 0.5, [s * -0.18, 0, 0.12]), oeuf(0.19, brun, [0.6, 0.8, 0.5], X + 0.3, Y + 0.3, s * 0.27))), yeux(X + 0.4, Y + 0.28, 0.2, 0.085)); // l'os, en travers de la gueule
       corps.add(debout(rond(0.075, 0.075, 1.25, couleur(OS), 0, -0.625, 0, 10), X + 0.6, Y - 0.24, 0, [PI / 2, 0, 0]), ...[-1, 1].flatMap((s) => [-1, 1].map((k) => boule(0.13, couleur(OS), X + 0.6 + k * 0.08, Y - 0.24 + k * 0.08, s * 0.66))), oeuf(0.24, blanc, [1.1, 0.4, 0.95], X + 0.38, Y - 0.38, 0));
+    } });
+
+  // --- le croiseur de la Marine : trois mats de toile blanche, une etrave d'acier et deux tourelles ----------------------
+  const TOILE = ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'], MAT = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], BLEU_MER = ['#24497e', '#3460a0', '#4070b2', '#5484c4'];
+  ajouter('croiseur', { long: 7.4, pavillon: [0.1, 5.75], coque: { l: 6.4, w: 1.12, h: 1.66, avant: 0.46, arriere: 0.4, poupe: 0.88, nez: 0.42, rentre: 0.12, eau: 0.42, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU_MER, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
+    mats: [{ x: 0.1, y: 1.3, h: 4.5, r: 0.1, nid: 0.29, ton: MAT, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.84, h: 1.85, l: 2.55, tons: TOILE, signe: true, noir: '#1f3a6a' }, { y: 2.78, h: 1.05, l: 2.05, tons: TOILE }] }, { x: -1.8, y: 2, h: 3.2, r: 0.075, ton: MAT, voiles: [{ y: 0.72, h: 1.25, l: 1.5, tons: TOILE }, { y: 2.05, h: 0.8, l: 1.2, tons: TOILE }] }, { x: 1.62, y: 1.55, h: 3.3, r: 0.075, ton: MAT, voiles: [{ y: 0.95, h: 1.2, l: 1.4, tons: TOILE }, { y: 2.22, h: 0.75, l: 1.1, tons: TOILE }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), acier = couleur('#5a6878'), clair = couleur('#8a99a8'), fut = couleur('#3a4048'), or = couleur(OR), haut = chateau('cm', { l: 6.4 }, g, { de: 0, a: 0.3, h: 0.86, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU_MER, garde: '#ffffff', cadre: '#34588e' });
+      corps.add(haut, surFlancs(g, [[0.44, 0.7]], () => inscription('MARINE', 0.27, '#1f3a6a')), sabords(g, [0.2, 0.3, 0.58, 0.68, 0.78], 0.46, { cadre: '#eef0ee', volet: '#34588e' }), feux(g, haut, [0.4, 0, -0.4], 1.5, '#c98f3a'));
+      const tourelle = (x, y, r) => groupe(rond(r, r * 1.14, r * 0.8, acier, x, y, 0, 14), oeuf(r * 0.94, clair, [1, 0.62, 1], x, y + r * 0.92, 0), deux((s) => debout(rond(r * 0.2, r * 0.26, r * 2.5, fut, 0, 0, 0, 10), x + r * 0.45, y + r * 1.05, s * r * 0.42, [0, 0, -1.32]))); corps.add(tourelle(0.92, g.point(0.64, 0.84, 1).y, 0.33), tourelle(2.36, g.point(0.86, 0.9, 1).y, 0.27));
+      corps.add(debout(decoupe('eperon', [[-0.34, 0.52], [0.16, 0.62], [0.86, 0.1], [0.3, -0.16], [-0.1, -0.86], [-0.4, -0.8]], 0.26, acier), p.x, p.y - 0.18, 0), debout(decoupe('eperonor', [[-0.3, 0.62], [0.14, 0.72], [0.98, 0.1], [0.84, 0.04], [0.12, 0.58], [-0.3, 0.5]], 0.32, or), p.x, p.y - 0.18, 0)); // l'etrave
+      corps.add(deux((s) => debout(decoupe('aile', [[0, 0], [0.34, 0.2], [0.82, 0.16], [0.52, 0.02], [0.3, -0.06], [0.1, -0.2]], 0.05, couleur('#f6f8f8')), p.x - 0.5, p.y + 0.02, s * 0.34, [0, s * -0.5, 0.1]))); // les ailes de la mouette
+      corps.add(tendre('cm1', [0.1, 5.6, -0.1], [1.62, 4.85, -0.1]), tendre('cm2', [0.1, 5.6, -0.1], [-1.8, 5.2, -0.1]), tendre('cm3', [1.62, 4.75, -0.1], [p.x + 0.5, p.y + 0.1, 0]));
     } });
 
   // --- le Polar Tang : le sous-marin jaune de Law -------------------------------------------------------------------------

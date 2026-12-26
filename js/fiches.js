@@ -13,6 +13,11 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
     return n;
   }
 
+  // Les six forces d'une carte, dans l'ordre : [cle, mot court, ce qu'elle fait].
+  const FORCES = [['pv', 'PV', 'Points de vie'], ['atk', 'Att.', 'Attaque : la force des coups'], ['def', 'Déf.', 'Défense : les coups reçus font moins mal'], ['vit', 'Vit.', 'Vitesse : qui est rapide joue plus tôt'], ['mouvement', 'Dépl.', 'Déplacement : le nombre de cases par tour'], ['portee', 'Portée', 'Portée de l\'attaque de base, en cases']];
+  /** La bande des forces d'une carte. valeurs : { pv, atk, def, vit, mouvement, portee }. */
+  const bande = (el, valeurs) => el('dl', { classe: 'carte-stats' }, ...FORCES.map(([cle, nom, texte]) => el('div', { classe: `stat-${cle}`, title: typo(`${texte} : ${valeurs[cle]}`) }, el('dd', {}, String(valeurs[cle])), el('dt', {}, nom))));
+
   /** Etiquette d'un etat, avec ses tours restants. */
   function etat(cle, restants) {
     const e = B.ETATS[cle], n = noeud('span', 'pastille ' + e.type, `${FLECHES[e.type]} ${e.nom} ${restants}`);
@@ -86,5 +91,5 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
     return n;
   }
 
-  return { FLECHES, noeud, typo, traits, fruit, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
+  return { FLECHES, FORCES, bande, noeud, typo, traits, fruit, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
 })(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS);

@@ -153,12 +153,20 @@
 .evoluer-mots h3 { font: 400 25px/1.05 var(--titre); }
 .evoluer-mots p { font-size: 15.5px; line-height: 1.32; }
 .evoluer-bond { color: #7a4a08; font-weight: 700; }
-.evoluer-gains { display: flex; flex-wrap: wrap; gap: 5px 7px; margin: 9px 0; }
-.evoluer-gains div { flex: 1 1 88px; padding: 3px 8px 4px; background: rgba(255, 248, 224, .62); box-shadow: inset 0 0 0 1px rgba(138, 84, 6, .35); }
-.evoluer-gains dt { font: 700 12.5px/1.2 var(--texte); color: #6d4a22; }
-.evoluer-gains dd { margin: 0; font: 400 17px/1.15 var(--titre); white-space: nowrap; }
-.evoluer-gains i { margin: 0 4px; font-style: normal; color: #8a5406; }
-.evoluer-gains b { font-weight: 400; color: #1f7a3a; }
+.evoluer-gains { --grain: 3px; display: flex; flex-wrap: wrap; gap: 6px 4px; margin: 10px 0 9px; }
+.evoluer-suite:not(.fin) { grid-template-columns: 196px 1fr !important; gap: 14px !important; }
+.evoluer-suite .evoluer-corps { width: 196px; }
+.evoluer-gains div { flex: 1 1 auto; position: relative; display: grid; grid-template-columns: 20px 1fr; column-gap: 5px; align-items: center; padding: 6px 7px 7px; color: #fff3cf; background: linear-gradient(#6b4326, #4e2e1a); box-shadow: inset 0 0 0 var(--grain) #2c1509, inset 0 calc(var(--grain) * 2) 0 rgba(255, 214, 140, .3), 0 3px 0 rgba(70, 36, 12, .35); clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% 100%, 0 100%, 0 3px, 3px 3px); }
+.evoluer-gains div::before { content: ''; grid-row: span 2; width: 20px; height: 20px; background: url(../assets/interface/ico_coeur.png) center / contain no-repeat; }
+.evoluer-gains .gain-atk::before { background-image: url(../assets/interface/ico_epee.png); }
+.evoluer-gains .gain-def::before { background-image: url(../assets/interface/ico_bouclier.png); }
+.evoluer-gains .gain-vit::before { background-image: url(../assets/interface/ico_foudre.png); }
+.evoluer-gains .gain-mouvement::before { background-image: url(../assets/interface/ico_botte.png); }
+.evoluer-gains dt { font: 700 11.5px/1 var(--texte); color: #f0c98c; }
+.evoluer-gains dd { display: flex; align-items: baseline; justify-content: space-between; gap: 3px; margin: 3px 0 0; white-space: nowrap; }
+.evoluer-gains strong { font: 400 19px/1 var(--titre); }
+.evoluer-gains b { font: 400 14px/1 var(--titre); color: #a5ec7c; }
+.evoluer-gains .gain-vit, .evoluer-gains .gain-mouvement { flex-basis: 45%; padding-block: 5px 6px; }
 .evoluer ol { list-style: none; display: flex; gap: 8px; margin: 0; padding: 4px 4px 10px; overflow-x: auto; }
 .evoluer ol button { display: grid; grid-template-rows: 78px 1fr; justify-items: center; align-items: center; gap: 4px; width: 122px; height: 136px; padding: 8px 6px 10px; }
 .evoluer ol span:last-child { font: 700 13px/1.1 var(--texte); letter-spacing: 0; text-shadow: none; text-align: center; }
@@ -421,6 +429,18 @@ canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canva
 .partance-mots .rangee { display: flex; gap: 12px; margin-top: 4px; }
 .partance-mots .partance-reste { font-size: 17px; opacity: .92; }
 @keyframes partance-pose { from { transform: rotate(6deg) translateY(-60px) scale(1.12); opacity: 0; } }
+/* Une ile complete : la meme carte postale, au soleil, avec son trophee. */
+.partance.complete { background: repeating-conic-gradient(from 0deg at 28% 46%, rgba(255, 226, 140, .16) 0 9deg, transparent 9deg 18deg), radial-gradient(circle at 28% 46%, #e6a53a, #7a3a14 82%); }
+.partance.complete::after { background: #4a2410; }
+.complete-trophee { position: absolute; right: -46px; bottom: -40px; width: 200px; height: 200px; background: url(../assets/interface/ico_trophee.png) center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 10px 0 rgba(0, 0, 0, .3)); transform: rotate(6deg); animation: complete-pose .5s cubic-bezier(.2, 1.7, .4, 1) .55s both; }
+@keyframes complete-pose { from { transform: scale(2.4) rotate(-20deg); opacity: 0; } }
+.complete-gains { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; padding: 0; list-style: none; }
+.complete-gains li { position: relative; grid-column: span 2; display: grid; gap: 3px; padding: 11px 8px 11px 47px; background: linear-gradient(#6b4326, #4e2e1a); box-shadow: 0 0 0 3px #2c1509, inset 0 4px 0 rgba(255, 214, 140, .24); }
+.complete-gains li:nth-child(n + 4) { grid-column: span 3; }
+.complete-gains li::before { content: ''; position: absolute; left: 9px; top: 50%; width: 31px; height: 31px; margin-top: -15px; background: url(../assets/interface/ico_ecu.png) center / contain no-repeat; }
+.complete-gains [data-gain="planches"]::before { background-image: url(../assets/interface/ico_planche.png); } .complete-gains [data-gain="pieces"]::before { background-image: url(../assets/interface/ico_piece.png); }
+.complete-gains [data-gain="offertes"]::before { background-image: url(../assets/interface/ico_rhum.png); } .complete-gains [data-gain="xp"]::before { background-image: url(../assets/interface/ico_etoile.png); }
+.complete-gains b { font: 400 25px/1 var(--titre); color: #ffe08a; } .complete-gains span { font-size: 14.5px; line-height: 1.15; }
 [data-animations="calmes"] .partance, [data-animations="calmes"] .partance *, [data-animations="calmes"] .partance::after { animation: none; }
 /* Les salles d'un navire que l'on regarde : dix icones et leur niveau, sans rien a presser. */
 .salles-vues { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; }

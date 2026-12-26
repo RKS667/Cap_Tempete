@@ -1,6 +1,6 @@
 // Rencontres en mer : deux voiles croisent toujours dans les parages, et les navires amiraux gardent les ordres de bord. Fonctions pures.
-// p.abordages : { faits, amiraux, vague }. vague : { prises, reprise }, ce qui a ete pris depuis la derniere accalmie, et l'heure ou les voiles reviennent. p.ordre : l'ordre de bord choisi. Les amiraux sont dans archipel.js.
-var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER) {
+// p.abordages : { faits, amiraux, vague, chasses }. vague : { prises, reprise, proie }, ce qui a ete pris depuis la derniere accalmie, l'heure ou quelqu'un vient demander des comptes, et qui : voir chasse.js. p.ordre : l'ordre de bord choisi. Les amiraux sont dans archipel.js.
+var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   'use strict';
 
   const MER_HAUTE_NIVEAU = 17, VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand');
@@ -13,17 +13,17 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER) {
   };
   const NOMS = [['Le Goéland', 'La Chandelle', 'Le Tonneau', 'La Dérive', 'Le Hareng', 'La Marmite', 'Le Cormoran', 'La Semelle', 'Le Rasoir', 'La Girouette', 'Le Gourdin', 'La Mandoline'], ['Borgne', 'en Retard', 'sans Fond', 'de Travers', 'qui Grince', 'de Minuit', 'du Dimanche', 'sans Scrupule', 'à Crédit', 'du Bout du Monde']];
 
-  // Quinze voiles prises, et plus personne n'ose sortir du port : la mer reste vide dix minutes, a l'horloge du joueur, que le jeu soit ouvert ou non. Les amiraux ne comptent pas.
+  // Quinze voiles prises, et plus personne n'ose sortir du port : la mer reste vide dix minutes, a l'horloge du joueur, que le jeu soit ouvert ou non. Puis vient la chasse, et les voiles ne ressortent qu'une fois qu'elle est battue. Les amiraux ne comptent pas.
   const ACCALMIE = Object.freeze({ voiles: 15, pause: 10 * 60 * 1000 });
 
   const etatDe = (p) => p.abordages || { faits: 0, amiraux: [] };
-  /** Ce qui reste a prendre avant l'accalmie, ou combien de temps elle dure encore, en ms : { reste, attente }. Une horloge reculee n'enferme personne : au-dela d'une pause entiere, les voiles sont revenues. */
+  /** Ce qui reste a prendre avant l'accalmie, ou combien de temps elle dure encore, en ms, ou si la chasse est la : { reste, attente, chasse }. Une horloge reculee n'enferme personne : au-dela d'une pause entiere, l'attente est finie. */
   function accalmie(p, maintenant = Date.now()) {
-    const { prises = 0, reprise = 0 } = etatDe(p).vague || {}; if (prises < ACCALMIE.voiles) return { reste: ACCALMIE.voiles - prises, attente: 0 };
-    const attente = reprise - maintenant; return attente > 0 && attente <= ACCALMIE.pause ? { reste: 0, attente } : { reste: ACCALMIE.voiles, attente: 0 };
+    const { prises = 0, reprise = 0 } = etatDe(p).vague || {}; if (prises < ACCALMIE.voiles) return { reste: ACCALMIE.voiles - prises, attente: 0, chasse: false };
+    const attente = reprise - maintenant; const encore = attente > 0 && attente <= ACCALMIE.pause; return { reste: 0, attente: encore ? attente : 0, chasse: !encore };
   }
-  /** Une voile de plus est prise. */
-  function compter(p, maintenant) { const prises = ACCALMIE.voiles - accalmie(p, maintenant).reste + 1; return { prises, reprise: prises >= ACCALMIE.voiles ? maintenant + ACCALMIE.pause : 0 }; }
+  /** Une voile de plus est prise. A la quinzieme, on sait qui viendra. */
+  function compter(p, maintenant, danger) { const prises = ACCALMIE.voiles - accalmie(p, maintenant).reste + 1; return prises >= ACCALMIE.voiles ? { prises: ACCALMIE.voiles, reprise: maintenant + ACCALMIE.pause, proie: CHASSE.appeler(p, danger) } : { prises, reprise: 0 }; }
   const brouiller = (texte) => [...texte].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
   /** Des a coudre : meme graine, memes tirages. */
   function des(graine) { let g = graine; const de = (n) => { const t = R.tirage(g); g = t.graine; return Math.floor(t.valeur * n); }; return { de, parmi: (l) => l[de(l.length)] }; }
@@ -68,22 +68,23 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER) {
     const a = D.AMIRAUX.find((x) => !etatDe(p).amiraux.includes(x.id)); if (!a || !p.ouvertes.some((id) => P.ile(id).mer === a.mer)) return null; const iles = SAGA.prises(p).filter((id) => P.ile(id).mer === a.mer).length; return { amiral: a, iles, present: iles >= a.apres };
   }
 
-  /** Navires a aborder dans cette mer. Le large reste vide jusqu'a la premiere ile gagnee, et pendant une accalmie : seul un amiral y croise encore. */
+  /** Navires a aborder dans cette mer. Le large reste vide jusqu'a la premiere ile gagnee, et pendant une accalmie : seul un amiral y croise encore. Puis vient la chasse, seule elle aussi. */
   function voiles(p, mer, maintenant = Date.now()) {
     if (!SAGA.prises(p).length) return [];
-    const a = amiral(p, mer), lieu = (v) => [v.x, v.y], pris = a ? [lieu(a)] : [], un = voile(p, mer, 0, pris), deux = voile(p, mer, 1, [...pris, lieu(un)]); return [...[un, deux].slice(0, accalmie(p, maintenant).reste), ...(a ? [a] : [])];
+    const a = amiral(p, mer), lieu = (v) => [v.x, v.y], pris = a ? [lieu(a)] : [], { reste, chasse } = accalmie(p, maintenant); if (chasse) { const [x, y] = mouiller(p, mer, des(brouiller(`chasse${CHASSE.battus(p)}${p.gagnees.length}`)), pris, 'amiral'); return [{ ...CHASSE.batir(p), x, y }, ...(a ? [a] : [])]; }
+    const un = voile(p, mer, 0, pris), deux = voile(p, mer, 1, [...pris, lieu(un)]); return [...[un, deux].slice(0, reste), ...(a ? [a] : [])];
   }
 
   /** Reglages du combat, a donner a REGLES.creerCombat. Les canons du chantier arment aussi ton pont. Passe la manche du naufrage, les coques prennent l'eau : rien ne traine. */
   function combat(p, v) {
-    const canons = [N.niveauDe(p, 'canons') >= CANONS_DOUBLES ? 2 : 1, v.niveau >= NIVEAU_DEUX_CANONS ? 2 : 1];
+    if (v.chasse) return CHASSE.combat(p, v); const canons = [N.niveauDe(p, 'canons') >= CANONS_DOUBLES ? 2 : 1, v.niveau >= NIVEAU_DEUX_CANONS ? 2 : 1];
     return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: v.ennemis, boss: Boolean(v.amiral), vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: v.amiral ? 'largesoir' : 'large', livrees: [N.couleurs(p), v.livree], terrain: v.amiral ? ARENES.lire(v.pont) : ARENES.pont({ graine: v.graine, canons, barils: (GENRES[v.genre] || {}).barils }) };
   }
 
-  /** Victoire en mer. Un amiral laisse son ordre de bord. Renvoie { partie, bilan }. */
+  /** Victoire en mer. Un amiral laisse son ordre de bord ; la chasse battue, quinze navires ressortent. Renvoie { partie, bilan }. */
   function vaincre(p, v, { etat }, maintenant = Date.now()) {
-    const { partie, bilan } = P.escarmouche(p, v.ennemis, { etat, ecus: v.ecus, planches: v.planches, part: v.part }), e = etatDe(p), abordages = { ...e, faits: e.faits + 1, ...(v.amiral ? { amiraux: [...e.amiraux, v.id] } : { vague: compter(p, maintenant) }) };
-    const apres = { ...partie, abordages, ...(v.amiral && !p.ordre ? { ordre: v.ordre } : {}) }; const offertes = v.amiral ? P.OFFERTES.amiral : 0; return { partie: P.gagnerPieces(P.offrir(apres, offertes), v.pieces), bilan: { ...bilan, offertes, pieces: v.pieces, ordre: v.amiral ? v.ordre : null, renom: [N.renom(p), N.renom(apres)] } };
+    const { partie, bilan } = P.escarmouche(p, v.ennemis, { etat, ecus: v.ecus, planches: v.planches, part: v.part }), e = etatDe(p), abordages = { ...e, faits: e.faits + 1, ...(v.amiral ? { amiraux: [...e.amiraux, v.id] } : v.chasse ? { chasses: CHASSE.battus(p) + 1, vague: { prises: 0, reprise: 0 } } : { vague: compter(partie, maintenant, v.danger.mesure) }) };
+    const apres = { ...partie, abordages, ...(v.amiral && !p.ordre ? { ordre: v.ordre } : {}) }; const offertes = v.amiral ? P.OFFERTES.amiral : v.offertes || 0; return { partie: P.gagnerPieces(P.offrir(apres, offertes), v.pieces), bilan: { ...bilan, offertes, pieces: v.pieces, ordre: v.amiral ? v.ordre : null, ...(v.chasse ? { mots: v.chasse === 'roi' ? `${v.nom} replonge, et l'eau s'éclaircit. Les navires ressortent du port.` : `${v.nom} vire de bord. Les navires ressortent du port : quinze de plus à prendre.` } : {}), renom: [N.renom(p), N.renom(apres)] } };
   }
 
   // --- ordres de bord -------------------------------------------------------------------
@@ -91,6 +92,6 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER) {
   const ordres = (p) => etatDe(p).amiraux.map((id) => D.AMIRAUX.find((a) => a.id === id).ordre);
   const choisirOrdre = (p, cle) => (ordres(p).includes(cle) ? { ...p, ordre: cle } : p);
 
-  return { GENRES, ACCALMIE, accalmie, voiles, prochain, combat, vaincre, ordres, choisirOrdre };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof CAP !== 'undefined' ? CAP : require('./cap.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
+  return { GENRES, ACCALMIE, CHASSE, accalmie, voiles, prochain, combat, vaincre, ordres, choisirOrdre };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof CAP !== 'undefined' ? CAP : require('./cap.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CHASSE !== 'undefined' ? CHASSE : require('./chasse.js'));
 if (typeof module !== 'undefined') module.exports = ABORDAGE;

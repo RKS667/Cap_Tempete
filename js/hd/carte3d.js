@@ -51,6 +51,16 @@ var CARTE3D = (function (T, X, K, DECOR3D, FLOTTILLE3D, AMBIANCES, ZONE3D, SILHO
     const maj = (ms, calme) => { if (calme) return; const t = ms / 1000; n.position.set(p.x + Math.sin(t * 0.3 + k * 2) * 0.1, p.y, p.z + Math.cos(t * 0.23 + k) * 0.05); FLOTTILLE3D.orienter(n, sens, 0.35 + Math.sin(t * 0.3 + k * 2) * 0.12); FLOTTILLE3D.tanguer(n, t, k * 1.7 + 1); }; return { n, maj };
   }
 
+  /** Un roi des mers : le buste hors de l'eau, et l'ecume autour de lui. prendre(image) : { im, pret } ; regard : l'orientation de la camera, toujours la meme sur la carte. */
+  const PLONGE = 0.2, BETE = 1.5; // la part du corps qui reste sous l'eau, et sa hauteur
+  function beteDuLarge(scene, v, versMer, k, { prendre, regard }) {
+    const p = surMer(versMer, v), [x, y, pl, ph] = PIXELS[v.bete].anims.attente[0], haut = Math.round(ph * (1 - PLONGE)), toile = X.creerToile(pl, haut), carte = new T.CanvasTexture(toile); carte.colorSpace = T.SRGBColorSpace; carte.magFilter = carte.minFilter = T.NearestFilter; carte.generateMipmaps = false;
+    const { im, pret } = prendre(v.bete); pret.then((la) => { if (!la) return; toile.getContext('2d').drawImage(im, x, y, pl, haut, 0, 0, pl, haut); carte.needsUpdate = true; });
+    const n = new T.Group(), corps = new T.Mesh(K.geo('bete-carte', () => { const g = new T.PlaneGeometry(1, 1); g.translate(0, 0.5, 0); return g; }), new T.MeshBasicMaterial({ map: carte, alphaTest: 0.4, side: T.DoubleSide })), l = BETE * pl / haut, sens = k % 2 ? 1 : -1; corps.scale.set(l, BETE, 1); corps.quaternion.copy(regard); const mousse = FLOTTILLE3D.ecume(Math.min(2.2, l * 1.05)); mousse.position.y = 0.05; const etale = mousse.scale.x; n.add(mousse, corps); n.position.copy(p); scene.add(n);
+    const maj = (ms, calme) => { if (calme) return; const t = ms / 1000; corps.position.y = Math.sin(t * 1.1) * 0.05 - 0.03; corps.scale.x = l * sens * (1 + Math.sin(t * 0.8) * 0.02); mousse.scale.x = etale * (1 + Math.sin(t * 2.2) * 0.05); };
+    return { n, maj, liberer: () => { carte.dispose(); corps.material.dispose(); } };
+  }
+
   // --- les noms des mers, ecrits sur l'eau ----------------------------------------------------------------------------
   const LETTRES = 58, POLICE = `900 ${LETTRES}px "Enseigne du Cap", sans-serif`, GRAIN = 0.021, ESPACE = 12; // hauteur des lettres et ecart entre elles, en pixels de l'image ; GRAIN : un de ces pixels, dans le monde
   function inscription(mot, p) {
@@ -93,7 +103,7 @@ var CARTE3D = (function (T, X, K, DECOR3D, FLOTTILLE3D, AMBIANCES, ZONE3D, SILHO
       if (etat.teinte && etat.gagnees.includes(i.id)) { const f = fanion({ ...livree, teinte: etat.teinte }); f.position.set(p.x + mat.x, DECOR3D.MER + mat.y, p.z + mat.z); scene.add(f); aVoir.push(f); }
       if (!ouverte) VOILE.forEach(([dx, dy, dz, taille], n) => flotter(k + n, taille * GROS, p.x + dx * GROS, DECOR3D.MER + dy * GROS, p.z + dz * GROS));
     });
-    const navires = etat.flotte ? [monNavire(scene, etat.flotte, versMer), ...etat.flotte.voiles.map((v, k) => voileEnnemie(scene, v, versMer, k))] : [];
+    const navires = etat.flotte ? [monNavire(scene, etat.flotte, versMer), ...etat.flotte.voiles.map((v, k) => (v.bete ? beteDuLarge(scene, v, versMer, k, etat) : voileEnnemie(scene, v, versMer, k)))] : [];
     const animer = (t, calme) => { navires.forEach((n) => n.maj(t * 1000, calme)); mer.material.uniforms.temps.value = calme ? 0 : t; DRAPEAUX3D.souffler(calme ? 0 : t); if (!calme) nuages.forEach((q, i) => { q.position.x = q.userData.x + Math.sin(t * 0.35 + i * 1.7) * 0.12; }); };
     const soleilX = mer.material.uniforms.soleilX.value, suivre = (x) => { const px = Math.round(x * 4) / 4; soleil.position.set(base.x + px, base.y, base.z); visee.position.set(px, 0, 0); mer.material.uniforms.soleilX.value = soleilX + x; aVoir.forEach((g) => { g.visible = Math.abs(g.position.x - x) < VUE; }); eclairer(x); };
     /** La lumiere des parages que l'on regarde : le soleil, le ciel, l'eau et le tirage de l'image. x : le milieu de la vue. */
@@ -102,7 +112,7 @@ var CARTE3D = (function (T, X, K, DECOR3D, FLOTTILLE3D, AMBIANCES, ZONE3D, SILHO
       soleil.color.set(p.soleil[0]); soleil.intensity = p.soleil[1]; ciel.color.set(p.ciel[0]); ciel.groundColor.set(p.ciel[1]); ciel.intensity = p.ciel[2]; p.eau.forEach((c, i) => u['c' + i].value.set(c)); u.dore.value.set(p.dore); u.brume.value.set(p.eau[1]); scene.background.set(p.eau[0]);
       tirage = { ...TIRAGE, ombre: p.ombre, clair: p.clair, dore: p.dore }; nues = p.nuages;
     };
-    const liberer = () => { noms.forEach((q) => { q.userData.inscription.dispose(); q.material.dispose(); }); murs.forEach((m) => m.groupe.geometry.dispose()); scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); mer.geometry.dispose(); mer.material.uniforms.rive.value.dispose(); mer.material.dispose(); };
+    const liberer = () => { navires.forEach((q) => q.liberer && q.liberer()); noms.forEach((q) => { q.userData.inscription.dispose(); q.material.dispose(); }); murs.forEach((m) => m.groupe.geometry.dispose()); scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); mer.geometry.dispose(); mer.material.uniforms.rive.value.dispose(); mer.material.dispose(); };
     return { scene, animer, suivre, liberer, get tirage() { return tirage; }, get nuages() { return nues; } };
   }
   return { construire };

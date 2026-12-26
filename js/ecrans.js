@@ -50,12 +50,12 @@
   const carteperso = (id, niveau, ...suite) => cartemembre({ id, niveau }, ...suite);
   /** Carte d'un membre : ses vraies forces, talents et promotions compris. */
   function cartemembre({ id, niveau, choix, eveil, grade, stade, forme }, ...suite) {
-    const p = D.PERSOS[id], s = R.statsAuNiveau(id, niveau, DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade }), grade), style = D.STYLES[p.style], rang = R.rareteAu(id, grade);
+    const p = D.PERSOS[id], dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade }), s = R.statsAuNiveau(id, niveau, dons, grade), plus = DONS.reunir(dons), style = D.STYLES[p.style], rang = R.rareteAu(id, grade);
     const rare = TAVERNE.RARETES[rang], pouvoir = POUVOIRS.de(id, EVOLUTIONS.sacre({ id, grade }));
     const c = el('article', { classe: `carte de-${rang}${pouvoir ? ' unique' : ''}`, style: '--rarete:' + rare.couleur }, el('div', { classe: 'carte-image', style: CHEZ_EUX.fondDe(id) }, moteur().vignette(EVOLUTIONS.image({ id, forme, grade }), 128, pouvoir ? 86 : 102)), el('p', { classe: 'carte-rarete' }, AFFICHE.etoiles(el, rare.etoiles), el('b', {}, rare.nom)), el('h3', {}, p.nom),
       el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), `, niveau ${niveau}${rang !== p.rarete ? `, ${D.RANGS[p.rarete]} d'origine` : ''}`),
       pouvoir ? el('p', { classe: 'carte-pouvoir' }, el('b', {}, pouvoir.nom), pouvoir.texte) : null,
-      el('p', { classe: 'carte-stats' }, `${s.pvMax} PV, ${s.atk} att., ${s.def} déf., portée ${p.portee}`),
+      FICHES.bande(el, { pv: s.pvMax, atk: s.atk, def: s.def, vit: p.vit + plus.vit, mouvement: p.mouvement + plus.mouvement, portee: p.portee + plus.portee }),
       pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...suite);
     c.title = FICHES.attaquesDe(id, forme).map((t) => FICHES.expliquer(t, id)).join('\n'); return c;
   }

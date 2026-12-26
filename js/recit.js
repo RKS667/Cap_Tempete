@@ -49,7 +49,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
 
   // --- effets -------------------------------------------------------------------------
   const noter = (p, ile, faits) => ({ ...p, recits: { ...p.recits, [ile]: [...new Set([...faitsDe(p, ile), ...faits])] } });
-  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} écus`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
+  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
   const direPieces = (n) => `+${n} pièces d'évolution`;
   /** Ce que vaut une quete, en parts, au niveau de l'ile : assez pour se sentir payer, sans vider l'interet des coffres. */
   function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(parts * (10 + 3 * n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }

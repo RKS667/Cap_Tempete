@@ -26,7 +26,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Ce que valent n crans d'une chaine qui en compte `total` : les premiers comptent un peu plus que les derniers. */
   const gainDe = (n, total, rarete) => (n <= 0 ? 0 : (BOUT[rarete] + PAR_CRAN * (total - CRANS_MIN)) * (n / total) ** COURBE);
 
-  // Une evolution ne retire jamais rien : chaque force monte au moins de PAS_MIN, meme juste apres une forme qui l'avait fait bondir.
+  // Une evolution ne retire jamais rien : les forces s'additionnent, voir monter. PAS_MIN : ce que chacune ajoute au moins au total de la chaine.
   const ACQUIS = ['pv', 'atk', 'def', 'vit', 'mouvement'], PAS_MIN = { pv: 0.02, atk: 0.02, def: 0.02 };
   const garder = (effet, acquis) => (effet ? Object.fromEntries(Object.entries(effet).filter(([k]) => ACQUIS.includes(k) === acquis)) : null);
 
@@ -94,14 +94,20 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return Math.round(somme * PRIX_RARETE[rarete] * (SACRES[id] ? SACRES[id].part : 1));
   }
   const rond = (v) => Math.round(v * 1000) / 1000;
-  /** Les forces de chaque stade d'une chaine, a partir de rien : { pv, atk, def, vit, mouvement }. Ce que vaut le cran, plus le bond de la forme ; et jamais moins que le stade d'avant. */
+  /**
+   * Les forces de chaque stade d'une chaine, a partir de rien : { pv, atk, def, vit, mouvement }.
+   * Le bout : ce que vaut le dernier cran, avec les bonds des formes, et jamais moins de PAS_MIN par evolution. Puis ce gain se partage entre toutes les evolutions :
+   * les premieres et les grands bonds en prennent davantage, mais aucune ne se contente de miettes.
+   */
   function monter(id, rarete) {
-    const l = de(id), total = l.length ? l[l.length - 1].crans : 0;
-    return l.slice(1).reduce((faits, f) => {
-      const avant = faits[faits.length - 1], g = gainDe(f.crans, total, rarete), vaut = { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF };
-      const forces = Object.fromEntries(Object.entries(vaut).map(([k, v]) => [k, rond(Math.max(v * (f.bond[k] || 1), avant[k] + PAS_MIN[k]))]));
-      return [...faits, { ...forces, vit: Math.max(avant.vit, f.bond.vit || 0), mouvement: Math.max(avant.mouvement, f.bond.mouvement || 0) }];
-    }, [{ pv: 1, atk: 1, def: 1, vit: 0, mouvement: 0 }]);
+    const l = de(id), total = l.length ? l[l.length - 1].crans : 0, suite = l.slice(1), depart = { pv: 1, atk: 1, def: 1 }, vaut = (f) => { const g = gainDe(f.crans, total, rarete); return { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF }; };
+    const bout = suite.reduce((avant, f) => { const v = vaut(f); return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.max(v[k] * (f.bond[k] || 1), avant[k] + PAS_MIN[k])])); }, depart);
+    const parts = suite.map((f, n) => { const v = vaut(f), a = n ? vaut(suite[n - 1]) : depart; return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.log(v[k] / a[k] * (f.bond[k] || 1))])); });
+    const somme = (k, n) => parts.slice(0, n).reduce((t, x) => t + x[k], 0);
+    return [{ ...depart, vit: 0, mouvement: 0 }, ...suite.map((_, n) => ({
+      ...Object.fromEntries(Object.keys(depart).map((k) => [k, rond(bout[k] ** (somme(k, n + 1) / somme(k, parts.length)))])),
+      ...Object.fromEntries(['vit', 'mouvement'].map((k) => [k, Math.max(...suite.slice(0, n + 1).map((f) => f.bond[k] || 0))])),
+    }))];
   }
   const MONTEES = new Map();
   /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }, avec vit et mouvement s'il en a gagne. null avant la premiere. */

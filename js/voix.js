@@ -9,7 +9,7 @@ var VOIX = (function (GENS) {
     hache: 'J\'ai un plan. Il commence par toi, et il finit juste après.', arbalete: 'On m\'a payé pour surveiller ce mât. Pas pour discuter.',
     revolutionnaire: 'Frappe, je t\'en prie. Chaque coup me rend plus grand. Je parle littéralement.', revo_tireur: '(Une voix très basse.) Tu n\'as pas entendu ? Je disais : va-t\'en.',
     luffy: 'C\'est toi le nouveau ? Super ! On se bat, et après on mange. Dans cet ordre, sinon je m\'endors.', zoro: 'Je cherchais la sortie depuis hier. Mais puisque tu es là, autant s\'échauffer.',
-    nami: 'Le péage est de deux mille écus. Trois mille si tu poses des questions.', prince: 'Garde tes mains pour la vaisselle, moi je règle ça avec les pieds.',
+    nami: 'Le péage est de deux mille berrys. Trois mille si tu poses des questions.', prince: 'Garde tes mains pour la vaisselle, moi je règle ça avec les pieds.',
     bellamy: 'J\'ai pris mon élan contre des murs plus solides que toi.', smoker: 'Pose ton arme, jette ta barre et range ton sourire. Dans l\'ordre que tu veux.',
     crocodile: 'Le sable finit toujours par recouvrir ceux qui parlent trop. Tu parles trop.', sabo: 'Je n\'ai rien contre toi. J\'ai quelque chose contre les drapeaux qu\'on plante chez les autres.',
     ace: 'Désolé, je m\'étais assoupi. On en était où ? Ah oui. Le feu.', law: 'Ne bouge pas trop. Ça ne fait pas mal, mais après, il faut tout ranger.',

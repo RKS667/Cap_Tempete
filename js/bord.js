@@ -58,7 +58,7 @@ var BORD = (function (D, GENS) {
     choc: { texte: (v) => `pousser un ennemi contre un obstacle fait ${pc(v)} de dégâts en plus`, joindre: plus('choc') }, dos: { texte: (v) => `+${pc(v)} de dégâts dans le dos`, joindre: plus('dos') },
     survie: { texte: (v) => (v > 1 ? `${v} fois par combat, un des tiens survit à un coup mortel` : 'une fois par combat, un des tiens survit à un coup mortel'), joindre: plus('survie') }, bordee: { texte: (v) => `la bordée d'ouverture retire ${pc(v)} de PV en plus`, joindre: plus('bordee') },
     garde: { texte: () => 'ton équipe commence protégée', joindre: (f) => ({ ...f, etat: 'bouclier' }) },
-    ecus: { texte: (v) => `+${pc(v)} d'écus gagnés` }, xp: { texte: (v) => `+${pc(v)} d'expérience` }, attrait: { texte: (v) => `+${pc(v)} de Légendes à la taverne` }, tarif: { texte: (v) => `les tournées coûtent ${pc(v)} de moins` }, bois: { texte: (v) => `+${v} planche${v > 1 ? 's' : ''} dans chaque coffre` },
+    ecus: { texte: (v) => `+${pc(v)} de berrys gagnés` }, xp: { texte: (v) => `+${pc(v)} d'expérience` }, attrait: { texte: (v) => `+${pc(v)} de Légendes à la taverne` }, tarif: { texte: (v) => `les tournées coûtent ${pc(v)} de moins` }, bois: { texte: (v) => `+${v} planche${v > 1 ? 's' : ''} dans chaque coffre` },
   };
   // Une piece par ile. effet : une valeur par niveau de piece, ou une seule si elle ne change pas.
   const PIECES = {
@@ -90,7 +90,7 @@ var BORD = (function (D, GENS) {
   /** Prochain renfort : { niveau, ecus, planches, texte, bloque } ou null si la piece est au maximum. */
   function renfort(p, cle) {
     const n = niveauDe(p, cle), cout = n && RENFORTS[n - 1]; if (!cout) return null;
-    return { niveau: n + 1, ...cout, texte: texte(cle, n + 1), bloque: p.ecus < cout.ecus ? 'Pas assez d\'écus' : (p.planches || 0) < cout.planches ? 'Pas assez de planches' : null };
+    return { niveau: n + 1, ...cout, texte: texte(cle, n + 1), bloque: p.ecus < cout.ecus ? 'Pas assez de berrys' : (p.planches || 0) < cout.planches ? 'Pas assez de planches' : null };
   }
   function renforcerPiece(p, cle) { const r = renfort(p, cle); return !r || r.bloque ? p : avec({ ...p, ecus: p.ecus - r.ecus, planches: p.planches - r.planches }, { pieces: { ...de(p).pieces, [cle]: r.niveau } }); }
   const actives = (p) => de(p).montees.filter((c) => possede(p, c)).flatMap((c) => effetsDe(c, niveauDe(p, c)));

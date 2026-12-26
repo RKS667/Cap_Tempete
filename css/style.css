@@ -16,9 +16,16 @@
 .carte-image { display: grid; place-items: end center; padding-top: 6px; background: var(--papier2) 50% 70% / cover no-repeat; box-shadow: inset 0 0 0 2px #24130c, inset 0 -26px 22px -14px rgba(28, 12, 16, .5); }
 .carte h3 { font-size: 24px; }
 .carte.unique .trait { font-size: 13px; line-height: 1.22; }
-.carte-sous, .carte-stats, .carte-tech { font-size: 14.5px; color: var(--encre2); }
+.carte-sous, .carte-tech { font-size: 14.5px; color: var(--encre2); }
 .carte-sous b { filter: brightness(.68); }
-.carte-stats { font-variant-numeric: lining-nums tabular-nums; }
+.carte-stats { display: flex; justify-content: center; margin: 1px 0 2px; padding: 5px 3px 6px; color: #fff3cf; background: linear-gradient(#6b4326, #4e2e1a); box-shadow: inset 0 0 0 2px #2c1509, inset 0 4px 0 rgba(255, 214, 140, .24); font-variant-numeric: lining-nums tabular-nums; }
+.carte-stats div { flex: 1 1 auto; padding: 0 3px; text-align: center; } .carte-stats div + div { box-shadow: -2px 0 0 rgba(44, 21, 9, .5); }
+.carte-stats dt { font: 700 10.5px/1 var(--texte); color: #f0c98c; }
+.carte-stats dd { display: inline-flex; align-items: center; gap: 3px; margin: 0 0 3px; font: 400 16px/1 var(--titre); }
+.carte-stats dd::before { content: ''; width: 15px; height: 15px; background: url(../assets/interface/ico_coeur.png) center / contain no-repeat; }
+.carte-stats .stat-atk dd::before { background-image: url(../assets/interface/ico_epee.png); } .carte-stats .stat-def dd::before { background-image: url(../assets/interface/ico_bouclier.png); }
+.carte-stats .stat-vit dd::before { background-image: url(../assets/interface/ico_foudre.png); } .carte-stats .stat-mouvement dd::before { background-image: url(../assets/interface/ico_botte.png); }
+.carte-stats .stat-portee dd::before { background-image: url(../assets/interface/ico_cible.png); }
 .carte-tech { color: var(--encre); min-height: 2.6em; }
 .carte > button, .carte .rangee { margin-top: auto; }
 .carte .rangee button { flex: 1; padding: 8px 4px 10px; font-size: 15.5px; }

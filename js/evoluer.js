@@ -17,9 +17,10 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.pv)} de PV, ${pct(f.atk)} d'attaque, ${pct(f.def)} de défense` : ''; }
   /** Ses forces a ce stade, avec ses talents et son rang, comme sur sa carte. */
   function forcesDe(m, stade) { const l = DONS.actifs({ ...m, stade }), g = DONS.reunir(l), s = R.statsAuNiveau(m.id, m.niveau, l, m.grade); return { PV: s.pvMax, Attaque: s.atk, Défense: s.def, Vitesse: D.PERSOS[m.id].vit + g.vit, Déplacement: D.PERSOS[m.id].mouvement + g.mouvement }; }
-  /** Ce que la prochaine evolution fait gagner, en chiffres : [{ nom, avant, apres }]. Vitesse et deplacement seulement s'ils bougent. */
+  const CLES = { PV: 'pv', Attaque: 'atk', Défense: 'def', Vitesse: 'vit', Déplacement: 'mouvement' };
+  /** Ce que la prochaine evolution fait gagner, en chiffres : [{ cle, nom, avant, apres }]. Vitesse et deplacement seulement s'ils bougent. */
   function gains(m) {
-    const avant = forcesDe(m, m.stade || 0), apres = forcesDe(m, (m.stade || 0) + 1); return Object.keys(avant).map((nom) => ({ nom, avant: avant[nom], apres: apres[nom] })).filter((x, i) => i < 3 || x.apres !== x.avant);
+    const avant = forcesDe(m, m.stade || 0), apres = forcesDe(m, (m.stade || 0) + 1); return Object.keys(avant).map((nom) => ({ cle: CLES[nom], nom, avant: avant[nom], apres: apres[nom] })).filter((x, i) => i < 3 || x.apres !== x.avant);
   }
   /** Toutes ses formes : [{ cle, nom, image, etat, attaque, particularite }]. etat : portee, acquise, prochaine, future. */
   function lignes(m) {
@@ -50,13 +51,15 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
 
     const mot = (x) => { const m = motRang(P.membre(lire(), id), x); return m ? el('p', { classe: `evoluer-royal ${x.ouvre}` }, m) : null; };
     const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null);
+    /** Une force qui monte : son signe, ce qu'elle vaudra, et de combien elle grimpe. */
+    const gain = (g) => el('div', { classe: `gain-${g.cle}`, title: `${g.nom} : ${g.avant} avant, ${g.apres} après` }, el('dt', {}, g.nom), el('dd', {}, el('strong', {}, String(g.apres)), el('b', {}, `+${g.apres - g.avant}`)));
     const portrait = (x, classe) => el('div', { classe: `evoluer-corps ${classe}` }, vignette(x.image, 210, 200));
 
     /** A droite : la suivante, son prix, et le bouton. Ou la fin du chemin. */
     function suite(p, m, l) {
       const o = P.prochaineEvolution(p, m); if (!o) return el('section', { classe: 'evoluer-suite fin' }, el('div', { classe: 'evoluer-mots' }, el('h3', {}, 'Au bout du chemin'), el('p', {}, 'Toutes ses formes sont à toi. Porte celle que tu veux : sa force reste la même.')));
       const x = l[o.rang], fait = Math.min(1, (p.pieces || 0) / o.prix), agir = () => metamorphoser(x);
-      return el('section', { classe: 'evoluer-suite' }, portrait(x, 'a-venir'), el('div', {}, textes(x), el('dl', { classe: 'evoluer-gains' }, ...gains(m).filter((g) => g.apres > g.avant).map((g) => el('div', {}, el('dt', {}, g.nom), el('dd', {}, String(g.avant), el('i', { 'aria-hidden': 'true' }, '→'), el('b', {}, String(g.apres)))))),
+      return el('section', { classe: 'evoluer-suite' }, portrait(x, 'a-venir'), el('div', {}, textes(x), el('dl', { classe: 'evoluer-gains' }, ...gains(m).filter((g) => g.apres > g.avant).map(gain)),
         el('span', { classe: 'xp', role: 'img', 'aria-label': `${p.pieces || 0} pièces sur ${o.prix}` }, el('i', { style: `width:${Math.round(fait * 100)}%` })), el('button', { classe: 'dore', 'data-evoluer': o.cle, disabled: !o.possible, clic: agir }, direPrix(o))));
     }
     function tuile(x) {

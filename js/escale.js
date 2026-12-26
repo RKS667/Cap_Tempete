@@ -200,7 +200,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const bois = (p, n) => n * (P.rangRenom(p) >= RANG_BOIS ? 2 : 1);
   const butinCoffre = (p, o) => { const i = P.ile(p.escale.ile); return { ecus: 18 + i.niveau * 7 + o.x % 4 * 3, planches: bois(p, 1 + Math.floor(i.niveau / 8)) + N.boisDeCoffre(p) }; };
   const butinCachette = (p) => { const i = P.ile(p.escale.ile); return { ecus: 40 + i.niveau * 12, planches: bois(p, 2 + Math.floor(i.niveau / 8)) }; };
-  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} écus`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
+  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
 
   /** Celui qui ouvre l'obstacle : { membre, raison }, ou null. La raison vient de son don a lui, s'il en a un. */
   function ouvreur(p, q) { const don = q.dons.find((d) => APTITUDES.porteur(p, d)); if (!don) return null; const membre = APTITUDES.porteur(p, don); return { membre, raison: APTITUDES.de(membre.id).find((x) => x.cle === don).raison }; }

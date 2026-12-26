@@ -46,12 +46,13 @@ button.petit[aria-pressed="true"], .option[aria-pressed="true"], .reserve-outils
 button.nu { border-image: none; text-shadow: none; }
 
 /* --- monnaies : une petite icone devant le nombre --- */
-.ecus, .planches, .gemmes { display: inline-flex; align-items: center; gap: 6px; font: 400 20px/1 var(--titre); letter-spacing: .3px; white-space: nowrap; color: #ffe08a; }
+.ecus, .planches, .gemmes, .tournees { display: inline-flex; align-items: center; gap: 6px; font: 400 20px/1 var(--titre); letter-spacing: .3px; white-space: nowrap; color: #ffe08a; }
 .planches { color: #f0b98a; }
 .gemmes { color: #d9c2ff; }
-.ecus::before, .planches::before, .gemmes::before { content: ''; flex: none; width: 23px; height: 23px; background: url(../assets/interface/ico_ecu.png) center / 23px no-repeat; image-rendering: auto; }
+.ecus::before, .planches::before, .gemmes::before, .tournees::before { content: ''; flex: none; width: 23px; height: 23px; background: url(../assets/interface/ico_ecu.png) center / 23px no-repeat; image-rendering: auto; }
 .planches::before { background-image: url(../assets/interface/ico_planche.png); }
 .gemmes::before { background-image: url(../assets/interface/ico_piece.png); }
+.tournees::before { background-image: url(../assets/interface/ico_rhum.png); }
 
 /* --- feuilles de parchemin --- */
 .panneau, .panneau-ile, .aide, .talents-choix, .reglages, .feuille { color: var(--encre); background: none; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .35)); }
@@ -61,6 +62,7 @@ button.nu { border-image: none; text-shadow: none; }
 .panneau.large > p { max-width: 78ch; margin-bottom: 14px; }
 .panneau .ecus, .panneau-ile .ecus, .feuille .ecus { color: #8a5406; }
 .panneau .planches, .panneau-ile .planches, .feuille .planches { color: #7d421a; }
+.panneau .tournees, .panneau-ile .tournees, .feuille .tournees, .gains .tournees, .bilan .tournees { color: #2c6b3c; }
 .evoluer .gemmes { color: #5b3a94; }
 .resultat { min-width: 480px; max-width: 860px; text-align: center; display: grid; gap: 14px; justify-items: center; }
 .resultat h2 { font-size: 48px; color: var(--rouge2); }

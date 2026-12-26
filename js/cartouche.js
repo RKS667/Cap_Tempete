@@ -1,12 +1,12 @@
 // Autour de la carte marine : le ratelier du bas (mers, buts, contrats, quetes) et le panneau du lieu choisi. De l'affichage seulement : les calculs sont dans partie.js, escale.js, contrats.js et buts.js.
-var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS) {
+var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, pour = (part) => Math.round(Math.max(0, Math.min(1, part)) * 100), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const jauge = (el, part, nom) => el('span', { classe: 'xp', role: 'img', 'aria-label': nom }, el('i', { style: `width:${pour(part)}%` }));
-  /** Petites marques d'une ile : un signe par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete. */
+  /** Petites marques d'une ile : un signe par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete, le trophee si toutes ses quetes sont finies. */
   function marques(el, p, i) {
-    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('etoile'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
+    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('etoile'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : []), ...(COMPLETE.payee(p, i.id) ? ['trophee'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
   }
 
   // --- ratelier du bas ------------------------------------------------------------------
@@ -46,7 +46,7 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
   }
   function defis(el, p, i, annonces) {
     const tenus = P.defisDe(p, i.id), ligne = (cle) => { const d = F.lire(cle), tenu = tenus.includes(cle), bloque = d.annonces && !annonces && !tenu; return el('li', { classe: tenu ? 'tenu' : '' }, el('b', {}, d.nom), el('span', {}, tenu ? 'Défi tenu.' : bloque ? 'Active « Coups annoncés » dans le menu pour le tenter.' : d.texte)); };
-    return el('section', { classe: 'defis' }, el('h3', {}, 'Défis', el('small', {}, `+${P.primeDefi(i)} écus chacun`)), el('ul', {}, ...i.defis.map(ligne)));
+    return el('section', { classe: 'defis' }, el('h3', {}, 'Défis', el('small', {}, `+${P.primeDefi(i)} berrys chacun`)), el('ul', {}, ...i.defis.map(ligne)));
   }
   /** La piece de navire de l'ile : ce qu'elle est si on l'a, une ombre sinon. */
   function piece(el, p, i) { const a = BORD.possede(p, i.id), dessin = PIECES2D.dessiner(i.id, !a); return el('div', { classe: 'piece-ile' + (a ? ' prise' : '') }, dessin, el('p', {}, a ? el('b', {}, BORD.PIECES[i.id].nom) : el('b', {}, 'Une pièce de navire'), a ? ' Déjà à bord.' : ' Elle attend quelqu\'un sur cette île.')); }
@@ -64,12 +64,12 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
   function ile(el, p, i, o) {
     const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
     return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), troupe(el, o.vignette, equipes), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
-      niveau > moyen + 1 ? el('p', { classe: 'attention' }, `Ton équipe est de niveau ${moyen}. Fouille d'abord les autres îles.`) : niveau > i.niveau ? el('p', { classe: 'reputation' }, `Ta réputation te précède : ils étaient de niveau ${i.niveau}.`) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, fil(el, p, i), abord(el, o.vignette, p, i),
+      niveau > moyen + 1 ? el('p', { classe: 'attention' }, `Ton équipe est de niveau ${moyen}. Fouille d'abord les autres îles.`) : niveau > i.niveau ? el('p', { classe: 'reputation' }, `Ta réputation te précède : ils étaient de niveau ${i.niveau}.`) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
       el('div', { classe: 'lieu-butin' }, el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? Math.round(i.prime * 0.4) : i.prime), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite celui qui a pris la place du gardien', clic: o.combattre }, 'Combat direct') : null));
   }
 
   return { VUES, marques, ratelier, entete, troupe, ile, pluriel };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DEFIS !== 'undefined' ? DEFIS : require('./defis.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'),
-  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'));
 if (typeof module !== 'undefined') module.exports = CARTOUCHE;

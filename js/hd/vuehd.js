@@ -375,7 +375,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /** La carte marine. etat : { ouvertes, gagnees, teinte, flotte, large, murs, noms, centre(ms) : le % que la vue regarde, a cet instant }. */
   function carte(iles, etat, nom = 0) {
     const { toile } = preparer(), f = etat.flotte, cle = JSON.stringify([etat.mer, etat.ouvertes, etat.gagnees, etat.teinte, nom, etat.large, f && [f.moi, f.voiles]]); if (fondActif && fondActif.cle === cle) return toile;
-    arreterFond(); const camera = oeilDeCarte(), calme = calmes(), ou = versMer(etat.large), monde = CARTE3D.construire(iles, etat, ou);
+    arreterFond(); const camera = oeilDeCarte(), calme = calmes(), ou = versMer(etat.large), monde = CARTE3D.construire(iles, { ...etat, prendre: images.prendre, regard: camera.quaternion }, ou);
     return vivre(toile, (t, dt, ms) => { const { x } = ou({ x: etat.centre(ms), y: 50 }); camera.position.x = x; monde.suivre(x); monde.animer(t, calme); moteur.image.rendre(monde.scene, camera, { distance: 20.2, marge: 3.6, eclair: 0, temps: calme ? 0 : t, nuages: monde.nuages, tirage: monde.tirage }); }, () => monde.liberer(), cle);
   }
   function arreterFond() { if (!fondActif) return; const f = fondActif; fondActif = null; f.arreter(); }

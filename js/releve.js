@@ -5,7 +5,7 @@ var RELEVE = (function () {
   'use strict';
 
   const ADRESSE = ''; // ou envoyer : l'adresse « exec » d'un script Google Apps. Vide : aucun envoi. publier.py l'ajoute a ce que la page a le droit de joindre.
-  const CLE = 'localgameop.releve.v1', FORMAT = 1, GARDES = 400, PAQUET = 5, GENRES = ['chef', 'bande', 'navire', 'amiral', 'bete'], ISSUES = ['victoire', 'defaite', 'abandon'];
+  const CLE = 'localgameop.releve.v1', FORMAT = 1, GARDES = 400, PAQUET = 5, GENRES = ['chef', 'bande', 'navire', 'amiral', 'bete', 'chasse'], ISSUES = ['victoire', 'defaite', 'abandon'];
   const neuf = () => ({ format: FORMAT, carnet: Array.from(crypto.getRandomValues(new Uint8Array(5)), (n) => (n % 36).toString(36)).join(''), total: 0, envoyes: 0, combats: [] }); // carnet : un numero au hasard, pour ne pas compter deux fois le meme joueur
   const correct = (r) => Boolean(r) && r.format === FORMAT && /^[0-9a-z]{5}$/.test(r.carnet) && Number.isInteger(r.total) && Number.isInteger(r.envoyes) && Array.isArray(r.combats);
 

@@ -14,7 +14,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   function promotion(p, m) {
     const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix) || o.attend === 'place') return [];
     if (o.attend === 'forme') { const but = o.forme.rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : ${o.sacre ? 'devenir' : 'passer'} ${o.nom}`, detail: `${fait}/${but} évolution${but > 1 ? 's' : ''}`, part: fait / but }]; }
-    return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} écus`, part: p.ecus / o.prix }) }];
+    return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} berrys`, part: p.ecus / o.prix }) }];
   }
   /** Sa prochaine evolution, quand son niveau la permet et qu'il ne manque plus que des pieces. */
   function evolution(p, m) {
@@ -25,7 +25,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
     .map((e) => ({ genre: 'maitrise', ou: 'equipage', id: m.id, texte: `${nomAttaque(m.id, e.cle)} ${MAITRISE.SIGNES[e.rang + 1]}`, note: `${nomDe(m.id)} : encore ${e.but - e.fait} réussites pour ${MAITRISE.NOMS[e.rang + 1]}.`, detail: `${e.fait}/${e.but}`, part: (e.fait - (MAITRISE.SEUILS[e.rang - 1] || 0)) / (e.but - (MAITRISE.SEUILS[e.rang - 1] || 0)) }));
   /** Ameliorations permises par le rang, mais pas encore payables. */
   const navire = (p) => Object.keys(N.AMELIORATIONS).map((cle) => ({ cle, o: N.offre(p, cle) })).filter(({ o }) => o && o.bloque && !o.bloque.startsWith('Rang')).map(({ cle, o }) => {
-    const bois = (p.planches || 0) / o.planches, or = p.ecus / o.ecus; return { genre: 'navire', ou: 'chantier', texte: `Navire : ${N.AMELIORATIONS[cle].nom} ${o.niveau}`, detail: bois <= or ? `${p.planches || 0}/${o.planches} planches` : `${p.ecus}/${o.ecus} écus`, part: Math.min(bois, or) };
+    const bois = (p.planches || 0) / o.planches, or = p.ecus / o.ecus; return { genre: 'navire', ou: 'chantier', texte: `Navire : ${N.AMELIORATIONS[cle].nom} ${o.niveau}`, detail: bois <= or ? `${p.planches || 0}/${o.planches} planches` : `${p.ecus}/${o.ecus} berrys`, part: Math.min(bois, or) };
   });
   const iles = (p) => D.ILES.filter((i) => p.ouvertes.includes(i.id) && (p.lieux || {})[i.id]).map((i) => ({ i, f: E.fouille(p, i.id) })).filter(({ f }) => f.faits && f.faits < f.total)
     .map(({ i, f }) => ({ genre: 'ile', ou: 'ile', id: i.id, texte: `${i.nom} fouillée`, detail: `${f.faits}/${f.total}`, part: f.faits / f.total }));
@@ -36,8 +36,15 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
     return [present ? { ...base, texte: `Aborder ${a.nom}`, note: `${a.nom} t'attend au large. ${a.texte}`, detail: moyen >= force ? 'à ta portée' : `niv. ${moyen}/${force}`, part: Math.min(0.96, moyen / force) } : { ...base, texte: 'Un navire amiral', note: `Il paraît après ${a.apres} îles gagnées dans cette mer.`, detail: `${n}/${a.apres} îles`, part: n / a.apres }];
   }
 
+  /** Les quinze navires a prendre, puis celui qui vient demander des comptes. */
+  function chasse(p) {
+    if (!SAGA.prises(p).length) return []; const { reste, attente, chasse: la } = ABORDAGE.accalmie(p), n = ABORDAGE.ACCALMIE.voiles, base = { genre: 'chasse', ou: 'mer', mer: p.ouvertes.some((id) => P.ile(id).mer === 2) ? 2 : 1 }; if (reste === n) return []; const { CHASSE: C } = ABORDAGE;
+    if (reste) return [{ ...base, texte: C.battus(p) % 2 ? 'Attirer un roi des mers' : 'Attirer la Marine', note: `Au quinzième navire pris, ${C.battus(p) % 2 ? 'un roi des mers remonte' : 'la Marine envoie quelqu\'un'}. Gros butin.`, detail: `${n - reste}/${n} navires`, part: (n - reste) / n }];
+    const t = C.proie(p), nom = C.nomDe(t), moyen = P.niveauMoyen(p); return [{ ...base, texte: `Battre ${nom}`, note: attente ? `${nom} arrive. Prépare ton équipe.` : `${nom} t'attend au large. Ensuite, quinze navires ressortiront.`, detail: attente ? 'dans quelques minutes' : `niv. ${moyen}/${t.niveau}`, part: attente ? 0.9 : Math.min(0.97, moyen / t.niveau) }];
+  }
+
   /** Tous les buts en cours : { genre, texte, detail, part de 0 a 1, ou, id, note }. */
-  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...amiral(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
+  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...amiral(p), ...chasse(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
   /** Les plus proches, un seul par genre pour varier. */
   function proches(p, max = 3) { return tous(p).sort((a, b) => b.part - a.part).filter((b, k, l) => l.findIndex((x) => x.genre === b.genre) === k).slice(0, max); }
 
@@ -45,16 +52,16 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   const AVANCE_RESERVE = 3, MAX_PISTES = 3; // niveaux d'avance a partir desquels un membre en reserve merite une place
   const enumerer = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0]);
   // Une piste au plus par genre, pour que les trois proposees soient de vraies alternatives. Chacune renvoie { texte, detail, ou, id, mer } ou null.
-  function pistePromotion(p, equipe) { const m = equipe.find((x) => P.promouvable(p, x)); if (!m) return null; const o = P.promotion(p, m); return { ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} peut passer ${o.nom}`, detail: `${o.prix} écus` }; }
+  function pistePromotion(p, equipe) { const m = equipe.find((x) => P.promouvable(p, x)); if (!m) return null; const o = P.promotion(p, m); return { ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} peut passer ${o.nom}`, detail: `${o.prix} berrys` }; }
   function pisteEvolution(p, equipe) { const l = equipe.map((m) => ({ m, o: P.prochaineEvolution(p, m) })).filter(({ o }) => o && o.possible)[0]; return l ? { ou: 'equipage', id: l.m.id, texte: `${nomDe(l.m.id)} peut évoluer : ${l.o.nom}`, detail: `${l.o.prix} pièces` } : null; }
   function pisteTalents(equipe) { const l = equipe.filter(P.talentsLibres); return l.length ? { ou: 'equipage', id: l[0].id, texte: `Talents à choisir : ${enumerer(l.map((m) => nomDe(m.id)))}`, detail: 'gratuit' } : null; }
   function pisteReserve(p, equipe) {
     const faible = Math.min(...equipe.map((m) => m.niveau)), frais = p.equipage.filter((m) => !p.equipe.includes(m.id)).sort((a, b) => b.niveau - a.niveau)[0];
     return frais && frais.niveau >= faible + AVANCE_RESERVE ? { ou: 'equipage', id: frais.id, texte: `${nomDe(frais.id)} attend en réserve`, detail: `niv. ${frais.niveau}` } : null;
   }
-  function pisteNavire(p) { const [pose] = Object.keys(N.AMELIORATIONS).map((cle) => ({ cle, o: N.offre(p, cle) })).filter(({ o }) => o && !o.bloque); return pose ? { ou: 'chantier', texte: `Navire : ${N.AMELIORATIONS[pose.cle].nom}`, detail: `${pose.o.ecus} écus` } : null; }
-  const pisteIle = (p, ile) => { if (!ile) return null; const f = E.fouille(p, ile); return f.faits < f.total ? { ou: 'ile', id: ile, texte: 'Débarquer et fouiller l\'île', detail: 'écus et planches' } : null; };
-  const pisteMer = (p) => (SAGA.prises(p).length && ABORDAGE.accalmie(p).reste ? { ou: 'mer', mer: p.ouvertes.some((id) => P.ile(id).mer === 2) ? 2 : 1, texte: 'Aborder une voile', detail: 'expérience et écus' } : null);
+  function pisteNavire(p) { const [pose] = Object.keys(N.AMELIORATIONS).map((cle) => ({ cle, o: N.offre(p, cle) })).filter(({ o }) => o && !o.bloque); return pose ? { ou: 'chantier', texte: `Navire : ${N.AMELIORATIONS[pose.cle].nom}`, detail: `${pose.o.ecus} berrys` } : null; }
+  const pisteIle = (p, ile) => { if (!ile) return null; const f = E.fouille(p, ile); return f.faits < f.total ? { ou: 'ile', id: ile, texte: 'Débarquer et fouiller l\'île', detail: 'berrys et planches' } : null; };
+  const pisteMer = (p) => (SAGA.prises(p).length && ABORDAGE.accalmie(p).reste ? { ou: 'mer', mer: p.ouvertes.some((id) => P.ile(id).mer === 2) ? 2 : 1, texte: 'Aborder une voile', detail: 'expérience et berrys' } : null);
   /** Ce qui rend plus fort tout de suite, du plus utile au moins utile. Rien d'impayable. ile : celle ou l'on vient de perdre, s'il y en a une. */
   function pistes(p, ile = null) {
     const equipe = p.equipe.map((id) => P.membre(p, id));

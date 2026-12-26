@@ -7,9 +7,9 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   const MOUILLAGE = { x: 436, y: 552, k: 4 / 3, entree: 900, equipage: 78 }, CAMERA = { x: 0.5, y: 0.52, zoom: 1 }; // en pixels de l'ecran ; k : un pixel de la planche ; entree : en ms
   const nomDe = (id) => D.PERSOS[id].nom, majuscule = (t) => t[0].toUpperCase() + t.slice(1);
   const crans = (el, n, total) => el('span', { classe: 'crans', role: 'img', 'aria-label': `niveau ${n} sur ${total}` }, ...Array.from({ length: total }, (_, i) => el('i', { classe: i < n ? 'plein' : '' })));
-  const prix = (el, { ecus, planches }) => [el('span', { classe: 'ecus' }, `${ecus} écus`), el('span', { classe: 'planches' }, `${planches} planches`)];
+  const prix = (el, { ecus, planches }) => [el('span', { classe: 'ecus' }, `${ecus} berrys`), el('span', { classe: 'planches' }, `${planches} planches`)];
   /** Le meme prix en petit : les icones disent la monnaie. */
-  const prixCourt = (el, { ecus, planches }) => [el('span', { classe: 'ecus', 'aria-label': `${ecus} écus` }, String(ecus)), el('span', { classe: 'planches', 'aria-label': `${planches} planches` }, String(planches))];
+  const prixCourt = (el, { ecus, planches }) => [el('span', { classe: 'ecus', 'aria-label': `${ecus} berrys` }, String(ecus)), el('span', { classe: 'planches', 'aria-label': `${planches} planches` }, String(planches))];
 
   // --- rarete et specialite -----------------------------------------------------------------------
   /** La couleur d'une rarete de navire : celle des personnages qui ont autant d'etoiles. */

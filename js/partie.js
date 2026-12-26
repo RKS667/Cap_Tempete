@@ -56,9 +56,9 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Le gardien d'une ile qui reste a prendre est un mur : il faut etre pret. MURS : de combien il depasse les bandes de son ile, lui et les siens, en Houle.
   // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe ordinaire passe du premier coup neuf fois sur dix au debut, une fois sur deux a la fin.
   const MURS = {
-    ancres: 2.1, tonneaux: 2.1, carillon: 2.7, baratie: 2.2, semaphore: 2.0, lanterne: 4.9, cratere: 4.9, veilleurs: 3.3, salines: 2.9, sablier: 3.0, coques: 2.9,
-    voliere: 2.3, marmites: 2.7, serre: 3.6, duel: 2.4, citadelle: 2.8, brumes: 1.5, ambrelune: 3.0, oeil: 3.5, treille: 5.2, passe: 3.0, gueule: 3.0,
-    bastion: 3.0, miroirs: 3.2, golfe: 7.8, marche: 4.7, plateau: 5.9, fonderie: 6.3, quilles: 4.2, craie: 5.1, forge: 8, balise: 3.2, col: 6.5,
+    ancres: 2.0, tonneaux: 1.9, carillon: 2.5, baratie: 2.1, semaphore: 2.0, lanterne: 4.5, cratere: 4.8, veilleurs: 3.2, salines: 3.0, sablier: 3.1, coques: 3.3,
+    voliere: 2.4, marmites: 2.7, serre: 3.7, duel: 2.6, citadelle: 2.8, brumes: 1.5, ambrelune: 3.0, oeil: 3.9, treille: 5.4, passe: 3.4, gueule: 3.5,
+    bastion: 3.3, miroirs: 3.7, golfe: 8, marche: 5.2, plateau: 6.4, fonderie: 6.3, quilles: 4.1, craie: 5.0, forge: 7.8, balise: 3.1, col: 6.1,
   };
   const REVANCHE = { part: 0.08, max: 5 }, MUR = { atk: 0.8, usure: 0.13, part: { brise: 0.3, houle: 1, tempete: 1 } }; // atk : l'attaque monte moins vite que les PV ; part : ce que chaque difficulte garde du mur ; usure : ce qu'il en perd a chaque defaite contre lui, on ne reste jamais coince
   // Les combats a plusieurs vagues trainaient en longueur : la, le mur frappe plus et encaisse moins.
@@ -321,7 +321,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.rangMax(m.id) && !(EVOLUTIONS.sacre(m) && EVOLUTIONS.avantSacre(m)));
   /** Prises en mer, et l'ordre de bord choisi parmi ceux des amiraux battus. */
   function merValide({ abordages: a, ordre }) {
-    const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false; const { vague: v } = a; if (v !== undefined && !(v && Number.isInteger(v.prises) && v.prises >= 0 && Number.isFinite(v.reprise))) return false;
+    const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false; const { vague: v } = a; if (v !== undefined && !(v && Number.isInteger(v.prises) && v.prises >= 0 && Number.isFinite(v.reprise) && (v.proie === undefined || (!!v.proie && typeof v.proie === 'object')))) return false; if (a.chasses !== undefined && !(Number.isInteger(a.chasses) && a.chasses >= 0)) return false;
     const pris = a.amiraux.map((id) => D.AMIRAUX.find((x) => x.id === id)); return pris.every(Boolean) && (sans || pris.some((x) => x.ordre === ordre));
   }
   function valide(p) {
@@ -330,6 +330,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       && liste(p.equipe) && p.equipe.length > 0 && p.equipe.length <= TAILLE_EQUIPE && p.equipe.every((id) => possede(p, id))
       && liste(p.ouvertes) && p.ouvertes.length > 0 && p.ouvertes.every((id) => ile(id)) && liste(p.gagnees)
       && liste(p.taverne) && p.taverne.every((o) => o && D.PERSOS[o.id] && Number.isFinite(o.prix)) && Number.isFinite(p.ecus) && Number.isFinite(p.graine)
+      && (p.completes === undefined || (liste(p.completes) && p.completes.every((id) => ile(id))))
       && (p.croises === undefined || (liste(p.croises) && p.croises.every((id) => Object.hasOwn(D.PERSOS, id))))
       && table(p.formation, placeValide) && table(p.recits, mots) && mots(p.sac) && mots(p.quetes) && mots(p.vues) && mots(p.attente) && PRIME.valide(p.prime) && SAGA.valide(p)
       && table(p.defis, liste) && table(p.retours, Number.isFinite) && table(p.revanches, (n) => Number.isInteger(n) && n >= 0) && table(p.lieux, liste) && N.valide(p.navire) && N.bordValide(p.bord) && merValide(p) && N.livreeValide(p.livree) && FLOTTE.valide(p.flotte) && FLOTTE.amarresValides(p.amarres, (navire, bord) => N.valide(navire) && N.bordValide(bord), N.livreeValide) && (p.foudres === undefined || (liste(p.foudres) && p.foudres.every((id) => ile(id)))) && C.valide(p.contrats)

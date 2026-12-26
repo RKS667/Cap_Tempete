@@ -22,7 +22,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     canons: { nom: 'Canons', texte: (v) => `Une bordée ouvre chaque combat : les ennemis perdent ${pc(v)} de PV`, valeurs: [0.03, 0.05, 0.07, 0.09, 0.12] },
     cuisine: { nom: 'Cambuse', texte: (v) => `+${v} élan au début de chaque combat`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
     proue: { nom: 'Figure de proue', texte: (v) => `On la voit de loin : +${pc(v)} de Légendes à la taverne`, valeurs: [0.003, 0.006, 0.009, 0.012, 0.015] },
-    cale: { nom: 'Grande cale', texte: (v) => `+${pc(v)} d'écus gagnés`, valeurs: [0.08, 0.16, 0.24, 0.32, 0.4] },
+    cale: { nom: 'Grande cale', texte: (v) => `+${pc(v)} de berrys gagnés`, valeurs: [0.08, 0.16, 0.24, 0.32, 0.4] },
     hamacs: { nom: 'Hamacs', texte: (v) => `Ceux qui restent à bord gagnent ${pc(v)} de l'expérience`, valeurs: [0.6, 0.7, 0.8, 0.9, 1], socle: 0.5, plafond: 1 }, // socle : ce que la reserve gagne deja sans hamac ; plafond : jamais plus que ceux qui se battent
     vigie: { nom: 'Nid-de-pie', texte: (v) => `+${v} en vitesse : ton équipe joue plus tôt`, valeurs: [1, 2, 3], paliers: [0, 2, 4] },
     infirmerie: { nom: 'Infirmerie', texte: (v) => `Chaque combattant récupère ${pc(v)} de ses PV à chaque tour`, valeurs: [0.005, 0.01, 0.015, 0.02, 0.025] },
@@ -41,6 +41,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     etoile: '....1.... ....1.... ...111... 111111111 .1111111. ..11111.. ..11.11.. .11...11. .1.....1.', lune: '...111... .111..... .11...... 111...... 111...... 111.....1 .111...11 ..111111. ....11...',
     eclair: '.....11.. ....11... ...11.... ..11111.. ....111.. ....11... ...11.... ..11..... ..1......', phare: '....1.... ...111... 1..1.1..1 ...111... 1..111..1 ...1.1... ..11111.. ..1...1.. .1111111.',
     chope: '..1.1.1.. .1111111. .111111.. .11111111 .111111.1 .111111.1 .11111111 .111111.. .111111..', tortue: '....1.... ...111... .1.111.1. ..11111.. .1111111. .1111111. ..11111.. .1.111.1. ....1....', tour: '.1.1.1.1. .1111111. ..11111.. ..11.11.. ..11111.. ..11111.. ..11111.. .1111111. 111111111',
+    mouette: '......... 11.....11 111...111 .111.111. ..11111.. ...111... ....1.... ......... .........',
     masque: '.1111111. 111111111 1..111..1 111111111 111111111 1.11111.1 11.....11 .1111111. ...111...', plume: '......111 .....1111 ....1111. ...11111. ..1111... ..1111... .111..... .1....... 1........', rire: '......... 1.......1 11.....11 111111111 1.1.1.1.1 1.1.1.1.1 .1111111. ..11111.. .........',
   };
   const LIVREE_DEPART = { couleur: 'lagon', embleme: 'aucun' };
@@ -63,14 +64,14 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   const avantPlace = (p) => { const suite = GREEMENTS[emplacements(p)]; return suite === undefined ? null : suite - total(p); };
 
   // --- renom ------------------------------------------------------------------
-  const PART_DEFI = 0.3, PART_FOUDRE = 0.25, RENOM_LIEU = 12, RENOM_RECRUE = 25, RENOM_PRISE = 12, RENOM_QUETE = 30, RENOM_BETE = 40;
+  const PART_DEFI = 0.3, PART_FOUDRE = 0.25, RENOM_LIEU = 12, RENOM_RECRUE = 25, RENOM_PRISE = 12, RENOM_QUETE = 30, RENOM_BETE = 40, RENOM_CHASSE = 120, RENOM_COMPLETE = 60;
   /** Le renom se deduit de tout ce que l'equipage a accompli : rien a sauver en plus. */
   function renom(p) {
     const prises = SAGA.prises(p), iles = D.ILES.filter((i) => prises.includes(i.id)).reduce((s, i) => s + i.prime, 0), defis = D.ILES.reduce((s, i) => s + ((p.defis || {})[i.id] || []).length * Math.round(i.prime * PART_DEFI), 0);
-    const lieux = Object.values(p.lieux || {}).reduce((s, l) => s + l.length, 0) * RENOM_LIEU; const foudres = D.ILES.filter((i) => (p.foudres || []).includes(i.id)).reduce((s, i) => s + Math.round(i.prime * PART_FOUDRE), 0); return iles + defis + foudres + lieux + Math.max(0, p.equipage.length - 3) * RENOM_RECRUE + (p.contrats ? p.contrats.faits * 40 : 0) + (p.quetes || []).length * RENOM_QUETE + (p.betes ? p.betes.vaincues.length * RENOM_BETE : 0) + renomEnMer(p.abordages);
+    const lieux = Object.values(p.lieux || {}).reduce((s, l) => s + l.length, 0) * RENOM_LIEU; const foudres = D.ILES.filter((i) => (p.foudres || []).includes(i.id)).reduce((s, i) => s + Math.round(i.prime * PART_FOUDRE), 0); return iles + defis + foudres + lieux + Math.max(0, p.equipage.length - 3) * RENOM_RECRUE + (p.contrats ? p.contrats.faits * 40 : 0) + (p.quetes || []).length * RENOM_QUETE + (p.completes || []).length * RENOM_COMPLETE + (p.betes ? p.betes.vaincues.length * RENOM_BETE : 0) + renomEnMer(p.abordages);
   }
   /** Une prise ordinaire compte un peu, un navire amiral compte sa prime. */
-  const renomEnMer = (a) => (a ? a.faits * RENOM_PRISE + D.AMIRAUX.filter((x) => a.amiraux.includes(x.id)).reduce((s, x) => s + x.prime, 0) : 0);
+  const renomEnMer = (a) => (a ? a.faits * RENOM_PRISE + (a.chasses || 0) * RENOM_CHASSE + D.AMIRAUX.filter((x) => a.amiraux.includes(x.id)).reduce((s, x) => s + x.prime, 0) : 0);
   const rangDe = (points) => RANGS.filter((r) => points >= r.seuil).length - 1;
   const rang = (p) => rangDe(renom(p));
   /** { points, rang, nom, suivant, part } : ou en est l'equipage avant le prochain rang. */
@@ -82,7 +83,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   /** Prochaine amelioration : { niveau, ecus, planches, texte, bloque } ou null si tout est fait. bloque : la raison, ou null. */
   function offre(p, cle) {
     const n = niveauDe(p, cle); if (n >= niveaux(cle)) return null; const palier = (AMELIORATIONS[cle].paliers || [])[n] ?? n, { ecus, planches } = PRIX[palier], requis = RANG_REQUIS[palier], manque = rang(p) < requis;
-    return { niveau: n + 1, ecus, planches, texte: AMELIORATIONS[cle].texte(vaut(p, cle, n + 1)), bloque: manque ? `Rang « ${RANGS[requis].nom} » requis` : p.ecus < ecus ? 'Pas assez d\'écus' : (p.planches || 0) < planches ? 'Pas assez de planches' : null };
+    return { niveau: n + 1, ecus, planches, texte: AMELIORATIONS[cle].texte(vaut(p, cle, n + 1)), bloque: manque ? `Rang « ${RANGS[requis].nom} » requis` : p.ecus < ecus ? 'Pas assez de berrys' : (p.planches || 0) < planches ? 'Pas assez de planches' : null };
   }
   function ameliorer(p, cle) {
     const o = offre(p, cle); if (!o || o.bloque) return p;

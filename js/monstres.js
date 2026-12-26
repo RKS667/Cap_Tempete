@@ -18,7 +18,7 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   const BUTIN = { pieces: 12, premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // ce que rapporte un danger moyen ; la premiere victoire sur chacune double ses pieces. Voir danger.js
     ECART_NIVEAU = 1, ECART_MAX = 3, MANCHE_NAUFRAGE = 14;
 
-  const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom);
+  const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom), imageDe = (b) => EVOLUTIONS.image(b);
   const etatDe = (p) => ({ trajets: 0, prochaine: PREMIERE, port: null, vaincues: [], attend: null, ...p.betes });
   const hasard = (p, sel) => R.tirage((p.graine + sel * 7919) | 0).valeur;
 
@@ -62,6 +62,6 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
     const apres = P.gagnerPieces({ ...partie, betes: { ...e, attend: null, vaincues: [...new Set([...e.vaincues, bete.cle])] } }, pieces); return { partie: apres, bilan: { ...bilan, pieces, bete: true, renom: [N.renom(p), N.renom(apres)] } };
   }
 
-  return { LISTE, lire, nomDe, naviguer, fuir, resister, combat, neuve, vaincre };
+  return { LISTE, lire, nomDe, imageDe, preparer, naviguer, fuir, resister, combat, neuve, vaincre };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = MONSTRES;
