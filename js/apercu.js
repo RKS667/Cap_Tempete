@@ -12,13 +12,13 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   const PORTEES = {
     cible: (n) => (n > 1 ? `jusqu'à ${cases(n)}` : 'au contact'), ligne: (n) => `${cases(n)} en ligne`, tour: (n) => (n > 1 ? `tout autour, ${cases(n)}` : 'tout autour'),
     zone: (n) => `croix de 5 cases, jusqu'à ${cases(n)}`, charge: (n) => `charge, jusqu'à ${cases(n)}`, permute: (n) => `échange de place, jusqu'à ${cases(n)}`,
-    soin: (n) => `un allié, jusqu'à ${cases(n)}`, cri: (n) => `les alliés à ${cases(n)}`,
+    soin: (n, t) => (t.etendue === 'equipe' ? 'toute l\'équipe, lui compris' : t.etendue === 'autour' ? `les alliés à ${cases(n)}, lui compris` : `${t.etendue ? 'une croix de 5 cases' : 'un allié'}, jusqu'à ${cases(n)}`), cri: (n) => `les alliés à ${cases(n)}`,
   };
 
   /** Une attaque prete a afficher et a jouer. */
-  function preparer({ id, niveau, choix, eveil, grade, stade, forme }, cle) {
-    const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
-    return { cle, t, x, portee: PORTEES[t.forme](portee), cout: t.cout ? `${t.cout} élan` : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
+  function preparer({ id, niveau, choix, eveil, grade, stade, forme, fruit }, cle) {
+    const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
+    return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
   }
 
   /** Avancement de la maitrise, pour un membre de l'equipage. compte : ses attaques reussies. */

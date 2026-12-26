@@ -20,7 +20,12 @@ dialog.theatre:focus { outline: none; }
 .theatre-rideau.clin { animation: rideau-clin .5s both; }
 @keyframes rideau-clin { from { opacity: 1; } }
 .theatre-passer { position: absolute; z-index: 1; right: 18px; top: 66px; font-size: 16px; }
-.theatre-passer[hidden] { display: none; }
+/* Un bouton a tenir : discret tant qu'on n'y touche pas, il se remplit pendant qu'on reste appuye. Voir maintien.js. */
+.maintien { --part: 0; position: relative; display: inline-flex; align-items: center; gap: 8px; overflow: hidden; touch-action: none; user-select: none; }
+.maintien i { position: absolute; inset: 5px; background: #ffd95e; opacity: .55; transform: scaleX(var(--part)); transform-origin: left; pointer-events: none; }
+.maintien span, .maintien small { position: relative; } .maintien small { display: none; font: 700 13px/1 var(--texte); }
+.maintien.tenu small, .maintien:hover small, .maintien:focus-visible small { display: inline; }
+.theatre-passer.maintien { position: absolute; padding: 4px 11px 6px; font-size: 14.5px; opacity: .72; } .theatre-passer.maintien:hover, .theatre-passer.maintien:focus-visible, .theatre-passer.maintien.tenu { opacity: 1; }
 .calme .theatre-carton.vu, .calme .theatre-rideau.clin { animation: none; }
 .calme .theatre-rideau { transition: none; }
 

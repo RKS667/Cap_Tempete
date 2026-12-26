@@ -1,5 +1,5 @@
 // La fenetre de formation : ou chacun commence, dans tous les combats. On prend quelqu'un a la souris, ou on le choisit puis on clique une case. Les regles sont dans partie.js et regles.js.
-var FORMATION = (function (D, R, P, EVOLUTIONS, GLISSER) {
+var FORMATION = (function (D, R, P, EVOLUTIONS, GLISSER, SOIGNEURS) {
   'use strict';
 
   const CONSEILS = {
@@ -27,7 +27,7 @@ var FORMATION = (function (D, R, P, EVOLUTIONS, GLISSER) {
     }
     function fiche(p) {
       const x = D.PERSOS[choisi], m = P.membre(p, choisi), portee = x.portee > 1 ? `frappe jusqu'à ${x.portee} cases` : 'frappe au contact';
-      return el('aside', { style: `--style:${D.STYLES[x.style].couleur}` }, vignette(EVOLUTIONS.image(m), 150, 130), el('h3', {}, x.nom), el('p', { classe: 'formation-style' }, `${D.STYLES[x.style].nom}, ${portee}`), el('p', {}, CONSEILS[x.style]));
+      return el('aside', { style: `--style:${D.STYLES[x.style].couleur}` }, vignette(EVOLUTIONS.image(m), 150, 130), el('h3', {}, x.nom), el('p', { classe: 'formation-style' }, `${SOIGNEURS.metier(choisi)}, ${portee}`), el('p', {}, SOIGNEURS.de(choisi) ? SOIGNEURS.CONSEIL : CONSEILS[x.style]));
     }
     function remplir(garde) {
       const p = lire(); if (!p.equipe.includes(choisi)) choisi = p.equipe[0];
@@ -41,5 +41,5 @@ var FORMATION = (function (D, R, P, EVOLUTIONS, GLISSER) {
   }
 
   return { CONSEILS, cases, ombre, ouvrir };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
 if (typeof module !== 'undefined') module.exports = FORMATION;

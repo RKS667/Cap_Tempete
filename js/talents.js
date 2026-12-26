@@ -105,7 +105,7 @@ var TALENTS = (function (GENS) {
       [t('Médecin de bord', { soins: 1.25 }), t('Plumes bleues', { regen: 0.03 })],
       [t('Vol du phénix', { vole: true }), t('Serres tendues', { art1: { puissance: 1.15, pousse: 1 } })],
       [t('Première flotte', { aura: 1.1 }), t('Fujiazami', { subit: si('loin', 0.8) })],
-      [t('Flammes en éventail', { art2: { portee: 2, cout: -1 } }), t('Flammes sans chaleur', { soigne: 0.05 })],
+      [t('Flammes en éventail', { art2: { rend: 0.06, cout: -1 } }), t('Flammes sans chaleur', { soigne: 0.05 })],
       [t('Phénix', { sursaut: 0.5 }), t('Ho-in total', { art1: { puissance: 1.2, portee: 1 } })]],
     revolutionnaire: [
       [t('Sourire en toute occasion', { pv: 1.12 }), t('Enfant d\'une île du ciel', { vit: 3 })],

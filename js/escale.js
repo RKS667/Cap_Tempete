@@ -1,7 +1,7 @@
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -92,7 +92,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)); }
   /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
   const visible = (p, o) => (actif(p, o) || (o.type === 'gouffre' && present(p, o))) && (o.genre !== 'cachette' || ici(p).objets.some((q) => q.genre === 'carnet' && fait(p, q.cle)) || flaire(p) || calee(p));
-  const ouvert = (p, o) => fait(p, o.cle);
+  // Un coffre vide se remplit au bout d'une heure de vrai temps, jeu ferme compris. p.coffres : { 'ile/cle': [fois ouvert, quand] }. La fouille de l'ile, elle, reste faite.
+  const REMPLIR = 60 * 60 * 1000, adresse = (ile, o) => `${ile}/${o.cle}`, fois = (p, ile, o) => ((p.coffres || {})[adresse(ile, o)] || [0])[0];
+  /** Ce qui manque avant qu'il soit plein, en ms. Rien pour un coffre ouvert avant que cela existe, ni si l'horloge a recule. */
+  function attente(p, ile, o, maintenant = Date.now()) { const c = (p.coffres || {})[adresse(ile, o)], reste = c ? c[1] + REMPLIR - maintenant : 0; return reste > 0 && reste <= REMPLIR ? reste : 0; }
+  const ouvert = (p, o) => fait(p, o.cle) && !(o.genre === 'coffre' && !attente(p, p.escale.ile, o));
   /** Un brasero brule quand le recit le dit ; le drapeau de l'equipage flotte quand l'ile est gagnee. */
   /** Une lampe allumee, ou le drapeau de l'ile : alors on rend ses couleurs, { teinte, embleme }. */
   const allume = (p, o) => (o.genre === 'pavillon' ? hisse(p) && N.couleurs(p) : Boolean(o.allume) && RECIT.vrai(p, p.escale.ile, o.allume));
@@ -121,6 +125,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   function plume(p, idIle) {
     if (!(p.sac || []).includes('veillecap')) return null; const { faits, total } = fouille(p, idIle), besoin = Math.ceil(total * PART_PLUME);
     return faits < total ? { faits: Math.min(faits, besoin), besoin, reste: total - faits, accordee: faits >= besoin } : null;
+  }
+  /** Les coffres deja ouverts d'une ile : combien, combien sont pleins a nouveau, et dans combien de ms le prochain. */
+  function coffres(p, idIle, maintenant = Date.now()) {
+    const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => o.genre === 'coffre' && trouvee(p, idIle, o)), restes = l.map((o) => attente(p, idIle, o, maintenant)), vides = restes.filter(Boolean);
+    return { total: l.length, pleins: l.length - vides.length, attente: vides.length ? Math.min(...vides) : 0 };
   }
   const calee = (p) => { const a = plume(p, p.escale.ile); return Boolean(a && a.accordee); };
 
@@ -260,7 +269,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Le mot laisse sur l'ile : le sien, ou un mot de passage. */
   const motDe = (p) => { const c = CONTREES.lire(p.escale.ile); return (c && c.mot) || MOTS[rangIle(P.ile(p.escale.ile)) % MOTS.length]; };
   const FAIRE = {
-    coffre: (p, o) => ranger(p, o.cle, butinCoffre(p, o), 'Le coffre s\'ouvre : ', true),
+    /** Son butin, et une fois sur deux cents un fruit du demon par-dessus. */
+    coffre(p, o) {
+      const { ile } = p.escale, n = fois(p, ile, o) + (fait(p, o.cle) && !fois(p, ile, o) ? 1 : 0), garde = { ...p, coffres: { ...p.coffres, [adresse(ile, o)]: [n + 1, Date.now()] } }, r = ranger(garde, o.cle, butinCoffre(p, o), n ? 'Le coffre s\'est rempli : ' : 'Le coffre s\'ouvre : ', true), fruit = FRUITIER.tirer(p, adresse(ile, o), n);
+      return fruit ? { ...r, p: FRUITIER.trouver(r.p, fruit), suite: { fruit } } : r;
+    },
     cachette: (p, o) => ranger(p, o.cle, butinCachette(p), 'Sous la croix, une caisse cerclée de cuivre : ', true),
     carnet(p, o) { const texte = motDe(p), r = ranger(p, o.cle, { xp: 20 + P.ile(p.escale.ile).niveau * 8, niveau: P.ile(p.escale.ile).niveau }, '', false); return { ...r, texte, page: true, note: ici(p).objets.some((q) => q.genre === 'cachette' && !faitsDe(p, p.escale.ile).includes(q.cle)) ? `Au dos, une croix marque un endroit de l'île. ${r.texte}` : r.texte, son: 'page' }; },
     ouvrir(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { p: noter(p, o.cle), texte: `${D.PERSOS[m.membre.id].nom} s'en charge : ${q.ouvert}`, son: q.son } : null; },
@@ -277,7 +290,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   function agirSur(p, cle, action) {
     const o = objetDe(p, cle), rien = { p, texte: '' }; if (!o || !visible(p, o)) return rien; if (/^(fin|choix):/.test(action)) return jouer(p, o, action);
     if (o.genre === 'carnet' && fait(p, cle)) return { p, texte: motDe(p), page: true, note: '', son: 'page' };
-    if (o.genre === 'coffre' && fait(p, cle)) return rien; const f = FAIRE[o.genre] || ({ obstacle: action === 'ouvrir' && FAIRE.ouvrir, feu: action === 'veiller' && !p.escale.entrain && FAIRE.veiller })[o.genre]; return (f && f(p, o)) || rien;
+    if (o.genre === 'coffre' && ouvert(p, o)) return rien; const f = FAIRE[o.genre] || ({ obstacle: action === 'ouvrir' && FAIRE.ouvrir, feu: action === 'veiller' && !p.escale.entrain && FAIRE.veiller })[o.genre]; return (f && f(p, o)) || rien;
   }
 
   /** Victoire contre une bande ou une recrue. Le gardien passe par PARTIE.victoire. Renvoie { p, bilan }. */
@@ -320,6 +333,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     return fait / l.reduce((n, { f, i }) => n + f.total + 1 + i.defis.length, 0);
   }
 
-  return { theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+  return { theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

@@ -61,11 +61,16 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     const l = E.recrues(p, i.id); if (!l.length) return null; const attend = l.find((r) => r.la && !r.abord), n = l.filter((r) => r.abord).length, dire = (r) => `${nomDe(r.id)} : ${r.abord ? 'à bord.' : r.indice}`;
     return el('section', { classe: 'abord' }, el('h3', {}, 'À recruter ici', el('small', {}, `${n}/${l.length}`)), el('ul', {}, ...l.map((r) => el('li', { classe: r.abord ? 'pris' : r.la ? 'la' : '', title: dire(r), 'aria-label': dire(r) }, vignette(r.id, 35, 35, 'tete')))), attend ? el('p', {}, attend.indice) : null);
   }
+  /** Les coffres vides d'une ile, qui se remplissent avec le temps. Rien tant qu'on n'en a ouvert aucun. */
+  function coffres(el, p, i) {
+    const c = E.coffres(p, i.id); if (!c.total) return null; const minutes = Math.ceil(c.attente / 60000);
+    return el('p', { classe: 'coffres-ligne' + (c.pleins ? ' pleins' : '') }, c.pleins ? `${pluriel(c.pleins, 'coffre')} à rouvrir ici.` : `Coffres vides : ils se remplissent dans ${minutes} min.`);
+  }
   function ile(el, p, i, o) {
     const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
     return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), troupe(el, o.vignette, equipes), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
       niveau > moyen + 1 ? el('p', { classe: 'attention' }, `Ton équipe est de niveau ${moyen}. Fouille d'abord les autres îles.`) : niveau > i.niveau ? el('p', { classe: 'reputation' }, `Ta réputation te précède : ils étaient de niveau ${i.niveau}.`) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
-      el('div', { classe: 'lieu-butin' }, el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? Math.round(i.prime * 0.4) : i.prime), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
+      el('div', { classe: 'lieu-butin' }, el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? Math.round(i.prime * 0.4) : i.prime), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite celui qui a pris la place du gardien', clic: o.combattre }, 'Combat direct') : null));
   }
 

@@ -1,6 +1,6 @@
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   'use strict';
 
   const PALIERS = [5, 10, 16, 23, 30], COTES = ['a', 'b'];
@@ -66,7 +66,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
   // Une forme est un don comme un autre : « luffy@gear2 ». Ce que valent ses evolutions aussi : « luffy+3 ». Voir evolutions.js.
   const FORMES = Object.fromEntries(Object.entries(EVOLUTIONS.PAR_PERSO).flatMap(([id, l]) => l.flatMap((f) => { const force = EVOLUTIONS.force(id, f.rang, D.PERSOS[id].rarete); return [...(f.effet ? [[`${id}@${f.cle}`, { nom: f.nom, effet: f.effet, texte: raconter(f.effet, id) }]] : []), ...(force ? [[`${id}+${f.rang}`, { nom: `Évolution ${f.rang}`, effet: force, texte: raconter(force, id) }]] : [])]; })));
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
@@ -100,8 +101,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
   const arbre = (id, niveau, choix = [], eveil = 0) => TALENTS[id].map((_, i) => { const cles = COTES.map((c) => i + 1 + c); return { palier: PALIERS[i], ouvert: niveau >= PALIERS[i], eveille: eveil > i, choix: cles, pris: cles.find((c) => choix.includes(c)) || null }; });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
-  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, et de la forme portee. */
-  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme })];
+  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, et du fruit qu'il a mange. */
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : [])];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-5][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -110,5 +111,5 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS) {
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
   return { NEUTRE, PALIERS, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

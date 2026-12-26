@@ -18,6 +18,7 @@ var MEMENTO = (function (BONUS, REGLES) {
     ['Hauteur, abri', 'Frapper depuis une hauteur : +20\u00a0%. Toucher quelqu\'un à l\'abri : -25\u00a0%.'],
     ['Avantage', 'Poigne bat Lame, Lame bat Ruse, Ruse bat Poigne : +25\u00a0%. Dans l\'autre sens : -18\u00a0%.'],
     ['À l\'eau', 'Perd 12\u00a0% de ses PV, ou 26\u00a0% avec un fruit du démon, et remonte Ralenti.'],
+    ['Soigneur', 'Croix blanche à côté de ses PV. Il rend des PV aux siens : c\'est souvent lui qu\'il faut viser d\'abord.'],
     ['Champion', 'Marqué d\'une étoile. Il a une force de plus : survole-le pour la lire.'],
   ];
 

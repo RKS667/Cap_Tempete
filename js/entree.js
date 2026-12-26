@@ -1,5 +1,5 @@
 // L'entree en scene de quelqu'un qui se leve : son ombre dans les rayons, l'eclair, puis lui, en grand, qui frappe. Plus il est rare, plus elle dure.
-var ENTREE = (function (D, T, FICHES, DOSSIERS, EVOLUTIONS, PANTIN, LUEURS, AFFICHE, POUVOIRS) {
+var ENTREE = (function (D, T, FICHES, DOSSIERS, EVOLUTIONS, PANTIN, LUEURS, AFFICHE, POUVOIRS, SOIGNEURS) {
   'use strict';
 
   // En ms. montee : l'ombre avant l'eclair ; tenue : ce qui reste a l'ecran avant de continuer seul, quand on a tout retourne.
@@ -25,7 +25,7 @@ var ENTREE = (function (D, T, FICHES, DOSSIERS, EVOLUTIONS, PANTIN, LUEURS, AFFI
   function mots(el, t, mot) {
     const p = D.PERSOS[t.id], r = T.RARETES[t.rarete], surnom = DOSSIERS.surnom(t.id), l = AFFICHE.ligne(t.id), attaques = FICHES.attaquesDe(t.id, t.forme).slice(1).map((a) => a.nom), pouvoir = POUVOIRS.de(t.id, t.sacre);
     return el('div', { classe: 'entree-mots' }, el('p', { classe: 'entree-rang' }, AFFICHE.etoiles(el, r.etoiles), el('b', {}, r.nom)), el('h3', { classe: p.nom.length > 11 ? 'long' : '' }, p.nom), surnom ? el('p', { classe: 'entree-surnom' }, surnom) : null,
-      el('dl', {}, ...[l.prime ? ['Prime', `${l.texte} berrys`] : null, ['Style', D.STYLES[p.style].nom], t.sacre ? null : ['Attaques', attaques.join(', ')], pouvoir ? ['Pouvoir', t.sacre ? el('span', {}, el('b', {}, pouvoir.nom), ` : ${pouvoir.texte}`) : pouvoir.nom] : null, ...(t.lignes || []), t.chance === undefined ? null : ['Chance', T.pourcent(t.chance)]].filter(Boolean).flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), el('p', { classe: `entree-mot${t.neuf ? ' neuf' : ''}` }, mot));
+      el('dl', {}, ...[l.prime ? ['Prime', `${l.texte} berrys`] : null, ['Style', SOIGNEURS.metier(t.id)], t.sacre ? null : ['Attaques', attaques.join(', ')], pouvoir ? ['Pouvoir', t.sacre ? el('span', {}, el('b', {}, pouvoir.nom), ` : ${pouvoir.texte}`) : pouvoir.nom] : null, ...(t.lignes || []), t.chance === undefined ? null : ['Chance', T.pourcent(t.chance)]].filter(Boolean).flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, b)])), el('p', { classe: `entree-mot${t.neuf ? ' neuf' : ''}` }, mot));
   }
 
   /**
@@ -44,5 +44,5 @@ var ENTREE = (function (D, T, FICHES, DOSSIERS, EVOLUTIONS, PANTIN, LUEURS, AFFI
 
   return { MONTEE, TENUE, TAMBOURS, SACRE, montrer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof DOSSIERS !== 'undefined' ? DOSSIERS : require('./dossiers.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'),
-  typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));
+  typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
 if (typeof module !== 'undefined') module.exports = ENTREE;

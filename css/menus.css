@@ -475,3 +475,51 @@ canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canva
 .formation aside h3 { font-size: 25px; }
 .formation aside p { font-size: 16px; line-height: 1.35; }
 .formation-style { color: color-mix(in srgb, var(--style) 55%, #2a1408); font-weight: 700; }
+
+/* Les soigneurs : une trousse sur leur tuile, leur metier en vert sur leur carte. */
+.croix-soin { position: absolute; left: 6px; top: 7px; z-index: 1; width: 22px; height: 22px; background: url(../assets/interface/ico_salle_infirmerie.png) center / contain no-repeat; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .6)); pointer-events: none; }
+.poste-face .croix-soin { left: 14px; top: 12px; width: 32px; height: 32px; }
+.etendue .poste-face .croix-soin { left: 5px; top: 5px; width: 20px; height: 20px; }
+.fiche .croix-soin { position: static; display: inline-block; width: 19px; height: 19px; margin-left: 6px; vertical-align: -3px; }
+.carte-sous .metier { margin-left: 6px; padding: 0 6px 1px; color: #fff; background: #2f8a57; filter: none; }
+.carte .fruit-mange b { color: #a3203c; }
+
+.coffres-ligne { font-size: 15px; font-weight: 700; color: var(--encre2); } .coffres-ligne.pleins { color: #2c7a4b; }
+
+/* Les fruits du demon */
+.festin-fruit { display: block; background: center / contain no-repeat; image-rendering: pixelated; }
+[data-fruit="gomu"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_gomu.png); } [data-fruit="mera"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_mera.png); }
+[data-fruit="gura"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_gura.png); } [data-fruit="yami"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_yami.png); }
+[data-fruit="hie"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_hie.png); } [data-fruit="pika"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_pika.png); }
+[data-fruit="magu"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_magu.png); } [data-fruit="goro"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_goro.png); }
+[data-fruit="ope"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_ope.png); } [data-fruit="suna"] .festin-fruit { background-image: url(../assets/interface/ico_fruit_suna.png); }
+.fruit-garde { width: 52px; height: 46px; padding: 0; animation: fruit-appel 1.6s ease-in-out infinite; }
+.fruit-garde .festin-fruit { width: 38px; height: 38px; margin: 0 auto; }
+@keyframes fruit-appel { 50% { filter: drop-shadow(0 0 9px #ffd95e); } }
+.festin { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff6e0; background: repeating-conic-gradient(from 0deg at 27% 50%, rgba(190, 120, 255, .13) 0 8deg, transparent 8deg 16deg), radial-gradient(circle at 27% 50%, #6a2f86, #24102e 80%); }
+.festin[open] { display: grid; grid-template-columns: 43% 1fr; align-items: center; }
+.festin-vue { display: grid; place-items: center; }
+.festin-vue .festin-fruit { width: 384px; height: 384px; filter: drop-shadow(0 14px 0 rgba(0, 0, 0, .32)); animation: fruit-vient .6s cubic-bezier(.2, 1.4, .4, 1) both, fruit-flotte 3.2s ease-in-out .6s infinite; }
+.festin.mange .festin-vue .festin-fruit { animation: fruit-part .5s ease-in both; }
+.festin-vue > * { grid-area: 1 / 1; }
+.festin-mangeur { filter: drop-shadow(0 0 26px #ffd95e); animation: fruit-vient .55s cubic-bezier(.2, 1.3, .4, 1) .35s both; }
+@keyframes fruit-vient { from { transform: scale(.1) rotate(-90deg); opacity: 0; } }
+@keyframes fruit-flotte { 50% { transform: translateY(-12px); } }
+@keyframes fruit-part { to { transform: scale(1.7); opacity: 0; } }
+.festin-mots { display: grid; gap: 14px; padding: 0 62px 0 8px; }
+.festin-mots h2 { font-size: 46px; line-height: 1; text-shadow: var(--relief); }
+.festin-mots p { font-size: 18.5px; line-height: 1.4; }
+.festin-mots .festin-titre { font: 400 24px/1.1 var(--titre); color: #ffd36a; }
+.festin-effet { padding: 10px 16px 12px; background: rgba(20, 6, 26, .55); box-shadow: inset 4px 0 0 #ffd36a; }
+.festin-effet b { display: block; font: 400 21px/1.2 var(--titre); color: #ffe08a; }
+.festin-mots .festin-prix { color: #ffc4b4; }
+.festin-mots .rangee { display: flex; gap: 12px; margin-top: 4px; }
+.festin-tete { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.festin-gens { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; max-height: 350px; margin: 0; padding: 4px 10px 6px 4px; overflow-y: auto; list-style: none; }
+.festin-gens li[hidden] { display: none; }
+.festin-gens button { display: grid; justify-items: center; gap: 1px; width: 100%; height: 100%; padding: 5px 4px 8px; }
+.festin-gens b { width: 100%; font: 400 15px/1.1 var(--titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .festin-gens small { font-size: 13px; opacity: .85; }
+.festin-lui { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; } .festin-lui > div { display: grid; gap: 10px; }
+.festin-gains { display: flex; flex-wrap: wrap; gap: 6px 18px; } .festin-gains b { color: #9ff0bd; }
+[data-animations="calmes"] .festin *, [data-animations="calmes"] .fruit-garde { animation: none; }
+[data-animations="calmes"] .festin.mange .festin-vue .festin-fruit { opacity: 0; }

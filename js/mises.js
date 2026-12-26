@@ -36,7 +36,7 @@ var MISES = (function (GENS, D, EVOLUTIONS) {
   const PAR_NATURE = { choc: 'choc', lame: 'lame', feu: 'feu', foudre: 'foudre', tir: 'poudre', souffle: 'vent' };
   // Sa matiere, quand la nature du coup ne suffit pas a la dire : une pour ses deux techniques, ou « premiere/seconde ». « - » laisse la nature decider.
   const QUI = Object.fromEntries((`usopp:bois/poudre robin:petale brook:glace/voix jinbe:eau vivi:fil/voix alvida:fer mohji:roche/voix cabaji:-/fer morgan:fer/choc gaimon:-/bois django:voix/- krieg:-/gaz hatchan:-/ombre arlong:eau bellmere:-/voix momoo:eau seigneur_cote:eau buggy:-/poudre
-    hina:fer mr1:fer mr3:savon miss_valentine:vent/roche koza:-/voix laboon:voix/eau calmar:ombre/eau chat_mer:eau wapol:fer/poudre kureha:choc hiriluk:gaz/petale eneru:lumiere/foudre nola:poison foxy:coeur/choc iceburg:bois lulu:-/fer
+    hina:fer mr1:fer mr3:savon miss_valentine:vent/roche koza:-/voix laboon:voix/eau calmar:ombre/eau chat_mer:eau wapol:fer/poudre kureha:choc/coeur hiriluk:gaz/petale eneru:lumiere/foudre nola:poison foxy:coeur/choc iceburg:bois lulu:-/fer
     lucci:vent/haki kaku:choc/vent kalifa:savon blueno:fer moria:ombre perona:ombre/coeur hogback:poison/roche absalom:sang ryuma:glace/feu oars:roche kid:fer/lumiere killer:sang hawkins:bois apoo:voix drake:lame/roche bonney:coeur bege:poudre/roche
     bepo:choc/foudre magellan:poison hannyabal:feu/voix sadie:petale/roche inazuma:fer aokiji:glace kizaru:lumiere fujitora:ombre/lave zephyr:poudre/fer ain:coeur/lame doll:eau/fer saul:roche olvia:-/petale jozu:lumiere/glace vista:petale izo:poudre/feu thatch:lame/voix
     rakuyo:fer whitey_bay:glace/voix oars_jr:roche teach:ombre burgess:vent/roche shiryu:poison/ombre lafitte:voix/vent van_augur:poudre/vent doc_q:poison hancock:coeur marguerite:vent/coeur dadan:bois/voix hody:eau shirahoshi:eau fisher_tiger:lave/lumiere caribou:ombre/lame
@@ -80,6 +80,12 @@ var MISES = (function (GENS, D, EVOLUTIONS) {
     cri: ({ M, moi, v }) => g(['cri@0'], 240, 0, [t(['onde', 'dome', 'spirale'][v], 'lanceur', 0, 760, 190, M.ton), t('aura', 'touches', 120, 780, 42, moi, { h: 130 }), t(['etoile', 'bulles', 'anneaux'][v], 'touches', 160, 620, 38, M.ton, { h: 110, ecart: 50 })]),
     soin: ({ M, moi, v }) => g(['soin@0'], 270, 0, [t('colonne', 'cible', 0, 880, 54, moi, { h: 190 }), t(['bulles', 'spirale', 'anneaux'][v], 'cible', 60, 1000, 74, M.ton, { h: 170 }), t('aura', 'cible', 120, 820, 44, M.fond, { h: 120 })]),
   };
+  // les soins de zone : une onde part du centre, puis une colonne de lumiere sur chaque allie touche
+  const foule = (M, moi, v, de, r, fort) => [t('onde', de, 0, 900, r, moi, { n: fort ? 4 : 3, ecart: 150 }), t('dome', de, 40, 900, Math.round(r * 0.6), M.ton), t('colonne', 'touches', 160, 900, fort ? 60 : 50, moi, { h: fort ? 230 : 180, ecart: 60 }), t(['bulles', 'spirale', 'anneaux'][v], 'touches', 220, 1000, 66, M.ton, { h: 170, ecart: 60 }), t('aura', 'touches', 260, 820, 42, M.fond, { h: 120, ecart: 60 })];
+  PATRONS.ronde = ({ M, moi, v }) => g(['soin@0', 'charme@160'], 320, 0, foule(M, moi, v, 'cible', 190, false));
+  PATRONS.vague = ({ M, moi, v }) => g(['onde@0', 'soin@140'], 320, 0, foule(M, moi, v, 'lanceur', 250, false));
+  PATRONS.miracle = ({ M, moi, v }) => g(['charge@0', 'soin@200', 'cristal@380'], 420, 0, [t('appel', 'lanceur', 0, DEPUIS - 20, 150, moi), ...foule(M, moi, v, 'cible', 230, true), t('etoile', 'touches', 320, 480, 70, M.ton, { ecart: 60 })], 0.35);
+  PATRONS.grandevague = ({ M, moi, v }) => g(['charge@0', 'soin@200', 'cristal@380'], 420, 0, [t('appel', 'lanceur', 0, DEPUIS - 20, 170, moi), ...foule(M, moi, v, 'lanceur', 330, true), t('etoile', 'touches', 320, 480, 70, M.ton, { ecart: 60 })], 0.35);
   PATRONS.grandsoin = ({ M, moi, v }) => { const s = PATRONS.soin({ M, moi, v }); return g(['soin@0', 'cristal@200'], 320, 0, [...s.temps, t('dome', 'cible', 160, 900, 110, M.ton), t('etoile', 'cible', 200, 460, 90, moi)]); };
 
   /** La couleur de quelqu'un, et sa version claire. */

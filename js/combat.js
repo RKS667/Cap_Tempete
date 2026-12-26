@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO) {
+var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS) {
   'use strict';
 
   let S = null; // scene en cours
@@ -164,6 +164,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
     infos.append(el('strong', '', nomDe(u)), el('span', 'style', `${u.stade ? `${EVOLUTIONS.trouver(u.id, u.forme).nom}. ` : ''}Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', `${u.pv} / ${u.pvMax} PV`));
+    if (SOIGNEURS.de(u.id)) { const croix = el('i', 'croix-soin'); croix.title = SOIGNEURS.de(u.id).nom; infos.firstChild.append(croix); }
     infos.append(FICHES.resume(u, R.liens(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
     if (!T) { actions.append(el('p', 'attente', u.camp === 'joueur' ? 'En action…' : 'Tour de l\'adversaire… Maintiens Espace pour accélérer.')); return; }
@@ -227,8 +228,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (S.ordreVu && ORDRES.possible(S.e)) { prevoirOrdre(s); return; }
     const cle = T.cle || 'attaque';
     if (!T.cle && !T.bouge) Object.values(R.deplacements(S.e, u)).forEach((c) => s.deplacements.add(cleCase(c)));
-    const forme = R.technique(cle, u).forme, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
-    visables.forEach((v) => (T.cle && forme !== 'zone' ? R.casesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
+    const coup = R.technique(cle, u), { forme } = coup, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
+    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis ? s.allies : s.cibles).add(cleCase(c))));
     if (!h) return;
     if (R.terrainEn(S.e, h.x, h.y) === 'canon') R.tirDe(S.e, h).forEach((c) => s.zone.add(cleCase(c)));
     let depuis = u, etat = S.e; const cible = R.uniteEn(S.e, h.x, h.y);
@@ -424,7 +425,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   /** Chute : roule jusqu'a l'eau, disparait dans une gerbe, puis remonte de son cote. */
   async function culbuter(i) {
     const v = S.vis[i.uid], u = unite(i.uid), q = RENDU.proj(i.plouf.x, i.plouf.y); await glisser(i.uid, q.x, q.y, TEMPO.culbute, 'touche'); if (S.quitte) return;
-    mettreEnScene('plouf', { lanceur: q, cible: q, cases: [q] }); flotter(i.uid, D.PERSOS[u.id].fruit ? 'Coule à pic !' : 'À l\'eau !', MOUILLE, 32); flotter(i.uid, '−' + i.bu, '#fff', 28); v.flash = 0; await animer(TEMPO.plongee, (p) => { v.plonge = p; });
+    mettreEnScene('plouf', { lanceur: q, cible: q, cases: [q] }); flotter(i.uid, u.fruit ? 'Coule à pic !' : 'À l\'eau !', MOUILLE, 32); flotter(i.uid, '−' + i.bu, '#fff', 28); v.flash = 0; await animer(TEMPO.plongee, (p) => { v.plonge = p; });
     if (i.ko || S.quitte) return;
     const r = RENDU.proj(u.x, u.y); Object.assign(v, { x: r.x, y: r.y, sens: u.sens, plonge: 0, alpha: 0, anim: 'attente' }); eclats(r.x, r.y, MOUILLE, 12); await animer(TEMPO.remonte, (p) => { v.alpha = p; });
   }
@@ -634,4 +635,4 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO);
+})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS);

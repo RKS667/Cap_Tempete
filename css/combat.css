@@ -40,7 +40,7 @@
 /* --- a gauche : ce qui se passe, la manche, l'objectif et les defis --- */
 .hud-gauche { position: absolute; left: 12px; top: 70px; display: grid; justify-items: start; gap: 4px; }
 .hud-message, .hud-defis li { padding: 5px 12px 7px; font-size: 15px; line-height: 1.3; border: 0 solid transparent; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; image-rendering: pixelated; }
-.hud-message { max-width: 420px; font-size: 16px; }
+.hud-message { max-width: 300px; padding: 3px 9px 4px; font-size: 13px; line-height: 1.25; }
 .hud-message:empty { display: none; }
 .hud-defis { list-style: none; padding: 0; display: grid; justify-items: start; gap: 4px; }
 .hud-defis li { position: relative; max-width: 420px; padding: 3px 11px 5px 31px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

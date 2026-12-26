@@ -1,5 +1,5 @@
 // Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
-var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
+var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS) {
   'use strict';
 
   const FLECHES = { bonus: '▲', malus: '▼', force: '▲', faiblesse: '▼' };
@@ -48,7 +48,9 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
     return [`${t.nom} (${D.NATURES[t.nature].nom}).`, t.texte, ...effets].map(typo).join(' ');
   }
   /** Ligne « fruit du demon » : l'eau lui coute plus cher. Rien pour les autres. */
-  const fruit = (id) => (D.PERSOS[id].fruit ? [(() => { const n = noeud('p', 'trait faiblesse fruit'); n.append(noeud('b', '', '▼\u00a0Fruit du démon'), typo(` ne sait plus nager : tomber à l'eau lui coûte ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV, contre ${Math.round(R.PLONGEON.nage * 100)} %.`)); return n; })()] : []);
+  const fruit = (oui) => (oui ? [(() => { const n = noeud('p', 'trait faiblesse fruit'); n.append(noeud('b', '', '▼\u00a0Fruit du démon'), typo(` ne sait plus nager : tomber à l'eau lui coûte ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV, contre ${Math.round(R.PLONGEON.nage * 100)} %.`)); return n; })()] : []);
+  /** Le fruit du demon qu'il a mange en route, et ce qu'il lui donne. Rien pour les autres. */
+  function mange(cle) { if (!cle) return []; const x = DONS.lire(FRUITIER.don(cle)), n = noeud('p', 'trait force fruit-mange'); n.append(noeud('b', '', `▲\u00a0${x.nom}`), ' ' + typo(x.texte)); return [n]; }
   /** Ce qu'est la case survolee, quand elle a quelque chose de special. */
   function lieu(type) { const t = R.TERRAINS[type], n = noeud('div', 'bulle bulle-lieu'); n.append(noeud('strong', '', t.nom), noeud('p', '', typo(t.texte + '.'))); return n; }
   /** Ses attaques ; `forme` ajoute celle de son evolution. */
@@ -80,7 +82,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
     const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
     rang.append(...etats.map(([k, t]) => etat(k, t)), ...liens.map(lien));
     const attaque = R.technique('attaque', u);
-    n.append(noeud('strong', '', p.nom), noeud('p', '', `${D.STYLES[u.style].nom}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...traits(u.id), ...fruit(u.id));
+    n.append(noeud('strong', '', p.nom), noeud('p', '', `${SOIGNEURS.metier(u.id)}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...traits(u.id), ...(u.mange ? mange(u.mange.slice('fruit@'.length)) : []), ...fruit(u.fruit));
     if (rang.childNodes.length) n.append(rang);
     u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
@@ -91,5 +93,5 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS) {
     return n;
   }
 
-  return { FLECHES, FORCES, bande, noeud, typo, traits, fruit, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
-})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS);
+  return { FLECHES, FORCES, bande, noeud, typo, traits, fruit, mange, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
+})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS);

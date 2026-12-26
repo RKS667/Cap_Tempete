@@ -2,8 +2,8 @@
 var IA = (function (R, B, D) {
   'use strict';
 
-  const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
-  const ANNONCES_MAX = 2, NOTE_ANNONCE_MIN = 8; // peu de coups prepares a la fois, pour que le terrain reste lisible
+  const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7, urgence: 0.5, purge: 5 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
+  const EGRATIGNE = 0.08, ANNONCES_MAX = 2, NOTE_ANNONCE_MIN = 8; // peu de coups prepares a la fois, pour que le terrain reste lisible
   // interet de poser chaque etat, en points de degats
   const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
   const VALEUR_TERRAIN = { hauteur: 6, abri: 7, piege: -16, eau: -20 }, MAREE_PROCHE = -9; // l'eau arrive a la prochaine manche
@@ -38,13 +38,19 @@ var IA = (function (R, B, D) {
   /** Un ennemi frappe de preference celui que les siens ont deja entame. vigueur.meute : 0 en Brise, ou chacun joue pour soi. */
   const acharnement = (e, u, c, montant) => (u.camp === 'ennemi' && e.vigueur && e.vigueur.meute ? Math.min(montant, c.pv) * POIDS.meute * e.vigueur.meute * (1 - Math.max(0, c.pv - montant) / c.pvMax) : 0);
 
+  /** Un soin vaut ce qu'il rend, et plus encore a celui qui va tomber. Son bonus ne compte que pour un blesse : on ne soigne pas quelqu'un d'indemne pour lui en donner un. */
+  function noterSoin(t, c) {
+    const rendu = R.soinDe(t, c), malus = t.purge ? Object.keys(c.etats).filter((k) => B.ETATS[k].type === 'malus').length : 0;
+    return rendu * POIDS.soin * (1 + POIDS.urgence * (1 - c.pv / c.pvMax)) + (rendu > c.pvMax * EGRATIGNE ? valeurEtat(c, t.etat) / 2 : 0) + malus * POIDS.purge;
+  }
+
   function noterAction(e, u, cle, vise) {
     const t = R.technique(cle, u), cibles = R.ciblesTouchees(e, u, cle, vise.x, vise.y), barils = noterBarils(e, u, cle, vise);
     if (!cibles.length && barils <= 0) return -Infinity;
     if (cle === 'bousculer') { const gain = noterChute(e, u, cle, vise) + barils; return gain > 0 ? gain : -Infinity; }
     const chute = t.pousse && R.accidente(e) ? noterChute(e, u, cle, vise) : 0;
     return cibles.reduce((note, c) => {
-      if (t.forme === 'soin') return note + R.soinDe(t, c) * POIDS.soin + valeurEtat(c, t.etat) / 2;
+      if (t.forme === 'soin') return note + noterSoin(t, c);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
       const { montant } = R.estimer({ ...e, touches: cibles.length }, u, c, cle), ko = montant >= c.pv;
@@ -71,7 +77,7 @@ var IA = (function (R, B, D) {
     const ecart = aDistance ? Math.abs(proche - u.portee) : proche - 1;
     const noyee = e.maree && R.casesMaree(e).some((k) => k.x === c.x && k.y === c.y) ? MAREE_PROCHE : 0;
     const borne = noterDrapeau(e, u, c);
-    const chute = R.accidente(e) && !B.possede(u, 'inebranlable') && R.auBord(e, c.x, c.y) ? (D.PERSOS[u.id].fruit ? POIDS.bordFruit : POIDS.bord) : 0;
+    const chute = R.accidente(e) && !B.possede(u, 'inebranlable') && R.auBord(e, c.x, c.y) ? (u.fruit ? POIDS.bordFruit : POIDS.bord) : 0;
     return (VALEUR_TERRAIN[R.terrainEn(e, c.x, c.y)] || 0) + borne + noyee + chute - ecart * POIDS.approche
       - menaces * u.pvMax * POIDS.danger * (aDistance ? 0.5 : 0.1) - menaceSur(e, u) * POIDS.menace;
   }

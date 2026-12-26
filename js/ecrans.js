@@ -1,5 +1,5 @@
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS) {
   'use strict';
 
   const CLE_OPTIONS = 'localgameop.options.v1';
@@ -49,14 +49,14 @@
 
   const carteperso = (id, niveau, ...suite) => cartemembre({ id, niveau }, ...suite);
   /** Carte d'un membre : ses vraies forces, talents et promotions compris. */
-  function cartemembre({ id, niveau, choix, eveil, grade, stade, forme }, ...suite) {
-    const p = D.PERSOS[id], dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade }), s = R.statsAuNiveau(id, niveau, dons, grade), plus = DONS.reunir(dons), style = D.STYLES[p.style], rang = R.rareteAu(id, grade);
+  function cartemembre({ id, niveau, choix, eveil, grade, stade, forme, fruit }, ...suite) {
+    const p = D.PERSOS[id], dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit }), soin = SOIGNEURS.de(id), s = R.statsAuNiveau(id, niveau, dons, grade), plus = DONS.reunir(dons), style = D.STYLES[p.style], rang = R.rareteAu(id, grade);
     const rare = TAVERNE.RARETES[rang], pouvoir = POUVOIRS.de(id, EVOLUTIONS.sacre({ id, grade }));
     const c = el('article', { classe: `carte de-${rang}${pouvoir ? ' unique' : ''}`, style: '--rarete:' + rare.couleur }, el('div', { classe: 'carte-image', style: CHEZ_EUX.fondDe(id) }, moteur().vignette(EVOLUTIONS.image({ id, forme, grade }), 128, pouvoir ? 86 : 102)), el('p', { classe: 'carte-rarete' }, AFFICHE.etoiles(el, rare.etoiles), el('b', {}, rare.nom)), el('h3', {}, p.nom),
-      el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), `, niveau ${niveau}${rang !== p.rarete ? `, ${D.RANGS[p.rarete]} d'origine` : ''}`),
+      el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), soin ? el('b', { classe: 'metier', title: soin.texte }, soin.nom) : null, `, niveau ${niveau}${rang !== p.rarete ? `, ${D.RANGS[p.rarete]} d'origine` : ''}`),
       pouvoir ? el('p', { classe: 'carte-pouvoir' }, el('b', {}, pouvoir.nom), pouvoir.texte) : null,
       FICHES.bande(el, { pv: s.pvMax, atk: s.atk, def: s.def, vit: p.vit + plus.vit, mouvement: p.mouvement + plus.mouvement, portee: p.portee + plus.portee }),
-      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...suite);
+      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...FICHES.mange(fruit), ...suite);
     c.title = FICHES.attaquesDe(id, forme).map((t) => FICHES.expliquer(t, id)).join('\n'); return c;
   }
 
@@ -177,4 +177,4 @@
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre')) });
   RENDU.charger((p) => avancement(p / 2)).then(preparerIles).then(chargerHd).then(() => { enCharge = false; ecranTitre(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS);

@@ -8,6 +8,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
     tir: { nom: 'Tir' }, souffle: { nom: 'Souffle' }, // vent, sable, fumee, ondes
   };
 
+  const TOUS = 10; // portee d'un soin pour toute l'equipe : d'un coin du terrain a l'autre
   // forme : cible (une unite), ligne, tour (autour de soi), zone (croix), charge, soin, cri (allies proches), permute
   const simple = (nom, nature, texte) => ({ nom, nature, texte });
   const tech = (nom, nature, forme, portee, puissance, cout, plus, texte) => ({ nom, nature, forme, portee, puissance, cout, ...plus, texte });
@@ -117,7 +118,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
     marco: [
       simple('Ongle', 'choc', 'Un coup de serres.'),
       tech('Ho-in', 'choc', 'charge', 4, 1.3, 2, { pousse: 1 }, 'Fond sur la cible, les deux pieds en avant.'),
-      soin('Fukkatsu no Aoi Hono', 'feu', 4, 0.55, 4, { purge: true }, 'Rend 55 % des PV et retire les malus.')],
+      soin('Fukkatsu no Aoi Hono', 'feu', TOUS, 0.3, 5, { etendue: 'equipe', purge: true }, 'Rend 30 % des PV à toute l\'équipe, lui compris, et retire les malus.')],
     barbe_blanche: [
       simple('Taille de Murakumogiri', 'lame', 'Un large coup de naginata.'),
       tech('Hakua', 'souffle', 'ligne', 3, 1.3, 4, { etat: 'brise' }, 'L\'air se fend sur 3 cases et brise la défense.'),

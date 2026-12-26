@@ -76,9 +76,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. */
   function creerUnite(uid, m, camp, x, y) {
     const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace ? { ...brut, pvMax: Math.round(brut.pvMax * m.coriace) } : brut, dons = DONS.reunir(cles);
+    const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
-      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
+      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: [p.force, p.faiblesse], etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
     };
@@ -231,10 +232,15 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     return res;
   }
 
+  /** L'attaque part de lui et touche autour ; elle ne se vise pas. */
+  const autourDeLui = (t) => t.forme === 'tour' || t.forme === 'cri' || t.etendue === 'autour' || t.etendue === 'equipe';
+  /** On vise une case : elle et ses quatre voisines sont touchees. */
+  const enCroix = (t) => t.forme === 'zone' || t.etendue === 'croix';
+
   /** Cases que l'on peut viser depuis la position de u. */
   function casesVisables(e, u, cle) {
     const t = technique(cle, u), portee = porteeDe(u, cle), res = [];
-    if (t.forme === 'tour' || t.forme === 'cri') return [{ x: u.x, y: u.y }];
+    if (autourDeLui(t)) return [{ x: u.x, y: u.y }];
     if (t.forme === 'ligne') return DIRECTIONS.map(([dx, dy]) => ({ x: u.x + dx, y: u.y + dy })).filter((c) => dansGrille(c.x, c.y));
     if (t.forme === 'charge') return casesCharge(e, u, portee);
     for (let y = 0; y < LIGNES; y++) for (let x = 0; x < COLS; x++) {
@@ -248,7 +254,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   function carreAutour(u, t) {
     const res = [];
     for (let dy = -t.portee; dy <= t.portee; dy++) for (let dx = -t.portee; dx <= t.portee; dx++) {
-      if ((dx || dy || t.forme === 'cri') && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
+      if ((dx || dy || t.forme !== 'tour') && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
     }
     return res;
   }
@@ -256,8 +262,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Cases touchees quand u vise (x, y). */
   function casesTouchees(e, u, cle, x, y) {
     const t = technique(cle, u);
-    if (t.forme === 'tour' || t.forme === 'cri') return carreAutour(u, t);
-    if (t.forme === 'zone') return [[0, 0], ...DIRECTIONS].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((c) => dansGrille(c.x, c.y));
+    if (autourDeLui(t)) return carreAutour(u, t);
+    if (enCroix(t)) return [[0, 0], ...DIRECTIONS].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((c) => dansGrille(c.x, c.y));
     if (t.forme !== 'ligne') return [{ x, y }];
     const dx = Math.sign(x - u.x), dy = Math.sign(y - u.y), res = [];
     for (let i = 1; i <= t.portee; i++) {
@@ -772,14 +778,14 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   const DEMO = { x: 2, y: 1 };
   /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. */
   function ecartDemo(u, t, cle) {
-    if (t.forme === 'tour' || t.forme === 'cri') return 1;
+    if (autourDeLui(t)) return 1;
     return t.forme === 'soin' ? 2 : Math.min(porteeDe(u, cle), COLS - 1 - DEMO.x - (t.pousse || 0));
   }
 
   /** Cases a portee : celles que l'on peut viser pour une zone, sinon toutes celles que l'attaque peut toucher. */
   function casesAtteignables(e, u, cle) {
     if (technique(cle, u).forme === 'charge') return DIRECTIONS.flatMap(([dx, dy]) => Array.from({ length: porteeDe(u, cle) }, (_, i) => ({ x: u.x + dx * (i + 1), y: u.y + dy * (i + 1) }))).filter((c) => dansGrille(c.x, c.y));
-    if (technique(cle, u).forme === 'zone') return casesVisables(e, u, cle);
+    if (enCroix(technique(cle, u))) return casesVisables(e, u, cle);
     const vues = casesVisables(e, u, cle).flatMap((c) => casesTouchees(e, u, cle, c.x, c.y));
     return [...new Map(vues.map((c) => [c.x + ',' + c.y, c])).values()];
   }
@@ -808,7 +814,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));

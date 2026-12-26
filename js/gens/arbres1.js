@@ -4,7 +4,7 @@
 var GENS_ARBRES1 = {
   // --- Chapeaux de paille
   usopp: "Mensonge bien rodé=dep:esquive / Lance-pierres maison=>loin12 / Kuro Kabuto=1l28 / Pluie de clous=1:saigne / Maladie de l'île interdite=<contact14 / Vue de l'île d'Orange=>loin14 / Impact Dial=2b35 / Pop Green en réserve=2g / Haki du tireur=port atk5",
-  chopper: "Manteau de fourrure=<souffle20 / Barbe à papa=sko18 / Garrot de campagne=1x / Tournée des lits=1r1 1y6 / Brain Point=im:sonne,affaibli / Walk Point=mvt / Heavy Gong=2n45 / Coup de sabot=2:ralenti / Monster Point=pv16 atk4",
+  chopper: "Manteau de fourrure=<souffle20 / Barbe à papa=2y5 / Garrot de campagne=1x / Tournée des lits=1r1 1y6 / Brain Point=im:sonne,affaibli / Walk Point=mvt / Heavy Gong=>simple30 / Coup de sabot=pose:ralenti / Monster Point=pv16 atk4",
   robin: "Lecture du soir=im:affaibli / Café noir=vit4 / Clutch à deux=1m30 / Clés de jambe=1:ralenti / Cien Fleur : Ala=mvt / Yeux aux murs=im:sonne / Gigantesco Pie=2i30 / Spider Net=2t1 / Lumière d'Ohara=sur35",
   franky: "Trois cales de cola=elan1 / Strong Right=>contact10 / Fresh Fire=1b25 / Souffle de forge=1f15 / Tôle de Shogun=def14 / Super !=aura10 / Double Radical=2n40 / Vapeur condensée=2e3 / General Franky=pv10 ecl30",
   brook: "Cinquante ans de solitude=>seul14 / Corps léger=mvt / Froid des enfers=1m28 / Lame gelée=1d35 / Lait à volonté=pv12 / Thé de quinze heures=reg3 / Solo de violon=2r1 2m12 / Party Music=2>regen / Froid du pays des morts=pose:ralenti",
@@ -53,7 +53,7 @@ var GENS_ARBRES1 = {
 
   // --- Drum
   wapol: "Mâchoire de fer-blanc=<lame18 / Royal goûter=sko18 / Baku Baku Shock=1v28 / Morsure du roi=1r1 1v10 / Langue-canon=port / Digestion royale=reg3 / Triple canon=2f18 / Obus de cuisine=2:brise / Wapometal=def10 epi10",
-  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=2n45 / Coup de genou médical=2:ralenti / Médecin de Roger=guer20 soi3",
+  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=>simple30 / Au lit, et vite=2c1 / Médecin de Roger=guer20 soi3",
   hiriluk: "Chapeau haut de forme=dep:esquive / Manteau troué=vit3 / Fiole au hasard=1g / Remède à distance=1r1 1y7 / Voleur au grand cœur=dep:esquive / Drapeau de l'impossible=im:affaibli / Pétales roses=2>regen / Poussière explosive=2i28 / Quelle belle vie=soi5",
 
   // --- Skypiea

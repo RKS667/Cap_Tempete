@@ -1,6 +1,6 @@
 // Le theatre : joue une scene animee par-dessus le jeu. Un decor qui glisse, des acteurs pris dans leurs planches, du temps qu'il fait, et la boite de dialogue.
 // Les scenes viennent de scenes.js, deja pretes pour la partie. Toutes les places sont en parts du decor : x 0 a gauche, 1 a droite ; y 0 en haut, 1 en bas (les pieds).
-var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, STATURES, TEMOIN, RUMEURS) {
+var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, STATURES, TEMOIN, RUMEURS, MAINTIEN) {
   'use strict';
 
   const EN_SCENE = 1.3, A_BORD_MAX = 1.15; // un geant reste dans le cadre, et ses voisins de banc aussi
@@ -146,13 +146,14 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
   }
 
   /**
-   * Joue une scene preparee par SCENES. La promesse est tenue quand le rideau tombe. Une scene deja vue peut se passer ; la premiere fois, non.
+   * Joue une scene preparee par SCENES. La promesse est tenue quand le rideau tombe. La premiere fois, il faut tenir « Passer » cinq secondes ; une scene deja vue se passe d'un clic.
    * @param {{ el: Function, moteur: Function, animees: Function }} ctx @param {{ cle: string, titre: string, plans: object[], connue: boolean, climat?: string }} scene climat : celui de l'ile ou l'on est, derriere les visages
    */
   function jouer(ctx, scene) {
     return new Promise((fini) => {
       const { el } = ctx, toile = el('canvas', { width: L, height: H, 'aria-hidden': 'true' }), hud = el('div', { classe: 'theatre-hud', 'data-climat': scene.climat || false }), carton = el('div', { classe: 'theatre-carton', hidden: true }), rideau = el('div', { classe: 'theatre-rideau', 'aria-hidden': 'true' });
-      const passer = el('button', { classe: 'theatre-passer', hidden: !scene.connue, clic: () => (passerFilm || finir)() }, 'Passer la scène'), plateau = el('div', { classe: 'theatre-plateau' }, toile, el('i', { classe: 'bande haut' }), el('i', { classe: 'bande bas' }), hud, carton, rideau, passer), d = el('dialog', { classe: 'theatre', 'aria-label': scene.titre }, plateau);
+      const tenir = scene.connue ? null : MAINTIEN.creer(el, { texte: 'Passer', classe: 'theatre-passer', faire: () => { const film = passerFilm; finir(); if (film) film(); } }); // tenu jusqu'au bout, il emporte la scene entiere, video comprise
+      const passer = tenir ? tenir.noeud : el('button', { classe: 'theatre-passer', clic: () => (passerFilm || finir)() }, 'Passer la scène'), plateau = el('div', { classe: 'theatre-plateau' }, toile, el('i', { classe: 'bande haut' }), el('i', { classe: 'bande bas' }), hud, carton, rideau, passer), d = el('dialog', { classe: 'theatre', 'aria-label': scene.titre }, plateau);
       const ajuster = () => { plateau.style.transform = document.getElementById('cadre').style.transform; }; // un dialogue sort du cadre du jeu : le plateau en reprend la taille
       const dehors = SONS.rumeur(), c = toile.getContext('2d'), moteur = ctx.moteur(), boite = PAROLE.creer(ctx, hud); let rang = -1, plan = null, debut = 0, lue = false, faits = 0, termine = false, avant = 0, film = null, enFilm = false, passerFilm = null, air = null; // film : la video, tant qu'elle n'a pas ete vue. passerFilm : l'arrete, la scene continue
 
@@ -167,7 +168,7 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
       }
       /** La vraie video, si elle est dans le dossier : elle tient la place des plans « filme » qui se suivent. Si elle ne se lit pas, ces plans se jouent. */
       async function projeter() {
-        const video = film; film = null; enFilm = true; SONS.musique(null); SONS.rumeur([]); rideau.classList.add('ferme'); const vue = await FILM.jouer(video, plateau, scene.film.morceaux || [], (arreter) => { passerFilm = arreter; }); passerFilm = null; enFilm = false; 
+        const video = film; film = null; enFilm = true; SONS.musique(null); SONS.rumeur([]); rideau.classList.add('ferme'); const vue = await FILM.jouer(video, plateau, scene.film.morceaux || [], (arreter) => { passerFilm = arreter; }); passerFilm = null; enFilm = false; if (termine) return;
         while (vue && scene.plans[rang] && scene.plans[rang].filme) { air = scene.plans[rang].musique || air; rang += 1; } if (air) SONS.musique(air); rang -= 1; suivant(); rideau.classList.remove('ferme'); d.focus();
       }
       /** Un plan est fini quand ses phrases sont lues et que sa duree est passee. */
@@ -187,12 +188,13 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
       /** Un clic ou une touche avance le dialogue ; sur un plan muet, il passe au suivant une fois l'essentiel vu. */
       function avancer() { if (termine || enFilm || !plan) return; if (boite.ouverte()) boite.avancer(); else if (lue && performance.now() - debut > Math.min(900, mur())) { plan = { ...plan, duree: 1 }; } }
       d.addEventListener('cancel', (e) => { e.preventDefault(); if (scene.connue) (passerFilm || finir)(); }); d.addEventListener('close', () => { if (!termine && d.isConnected) d.showModal(); });
-      d.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.target === passer && ['Enter', 'Space'].includes(ev.code)) return; if (['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(ev.code)) { ev.preventDefault(); if (!ev.repeat) avancer(); } });
+      d.addEventListener('keyup', (ev) => { if (tenir && ev.code === 'Escape') tenir.lacher(); });
+      d.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (tenir && ev.code === 'Escape') { ev.preventDefault(); if (!ev.repeat) tenir.appuyer(); return; } if (ev.target === passer && ['Enter', 'Space'].includes(ev.code)) return; if (['KeyE', 'Enter', 'NumpadEnter', 'Space'].includes(ev.code)) { ev.preventDefault(); if (!ev.repeat) avancer(); } });
       d.addEventListener('click', (ev) => { if (!ev.target.closest('.parole, button')) avancer(); });
       rideau.classList.add('ferme'); document.getElementById('cadre').append(d); ajuster(); window.addEventListener('resize', ajuster); d.showModal(); d.tabIndex = -1; d.focus(); Promise.all([attendre(moteur, scene.plans), scene.film ? FILM.charger(scene.film.nom) : null]).then(([, video]) => { if (termine) return; film = video; avant = performance.now(); suivant(); rideau.classList.remove('ferme'); requestAnimationFrame(pas); });
     });
   }
 
   return { jouer, placer, cadrer, image, AMBIANCES: Object.keys(AMBIANCES), EFFETS: Object.keys(EFFETS), CIELS: Object.keys(CIELS), NAVIRES, BARQUE };
-})(typeof PAROLE !== 'undefined' ? PAROLE : require('./parole.js'), typeof SONS !== 'undefined' ? SONS : null, typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FILM !== 'undefined' ? FILM : null, typeof MARINE !== 'undefined' ? MARINE : require('./marine.js'), typeof BATEAUX !== 'undefined' ? BATEAUX : null, typeof BOUFFEES !== 'undefined' ? BOUFFEES : null, typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'), typeof TEMOIN !== 'undefined' ? TEMOIN : require('./temoin.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
+})(typeof PAROLE !== 'undefined' ? PAROLE : require('./parole.js'), typeof SONS !== 'undefined' ? SONS : null, typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FILM !== 'undefined' ? FILM : null, typeof MARINE !== 'undefined' ? MARINE : require('./marine.js'), typeof BATEAUX !== 'undefined' ? BATEAUX : null, typeof BOUFFEES !== 'undefined' ? BOUFFEES : null, typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'), typeof TEMOIN !== 'undefined' ? TEMOIN : require('./temoin.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof MAINTIEN !== 'undefined' ? MAINTIEN : require('./maintien.js'));
 if (typeof module !== 'undefined') module.exports = THEATRE;

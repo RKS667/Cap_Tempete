@@ -48,11 +48,19 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
     bond: () => ['charge', 5, 1.15, 2, { soi: 'rapide' }, 'Bondit jusqu\'à la cible et devient rapide.'],
     permute: () => ['permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'],
   };
+  // Les soins qui touchent plusieurs allies. etendue « croix » : une case visee et ses voisines ; « autour » : tous ceux qui sont pres de lui. Un etat en plus se paie : le soin rend un peu moins.
+  const SOINS = { ronde: ['croix', 3, 0.26, 4], vague: ['autour', 2, 0.24, 4], miracle: ['croix', 4, 0.42, 5], grandevague: ['autour', 2, 0.38, 5] }, PART_ETAT = 0.05;
+  function soinDeZone(nom, nature, patron, etat) {
+    const [etendue, portee, plein, cout] = SOINS[patron], purge = etat === 'purge' || cout === 5, pose = etat && etat !== 'purge' ? etat : null, soin = pose ? Math.round((plein - PART_ETAT) * 100) / 100 : plein;
+    const virgule = etendue === 'autour' ? ',' : '', qui = etendue === 'croix' ? 'aux alliés sur une croix de 5 cases' : `aux alliés à ${portee} cases, lui compris`, suite = pose === 'regen' ? ', qui récupèrent encore à chaque tour' : pose ? `${virgule} et les rend ${{ elan: 'Galvanisés', bouclier: 'Protégés', esquive: 'Insaisissables' }[pose]}` : purge ? `${virgule} et retire les malus` : '';
+    return { nom, nature, forme: 'soin', etendue, portee, soin, cout, ...(purge ? { purge: true } : {}), ...(pose ? { etat: pose } : {}), texte: `Rend ${Math.round(soin * 100)} % des PV ${qui}${suite}.` };
+  }
   /** Une technique complete, depuis [nom, nature, 'patron:etat']. */
   function technique([nom, nature, code]) {
     const [patron, etat] = code.split(':');
     if (patron === 'soin') return { nom, nature, forme: 'soin', portee: 3, soin: 0.32, cout: 3, etat: 'regen', texte: 'Rend 32 % des PV, puis fait récupérer à chaque tour.' };
     if (patron === 'grandsoin') return { nom, nature, forme: 'soin', portee: 3, soin: 0.5, cout: 4, purge: true, texte: 'Rend 50 % des PV et retire les malus.' };
+    if (SOINS[patron]) return soinDeZone(nom, nature, patron, etat);
     if (patron === 'cri') { const portee = etat === 'bouclier' ? 1 : 2; return { nom, nature, forme: 'cri', portee, etat, cout: 3, texte: `${DONNE[etat][0].toUpperCase()}${DONNE[etat].slice(1)} les alliés ${portee === 1 ? 'voisins' : 'à 2 cases'}.` }; }
     if (!PATRONS[patron]) throw new Error(`Patron inconnu : ${code}`);
     const [forme, portee, puissance, cout, plus, texte] = PATRONS[patron](etat); return { nom, nature, forme, portee, puissance, cout, ...plus, texte };
