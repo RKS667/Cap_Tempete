@@ -57,7 +57,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE) {
     const lignes = el('ul', { classe: 'taux' }, ...[...l].reverse().map((r) => rarete(el, r, reste[r.cle], (cle) => salle.choisir(cle))));
     const surChange = (r, lui) => { const a = document.activeElement, f = vedette.contains(a) && (a.dataset.tourner ? `[data-tourner="${a.dataset.tourner}"]` : '.vedette-tous'); vedette.style.setProperty('--halo', r.couleur); vedette.replaceChildren(...plaque(el, r, lui, { tourner: (pas) => salle.tourner(pas), ouvrir })); if (f) vedette.querySelector(f).focus({ preventScroll: true }); lignes.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.taux === r.cle))); };
     const salle = VITRINE.creer(l, { el, planche, calme, tour: p.comptoir.tournees, surChange });
-    const zinc = el('div', { classe: 'zinc' }, el('p', {}, 'Offre à boire à la salle : quelqu\'un se lèvera pour te suivre.'), boutonTournee(el, p, 1, payer), boutonTournee(el, p, T.DIX, payer), el('p', {}, 'Déjà à bord ? Tu gagnes des pièces d\'évolution.'));
+    const zinc = el('div', { classe: 'zinc' }, el('p', {}, `Offre à boire : quelqu'un se lèvera pour te suivre, au niveau ${T.niveauDe(p)}.`), boutonTournee(el, p, 1, payer), boutonTournee(el, p, T.DIX, payer), el('p', {}, 'Déjà à bord ? Tu gagnes des pièces d\'évolution.'));
     zinc.addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }); // Entree tenue ne vide pas la bourse
     return el('section', { classe: 'page taverne' }, salle.toile,
       el('aside', { classe: 'ardoise salle-chances' }, el('h2', {}, 'Qui va se lever ?'), lignes), vedette,

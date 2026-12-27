@@ -10,7 +10,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     { seuil: 1000, nom: 'Terreur des criques', gain: 'Chantier naval : deuxième niveau.' },
     { seuil: 1900, nom: 'Équipage redouté', gain: 'Taverne : un quart de moins sur chaque tournée.' },
     { seuil: 3200, nom: 'Fléau de Grand Line', gain: 'Chantier naval : troisième niveau.' },
-    { seuil: 5200, nom: 'Maîtres de Grand Line', gain: 'Taverne : ceux qui embarquent ont le niveau de ton équipe.' },
+    { seuil: 5200, nom: 'Maîtres de Grand Line', gain: 'Taverne : un tiers de moins sur chaque tournée.' },
     { seuil: 9000, nom: 'Voile du Nouveau Monde', gain: 'Chantier naval : quatrième niveau. Deux fois plus de planches dans les coffres.' },
     { seuil: 15000, nom: 'Légende du large', gain: 'Chantier naval : cinquième et dernier niveau. Entraînement moitié prix.' },
     { seuil: 24000, nom: 'Nom gravé dans la pierre', gain: 'Plus rien à prouver. Reste le plaisir.' },

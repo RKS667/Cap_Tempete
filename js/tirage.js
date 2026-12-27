@@ -20,7 +20,7 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
   const son = (tirages) => SONS_DE[plusRare(tirages)];
 
   /** Ce que ce tirage apporte, en quelques mots. */
-  const apport = ({ neuf, pieces }) => (neuf ? 'Nouveau à bord !' : `+${pieces} pièces d'évolution`);
+  const apport = ({ neuf, pieces, niveau }) => (neuf ? `Nouveau à bord, niveau ${niveau}` : `+${pieces} pièces d'évolution`);
   /** La meme chose, avec ce que l'eveil change et ce qu'il manque pour evoluer. */
   function detail(t) {
     const fin = t.eveil ? `. Éveil ${t.eveil} sur ${P.EVEIL_MAX} : ses deux talents du niveau ${DONS.PALIERS[t.eveil - 1]} comptent.` : ''; return t.neuf ? apport(t) : `${apport(t)}${fin}`;

@@ -52,6 +52,7 @@
 .tournee-chopes i + i { margin-left: -38px; }
 .dix .tournee-chopes i:nth-child(2) { transform: translateY(5px); }
 .tournee-prix { align-self: start; margin-top: 4px; display: flex; align-items: center; gap: 9px; }
+.tournee.dix .offerte + .ecus { font-size: 17px; margin-left: -4px; }
 .tournee .ecus { font-size: 19px; color: var(--encre) !important; }
 
 .tournee .offerte, .tournee .ecus { white-space: nowrap; }

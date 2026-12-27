@@ -13,7 +13,7 @@ var TAVERNE = (function (D, B, R, N, P) {
   // Une partie complete donne environ 150 tournees offertes : a ces taux, garanties comprises, une vingtaine d'Elites, cinq Legendes et un Souverain, sans payer.
   const ORDRE = Object.keys(RARETES), DIX = 10, GARANTIES = { elite: 10, legende: 50, souverain: 150 }; // au pire, a cette tournee
   const DEPUIS = { elite: 'sansElite', legende: 'sansLegende', souverain: 'sansSouverain' }; // le compteur de chaque garantie, au comptoir
-  const PRIX = P.TOURNEE, RANG_REMISE_DIX = 2, RANG_REMISE = 4, RANG_NIVEAU = 6, REMISE = 0.75;
+  const PRIX = P.TOURNEE, RANG_REMISE_DIX = 2, RANG_REMISE = 4, RANG_RABAIS = 6, REMISE = 0.75, RABAIS = 2 / 3; // REMISE, RABAIS : ce qu'on paie encore, a partir de ces rangs de renom
   // Qui se leve, a rarete egale : ceux que l'on n'a pas encore, et ceux qui retrouvent un proche dans l'equipe
   const POIDS = { nouveau: 2, proche: 2, ennemi: 0.5 };
 
@@ -50,8 +50,9 @@ var TAVERNE = (function (D, B, R, N, P) {
   }
 
   // --- prix ---------------------------------------------------------------------------
-  /** Le prix suit le niveau de l'equipe, comme ceux qui embarquent. */
-  const tournee = (p) => Math.round((PRIX.base + PRIX.niveau * P.niveauMoyen(p)) * (N.rang(p) >= RANG_REMISE ? REMISE : 1) * (1 - N.remise(p)) / 5) * 5;
+  const remiseDe = (rang) => (rang >= RANG_RABAIS ? RABAIS : rang >= RANG_REMISE ? REMISE : 1);
+  /** Le prix suit le niveau de l'equipe. */
+  const tournee = (p) => Math.round((PRIX.base + PRIX.niveau * P.niveauMoyen(p)) * remiseDe(N.rang(p)) * (1 - N.remise(p)) / 5) * 5;
   /** Ce que coutent n tournees : { ecus, offertes, possible }. Les tournees offertes passent d'abord ; a partir d'un certain rang, la dixieme est gratuite. */
   function devis(p, n) {
     const offertes = Math.min(n, comptoirDe(p).offertes), payees = n - offertes, ecus = tournee(p) * (payees === DIX && N.rang(p) >= RANG_REMISE_DIX ? DIX - 1 : payees);
@@ -66,11 +67,12 @@ var TAVERNE = (function (D, B, R, N, P) {
     const assuree = plancher(p) !== 'recrue', a = R.tirage(p.graine), b = R.tirage(a.graine), l = parts(p, plancher(p)), sorte = parmi(ORDRE.filter((cle) => l[cle] > 0).map((cle) => ({ cle, ...RARETES[cle], part: l[cle] })), a.valeur), qui = quiDe(p, sorte.cle, sorte.part), { id } = parmi(qui, b.valeur), c = comptoirDe(p);
     const rang = ORDRE.indexOf(sorte.cle), comptoir = { ...c, tournees: c.tournees + 1, ...Object.fromEntries(Object.entries(DEPUIS).map(([r, k]) => [k, rang >= ORDRE.indexOf(r) ? 0 : c[k] + 1])) };
     const { p: apres, neuf, eveil, pieces } = P.accueillir({ ...p, graine: b.graine, comptoir }, id, niveauDe(p)), chance = qui.find((x) => x.id === id).part;
-    return { p: apres, tirage: { id, rarete: sorte.cle, forme: P.membre(apres, id).forme, neuf, eveil, pieces, assuree, chance } };
+    return { p: apres, tirage: { id, rarete: sorte.cle, forme: P.membre(apres, id).forme, niveau: P.membre(apres, id).niveau, neuf, eveil, pieces, assuree, chance } };
   }
-  const niveauDe = (p) => Math.max(1, P.niveauMoyen(p) - (N.rang(p) >= RANG_NIVEAU ? 0 : 1));
+  /** Celui qu'on tire arrive au niveau du moins avance de la reserve ; sans reserve, au plus bas de l'equipage (sa demande du 27/12/2026). */
+  function niveauDe(p) { const reserve = p.equipage.filter((m) => !p.equipe.includes(m.id)); return Math.min(...(reserve.length ? reserve : p.equipage).map((m) => m.niveau)); }
 
-  /** Paie n tournees et tire autant de fois. Renvoie { p, tirages: [{ id, rarete, forme, neuf, eveil, pieces, assuree, chance }], payes }. chance : celle qu'il avait de se lever a cette tournee. Rien ne change si l'on n'a pas de quoi. */
+  /** Paie n tournees et tire autant de fois. Renvoie { p, tirages: [{ id, rarete, forme, niveau, neuf, eveil, pieces, assuree, chance }], payes }. chance : celle qu'il avait de se lever a cette tournee. Rien ne change si l'on n'a pas de quoi. */
   function tirer(p0, n) {
     const du = devis(p0, n); if (!du.possible) return { p: p0, tirages: [], payes: [] };
     const c = comptoirDe(p0), depart = { ...p0, ecus: p0.ecus - du.ecus, comptoir: { ...c, offertes: c.offertes - du.offertes } };
@@ -78,6 +80,6 @@ var TAVERNE = (function (D, B, R, N, P) {
     const { partie, payes } = P.suivreContrats(fin.p, { gagne: false, tournees: n }); return { p: partie, tirages: fin.tirages, payes };
   }
 
-  return { RARETES, ORDRE, GARANTIES, pourcent, POIDS, DIX, PRIX, rareteDe, poidsDe, parts, plancher, avantGarantie, taux, tournee, devis, tirer };
+  return { RARETES, ORDRE, GARANTIES, pourcent, POIDS, DIX, PRIX, niveauDe, rareteDe, poidsDe, parts, plancher, avantGarantie, taux, tournee, devis, tirer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'));
 if (typeof module !== 'undefined') module.exports = TAVERNE;
