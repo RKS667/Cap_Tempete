@@ -31,6 +31,8 @@
 .carte .rangee button { flex: 1; padding: 8px 4px 10px; font-size: 15.5px; }
 .carte button.choisi { border-image-source: url(../assets/interface/bouton_bleu.png); }
 .xp { margin-bottom: 4px; }
+.xp.chiffree { position: relative; height: 19px; }
+.xp.chiffree b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 14px/1 var(--titre); color: var(--craie); text-shadow: 0 1px 0 #120805, 1px 0 0 #120805, -1px 0 0 #120805, 0 -1px 0 #120805; }
 
 /* cartes a deux faces de l'equipage : les attaques sont au dos */
 .retournable { display: grid; perspective: 1100px; }

@@ -35,6 +35,9 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
 
   // --- ecran ------------------------------------------------------------------------
   const part = (m) => (m.niveau >= P.NIVEAU_MAX ? 1 : Math.min(1, m.xp / P.xpPour(m.niveau)));
+  const milliers = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+  /** Son experience, en chiffres : ce qu'il a, sur ce qu'il lui faut pour le niveau suivant. */
+  const direXp = (m) => (m.niveau >= P.NIVEAU_MAX ? 'Niveau maximum' : `${milliers(m.xp)} / ${milliers(P.xpPour(m.niveau))} XP`);
 
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
@@ -45,7 +48,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede); // serres : deja deux Souverains, l'un des deux doit sortir
     const dire = (m) => `${nomDe(m.id)}, ${rarete(m).nom}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
     const croix = (m) => (SOIGNEURS.de(m.id) ? el('i', { classe: 'croix-soin', title: SOIGNEURS.de(m.id).nom }) : null); // sa trousse, sur sa tuile
-    const jauge = (m) => el('span', { classe: 'xp' }, el('i', { style: `transform:scaleX(${part(m)})` }));
+    const jauge = (m) => el('span', { classe: 'xp', title: direXp(m) }, el('i', { style: `transform:scaleX(${part(m)})` }));
 
     function poste(id, k) {
       if (!id) return el('li', { classe: 'poste vide' }, 'Place libre');
@@ -78,6 +81,6 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(EVOLUTIONS.image(P.membre(p, id)), 120, 122)), utile: (id, sur) => P.deposer(p, id, sur) !== p, poser: gestes.deposer }); return page;
   }
 
-  return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, creer };
+  return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

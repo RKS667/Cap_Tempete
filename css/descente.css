@@ -6,17 +6,18 @@
 .descente .panneau-ile .rangee button { flex: 1 1 auto; padding: 11px 10px 14px; white-space: nowrap; }
 .descente-menu { position: absolute; left: 336px; top: 16px; }
 
-/* --- la coupe : six etages, du jour au noir --- */
+/* --- la coupe : huit etages, du jour au noir --- */
 .coupe { position: absolute; left: 14px; top: 14px; bottom: 14px; width: 306px; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 18px 20px 16px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/cadre_fer.png) 24 fill / 24px repeat; image-rendering: pixelated; }
 .coupe h2 { font-size: 31px; line-height: 1; text-align: center; color: var(--craie); text-shadow: var(--relief); }
-.coupe ol { position: relative; display: grid; grid-template-rows: repeat(6, 1fr); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.coupe ol { position: relative; display: grid; grid-template-rows: repeat(var(--etages), 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .coupe li { position: relative; display: grid; grid-template-columns: 30px 1fr 26px; align-items: center; gap: 9px; padding: 0 9px 0 11px; overflow: hidden; background: #120b0a var(--vue) center / cover no-repeat; image-rendering: auto; box-shadow: 0 0 0 2px #1a0f0b, 0 0 0 4px #57626b; transition: box-shadow .3s; }
 .coupe li::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12, 6, 5, .88) 38%, rgba(12, 6, 5, .28)); }
 .coupe li > * { position: relative; }
-.coupe li > b { font: 400 34px/1 var(--titre); text-align: center; text-shadow: var(--relief); }
-.coupe li span { display: grid; gap: 3px; min-width: 0; }
-.coupe li strong { font: 400 19px/1 var(--titre); text-shadow: var(--relief); }
-.coupe li small { font: 700 13.5px/1.12 var(--texte); color: #ecd6ab; text-shadow: 0 1px 2px #000; }
+.coupe li > b { font: 400 32px/1 var(--titre); text-align: center; text-shadow: var(--relief); }
+.coupe li > b.long { font-size: 22px; margin: 0 -4px; }
+.coupe li span { display: grid; gap: 2px; min-width: 0; }
+.coupe li strong { font: 400 18px/1 var(--titre); text-shadow: var(--relief); }
+.coupe li small { font: 700 13px/1.08 var(--texte); color: #ecd6ab; text-shadow: 0 1px 2px #000; }
 .coupe li i { width: 26px; height: 26px; background: url(../assets/interface/ico_verrou.png) center / 24px no-repeat; }
 .coupe .ferme { filter: saturate(.55) brightness(.8); }
 .coupe .pris i { background-image: url(../assets/interface/ico_trophee.png); }
@@ -25,7 +26,7 @@
 .coupe .ici::before { background: linear-gradient(90deg, rgba(12, 6, 5, .78) 34%, rgba(12, 6, 5, .06)); }
 .coupe .ici small { color: #ffe08a; }
 .coupe .ici i { visibility: hidden; }
-.coupe-moi { position: absolute; right: -9px; top: calc((100% + 7px) / 6 * var(--rang)); height: calc((100% - 35px) / 6); display: grid; place-items: center; }
+.coupe-moi { position: absolute; right: -9px; top: calc((100% + 6px) / var(--etages) * var(--rang)); height: calc((100% + 6px) / var(--etages) - 6px); display: grid; place-items: center; }
 .coupe-moi > * { border-radius: 50%; background: #2c4a63; box-shadow: 0 0 0 3px var(--laiton), 0 0 0 5px #24130c, 0 4px 10px rgba(0, 0, 0, .6); }
 .coupe-sac { min-height: 58px; padding: 7px 10px 8px 50px; background: rgba(10, 6, 5, .6) url(../assets/interface/ico_sac.png) 9px center / 32px no-repeat; box-shadow: inset 0 0 0 2px rgba(245, 192, 74, .5); }
 .coupe-sac.vide { box-shadow: inset 0 0 0 2px rgba(255, 243, 210, .18); }
@@ -52,6 +53,9 @@
 .descente-regles [data-ico="sac"] { background-image: url(../assets/interface/ico_sac.png); }
 .descente-regles [data-ico="alerte"] { background-image: url(../assets/interface/ico_alerte.png); }
 .descente-regles [data-ico="equipage"] { background-image: url(../assets/interface/ico_equipage.png); }
+.descente-regles [data-ico="cap"] { background-image: url(../assets/interface/ico_bouclier.png); }
+.descente-garde, .descente-eau { margin: 0; padding: 6px 10px 7px 38px; font-weight: 700; color: var(--encre); background: rgba(125, 85, 39, .16) url(../assets/interface/ico_bouclier.png) 8px center / 22px no-repeat; }
+.descente-eau { padding-left: 12px; background: rgba(47, 109, 146, .17); box-shadow: inset 4px 0 0 #2f6d92; }
 .descente-reste { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 9px 0; border: solid rgba(125, 85, 39, .5); border-width: 2px 0; }
 .descente-reste p { margin: 0; }
 .jetons { display: flex; gap: 5px; }
