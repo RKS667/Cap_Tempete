@@ -17,7 +17,7 @@ var STATURES = (function (CORPS, CARRURES) {
     hina: 181, mr1: 212, mr2: 238, mr3: 179, mr5: 197, miss_valentine: 177, pell: 189, koza: 177, wapol: 207, kureha: 188, hiriluk: 213, eneru: 266, wyper: 183, calgara: 222, foxy: 180,
     iceburg: 199, paulie: 195, lulu: 206, lucci: 212, kaku: 193, kalifa: 185, blueno: 258, spandam: 192, moria: 692, perona: 160, hogback: 223, absalom: 195, ryuma: 179, oars: 6700,
     kid: 205, killer: 195, hawkins: 210, apoo: 256, drake: 233, bonney: 174, bege: 166, bepo: 240, magellan: 491, hannyabal: 309, sadie: 183, inazuma: 228, aokiji: 298, kizaru: 302, fujitora: 270, sentomaru: 279, saul: 1950, olvia: 186,
-    jozu: 503, vista: 328, izo: 192, squard: 228, oars_jr: 6000, teach: 344, burgess: 355, shiryu: 340, lafitte: 340, van_augur: 340, doc_q: 342, hancock: 191, marguerite: 178, dadan: 221,
+    jozu: 503, vista: 328, izo: 192, squard: 228, oars_jr: 6000, teach: 344, burgess: 355, shiryu: 340, devon: 361, lafitte: 340, van_augur: 340, doc_q: 342, hancock: 191, marguerite: 178, dadan: 221,
     hody: 331, shirahoshi: 1187, fisher_tiger: 520, caribou: 228, caesar: 309, vergo: 247, monet: 227, doflamingo: 305, trebol: 349, diamante: 525, pica: 470, sugar: 110, baby5: 181, buffalo: 696, senor_pink: 244, lao_g: 157, machvise: 440, gladius: 260,
     violet: 178, dellinger: 145, corazon: 293, rebecca: 171, kyros: 298, chinjao: 520, blue_gilly: 314, bartolomeo: 220, cavendish: 208, hajrudin: 2200, wanda: 181, carrot: 161, pedro: 233, smoothie: 464, cracker: 307, brulee: 350, pudding: 166, pekoms: 232, tamago: 301,
     judge: 272, reiju: 173, ichiji: 186, niji: 185, yonji: 194, koala: 160, hack: 280, belo_betty: 196, morley: 1253, beckman: 206, lucky_roux: 241, yasopp: 183, uta: 169,
@@ -43,7 +43,7 @@ var STATURES = (function (CORPS, CARRURES) {
     chopper: 0.92, chopper_retour: 0.92, luffy_gear2: 0.85, usopp: 0.93, django: 0.95, hatchan: 0.95, calgara: 0.92, mr2: 0.93, krieg: 0.95, crocodile_pardon: 0.95, sengoku: 0.92, gladius_famille: 0.95, akainu: 0.93, akainu_justice: 0.93, zephyr_neo: 0.93, trebol: 0.95, teach_tempete: 0.86,
     queen: 0.85, machvise: 0.62, magellan: 0.9, katakuri: 0.88, kaido: 0.9, barbe_blanche: 0.93, pudding: 0.95,
     // sur une monture, ou entoures de quelque chose de plus haut qu'eux : aura, ailes, coiffe
-    vivi: 1.12, vivi_princesse: 1.12, xebec_monde: 1.1, xebec_valley: 1.1, mohji: 1.2, cabaji: 1.25, doc_q: 1.1, hancock_serpent: 1.15, zoro_sommet: 1.25, gunko: 1.1, gunko_possedee: 1.35, luffy_elbaf: 1.1, prince_porteur: 1.3, gaban_cle: 1.3, marco_wano: 1.1, doflamingo_celeste: 1.1, xebec: 1.1,
+    vivi: 1.12, vivi_princesse: 1.12, xebec_monde: 1.1, xebec_valley: 1.1, mohji: 1.2, cabaji: 1.25, doc_q: 1.1, hancock_serpent: 1.15, zoro_sommet: 1.25, gunko: 1.1, gunko_elbaf: 1.1, gunko_possedee: 1.35, usopp_elbaf: 1.12, brook_elbaf: 1.06, devon: 1.08, luffy_elbaf: 1.1, prince_porteur: 1.3, gaban_cle: 1.3, marco_wano: 1.1, doflamingo_celeste: 1.1, xebec: 1.1,
     teach_empereur: 1.08, wapol: 1.1, hiriluk: 1.08, brook: 1.08, brook_gentleman: 1.08, brook_retour: 1.08, roger_reves: 1.08, buggy_corsaire: 1.08, absalom: 1.1, whitey_bay: 1.05, belo_betty: 1.05, uta: 1.05, rebecca: 1.05, zeff: 1.06,
   };
 

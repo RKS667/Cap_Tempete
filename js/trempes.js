@@ -6,7 +6,7 @@ var TREMPES = (function () {
   const VISE = {
     absalom: 0.49, ace: 0.35, akainu: 0.32, amande: 0.91, aokiji: 0.22, apoo: 0.38, arlong: 0.42, bege: 0.41, bellamy: 0.87, big_mom: 0.19,
     black_maria: 0.63, blue_gilly: 0.86, blueno: 0.62, bonney: 0.42, broggy: 0.33, buffalo: 0.47, buggy: 0.22, burgess: 0.53, cabaji: 0.67, caesar: 0.38,
-    caribou: 0.71, cavendish: 0.98, chinjao: 0.72, cracker: 1.18, crocodile: 0.46, curiel: 0.37, dellinger: 0.91, diamante: 0.55, doflamingo: 0.78, doll: 0.77,
+    caribou: 0.71, cavendish: 0.98, chinjao: 0.72, cracker: 1.18, crocodile: 0.46, curiel: 0.37, dellinger: 0.91, devon: 0.85, diamante: 0.55, doflamingo: 0.78, doll: 0.77,
     domino: 0.48, dorry: 0.33, dragon: 0.11, drake: 0.52, eneru: 0.29, fujitora: 0.56, gab_snake: 0.52, gaban: 3.20, garling: 0.77, garp: 0.18,
     gin: 0.36, gladius: 0.43, gunko: 3.11, hache: 0.44, hack: 0.44, hajrudin: 0.21, hancock: 0.33, hannyabal: 0.39, harald: 0.26, hawkins: 0.27,
     hina: 0.44, hody: 0.54, hongo: 0.15, ichiji: 0.68, imu: 1.29, ivankov: 0.15, jack: 0.42, jozu: 0.44, ju_peter: 0.21, judge: 0.61,

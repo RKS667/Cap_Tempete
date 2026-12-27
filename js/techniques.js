@@ -161,7 +161,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
       tech('Raimei Hakke', 'choc', 'cible', 1, 1.35, 3, { etat: 'sonne' }, 'Un coup éclair qui peut sonner.'),
       tech('Bolo Breath', 'feu', 'ligne', 4, 1.45, 5, { etat: 'brule' }, 'Un souffle brûlant sur 4 cases.')],
     loki: [
-      simple('Coup de Ragnir', 'choc', 'Un coup de marteau.'),
+      simple('Coup du prince maudit', 'choc', 'Un coup de géant.'),
       tech('Niflheim', 'choc', 'cible', 1, 1.45, 3, { etat: 'ralenti' }, 'Le froid du marteau fige les jambes.'),
       tech('Ragna Izuchi', 'foudre', 'tour', 1, 1.6, 5, { etat: 'sonne' }, 'La foudre frappe avec le marteau. Peut sonner.')],
 

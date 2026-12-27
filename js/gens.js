@@ -44,7 +44,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     zone: (e) => (e === 'sonne' ? ['zone', 3, 0.95, 4, { etat: e }, 'Touche une croix de 5 cases et peut sonner.'] : ['zone', e ? 3 : 4, 1.05, 3, avec(e), `Touche une croix de 5 cases${et(e)}.`]),
     deluge: (e) => ['zone', 4, 1.35, 5, avec(e), `S'abat sur une croix de 5 cases${et(e)}.`],
     charge: () => ['charge', 4, 1.3, 2, { pousse: 1 }, 'Fonce en ligne droite et bouscule la cible.'],
-    ruee: () => ['charge', 4, 1.8, 5, { pousse: 1 }, 'Traverse le terrain et emporte la cible.'],
+    ruee: (e) => (e ? ['charge', 4, 1.6, 5, { etat: e }, `Traverse le terrain jusqu'à la cible${et(e)}.`] : ['charge', 4, 1.8, 5, { pousse: 1 }, 'Traverse le terrain et emporte la cible.']),
     bond: () => ['charge', 5, 1.15, 2, { soi: 'rapide' }, 'Bondit jusqu\'à la cible et devient rapide.'],
     permute: () => ['permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'],
   };

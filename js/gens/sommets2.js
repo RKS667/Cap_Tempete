@@ -39,6 +39,7 @@ var GENS_SOMMETS2 = {
   // --- Barbe Noire et les siens
   teach: "Liberation=1p31 ecl30 | Yami Yami no Mi=>fruit28 def15 / Royaume de Hachinosu=aura18 atk12 pv10 | Le séisme volé=2p38 ecl29 atk9",
   burgess: "Rescapé de Dressrosa=pv11 sur24 | Riki Riki no Mi=1p22 atk8 / Titan du premier navire=atk11 2p20 def8 | Un ring sans cordes=>contact15 pv10 vit5",
+  devon: "Le visage d'Absalom=dos26 vit5 | La lance de Marineford=1p20 atk8 / Titan du sixième navire=atk11 2p20 def8 | La patte de Saturn=>superieur18 vit6 pv8",
   shiryu: "Tranchant du niveau six=1p22 dos23 | Ancien chef des gardiens=def12 atk8 / Invisible jusqu'à la lame=2p25 dep:esquive atk10 | Exécutions sans procès=>faible28 1p19 vit5",
   // --- Amazon Lily et l'enfance de Luffy
   hancock: "Pistol Kiss=atk11 1p16 | Mero Mero no Mi=2p21 def11 / Impératrice d'Amazon Lily=aura11 atk8 def9 | Les sœurs Gorgones=aura11 abri9 pv7",
