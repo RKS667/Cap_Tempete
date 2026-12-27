@@ -53,6 +53,7 @@ var GENS_ARBRES2 = {
 
   // --- Kujas, Dadan
   hancock: "Regarder de si haut=>pleine14 / Salome=<contact15 / Flèches d'esclave=1i28 / Pluie de cœurs=1r1 1f12 / Perfume Femur=pose:brise / Coup de talon=atk8 / Cœurs de pierre=2m28 / Mellow lointain=2r1 2m11 / Tout est permis, je suis belle=atk8 pv7",
+  shakuyaku: "Cape des Kujas=def10 / Semer Garp=mvt / Pivoine à longue tige=1r1 1i11 / Épines sous la fleur=1a30 / Trois ivrognes à la porte=>entoure14 / Tous les journaux du matin=>superieur16 / Une file de trois mois=2p12 2m11 / Lettre à Rayleigh=2>rapide / Enchaînée, et toujours debout=sur30 atk5",
   marguerite: "Champignon Gomu Gomu=reg3 / Pas de Kuja=mvt / Flèche plus lourde=1d40 / Corde de serpent=1r1 1i11 / Guerrière d'Amazon Lily=>loin14 / Curieuse des hommes=dep:esquive / Volée de flèches=2f15 / Flèche venimeuse=2:affaibli / Statue un jour, plus jamais=im:sonne,ralenti",
   dadan: "Cigarette au coin=im:sonne / Chemise à carreaux=<contact12 / Hachette de montagne=1h35 / Battoir cloué=1:brise / Bandits du mont Corvo=>entoure14 / Trois gamins à nourrir=sko20 / On t'entend du village=2r1 2x / Allez, au boulot=2:rapide / Elle a cogné Garp=>superieur24",
 };

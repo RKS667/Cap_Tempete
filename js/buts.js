@@ -33,7 +33,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
 
   /** Le navire amiral a venir, puis celui qui attend au large. */
   function amiral(p) {
-    const s = ABORDAGE.prochain(p); if (!s) return []; const { amiral: a, iles: n, present } = s, base = { genre: 'amiral', ou: 'mer', id: a.id, mer: a.mer }, moyen = P.niveauMoyen(p), force = P.niveauSuivi(p, a.niveau);
+    const s = ABORDAGE.prochain(p); if (!s) return []; const { amiral: a, iles: n, present } = s, base = { genre: 'amiral', ou: 'mer', id: a.id, mer: a.mer }, moyen = P.niveauMoyen(p), force = P.palierA(a.niveau);
     return [present ? { ...base, texte: `Aborder ${a.nom}`, note: `${a.nom} t'attend au large. ${a.texte}`, detail: moyen >= force ? 'à ta portée' : `niv. ${moyen}/${force}`, part: Math.min(0.96, moyen / force) } : { ...base, texte: 'Un navire amiral', note: `Il paraît après ${a.apres} îles gagnées dans cette mer.`, detail: `${n}/${a.apres} îles`, part: n / a.apres }];
   }
 

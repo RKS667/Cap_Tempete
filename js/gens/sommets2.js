@@ -42,6 +42,7 @@ var GENS_SOMMETS2 = {
   devon: "Le visage d'Absalom=dos26 vit5 | La lance de Marineford=1p20 atk8 / Titan du sixième navire=atk11 2p20 def8 | La patte de Saturn=>superieur18 vit6 pv8",
   shiryu: "Tranchant du niveau six=1p22 dos23 | Ancien chef des gardiens=def12 atk8 / Invisible jusqu'à la lame=2p25 dep:esquive atk10 | Exécutions sans procès=>faible28 1p19 vit5",
   // --- Amazon Lily et l'enfance de Luffy
+  shakuyaku: "Même Gaban est tombé=1p20 atk8 | Le bar le plus cher du monde=vol14 vit6 / Le prix de God Valley=sur30 def10 atk7 | Couronne passée à Tritoma=2p21 aura10 pv8",
   hancock: "Pistol Kiss=atk11 1p16 | Mero Mero no Mi=2p21 def11 / Impératrice d'Amazon Lily=aura11 atk8 def9 | Les sœurs Gorgones=aura11 abri9 pv7",
   // --- hommes-poissons
   fisher_tiger: "Les murailles de Marie-Joie=>superieur19 def10 | Explorateur de toutes les mers=vit7 pv10 / Libérateur de tous les esclaves=aura11 atk10 pv7 | Frère d'armes de Jinbe=2p23 def11 abri6",

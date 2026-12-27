@@ -16,14 +16,14 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   ];
   const PREMIERE = 1, ECART = [3, 3], SUITE = [6, 14]; // en trajets : la premiere surgit vite, puis une tous les 3 a 5. SUITE : niveaux ou elle vient avec une, puis deux autres betes
   const BUTIN = { pieces: 12, premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // ce que rapporte un danger moyen ; la premiere victoire sur chacune double ses pieces. Voir danger.js
-    ECART_NIVEAU = 1, ECART_MAX = 3, MANCHE_NAUFRAGE = 14;
+    ECART_NIVEAU = 1, MANCHE_NAUFRAGE = 14;
 
   const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom), imageDe = (b) => EVOLUTIONS.image(b);
   const etatDe = (p) => ({ trajets: 0, prochaine: PREMIERE, port: null, vaincues: [], attend: null, ...p.betes });
   const hasard = (p, sel) => R.tirage((p.graine + sel * 7919) | 0).valeur;
 
-  /** Niveau de la bete : celui de l'ile ou l'on va si elle reste a prendre, sinon celui de l'equipe. Jamais plus de trois niveaux au-dessus d'elle. */
-  const niveauVers = (p, i) => Math.min(P.NIVEAU_MAX, P.niveauMoyen(p) + ECART_MAX, (p.gagnees.includes(i.id) ? P.niveauMoyen(p) : P.niveauSuivi(p, i.niveau)) + ECART_NIVEAU);
+  /** Niveau de la bete : un de plus que le palier de l'ile ou l'on va. */
+  const niveauVers = (i) => Math.min(P.PALIERS.plafond, P.palier(i) + ECART_NIVEAU);
 
   /** Qui surgit : d'abord celles que l'on n'a jamais vaincues. */
   function choisir(p, niveau, sel) {
@@ -41,7 +41,7 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
     const e = etatDe(p), garde = e.attend && lire(e.attend.cle); if (garde) return { p, bete: preparer(p, garde, e.attend.niveau, e.attend.sel) }; // ni l'abandon ni le rechargement ne la font partir
     if (!SAGA.prises(p).length || e.port === idIle) return { p: e.port === idIle ? p : { ...p, betes: { ...e, port: idIle } }, bete: null };
     const trajets = e.trajets + 1; if (trajets < e.prochaine) return { p: { ...p, betes: { ...e, trajets, port: idIle } }, bete: null };
-    const niveau = niveauVers(p, P.ile(idIle)), prochaine = trajets + ECART[0] + Math.floor(hasard(p, trajets) * ECART[1]);
+    const niveau = niveauVers(P.ile(idIle)), prochaine = trajets + ECART[0] + Math.floor(hasard(p, trajets) * ECART[1]);
     const b = choisir(p, niveau, trajets * 5), attend = { cle: b.cle, niveau, sel: trajets * 5 + 1 }; return { p: { ...p, betes: { ...e, trajets, prochaine, port: idIle, attend } }, bete: preparer(p, b, niveau, attend.sel) };
   }
   /** On vire de bord : elle s'en va. */

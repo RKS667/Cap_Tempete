@@ -140,9 +140,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV${p.gagnees.includes(id) ? '.' : ', et tu connais ses coups : ce gardien est moins solide.'}` : ''; }; // une ile deja gagnee n'a plus de mur a user
     /** De quoi le dire sur la carte : rien pour une ile prise, ni pour un combat que l'histoire veut perdu. */
-    const prepare = (id) => { const crans = partie.gagnees.includes(id) || E.sansEspoir(partie, id) ? 0 : P.reputation(partie); return { prepare: direPrepare(crans), part: P.partReputation(ctx.options().difficulte, crans) }; };
+    const prepare = (id) => { const crans = partie.gagnees.includes(id) || E.sansEspoir(partie, id) ? 0 : P.cransContre(partie, id); return { prepare: direPrepare(crans), part: P.partReputation(ctx.options().difficulte, crans) }; };
     /** Ce que la reputation du joueur ajoute a un gardien. court : pour l'ecran du combat. */
-    const direPrepare = (crans, court = false) => { const n = Math.round(P.partReputation(ctx.options().difficulte, crans) * 100); return !n ? '' : court ? `Ce chef s'est préparé : +${n} %.` : `Tes victoires font parler : ce chef s'est préparé. +${n} % de PV et d'attaque, et +${n} % de berrys pour toi.`; };
+    const direPrepare = (crans, court = false) => { const n = Math.round(P.partReputation(ctx.options().difficulte, crans) * 100); return !n ? '' : court ? `Ce chef s'est préparé : +${n} %.` : `Tes victoires font parler : ce chef s'est préparé. +${n} % de PV et d'attaque, et +${n} % de berrys pour toi. Dépasse son niveau, et il perdra cet avantage.`; };
     const defisRestants = (p, i) => i.defis.filter((d) => !P.defisDe(p, i.id).includes(d) && (ctx.options().annonces || !F.lire(d).annonces));
     /** Ce que laisse une defaite. gardien : l'ile dont on a affronte le gardien, ou rien. seuls : l'equipe s'est battue en Auto, et n'a rien appris de lui. */
     const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };

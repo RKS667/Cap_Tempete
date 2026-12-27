@@ -19,7 +19,7 @@ var PUISSANCE = (function () {
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
-    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
     zoro: 1.1, ace: 1.27, marco: 0.82, yamato: 1.3,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga

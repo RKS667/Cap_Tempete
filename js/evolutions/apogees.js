@@ -65,6 +65,7 @@ var EVO_APOGEES = {
   lafitte: 'Shérif démoniaque|aile|Sommeil du shérif|souffle|aura:sonne|voix',
   van_augur: 'Supersonique|allonge|Tir d\'au-delà de l\'horizon|tir|sniper|vent',
   doc_q: 'Cavalier de la mort|malaise|Antidote de la dernière heure|souffle|ronde:purge|poison',
+  shakuyaku: 'Impératrice des Kujas|meneur|Averse de pivoines|choc|deluge:affaibli|petale',
   marguerite: 'Guerrière d\'Amazon Lily|brise|Flèche des Kujas|tir|rayon:brise|haki',
   dadan: 'Reine du mont Corvo|abri|Colère de Dadan|choc|ruee|bois',
   hody: 'Roi des pilules|soif|O Yabusame|souffle|deluge:saigne|eau',

@@ -15,15 +15,19 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
   /** Le temps que prend un lot si l'on retourne tout d'un coup, sans rien passer : les petits se retournent sur le comptoir, les grands gardent leur suspense. */
   function duree(tirages) { const l = derouler(tirages), seul = tirages.length === 1; return l[l.length - 1].pose + tirages.reduce((s, t) => s + TEMPS.cadence + (enScene(t, seul) ? LEVEE.deroule(t.rarete, true).fin + ENTREE.MONTEE[t.rarete] + ENTREE.TENUE[t.rarete] : 0), 0); }
 
+  /** Les affiches en deux rangees au plus : combien par rangee, et de combien les reduire pour tenir dans l'ecran. */
+  const LARGE = 196, ECART = 24, PLACE = 1200, PAR_RANG = 5;
+  function ranger(n) { const colonnes = Math.min(n, Math.max(PAR_RANG, Math.ceil(n / 2))); return { colonnes, zoom: Math.min(1, PLACE / (colonnes * (LARGE + ECART) - ECART)) }; }
+
   const plusRare = (tirages) => T.ORDRE[Math.max(...tirages.map((t) => T.ORDRE.indexOf(t.rarete)))];
   /** Le son de ceux qui se montrent au meme instant : celui du plus rare, seul. */
   const son = (tirages) => SONS_DE[plusRare(tirages)];
 
   /** Ce que ce tirage apporte, en quelques mots. */
-  const apport = ({ neuf, pieces, niveau }) => (neuf ? `Nouveau à bord, niveau ${niveau}` : `+${pieces} pièces d'évolution`);
+  const apport = ({ neuf, pieces, niveau, enPlus }) => (enPlus ? `En plus : ${neuf ? `niveau ${niveau}` : `+${pieces} pièces`}` : neuf ? `Nouveau à bord, niveau ${niveau}` : `+${pieces} pièces d'évolution`);
   /** La meme chose, avec ce que l'eveil change et ce qu'il manque pour evoluer. */
   function detail(t) {
-    const fin = t.eveil ? `. Éveil ${t.eveil} sur ${P.EVEIL_MAX} : ses deux talents du niveau ${DONS.PALIERS[t.eveil - 1]} comptent.` : ''; return t.neuf ? apport(t) : `${apport(t)}${fin}`;
+    const fin = t.eveil ? `. Éveil ${t.eveil} sur ${P.EVEIL_MAX} : ses deux talents du niveau ${DONS.PALIERS[t.eveil - 1]} comptent.` : ''; const mots = `${apport({ ...t, enPlus: false })}${t.neuf ? '' : fin}`; return t.enPlus ? `En plus, grâce à ton navire. ${mots}` : mots;
   }
   const annonce = (tirages) => tirages.map((t) => `${D.PERSOS[t.id].nom}, ${T.RARETES[t.rarete].nom}. ${detail(t)}`).join(' ');
 
@@ -41,12 +45,12 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
    * @param {{ el: Function, vignette: Function, planche: Function, jouer: (nom: string) => void, calme: boolean, encore: { texte: string, faire: () => void } | null, fermer: () => void }} outils
    */
   function montrer(tirages, { el, vignette, planche, jouer, calme, encore, fermer }) {
-    const seul = tirages.length === 1, temps = derouler(tirages, calme), vues = tirages.map(() => false); let posees = calme, occupe = false, tout = false, passer = null, image = 0, debut = null, saut = false, fini = false, posee = 0;
+    const seul = tirages.length === 1, une = tirages.filter((t) => !t.enPlus).length === 1, { colonnes, zoom } = ranger(tirages.length), temps = derouler(tirages, calme), vues = tirages.map(() => false); let posees = calme, occupe = false, tout = false, passer = null, image = 0, debut = null, saut = false, fini = false, posee = 0;
     const attendre = (ms) => new Promise((ok) => { if (saut) ok(); else setTimeout(ok, ms); });
     const affiches = tirages.map((t, i) => AFFICHE.creer(t, i, { el, vignette, grand: seul, mot: seul ? detail(t) : apport(t), clic: () => { if (!posees) hater(); else if (!occupe) retourner(i); } }));
-    const titre = el('h2', {}, seul ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !'), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
+    const titre = el('h2', {}, une ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !'), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
     const service = el('div', { classe: 'service', 'aria-hidden': 'true' }, ...Array.from({ length: seul ? 1 : 7 }, (_, i) => el('i', { style: `--rang:${i}` })));
-    const d = el('dialog', { classe: `tirage${seul ? ' seul' : ''}${calme ? ' calme' : ''}`, 'aria-label': 'Tournée' }, titre, el('ol', { classe: 'affiches' }, ...affiches.map((a) => el('li', {}, a))), calme ? null : service, pied, dire);
+    const d = el('dialog', { classe: `tirage${seul ? ' seul' : ''}${calme ? ' calme' : ''}`, 'aria-label': 'Tournée' }, titre, el('ol', { classe: 'affiches', style: `--colonnes:${colonnes};--zoom:${zoom.toFixed(3)}` }, ...affiches.map((a) => el('li', {}, a))), calme ? null : service, pied, dire);
     const finir = (action) => { if (fini) return; fini = true; cancelAnimationFrame(image); d.close(); d.remove(); action(); };
     const clore = el('button', { classe: 'principal', clic: () => finir(fermer) }, 'Continuer');
 
@@ -81,6 +85,6 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
     if (calme) { affiches.forEach((a) => a.classList.add('la')); d.classList.add('servi'); tirages.forEach((_, i) => decouvrir(i)); jouer(son(tirages)); conclure(); } else { jouer('porte'); image = requestAnimationFrame(servir); } return d;
   }
 
-  return { TEMPS, derouler, enScene, duree, son, apport, detail, annonce, resumer, montrer };
+  return { TEMPS, derouler, ranger, enScene, duree, son, apport, detail, annonce, resumer, montrer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof ENTREE !== 'undefined' ? ENTREE : require('./entree.js'), typeof LEVEE !== 'undefined' ? LEVEE : require('./levee.js'));
 if (typeof module !== 'undefined') module.exports = TIRAGE;

@@ -73,7 +73,7 @@ var BONUS = (function (GENS) {
     { nom: 'Flibustiers', membres: ['pirate_recrue', 'pirate_tireur', 'hache', 'arbalete', 'bellamy'], inflige: 1.08 },
   ].map(rejoindre), ...GENS.liens.liens];
   const RANCUNES = [['ace', 'akainu'], ['luffy', 'akainu'], ['sabo', 'akainu'], ['barbe_blanche', 'akainu'], ['marco', 'akainu'], ['luffy', 'crocodile'], ['barbe_blanche', 'crocodile'], ['luffy', 'kaido'], ['law', 'kaido'], ['shanks', 'loki'], ...GENS.liens.rancunes];
-  // Proches sans lien de combat : ils se cherchent, et se retrouvent plus souvent a la taverne.
+  // Proches sans lien de combat : le carnet les montre ensemble.
   const PROCHES = [['luffy', 'garp'], ['luffy', 'dragon'], ['garp', 'ace'], ['luffy', 'shanks'], ['shanks', 'mihawk'], ['luffy', 'bellamy'], ['luffy', 'katakuri'], ['roger', 'barbe_blanche'], ...GENS.liens.proches];
   const RANCUNE = { nom: 'Rancune', rancune: true, inflige: 0.9 };
 

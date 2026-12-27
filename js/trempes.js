@@ -14,7 +14,7 @@ var TREMPES = (function () {
     kuma: 0.25, kuro: 0.51, kuroobi: 0.51, lao_g: 0.46, law: 0.94, lucci: 0.22, lucky_roux: 0.51, machvise: 0.84, magellan: 0.30, marco: 0.34,
     marine_sabreur: 1.41, mihawk: 0.23, miss_valentine: 0.44, monet: 0.61, morgan: 0.33, moria: 0.40, mr1: 0.40, mr2: 0.38, mr5: 0.34, niji: 1.48,
     nola: 3.20, nusjuro: 3.20, oars: 0.21, oars_jr: 0.35, page_one: 0.83, pearl: 0.40, perona: 0.40, pica: 0.30, queen: 0.22, rakuyo: 0.67,
-    rayleigh: 0.48, revolutionnaire: 0.25, ripley: 2.65, ryuma: 0.54, sadie: 0.50, saturn: 0.26, sengoku: 0.50, senor_pink: 0.75, sentomaru: 1.10, shamrock: 3.00,
+    rayleigh: 0.48, revolutionnaire: 0.25, ripley: 2.65, ryuma: 0.54, sadie: 0.50, saturn: 0.26, sengoku: 0.50, senor_pink: 0.75, sentomaru: 1.10, shakuyaku: 0.45, shamrock: 3.00,
     shanks: 1.45, smoker: 0.31, smoothie: 0.52, sommers: 2.21, spandam: 0.65, sugar: 0.57, tashigi: 0.56, teach: 0.11, trebol: 0.19, ulti: 0.76,
     usopp: 0.40, van_augur: 0.37, vergo: 0.83, vista: 0.57, wapol: 0.91, warcury: 0.28, whos_who: 0.84, wyper: 0.52, yasopp: 0.36,
   };

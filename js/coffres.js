@@ -27,16 +27,17 @@ var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE) {
 
   /** Un nombre de 0 a 1, toujours le meme pour ce coffre : rouvrir la page ne le retire pas au sort. */
   const hasard = (coffre, quoi) => FRUITIER.melanger(`${coffre.graine}|coffre|${coffre.n}|${coffre.rang}|${quoi}`) / 4294967296;
-  const parmi = (l, u) => l[Math.min(l.length - 1, Math.floor(u * l.length))];
+  /** Le premier d'une liste, dans un ordre propre a ce coffre : ajouter ou retirer quelqu'un d'autre ne change pas qui sort. */
+  const parmi = (coffre, l) => l.map((cle) => [hasard(coffre, cle), cle]).sort((a, b) => a[0] - b[0])[0][1];
   /** Quelqu'un de cette rarete, d'abord parmi ceux qu'on n'a pas. */
-  function quelquun(p, rarete, u) { const tous = D.JOUABLES.filter((id) => D.PERSOS[id].rarete === rarete), neufs = tous.filter((id) => !P.possede(p, id)); return parmi(neufs.length ? neufs : tous, u); }
+  function quelquun(p, rarete, coffre) { const tous = D.JOUABLES.filter((id) => D.PERSOS[id].rarete === rarete), neufs = tous.filter((id) => !P.possede(p, id)); return parmi(coffre, neufs.length ? neufs : tous); }
 
   /** Le gros lot : { genre: 'perso' | 'fruit' | 'ecus' | 'pieces', ... } et la partie qui le recoit. */
   function lot(p, coffre) {
     const c = LISTE[coffre.rang], u = hasard(coffre, 'lot'), v = hasard(coffre, 'qui'); let reste = u, sorte = null; for (const l of LOTS) { if (!sorte && c[l]) { reste -= c[l]; if (reste < 0) sorte = l; } }
     const fruits = FRUITIER.CLES.filter((cle) => !FRUITIER.trouves(p).includes(cle)); if (sorte === 'fruit' && !fruits.length) sorte = 'souverain'; // les dix fruits sont deja trouves : il n'y en a qu'un de chaque
-    if (sorte === 'fruit') { const cle = parmi(fruits, v); return { p: FRUITIER.trouver(p, cle), lot: { genre: 'fruit', cle } }; }
-    if (sorte) { const id = quelquun(p, sorte, v), niveau = TAVERNE.niveauDe(p), r = P.accueillir(p, id, niveau); return { p: r.p, lot: { genre: 'perso', id, rarete: sorte, niveau: P.membre(r.p, id).niveau, neuf: r.neuf, eveil: r.eveil, pieces: r.pieces } }; }
+    if (sorte === 'fruit') { const cle = parmi(coffre, fruits); return { p: FRUITIER.trouver(p, cle), lot: { genre: 'fruit', cle } }; }
+    if (sorte) { const id = quelquun(p, sorte, coffre), niveau = TAVERNE.niveauDe(p), r = P.accueillir(p, id, niveau); return { p: r.p, lot: { genre: 'perso', id, rarete: sorte, niveau: P.membre(r.p, id).niveau, neuf: r.neuf, eveil: r.eveil, pieces: r.pieces } }; }
     return v < 0.5 ? { p: P.trouver(p, { ecus: c.ecus }).partie, lot: { genre: 'ecus', n: c.ecus } } : { p: P.gagnerPieces(p, c.pieces), lot: { genre: 'pieces', n: c.pieces } };
   }
   /** Ouvre un coffre. coffre : { n, rang, graine }. Rend { p, lot, plus: { offertes, planches }, livrees }. */

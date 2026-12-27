@@ -3,7 +3,7 @@
 var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   'use strict';
 
-  const VISE = { base: 0.69, niveau: 0.02, des: 30, pente: 0.009, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = 80, PAS = 0.05; // VISE : son danger pour l'equipe du moment, voir danger.js, plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux de plus ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus ; PLAFOND : lui n'est pas tenu au niveau le plus haut du joueur
+  const VISE = { base: 0.69, niveau: 0.02, des: 30, pente: 0.009, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = P.PALIERS.plafond, PAS = 0.05; // VISE : son danger pour cette equipe, ramenee au palier du large (PALIERS, partie.js), plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux au-dessus du palier ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus
   const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => 16 + n, offertes: 3, part: 2 }; // selon son niveau, et jamais moins : autant que huit navires ordinaires d'un coup
   const USURE = 0.85, PLANCHER = 0.3, MANCHE_NAUFRAGE = 14; // une defaite l'use : un niveau et des PV de moins, jusqu'au PLANCHER
   const LIVREE = { teinte: '#2f5fa8', embleme: 'mouette' }, PONT = ['..C~~C..', '.n.==.n.', '...==...', '..C~~C..'];
@@ -38,10 +38,10 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   }
   const viser = (niveau) => VISE.base + VISE.niveau * P.surEchelle(Math.min(niveau, VISE.des)) - VISE.pente * Math.max(0, niveau - VISE.des); // passe le niveau `des`, il baisse un peu : les talents et les formes des grands niveaux ne se lisent pas dans le danger. Mesures : recherche/42-niveaux-et-reputation.md
   const mesurer = (p, t) => DANGER.mesurer(p, troupe(p, t), { bete: t.sorte === 'roi' });
-  /** Le niveau et la solidite qui le rendent bien plus dangereux qu'un navire ordinaire, pour cette equipe. */
-  function doser(p, t0, dernierPris) {
-    const vise = Math.max(viser(P.niveauMoyen(p)), dernierPris * VISE.dessus);
-    const de = (niveau, coriace) => mesurer(p, { ...t0, niveau, coriace }).mesure; let niveau = P.niveauMoyen(p) + AVANCE, [coriace, dernier] = CORIACE;
+  /** Le niveau et la solidite qui le rendent bien plus dangereux qu'un navire ordinaire, pour cette equipe si elle etait au palier du large. Qui s'est entraine le trouve donc plus facile. */
+  function doser(p0, t0, dernierPris) {
+    const palier = P.palierAuLarge(p0), p = P.auPalier(p0, palier), vise = Math.max(viser(palier), dernierPris * VISE.dessus);
+    const de = (niveau, coriace) => mesurer(p, { ...t0, niveau, coriace }).mesure; let niveau = Math.min(PLAFOND, palier + AVANCE), [coriace, dernier] = CORIACE;
     while (niveau > 1 && de(niveau, coriace) > vise) niveau -= 1; while (niveau < PLAFOND && de(niveau, dernier) < vise) niveau += 1; while (coriace < dernier && de(niveau, coriace) < vise) coriace = Math.round((coriace + PAS) * 100) / 100;
     return { ...t0, niveau, coriace };
   }
@@ -50,7 +50,7 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   const changer = (p, l, cle) => { const vus = etatDe(p).vus || [], neufs = l.filter((x) => !vus.includes(x[cle])); return neufs.length ? neufs : l; };
   /** Qui vient, cette fois : la Marine d'abord, un roi des mers ensuite, et ainsi de suite. Jamais deux fois le meme d'affilee. dernierPris : le danger du quinzieme navire. */
   function appeler(p, dernierPris = 0) {
-    const n = battus(p), sorte = n % 2 ? 'roi' : 'marine', rang = Math.round(P.surEchelle(P.niveauMoyen(p) + AVANCE)), sel = Math.floor(R.tirage((p.graine + 104729) | 0).valeur * 1000) + Math.floor(n / 2);
+    const n = battus(p), sorte = n % 2 ? 'roi' : 'marine', rang = Math.round(P.surEchelle(P.palierAuLarge(p) + AVANCE)), sel = Math.floor(R.tirage((p.graine + 104729) | 0).valeur * 1000) + Math.floor(n / 2);
     if (sorte === 'roi') { const l = changer(p, ROIS.map(MONSTRES.lire).filter((b) => b.des <= rang).slice(-RECENTS), 'cle'); return doser(p, { sorte, qui: l[sel % l.length].cle }, dernierPris); }
     const la = OFFICIERS.filter((o) => o.des <= rang && rang <= o.fin), libres = la.filter((o) => !p.equipe.includes(o.qui)), l = changer(p, libres.length ? libres : la, 'qui'); return doser(p, { sorte, qui: l[sel % l.length].qui }, dernierPris);
   }

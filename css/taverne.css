@@ -104,7 +104,7 @@ dialog.aide.qui-se-leve[open]:not(.journal) { display: grid; grid-template-rows:
 .tirage::backdrop { background: rgba(12, 5, 2, .9); }
 .tirage[open] { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; }
 .tirage > h2 { font-size: 36px; color: #ffe08a; text-shadow: var(--relief); }
-.affiches { list-style: none; padding: 0; align-self: center; display: grid; grid-template-columns: repeat(5, 196px); gap: 14px 24px; perspective: 1500px; }
+.affiches { list-style: none; padding: 0; align-self: center; display: grid; grid-template-columns: repeat(var(--colonnes, 5), 196px); gap: 14px 24px; zoom: var(--zoom, 1); perspective: 1500px; }
 .affiches li { display: grid; }
 .service { position: absolute; left: 0; right: 0; top: calc(50% - 30px); height: 150px; pointer-events: none; transition: opacity .25s, transform .3s; }
 .service::before { content: ''; position: absolute; left: 0; right: 0; top: 118px; height: 34px; background: linear-gradient(#ffd99a 0 3px, #c98b4c 3px 12px, #6d4120 12px 20px, #24130c 20px 24px, transparent 24px); }
