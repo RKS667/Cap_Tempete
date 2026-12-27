@@ -117,6 +117,6 @@ var RENCONTRE = (function (MESSAGER) {
     };
   }
 
-  return { BASE, NOM_MAX, TEMPS, ECART, nommer, lireBalise, convient, trousseau, secret, ouvrirCanal, entrer };
+  return { BASE, NOM_MAX, TEMPS, ECART, ecrire, lire, estNumero, nommer, lireBalise, convient, trousseau, secret, ouvrirCanal, entrer };
 })(typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'));
 if (typeof module !== 'undefined') module.exports = RENCONTRE;

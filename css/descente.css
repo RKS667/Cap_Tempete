@@ -75,6 +75,16 @@
 
 :is([data-animations="calmes"], .calme) .descente-pris { animation: none; }
 
+/* --- son enseigne, sur la carte, au-dessus de la prison --- */
+.ile.donjon { display: grid; justify-items: center; min-width: 138px; padding: 5px 15px 9px 42px; transform: translate(-50%, -152px); z-index: 2; border-image-source: url(../assets/interface/petit_rouge.png); color: #fff3d2; text-shadow: 0 2px 0 rgba(20, 8, 4, .7); animation: donjon-appel 1.5s ease-in-out infinite alternate; }
+.ile.donjon::before { left: 11px; bottom: auto; top: 50%; width: 27px; height: 27px; transform: translateY(-54%); background: url(../assets/interface/ico_fleche.png) center / contain no-repeat; }
+.ile.donjon::after { content: ''; position: absolute; left: 50%; top: calc(100% - 3px); border: solid transparent; border-width: 10px 9px 0; border-top-color: #24130c; transform: translateX(-50%); }
+.ile.donjon b { font: 400 21px/1.05 var(--titre); color: #ffe08a; } .ile.donjon small { font: 700 13.5px/1.2 var(--texte); }
+.ile.donjon:hover { filter: brightness(1.15); } .ile.donjon:active:not(:disabled) { transform: translate(-50%, -150px); }
+.ile.donjon.repos { border-image-source: url(../assets/interface/petit_sombre.png); animation: none; }  .ile.donjon.repos::before { background-image: url(../assets/interface/ico_verrou.png); } .ile.donjon.repos b { color: #dcc6a0; }
+@keyframes donjon-appel { from { filter: drop-shadow(0 0 0 rgba(255, 190, 90, 0)); } to { filter: drop-shadow(0 0 9px rgba(255, 190, 90, .95)); } }
+:is([data-animations="calmes"], .calme) .ile.donjon { animation: none; }
+
 /* --- l'annonce : l'histoire d'Impel Down est finie, la prison devient un donjon --- */
 .partance.prison { background: radial-gradient(circle at 30% 44%, #7a3440, #1c0d18 76%); }
 .partance.prison::after { background: #12080f; }

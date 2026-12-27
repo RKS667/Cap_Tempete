@@ -1,23 +1,24 @@
 // Le classe du PVP : les rangs, les points, et de quoi lancer un duel, contre un joueur ou contre l'ordinateur. Fonctions pures ; la rencontre est dans rencontre.js, l'ecran dans colisee.js.
 // p.classe : { id, nom, pts, haut, gagnes, perdus, serie, record, tirage, enCours, duels, bande, stats }. haut : le plus de points jamais eus ; enCours : le duel commence, s'il n'a pas fini ; duels : les derniers ; bande : les joueurs deja croises ; stats : le detail des duels, pour la page Statistiques (palmares.js).
 // L'equipe est celle de l'onglet PVP (p.arene.equipe) : les vrais personnages de la partie, tous ramenes au niveau 40. Leurs evolutions, leur rang, leurs talents choisis, leur maitrise et leur fruit du demon comptent ; le navire, jamais.
-var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE) {
+var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE, MONDIAL) {
   'use strict';
 
   const NIVEAU = 40; // celui de tout le monde, joueurs et ordinateur : on se bat avec ses choix, pas avec ses heures de jeu
+  const OUVERTURE = 'sablier'; // il ouvre une fois Alabasta finie (son choix du 27/12/2026) : trois talents sur cinq, et un equipage deja forme
   const PALIER = 100, ECHELONS = ['III', 'II', 'I'], TOUR = PALIER * ECHELONS.length;
   /**
-   * gagne, perd : ce que vaut un duel a points egaux. Plus on monte, moins une victoire rapporte et plus une defaite coute : il faut gagner 1 duel sur 5 chez les Mousses, 3 sur 5 au sommet.
+   * gagne, perd : ce que vaut un duel a points egaux. Plus on monte, moins une victoire rapporte et plus une defaite coute : il faut gagner 1 duel sur 5 chez les Mousses, 2 sur 3 au sommet. A partir de Capitaine Corsaire, il faut gagner plus d'un duel sur deux : deux joueurs de meme force ne montent pas plus haut en se battant entre eux.
    * bot : ce qui multiplie les PV et l'attaque de l'equipage de l'ordinateur ; a forces egales, il perd presque toujours (recherche/41-entrainement.md). Mesures : recherche/43-classe.md.
    */
   const RANGS = [
     { cle: 'mousse', nom: 'Mousse', gagne: 30, perd: 8, bot: 1 },
-    { cle: 'pirate', nom: 'Pirate', gagne: 28, perd: 12, bot: 1.2 },
-    { cle: 'supernova', nom: 'Supernova', gagne: 26, perd: 16, bot: 1.4 },
-    { cle: 'corsaire', nom: 'Capitaine Corsaire', gagne: 24, perd: 20, bot: 1.6 },
-    { cle: 'commandant', nom: 'Commandant d\'Empereur', gagne: 22, perd: 22, bot: 1.8 },
-    { cle: 'empereur', nom: 'Empereur', gagne: 20, perd: 24, bot: 2 },
-    { cle: 'roi', nom: 'Roi des pirates', gagne: 18, perd: 26, bot: 2.2 },
+    { cle: 'pirate', nom: 'Pirate', gagne: 28, perd: 12, bot: 1.3 },
+    { cle: 'supernova', nom: 'Supernova', gagne: 25, perd: 18, bot: 1.6 },
+    { cle: 'corsaire', nom: 'Capitaine Corsaire', gagne: 22, perd: 24, bot: 1.85 },
+    { cle: 'commandant', nom: 'Commandant d\'Empereur', gagne: 20, perd: 26, bot: 2.1 },
+    { cle: 'empereur', nom: 'Empereur', gagne: 18, perd: 28, bot: 2.35 },
+    { cle: 'roi', nom: 'Roi des pirates', gagne: 16, perd: 32, bot: 2.7 },
   ];
   const ACQUIS = 2; // jusqu'a ce rang compris, on ne redescend pas dans celui d'en dessous
   /** Ce que donne un rang la premiere fois qu'on l'atteint, et jamais plus : ce n'est pas un endroit ou farmer. */
@@ -42,7 +43,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   // --- ce que la partie retient ---------------------------------------------------------------------
   const compte = (n, max = 1e6) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0), estNumero = (t) => typeof t === 'string' && /^[0-9a-f]{16}$/.test(t), liste = (l) => (Array.isArray(l) ? l : []);
   const lireDuel = (d) => (d && ISSUES.includes(d.issue) && typeof d.nom === 'string' ? { nom: d.nom.slice(0, 60), issue: d.issue, pts: Number.isInteger(d.pts) ? d.pts : 0, bot: d.bot === true } : null);
-  const lireAmi = (a) => (a && estNumero(a.id) && RENCONTRE.nommer(a.nom) ? { id: a.id, nom: RENCONTRE.nommer(a.nom), pts: compte(a.pts), gagnes: compte(a.gagnes), perdus: compte(a.perdus) } : null);
+  const lireAmi = (a) => (a && estNumero(a.id) && a.id !== MONDIAL.ROBOT && RENCONTRE.nommer(a.nom) ? { id: a.id, nom: RENCONTRE.nommer(a.nom), pts: compte(a.pts), gagnes: compte(a.gagnes), perdus: compte(a.perdus) } : null);
   const PAIRES = ['joueurs', 'bots'], TOTAUX = ['ko', 'pertes', 'manches', 'finis', 'parfaits', 'rapide'];
   const lirePaire = (l) => [compte(liste(l)[0]), compte(liste(l)[1])];
   /** Le detail des duels. joueurs, bots : [gagnes, perdus] contre chacun ; ko, pertes : mis au tapis, et perdus ; manches, finis : pour la duree moyenne ; parfaits : gagnes sans perdre personne ; rapide : la victoire la plus courte, en manches ; persos : { id: [gagnes, perdus] }. */
@@ -60,11 +61,13 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut: Math.max(pts, compte(c.haut)), gagnes: compte(c.gagnes), perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats) };
   }
   const ranger = (p, plus) => ({ ...p, classe: { ...lire(p), ...plus } });
+  /** Vrai si le classe est ouvert pour cette partie. Qui s'y est deja battu garde sa place. */
+  const ouvert = (p) => { const c = lire(p); return p.gagnees.includes(OUVERTURE) || c.gagnes + c.perdus > 0 || Boolean(c.enCours); };
   /** Prend un nom, et un numero au hasard la premiere fois. */
   const signer = (p, nom, numero) => { const n = RENCONTRE.nommer(nom); return n ? ranger(p, { nom: n, id: lire(p).id || numero }) : p; };
   /** Retient ceux qu'on vient de voir au salon, avec leurs points du jour. */
   function croiser(p, gens) {
-    const { bande, id: moi } = lire(p), neufs = gens.filter((g) => estNumero(g.id) && g.id !== moi), avant = (g) => bande.find((a) => a.id === g.id) || { gagnes: 0, perdus: 0 }; if (!neufs.length) return p;
+    const { bande, id: moi } = lire(p), neufs = gens.filter((g) => estNumero(g.id) && g.id !== moi && g.id !== MONDIAL.ROBOT), avant = (g) => bande.find((a) => a.id === g.id) || { gagnes: 0, perdus: 0 }; if (!neufs.length) return p;
     const l = [...neufs.map((g) => ({ ...avant(g), id: g.id, nom: g.nom, pts: g.pts })), ...bande.filter((a) => !neufs.some((g) => g.id === a.id))].slice(0, BANDE_MAX), change = JSON.stringify(l.map(lireAmi)) !== JSON.stringify(bande); return change ? ranger(p, { bande: l }) : p;
   }
 
@@ -79,8 +82,15 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     if (prix) q = P.gagnerPieces(P.offrir(P.trouver(q, { ecus: prix.ecus, planches: prix.planches }).partie, prix.offertes), prix.pieces); return { p: q, delta, avant: situer(c.pts), apres: situer(pts), monte: indexDe(pts) > indexDe(c.pts), prix };
   }
 
-  /** Tous ceux qu'on connait et soi, du plus haut au plus bas : [{ id, nom, pts, moi, gagnes, perdus }]. Les points des autres sont ceux du jour ou on les a croises. */
-  function classement(p) { const c = lire(p); return [...(c.nom ? [{ id: c.id, nom: c.nom, pts: c.pts, moi: true, gagnes: c.gagnes, perdus: c.perdus }] : []), ...c.bande.map((a) => ({ ...a, moi: false }))].sort((a, b) => b.pts - a.pts || Number(b.moi) - Number(a.moi)); }
+  /**
+   * Tout le monde, du plus haut au plus bas : [{ id, nom, pts, moi, bilan, contre }]. monde : les lignes de MONDIAL.
+   * bilan : ses duels, [gagnes, perdus], ou null si on ne sait pas ; contre : les notres face a lui. Qui n'est pas dans le monde a les points du jour ou on l'a croise.
+   */
+  function classement(p, monde = []) {
+    const c = lire(p), contre = (id) => { const a = c.bande.find((x) => x.id === id); return a && a.gagnes + a.perdus ? [a.gagnes, a.perdus] : null; }, moi = c.nom ? [{ id: c.id, nom: c.nom, pts: c.pts, moi: true, bilan: [c.gagnes, c.perdus], contre: null }] : [];
+    const autres = monde.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, nom: x.nom, pts: x.pts, moi: false, bilan: [x.gagnes, x.perdus], contre: contre(x.id) })), croises = c.bande.filter((a) => !autres.some((x) => x.id === a.id)).map((a) => ({ id: a.id, nom: a.nom, pts: a.pts, moi: false, bilan: null, contre: contre(a.id) }));
+    return [...moi, ...autres, ...croises].sort((a, b) => b.pts - a.pts || Number(b.moi) - Number(a.moi));
+  }
   /** Ceux qu'on engage le plus : [{ id, duels, gagnes, part }]. part : ses victoires, de 0 a 1. */
   const favoris = (p) => Object.entries(lire(p).stats.persos).map(([id, [g, d]]) => ({ id, duels: g + d, gagnes: g, part: g / (g + d) })).filter((x) => x.duels).sort((a, b) => b.duels - a.duels || b.part - a.part);
 
@@ -128,6 +138,6 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** L'empreinte des personnages et des regles de ce jeu. Deux joueurs ne se battent que s'ils ont la meme : sinon, leurs deux combats ne seraient pas le meme. */
   function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, R, NIVEAU, MAREE, RANGS, X.TERRAINS], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return version; }
 
-  return { NIVEAU, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, enJeu, lire, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
+  return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, enJeu, lire, ouvert, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'));
 if (typeof module !== 'undefined') module.exports = CLASSE;

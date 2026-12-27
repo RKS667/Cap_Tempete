@@ -1,13 +1,19 @@
 /* Le classe : la page (meme sable et meme reserve que l'entrainement, voir entrainer.css), l'inscription, le face-a-face, la fin d'un duel. */
-.rang-emb { display: inline-block; flex: none; width: 48px; height: 48px; background: center / contain no-repeat; image-rendering: pixelated; }
+.rang-emb { display: inline-block; flex: none; width: 48px; height: 48px; background: var(--badge) center / contain no-repeat; }
 .rang-emb.grand { width: 96px; height: 96px; }
-.rang-emb[data-rang="mousse"] { background-image: url(../assets/interface/rang_mousse.png); }
-.rang-emb[data-rang="pirate"] { background-image: url(../assets/interface/rang_pirate.png); }
-.rang-emb[data-rang="supernova"] { background-image: url(../assets/interface/rang_supernova.png); }
-.rang-emb[data-rang="corsaire"] { background-image: url(../assets/interface/rang_corsaire.png); }
-.rang-emb[data-rang="commandant"] { background-image: url(../assets/interface/rang_commandant.png); }
-.rang-emb[data-rang="empereur"] { background-image: url(../assets/interface/rang_empereur.png); }
-.rang-emb[data-rang="roi"] { background-image: url(../assets/interface/rang_roi.png); }
+.rang-emb[data-rang="mousse"] { --badge: url(../assets/interface/rang_mousse.png); }
+.rang-emb[data-rang="pirate"] { --badge: url(../assets/interface/rang_pirate.png); }
+.rang-emb[data-rang="supernova"] { --badge: url(../assets/interface/rang_supernova.png); }
+.rang-emb[data-rang="corsaire"] { --badge: url(../assets/interface/rang_corsaire.png); }
+.rang-emb[data-rang="commandant"] { --badge: url(../assets/interface/rang_commandant.png); }
+.rang-emb[data-rang="empereur"] { --badge: url(../assets/interface/rang_empereur.png); }
+.rang-emb[data-rang="roi"] { --badge: url(../assets/interface/rang_roi.png); }
+/* Le grand badge brille : un reflet le traverse, decoupe a sa forme. Les trois derniers rangs ont un halo. */
+.rang-emb.grand { position: relative; }
+.rang-emb.grand::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 43%, rgba(255, 255, 255, .85) 50%, transparent 57%) 130% 0 / 280% 100% no-repeat; -webkit-mask: var(--badge) center / contain no-repeat; mask: var(--badge) center / contain no-repeat; mix-blend-mode: overlay; animation: badge-reflet 5s ease-in-out infinite; }
+.rang-emb.grand:is([data-rang="commandant"], [data-rang="empereur"], [data-rang="roi"]) { --halo: #b48cff; filter: drop-shadow(0 0 7px var(--halo)); } .rang-emb.grand[data-rang="empereur"] { --halo: #ff7a5c; } .rang-emb.grand[data-rang="roi"] { --halo: #ffd95e; }
+@keyframes badge-reflet { 0%, 62% { background-position: 130% 0; } 92%, 100% { background-position: -40% 0; } }
+:is([data-animations="calmes"], .calme) .rang-emb.grand::after { animation: none; opacity: 0; }
 
 .colisee .ent-sable { grid-column: 1; grid-template-columns: 1fr 236px; }
 .colisee .ent-nom { background: #8f2430; }
@@ -30,7 +36,7 @@
 .col-jauge span { position: absolute; inset: 0; display: grid; place-items: center; font: 400 16px/1 var(--titre); color: #fff; text-shadow: var(--relief); }
 .col-echelle { list-style: none; display: flex; justify-content: space-between; margin: 0; padding: 0; }
 .col-echelle li { display: grid; place-items: center; width: 42px; height: 44px; }
-.col-echelle .rang-emb { width: 34px; height: 34px; filter: brightness(.34) saturate(.3); }
+.col-echelle .rang-emb { width: 34px; height: 34px; filter: brightness(.55) saturate(.45); }
 .col-echelle .eu .rang-emb { filter: none; }
 .col-echelle .ici .rang-emb { width: 42px; height: 42px; filter: drop-shadow(0 0 6px #ffd95e); }
 .col-prix { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; font-size: 15px; }

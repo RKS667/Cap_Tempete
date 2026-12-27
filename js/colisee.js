@@ -1,6 +1,6 @@
 // L'ecran du classe, dans l'onglet PVP : son equipe, son rang, qui est la ; puis la recherche, le face-a-face, le duel et ce qu'il rapporte.
 // Regles et points : classe.js. Se trouver et se parler : rencontre.js. Le duel vu par le combat : face_a_face.js. Le sable et la reserve : entrainer.js.
-var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPAGE, FRUITIER, ENTRAINER, LIEUX_LIBRES, SONS, AIRS, RUMEURS) {
+var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FACE, EQUIPAGE, FRUITIER, ENTRAINER, LIEUX_LIBRES, SONS, AIRS, RUMEURS) {
   'use strict';
 
   const ATTENTE = 32, SANS_RELAIS = 9, MONTRER = 2800, GRACE = 10; // en s : avant l'ordinateur, le meme si aucun relais ne repond, et ce qu'on laisse a un duel en train de se conclure ; MONTRER : en ms, le face-a-face
@@ -31,6 +31,8 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
       if (salon) return; entree = Date.now(); if (!courrier) courrier = MESSAGER.ouvrir(); salon = RENCONTRE.entrer({ messager: courrier, moi, surPresents, surDuel });
       clearInterval(veille); veille = setInterval(() => { if (!enDuel && page && !page.isConnected) partir(); else majBande(); }, 1000);
     }
+    /** Met sa ligne a jour dans le classement mondial. */
+    const inscrire = () => { if (courrier) MONDIAL.annoncer(courrier, C.lire(jeu.partie())); };
     function quitterSalon() { if (salon) salon.sortir(); salon = null; presents = []; }
     function partir() { clearInterval(veille); quitterSalon(); if (courrier) courrier.fermer(); courrier = null; page = null; }
     function surPresents(l) { presents = l; garder(C.croiser(jeu.partie(), l)); majBande(); }
@@ -38,7 +40,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
     function ouvrir(mot = '') {
       avis = mot; cherche = ''; enDuel = false; const { enCours } = C.lire(jeu.partie());
       if (enCours) { const { p, delta } = C.conclure(jeu.partie(), 'defaite'); garder(p); avis = `Duel contre ${enCours.nom} quitté avant la fin : il compte comme une défaite (${signe(delta)}).`; }
-      SONS.musique(AIRS.pourLieu(LIEU)); SONS.rumeur(RUMEURS.ECRANS.colisee); if (!C.lire(jeu.partie()).nom) { baptiser(); return; } rejoindre(); dessiner();
+      SONS.musique(AIRS.pourLieu(LIEU)); SONS.rumeur(RUMEURS.ECRANS.colisee); if (!C.lire(jeu.partie()).nom) { baptiser(); return; } rejoindre(); inscrire(); dessiner();
     }
     /** Le nom qu'on portera ici, et ce que les autres verront. */
     function baptiser() {
@@ -46,7 +48,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
       const valider = () => { const p = C.signer(jeu.partie(), champ.value, MESSAGER.enHexa(MESSAGER.hasard(8))); if (!RENCONTRE.nommer(champ.value)) { refus.textContent = 'Il faut au moins une lettre ou un chiffre.'; SONS.jouer('refus'); champ.focus(); return; } garder(p); SONS.jouer('affiche'); ouvrir(); };
       champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); if (e.key !== 'Escape') e.stopPropagation(); });
       page = el('section', { classe: 'page col-porte' }, el('div', { classe: 'panneau col-inscription' }, el('h2', {}, 'Le Colisée'), el('p', {}, 'Sous quel nom veux-tu te battre ? Pas le tien : tous ceux qui sont au Colisée le verront.'), el('div', { classe: 'rangee' }, champ, bouton(avant ? 'Garder ce nom' : 'Entrer', valider, 'principal')), refus,
-        el('p', { classe: 'col-franc' }, 'Pour se trouver, les jeux passent par des relais publics et gratuits. On peut y voir ton nom de pirate, tes points, et que tu es là. Ton équipe et tes coups sont chiffrés. Rien d\'autre ne part, et tout s\'arrête quand tu quittes cette page.'), bouton('Retour', avant ? () => ouvrir() : jeu.retour, 'petit')));
+        el('p', { classe: 'col-franc' }, 'Pour se trouver, les jeux passent par des relais publics et gratuits. On peut y voir ton nom de pirate, tes points, et que tu es là. Ton équipe et tes coups sont chiffrés. Après ton premier duel, ton nom, tes points et tes victoires restent dans le classement mondial.'), bouton('Retour', avant ? () => ouvrir() : jeu.retour, 'petit')));
       ctx.afficher(jeu.barre(), page); champ.focus({ preventScroll: true }); champ.select();
     }
 
@@ -120,8 +122,8 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
     }
 
     async function battre(combat, nom, contre) {
-      const la = lieu(), r = await jeu.livrer({ biome: LIEU.biome, rumeur: RUMEURS.ECRANS.colisee }, combat, { titre: 'Duel classé', note: `En face : ${nom}.`, lieu: la, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle' } });
-      const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }, bilan = C.conclure(jeu.partie(), fin.issue, compterCombat(r)); garder(bilan.p); enDuel = false; finir(fin, bilan, nom, la);
+      const la = lieu(), r = await jeu.livrer({ biome: LIEU.biome, rumeur: RUMEURS.ECRANS.colisee }, combat, { titre: 'Duel classé', note: `En face : ${nom}.`, lieu: la, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle', rang: C.situer(C.lire(jeu.partie()).pts).rang } });
+      const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }, bilan = C.conclure(jeu.partie(), fin.issue, compterCombat(r)); garder(bilan.p); enDuel = false; inscrire(); finir(fin, bilan, nom, la);
     }
     function finir(fin, { delta, avant, apres, monte, prix }, nom, la) {
       const p = jeu.partie(), gagne = fin.issue === 'victoire', baisse = apres.rang < avant.rang, titre = monte ? 'Nouveau rang !' : { victoire: 'Victoire !', defaite: 'Défaite', nul: 'Duel annulé' }[fin.issue]; if (fin.issue !== 'nul') { SONS.musique(fin.issue); SONS.jouer(monte ? 'cran_legende' : fin.issue); }
@@ -134,5 +136,5 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
   }
 
   return { ATTENTE, direFin, talentsDe, compterCombat, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
 if (typeof module !== 'undefined') module.exports = COLISEE;

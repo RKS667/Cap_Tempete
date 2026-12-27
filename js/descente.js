@@ -99,10 +99,15 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
       d.addEventListener('close', () => { d.remove(); fini(descendre); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); oui.focus();
     });
   }
+  /** L'enseigne du donjon, plantee au-dessus de la prison sur la carte : un clic, et on y est. Rien tant qu'il est ferme. */
+  function enseigne(el, p, ouvrir) {
+    if (!DONJON.ouvert(p)) return null; const { restantes, attente } = DONJON.passages(p), reste = restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}` : `Rouvre dans ${duree(attente)}`;
+    return el('button', { classe: `ile donjon${restantes ? '' : ' repos'}`, 'data-donjon': true, 'aria-label': `Entrer dans le donjon. ${reste}`, clic: ouvrir }, el('b', {}, 'Le donjon'), el('small', {}, reste));
+  }
   /** La ligne du donjon, dans le panneau de l'ile sur la carte. null tant qu'il est ferme. */
   function ligne(el, p, ouvrir) {
     if (!DONJON.ouvert(p)) return null; const { restantes, attente } = DONJON.passages(p); return el('div', { classe: 'donjon-ligne' }, el('p', {}, el('b', {}, 'Le donjon. '), restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}.` : `Rouvre dans ${duree(attente)}.`), el('button', { classe: 'petit', clic: ouvrir }, 'Descendre'));
   }
-  return { creer, ligne, presenter, duree };
+  return { creer, ligne, enseigne, presenter, duree };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONJON !== 'undefined' ? DONJON : require('./donjon.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
 if (typeof module !== 'undefined') module.exports = DESCENTE;

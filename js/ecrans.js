@@ -68,19 +68,22 @@
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages })));
-    if (ENVOI && options.stats === null && RELEVE.nombre() >= RELEVE.PAQUET) RELEVE.demander({ el, dans: () => scene.querySelector('.titre'), repondre: (stats) => changerOption({ stats }) });
+    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir();
   }
 
   // --- reglages --------------------------------------------------------------
   /** Ce qu'un reglage change a l'ecran titre, derriere la fenetre. */
   const REDESSINENT = ['animations', 'hd'];
-  function apresReglage(champ) { if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); }
+  function apresReglage(champ) { if (champ === 'stats') choisirEnvoi(options.stats); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); }
   const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
   /** Touche M : coupe ou remet le son, sur tous les ecrans. */
   function basculerSon(e) { if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'm') return; changerOption({ muet: !options.muet }); REGLAGES.rafraichir(); avertir(options.muet ? 'Son coupé. M pour le remettre.' : 'Son remis.'); }
 
   /** Les statistiques d'un combat de l'aventure, pour equilibrer le jeu. Elles ne partent que si le joueur l'a voulu, voir releve.js. */
-  const ENVOI = EN_LIGNE && Boolean(RELEVE.ADRESSE), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: ENVOI && options.stats === true });
+  const ENVOI = typeof location !== 'undefined' && location.protocol === 'https:'; // seulement sur le vrai site : ni en local, ni pendant mes essais
+  let motEnvoi = false; // le mot est a l'ecran, ou l'a ete : les combats qui suivent peuvent partir
+  const envoie = () => ENVOI && (options.stats === true || (options.stats === null && motEnvoi)), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: envoie() });
+  function choisirEnvoi(stats) { changerOption({ stats }); if (stats) RELEVE.prevoir(); else RELEVE.retirer(); }
 
   const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, { ...options, notes: !EN_LIGNE }, revoirConseils);
 
