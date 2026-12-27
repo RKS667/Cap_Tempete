@@ -12,7 +12,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     soin: { soigne: 0.04 }, meneur: { elan: 1, vit: 2 }, vengeur: { inflige: si('vengeance', 1.2) }, ombre: { depart: ['esquive'], dos: 0.2 },
     geant: { eclat: 0.35, pv: 1.08 }, aile: { vole: true, vit: 2 }, roi: { rois: true }, seul: { inflige: si('seul', 1.18) }, equipe: { inflige: si('entoure', 1.14) },
     epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) },
-    tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
+    tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -30,8 +30,9 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const gainDe = (n, total, rarete) => (n <= 0 ? 0 : (BOUT[rarete] + PAR_CRAN * (total - CRANS_MIN)) * (n / total) ** COURBE);
   // Une chaine qui s'est allongee depuis : l'ancienne derniere evolution vaut toujours autant, et la nouvelle vient par-dessus. Sinon, elle ne ferait que couper l'ancienne en deux.
   // stades et formes, quand la nouvelle evolution n'est pas venue au bout : le nouveau stade de quelqu'un d'avant, selon l'ancien, et la meme image, sous sa nouvelle cle. Il garde ce qu'il avait, et l'evolution ajoutee en route lui est donnee.
-  const ALLONGEES = Object.freeze({ dragon: { stades: [0, 2], formes: { soi: 'ohara' } }, xebec: {} }), allongee = (id) => Object.hasOwn(ALLONGEES, id);
-  const gainAllonge = (n, rarete) => (n <= 0 ? 0 : BOUT[rarete] + AJOUT * (n - CRANS_MIN));
+  // ajout, quand AJOUT menerait trop haut : Xebec finit au niveau de Roger (recherche/46-xebec-god-valley.md). Le sommet des Souverains va a la derniere : ceux qui l'avaient deja atteint recoivent la nouvelle, sinon ils perdraient des forces.
+  const ALLONGEES = Object.freeze({ dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 } }), allongee = (id) => Object.hasOwn(ALLONGEES, id);
+  const gainAllonge = (id, n, rarete) => (n <= 0 ? 0 : BOUT[rarete] + (ALLONGEES[id].ajout || AJOUT) * (n - CRANS_MIN));
 
   // Une evolution ne retire jamais rien : les forces s'additionnent, voir monter. PAS_MIN : ce que chacune ajoute au moins au total de la chaine.
   const ACQUIS = ['pv', 'atk', 'def', 'vit', 'mouvement'], PAS_MIN = { pv: 0.02, atk: 0.02, def: 0.02 };
@@ -114,7 +115,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
    * les premieres et les grands bonds en prennent davantage, mais aucune ne se contente de miettes.
    */
   function monter(id, rarete) {
-    const l = de(id), total = l.length ? l[l.length - 1].crans : 0, suite = l.slice(1), depart = { pv: 1, atk: 1, def: 1 }, vaut = (f) => { const g = allongee(id) ? gainAllonge(f.crans, rarete) : gainDe(f.crans, total, rarete); return { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF }; };
+    const l = de(id), total = l.length ? l[l.length - 1].crans : 0, suite = l.slice(1), depart = { pv: 1, atk: 1, def: 1 }, vaut = (f) => { const g = allongee(id) ? gainAllonge(id, f.crans, rarete) : gainDe(f.crans, total, rarete); return { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF }; };
     const bout = suite.reduce((avant, f) => { const v = vaut(f); return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.max(v[k] * (f.bond[k] || 1), avant[k] + PAS_MIN[k])])); }, depart);
     const parts = suite.map((f, n) => { const v = vaut(f), a = n ? vaut(suite[n - 1]) : depart; return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.log(v[k] / a[k] * (f.bond[k] || 1))])); });
     const somme = (k, n) => parts.slice(0, n).reduce((t, x) => t + x[k], 0);
@@ -146,11 +147,11 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const atteinte = (m, cle) => { const f = trouver(m.id, cle); return Boolean(f) && (f.rang <= (m.stade || 0) || (m.gardees || []).includes(cle)); };
 
   // --- sauvegarde --------------------------------------------------------------------------------------
-  // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois.
-  const VERSION = 1;
-  function rattraper(m) {
-    const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || !a.stades || m.stade === undefined) return m;
-    return { ...m, stade: a.stades[m.stade] ?? m.stade, forme: a.formes[m.forme] || m.forme };
+  // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
+  const VERSION = 2;
+  function rattraper(m, depuis = 0) {
+    const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
+    return { ...m, stade: a.stades[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
   }
   function valide(m) {
     const { stade = 0, forme = null, gardees = [] } = m; if (!Number.isInteger(stade) || stade < 0 || stade > max(m.id)) return false;

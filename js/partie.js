@@ -412,7 +412,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
   /** Une partie ecrite, relue et mise a jour, ou null si elle ne veut rien dire. */
   /** Une partie d'avant qu'une chaine d'evolutions s'allonge : voir EVOLUTIONS.rattraper. */
-  const allonger = (p) => (!p || !Array.isArray(p.equipage) || p.chaines === EVOLUTIONS.VERSION ? p : { ...p, chaines: EVOLUTIONS.VERSION, equipage: p.equipage.map(EVOLUTIONS.rattraper) });
+  const allonger = (p) => (!p || !Array.isArray(p.equipage) || p.chaines === EVOLUTIONS.VERSION ? p : { ...p, chaines: EVOLUTIONS.VERSION, equipage: p.equipage.map((m) => EVOLUTIONS.rattraper(m, p.chaines || 0)) });
   /** Une partie d'avant que les niveaux coutent moins cher : l'experience deja gagnee fait monter tout de suite. */
   const monter = (p) => (p.equipage.some((m) => m.niveau < NIVEAU_MAX && m.xp >= xpPour(m.niveau)) ? { ...p, equipage: p.equipage.map((m) => gagnerXp(m, 0)) } : p);
   /** Une partie d'avant les paliers d'aujourd'hui : personne ne perd un talent. */
