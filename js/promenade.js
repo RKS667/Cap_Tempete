@@ -3,7 +3,7 @@
 var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBITRE, CIELS, RECIT, STATURES, TEMOIN) {
   'use strict';
 
-  const PAS = 5.2, COURSE = 8.4, SUITE = 3, ECART_FILE = 0.92, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, a ECART_FILE cases l'un de l'autre
+  const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
   const FOULEE = 2, ENTRE_PAS = 150; // le bruit des pas : tous les combien de cases, et jamais plus serre que ENTRE_PAS ms
   const PORTEE = 1.35, PORTEE_ACCES = 0.8, POLITESSE = 0.6, FACE = 0.35, PRES = 2.7, LOIN = 6, DUREE_MESSAGE = 5200, FONDU = 200, DUREE_PANNEAU = 2600, MAINTIEN = 240, RELANCE = 130, APPUI = 170, GLISSE = 10; // POLITESSE : cases d'avance donnees a une personne sur un objet ; APPUI : ms contre une caisse avant qu'elle bouge ; GLISSE : cases par seconde sur la glace ; LOIN : au-dela, un clic fait courir ; MAINTIEN : clic garde enfonce, en ms
   const TOUCHES = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }; // positions physiques : ZQSD sur un clavier francais
@@ -44,7 +44,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
 
     function photographier() {
       const allure = P.marche ? 'course' : 'attente', acteurs = [{ cle: 'moi', id: jeu.chef(), ...P.ici, sens: P.sens, anim: allure, decalage: 0, pas: P.dist, sansOmbre: P.recense.sansOmbre }], marques = [], muet = P.boite.ouverte();
-      jeu.suite().slice(0, SUITE).forEach((id, i) => { const q = MARCHE.derriere(P.trace, ECART_FILE * (i + 1)); if (Math.abs(q.dx) > 0.01) P.regards[id] = Math.sign(q.dx); acteurs.push({ cle: 's' + id, id, suite: true, x: q.x, y: q.y, sens: P.regards[id] || P.sens, anim: allure, decalage: 300 * (i + 1), pas: P.dist + 0.4 * (i + 1) }); });
+      const reculs = file(); jeu.suite().slice(0, SUITE).forEach((id, i) => { const q = MARCHE.derriere(P.trace, reculs[i]); if (Math.abs(q.dx) > 0.01) P.regards[id] = Math.sign(q.dx); acteurs.push({ cle: 's' + id, id, suite: true, x: q.x, y: q.y, sens: P.regards[id] || P.sens, anim: allure, decalage: 300 * (i + 1), pas: P.dist + 0.4 * (i + 1) }); });
       P.recense.bandes.forEach(({ o, ids, signe }) => {
         const r = placeDe(o), marche = o.genre === 'bande' && Math.abs(r.x - Math.round(r.x)) > 0.02, anim = marche ? 'course' : parle(o, ids[0]) ? 'parle' : 'attente'; acteurs.push({ cle: o.cle, id: ids[0], x: r.x, y: o.y, sens: r.sens, anim, decalage: 150, pas: r.x });
         if (ids[1]) acteurs.push({ cle: o.cle + 'b', id: ids[1], x: r.x - r.sens * 0.75, y: o.y - 0.3, sens: r.sens, anim: marche ? 'course' : 'attente', decalage: 420, pas: r.x + 0.4 }); if (!muet && (ecart({ x: r.x, y: o.y }, P.ici) < ALERTE || o.genre === 'gardien')) marques.push({ x: r.x, y: o.y, texte: signe || '!', taille: 34, couleur: '#ff7a5c' });
@@ -64,8 +64,12 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
     }
 
     // --- marche ---------------------------------------------------------------------
+    /** A quelle distance du capitaine marche chacun de ceux qui le suivent : un geant prend plus de place, devant comme derriere lui. */
+    function file() { const l = [jeu.chef(), ...jeu.suite().slice(0, SUITE)]; let loin = 0; return l.slice(1).map((id, i) => { loin += STATURES.ecart(l[i], id); return loin; }); }
+    /** La longueur de trace a garder : jusqu'au dernier, et un peu plus. */
+    const traine = () => (file().pop() || 0) + 1;
     /** Trace de depart : l'equipage forme deja une petite file derriere le capitaine. */
-    function rangs(pos) { const l = [pos]; while (l.length <= SUITE) { const d = l[l.length - 1], n = VOISINES.map(([x, y]) => ({ x: d.x + x, y: d.y + y })).find((c) => jeu.passe(d, c) && !l.some((q) => cle(q) === cle(c))); if (!n) break; l.push(n); } return l; }
+    function rangs(pos) { const l = [pos], long = Math.ceil(traine()); while (l.length <= long) { const d = l[l.length - 1], n = VOISINES.map(([x, y]) => ({ x: d.x + x, y: d.y + y })).find((c) => jeu.passe(d, c) && !l.some((q) => cle(q) === cle(c))); if (!n) break; l.push(n); } return l; }
     function direction() { const d = P.touches.reduce(([x, y], k) => [x + TOUCHES[k][0], y + TOUCHES[k][1]], [0, 0]).map(Math.sign), l = Math.hypot(...d); return l ? { x: d[0] / l, y: d[1] / l } : null; }
     /** Un pas tous les FOULEE cases, et un des que l'on part. Il tombe quand le pied touche : l'image rebondit une fois par case. */
     function entendrePas(marchait) { const n = Math.floor(P.dist / FOULEE); if ((n === P.foulee && marchait) || P.temps - P.dernierPas < ENTRE_PAS) return; P.foulee = n; P.dernierPas = P.temps; SONS.jouer(jeu.pas(MARCHE.caseDe(P.ici))); }
@@ -74,7 +78,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
       const v = (P.court || P.vif ? COURSE : PAS) * dt / 1000, avant = P.ici, marchait = P.marche; P.presse = P.court || P.vif;
       if (dir) { P.file = []; P.but = null; P.intention = null; P.vif = false; P.ici = MARCHE.glisser(avant, dir.x * v, dir.y * v, jeu.passe); if (dir.x) P.sens = Math.sign(dir.x); }
       else if (P.file.length) { const r = MARCHE.cheminer(avant, P.file, v, jeu.passe); P.ici = r.pos; P.file = r.file; const dx = r.pos.x - avant.x; if (Math.abs(dx) > v * 0.2) P.sens = Math.sign(dx); }
-      const trajet = ecart(P.ici, avant); P.dist += trajet; P.marche = trajet > 1e-4; if (P.marche) entendrePas(marchait); if (P.marche) { P.trace = MARCHE.marquer(P.trace, P.ici, ECART_FILE * (SUITE + 1)); if (suivreCase()) return; if (surGlace(P.ici) && !surGlace(avant)) { s_elancer({ x: P.ici.x - avant.x, y: P.ici.y - avant.y }); return; } }
+      const trajet = ecart(P.ici, avant); P.dist += trajet; P.marche = trajet > 1e-4; if (P.marche) entendrePas(marchait); if (P.marche) { P.trace = MARCHE.marquer(P.trace, P.ici, traine()); if (suivreCase()) return; if (surGlace(P.ici) && !surGlace(avant)) { s_elancer({ x: P.ici.x - avant.x, y: P.ici.y - avant.y }); return; } }
       if (dir && dir.y < 0 && pousser()) return; appuyer(dir, dt); if (!P.file.length && P.intention) { const vise = P.intention; P.intention = null; P.but = null; jeu.garder(); interagir(vise); return; } if (marchait && !P.marche) { P.but = null; P.vif = false; jeu.garder(); }
     }
     // --- glace et caisses ---------------------------------------------------------------
@@ -85,7 +89,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
       P.file = []; P.but = null; P.intention = null; if (cle(but) === cle(ici)) { P.ici = { ...ici }; P.marche = false; return; } if (sens[0]) P.sens = sens[0]; P.glisse = but; SONS.jouer('vent');
     }
     function deraper(dt) {
-      const b = P.glisse, loin = ecart(b, P.ici), pas = GLISSE * dt / 1000; P.ici = loin <= pas ? { ...b } : { x: P.ici.x + (b.x - P.ici.x) / loin * pas, y: P.ici.y + (b.y - P.ici.y) / loin * pas }; P.marche = false; P.trace = MARCHE.marquer(P.trace, P.ici, ECART_FILE * (SUITE + 1)); if (suivreCase()) return; if (loin <= pas) { P.glisse = null; jeu.garder(); }
+      const b = P.glisse, loin = ecart(b, P.ici), pas = GLISSE * dt / 1000; P.ici = loin <= pas ? { ...b } : { x: P.ici.x + (b.x - P.ici.x) / loin * pas, y: P.ici.y + (b.y - P.ici.y) / loin * pas }; P.marche = false; P.trace = MARCHE.marquer(P.trace, P.ici, traine()); if (suivreCase()) return; if (loin <= pas) { P.glisse = null; jeu.garder(); }
     }
     /** S'appuyer contre une caisse la fait avancer d'une case. */
     function appuyer(dir, dt) {

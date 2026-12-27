@@ -1,11 +1,11 @@
-// Onglet « PVP » : rien que du combat. Deux cases : l'entrainement, ouvert (voir entrainer.js), et le classe, sous sa banniere jusqu'au jeu en ligne.
-// Pour ouvrir une case un jour : lui retirer `bientot`, et dire dans `ouvrir` ou elle mene.
+// Onglet « PVP » : rien que du combat. Deux cases : l'entrainement (entrainer.js), et le classe, contre de vrais joueurs (colisee.js).
+// Une case `bientot` reste fermee sous sa banniere ; `ouvrir` dit ou mene une case ouverte.
 var ARENE = (function (EVOLUTIONS) {
   'use strict';
 
   const CASES = [
     { cle: 'entrainement', nom: 'Entraînement', texte: 'Ton équipage, à armes égales. Rien à perdre.', entrer: 'S\'entraîner' },
-    { cle: 'classe', nom: 'Classé', texte: 'Des duels entre joueurs, pour le classement.', bientot: true },
+    { cle: 'classe', nom: 'Classé', texte: 'Tes potes en face, tous au niveau 40.', entrer: 'Se battre' },
   ], ANNONCE = 'Arrive bientôt', MOTS = { l: 210, h: 218 };
 
   /** Les deux qui se font face dans une case : ceux de la partie, deux par deux. S'il en manque, le premier se bat contre son ombre. */

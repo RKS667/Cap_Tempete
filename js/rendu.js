@@ -166,7 +166,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     const v = S.vis[u.uid], z = zoom(u.y); if (v.alpha <= 0.01) return;
     const actif = S.e.actif === u.uid && !S.e.fini;
     c.fillStyle = `rgba(0,0,0,${0.3 * v.alpha * (1 - (v.plonge || 0))})`; c.beginPath(); c.ellipse(v.x, v.y + 2, 42 * z, 11 * z, 0, 0, 7); c.fill();
-    if (actif) { c.strokeStyle = u.camp === 'joueur' ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
+    if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
     dessinerPerso(c, EVOLUTIONS.image(u), v, t, z * (u.carrure || 1));
   }
@@ -195,7 +195,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     c.globalAlpha = v.alpha; c.fillStyle = 'rgba(14,22,28,.88)'; c.fillRect(x - 13, y - 3, 88, 13);
     c.fillStyle = D.STYLES[u.style].couleur; c.fillRect(x - 11, y - 1, 9, 9);
     if (SOIGNEURS.de(u.id)) { c.fillStyle = '#ffffff'; c.fillRect(x - 8, y, 3, 7); c.fillRect(x - 10, y + 2, 7, 3); } // une croix blanche : il soigne
-    const part = Math.max(0, v.pv / u.pvMax); c.fillStyle = '#3b2a2a'; c.fillRect(x, y, 72, 7); c.fillStyle = u.camp === 'joueur' ? '#63c98d' : '#e8674f'; c.fillRect(x, y, 72 * part, 7);
+    const part = Math.max(0, v.pv / u.pvMax); c.fillStyle = '#3b2a2a'; c.fillRect(x, y, 72, 7); c.fillStyle = u.camp === S.moi ? '#63c98d' : '#e8674f'; c.fillRect(x, y, 72 * part, 7);
     if (ap && ap.montant) { const reste = Math.max(0, u.pv - ap.montant) / u.pvMax; c.fillStyle = '#fff3c9'; c.fillRect(x + 72 * reste, y, 72 * (part - reste), 7); }
     if (R.prepare(u)) { c.fillStyle = '#10181e'; c.fillRect(x - 32, y - 6, 18, 19); c.fillStyle = VIOLET; c.fillRect(x - 30, y - 4, 14, 15); texte(c, '!', x - 23, y + 4, 14, '#10181e', { epais: 0 }); }
     const couronne = S.e.but && S.e.but.uid === u.uid; if (couronne && !ap) dessinerCouronne(c, q.x, y - 6);

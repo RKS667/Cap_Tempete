@@ -12,6 +12,9 @@ La partie se sauvegarde toute seule dans le navigateur de chacun.
 - Parler, ouvrir, entrer : E, Entrée ou Espace.
 - Combat : à la souris, un premier combat explique tout.
 
+## Se battre entre joueurs
+Onglet PVP, puis Classé. Les deux jeux se parlent par des relais publics et gratuits : ton nom de pirate et tes points y passent en clair, ton équipe et tes coups sont chiffrés. Rien ne part tant que tu n'ouvres pas cette page.
+
 ## Sans internet
 Télécharge le dépôt (bouton vert « Code », puis « Download ZIP ») et double-clique sur `index.html`.
 

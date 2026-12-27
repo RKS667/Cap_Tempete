@@ -1,6 +1,6 @@
-// La taille des personnages a l'ecran, d'apres leur taille dans le manga. Tout se regle ici ; assets/corps.js (fait par recherche/outils/corps.py) donne la hauteur dessinee.
+// La taille des personnages a l'ecran, d'apres leur taille dans le manga. Tout se regle ici ; assets/corps.js (fait par recherche/outils/corps.py) donne la hauteur dessinee, assets/carrures.js (carrures.py) la largeur.
 // Les ecarts sont adoucis : a l'ecran, quelqu'un de deux fois plus grand ne parait que 16 % plus grand. Les geants ont droit a plus, sans jamais deborder sur le combat.
-var STATURES = (function (CORPS) {
+var STATURES = (function (CORPS, CARRURES) {
   'use strict';
 
   // MOYEN : 180 cm, dessines sur BASE pixels. DOUCEUR : 0, tous pareils ; 1, les vraies proportions. PLAFOND : la plus haute silhouette, en parts de BASE. ETIRER : de combien un dessin peut etre reduit ou agrandi.
@@ -62,6 +62,12 @@ var STATURES = (function (CORPS) {
   /** A quelle hauteur ecrire un signe pour qu'il passe au-dessus de cette tete, et pas sur le visage d'un geant. echelle : la taille que le lieu impose, s'il en impose une. */
   function dessus(id, echelle) { const corps = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
 
-  return { CM, COMME, FORMES, POSTURES, COLOSSES, HABITANTS, cm, de, dessus };
-})(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'));
+  const JEU = 0.15, ECARTS = [0.8, 2.4]; // en cases : l'air entre deux corps qui marchent l'un derriere l'autre, et ce que leur ecart peut valoir au moins et au plus
+  /** La place que prend cette image, en cases. Un inconnu compte pour quelqu'un d'ordinaire. */
+  const largeur = (id) => (CARRURES[id.replace(/_(apogee|sacre|zombie)$/, '')] || CASE - JEU * CASE) * de(id) / CASE;
+  /** De combien ces deux-la doivent s'ecarter pour ne pas se marcher dessus : plus ils sont larges, plus ils se suivent de loin. */
+  const ecart = (devant, derriere) => borner((largeur(devant) + largeur(derriere)) / 2 + JEU, ECARTS);
+
+  return { CM, COMME, FORMES, POSTURES, COLOSSES, HABITANTS, cm, de, dessus, largeur, ecart };
+})(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'), typeof CARRURES !== 'undefined' ? CARRURES : require('../assets/carrures.js'));
 if (typeof module !== 'undefined') module.exports = STATURES;

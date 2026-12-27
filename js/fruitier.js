@@ -49,6 +49,6 @@ var FRUITIER = (function (D) {
     const pris = p.equipage.filter((m) => m.fruit !== undefined); return pris.every((m) => libre(m.id) && trouves(p).includes(m.fruit)) && new Set(pris.map((m) => m.fruit)).size === pris.length;
   }
 
-  return { melanger, CHANCE, ENCORE, LISTE, CLES, lire, don, tirer, trouver, trouves, enReserve, peut, candidats, manger, valide };
+  return { melanger, libre, CHANCE, ENCORE, LISTE, CLES, lire, don, tirer, trouver, trouves, enReserve, peut, candidats, manger, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'));
 if (typeof module !== 'undefined') module.exports = FRUITIER;

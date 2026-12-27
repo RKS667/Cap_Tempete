@@ -199,7 +199,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       [c.fond, c.bord].forEach((m, i) => { m.visible = Boolean(genre || (vise && i)); m.position.set(c.x - 3.5, y + i * 0.004, c.y - 1.5); }); if (!genre && !vise) return;
       const [couleur, force] = genre ? COULEURS[genre] : ['#fff2cf', 0.8]; c.fond.material.color.set(couleur); c.fond.material.opacity = force * 0.42 * pouls; c.bord.material.color.set(vise ? '#fff6dc' : couleur).multiplyScalar(vise ? 1.7 : 1.35); c.bord.material.opacity = vise ? 1 : force;
     });
-    M.anneau.visible = Boolean(actif); if (!actif) return; M.anneau.position.set(actif.o.mesh.position.x, actif.o.sol + 0.03, actif.o.mesh.position.z); M.anneau.rotation.y = t * 0.7; M.anneau.scale.setScalar(1.02 + Math.sin(t * 5) * 0.05); M.anneau.material.color.set(actif.camp === 'joueur' ? '#ffd76a' : '#ff6a4a').multiplyScalar(1.6); M.anneau.material.opacity = 0.95;
+    M.anneau.visible = Boolean(actif); if (!actif) return; M.anneau.position.set(actif.o.mesh.position.x, actif.o.sol + 0.03, actif.o.mesh.position.z); M.anneau.rotation.y = t * 0.7; M.anneau.scale.setScalar(1.02 + Math.sin(t * 5) * 0.05); M.anneau.material.color.set(actif.mien ? '#ffd76a' : '#ff6a4a').multiplyScalar(1.6); M.anneau.material.opacity = 0.95;
   }
 
   // --- combat ----------------------------------------------------------------
@@ -230,7 +230,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     function dessiner(ms, dt) {
       const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
-      const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], camp: a.camp }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
+      const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); moteur.image.rendre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
       c.setTransform(1.5, 0, 0, 1.5, 0, 0); c.clearRect(0, 0, L, H); RENDU.dessinerInterface(c, S, tete, (f) => { const p = lieu(f.x, f.sol, f.y); return surEcran(camera, p.setY(p.y * ETIRE + persos[f.uid].sol)); }, solEcran);
     }

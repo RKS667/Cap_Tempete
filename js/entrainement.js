@@ -45,6 +45,9 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   function melanger(l, graine) { let g = graine; return l.map((v) => { const t = R.tirage(g); g = t.graine; return { v, cle: t.valeur }; }).sort((a, b) => a.cle - b.cle).map((x) => x.v); }
   const force = (l) => DANGER.force(l, EGAL), mise = (l) => l.reduce((s, x) => s + x, 0) / l.length;
 
+  /** Ou en est une equipe dans ses evolutions, de 0 a 1. */
+  const avancee = (l) => mise(l.map((m) => (EVOLUTIONS.max(m.id) ? (m.stade || 0) / EVOLUTIONS.max(m.id) : 0)));
+
   /** Quelqu'un, comme un joueur l'aurait a ce niveau : ses talents choisis, son rang, et sa part d'evolutions. part : de 0, aucune, a 1, toutes. */
   function monter(id, niveau, part, cote) {
     const stade = Math.round(EVOLUTIONS.max(id) * part), forme = (EVOLUTIONS.de(id)[stade] || {}).cle || null, grade = part ? P.gradeAttendu(id, niveau) : 0;
@@ -58,12 +61,17 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   const BANDES = B.LIENS.filter((l) => !l.titre).map((l) => ({ nom: l.nom, ids: l.membres.filter(D.jouable) }));
   /** Tous les equipages du manga qui valent cette equipe, dans l'ordre ou on les croisera. */
   function rivaux(p) {
-    const { equipe, tirage } = lire(p), nous = equipe.map((id) => P.combattant({ ...p, equipe }, id)), vise = force(nous), part = mise(nous.map((m) => (EVOLUTIONS.max(m.id) ? (m.stade || 0) / EVOLUTIONS.max(m.id) : 0))), rangDe = (m) => R.rareteAu(m.id, m.grade || 0), ordre = Object.keys(D.RANGS);
+    const { equipe, tirage } = lire(p), nous = equipe.map((id) => P.combattant({ ...p, equipe }, id)), vise = force(nous), part = avancee(nous), rangDe = (m) => R.rareteAu(m.id, m.grade || 0), ordre = Object.keys(D.RANGS);
     const l = BANDES.flatMap(({ nom, ids }) => {
       const gens = melanger(ids.filter((id) => !equipe.includes(id)), brouiller(`${nom} ${p.graine} ${tirage}`)).slice(0, equipe.length); if (gens.length < equipe.length) return [];
       const a = accorder(gens, vise, part, tirage), chefs = [...a.gens].sort((x, y) => ordre.indexOf(rangDe(y)) - ordre.indexOf(rangDe(x))); return R.equipePermise(gens, (id) => a.gens.find((m) => m.id === id).grade) ? [{ nom, gens: chefs, loin: a.loin }] : [];
     });
     const bons = l.filter((x) => x.loin <= PROCHE); return bons.length ? melanger(bons.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), brouiller(`${p.graine}`)) : l.sort((a, b) => a.loin - b.loin).slice(0, 1);
+  }
+  /** Des equipages du manga tous a ce niveau, avec autant d'evolutions que `nous` : { nom, gens, rapport }, les plus proches de notre force d'abord. rapport : ce qu'il faut leur donner pour nous valoir. */
+  function bandesAu(nous, niveau, graine) {
+    const vise = force(nous), pris = nous.map((m) => m.id), part = avancee(nous);
+    return BANDES.flatMap(({ nom, ids }) => { const gens = melanger(ids.filter((id) => !pris.includes(id)), brouiller(`${nom} ${graine}`)).slice(0, nous.length).map((id, k) => monter(id, niveau, part, graine + k)); return gens.length < nous.length || !R.equipePermise(gens.map((m) => m.id), (id) => gens.find((m) => m.id === id).grade) ? [] : [{ nom, gens, rapport: vise / force(gens) }]; }).sort((a, b) => Math.abs(Math.log(a.rapport)) - Math.abs(Math.log(b.rapport)));
   }
   let garde = { cle: null, l: [] }; // les memes d'un ecran a l'autre, sans tout recompter
   function rival(p) {
@@ -97,6 +105,6 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     return ranger(p, { bilan: { gagnes: b.gagnes + (gagne ? 1 : 0), perdus: b.perdus + (gagne ? 0 : 1), serie, record: Math.max(b.record, serie) } });
   }
 
-  return { GENRES, FORCES, CAMPS, TERRAINS, lire, regler, suivant, poser, oter, basculer, rivaux, face, balance, pret, combat, noter };
+  return { GENRES, FORCES, CAMPS, TERRAINS, lire, regler, suivant, poser, oter, basculer, rivaux, bandesAu, face, balance, pret, combat, noter };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINEMENT;

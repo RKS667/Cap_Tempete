@@ -13,31 +13,51 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     const [camp, qui] = sur.split(':'); return X.poser(p, id, camp, qui || null);
   }
 
+  // --- ce qu'on partage avec le classe (colisee.js) -------------------------------------------------
+  const calme = () => document.documentElement.dataset.animations === 'calmes';
+  /** Une place sur le sable. camp : celui qu'on compose, null pour quelqu'un qu'on ne choisit pas. retirer(id). note : la petite ligne sous le nom, le niveau par defaut. */
+  function poste(ctx, m, k, camp, retirer, note = m && `niv. ${m.niveau}`) {
+    const { el } = ctx; if (!m) return el('li', { classe: 'poste vide', 'data-camp': camp || false, 'data-qui': '' }, camp ? 'Libre' : '');
+    const corps = [el('span', { classe: 'ent-corps' }, VIVANT.creer(EVOLUTIONS.image(m), ...CORPS, k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: calme() })), el('span', { classe: 'plaque' }, el('b', {}, nomDe(m.id)), el('small', {}, note))];
+    const couleur = `--rarete:${TAVERNE.RARETES[EQUIPAGE.rangDe(m)].couleur}`, dit = `${nomDe(m.id)}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}`;
+    return el('li', { classe: 'poste', 'data-camp': camp || false, 'data-qui': m.id }, camp ? el('button', { classe: 'poste-face', style: couleur, 'data-membre': m.id, title: 'Clique pour retirer, ou glisse pour échanger', 'aria-label': `${dit}. Retirer`, clic: () => retirer(m.id) }, ...corps) : el('div', { classe: 'poste-face', style: couleur, title: dit }, ...corps));
+  }
+  /** La reserve, avec son champ de recherche. gens : ceux qu'on montre ; prendre(id) ; cherche, surCherche(texte) : ce qui est tape. */
+  function reserve(ctx, { titre, avis, gens, prendre, cherche, surCherche }) {
+    const { el } = ctx, liste = el('ul', { classe: 'reserve' }, ...gens.map((m) => EQUIPAGE.tuile(ctx, m, { dit: `${nomDe(m.id)}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}. Prendre dans l'équipe`, clic: () => prendre(m.id) }))), personne = el('p', { classe: 'reserve-vide', role: 'status' }, gens.length ? 'Personne ne porte ce nom ici.' : 'Tout ton équipage est déjà sur le sable.');
+    const trier = (texte) => { [...liste.children].forEach((li) => { li.hidden = !EQUIPAGE.repond(li.dataset.nom, texte); }); personne.hidden = [...liste.children].some((li) => !li.hidden); };
+    const champ = el('input', { type: 'search', classe: 'chercher', placeholder: 'Un nom...', 'aria-label': 'Chercher quelqu\'un par son nom', 'data-ent': 'chercher', value: cherche, autocomplete: 'off', spellcheck: 'false' });
+    champ.addEventListener('input', () => { surCherche(champ.value); trier(champ.value); }); champ.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || champ.value) e.stopPropagation(); }); trier(cherche);
+    return el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, titre), el('p', { classe: 'ent-avis', role: 'status' }, avis), champ), el('div', { classe: 'reserve-cadre' }, liste, personne));
+  }
+  /** Prend quelqu'un dans un camp, ou l'en retire s'il y est : { p, refus }. refus : pourquoi rien n'a change. */
+  function basculer(p, id, camp) {
+    const l = X.lire(p)[camp]; if (l.includes(id)) return { p: X.oter(p, id, camp), refus: 'Il faut au moins quelqu\'un dans ton équipe.' };
+    return { p: X.poser(p, id, camp), refus: l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `Deux Souverains au plus : ${nomDe(id)} n'entre pas.` };
+  }
+  /** Affiche la page, et rend le clavier et la reserve la ou ils etaient. changer(suite) : apres un glisser. */
+  function montrer(ctx, barre, page, partie, changer) {
+    const avant = ctx.scene.querySelector('.entrainer .reserve'), haut = avant ? avant.scrollTop : 0, vise = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {}, marque = vise.ent ? `[data-ent="${vise.ent}"]` : vise.membre ? `[data-membre="${vise.membre}"]` : null;
+    GLISSER.brancher(page, { portrait: (id) => ctx.el('div', {}, ctx.moteur().vignette(P.imageDe(partie(), id), 120, 122)), utile: (id, sur) => deposer(partie(), id, sur) !== partie(), poser: (id, sur) => changer(deposer(partie(), id, sur)),
+      lieu: (n) => { const li = n && n.closest('.poste[data-camp]'); if (li) return { noeud: li, sur: `${li.dataset.camp}:${li.dataset.qui}` }; const r = n && n.closest('.couchettes'); return r ? { noeud: r, sur: 'reserve' } : null; } });
+    ctx.afficher(barre, page); const l = page.querySelector('.reserve'); if (l) l.scrollTop = haut; const cible = marque && page.querySelector(marque); if (cible) cible.focus({ preventScroll: true });
+  }
+
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, barre(), retour() }. */
   function creer(ctx, jeu) {
-    const { el } = ctx, bouton = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom), calme = () => document.documentElement.dataset.animations === 'calmes';
+    const { el } = ctx, bouton = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom);
     let cote = 'equipe', cherche = '', avis = ''; // cote : le camp que la reserve remplit d'un clic ; avis : ce qui vient d'etre refuse, et pourquoi
     const lieu = () => LIEUX_LIBRES.meubler(LIEU.ile, LIEU.zone, ...OU);
 
     function ouvrir() { cote = 'equipe'; cherche = ''; avis = ''; SONS.musique(AIRS.pourLieu(LIEU)); SONS.rumeur(RUMEURS.ECRANS.colisee); dessiner(); }
     /** Applique un changement et le montre. Refuse : on dit pourquoi. */
     function changer(suite, refus = '') { const p = jeu.partie(); avis = suite === p ? refus : ''; if (suite === p) SONS.jouer('refus'); else { jeu.avancer(suite, true); SONS.jouer('pas'); } dessiner(); }
-    function choisir(id, camp) {
-      const p = jeu.partie(), l = X.lire(p)[camp]; if (l.includes(id)) { changer(X.oter(p, id, camp), 'Il faut au moins quelqu\'un dans ton équipe.'); return; }
-      changer(X.poser(p, id, camp), l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `Deux Souverains au plus : ${nomDe(id)} n'entre pas.`);
-    }
+    function choisir(id, camp) { const { p, refus } = basculer(jeu.partie(), id, camp); changer(p, refus); }
 
     // --- les deux camps ----------------------------------------------------------------------------
-    /** Une place. camp : celui qu'on compose, null pour un adversaire qu'on ne choisit pas. */
-    function poste(m, k, camp) {
-      if (!m) return el('li', { classe: 'poste vide', 'data-camp': camp || false, 'data-qui': '' }, camp ? 'Libre' : '');
-      const corps = [el('span', { classe: 'ent-corps' }, VIVANT.creer(EVOLUTIONS.image(m), ...CORPS, k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: calme() })), el('span', { classe: 'plaque' }, el('b', {}, nomDe(m.id)), el('small', {}, `niv. ${m.niveau}`))];
-      const couleur = `--rarete:${TAVERNE.RARETES[EQUIPAGE.rangDe(m)].couleur}`, dit = `${nomDe(m.id)}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}`;
-      return el('li', { classe: 'poste', 'data-camp': camp || false, 'data-qui': m.id }, camp ? el('button', { classe: 'poste-face', style: couleur, 'data-membre': m.id, title: 'Clique pour retirer, ou glisse pour échanger', 'aria-label': `${dit}. Retirer`, clic: () => choisir(m.id, camp) }, ...corps) : el('div', { classe: 'poste-face', style: couleur, title: dit }, ...corps));
-    }
     function equipe(gens, nom, camp, a, eux) {
       const deux = a.genre === 'amis', titre = deux ? el('button', { classe: 'ent-nom', 'data-ent': `cote-${camp}`, 'aria-pressed': String(cote === camp), title: 'La réserve remplit ce camp', clic: () => { cote = camp; avis = ''; dessiner(); } }, nom) : el('h3', { classe: 'ent-nom' }, nom);
-      return el('div', { classe: `ent-camp ${eux ? 'eux' : 'nous'}` }, titre, el('ul', { classe: 'postes' }, ...Array.from({ length: camp || !gens.length ? R.TAILLE_EQUIPE : gens.length }, (_, k) => poste(gens[k], k, camp))), FICHES.ligneLiens(gens.map((m) => m.id), ''));
+      return el('div', { classe: `ent-camp ${eux ? 'eux' : 'nous'}` }, titre, el('ul', { classe: 'postes' }, ...Array.from({ length: camp || !gens.length ? R.TAILLE_EQUIPE : gens.length }, (_, k) => poste(ctx, gens[k], k, camp, (id) => choisir(id, camp)))), FICHES.ligneLiens(gens.map((m) => m.id), ''));
     }
     function sable(p, a, face) {
       const part = X.balance(p), pret = X.pret(p), siens = a.equipe.map((id) => P.membre(p, id));
@@ -48,13 +68,9 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     }
 
     // --- en bas : la reserve, et le reglage de ceux d'en face -----------------------------------------
-    function reserve(p, a) {
-      const pris = a.genre === 'amis' ? [...a.equipe, ...a.eux] : a.equipe, camp = a.genre === 'amis' ? cote : 'equipe', gens = EQUIPAGE.reserve({ ...p, equipe: pris }, { filtre: 'tous', tri: 'rarete' });
-      const liste = el('ul', { classe: 'reserve' }, ...gens.map((m) => EQUIPAGE.tuile(ctx, m, { dit: `${nomDe(m.id)}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}. Prendre dans l'équipe`, clic: () => choisir(m.id, camp) }))), personne = el('p', { classe: 'reserve-vide', role: 'status' }, gens.length ? 'Personne ne porte ce nom ici.' : 'Tout ton équipage est déjà sur le sable.');
-      const trier = () => { [...liste.children].forEach((li) => { li.hidden = !EQUIPAGE.repond(li.dataset.nom, cherche); }); personne.hidden = [...liste.children].some((li) => !li.hidden); };
-      const champ = el('input', { type: 'search', classe: 'chercher', placeholder: 'Un nom...', 'aria-label': 'Chercher quelqu\'un par son nom', 'data-ent': 'chercher', value: cherche, autocomplete: 'off', spellcheck: 'false' });
-      champ.addEventListener('input', () => { cherche = champ.value; trier(); }); champ.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || champ.value) e.stopPropagation(); }); trier();
-      return el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, a.genre === 'amis' && cote === 'eux' ? 'Pour l\'autre bord' : 'Pour ton équipe'), el('p', { classe: 'ent-avis', role: 'status' }, avis), champ), el('div', { classe: 'reserve-cadre' }, liste, personne));
+    function coffre(p, a) {
+      const amis = a.genre === 'amis', pris = amis ? [...a.equipe, ...a.eux] : a.equipe, camp = amis ? cote : 'equipe';
+      return reserve(ctx, { titre: amis && cote === 'eux' ? 'Pour l\'autre bord' : 'Pour ton équipe', avis, gens: EQUIPAGE.reserve({ ...p, equipe: pris }, { filtre: 'tous', tri: 'rarete' }), prendre: (id) => choisir(id, camp), cherche, surCherche: (t) => { cherche = t; } });
     }
     function reglage(a) {
       const choix = (table, champ, actif) => Object.entries(table).map(([cle, x]) => bouton(x.nom, () => { cote = 'equipe'; changer(X.regler(jeu.partie(), { [champ]: cle })); }, 'petit', { 'aria-pressed': String(actif === cle), 'data-ent': `${champ}-${cle}` }));
@@ -67,11 +83,9 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     }
 
     function dessiner() {
-      const p = jeu.partie(), a = X.lire(p), face = X.face(p), avant = ctx.scene.querySelector('.entrainer .reserve'), haut = avant ? avant.scrollTop : 0, vise = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {}, marque = vise.ent ? `[data-ent="${vise.ent}"]` : vise.membre ? `[data-membre="${vise.membre}"]` : null;
-      const page = el('section', { classe: 'page entrainer', 'aria-label': 'Entraînement' }, el('header', { classe: 'ent-tete' }, bouton('Retour', jeu.retour, 'petit', { 'data-ent': 'retour' }), el('h2', {}, 'Entraînement'), tableau(a.bilan)), sable(p, a, face), reserve(p, a), reglage(a));
-      GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(P.imageDe(p, id), 120, 122)), utile: (id, sur) => deposer(p, id, sur) !== p, poser: (id, sur) => changer(deposer(jeu.partie(), id, sur)),
-        lieu: (n) => { const li = n && n.closest('.poste[data-camp]'); if (li) return { noeud: li, sur: `${li.dataset.camp}:${li.dataset.qui}` }; const r = n && n.closest('.couchettes'); return r ? { noeud: r, sur: 'reserve' } : null; } });
-      ctx.afficher(jeu.barre(), page); page.querySelector('.reserve').scrollTop = haut; const cible = marque && page.querySelector(marque); if (cible) cible.focus({ preventScroll: true });
+      const p = jeu.partie(), a = X.lire(p), face = X.face(p);
+      const page = el('section', { classe: 'page entrainer', 'aria-label': 'Entraînement' }, el('header', { classe: 'ent-tete' }, bouton('Retour', jeu.retour, 'petit', { 'data-ent': 'retour' }), el('h2', {}, 'Entraînement'), tableau(a.bilan)), sable(p, a, face), coffre(p, a), reglage(a));
+      montrer(ctx, jeu.barre(), page, jeu.partie, (suite) => changer(suite));
     }
 
     // --- le combat -----------------------------------------------------------------------------------
@@ -93,6 +107,6 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     return { ouvrir };
   }
 
-  return { LIEU, direForce, deposer, creer };
+  return { LIEU, OU, GRAINE, direForce, deposer, poste, reserve, basculer, montrer, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINER;

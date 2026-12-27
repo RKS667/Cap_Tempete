@@ -1,0 +1,136 @@
+// L'ecran du classe, dans l'onglet PVP : son equipe, son rang, qui est la ; puis la recherche, le face-a-face, le duel et ce qu'il rapporte.
+// Regles et points : classe.js. Se trouver et se parler : rencontre.js. Le duel vu par le combat : face_a_face.js. Le sable et la reserve : entrainer.js.
+var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPAGE, FRUITIER, ENTRAINER, LIEUX_LIBRES, SONS, AIRS, RUMEURS) {
+  'use strict';
+
+  const ATTENTE = 32, SANS_RELAIS = 9, MONTRER = 2800, GRACE = 10; // en s : avant l'ordinateur, le meme si aucun relais ne repond, et ce qu'on laisse a un duel en train de se conclure ; MONTRER : en ms, le face-a-face
+  const PALIERS = 5; // les talents ouverts au niveau 40
+  const LIEU = ENTRAINER.LIEU, nomDe = (id) => D.PERSOS[id].nom, signe = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+  const CAUSES = {
+    victoire: { abandon: (n) => `${n} abandonne.`, silence: (n) => `${n} a quitté le duel.`, lent: (n) => `${n} n'a plus joué à temps.`, fin: (n) => `${n} : équipage battu.` },
+    defaite: { abandon: () => 'Tu as abandonné.', coupure: () => 'Ta connexion s\'est coupée pendant le duel.', lent: () => 'Tu n\'as pas joué à temps.', fin: (n) => `${n} l'emporte cette fois.` },
+    nul: { jamais: (n) => `${n} n'est jamais arrivé sur le sable. Aucun point ne bouge.`, desaccord: () => 'Vos deux jeux ne voyaient plus le même combat. Aucun point ne bouge.', fin: () => 'Aucun point ne bouge.' },
+  };
+  /** Pourquoi le duel s'est fini ainsi, en une phrase. */
+  const direFin = ({ issue, cause }, nom) => (CAUSES[issue][cause] || CAUSES[issue].fin)(nom);
+  /** Combien de ses talents comptent ici : ceux qu'il a choisis, jusqu'au niveau 40. */
+  const talentsDe = (m) => (m.choix || []).filter((c) => Number.parseInt(c, 10) <= PALIERS).length;
+
+  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, barre(), retour() }. */
+  function creer(ctx, jeu) {
+    const { el } = ctx, bouton = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom), embleme = (cle, classe = '') => el('i', { classe: `rang-emb ${classe}`, 'data-rang': cle, 'aria-hidden': 'true' });
+    let courrier = null, salon = null, presents = [], page = null, veille = 0, entree = 0, enDuel = false, cherche = '', avis = '';
+    const lieu = () => LIEUX_LIBRES.meubler(LIEU.ile, LIEU.zone, ...ENTRAINER.OU), garder = (p) => { if (p !== jeu.partie()) jeu.avancer(p, true); };
+    const moi = () => { const p = jeu.partie(), { id, nom, pts } = C.lire(p); return { id, nom, pts, regles: C.regles(), equipe: C.emballer(p) }; };
+
+    // --- entrer, sortir --------------------------------------------------------------------------------
+    /** Ouvre le courrier et se montre au salon. Rien ne part avant qu'on ait choisi son nom, ni une fois la page quittee. */
+    function rejoindre() {
+      if (salon) return; entree = Date.now(); if (!courrier) courrier = MESSAGER.ouvrir(); salon = RENCONTRE.entrer({ messager: courrier, moi, surPresents, surDuel });
+      clearInterval(veille); veille = setInterval(() => { if (!enDuel && page && !page.isConnected) partir(); else majBande(); }, 1000);
+    }
+    function quitterSalon() { if (salon) salon.sortir(); salon = null; presents = []; }
+    function partir() { clearInterval(veille); quitterSalon(); if (courrier) courrier.fermer(); courrier = null; page = null; }
+    function surPresents(l) { presents = l; garder(C.croiser(jeu.partie(), l)); majBande(); }
+
+    function ouvrir(mot = '') {
+      avis = mot; cherche = ''; enDuel = false; const { enCours } = C.lire(jeu.partie());
+      if (enCours) { const { p, delta } = C.conclure(jeu.partie(), 'defaite'); garder(p); avis = `Duel contre ${enCours.nom} quitté avant la fin : il compte comme une défaite (${signe(delta)}).`; }
+      SONS.musique(AIRS.pourLieu(LIEU)); SONS.rumeur(RUMEURS.ECRANS.colisee); if (!C.lire(jeu.partie()).nom) { baptiser(); return; } rejoindre(); dessiner();
+    }
+    /** Le nom qu'on portera ici, et ce que les autres verront. */
+    function baptiser() {
+      const avant = C.lire(jeu.partie()).nom, champ = el('input', { type: 'text', classe: 'chercher col-nom', maxlength: String(RENCONTRE.NOM_MAX), value: avant, autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Ton nom de pirate', placeholder: 'Ton nom de pirate' }), refus = el('p', { classe: 'col-refus', role: 'alert' });
+      const valider = () => { const p = C.signer(jeu.partie(), champ.value, MESSAGER.enHexa(MESSAGER.hasard(8))); if (!RENCONTRE.nommer(champ.value)) { refus.textContent = 'Il faut au moins une lettre ou un chiffre.'; SONS.jouer('refus'); champ.focus(); return; } garder(p); SONS.jouer('affiche'); ouvrir(); };
+      champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); if (e.key !== 'Escape') e.stopPropagation(); });
+      page = el('section', { classe: 'page col-porte' }, el('div', { classe: 'panneau col-inscription' }, el('h2', {}, 'Le Colisée'), el('p', {}, 'Sous quel nom veux-tu te battre ? Pas le tien : tous ceux qui sont au Colisée le verront.'), el('div', { classe: 'rangee' }, champ, bouton(avant ? 'Garder ce nom' : 'Entrer', valider, 'principal')), refus,
+        el('p', { classe: 'col-franc' }, 'Pour se trouver, les jeux passent par des relais publics et gratuits. On peut y voir ton nom de pirate, tes points, et que tu es là. Ton équipe et tes coups sont chiffrés. Rien d\'autre ne part, et tout s\'arrête quand tu quittes cette page.'), bouton('Retour', avant ? () => ouvrir() : jeu.retour, 'petit')));
+      ctx.afficher(jeu.barre(), page); champ.focus({ preventScroll: true }); champ.select();
+    }
+
+    // --- la page : l'equipe, le rang, la bande ------------------------------------------------------------
+    function changer(suite, refus = '') { avis = suite === jeu.partie() ? refus : ''; if (suite === jeu.partie()) SONS.jouer('refus'); else { garder(suite); SONS.jouer('pas'); } dessiner(); }
+    function choisir(id) { const { p, refus } = ENTRAINER.basculer(jeu.partie(), id, 'equipe'); changer(p, refus); }
+    /** Sous le nom de chacun : ce qui compte au Colisee, ses talents choisis et son fruit. */
+    function atouts(m) { const f = m.fruit && FRUITIER.lire(m.fruit); return el('span', { classe: 'col-atouts', title: f ? f.nom : '' }, `${talentsDe(m)}/${PALIERS} talents`, f ? el('i', { style: `background-image:url(assets/interface/ico_fruit_${f.cle}.png)`, role: 'img', 'aria-label': f.nom }) : null); }
+
+    function sable(p) {
+      const gens = C.equipe(p), { gagne, perd } = C.enJeu(C.lire(p).pts);
+      return el('div', { classe: 'ent-sable' }, el('div', { classe: 'ent-camp nous' }, el('h3', { classe: 'ent-nom' }, 'Ton équipe, au niveau 40'), el('ul', { classe: 'postes' }, ...Array.from({ length: R.TAILLE_EQUIPE }, (_, k) => ENTRAINER.poste(ctx, gens[k], k, 'equipe', choisir, gens[k] && atouts(gens[k])))), el('p', { classe: 'liens' }, 'Évolutions, rang, talents et fruit comptent. Pas ton navire.')),
+        el('div', { classe: 'ent-milieu' }, el('i', { classe: 'arene-lames', 'aria-hidden': 'true' }), bouton('Chercher un duel', chercher, 'principal', { 'data-ent': 'chercher-duel' }), el('p', { classe: 'col-enjeu' }, el('b', { classe: 'plus' }, `+${gagne}`), ' ou ', el('b', { classe: 'moins' }, signe(-perd)), ' points')));
+    }
+    const butin = (x) => [el('span', { classe: 'ecus' }, String(x.ecus)), el('span', { classe: 'planches' }, String(x.planches)), el('span', { classe: 'gemmes' }, String(x.pieces)), el('span', { classe: 'tournees' }, String(x.offertes))];
+    const jauge = ({ dans, sur }) => el('div', { classe: 'col-jauge', role: 'img', 'aria-label': sur ? `${dans} points sur ${sur}` : `${dans} points au sommet` }, el('i', { style: `width:${sur ? Math.round(100 * dans / sur) : 100}%` }), el('span', {}, sur ? `${dans} / ${sur}` : `${dans} points`));
+    function carteRang(p) {
+      const { nom, pts, haut } = C.lire(p), s = C.situer(pts), atteint = C.situer(haut).rang, prix = C.PRIX[atteint + 1];
+      return el('div', { classe: 'col-rang ardoise' }, el('div', { classe: 'col-rang-tete' }, embleme(s.cle, 'grand'), el('div', {}, el('b', { classe: 'col-qui' }, nom), el('h2', {}, s.titre), bouton('Changer de nom', baptiser, 'lien', { 'data-ent': 'nom' }))), jauge(s),
+        el('ol', { classe: 'col-echelle', 'aria-label': 'Les rangs' }, ...C.RANGS.map((r, k) => el('li', { classe: k === s.rang ? 'ici' : k <= atteint ? 'eu' : '', title: r.nom }, embleme(r.cle)))),
+        prix ? el('p', { classe: 'col-prix' }, el('span', {}, `${C.RANGS[atteint + 1].nom} :`), ...butin(prix)) : el('p', { classe: 'col-prix' }, 'Tous les rangs sont à toi.'));
+    }
+    function bande() {
+      const c = C.lire(jeu.partie()), ici = C.regles(), absents = c.bande.filter((a) => !presents.some((x) => x.id === a.id)), entre = (id) => { const a = c.bande.find((x) => x.id === id); return a && (a.gagnes || a.perdus) ? el('small', { title: 'Tes victoires, puis les siennes' }, `${a.gagnes} – ${a.perdus}`) : null; };
+      const ligne = (x, la) => el('li', { classe: la ? (x.cherche ? 'cherche' : 'la') : 'absent' }, embleme(C.situer(x.pts).cle), el('b', {}, x.nom), el('span', {}, !la ? 'absent' : x.regles !== ici ? 'autre version du jeu' : x.cherche ? 'cherche un duel !' : 'est là'), entre(x.id));
+      const relie = Boolean(courrier && courrier.ouverts()), attente = !relie && Date.now() - entree < SANS_RELAIS * 1000, etat = relie ? `${presents.length + 1} au Colisée` : attente ? 'Connexion…' : 'Hors ligne';
+      return el('div', { classe: 'col-bande ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, 'La bande'), el('p', { classe: `col-etat${relie ? ' relie' : ''}`, role: 'status' }, etat)),
+        presents.length || absents.length ? el('ul', {}, ...presents.map((x) => ligne(x, true)), ...absents.map((x) => ligne(x, false))) : el('p', { classe: 'col-seul' }, relie ? 'Personne d\'autre pour l\'instant. Préviens tes potes : ils apparaîtront ici dès qu\'ils ouvriront le classé.' : attente ? 'On regarde qui est là…' : 'Aucun relais ne répond. Tu peux jouer quand même : l\'ordinateur prendra le duel.'));
+    }
+    function majBande() { const avant = page && page.querySelector('.col-bande'); if (!avant) return; const neuve = bande(); if (neuve.isEqualNode(avant)) return; const haut = (avant.querySelector('ul') || {}).scrollTop || 0; avant.replaceWith(neuve); const l = neuve.querySelector('ul'); if (l) l.scrollTop = haut; }
+
+    function dessiner() {
+      const p = jeu.partie(), c = C.lire(p), pris = X.lire(p).equipe, libres = P.membre(p, pris.find((id) => P.talentsLibres(P.membre(p, id)) > 0)), n = libres ? P.talentsLibres(libres) : 0;
+      const dit = avis || (libres ? `${nomDe(libres.id)} a ${n} talent${n > 1 ? 's' : ''} à choisir, dans l'onglet Équipage.` : ''), gens = EQUIPAGE.reserve({ ...p, equipe: pris }, { filtre: 'tous', tri: 'rarete' }).map((m) => ({ ...m, niveau: C.NIVEAU }));
+      page = el('section', { classe: 'page entrainer colisee', 'aria-label': 'Classé' }, el('header', { classe: 'ent-tete' }, bouton('Retour', jeu.retour, 'petit', { 'data-ent': 'retour' }), el('h2', {}, 'Classé'), el('p', { classe: 'ent-bilan' }, ...(c.gagnes || c.perdus ? [el('b', {}, `${c.gagnes} victoire${c.gagnes > 1 ? 's' : ''}`), el('b', {}, `${c.perdus} défaite${c.perdus > 1 ? 's' : ''}`), c.serie > 1 ? el('b', { classe: 'or' }, `${c.serie} à la suite`) : null] : ['Un duel, des points : monte de Mousse à Roi des pirates.']))),
+        sable(p), carteRang(p), ENTRAINER.reserve(ctx, { titre: 'Pour ton équipe', avis: dit, gens, prendre: choisir, cherche, surCherche: (t) => { cherche = t; } }), bande());
+      ENTRAINER.montrer(ctx, jeu.barre(), page, jeu.partie, (suite) => changer(suite));
+    }
+
+    // --- chercher, puis se faire face ------------------------------------------------------------------------
+    /** Un cote du face-a-face. gens vides : on ne sait pas encore qui vient. */
+    function camp(gens, nom, pts, eux, sous = '') {
+      const s = pts === null ? null : C.situer(pts);
+      return el('div', { classe: `col-camp ${eux ? 'eux' : 'nous'}` }, el('div', { classe: 'col-plaque' }, s ? embleme(s.cle) : null, el('div', {}, el('b', {}, nom), el('span', {}, sous || (s ? s.titre : '')))), el('ul', { classe: 'postes' }, ...(gens.length ? gens.map((m, k) => ENTRAINER.poste(ctx, m, k, null, null, atouts(m))) : Array.from({ length: R.TAILLE_EQUIPE }, () => el('li', { classe: 'poste col-inconnu', 'aria-hidden': 'true' }, '?')))));
+    }
+    function faceAFace(lui, bas, barre) {
+      const p = jeu.partie(), c = C.lire(p); page = el('section', { classe: `page col-face${lui ? ' trouve' : ''}` }, camp(C.equipe(p), c.nom, c.pts, false), el('div', { classe: 'col-vs' }, el('i', { classe: 'arene-lames', 'aria-hidden': 'true' }), ...bas), lui ? camp(lui.gens, lui.nom, lui.pts, true, lui.sous) : camp([], 'Adversaire', null, true, 'On regarde qui est là…'));
+      ctx.afficher(barre, page);
+    }
+    function chercher() {
+      rejoindre(); salon.chercher(); SONS.jouer('cloche'); const debut = Date.now(), reste = el('b', { classe: 'col-reste', role: 'timer' }, String(ATTENTE)), barre = el('i', {});
+      faceAFace(null, [el('h2', { role: 'status' }, 'On cherche…'), reste, el('div', { classe: 'col-temps' }, barre), el('p', {}, 'Personne d\'ici là ? L\'ordinateur prend sa place.'), bouton('Annuler', () => { if (!salon || salon.cesser()) dessiner(); }, '')], jeu.barre()); const ici = page;
+      const pas = setInterval(() => {
+        if (page !== ici || !ici.isConnected) { clearInterval(pas); return; } const s = (Date.now() - debut) / 1000, sourd = s > SANS_RELAIS && !courrier.ouverts(); reste.textContent = String(Math.max(0, Math.ceil(ATTENTE - s))); barre.style.width = `${Math.min(100, 100 * s / ATTENTE)}%`;
+        if ((s < ATTENTE && !sourd) || (salon.enAffaire() && s < ATTENTE + GRACE)) return; clearInterval(pas); if (salon.cesser()) contreOrdinateur(sourd);
+      }, 250);
+    }
+    /** Montre les deux equipages un instant, puis lance. lui : { gens, nom, pts, sous }. */
+    async function presenter(lui, enjeu) {
+      enDuel = true; quitterSalon(); SONS.jouer('canon'); faceAFace(lui, [el('h2', {}, 'Duel !'), el('p', { classe: 'col-enjeu' }, el('b', { classe: 'plus' }, `+${enjeu.gagne}`), ' ou ', el('b', { classe: 'moins' }, signe(-enjeu.perd))), lui.mot ? el('p', {}, lui.mot) : null], null); await new Promise((ok) => { setTimeout(ok, MONTRER); });
+    }
+    async function contreOrdinateur(sourd) {
+      const p = jeu.partie(), c = C.lire(p), { nom, combat } = C.bot(p); garder(C.engager(p, { nom, pts: c.pts, bot: true }));
+      await presenter({ gens: combat.ennemis, nom, pts: c.pts, sous: 'Joué par l\'ordinateur', mot: sourd ? 'Aucun relais ne répond : l\'ordinateur prend le duel.' : 'Personne d\'autre au Colisée : l\'ordinateur prend le duel.' }, C.enJeu(c.pts)); battre(combat, nom, 'ordinateur');
+    }
+    /** Quelqu'un en face. Son equipe est refaite ici a partir de nos propres donnees ; si elle ne tient pas debout, on cherche ailleurs. */
+    async function surDuel({ canal, eux, cote, duel }) {
+      if (!page || !page.isConnected) { canal.fermer(); return; } const p = jeu.partie(), gens = C.deballer(eux.equipe); if (!gens) { canal.fermer(); quitterSalon(); rejoindre(); salon.chercher(); return; }
+      const { graine, premier } = C.lireNumero(duel), gauche = cote === premier, nous = C.equipe(p), face = FACE_A_FACE.attabler({ canal, moi: gauche ? 'joueur' : 'ennemi', nom: eux.nom, resumer: C.resumer }), enjeu = C.enJeu(C.lire(p).pts, eux.pts);
+      garder(C.engager(p, { nom: eux.nom, pts: eux.pts, ami: eux.id })); await presenter({ gens, nom: eux.nom, pts: eux.pts }, enjeu); battre({ ...C.combat(gauche ? nous : gens, gauche ? gens : nous, graine), duel: face }, eux.nom, 'joueur');
+    }
+
+    async function battre(combat, nom, contre) {
+      const la = lieu(), r = await jeu.livrer({ biome: LIEU.biome, rumeur: RUMEURS.ECRANS.colisee }, combat, { titre: 'Duel classé', note: `En face : ${nom}.`, lieu: la, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle' } });
+      const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }, bilan = C.conclure(jeu.partie(), fin.issue); garder(bilan.p); enDuel = false; finir(fin, bilan, nom, la);
+    }
+    function finir(fin, { delta, avant, apres, monte, prix }, nom, la) {
+      const p = jeu.partie(), gagne = fin.issue === 'victoire', baisse = apres.rang < avant.rang, titre = monte ? 'Nouveau rang !' : { victoire: 'Victoire !', defaite: 'Défaite', nul: 'Duel annulé' }[fin.issue]; if (fin.issue !== 'nul') { SONS.musique(fin.issue); SONS.jouer(monte ? 'cran_legende' : fin.issue); }
+      page = el('section', { classe: `panneau resultat a-droite col-fin ${fin.issue}${monte ? ' monte' : ''}` }, el('h2', {}, titre), el('p', {}, direFin(fin, nom)), el('div', { classe: 'col-fin-rang' }, embleme(apres.cle, 'grand'), el('div', {}, el('h3', {}, apres.titre), jauge(apres), el('b', { classe: `col-delta ${delta < 0 ? 'moins' : 'plus'}` }, `${signe(delta)} point${Math.abs(delta) > 1 ? 's' : ''}`))),
+        prix ? el('p', { classe: 'col-prix' }, el('span', {}, 'Pour toi :'), ...butin(prix)) : baisse ? el('p', {}, `Tu quittes le rang ${avant.nom}. Il se reprend.`) : null, el('div', { classe: 'rangee' }, bouton('Un autre duel', chercher, 'principal'), bouton('Retour au Colisée', () => ouvrir())));
+      ctx.afficher(ctx.fondDecor(LIEU.biome, ENTRAINER.GRAINE, X.lire(p).equipe.map((id) => P.imageDe(p, id)), gagne ? 'victoire' : 'palier', la), page); page.querySelector('.principal').focus({ preventScroll: true });
+    }
+
+    return { ouvrir: () => ouvrir() };
+  }
+
+  return { ATTENTE, direFin, talentsDe, creer };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
+if (typeof module !== 'undefined') module.exports = COLISEE;
