@@ -56,10 +56,11 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     const q = E.histoire(p, i.id); if (!q || q.etat === 'finie') return null; const suite = i.suite.some((id) => !p.ouvertes.includes(id));
     return el('p', { classe: 'fil' }, el('b', {}, `Histoire ${q.faites}/${q.total}\u00a0: `), q.faites ? q.texte : 'débarque pour la commencer.', suite ? ' La mer s\'ouvrira quand elle sera finie.' : '');
   }
-  /** Ceux de l'arc qui peuvent rejoindre l'equipage : en clair a bord, en ombre sinon. Un cadre rouge pour ceux qui attendent sur place, et ou trouver le premier. */
+  /** Ceux de l'arc qui peuvent rejoindre l'equipage : en clair a bord, en ombre sinon. Un cadre rouge pour ceux qui attendent sur place, et ou trouver le premier. Les Legendes et les Souverains ont leur ligne : on les defie, ils ne montent pas a bord. */
   function abord(el, vignette, p, i) {
-    const l = E.recrues(p, i.id); if (!l.length) return null; const attend = l.find((r) => r.la && !r.abord), n = l.filter((r) => r.abord).length, dire = (r) => `${nomDe(r.id)} : ${r.abord ? 'à bord.' : r.indice}`;
-    return el('section', { classe: 'abord' }, el('h3', {}, 'À recruter ici', el('small', {}, `${n}/${l.length}`)), el('ul', {}, ...l.map((r) => el('li', { classe: r.abord ? 'pris' : r.la ? 'la' : '', title: dire(r), 'aria-label': dire(r) }, vignette(r.id, 35, 35, 'tete')))), attend ? el('p', {}, attend.indice) : null);
+    const tous = E.recrues(p, i.id); if (!tous.length) return null; const fait = (r) => (r.rencontre ? r.salue : r.abord), dire = (r) => `${nomDe(r.id)} : ${r.salue ? 'c\'est fait.' : r.abord ? 'à bord.' : r.indice}`;
+    const rang = (titre, l) => { const attend = l.find((r) => r.la && !r.abord && !fait(r)); return l.length ? [el('h3', {}, titre, el('small', {}, `${l.filter(fait).length}/${l.length}`)), el('ul', {}, ...l.map((r) => el('li', { classe: fait(r) ? 'pris' : r.la ? 'la' : '', title: dire(r), 'aria-label': dire(r) }, vignette(r.id, 35, 35, 'tete')))), attend ? el('p', {}, attend.indice) : null] : []; };
+    return el('section', { classe: 'abord' }, ...rang('À recruter ici', tous.filter((r) => !r.rencontre)), ...rang('Légendes à croiser', tous.filter((r) => r.rencontre)));
   }
   /** Les coffres vides d'une ile, qui se remplissent avec le temps. Rien tant qu'on n'en a ouvert aucun. */
   function coffres(el, p, i) {

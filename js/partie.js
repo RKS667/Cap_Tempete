@@ -7,7 +7,18 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const PLANCHES = { foudre: 4, ile: 2, champion: 2, retour: 1 }, RANG_ENTRAINEMENT = 8;
   // Les premiers niveaux vont vite ; a partir de COURBE.des, chacun demande nettement plus que le precedent : on monte encore a la derniere ile.
   const COURBE = { des: 8, pente: 24, puissance: 1.5, prix: 0.4 }, raideur = (niveau) => COURBE.pente * Math.max(0, niveau - COURBE.des) ** COURBE.puissance, xpPour = (niveau) => Math.round(40 + niveau * 25 + raideur(niveau)); // prix : ce que l'entrainement paye en suit
-  const prixEntrainement = (m, p) => Math.round((30 + m.niveau * 18 + raideur(m.niveau) * COURBE.prix) * (p && N.rang(p) >= RANG_ENTRAINEMENT ? 0.5 : 1));
+
+  // L'horizon : le niveau qu'on atteint en jouant l'histoire sans repeter les combats, plus un peu d'avance. Il recule avec chaque ile de l'histoire qui s'ouvre (les facultatives ne comptent pas : la Craie, niveau 25, s'ouvre bien avant Dressrosa). Au-dela, chaque niveau rapporte deux fois moins d'experience que le precedent, et l'entrainement coute deux fois plus : on ne se bloque jamais, mais refaire le meme combat ne mene plus au sommet. Mesures : recherche/37-experience.md.
+  const HORIZON = { points: [[1, 7], [5, 14], [10, 20], [19, 26], [20, 30], [25, 35], [31, 40]], frein: 0.5, plancher: 1 / 32 };
+  /** Le niveau jusqu'ou l'experience rentre pleinement, la ou l'histoire en est. */
+  function horizon(p) {
+    const loin = Math.max(1, ...p.ouvertes.filter((id) => SAGA.ILES.includes(id)).map((id) => ile(id).niveau)), k = HORIZON.points.findIndex(([n]) => n >= loin); if (k < 0) return NIVEAU_MAX; if (!k) return HORIZON.points[0][1];
+    const [[a, x], [b, y]] = HORIZON.points.slice(k - 1, k + 1); return Math.floor(x + (y - x) * (loin - a) / (b - a));
+  }
+  const depasse = (p, niveau) => Math.max(0, niveau + 1 - horizon(p));
+  /** Ce que vaut l'experience pour quelqu'un de ce niveau : 1 sous l'horizon, puis moitie moins a chaque niveau. */
+  const partHorizon = (p, niveau) => Math.max(HORIZON.plancher, HORIZON.frein ** depasse(p, niveau));
+  const prixEntrainement = (m, p) => Math.round((30 + m.niveau * 18 + raideur(m.niveau) * COURBE.prix) * (p && N.rang(p) >= RANG_ENTRAINEMENT ? 0.5 : 1) * (p ? 1 / partHorizon(p, m.niveau) : 1));
 
   const possede = (p, id) => p.equipage.some((m) => m.id === id);
   const membre = (p, id) => p.equipage.find((m) => m.id === id);
@@ -234,7 +245,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Partage l'experience : part entiere au combat, part de la reserve a bord. */
   /** L'experience fond quand on depasse le niveau de l'adversaire, et gonfle pour les retardataires : l'equipage reste groupe. */
   const FONTE = 0.34, RATTRAPAGE = 0.12, partSelon = (ecart) => (ecart > 0 ? Math.max(0.06, 1 - FONTE * ecart) : Math.min(2, 1 - RATTRAPAGE * ecart));
-  const partager = (p, xp, niveau) => p.equipage.map((m) => gagnerXp(m, Math.round(xp * N.partXp(p) * (p.equipe.includes(m.id) ? 1 : N.partReserve(p)) * partSelon(niveau === null ? 0 : m.niveau - niveau))));
+  const partager = (p, xp, niveau) => p.equipage.map((m) => gagnerXp(m, Math.round(xp * N.partXp(p) * (p.equipe.includes(m.id) ? 1 : N.partReserve(p)) * (niveau === null ? 1 : partSelon(m.niveau - niveau) * partHorizon(p, m.niveau))))); // niveau nul : l'experience d'un recit, unique, est donnee telle qu'elle est annoncee
   const monteesDe = (avant, apres) => apres.filter((m, k) => m.niveau > avant[k].niveau).map((m) => ({ id: m.id, niveau: m.niveau, talents: talentsLibres(m) }));
   const neufs = (p, venus) => [...new Map(venus.map((r) => [r.id, r])).values()].filter((r) => !possede(p, r.id));
   const connaitre = (p, ids) => [...new Set([...affrontes(p), ...ids.filter(D.jouable)])];
@@ -354,7 +365,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, horizon, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));

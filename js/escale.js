@@ -89,7 +89,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const conquise = (p) => p.gagnees.includes(p.escale.ile);
   const present = (p, o) => !o.si || RECIT.vrai(p, p.escale.ile, o.si), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
   /** Faux quand l'objet a quitte l'ile. Le gardien d'une ile gagnee revient a chaque visite, avec un nouveau champion. */
-  function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)); }
+  function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)) && !(o.genre === 'rencontre' && !aCroiser(p, p.escale.ile).length); } // personne a croiser : personne n'attend
   /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
   const visible = (p, o) => (actif(p, o) || (o.type === 'gouffre' && present(p, o))) && (o.genre !== 'cachette' || ici(p).objets.some((q) => q.genre === 'carnet' && fait(p, q.cle)) || flaire(p) || calee(p));
   // Un coffre vide se remplit au bout d'une heure de vrai temps, jeu ferme compris. p.coffres : { 'ile/cle': [fois ouvert, quand] }. La fouille de l'ile, elle, reste faite.
@@ -114,8 +114,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const noter = (p, cle) => RECIT.noterLieu(CONTREES.lire(p.escale.ile), p, p.escale.ile, cle);
   const ecarter = (p, cle) => ({ ...p, escale: { ...p.escale, battus: [...new Set([...p.escale.battus, cle])] } });
 
+  /** Son heure n'est pas venue : l'histoire le fait attendre sur une ile qu'on n'a pas encore prise. On ne le croise pas ailleurs avant. */
+  const tropTot = (p, id) => { const chezLui = RECRUES_SAGA.ileDe(id); return Boolean(chezLui) && !SAGA.prises(p).includes(chezLui); };
   /** Quelqu'un qu'on peut croiser et recruter ; plus personne quand ils sont tous a bord. */
-  const RECRUES = D.JOUABLES.filter((id) => D.PERSOS[id].rang === 2), aCroiser = (p, idIle) => { const chezEux = RIVAUX.de(P.ile(idIle)).noms; return RECRUES.filter((id) => chezEux.includes(id) && !P.possede(p, id) && !RECRUES_SAGA.ids(idIle).includes(id)); }; // quelqu'un du lieu, jamais tire dans tout le jeu
+  const RECRUES = D.JOUABLES.filter((id) => D.PERSOS[id].rang === 2), aCroiser = (p, idIle) => { const chezEux = RIVAUX.de(P.ile(idIle)).noms; return RECRUES.filter((id) => chezEux.includes(id) && !P.possede(p, id) && !RECRUES_SAGA.ids(idIle).includes(id) && !tropTot(p, id)); }; // quelqu'un du lieu, jamais tire dans tout le jeu
   /** Une trouvaille faite, ou une rencontre qui n'a plus lieu d'etre. */
   const trouvee = (p, idIle, o) => faitsDe(p, idIle).includes(o.cle) || (o.genre === 'rencontre' && !aCroiser(p, idIle).length);
   /** Part de l'ile deja fouillee, epreuve comprise : { faits, total }. */
@@ -254,11 +256,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     return suite.find((id) => p.ouvertes.includes(id) && !contee(p, id)) || null;
   }
   /** Ce qu'on laisse sur une ile en la quittant : { recrues, quetes, trouvailles }. */
-  const reste = (p, idIle) => { const c = CONTREES.lire(idIle), f = fouille(p, idIle); return { recrues: recrues(p, idIle).filter((r) => r.la && !r.abord).length, quetes: c ? RECIT.quetes(c, p, idIle).filter((q) => q.etat === 'en cours').length : 0, trouvailles: f.total - f.faits }; };
+  const reste = (p, idIle) => { const c = CONTREES.lire(idIle), f = fouille(p, idIle); return { recrues: recrues(p, idIle).filter((r) => r.la && !r.abord && !r.rencontre).length, quetes: c ? RECIT.quetes(c, p, idIle).filter((q) => q.etat === 'en cours').length : 0, trouvailles: f.total - f.faits }; };
   /** Range les quetes finies : { p, finies }. */
   const solder = (p) => { const c = p.escale && CONTREES.lire(p.escale.ile); return c ? RECIT.solder(c, p, p.escale.ile) : { p, finies: [] }; };
-  /** Ceux de l'histoire qui peuvent rejoindre l'equipage sur cette ile : [{ id, abord, la, indice }]. la : il attend sur place en ce moment. */
-  const recrues = (p, idIle) => RECRUES_SAGA.liste(idIle).map(({ id, heros, si, indice, attend }) => { const la = !heros && RECIT.vrai(p, idIle, si); return { id, abord: P.possede(p, id), la, indice: heros || la ? indice : attend }; });
+  /** Ceux de l'histoire qui attendent sur cette ile : [{ id, abord, la, indice, rencontre, salue }]. la : il attend sur place en ce moment. rencontre : une Legende ou un Souverain, a defier sans le recruter ; salue : c'est fait. */
+  const recrues = (p, idIle) => RECRUES_SAGA.liste(idIle).map(({ id, heros, si, indice, attend, rencontre = false, salue }) => { const la = !heros && RECIT.vrai(p, idIle, si); return { id, abord: P.possede(p, id), la, indice: heros || la ? indice : attend, rencontre, salue: rencontre && RECIT.vrai(p, idIle, [salue]) }; });
   const visageDe = (p, o) => { const c = CONTREES.lire(p.escale.ile); return (c && RECIT.visage(c, p, p.escale.ile, o.gens || o.cle)) || null; };
   /** « ! » : quelque chose de neuf a dire. « ? » : on attend ce que l'equipage rapporte. Rien sinon. */
   const signeDe = (p, o) => { const s = present(p, o) ? sceneDe(p, o) : null; return s ? s.signe : ''; };

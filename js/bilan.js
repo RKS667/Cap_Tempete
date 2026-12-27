@@ -6,8 +6,8 @@ var BILAN = (function (D, P) {
 
   // --- calculs purs ---------------------------------------------------------------
   const lire = (m) => ({ niveau: m.niveau, part: m.niveau >= P.NIVEAU_MAX ? 1 : Math.min(1, m.xp / P.xpPour(m.niveau)) });
-  /** Avancee de chaque membre de l'equipe d'un etat de la partie a l'autre : { id, de, a, talents }. */
-  const progression = (avant, apres) => apres.equipe.filter((id) => P.possede(avant, id)).map((id) => ({ id, image: P.imageDe(apres, id), de: lire(P.membre(avant, id)), a: lire(P.membre(apres, id)), talents: P.talentsLibres(P.membre(apres, id)) }));
+  /** Avancee de chaque membre de l'equipe d'un etat de la partie a l'autre : { id, de, a, talents, frein }. frein : par combien son experience est divisee, parce qu'il a depasse cette mer ; 1 sinon. */
+  const progression = (avant, apres) => apres.equipe.filter((id) => P.possede(avant, id)).map((id) => ({ id, image: P.imageDe(apres, id), de: lire(P.membre(avant, id)), a: lire(P.membre(apres, id)), talents: P.talentsLibres(P.membre(apres, id)), frein: P.membre(apres, id).niveau >= P.NIVEAU_MAX ? 1 : Math.round(1 / P.partHorizon(apres, P.membre(apres, id).niveau)) }));
   /** Traits de la jauge, un par niveau traverse : { niveau, de, a }, parts de 0 a 1. */
   const etapes = ({ de, a }) => Array.from({ length: a.niveau - de.niveau + 1 }, (_, k) => ({ niveau: de.niveau + k, de: k ? 0 : de.part, a: de.niveau + k < a.niveau ? 1 : a.part }));
 
@@ -21,7 +21,7 @@ var BILAN = (function (D, P) {
   /** Plaque d'un membre : tete, niveau et jauge qui se remplit. gagner(niveau) : appele a chaque niveau franchi. */
   function plaque(ctx, membre, calme, gagner) {
     const { el } = ctx, traits = etapes(membre), jauge = el('i', {}), niveau = el('b', {}, 'niv. ' + membre.de.niveau), note = el('small', {}, ''), n = el('li', { 'aria-label': `${D.PERSOS[membre.id].nom}, niveau ${membre.a.niveau}` }, ctx.moteur().vignette(membre.image, 46, 46, 'tete'), el('span', { classe: 'nom' }, D.PERSOS[membre.id].nom), niveau, el('span', { classe: 'xp' }, jauge), note);
-    let fini = false; const poser = (part) => { jauge.style.transform = `scaleX(${part})`; }, clore = () => { if (fini) return; fini = true; poser(membre.a.part); niveau.textContent = 'niv. ' + membre.a.niveau; if (traits.length > 1) n.classList.add('monte'); note.textContent = membre.talents ? 'talent à choisir' : ''; };
+    let fini = false; const poser = (part) => { jauge.style.transform = `scaleX(${part})`; }, clore = () => { if (fini) return; fini = true; poser(membre.a.part); niveau.textContent = 'niv. ' + membre.a.niveau; if (traits.length > 1) n.classList.add('monte'); note.textContent = membre.talents ? 'talent à choisir' : membre.frein > 1 ? `expérience ÷${membre.frein}` : ''; };
     async function jouer() {
       await new Promise((ok) => { setTimeout(ok, DEPART); });
       for (const [k, t] of traits.entries()) {
