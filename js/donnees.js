@@ -45,7 +45,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     big_mom: ['Big Mom', 3, 'ruse', 225, 42, 25, 8, 2, 1, 'colosse', 'encaisse', '#ff9ac2'],
     roger: ['Roger', 3, 'lame', 200, 47, 21, 15, 3, 1, 'meneur', 'souffleCourt', '#ff5d5d'],
     kaido: ['Kaido', 3, 'poigne', 240, 47, 26, 9, 3, 1, 'rage', 'orgueil', '#a58cff'],
-    loki: ['Loki', 3, 'lame', 245, 46, 25, 10, 3, 1, 'rage', 'craintFeu', '#c58bff'],
+    loki: ['Loki', 3, 'lame', 245, 46, 27, 10, 3, 1, 'rage', 'craintFeu', '#c58bff'],
     ...GENS.brut, // ceux de js/gens
   };
 
