@@ -1,0 +1,138 @@
+/* Le classe, suite de colisee.css : l'avis de recherche, les recompenses de saison, les emotes et les celebrations. */
+
+/* --- l'affiche d'un joueur --- tout est en em : une taille de police donne une taille d'affiche. (.avis, .surnom et .fete sont deja pris ailleurs.) */
+.wanted { --bord: #6b4326; --bord2: #3a2012; --clou: transparent; position: relative; box-sizing: border-box; display: grid; grid-template-rows: auto auto auto auto 1fr; justify-items: center; align-content: start; width: 14.4em; height: 20.2em; padding: 1em .9em .7em; font: 400 16px/1 var(--titre); color: #3a2012; text-shadow: none; border-image: none; background: #e9d2a0 url(../assets/interface/papier.png); image-rendering: pixelated; box-shadow: 0 0 0 4px var(--bord), 0 0 0 7px var(--bord2), inset 0 0 2.6em rgba(140, 90, 40, .55), 0 10px 0 7px rgba(18, 8, 4, .4); }
+.wanted.petite { font-size: 9.4px; } .wanted.grande { font-size: 22.5px; }
+button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.wanted:hover { transform: translateY(-3px) rotate(-.6deg); } button.wanted:active { transform: none; }
+/* le cadre : le meilleur rang tenu a la fin d'une saison. Quatre clous aux coins, de la couleur du rang. */
+.wanted::before { content: ''; position: absolute; inset: -.55em; pointer-events: none; background: radial-gradient(circle, var(--clou) 0 .26em, #24130c .27em .4em, transparent .42em) 0 0 / 1.1em 1.1em no-repeat, radial-gradient(circle, var(--clou) 0 .26em, #24130c .27em .4em, transparent .42em) 100% 0 / 1.1em 1.1em no-repeat, radial-gradient(circle, var(--clou) 0 .26em, #24130c .27em .4em, transparent .42em) 0 100% / 1.1em 1.1em no-repeat, radial-gradient(circle, var(--clou) 0 .26em, #24130c .27em .4em, transparent .42em) 100% 100% / 1.1em 1.1em no-repeat; }
+.wanted:not([data-cadre])::before { display: none; }
+.wanted[data-cadre="mousse"] { --bord: #a5713a; --clou: #e6bd78; }
+.wanted[data-cadre="pirate"] { --bord: #77879a; --bord2: #2c3540; --clou: #c3d2e2; }
+.wanted[data-cadre="supernova"] { --bord: #c0562a; --bord2: #571a10; --clou: #ffc23e; }
+.wanted[data-cadre="corsaire"] { --bord: #3f7fb8; --bord2: #14304f; --clou: #bff0ff; }
+.wanted[data-cadre="commandant"] { --bord: #7a5cd0; --bord2: #2a1a5c; --clou: #e7dcff; }
+.wanted[data-cadre="empereur"] { --bord: #c8323a; --bord2: #4a0d16; --clou: #ffd95e; }
+.wanted[data-cadre="roi"] { --bord: #ffce4a; --bord2: #8a5a10; --clou: #4fe0ff; }
+.wanted:is([data-cadre="commandant"], [data-cadre="empereur"], [data-cadre="roi"]) { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--bord) 70%, transparent)); }
+.avis-titre { font-size: 2.35em; line-height: 1; letter-spacing: .16em; margin-right: -.16em; }
+.avis-photo { --fond: #b9a27a; position: relative; display: grid; place-items: end center; width: 11.7em; height: 9.7em; margin-top: .3em; overflow: hidden; background: radial-gradient(ellipse 62% 78% at 50% 74%, color-mix(in srgb, var(--fond) 45%, #fff), color-mix(in srgb, var(--fond) 80%, #6a5a50) 60%, color-mix(in srgb, var(--fond) 46%, #2c1c18)); box-shadow: 0 0 0 .2em #3a2012; }
+.avis-photo[data-rang="pirate"] { --fond: #7fa3c8; } .avis-photo[data-rang="supernova"] { --fond: #f0903e; } .avis-photo[data-rang="corsaire"] { --fond: #4aa8e0; } .avis-photo[data-rang="commandant"] { --fond: #9a7cf0; } .avis-photo[data-rang="empereur"] { --fond: #e8505a; } .avis-photo[data-rang="roi"] { --fond: #ffcc3a; }
+.avis-inconnu { align-self: center; font: 400 5em/1 var(--titre); color: rgba(58, 32, 18, .5); }
+.wanted .avis-rang { position: absolute; right: .15em; top: 10.1em; width: 4.2em; height: 4.2em; filter: drop-shadow(0 .2em 0 rgba(36, 19, 12, .55)); }
+.avis-nom { max-width: 100%; margin-top: .42em; font-size: 1.62em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.avis-nom.long { font-size: 1.2em; margin-top: .7em; }
+.avis-surnom { max-width: 100%; margin-top: .3em; font: italic 700 .95em/1.1 var(--texte); white-space: nowrap; color: #6b2a16; }
+.avis-prime { align-self: end; display: flex; align-items: baseline; justify-content: center; gap: .3em; width: 100%; padding-top: .35em; box-shadow: inset 0 .1em 0 rgba(58, 32, 18, .5); }
+.avis-prime b { font: 400 1.36em/1 var(--titre); font-variant-numeric: lining-nums tabular-nums; } .avis-prime small { font: 700 .78em/1 var(--texte); }
+
+/* --- la page Classe : son affiche, son equipe, et les recompenses sur toute la hauteur --- */
+.page.entrainer.colisee { grid-template: 44px 324px 1fr / 238px 1fr 286px 384px; gap: 12px 14px; }
+.colisee > .wanted { grid-area: 2 / 1; align-self: center; justify-self: center; font-size: 15.2px; }
+.colisee > .col-sable { grid-area: 2 / 2 / 3 / 4; } .colisee > .tresorerie { grid-area: 2 / 4 / 4 / 5; } .colisee > .couchettes { grid-area: 3 / 1 / 4 / 3; } .colisee > .col-bande { grid-area: 3 / 3; }
+.colisee .reserve { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.colisee .chercher { width: 130px; }
+.ent-tete .ent-bilan ~ .registre { flex: none; }
+.col-sable { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 4px; min-width: 0; min-height: 0; }
+.col-loi { display: flex; align-items: center; gap: 12px; max-width: 100%; box-sizing: border-box; padding: 6px 14px 8px; font-size: 15px; line-height: 1.2; color: var(--papier); background: #5b2a72; box-shadow: 0 0 0 3px #24130c, inset 0 3px 0 rgba(255, 255, 255, .14); }
+.col-loi b { font: 400 18px/1.05 var(--titre); color: #ffd95e; white-space: nowrap; } .col-loi small { font-size: 13.5px; white-space: nowrap; color: var(--papier2); }
+.col-loi.refusee { background: #8f2430; } .col-loi.refusee span { color: #fff; }
+.entrainer .col-sable .postes { align-self: end; }
+.entrainer .poste.dehors .ent-corps { filter: grayscale(1) brightness(.5); } .poste.dehors .plaque small { color: #ff9a80; }
+.col-prete { font-size: 12.5px; color: #8a5a10; }
+.col-lancer { display: flex; align-items: center; gap: 18px; padding-bottom: 8px; } .col-lancer .principal { padding: 10px 30px 15px; font-size: 25px; }
+.col-bande li.rival { box-shadow: inset 3px 0 0 #ff9a3c; background: rgba(255, 154, 60, .13); opacity: 1; } .col-bande li.rival b::after { content: 'rival'; margin-left: 6px; padding: 1px 5px 2px; font: 700 11.5px/1 var(--texte); vertical-align: 2px; color: #24130c; background: #ff9a3c; }
+.col-bande li { grid-template-columns: 28px auto 1fr auto; gap: 6px; font-size: 13.5px; } .col-bande li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- les coffres --- */
+.coffre { display: block; width: 72px; height: 72px; background: center / contain no-repeat; image-rendering: pixelated; }
+.coffre.grand { width: 188px; height: 188px; margin: -34px 0 -14px; } .coffre.geant { width: 432px; height: 432px; }
+[data-rang="mousse"] { --aura: #e0a860; } [data-rang="pirate"] { --aura: #9ab6d6; } [data-rang="supernova"] { --aura: #ff9a3c; } [data-rang="corsaire"] { --aura: #5ad0ff; } [data-rang="commandant"] { --aura: #b48cff; } [data-rang="empereur"] { --aura: #ff6a5c; } [data-rang="roi"] { --aura: #ffd95e; }
+.tresorerie { display: grid; grid-template-rows: auto auto auto auto auto auto auto auto auto auto; align-content: space-between; justify-items: center; gap: 3px; min-height: 0; padding: 12px 20px 10px; text-align: center; overflow: hidden; }
+.tresorerie > * { max-width: 100%; }
+.tre-tete { display: flex; align-items: baseline; justify-content: space-between; width: 100%; } .tre-tete h2 { font-size: 25px; color: #ffd95e; } .tre-tete span { font-size: 15px; }
+.tre-moi { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 12px; width: 100%; text-align: left; } .tre-moi b { font: 400 18px/1.1 var(--titre); } .tre-moi .col-jauge { height: 19px; margin-top: 3px; }
+.tre-scene { position: relative; display: grid; place-items: center; width: 100%; height: 138px; isolation: isolate; }
+.tre-rayons { position: absolute; z-index: -1; left: 50%; top: 50%; width: 330px; height: 330px; margin: -165px; background: repeating-conic-gradient(color-mix(in srgb, var(--aura) 34%, transparent) 0 9deg, transparent 9deg 22.5deg); -webkit-mask: radial-gradient(circle, #000 12%, transparent 62%); mask: radial-gradient(circle, #000 12%, transparent 62%); animation: tre-tour 38s linear infinite; }
+@keyframes tre-tour { to { transform: rotate(1turn); } }
+.tre-scene .coffre { animation: tre-flotte 3.4s ease-in-out infinite; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--aura) 60%, transparent)); }
+@keyframes tre-flotte { 50% { transform: translateY(-5px); } }
+.tre-scene.pret { cursor: pointer; } .tre-scene.pret .coffre { animation: tre-pret 1.1s ease-in-out infinite; } .tre-scene strong { position: absolute; bottom: 2px; padding: 5px 16px 8px; font: 400 21px/1 var(--titre); color: #3a2012; background: #ffd95e; box-shadow: 0 0 0 3px #24130c, 0 4px 0 3px rgba(18, 8, 4, .5); }
+@keyframes tre-pret { 0%, 60%, 100% { transform: none; } 66%, 80% { transform: rotate(-3deg) translateY(-4px); } 73%, 87% { transform: rotate(3deg) translateY(-4px); } }
+.tresorerie h3 { margin: 0; font: 400 21px/1.1 var(--titre); color: var(--craie); } .tresorerie h3 small { font: 400 14px/1 var(--texte); color: var(--papier2); }
+.tre-chances { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; width: 100%; }
+.tre-chances li { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 10px; padding: 4px 10px 5px; font-size: 15px; line-height: 1.15; text-align: left; background: rgba(0, 0, 0, .24); box-shadow: inset 4px 0 0 var(--teinte, #8a7660); }
+.tre-chances b { font: 400 20px/1 var(--titre); text-align: right; color: color-mix(in srgb, var(--teinte, #cdb894) 60%, #fff); }
+.tre-chances [data-lot="souverain"] { --teinte: #ff5a6a; } .tre-chances [data-lot="legende"] { --teinte: #ffc23e; } .tre-chances [data-lot="fruit"] { --teinte: #c98bff; }
+.tresorerie .tre-chances [data-lot="fruit"] { grid-template-columns: 1fr; justify-items: center; padding: 8px 10px 10px; text-align: center; font-size: 16px; } .tresorerie .tre-chances [data-lot="fruit"] b { font-size: 27px; color: #ffd95e; }
+.tre-chances .sinon b { font: 400 14.5px/1 var(--texte); color: var(--papier2); } .tre-chances .sinon span { display: inline-flex; align-items: center; gap: 5px; }
+:is(.tresorerie, .tre-colonnes, .deb-plus) :is(.ecus, .planches, .gemmes, .tournees) { gap: 3px; font: 400 16px/1 var(--titre); } :is(.tresorerie, .tre-colonnes, .deb-plus) :is(.ecus, .planches, .gemmes, .tournees)::before { width: 18px; height: 18px; background-size: 18px; }
+.tre-toujours, .tre-premiere { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; font-size: 14.5px; line-height: 1.2; } .tre-toujours > span:first-child:not([class]), .tre-premiere > span:first-child { color: var(--papier2); }
+.tre-parure { display: inline-grid; place-items: center; width: 24px; height: 24px; background: #3a2418; box-shadow: 0 0 0 2px #24130c, 0 0 0 3px rgba(255, 217, 94, .55); } .tre-parure canvas { width: 18px; height: 18px; image-rendering: pixelated; } .tre-parure.trace { width: 40px; }
+.tre-echelle { list-style: none; display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; margin: 0; padding: 0; }
+.tre-echelle button { position: relative; display: grid; place-items: center; width: 100%; height: 50px; padding: 0; opacity: .72; } .tre-echelle button:hover, .tre-echelle .vu { opacity: 1; } .tre-echelle .vu { background: rgba(255, 217, 94, .2); box-shadow: inset 0 -3px 0 #ffd95e; }
+.tre-echelle .coffre { width: 48px; height: 48px; } .tre-echelle .rang-emb { position: absolute; right: 0; bottom: 1px; width: 22px; height: 22px; } .tre-echelle .ici::before { content: ''; position: absolute; top: -5px; left: 50%; margin-left: -6px; border: 6px solid transparent; border-top-color: #ffd95e; }
+.tre-droit { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14.5px; } .tre-droit i { width: 17px; height: 17px; background: #1c0f0a; box-shadow: 0 0 0 2px #24130c, inset 0 0 0 2px rgba(255, 243, 214, .2); } .tre-droit i.fait { background: linear-gradient(#ffe08a, #e0a030); } .tre-droit span { margin-left: 6px; } .tre-droit.acquis span { color: #8fe08a; }
+.tresorerie .lien { padding: 0; font-size: 15px; color: var(--papier2); background: none; border: 0; box-shadow: none; text-shadow: none; text-decoration: underline; text-underline-offset: 3px; } .tresorerie .lien:hover { color: var(--craie); }
+
+/* --- les onglets du palmares --- */
+[data-ico="affiche"]::before { background-image: url(../assets/interface/ico_affiche.png) !important; } [data-ico="recompenses"]::before { background-image: url(../assets/interface/coffre_supernova.png) !important; }
+.page.palmares.recompenses { grid-template: 44px auto 1fr / 1fr; padding: 84px 22px 16px; gap: 10px; }
+.tre-legende { display: grid; grid-template-columns: 1.5fr 1fr auto; gap: 26px; align-items: center; } .palmares .tre-legende { padding: 10px 24px 12px; } .tre-legende p { margin: 0; font-size: 15.5px; line-height: 1.3; } .tre-legende b { font: 400 17px/1.2 var(--titre); color: #ffd95e; }
+.tre-colonnes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px; min-height: 0; }
+.tre-colonne { display: grid; grid-template-rows: auto auto 1fr auto auto auto; justify-items: center; gap: 5px; min-width: 0; min-height: 0; padding: 9px 9px 8px; color: var(--papier); background: linear-gradient(color-mix(in srgb, var(--aura) 34%, #24130c), rgba(36, 19, 12, .95) 48%); box-shadow: 0 0 0 3px #24130c, inset 0 0 0 2px color-mix(in srgb, var(--aura) 50%, transparent); }
+.tre-colonne.ici { box-shadow: 0 0 0 3px #24130c, 0 0 0 6px #ffd95e, 0 0 26px rgba(255, 217, 94, .5); }
+.tre-colonne header { display: grid; justify-items: center; gap: 2px; text-align: center; font-size: 13.5px; } .tre-colonne header b { display: grid; align-items: center; min-height: 34px; font: 400 17px/1.02 var(--titre); color: var(--craie); }
+.tre-pile { position: relative; } .tre-pile .rang-emb { position: absolute; right: -16px; bottom: 2px; width: 46px; height: 46px; }
+.tre-pile .coffre { width: 118px; height: 118px; margin: -22px 0 -8px; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--aura) 55%, transparent)); }
+.tre-colonne .tre-chances { align-content: start; } .tre-colonne .tre-chances li { grid-template-columns: 1fr; justify-items: center; gap: 1px; padding: 5px 5px 6px; font-size: 13px; text-align: center; box-shadow: inset 0 3px 0 var(--teinte, #8a7660); } .tre-colonne .tre-chances li:not(.sinon) b { font-size: 21px; } .tre-colonne .tre-chances .sinon b { font-size: 13px; } .tre-colonne .tre-chances .sinon span { flex-wrap: wrap; justify-content: center; }
+.tre-parures { display: flex; gap: 8px; min-height: 26px; margin: 0; }
+.tre-colonne footer { display: grid; justify-items: center; gap: 5px; width: 100%; min-height: 66px; align-content: center; padding-top: 7px; border-top: 2px solid rgba(255, 243, 214, .2); } .tre-colonne footer p { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 7px; margin: 0; font-size: 12.5px; line-height: 1.1; text-align: center; }
+.tre-colonne :is(.ecus, .planches, .gemmes, .tournees) { font-size: 14.5px !important; } .tre-colonne :is(.ecus, .planches, .gemmes, .tournees)::before { width: 15px !important; height: 15px !important; background-size: 15px !important; }
+.tre-legende .tre-souvenirs { display: flex; align-items: center; gap: 8px; font-size: 14px; } .tre-souvenirs b { font: 400 17px/1 var(--titre); color: #ffd95e; } .tre-souvenirs span { display: inline-flex; align-items: center; gap: 3px; } .tre-souvenirs .rang-emb { width: 32px; height: 32px; }
+
+/* --- « Mon affiche » --- */
+/* minmax(0, ...) : sans cela, la rangee des visages d'un grand equipage elargit tout le panneau et le pousse hors de l'ecran. */
+.page.palmares.mon-avis { grid-template: 44px minmax(0, 1fr) / 372px minmax(0, 1fr); }
+.avis-gauche { display: grid; justify-items: center; align-content: center; gap: 26px; }
+.palmares .avis-choix { display: grid; grid-template: auto auto auto / minmax(0, 1fr); align-content: start; gap: 12px; padding: 14px 20px 16px; overflow: hidden auto; } .avis-choix h3 small { margin-left: 10px; font: 400 14.5px/1 var(--texte); color: var(--papier2); }
+.avis-surnoms { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 8px; }
+.sobriquet { position: relative; display: grid; align-content: center; gap: 1px; width: 100%; height: 51px; padding: 4px 10px 7px; text-align: left; color: var(--papier); background: rgba(0, 0, 0, .26); } .sobriquet b { font: 400 16.5px/1.05 var(--titre); color: var(--craie); } .sobriquet span { font-size: 12.5px; line-height: 1.1; color: var(--papier2); }
+.sobriquet:disabled { opacity: 1; } .sobriquet:disabled b { color: #a58f74; } .sobriquet:not(:disabled):hover { background: rgba(255, 217, 94, .16); } .sobriquet.mis { background: rgba(255, 217, 94, .24); box-shadow: inset 0 0 0 2px #ffd95e; }
+.sobriquet-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(0, 0, 0, .4); } .sobriquet-jauge i { display: block; height: 100%; background: #c88f3a; }
+.avis-visages { list-style: none; margin: 6px 0 0; padding: 0 0 4px; display: flex; gap: 6px; overflow-x: auto; } .visage { width: 62px; height: 62px; padding: 0; overflow: hidden; background: rgba(0, 0, 0, .26); } .visage:hover { background: rgba(255, 217, 94, .2); } .visage.mis { background: rgba(255, 217, 94, .3); box-shadow: inset 0 0 0 3px #ffd95e; }
+.avis-fetes { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .joie { position: relative; display: grid; gap: 3px; justify-items: center; width: 100%; padding: 4px 3px 6px; color: var(--papier); background: rgba(0, 0, 0, .26); } .joie canvas { width: 100%; aspect-ratio: 16 / 9; background: linear-gradient(#16203f, #3a2a4c); image-rendering: pixelated; } .joie b { font: 400 15.5px/1 var(--titre); white-space: nowrap; }
+.joie:disabled { opacity: 1; } .joie:disabled canvas { filter: grayscale(.8) brightness(.45); } .joie .rang-emb { position: absolute; left: 50%; top: 22px; width: 64px; height: 64px; margin-left: -32px; } .joie:not(:disabled):hover { background: rgba(255, 217, 94, .2); } .joie.mis { background: rgba(255, 217, 94, .26); box-shadow: inset 0 0 0 2px #ffd95e; }
+.pal-liste li { grid-template-columns: 40px 44px 46px 1fr auto 66px 58px; } .pal-visage { width: 46px; height: 46px; overflow: hidden; } .pal-liste li div { display: grid; gap: 1px; } .pal-liste li div span { font-size: 13.5px; color: var(--papier2); } .pal-prime { display: inline-flex; align-items: center; gap: 5px; font: 400 17px/1 var(--titre); color: #ffe08a; } .pal-prime:not(:empty)::before { content: ''; width: 18px; height: 18px; background: url(../assets/interface/ico_ecu.png) center / 18px no-repeat; } .pal-duels { text-align: right; }
+
+/* --- le face-a-face et la fin d'un duel --- */
+.col-camp { gap: 26px; } .col-camp .wanted { font-size: 13px; justify-self: start; margin-left: 24px; transform: rotate(-1.6deg); } .col-camp.eux .wanted { justify-self: end; margin: 0 24px 0 0; transform: rotate(1.6deg); } .page.col-face { padding-top: 84px; }
+.col-vs .col-rappel { color: var(--papier); background: #5b2a72; } .col-rappel b { font: 400 18px/1 var(--titre); color: #ffd95e; }
+.col-gloire { display: grid; justify-items: center; gap: 4px; padding: 8px 14px 10px; background: rgba(120, 72, 24, .16); } .col-gloire p { margin: 0; } .col-prime { display: flex; align-items: baseline; gap: 8px; } .col-prime b { font: 400 28px/1 var(--titre); color: #8a5406; font-variant-numeric: lining-nums tabular-nums; }
+.col-gloire ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; margin: 0; padding: 0; font-size: 14.5px; } .col-gloire li b { margin-left: 5px; color: #236039; } .col-surnom b { font: 400 19px/1 var(--titre); color: var(--rouge2); }
+.col-coffre { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; font-size: 15px; } .col-coffre .coffre { flex: none; width: 46px; height: 46px; margin: -8px 0; }
+
+/* --- l'ouverture du coffre --- */
+.page.deballage { display: grid; place-items: center; padding: 0; overflow: hidden; background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--aura) 46%, #24130c), #1a0d0a 70%); isolation: isolate; }
+.deballage > .tre-rayons { width: 1500px; height: 1500px; margin: -750px; top: 46%; animation-duration: 60s; } .deballage > .rang-emb { position: absolute; left: 50%; top: 40px; margin-left: -48px; }
+.deb-coffre { position: absolute; left: 50%; top: 122px; margin-left: -216px; width: 432px; height: 432px; padding: 0; transition: transform .4s ease-out; } .deb-coffre:not(:disabled) { cursor: pointer; animation: tre-pret 1.6s ease-in-out infinite; } .deb-coffre:disabled { opacity: 1; filter: none; } .deballage .fete-toile { z-index: 2; }
+.secoue .deb-coffre { animation: deb-secoue .13s linear infinite; } @keyframes deb-secoue { 25% { transform: translate(-7px, 3px) rotate(-2.4deg); } 75% { transform: translate(7px, -3px) rotate(2.4deg); } }
+.ouvert .deb-coffre { transform: translateY(78px) scale(.72); } .ouvert > .tre-rayons { opacity: 1; filter: brightness(1.6); } .deballage.ouvert::after { content: ''; position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #fff6d8; animation: deb-eclair .5s ease-out both; } @keyframes deb-eclair { to { opacity: 0; } }
+.deb-lot { position: absolute; z-index: 3; left: 0; right: 0; top: 20px; height: 440px; display: grid; place-items: center; pointer-events: none; } .deb-lot .affiche { animation: deb-sort .7s cubic-bezier(.2, .9, .3, 1.2) both; } .ouvert > .rang-emb { display: none; }
+.deb-lot .affiche.la { visibility: visible; } .deb-lot .affiche-mot { display: none; }
+.deb-fruit { width: 200px; height: 200px; background: center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 0 26px #c98bff); animation: deb-sort .7s cubic-bezier(.2, .9, .3, 1.2) both; } .deb-tas { width: 170px; height: 170px; background: url(../assets/interface/ico_ecu.png) center / contain no-repeat; filter: drop-shadow(0 0 22px #ffd95e); animation: deb-sort .7s cubic-bezier(.2, .9, .3, 1.2) both; } .deb-tas.pieces { background-image: url(../assets/interface/ico_piece.png); } .deb-somme { margin-top: -190px; font: 400 54px/1 var(--titre); color: #ffe08a; text-shadow: var(--relief); }
+@keyframes deb-sort { from { transform: translateY(260px) scale(.2); opacity: 0; } }
+.deb-mots { position: absolute; z-index: 4; left: 50%; bottom: 26px; width: 760px; margin-left: -380px; display: grid; justify-items: center; gap: 8px; text-align: center; color: var(--craie); } .deb-mots h2 { font-size: 40px; line-height: 1; text-shadow: var(--relief); } .deb-mots p { margin: 0; padding: 5px 16px 7px; font-size: 17px; background: rgba(36, 19, 12, .82); } .deb-plus { display: flex; align-items: center; gap: 12px; } .deb-mots:empty { display: none; }
+
+/* --- celebrations et emotes --- */
+.fete-toile { position: absolute; z-index: 5; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.emote { --cote: 48px; display: block; width: var(--cote); height: var(--cote); background: url(../assets/interface/emotes.png) calc(var(--case) * var(--cote) * -1) 0 / calc(var(--cote) * 14) var(--cote) no-repeat; image-rendering: pixelated; } .emote.petite { --cote: 24px; display: inline-block; }
+.emotes { position: relative; pointer-events: auto; } .emotes-bouton { width: 38px; height: 100%; min-height: 30px; padding: 0 0 3px; display: grid; place-items: center; } .emotes-bouton[aria-expanded="true"] { border-image-source: url(../assets/interface/petit_bleu.png); }
+.emotes-tiroir { position: absolute; z-index: 6; right: -120px; top: calc(100% + 7px); width: 284px; padding: 10px; display: grid; gap: 8px; background: rgba(38, 20, 12, .95); border: 3px solid #24130c; box-shadow: inset 0 0 0 2px rgba(255, 217, 94, .3); } .emotes-tiroir[hidden] { display: none; } .emotes-grille { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.emote-choix { display: grid; place-items: center; height: 54px; padding: 0; } .emote-choix .emote { --cote: 48px; } .emote-choix:hover:not(:disabled) { background: rgba(255, 217, 94, .24); } .emote-choix:disabled .emote { filter: grayscale(1) brightness(.4); } .emotes-couper { justify-self: center; padding: 3px 12px 6px; font-size: 14px; } .repos .emotes-bouton { filter: grayscale(.8) brightness(.8); }
+.emote-bulle { position: absolute; z-index: 3; padding: 7px 8px 8px; background: #fff6dc; box-shadow: 0 0 0 3px #24130c, 0 5px 0 3px rgba(18, 8, 4, .4); transform: translate(-50%, calc(-100% - 20px)); animation: emote-vient .28s cubic-bezier(.2, .9, .3, 1.5) both; pointer-events: none; } .emote-bulle::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 12px; height: 12px; margin-left: -6px; background: #fff6dc; box-shadow: 3px 3px 0 #24130c; transform: rotate(45deg); clip-path: polygon(100% 0, 130% 130%, 0 100%); } .emote-bulle.eux { background: #ffe3dc; } .emote-bulle.eux::after { background: #ffe3dc; }
+@keyframes emote-vient { from { transform: translate(-50%, -60%) scale(.2); opacity: 0; } }
+[data-animations="calmes"] :is(.tre-rayons, .coffre, .tre-scene .coffre, .deb-coffre, .deb-lot *, .emote-bulle, .deballage::after) { animation: none !important; } [data-animations="calmes"] .deballage.ouvert::after { display: none; }
+
+/* --- le sillage et les souvenirs de saison, au chantier --- */
+.livree .teinte.trace { grid-auto-rows: 7px; align-content: center; gap: 2px; background: #2f8f9c; } .teinte.trace i { display: block; height: 6px; } .livree .du-rang { display: inline-flex; align-items: center; gap: 2px; } .livree .du-rang .rang-emb { width: 18px; height: 18px; }

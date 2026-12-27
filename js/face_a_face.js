@@ -1,5 +1,5 @@
 // Un duel entre deux joueurs, vu par le combat. Chacun fait tourner le meme combat chez soi : il ne passe sur le fil que les gestes (marcher, viser, se garder) et la justesse des deux anneaux.
-// Messages : marche { x, y }, retour, garde, geste { cle, x, y }, parade { d, k }, coup { a, d }, empreinte { n, h }, abandon, trop_tard, conteste.
+// Messages : marche { x, y }, retour, garde, geste { cle, x, y }, parade { d, k }, coup { a, d }, empreinte { n, h }, emote { cle }, abandon, trop_tard, conteste.
 // k : le numero de l'attaque. Une parade arrivee trop tard porte un vieux numero, et on la jette.
 // Une attaque : l'attaquant annonce son geste, les deux jouent leur anneau ; le defenseur envoie sa parade, l'attaquant repond par le coup, avec les deux notes. C'est ce coup-la que les deux appliquent.
 var FACE_A_FACE = (function () {
@@ -14,7 +14,7 @@ var FACE_A_FACE = (function () {
    * issue() : null tant que rien n'interrompt le duel, puis { issue, cause }, vu d'ici. cause : 'abandon', 'silence', 'coupure', 'lent', 'desaccord', 'jamais' (il n'a jamais joue un coup).
    */
   function attabler({ canal, moi, nom, resumer }) {
-    const boite = [], miennes = new Map(), siennes = new Map(); let lecteur = null, issue = null, prevenir = () => {}, aJoue = false, attaques = 0, close = 0; // attaques : combien ont commence ; close : la derniere dont on a deja le coup
+    const boite = [], miennes = new Map(), siennes = new Map(); let lecteur = null, issue = null, prevenir = () => {}, surEmote = () => {}, aJoue = false, attaques = 0, close = 0; // attaques : combien ont commence ; close : la derniere dont on a deja le coup
     function arreter(quoi, cause, dire = null) { if (issue) return; issue = { issue: quoi, cause }; if (dire) canal.envoyer({ t: dire }); if (lecteur) { const l = lecteur; lecteur = null; clearTimeout(l.minuteur); l.ok(null); } prevenir(); }
     const contester = () => arreter('nul', 'desaccord', 'conteste');
     function comparer(n) { if (miennes.has(n) && siennes.has(n)) { if (miennes.get(n) !== siennes.get(n)) contester(); miennes.delete(n); siennes.delete(n); } }
@@ -23,7 +23,7 @@ var FACE_A_FACE = (function () {
     }
     const FINS = { abandon: ['victoire', 'abandon'], trop_tard: ['defaite', 'lent'], conteste: ['nul', 'desaccord'] };
     canal.brancher((m) => {
-      if (issue || !m || typeof m !== 'object') return; if (Object.hasOwn(FINS, m.t || '')) { arreter(...FINS[m.t]); return; } aJoue = true;
+      if (issue || !m || typeof m !== 'object') return; if (Object.hasOwn(FINS, m.t || '')) { arreter(...FINS[m.t]); return; } if (m.t === 'emote') { surEmote(m.cle); return; } aJoue = true; // une emote ne fait pas partie du combat : elle ne le conteste jamais
       if (m.t === 'empreinte') { if (Number.isInteger(m.n) && siennes.size < 40) { siennes.set(m.n, m.h); comparer(m.n); } return; }
       if (!Object.hasOwn(BONS, m.t || '') || !BONS[m.t](m)) { contester(); return; } if (m.t === 'parade' && Number.isInteger(m.k) && m.k <= close) return; boite.push(m); servir();
     }, (cause) => arreter(cause === 'coupure' ? 'defaite' : aJoue ? 'victoire' : 'nul', cause === 'silence' && !aJoue ? 'jamais' : cause));
@@ -31,7 +31,7 @@ var FACE_A_FACE = (function () {
     /** Le prochain message de l'autre, d'une de ces sortes. null si le duel s'arrete, ou si `ms` passent et que `patient` est vrai. */
     const attendre = (types, ms, patient = false) => new Promise((ok) => { if (issue) { ok(null); return; } lecteur = { types, ok, minuteur: setTimeout(() => { if (patient) { lecteur = null; ok(null); } else arreter('victoire', 'lent', 'trop_tard'); }, ms) }; servir(); });
     return {
-      moi, nom, tour: TOUR, issue: () => issue, dire: (m) => { if (!issue) canal.envoyer(m); }, surFin: (f) => { prevenir = f; if (issue) f(); }, contester,
+      moi, nom, tour: TOUR, issue: () => issue, dire: (m) => { if (!issue) canal.envoyer(m); }, surFin: (f) => { prevenir = f; if (issue) f(); }, surEmote: (f) => { surEmote = f; }, contester,
       /** Ce que l'autre fait de son tour : marche, retour, garde ou geste. */
       geste: () => attendre(['marche', 'retour', 'garde', 'geste'], TOUR * 1000 + MARGE),
       /** Les deux notes d'une attaque, { a, d }, les memes des deux cotes. null si le duel s'arrete. */

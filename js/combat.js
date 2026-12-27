@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS) {
+var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES) {
   'use strict';
 
   let S = null; // scene en cours
@@ -101,14 +101,17 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     const vite = bouton('petit', 'Vitesse ' + S.options.vitesse, '', () => { const v = S.options.vitesse % VITESSE_MAX + 1; S.options = { ...S.options, vitesse: v }; vite.firstChild.textContent = 'Vitesse ' + v; S.surOption({ vitesse: v }); });
     const quitter = bouton('petit', 'Abandonner', '', () => { if (quitter.dataset.sur) { S.quitte = true; commander({ type: 'reglage' }); } else { quitter.dataset.sur = '1'; quitter.firstChild.textContent = 'Sûr ?'; setTimeout(() => { delete quitter.dataset.sur; quitter.firstChild.textContent = 'Abandonner'; }, 2500); } });
     const memento = MEMENTO.creer({ noeud: el, unites: () => S.e.unites, nomDe, annonces: S.options.annonces, signal });
-    const sablier = el('div', 'hud-sablier'); sablier.hidden = true; sablier.setAttribute('role', 'timer'); reglages.append(memento.noeud, sablier, ...(S.sansAuto ? [] : [auto]), vite, quitter, rappel);
+    const sablier = el('div', 'hud-sablier'); sablier.hidden = true; sablier.setAttribute('role', 'timer'); const emotes = S.emotes ? EMOTES.creer({ noeud: el, cadre: h, tete: S.vue.tete, qui: porteur, rang: S.emotes.rang, ordinateur: !S.duel, envoyer: (cle) => { if (S.duel) S.duel.dire({ t: 'emote', cle }); }, signal }) : null; if (emotes && S.duel) S.duel.surEmote(emotes.recevoir);
+    reglages.append(memento.noeud, ...(emotes ? [emotes.noeud] : []), sablier, ...(S.sansAuto ? [] : [auto]), vite, quitter, rappel);
     const message = el('p', 'hud-message'); message.setAttribute('role', 'status');
     const infos = el('div', 'hud-infos'); infos.hidden = true;
     const defis = el('ul', 'hud-defis');
     const ordre = boutonOrdre();
-    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, file, message, defis, ordre, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
+    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, emotes, file, message, defis, ordre, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
   }
 
+  /** Celui qui porte une emote : celui qui joue s'il est de ce camp, sinon le premier encore debout. */
+  const porteur = (nous) => { const debout = R.vivants(S.e).filter((u) => mien(u) === nous && ['joueur', 'ennemi'].includes(u.camp)); return (debout.find((u) => u.uid === S.e.actif) || debout[0] || {}).uid; };
   const dire = (texte) => { S.hud.message.textContent = texte; };
 
   /** Change un attribut ou une classe seulement s'il est different : ecrire dans la page coute cher. */
@@ -613,7 +616,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     // un clic commence avant le tour du joueur (pour passer l'ouverture, par exemple) ne donne pas d'ordre
     toile.addEventListener('click', (ev) => { const c = viser(ev); survoler(c); if (c && S.appui && (S.tour || S.marche)) commander({ type: 'case', ...c }); }, { signal });
     window.addEventListener('keydown', (ev) => {
-      if (S.guide && S.guide.touche(ev)) return;
+      if (S.guide && S.guide.touche(ev)) return; if (ev.code === 'KeyE' && !ev.repeat && S.hud.emotes && !document.querySelector('dialog[open]')) { S.hud.emotes.basculer(); return; }
       if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; if (S.frappe) S.frappe(); } return; }
       if (!(S.tour || S.marche) || document.querySelector('dialog[open]')) return;
       const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
@@ -685,7 +688,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
-    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
+    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
@@ -706,4 +709,4 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS);
+})(DONNEES, REGLES, BONUS, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES);

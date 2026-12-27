@@ -1,6 +1,6 @@
 // Onglet « Chantier » : le navire que l'on mene, en mer, ceux que l'on peut construire, et ses volets : navire, salles et postes, pieces, couleurs, ordres de bord, renom.
 // Regles : flotte.js, navire.js et bord.js. Le dessin des navires : bateaux.js. La mer : marine.js.
-var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE) {
+var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE, CLASSE) {
   'use strict';
 
   const VOLETS = { navire: 'Navire', salles: 'Salles', pieces: 'Pièces', couleurs: 'Couleurs', ordres: 'Ordres', renom: 'Renom' }, VUE = { volet: 'navire', salle: 'cuisine', navire: null, depuis: -9999 };
@@ -97,10 +97,10 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   /** Une pastille par choix, avec son prix tant qu'il n'est pas acquis. */
   function voletCouleurs(el, p, vue, vignette, gestes) {
     const mise = N.livree(p), pastille = (genre) => ([cle, o]) => {
-      const pris = N.acquis(p, genre, cle), choisie = mise[genre] === cle, garde = o.amiral && D.AMIRAUX.find((a) => a.id === o.amiral), dessin = el('i', { classe: 'teinte' }); if (genre === 'couleur') dessin.style.background = o.teinte; else dessin.append(sceau(cle, N.teinte(p)));
-      return el('button', { classe: `nu livree${choisie ? ' choisie' : ''}`, 'aria-pressed': String(choisie), 'aria-label': o.nom + (pris ? '' : garde ? `, à prendre au navire amiral ${garde.nom}` : `, ${o.planches} planches`), title: garde && !pris ? `À prendre au navire amiral ${garde.nom}` : o.nom, disabled: !pris && (Boolean(garde) || (p.planches || 0) < o.planches), 'data-livree': cle, clic: () => gestes.choisir(genre, cle) }, dessin, el('b', {}, o.nom), pris ? null : garde ? el('small', {}, 'trophée') : el('small', { classe: 'planches' }, String(o.planches)));
+      const pris = N.acquis(p, genre, cle), choisie = mise[genre] === cle, garde = o.amiral && D.AMIRAUX.find((a) => a.id === o.amiral), duRang = !pris && o.rang ? `Finis une saison du classé ${CLASSE.RANGS.find((r) => r.cle === o.rang).nom}, ou mieux` : '', dessin = el('i', { classe: `teinte${genre === 'sillage' ? ' trace' : ''}` }); if (genre === 'couleur') dessin.style.background = o.teinte; else if (genre === 'sillage') dessin.append(...o.tons.map((ton, k) => { const g = el('i', {}); g.style.background = ton; g.style.width = `${34 - k * 22 / o.tons.length}px`; return g; })); else dessin.append(sceau(cle, N.teinte(p)));
+      return el('button', { classe: `nu livree${choisie ? ' choisie' : ''}`, 'aria-pressed': String(choisie), 'aria-label': o.nom + (pris ? '' : garde ? `, à prendre au navire amiral ${garde.nom}` : duRang ? `. ${duRang}` : `, ${o.planches} planches`), title: garde && !pris ? `À prendre au navire amiral ${garde.nom}` : duRang || o.nom, disabled: !pris && (Boolean(garde || duRang) || (p.planches || 0) < o.planches), 'data-livree': cle, clic: () => gestes.choisir(genre, cle) }, dessin, el('b', {}, o.nom), pris ? null : garde ? el('small', {}, 'trophée') : duRang ? el('small', { classe: 'du-rang' }, el('i', { classe: 'rang-emb', 'data-rang': o.rang }), 'saison') : el('small', { classe: 'planches' }, String(o.planches)));
     };
-    return [el('h2', {}, 'Couleurs du pavillon'), el('p', {}, 'Elles se voient sur la carte et en mer.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.couleur).map(pastille('couleur'))), el('h3', {}, 'Emblème de la grand-voile'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.embleme).map(pastille('embleme')))];
+    return [el('h2', {}, 'Couleurs du pavillon'), el('p', {}, 'Elles se voient sur la carte et en mer.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.couleur).map(pastille('couleur'))), el('h3', {}, 'Emblème de la grand-voile'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.embleme).map(pastille('embleme'))), el('h3', {}, 'Sillage'), el('p', {}, 'Ce que ton navire laisse derrière lui sur la carte, en rendu HD.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.sillage).map(pastille('sillage')))];
   }
 
   // --- volets des ordres et du renom --------------------------------------------------------------------
@@ -129,4 +129,4 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
   }
 
   return { VOLETS, VUE, creer };
-})(NAVIRE, BORD, ABORDAGE, ORDRES, DONNEES, PIECES2D, PARTIE, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE);
+})(NAVIRE, BORD, ABORDAGE, ORDRES, DONNEES, PIECES2D, PARTIE, FLOTTE, BATEAUX, MARINE, LUEURS, PANTIN, TAVERNE, AFFICHE, CLASSE);

@@ -68,10 +68,10 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     });
     const bons = l.filter((x) => x.loin <= PROCHE); return bons.length ? melanger(bons.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')), brouiller(`${p.graine}`)) : l.sort((a, b) => a.loin - b.loin).slice(0, 1);
   }
-  /** Des equipages du manga tous a ce niveau, avec autant d'evolutions que `nous` : { nom, gens, rapport }, les plus proches de notre force d'abord. rapport : ce qu'il faut leur donner pour nous valoir. */
-  function bandesAu(nous, niveau, graine) {
+  /** Des equipages du manga tous a ce niveau, avec autant d'evolutions que `nous` : { nom, gens, rapport }, les plus proches de notre force d'abord. rapport : ce qu'il faut leur donner pour nous valoir. permis(m) : qui a le droit de venir ; bandes : ou les prendre. */
+  function bandesAu(nous, niveau, graine, permis = () => true, bandes = BANDES) {
     const vise = force(nous), pris = nous.map((m) => m.id), part = avancee(nous);
-    return BANDES.flatMap(({ nom, ids }) => { const gens = melanger(ids.filter((id) => !pris.includes(id)), brouiller(`${nom} ${graine}`)).slice(0, nous.length).map((id, k) => monter(id, niveau, part, graine + k)); return gens.length < nous.length || !R.equipePermise(gens.map((m) => m.id), (id) => gens.find((m) => m.id === id).grade) ? [] : [{ nom, gens, rapport: vise / force(gens) }]; }).sort((a, b) => Math.abs(Math.log(a.rapport)) - Math.abs(Math.log(b.rapport)));
+    return bandes.flatMap(({ nom, ids }) => { const gens = melanger(ids.filter((id) => !pris.includes(id) && permis({ id })), brouiller(`${nom} ${graine}`)).slice(0, nous.length).map((id, k) => monter(id, niveau, part, graine + k)); return gens.length < nous.length || !R.equipePermise(gens.map((m) => m.id), (id) => gens.find((m) => m.id === id).grade) ? [] : [{ nom, gens, rapport: vise / force(gens) }]; }).sort((a, b) => Math.abs(Math.log(a.rapport)) - Math.abs(Math.log(b.rapport)));
   }
   let garde = { cle: null, l: [] }; // les memes d'un ecran a l'autre, sans tout recompter
   function rival(p) {
@@ -105,6 +105,6 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     return ranger(p, { bilan: { gagnes: b.gagnes + (gagne ? 1 : 0), perdus: b.perdus + (gagne ? 0 : 1), serie, record: Math.max(b.record, serie) } });
   }
 
-  return { GENRES, FORCES, CAMPS, TERRAINS, lire, regler, suivant, poser, oter, basculer, rivaux, bandesAu, face, balance, pret, combat, noter };
+  return { GENRES, FORCES, CAMPS, TERRAINS, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, combat, noter };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINEMENT;

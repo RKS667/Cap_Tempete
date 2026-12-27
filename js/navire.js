@@ -29,11 +29,19 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     forge: { nom: 'Forge de bord', texte: (v) => `+${pc(v)} de dégâts`, valeurs: [0.02, 0.04, 0.06, 0.08, 0.1] },
     cartes: { nom: 'Cabine des cartes', texte: (v) => `+${pc(v)} d'expérience pour tout l'équipage`, valeurs: [0.04, 0.08, 0.12, 0.16, 0.2] },
   };
-  // Couleurs du pavillon et emblemes : rien qu'une question de gout, payee en planches. Six emblemes sont des trophees, pris aux navires amiraux.
+  // Couleurs du pavillon, emblemes et sillages : rien qu'une question de gout, payee en planches. amiral : un trophee, pris a un navire amiral. rang : un souvenir du classe, pour qui a fini une saison a ce rang ou au-dessus.
+  const RANGS_CLASSE = ['mousse', 'pirate', 'supernova', 'corsaire', 'commandant', 'empereur', 'roi'];
   const LIVREES = {
-    couleur: { lagon: { nom: 'Lagon', teinte: '#2fae9f', planches: 0 }, corail: { nom: 'Corail', teinte: '#e2574c', planches: 8 }, soleil: { nom: 'Soleil', teinte: '#eebc3a', planches: 8 }, prune: { nom: 'Prune', teinte: '#8a5bc0', planches: 12 }, mousse: { nom: 'Mousse', teinte: '#5f9b4a', planches: 12 }, givre: { nom: 'Givre', teinte: '#8fc7ea', planches: 18 }, encre: { nom: 'Encre', teinte: '#2d3550', planches: 18 }, braise: { nom: 'Braise', teinte: '#f07a2e', planches: 24 } },
+    couleur: { lagon: { nom: 'Lagon', teinte: '#2fae9f', planches: 0 }, corail: { nom: 'Corail', teinte: '#e2574c', planches: 8 }, soleil: { nom: 'Soleil', teinte: '#eebc3a', planches: 8 }, prune: { nom: 'Prune', teinte: '#8a5bc0', planches: 12 }, mousse: { nom: 'Mousse', teinte: '#5f9b4a', planches: 12 }, givre: { nom: 'Givre', teinte: '#8fc7ea', planches: 18 }, encre: { nom: 'Encre', teinte: '#2d3550', planches: 18 }, braise: { nom: 'Braise', teinte: '#f07a2e', planches: 24 },
+      rouille: { nom: 'Rouille', teinte: '#a3522a', planches: 24 }, jade: { nom: 'Jade', teinte: '#1f8a5b', planches: 30 }, cerisier: { nom: 'Cerisier', teinte: '#f3a6c0', planches: 36 }, ivoire: { nom: 'Ivoire', teinte: '#efe3c3', planches: 40 },
+      acier: { nom: 'Acier', teinte: '#7d93a6', rang: 'corsaire' }, royale: { nom: 'Royale', teinte: '#5b4bd6', rang: 'commandant' }, pourpre: { nom: 'Pourpre', teinte: '#9b1c3f', rang: 'empereur' }, or: { nom: 'Or du Roi', teinte: '#d9a520', rang: 'roi' } },
     embleme: { aucun: { nom: 'Aucun', planches: 0 }, ancre: { nom: 'Ancre', planches: 10 }, vague: { nom: 'Vague', planches: 10 }, etoile: { nom: 'Étoile', planches: 18 }, lune: { nom: 'Lune', planches: 18 }, eclair: { nom: 'Éclair', planches: 28 }, phare: { nom: 'Phare', planches: 40 },
-      chope: { nom: 'Chope', amiral: 'ricaneur' }, tortue: { nom: 'Tortue', amiral: 'tortue' }, tour: { nom: 'Tour', amiral: 'intraitable' }, masque: { nom: 'Masque', amiral: 'rideau' }, plume: { nom: 'Plume', amiral: 'plume' }, rire: { nom: 'Grand rire', amiral: 'rire' } },
+      chope: { nom: 'Chope', amiral: 'ricaneur' }, tortue: { nom: 'Tortue', amiral: 'tortue' }, tour: { nom: 'Tour', amiral: 'intraitable' }, masque: { nom: 'Masque', amiral: 'rideau' }, plume: { nom: 'Plume', amiral: 'plume' }, rire: { nom: 'Grand rire', amiral: 'rire' },
+      poisson: { nom: 'Poisson', planches: 24 }, coeur: { nom: 'Cœur', planches: 30 }, astre: { nom: 'Soleil', planches: 34 }, trident: { nom: 'Trident', planches: 44 },
+      comete: { nom: 'Comète', rang: 'supernova' }, barre: { nom: 'Gouvernail', rang: 'corsaire' }, ailes: { nom: 'Ailes', rang: 'commandant' }, laurier: { nom: 'Laurier', rang: 'empereur' }, couronne: { nom: 'Couronne', rang: 'roi' } },
+    // tons : les couleurs des gouttes que le navire laisse derriere lui sur la carte, l'une apres l'autre
+    sillage: { ecume: { nom: 'Écume', tons: ['#f4fff8'], planches: 0 }, s_braise: { nom: 'Braise', tons: ['#ffd35a', '#ff9a3c', '#f0562e'], planches: 40 }, s_petales: { nom: 'Pétales', tons: ['#ffd9e6', '#ff9fc0', '#f3719f'], planches: 40 }, s_abysse: { nom: 'Abysse', tons: ['#9fe8ff', '#5a8cff', '#7a4be0'], planches: 60 },
+      s_foudre: { nom: 'Foudre', tons: ['#fff6b0', '#ffe14a', '#b48cff'], rang: 'commandant' }, s_or: { nom: 'Or', tons: ['#fff3b8', '#ffd95e', '#d9962a'], rang: 'empereur' }, s_arc: { nom: 'Arc-en-ciel', tons: ['#ff6b5e', '#ffb23e', '#ffe75a', '#6fdc7a', '#5ab8ff', '#b07bff'], rang: 'roi' } },
   };
   // Emblemes de voile : grilles de 9 cases sur 9, dessinees pour le jeu.
   const EMBLEMES = {
@@ -43,6 +51,8 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     chope: '..1.1.1.. .1111111. .111111.. .11111111 .111111.1 .111111.1 .11111111 .111111.. .111111..', tortue: '....1.... ...111... .1.111.1. ..11111.. .1111111. .1111111. ..11111.. .1.111.1. ....1....', tour: '.1.1.1.1. .1111111. ..11111.. ..11.11.. ..11111.. ..11111.. ..11111.. .1111111. 111111111',
     mouette: '......... 11.....11 111...111 .111.111. ..11111.. ...111... ....1.... ......... .........',
     masque: '.1111111. 111111111 1..111..1 111111111 111111111 1.11111.1 11.....11 .1111111. ...111...', plume: '......111 .....1111 ....1111. ...11111. ..1111... ..1111... .111..... .1....... 1........', rire: '......... 1.......1 11.....11 111111111 1.1.1.1.1 1.1.1.1.1 .1111111. ..11111.. .........',
+    poisson: '......... ...111..1 ..11111.1 .11.11111 111111111 .11111111 ..11111.1 ...111..1 .........', coeur: '......... .11...11. 1111.1111 111111111 111111111 .1111111. ..11111.. ...111... ....1....', astre: '....1.... .1..1..1. ..11111.. ..11111.. 111111111 ..11111.. ..11111.. .1..1..1. ....1....', trident: '1...1...1 1...1...1 1...1...1 11..1..11 .1111111. ...111... ....1.... ....1.... ....1....',
+    comete: '.....1..1 ....1..1. ...1..1.. ..1..1..1 .111...1. 11111.1.. .111..... .1.1..... .........', barre: '....1.... .1.111.1. ..1.1.1.. .1..1..1. 111111111 .1..1..1. ..1.1.1.. .1.111.1. ....1....', ailes: '1.......1 11.....11 111.1.111 .1111111. .1111111. ..11111.. ...111... ...1.1... .........', laurier: '.1.....1. 11.....11 1.1...1.1 .1.....1. 1.1...1.1 .11...11. ..11.11.. ...111... ....1....', couronne: '......... 1...1...1 1..111..1 11.111.11 111111111 111111111 .1111111. ......... .1111111.',
   };
   const LIVREE_DEPART = { couleur: 'lagon', embleme: 'aucun' };
   const NEUF = Object.freeze({ coque: 0, canons: 0, cuisine: 0, proue: 0, cale: 0, hamacs: 0 }); // les salles d'origine ; les autres sont rangees dans p.bord
@@ -90,18 +100,20 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     return { ...p, ecus: p.ecus - o.ecus, planches: p.planches - o.planches, ...(Object.hasOwn(NEUF, cle) ? { navire: { ...NEUF, ...p.navire, [cle]: o.niveau } } : { bord: { ...BORD.de(p), salles: { ...BORD.de(p).salles, [cle]: o.niveau } } }) };
   }
   // --- couleurs -------------------------------------------------------------------
-  const livree = (p) => ({ couleur: (p.livree || LIVREE_DEPART).couleur, embleme: (p.livree || LIVREE_DEPART).embleme });
+  const livree = (p) => ({ couleur: (p.livree || LIVREE_DEPART).couleur, embleme: (p.livree || LIVREE_DEPART).embleme, sillage: (p.livree || {}).sillage || 'ecume' });
   const teinte = (p) => LIVREES.couleur[livree(p).couleur].teinte;
   /** Ce que le navire montre en mer : la couleur, l'embleme, son mat et sa toile. */
-  const couleurs = (p) => ({ teinte: teinte(p), embleme: livree(p).embleme, ...FLOTTE.pont(p) });
-  /** Vrai si le joueur a deja ce choix : gratuit, paye, ou pris a un amiral. */
-  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
-  /** Choisit une couleur ou un embleme. Le premier choix se paie, les suivants sont libres. */
+  const couleurs = (p) => ({ teinte: teinte(p), embleme: livree(p).embleme, sillage: LIVREES.sillage[livree(p).sillage].tons, ...FLOTTE.pont(p) });
+  /** Le meilleur rang tenu a la fin d'une saison du classe, voir classe.js. -1 : aucun. */
+  const souvenir = (p) => (p.classe && Array.isArray(p.classe.souvenirs) ? p.classe.souvenirs : []).reduce((m, s) => (s && Number.isInteger(s.rang) ? Math.max(m, s.rang) : m), -1);
+  /** Vrai si le joueur a deja ce choix : gratuit, paye, pris a un amiral, ou gagne au classe. */
+  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
+  /** Choisit une couleur, un embleme ou un sillage. Le premier choix se paie, les suivants sont libres. */
   function peindre(p, genre, cle) {
-    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || (p.planches || 0) < o.planches)) return p;
+    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || (p.planches || 0) < o.planches)) return p;
     return { ...p, planches: (p.planches || 0) - (neuf ? o.planches : 0), livree: { ...livree(p), prises: neuf ? [...prises, cle] : prises, [genre]: cle } };
   }
-  const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && Array.isArray(l.prises));
+  const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && (l.sillage === undefined || Object.hasOwn(LIVREES.sillage, l.sillage)) && Array.isArray(l.prises));
 
   /** Vrai si au moins une amelioration est payable tout de suite. */
   /** Ce que le Chantier peut faire tout de suite : les navires a construire, et le prochain niveau des salles. */

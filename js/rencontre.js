@@ -5,7 +5,7 @@
 var RENCONTRE = (function (MESSAGER) {
   'use strict';
 
-  const BASE = 'cap-tempete/v1', NOM_MAX = 14, POINTS_MAX = 99999, PRESENTS_MAX = 60;
+  const BASE = 'cap-tempete/v1', NOM_MAX = 14, POINTS_MAX = 99999, PRESENTS_MAX = 60, CARTE_MAX = 400; // CARTE_MAX : en signes
   // en ms. balise : entre deux annonces ; oubli : sans nouvelles, il est parti ; defi : le temps de repondre ; accord : le temps de s'echanger les equipes ; relance : avant de renvoyer ; coeur : un signe de vie ; silence : il a disparu ; vidange : pour finir de livrer
   const TEMPS = { pas: 400, balise: 2500, oubli: 12000, defi: 4000, accord: 9000, boude: 6000, relance: 900, coeur: 2500, silence: 25000, vidange: 6000 };
   const ECART = { depart: 250, parSeconde: 60 }; // les points d'ecart admis, et ce qu'on y ajoute a chaque seconde d'attente : a 15 s, tout le monde convient
@@ -18,10 +18,12 @@ var RENCONTRE = (function (MESSAGER) {
   const estNumero = (t) => typeof t === 'string' && /^[0-9a-f]{16}$/.test(t), estDuel = (t) => typeof t === 'string' && /^[0-9a-f]{32}$/.test(t), estCle = (t) => typeof t === 'string' && /^[A-Za-z0-9+/]{87}=$/.test(t);
   /** Un nom montrable : lettres, chiffres, espaces et quelques signes, 14 au plus. Vide s'il n'en reste rien. */
   const nommer = (t) => (typeof t === 'string' ? t : '').normalize('NFC').replace(/[^\p{L}\p{N} '._-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NOM_MAX).trim();
+  /** Son avis de recherche, tel quel : RENOMMEE le relit. Trop lourd, il est laisse de cote. */
+  const lireCarte = (c) => (c && typeof c === 'object' && !Array.isArray(c) && JSON.stringify(c).length <= CARTE_MAX ? c : null);
   /** Ce qu'un joueur dit de lui, ou null si ca ne tient pas debout. */
   function lireBalise(m) {
     if (!m || !estNumero(m.id) || !estCle(m.cle) || typeof m.regles !== 'string' || !/^[0-9a-z]{4,16}$/.test(m.regles)) return null; const nom = nommer(m.nom); if (!nom || !Number.isInteger(m.pts) || m.pts < 0 || m.pts > POINTS_MAX) return null;
-    return { id: m.id, nom, pts: m.pts, regles: m.regles, cle: m.cle, cherche: m.cherche === true, depuis: Number.isFinite(m.depuis) ? Math.max(0, Math.min(600, m.depuis)) : 0 };
+    return { id: m.id, nom, pts: m.pts, regles: m.regles, cle: m.cle, cherche: m.cherche === true, depuis: Number.isFinite(m.depuis) ? Math.max(0, Math.min(600, m.depuis)) : 0, carte: lireCarte(m.carte) };
   }
   /** Vrai si leurs points sont assez proches, vu le temps que l'un des deux attend deja. */
   const convient = (a, b) => Math.abs(a.pts - b.pts) <= ECART.depart + ECART.parSeconde * Math.max(a.depuis, b.depuis);
@@ -71,13 +73,13 @@ var RENCONTRE = (function (MESSAGER) {
 
   // --- le salon -------------------------------------------------------------------------------------
   /**
-   * Entre au salon. moi() : { id, nom, pts, regles, equipe }, relu a chaque annonce ; equipe part a l'adversaire une fois le duel conclu.
+   * Entre au salon. moi() : { id, nom, pts, regles, carte, equipe }, relu a chaque annonce ; equipe part a l'adversaire une fois le duel conclu.
    * surPresents(liste) : ceux qui sont la, quand ca change. surDuel({ canal, eux, cote, duel }) : on a trouve quelqu'un, son equipe est arrivee (eux.equipe, pas encore relue).
    */
   function entrer({ messager, moi, surPresents = () => {}, surDuel, temps = TEMPS }) {
     const presents = new Map(), boudes = new Map(), stops = []; let cles = null, phase = 'la', depuis = 0, annonce = 0, affaire = null, montres = '', sorti = false;
     const ecoule = () => (phase === 'la' ? 0 : (Date.now() - depuis) / 1000), chez = (id) => `${BASE}/a/${id}`, dire = (sujet, m) => messager.publier(sujet, ecrire(m));
-    const fiche = () => { const { id, nom, pts, regles } = moi(); return { id, nom, pts, regles, cle: cles.cle, cherche: phase === 'cherche', depuis: Math.round(ecoule()) }; };
+    const fiche = () => { const { id, nom, pts, regles, carte = null } = moi(); return { id, nom, pts, regles, carte, cle: cles.cle, cherche: phase === 'cherche', depuis: Math.round(ecoule()) }; };
     function annoncer() { annonce = Date.now(); dire(`${BASE}/salon`, { t: 'la', ...fiche() }); }
     function montrer() { const l = [...presents.values()].map(({ vu, cle, depuis: d, ...x }) => x).sort((a, b) => b.pts - a.pts), dit = JSON.stringify(l); if (dit !== montres) { montres = dit; surPresents(l); } }
     function rompre() { if (affaire && affaire.canal) affaire.canal.fermer(); if (affaire) boudes.set(affaire.eux.id, Date.now() + temps.boude); affaire = null; if (phase !== 'la') phase = 'cherche'; }
@@ -117,6 +119,6 @@ var RENCONTRE = (function (MESSAGER) {
     };
   }
 
-  return { BASE, NOM_MAX, TEMPS, ECART, ecrire, lire, estNumero, nommer, lireBalise, convient, trousseau, secret, ouvrirCanal, entrer };
+  return { BASE, NOM_MAX, TEMPS, ECART, ecrire, lire, estNumero, nommer, lireCarte, lireBalise, convient, trousseau, secret, ouvrirCanal, entrer };
 })(typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'));
 if (typeof module !== 'undefined') module.exports = RENCONTRE;
