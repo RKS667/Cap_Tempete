@@ -1,4 +1,4 @@
-// Les talents de chacun : cinq paliers, deux choix par palier, et aucun arbre pareil. Pour en changer un, c'est ici.
+// Les talents de chacun : cinq paliers, deux choix par palier, et aucun arbre pareil. Pour en changer un, c'est ici. Les deux derniers paliers, niveaux 55 et 70 : js/gens/sommets1.js et sommets2.js.
 // Le texte affiche se deduit de l'effet, voir dons.js : il ne peut donc jamais mentir.
 // Les noms viennent des techniques, des armes et de la vie de chaque personnage ; les soldats sans nom ont des noms inventes.
 var TALENTS = (function (GENS) {
@@ -11,7 +11,7 @@ var TALENTS = (function (GENS) {
   const PIRATES = ['pirate_recrue', 'pirate_tireur', 'hache', 'arbalete', 'revolutionnaire', 'luffy', 'zoro', 'nami', 'prince', 'bellamy', 'crocodile', 'ace', 'law', 'marco', 'katakuri', 'mihawk', 'shanks', 'rayleigh', 'barbe_blanche', 'big_mom', 'roger', 'kaido', 'loki', ...GENS.pirates];
 
   // art1, art2 : ce qui change dans la premiere et la seconde technique du perso.
-  return Object.freeze({
+  const ARBRES = {
     // --- soldats et flibustiers
     marine_recrue: [
       [t('Pompes du matin', { pv: 1.12 }), t('Tir à la cible', { atk: 1.08 })],
@@ -143,6 +143,7 @@ var TALENTS = (function (GENS) {
       [t('Faiseur de miracles', { sursaut: 0.35, soigne: 0.03 }), t('Armée de Grand Line', { aura: 1.12, elan: 1 })]],
 
     ...GENS.talents, ...GENS.legendes, // ceux de js/gens ; Legendes et Souverains : js/gens/arbres_legendes.js
-  });
+  };
+  return Object.freeze(Object.fromEntries(Object.entries(ARBRES).map(([id, arbre]) => [id, [...arbre, ...GENS.sommets[id]]])));
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = TALENTS;

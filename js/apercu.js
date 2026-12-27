@@ -18,7 +18,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   /** Une attaque prete a afficher et a jouer. */
   function preparer({ id, niveau, choix, eveil, grade, stade, forme, fruit }, cle) {
     const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
-    return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
+    return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : t.sansElan ? 'sans élan' : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
   }
 
   /** Avancement de la maitrise, pour un membre de l'equipage. compte : ses attaques reussies. */
@@ -121,7 +121,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
     const ecrire = (texte, q, haut, corps, couleur) => RENDU.texte(c, texte, Math.max(vue.gauche + bord, Math.min(vue.gauche + vue.l - bord, q.x)), q.y - haut, corps * u, couleur, { epais: 3 * u });
     const etat = (cle, q, haut) => { if (cle) ecrire(`${FICHES.FLECHES[B.ETATS[cle].type]} ${B.ETATS[cle].nom}`, q, haut, 12, B.ETATS[cle].couleur); };
     c.save(); c.globalAlpha = Math.min(1, (1 - p) * 4);
-    if (chiffre) ecrire(chiffre, lieux.cible, 104 + (t.etat ? 25 : 10) * u + 8 * u * doux(p * 2), 19, t.soin ? '#9ff0bd' : '#ffe06b');
+    if (chiffre) ecrire(chiffre, lieux.cible, 104 + (t.etat ? 25 : 10) * u + 8 * u * doux(p * 2), 19, t.soin && !x.degats ? '#9ff0bd' : '#ffe06b');
     etat(t.etat, lieux.cible, 104 + 7 * u); etat(t.soi, { x: lieux.lanceur.x - (t.puissance ? 34 * u : 0), y: lieux.lanceur.y }, 6 + 7 * u + hauteurDemo(a.id)); c.restore();
   }
 

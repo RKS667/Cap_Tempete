@@ -104,7 +104,7 @@ button.nu { border-image: none; text-shadow: none; }
 [data-ico="aide"]::before { background-image: url(../assets/interface/ico_aide.png) !important; }
 [data-ico="formation"]::before { background-image: url(../assets/interface/ico_formation.png) !important; }
 [data-ico="menu"]::before { background-image: url(../assets/interface/ico_menu.png) !important; }
-.point { position: absolute; left: -7px; top: 6px; width: 22px; height: 22px; background: url(../assets/interface/ico_alerte.png) center / 22px no-repeat; image-rendering: auto; }
+.barre .point { position: absolute; left: -7px; top: 6px; width: 22px; height: 22px; background: url(../assets/interface/ico_alerte.png) center / 22px no-repeat; image-rendering: auto; }
 .bourse-bord { display: flex; gap: 11px; align-items: center; margin-top: 16px; padding: 10px 13px 12px; }
 
 /* --- pages : chaque onglet est un lieu --- */

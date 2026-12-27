@@ -1,0 +1,21 @@
+/* L'onglet PVP : deux grandes cases au milieu de l'arene, chacune barree d'une banniere tant qu'elle n'est pas ouverte. */
+[data-ico="pvp"]::before { background-image: url(../assets/interface/ico_pvp.png) !important; }
+.barre nav button[data-ico="pvp"] { min-width: 104px; } /* trois lettres : sans cela, son panneau serait bien plus etroit que les autres */
+.page.pvp { display: grid; place-items: center; padding: 96px 40px 30px; overflow: hidden; background: linear-gradient(rgba(24, 12, 14, .3), rgba(24, 12, 14, .62)), url(../assets/scenes/dress_arene.jpg) 50% 40% / cover no-repeat; }
+.arene-cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 560px 560px; gap: 40px; }
+.arene-case { position: relative; display: grid; grid-template-rows: 330px auto; padding: 14px; background: #2a1710; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 12 fill / 14px; filter: drop-shadow(0 8px 0 rgba(18, 8, 4, .45)); }
+.arene-case.classe { border-image-source: url(../assets/interface/cadre_laiton.png); }
+.arene-duel { position: relative; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 26px 18px; overflow: hidden; background: radial-gradient(ellipse 60% 34% at 50% 100%, rgba(255, 206, 120, .5), transparent), linear-gradient(#274a63, #16293a); }
+.arene-case.classe .arene-duel { background: radial-gradient(ellipse 60% 34% at 50% 100%, rgba(255, 206, 120, .55), transparent), linear-gradient(#6e2430, #2f1019); }
+.arene-rival { transform: scaleX(-1); }
+.arene-lames { position: absolute; left: 50%; top: 34px; width: 80px; height: 80px; margin-left: -40px; background: url(../assets/interface/ico_pvp.png) center / 80px no-repeat; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(20, 8, 4, .5)); }
+.arene-case.classe .arene-lames { background-image: url(../assets/interface/ico_trophee.png); }
+.arene-mots { padding: 14px 18px 12px; text-align: center; color: var(--craie); }
+.arene-mots h2 { font-size: 40px; line-height: 1.05; text-shadow: var(--relief); }
+.arene-mots p { margin-top: 4px; font-size: 18px; }
+.arene-case.fermee .arene-duel { filter: brightness(.5) saturate(.6); }
+.arene-banniere { position: absolute; left: -14px; right: -14px; top: 150px; padding: 13px 0 17px; text-align: center; font: 400 42px/1 var(--titre); color: #fff3d6; text-shadow: 0 3px 0 #4a0f12; transform: rotate(-5deg);
+  background: linear-gradient(#e8b84a 0 4px, transparent 4px calc(100% - 4px), #b97f22 calc(100% - 4px)), linear-gradient(#c8323a, #9c2029); box-shadow: 0 0 0 3px #24130c, 0 9px 0 rgba(18, 8, 4, .5); }
+.arene-banniere::before, .arene-banniere::after { content: ''; position: absolute; top: 14px; z-index: -1; width: 30px; height: 100%; background: #6d141b; box-shadow: 0 0 0 3px #24130c; }
+.arene-banniere::before { left: -10px; } .arene-banniere::after { right: -10px; }
+.arene-banniere { isolation: isolate; }

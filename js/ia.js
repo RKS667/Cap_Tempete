@@ -50,10 +50,10 @@ var IA = (function (R, B, D) {
     if (cle === 'bousculer') { const gain = noterChute(e, u, cle, vise) + barils; return gain > 0 ? gain : -Infinity; }
     const chute = t.pousse && R.accidente(e) ? noterChute(e, u, cle, vise) : 0;
     return cibles.reduce((note, c) => {
-      if (t.forme === 'soin' && c.camp === u.camp) return note + noterSoin(t, c);
+      if ((t.forme === 'soin' || t.secours) && c.camp === u.camp) return note + noterSoin(t, c);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
-      const { montant } = R.estimer({ ...e, touches: cibles.length }, u, c, cle), ko = montant >= c.pv;
+      const { montant } = R.estimer({ ...e, touches: R.fouleDe(t, u, cibles) }, u, c, cle), ko = montant >= c.pv;
       const prime = e.but && e.but.uid === c.uid ? POIDS.chef : 1; // le chef a terre, le combat est gagne
       return note + Math.min(montant, c.pv) * prime + acharnement(e, u, c, montant) + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);
     }, (cibles.length ? valeurEtat(u, t.soi) + noterDeviation(e, u, cle, vise) : 0) - t.cout * POIDS.elan + barils + chute);

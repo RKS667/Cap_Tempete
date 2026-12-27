@@ -163,16 +163,16 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     S.hud.ordre.disabled = !S.tour || !ORDRES.possible(S.e); if (!S.e.ordre && !S.hud.ordre.hidden) { S.hud.ordre.classList.add('donne'); S.hud.ordre.querySelector('small').textContent = 'ordre donné'; }
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
-    infos.append(el('strong', '', nomDe(u)), el('span', 'style', `${u.stade ? `${EVOLUTIONS.trouver(u.id, u.forme).nom}. ` : ''}Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', `${u.pv} / ${u.pvMax} PV`));
+    infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', `${u.pv} / ${u.pvMax} PV`));
     if (SOIGNEURS.de(u.id)) { const croix = el('i', 'croix-soin'); croix.title = SOIGNEURS.de(u.id).nom; infos.firstChild.append(croix); }
     infos.append(FICHES.resume(u, R.liens(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
     if (!T) { actions.append(el('p', 'attente', u.camp === 'joueur' ? 'En action…' : 'Tour de l\'adversaire… Maintiens Espace pour accélérer.')); return; }
     const choix = (cle, titre, detail, touche, bloque) => { const b = bouton('action' + (T.cle === cle ? ' choisi' : ''), titre, detail, () => commander({ type: 'cle', cle }), touche); b.disabled = bloque; b.setAttribute('aria-pressed', T.cle === cle); b.dataset.action = cle; return b; };
     /** Prix ou gain d'une action : des losanges d'elan, puis un mot. */
-    const cout = (n, mot, gain) => { const s = el('small'), l = el('span', gain ? 'cout gain' : 'cout'); l.setAttribute('aria-label', `${gain ? 'rapporte' : 'coûte'} ${n} élan`); if (gain) l.append('+'); l.append(...Array.from({ length: n }, () => el('i'))); s.append(l, mot); return s; };
+    const cout = (n, mot, gain) => { const s = el('small'), l = el('span', gain ? 'cout gain' : 'cout'); l.setAttribute('aria-label', `${gain ? 'rapporte' : 'coûte'} ${n} élan`); if (gain) l.append('+'); l.append(...Array.from({ length: n }, () => el('i'))); s.append(...(n ? [l] : []), mot); return s; };
     const attaque = (cle, gain, touche) => { const t = R.technique(cle, u), b = choix(cle, t.nom + (MAITRISE.SIGNES[u.maitrises[cle]] ? ' ' + MAITRISE.SIGNES[u.maitrises[cle]] : ''), cout(gain || t.cout, D.NATURES[t.nature].nom, gain), touche, S.e.elan.joueur < t.cout || (u.muet && cle !== 'attaque')); b.title = FICHES.expliquer(t, u.id); actions.append(b); };
-    attaque('attaque', 1, '1'); u.techniques.forEach((cle, i) => attaque(cle, 0, TOUCHES_TECHNIQUES[i]));
+    attaque('attaque', R.technique('attaque', u).sansElan ? 0 : 1, '1'); u.techniques.forEach((cle, i) => attaque(cle, 0, TOUCHES_TECHNIQUES[i]));
     const garde = bouton('action', 'Garde', cout(1, 'finit le tour', 1), () => commander({ type: 'garde' }), '4'); garde.dataset.action = 'garde'; actions.append(garde);
     const pousse = choix('bousculer', 'Bousculer', 'Pousse d\'une case', '5', !R.bousculables(S.e, u).length); pousse.title = R.technique('bousculer', u).texte; actions.append(pousse);
     const retour = bouton('action retour', 'Annuler', '', () => commander({ type: 'annuler' }), 'Échap'); retour.disabled = !T.cle && (!T.bouge || T.fixe); actions.append(retour);
@@ -197,6 +197,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
   const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
+  /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Marco. */
+  const vaAuxSiens = (u, t, x, y) => { const v = t.secours && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && v.uid !== u.uid; };
 
   /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */
   function approche(u, cible) {
@@ -232,7 +234,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const cle = T.cle || 'attaque';
     if (!T.cle && !T.bouge) Object.values(R.deplacements(S.e, u)).forEach((c) => s.deplacements.add(cleCase(c)));
     const coup = R.technique(cle, u), { forme } = coup, amis = forme === 'soin' || forme === 'cri', visables = cle === 'bousculer' ? R.bousculables(S.e, u) : T.cle ? R.casesVisables(S.e, u, cle) : R.viseesUtiles(S.e, u, cle);
-    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : !T.cle && amis ? R.ciblesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => (amis && !(c.camp && c.camp !== u.camp) ? s.allies : s.cibles).add(cleCase(c))));
+    visables.forEach((v) => (T.cle && !R.enCroix(coup) ? R.casesTouchees(S.e, u, cle, v.x, v.y) : !T.cle && amis ? R.ciblesTouchees(S.e, u, cle, v.x, v.y) : [v]).forEach((c) => ((amis && !(c.camp && c.camp !== u.camp)) || vaAuxSiens(u, coup, c.x, c.y) ? s.allies : s.cibles).add(cleCase(c))));
     if (!h) return;
     if (R.terrainEn(S.e, h.x, h.y) === 'canon') R.tirDe(S.e, h).forEach((c) => s.zone.add(cleCase(c)));
     let depuis = u, etat = S.e; const cible = R.uniteEn(S.e, h.x, h.y);
@@ -242,8 +244,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (!visee) { if (s.deplacements.has(cleCase(h)) && !cible) majMenaces(R.deplacer(S.e, u.uid, h.x, h.y)); return; }
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
-    const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: vises.length }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.forme === 'soin' && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: R.fouleDe(coup, u, vises) }; // certains talents frappent plus fort quand on touche plusieurs ennemis
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -303,6 +305,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     if (T.cle === 'bousculer' && !R.bousculables(S.e, u).some((b) => b.x === c.x && b.y === c.y)) return refuser(cible ? 'Impossible de le faire reculer.' : 'Personne à bousculer ici.');
     if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y); return true; }
     if (cible && soigne(u) && (cible.camp === u.camp || !frappe(u))) { const v = cible.camp === u.camp && viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(cible.camp === u.camp ? 'Trop loin pour le soigner.' : `${R.technique('attaque', u).nom} soigne, et ne blesse personne. Choisis une technique.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
+    if (cible && vaAuxSiens(u, R.technique('attaque', u), c.x, c.y)) { const v = viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(`${nomDe(cible)} a déjà tous ses PV.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     if (cible && cible.camp !== u.camp) {
       if (R.distance(u, cible) > u.portee) { const a = T.bouge ? null : approche(u, cible); if (!a) return refuser('Hors de portée ce tour-ci.'); S.tour = null; rafraichir(); await marcher(uid, a); } else { S.tour = null; rafraichir(); }
       await executer(uid, 'attaque', cible.x, cible.y); return true;
@@ -378,14 +381,16 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   /** Lance la mise en scene de l'attaque. Renvoie { impact, secousse, sons } : quand les degats tombent, et avec quelle force. */
   function lancerEffets(u, cle, x, y) {
     S.effets = S.effets.filter((f) => !f.boucle);
-    const t = R.technique(cle, u), m = GESTES.composer(t.geste || cle, t.nature, lieuxDe(u, cle, x, y));
+    const t = R.technique(cle, u), lieux = lieuxDe(u, cle, x, y), soignes = t.secours ? R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp === u.camp).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y })) : [];
+    const secours = soignes.length ? GESTES.composer('secours', t.nature, { ...lieux, touches: soignes, planche: null }) : null, coup = vaAuxSiens(u, t, x, y) ? secours : GESTES.composer(t.geste || cle, t.nature, lieux);
+    const m = secours && coup !== secours ? { ...coup, effets: [...coup.effets, ...secours.effets], sons: [...coup.sons, ...secours.sons].sort((a, b) => a.quand - b.quand) } : coup;
     m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); return m;
   }
 
   /** Joue le geste de l'attaque, avec l'anneau si `vise` est touche. Renvoie la note, ou null si le joueur a quitte. */
   async function jouerGeste(uid, cle, x, y, vise) {
     const u = unite(uid), v = S.vis[uid], t = R.technique(cle, u); S.devant = uid; dire(nomDe(u) + ' : ' + t.nom); flotter(uid, t.nom, '#fff3cf', cle === 'attaque' ? 18 : 23, 150);
-    const contact = t.forme === 'charge' || (t.forme === 'cible' && R.distance(u, { x, y }) === 1), but = RENDU.proj(x, y);
+    const contact = t.forme === 'charge' || (t.forme === 'cible' && R.distance(u, { x, y }) === 1 && !vaAuxSiens(u, t, x, y)), but = RENDU.proj(x, y);
     if (contact) await glisser(uid, but.x - 66 * v.sens * RENDU.zoom(y), but.y + 2, t.forme === 'charge' ? 300 : 200);
     if (S.quitte) return null;
     v.anim = 'attaque'; v.prog = 0; let note = 'rate'; prendreElan(u, cle, x, y);
@@ -399,8 +404,8 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   /** Applique le resultat { etat, impacts } d'un geste, avec le point d'elan d'un coup parfait. */
-  async function conclure(uid, r, note) {
-    S.e = note === 'parfait' ? R.gagnerElan(r.etat, 'joueur', 1) : r.etat; majSurbrillance();
+  async function conclure(uid, r, note, sansElan = false) {
+    S.e = note === 'parfait' && !sansElan ? R.gagnerElan(r.etat, 'joueur', 1) : r.etat; majSurbrillance();
     await montrerImpacts(r.impacts.filter((i) => !i.baril), D.PERSOS[unite(uid).id].couleur, uid);
     if (r.barils && r.barils.length) await sauter(r.barils); if (r.tirs && r.tirs.length) await tirer(r.tirs);
     const souffles = r.impacts.filter((i) => i.baril); if (souffles.length) await montrerImpacts(souffles, '#ffb24a', uid); await montrerPouvoirs(); await replacer();
@@ -450,7 +455,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   async function executer(uid, cle, x, y) {
     S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
     const note = await jouerGeste(uid, cle, x, y, adverses.length && cle !== 'bousculer' ? adverses[0].uid : null); if (!note) return; // pousser ne blesse pas : pas d'anneau
-    await conclure(uid, R.agir(S.e, uid, cle, x, y, justesse(u.camp === 'joueur' ? 'attaque' : 'defense', note)), note);
+    await conclure(uid, R.agir(S.e, uid, cle, x, y, justesse(u.camp === 'joueur' ? 'attaque' : 'defense', note)), note, u.camp === 'joueur' && Boolean(R.technique(cle, u).sansElan));
   }
 
   /** Le coup prepare au tour precedent tombe, sur ceux qui sont restes dans la zone, amis ou ennemis. */

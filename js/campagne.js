@@ -88,9 +88,10 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     /** Dans la barre, l'image suffit : le nombre seul, et le mot au survol. */
     const compteur = (classe, nom, n) => el('span', { classe, title: nom, role: 'img', 'aria-label': `${nom} : ${n}` }, String(n));
     function barre(actif) {
-      const onglet = (nom, cle, action, point) => el('button', { 'aria-current': actif === cle ? 'page' : false, classe: point ? 'signale' : '', 'data-ico': cle, clic: action }, nom, point ? el('i', { classe: 'point', 'aria-label': 'à voir' }) : null);
+      const la = actif === 'portraits' ? 'equipage' : actif; // les portraits se consultent depuis l'equipage
+      const onglet = (nom, cle, action, point) => el('button', { 'aria-current': la === cle ? 'page' : false, classe: point ? 'signale' : '', 'data-ico': cle, clic: action }, nom, point ? el('i', { classe: 'point', 'aria-label': 'à voir' }) : null);
       const premier = partie.escale ? onglet('L\'île', 'carte', () => ecranIle()) : onglet('Carte', 'carte', ecranCarte);
-      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('Portraits', 'portraits', () => ecranPortraits())), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
+      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('PVP', 'pvp', ecranPvp)), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
     }
 
     // --- cartes marines --------------------------------------------------------------------
@@ -293,7 +294,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const d = el('dialog', { classe: 'talents-choix', 'aria-label': `Talents de ${nomDe(id)}` }); document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); ecranEquipage(); });
       const remplir = () => {
         const m = P.membre(partie, id), choix = (x, cle) => { const t = DONS.lire(`${id}:${cle}`), pris = x.eveille || x.pris === cle; return el('button', { classe: pris ? 'pris' : '', 'aria-pressed': String(pris), disabled: !x.ouvert, 'data-talent': cle, clic: () => { avancer(P.choisirTalent(partie, id, cle)); SONS.jouer('soin'); remplir(); d.querySelector(`[data-talent="${cle}"]`).focus(); } }, el('b', {}, t.nom), el('span', {}, t.texte)); };
-        d.replaceChildren(el('header', {}, ctx.moteur().vignette(EVOLUTIONS.image(m), 64, 64, 'tete'), el('div', {}, el('h2', {}, nomDe(id)), el('p', {}, `Niveau ${m.niveau} · ${SOIGNEURS.metier(id)}. Un talent par palier, à changer quand tu veux.${m.eveil ? ` Éveil ${m.eveil} : les deux talents ${m.eveil > 1 ? `des ${m.eveil} premiers paliers` : 'du premier palier'} comptent.` : ' Le retirer à la taverne éveille un palier : ses deux talents comptent alors.'}`)), el('button', { clic: () => d.close() }, 'Fermer')), pouvoirDe(m), el('ol', {}, ...P.arbreDe(partie, id).map((x) => el('li', { classe: x.ouvert ? '' : 'ferme' }, el('span', { classe: 'palier' }, `Niv. ${x.palier}`), ...x.choix.map((cle) => choix(x, cle))))));
+        d.replaceChildren(el('header', {}, ctx.moteur().vignette(EVOLUTIONS.image(m), 64, 64, 'tete'), el('div', {}, el('h2', {}, nomDe(id)), el('p', {}, `Niveau ${m.niveau} · ${SOIGNEURS.metier(id)}. Un talent par palier, à changer quand tu veux.${m.eveil ? ` Éveil ${m.eveil} : les deux talents ${m.eveil > 1 ? `des ${m.eveil} premiers paliers` : 'du premier palier'} comptent.` : ' Un double, à la taverne, éveille un palier entier.'}`)), el('button', { clic: () => d.close() }, 'Fermer')), ...[pouvoirDe(m)].filter(Boolean), el('ol', {}, ...P.arbreDe(partie, id).map((x) => el('li', { classe: x.ouvert ? '' : 'ferme' }, el('span', { classe: 'palier' }, `Niv. ${x.palier}`), ...x.choix.map((cle) => choix(x, cle))))));
       };
       remplir(); d.showModal(); const premier = d.querySelector('li button:not(:disabled):not(.pris)'); if (premier) premier.focus();
     }
@@ -316,6 +317,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         mener: (qui) => { avancer(P.mener(partie, qui)); SONS.jouer('pas'); ecranEquipage(); },
         deposer: (qui, sur) => { const q = P.deposer(partie, qui, sur); if (q === partie) return; avancer(q); SONS.jouer(q.equipe.includes(qui) ? 'recrue' : 'pas'); regler({ echange: null, choisi: qui }); },
         fruit: async (cle) => { const qui = await ouvrirFruit(cle, false); if (qui) vueEquipage = { ...vueEquipage, choisi: qui, echange: null }; ecranEquipage(); },
+        portraits: () => ecranPortraits(),
         former: () => FORMATION.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, changer: (q) => { avancer(q); SONS.jouer('pas'); }, fermer: () => ecranEquipage() }),
       });
       page.dataset.choisi = id; if (avant !== id) page.querySelector('.fiche-membre').classList.add('neuve'); afficher(barre('equipage'), page);
@@ -342,10 +344,11 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         renforcer: (cle) => geste(BORD.renforcerPiece(partie, cle), 'recrue', `[data-renfort="${cle}"]`), choisir: (genre, cle) => geste(N.peindre(partie, genre, cle), 'cristal', `[data-livree="${cle}"]`), ordonner: (cle) => geste(ABORDAGE.choisirOrdre(partie, cle), 'cloche', `[data-ordre="${cle}"]`) })); SONS.rumeur(RUMEURS.ECRANS.chantier);
       scene.querySelector('.volet-page').scrollTop = haut; const but = typeof repere === 'string' && (scene.querySelector(`${repere}:not(:disabled)`) || scene.querySelector('[data-volet][aria-pressed="true"]')); if (but) but.focus({ preventScroll: true });
     }
+    function ecranPvp() { afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette })); }
     /** regarde : le portrait ouvert, garde pendant la partie. */
     function ecranPortraits(id) {
       const suite = Boolean(id), l = scene.querySelector('.galerie ul'), haut = l ? l.scrollTop : 0; if (id) regarde = id;
-      afficher(barre('portraits'), CARNET.creer(el, ctx.moteur().vignette, partie, regarde, ecranPortraits)); scene.querySelector('.galerie ul').scrollTop = haut; if (suite) { const b = scene.querySelector(`[data-portrait="${id}"]`); if (b) b.focus({ preventScroll: true }); }
+      afficher(barre('portraits'), CARNET.creer(el, ctx.moteur().vignette, partie, regarde, ecranPortraits, ecranEquipage)); scene.querySelector('.galerie ul').scrollTop = haut; if (suite) { const b = scene.querySelector(`[data-portrait="${id}"]`); if (b) b.focus({ preventScroll: true }); }
     }
 
     // --- entrees ----------------------------------------------------------------------------------------------------

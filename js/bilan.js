@@ -1,5 +1,5 @@
 // Ecran de victoire : l'equipage debout sur les lieux, l'experience qui monte, puis le butin. Un clic ou une touche montre tout d'un coup.
-var BILAN = (function (D, P) {
+var BILAN = (function (D, P, DONS) {
   'use strict';
 
   const DEPART = 420, DUREE_JAUGE = 1100, DUREE_COMPTE = 700, MAX_DEBOUT = 5; // en ms
@@ -53,5 +53,5 @@ var BILAN = (function (D, P) {
   }
 
   return { progression, etapes, montrer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = BILAN;

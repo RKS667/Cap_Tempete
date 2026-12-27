@@ -68,6 +68,7 @@
 .fiche canvas, .fiche .vignette { flex: none; margin-left: 6px; box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #e0a02c, 0 0 0 7px #24130c; }
 .fiche div { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; font-size: 14.5px; line-height: 1.25; color: var(--papier2); }
 .fiche strong, .fiche .style, .fiche .vie { grid-column: 1 / -1; }
+.fiche .forme { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* une seule ligne : sinon les PV sortent du cadre */
 .fiche strong { font: 400 21px/1.05 var(--titre); color: var(--craie); white-space: nowrap; }
 .fiche .vie { height: 11px; margin: 4px 0 2px; }
 .fiche .pv { font: 700 14px/1.1 var(--texte); font-variant-numeric: lining-nums tabular-nums; color: #b9ecab; }

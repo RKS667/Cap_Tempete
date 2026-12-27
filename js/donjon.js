@@ -4,7 +4,7 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   'use strict';
 
   const ILE = 'gueule', DESCENTES = 3, PAUSE = 60 * 60 * 1000; // trois descentes, puis une heure, comme les coffres
-  const PLAFOND = 55, TREMPE = [0.3, 6], PAS = 0.02, SOINS = 1.1, PLATEAU = 30, INONDE = 14, UN_FRUIT_SUR = 12; // SOINS : ce qu'un soigneur dans l'equipe ajoute au danger, qui ne compte que les PV et les coups ; PLATEAU : au-dela de ce niveau, le danger voulu ne monte plus, sinon les meilleures equipes seraient punies ; TREMPE : ce qui peut multiplier les PV et l'attaque de tout l'etage, pour lui donner son danger ; INONDE : la manche ou la mer s'infiltre, rien ne traine. Plus tot tout en bas, voir eau ; UN_FRUIT_SUR : la premiere descente complete en donne un a coup sur, les autres une fois sur tant
+  const PLAFOND = 80, TREMPE = [0.3, 6], PAS = 0.02, SOINS = 1.1, PLATEAU = 30, SOMMET = { des: 40, pente: 0.01 }, INONDE = 14, UN_FRUIT_SUR = 12; // SOINS : ce qu'un soigneur dans l'equipe ajoute au danger, qui ne compte que les PV et les coups ; PLATEAU : au-dela de ce niveau, le danger voulu ne monte plus, sinon les meilleures equipes seraient punies ; SOMMET : passe le niveau `des`, il baisse un peu a chaque niveau, car les talents de maitre des gardiens ne se lisent ni dans leurs PV ni dans leurs coups ; TREMPE : ce qui peut multiplier les PV et l'attaque de tout l'etage, pour lui donner son danger ; INONDE : la manche ou la mer s'infiltre, rien ne traine. Plus tot tout en bas, voir eau ; UN_FRUIT_SUR : la premiere descente complete en donne un a coup sur, les autres une fois sur tant
   const GARDE = { bornes: [0.75, 1.5], tot: 4, loin: 6, relache: 0.93, renfort: 1.04, fond: 1.1 }; // la garde suit le joueur : battu dans les premiers etages (tot), elle se relache ; alle loin, elle se renforce, et bien plus s'il a vide le grand coffre. Elle multiplie le danger, et le sac avec
   const NAVIRE = { ecus: (n) => 40 + 13 * n, planches: 4, pieces: 4.5 }, VIDE = Object.freeze({ ecus: 0, planches: 0, pieces: 0, offertes: 0 }); // NAVIRE : ce que laisse un navire ordinaire de ce niveau. Les gains se comptent en navires
 
@@ -87,7 +87,7 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   const mesurer = (p, k, t) => DANGER.mesurer(p, troupe(p, k, t)).mesure;
   /** Son niveau suit celui de l'equipe, un peu plus haut a chaque etage. Sa trempe lui donne le danger voulu, pour cette equipe-la. */
   function doser(p, k, qui) {
-    const moyen = P.niveauMoyen(p), niveau = Math.min(PLAFOND, Math.max(1, moyen + ETAGES[k].ecart)), vise = chefDe(k, qui).vise * CHASSE.viser(Math.min(PLATEAU, moyen)) * (p.equipe.some((id) => SOIGNEURS.de(id)) ? SOINS : 1) * gardeDe(p), brut = mesurer(p, k, { qui, niveau, trempe: 1 }); // le danger suit la trempe, trait pour trait
+    const moyen = P.niveauMoyen(p), niveau = Math.min(PLAFOND, Math.max(1, moyen + ETAGES[k].ecart)), vise = chefDe(k, qui).vise * CHASSE.viser(Math.min(PLATEAU, moyen)) * (1 - Math.max(0, moyen - SOMMET.des) * SOMMET.pente) * (p.equipe.some((id) => SOIGNEURS.de(id)) ? SOINS : 1) * gardeDe(p), brut = mesurer(p, k, { qui, niveau, trempe: 1 }); // le danger suit la trempe, trait pour trait
     return { qui, niveau, trempe: Math.min(TREMPE[1], Math.max(TREMPE[0], Math.round(vise / brut / PAS) * PAS)) };
   }
   /** Les etages de cette descente. Ils changent de l'une a l'autre, et le chef n'est jamais quelqu'un de l'equipe s'il y a le choix. */

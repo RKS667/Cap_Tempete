@@ -1,4 +1,4 @@
-// Onglet « Portraits » : la galerie de ceux que l'on a croises, et la fiche de celui que l'on regarde. Faits : dossiers.js et histoire.js. Liens : bonus.js.
+// Les portraits, ouverts depuis l'equipage : la galerie de ceux que l'on a croises, et la fiche de celui que l'on regarde. Faits : dossiers.js et histoire.js. Liens : bonus.js.
 var CARNET = (function (D, B, H, P, DOSSIERS, T, EVOLUTIONS, CHEZ_EUX) {
   'use strict';
 
@@ -29,10 +29,10 @@ var CARNET = (function (D, B, H, P, DOSSIERS, T, EVOLUTIONS, CHEZ_EUX) {
       el('p', {}, H.PORTRAITS[id]), el('dl', {}, ...[...DOSSIERS.lignes(id), ...rencontre(p, id)].flatMap(([t, x]) => [el('dt', {}, t), el('dd', { classe: t === 'Prime' ? 'prime' : '' }, x)])), parente(el, vignette, 'Proches et alliés', proches, vus, regarder), parente(el, vignette, 'Ennemis jurés', jures, vus, regarder), el('p', { classe: 'dossier-bord' }, m ? `À bord, niveau ${m.niveau}` : 'Croisé, mais pas à bord')));
   }
 
-  /** Contenu de l'onglet. regarde : le personnage dont on lit la fiche ; regarder(id) : appele quand on en choisit un autre. */
-  function creer(el, vignette, p, regarde, regarder) {
+  /** La page. regarde : le personnage dont on lit la fiche ; regarder(id) : appele quand on en choisit un autre ; retour : revenir a l'equipage. */
+  function creer(el, vignette, p, regarde, regarder, retour) {
     const vus = P.croises(p), id = choisi(p, regarde), tous = D.JOUABLES;
-    return el('section', { classe: 'page portraits' }, el('div', { classe: 'galerie' }, el('h2', {}, `Portraits : ${vus.length} sur ${tous.length}`), el('ul', {}, ...tous.map((x) => tableau(el, vignette, x, vus.includes(x), x === id, regarder)))), fiche(el, vignette, p, id, vus, regarder));
+    return el('section', { classe: 'page portraits' }, el('div', { classe: 'galerie' }, el('div', { classe: 'galerie-tete' }, el('h2', {}, `Portraits : ${vus.length} sur ${tous.length}`), el('button', { 'data-action': 'retour', clic: () => retour() }, 'Retour à l\'équipage')), el('ul', {}, ...tous.map((x) => tableau(el, vignette, x, vus.includes(x), x === id, regarder)))), fiche(el, vignette, p, id, vus, regarder));
   }
 
   return { creer, relations, rencontre, choisi };

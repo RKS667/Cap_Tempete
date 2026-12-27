@@ -79,7 +79,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.seul ? { seul: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
-      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
+      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: [p.force, p.faiblesse], etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
     };
@@ -237,6 +237,21 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** On vise une case : elle et ses quatre voisines sont touchees. */
   const enCroix = (t) => t.forme === 'zone' || t.etendue === 'croix';
 
+  /** Vrai si un autre des siens se tient en (x, y). */
+  const estAllie = (e, u, x, y) => { const v = uniteEn(e, x, y); return Boolean(v) && v.camp === u.camp && v.uid !== u.uid; };
+  /**
+   * Ceux que touche une attaque qui porte secours : l'ennemi vise, puis ses allies les plus blesses. S'il vise un allie, celui-la passe en premier et personne n'est frappe.
+   * Lui-meme n'est pas compris.
+   */
+  function secourus(e, u, t, vise) {
+    const blesses = vivants(e, u.camp).filter((v) => v.uid !== u.uid && v.pv < v.pvMax).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax);
+    if (!vise || vise.uid === u.uid) return [];
+    if (vise.camp !== u.camp) return [vise, ...blesses.slice(0, t.secours)];
+    return blesses.includes(vise) ? [vise, ...blesses.filter((v) => v !== vise).slice(0, t.secours - 1)] : [];
+  }
+  /** Combien compte la foule touchee, pour les talents qui la lisent : une attaque qui porte secours ne compte que les ennemis. */
+  const fouleDe = (t, u, cibles) => (t.secours ? cibles.filter((c) => c.camp !== u.camp) : cibles).length;
+
   /** Cases que l'on peut viser depuis la position de u. */
   function casesVisables(e, u, cle) {
     const t = technique(cle, u), portee = porteeDe(u, cle), res = [];
@@ -245,7 +260,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     if (t.forme === 'charge') return casesCharge(e, u, portee);
     for (let y = 0; y < LIGNES; y++) for (let x = 0; x < COLS; x++) {
       const d = distance(u, { x, y });
-      if (d > portee || (d === 0 && t.forme !== 'soin') || terrainEn(e, x, y) === 'bloc') continue;
+      if ((d > portee && !(t.secours && estAllie(e, u, x, y))) || (d === 0 && t.forme !== 'soin') || terrainEn(e, x, y) === 'bloc') continue;
       res.push({ x, y });
     }
     return res;
@@ -275,7 +290,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   function ciblesTouchees(e, u, cle, x, y) {
-    const { forme, mixte } = technique(cle, u), allies = forme === 'soin' || forme === 'cri', la = casesTouchees(e, u, cle, x, y).map((c) => uniteEn(e, c.x, c.y)).filter(Boolean);
+    const t = technique(cle, u), { forme, mixte } = t, allies = forme === 'soin' || forme === 'cri', la = casesTouchees(e, u, cle, x, y).map((c) => uniteEn(e, c.x, c.y)).filter(Boolean);
+    if (t.secours) return secourus(e, u, t, la[0]);
     if (mixte) return [...la.filter((v) => v.camp === u.camp), ...la.filter((v) => v.camp !== u.camp)]; // les siens d'abord
     return la.filter((v) => (forme === 'permute' ? v.uid !== u.uid : allies ? v.camp === u.camp : v.camp !== u.camp));
   }
@@ -452,8 +468,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     if (!vivant(u) || e0.elan[u.camp] < t.cout || (u.muet && !SANS_ART.includes(cle))) return { etat: e0, impacts: [], refuse: true };
     let e = gagnerElan(orienter(e0, uid, x), u.camp, -t.cout);
     if (t.forme === 'charge') e = maj(e, uid, arriveeCharge(u, x, y));
-    const cibles = ciblesTouchees(e, unite(e, uid), cle, x, y).map((c) => c.uid), impacts = [], vises = barilsTouches(e, unite(e, uid), cle, x, y);
-    e = { ...e, touches: cibles.length }; // les talents qui comptent la foule le lisent
+    const vus = ciblesTouchees(e, unite(e, uid), cle, x, y), cibles = vus.map((c) => c.uid), impacts = [], vises = barilsTouches(e, unite(e, uid), cle, x, y);
+    e = { ...e, touches: fouleDe(t, u, vus) }; // les talents qui comptent la foule le lisent
     cibles.forEach((cid) => {
       const r = appliquer(e, uid, cid, cle, precision); e = r.etat; impacts.push(r.impact);
     });
@@ -466,7 +482,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     }
     if (t.soi && impacts.some((i) => i.montant)) { const p = poserEtat(e, u, uid, t.soi); e = p.etat; impacts.push({ uid, allie: true, notes: [], ...p.suite }); }
     if (cible(t) && impacts.length && vivant(unite(e, uid))) { const p = poserTous(e, u, uid, t.siens); e = p.etat; impacts.push({ uid, allie: true, notes: [], ...p.suites }); }
-    impacts.push(...feu.impacts); if (cle === 'attaque') e = gagnerElan(e, u.camp, 1); if (cle !== 'bousculer' && cibles.length) e = noterUsage(e, uid, cle);
+    impacts.push(...feu.impacts); if (cle === 'attaque' && !t.sansElan) e = gagnerElan(e, u.camp, 1); if (cle !== 'bousculer' && cibles.length) e = noterUsage(e, uid, cle);
     const suite = conclure(e0, e, uid, cle, impacts, true);
     return { etat: suite.etat, impacts: [...impacts, ...suite.impacts], barils: feu.barils, tirs: feu.tirs };
   }
@@ -505,6 +521,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   function appliquer(e, uid, cid, cle, precision) {
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
+    if (t.secours && allie) return soigner(e, a, c, { soin: t.soin }, cle); // ce que ses talents posent est pour l'ennemi
     if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
     if (allie) return { etat: e, impact: { uid: cid, allie, notes: [] } };
@@ -819,7 +836,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, viseesUtiles, estimer,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer,
     arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));

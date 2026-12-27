@@ -99,6 +99,7 @@ var BONUS = (function (GENS) {
     seul: (x) => !x.voisins.length,
     cibleFaible: (x) => x.autre.pv < x.autre.pvMax * FAIBLE,
     superieur: (x) => x.autre.rang > x.moi.rang,
+    grand: (x) => x.autre.grand, // une Legende ou un Souverain : pour ceux qui n'ont plus personne au-dessus d'eux
     fruit: (x) => Boolean(x.autre.fruit),
     simple: (x) => x.simple,
     technique: (x) => !x.simple,

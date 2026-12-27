@@ -2,7 +2,7 @@
 // n nom, r rarete (1 recrue, 2 veteran, 3 elite, 4 legende, 5 souverain), role et y (style force), k couleur, f force, w faiblesse,
 // a attaque simple [nom, nature], t techniques [nom, nature, patron], s talent signature [nom, effet], camp / alias / fruit / haki / prime : sa fiche,
 // p presentation, v ce qu'il dit, m poste a bord [salle, raison], d dons de terrain. Aucune donnee du reste du jeu n'est lue ici.
-var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
+var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
   'use strict';
 
   const ARBRES = Object.assign({}, ...arbres), FICHES = Object.assign({}, ...paquets), IDS = Object.keys(FICHES), map = (f) => Object.fromEntries(IDS.map((id) => [id, f(FICHES[id], id)]));
@@ -14,7 +14,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
   const ROLES = {
     brute: ['poigne', 1, 1.05, 0.98, 0, 3, 1], colosse: ['poigne', 1.2, 1.02, 1.12, -4, 2, 1], vif: ['poigne', 0.94, 1, 0.94, 3, 4, 1],
     lame: ['lame', 1, 1.05, 1, 0, 3, 1], fine: ['lame', 0.9, 1.07, 0.9, 3, 4, 1], garde: ['lame', 1.1, 1, 1.1, -2, 3, 1],
-    tireur: ['ruse', 0.8, 1, 0.84, 1, 3, 3], ruse: ['ruse', 0.92, 1, 0.93, 2, 3, 2], malin: ['ruse', 0.98, 1.02, 0.96, 2, 4, 1], soin: ['ruse', 0.96, 0.9, 0.95, 1, 3, 2],
+    tireur: ['ruse', 0.8, 1, 0.84, 1, 3, 3], ruse: ['ruse', 0.92, 1, 0.93, 2, 3, 2], malin: ['ruse', 0.98, 1.02, 0.96, 2, 4, 1], soin: ['ruse', 0.96, 0.9, 0.95, 1, 3, 2], ange: ['ruse', 1, 0.66, 1.42, 1, 3, 2], // ange : un soigneur qui encaisse et ne frappe presque pas
   };
   const NUANCE = 0.04; // deux persos du meme role ne sont jamais tout a fait pareils : l'un tient mieux, l'autre frappe plus fort
   const grain = (id) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
@@ -108,6 +108,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
   const lireArbre = (texte) => texte.split(' / ').map((l) => { const [nom, effets] = l.split('='); return { nom, effet: effets.split(' ').map(lireCourt).reduce(joindre, {}) }; });
   const paliers = (dix) => [0, 2, 4, 6, 8].map((i) => dix.slice(i, i + 2));
   const legendes = Object.fromEntries(Object.entries(LEGENDES).map(([id, texte]) => [id, paliers(lireArbre(texte))])); // Legendes et Souverains, d'ou qu'ils viennent
+  const sommets = Object.fromEntries(Object.entries(Object.assign({}, ...SOMMETS)).map(([id, texte]) => [id, texte.split(' / ').map((palier) => palier.split(' | ').flatMap(lireArbre))])); // niveaux 55 et 70 : « a | b / a | b »
   /** Les cinq paliers de quelqu'un : [[a, b], ...]. Le dernier choix est entre sa signature et son neuvieme talent. */
   function arbre(x, id) {
     if (legendes[id]) return legendes[id];
@@ -118,8 +119,8 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES) {
 
   const marins = IDS.filter((id) => /^(Néo-)?Marine/.test(FICHES[id].camp)), pirates = IDS.filter((id) => !marins.includes(id) && /[ÉéE]quipage|pirate|Barbe|Famille|Chapeaux|Kujas|Armada|flotte|Supernova/.test(FICHES[id].camp)), garder = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   return {
-    IDS, RARETES, FICHES, technique, brut: map(brut), fruits: IDS.filter((id) => FICHES[id].fruit), attaques, talents: map(arbre), legendes, rarete: map((x) => RARETES[x.r - 1]), marins, pirates, liens: LIENS,
+    IDS, RARETES, FICHES, technique, brut: map(brut), fruits: IDS.filter((id) => FICHES[id].fruit), attaques, talents: map(arbre), legendes, sommets, rarete: map((x) => RARETES[x.r - 1]), marins, pirates, liens: LIENS,
     fiches: map(({ alias, camp: c, fruit, haki, prime }) => garder({ surnom: alias, camp: c, fruit, haki, prime })), presentations: map((x) => x.p), paroles: map((x) => x.v), postes: map((x) => x.m), dons: Object.fromEntries(IDS.filter((id) => FICHES[id].d).map((id) => [id, FICHES[id].d])),
   };
-})([typeof GENS_MERS !== 'undefined' ? GENS_MERS : require('./gens/mers.js'), typeof GENS_GUERRE !== 'undefined' ? GENS_GUERRE : require('./gens/guerre.js'), typeof GENS_MONDE !== 'undefined' ? GENS_MONDE : require('./gens/monde.js'), typeof GENS_LEGENDES !== 'undefined' ? GENS_LEGENDES : require('./gens/legendes.js')], [typeof GENS_ARBRES1 !== 'undefined' ? GENS_ARBRES1 : require('./gens/arbres1.js'), typeof GENS_ARBRES2 !== 'undefined' ? GENS_ARBRES2 : require('./gens/arbres2.js'), typeof GENS_ARBRES3 !== 'undefined' ? GENS_ARBRES3 : require('./gens/arbres3.js'), typeof GENS_ARBRES4 !== 'undefined' ? GENS_ARBRES4 : require('./gens/arbres4.js')], typeof GENS_LIENS !== 'undefined' ? GENS_LIENS : require('./gens/liens.js'), typeof GENS_ARBRES_LEGENDES !== 'undefined' ? GENS_ARBRES_LEGENDES : require('./gens/arbres_legendes.js'));
+})([typeof GENS_MERS !== 'undefined' ? GENS_MERS : require('./gens/mers.js'), typeof GENS_GUERRE !== 'undefined' ? GENS_GUERRE : require('./gens/guerre.js'), typeof GENS_MONDE !== 'undefined' ? GENS_MONDE : require('./gens/monde.js'), typeof GENS_LEGENDES !== 'undefined' ? GENS_LEGENDES : require('./gens/legendes.js')], [typeof GENS_ARBRES1 !== 'undefined' ? GENS_ARBRES1 : require('./gens/arbres1.js'), typeof GENS_ARBRES2 !== 'undefined' ? GENS_ARBRES2 : require('./gens/arbres2.js'), typeof GENS_ARBRES3 !== 'undefined' ? GENS_ARBRES3 : require('./gens/arbres3.js'), typeof GENS_ARBRES4 !== 'undefined' ? GENS_ARBRES4 : require('./gens/arbres4.js')], typeof GENS_LIENS !== 'undefined' ? GENS_LIENS : require('./gens/liens.js'), typeof GENS_ARBRES_LEGENDES !== 'undefined' ? GENS_ARBRES_LEGENDES : require('./gens/arbres_legendes.js'), [typeof GENS_SOMMETS1 !== 'undefined' ? GENS_SOMMETS1 : require('./gens/sommets1.js'), typeof GENS_SOMMETS2 !== 'undefined' ? GENS_SOMMETS2 : require('./gens/sommets2.js')]);
 if (typeof module !== 'undefined') module.exports = GENS;

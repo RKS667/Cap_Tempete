@@ -12,7 +12,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     soin: { soigne: 0.04 }, meneur: { elan: 1, vit: 2 }, vengeur: { inflige: si('vengeance', 1.2) }, ombre: { depart: ['esquive'], dos: 0.2 },
     geant: { eclat: 0.35, pv: 1.08 }, aile: { vole: true, vit: 2 }, roi: { rois: true }, seul: { inflige: si('seul', 1.18) }, equipe: { inflige: si('entoure', 1.14) },
     epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) },
-    repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
+    tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -20,11 +20,15 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const CRANS_MIN = 3, NIVEAU = { premier: 6, pas: 4, max: 38 };
   const COUTS = [20, 40, 70, 110, 160], COUT_SUITE = 30, PRIX_RARETE = { recrue: 0.5, veteran: 0.75, elite: 1, legende: 1.5, souverain: 2 };
   // Ce que vaut toute une chaine, selon la rarete : une longue chaine vaut un peu plus, mais personne ne depasse ceux d'au-dessus en ne faisant qu'evoluer.
-  const BOUT = { recrue: 0.55, veteran: 0.48, elite: 0.43, legende: 0.45, souverain: 0.48 }, PAR_CRAN = 0.015, COURBE = 0.8, PART_DEF = 0.6, ATTAQUE = 1.15; // ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
+  const BOUT = { recrue: 0.55, veteran: 0.48, elite: 0.43, legende: 0.45, souverain: 0.48 }, PAR_CRAN = 0.015, COURBE = 0.8, PART_DEF = 0.6, AJOUT = 0.17, ATTAQUE = 1.15; // AJOUT : ce qu'apporte une evolution venue s'ajouter a une chaine deja finie, voir ALLONGEES ; ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
   /** Prix du n-ieme cran, a partir de 1, avant la rarete : 20, 40, 70, 110, 160, puis 30 de plus a chaque fois. */
   const prixCran = (n) => (n <= COUTS.length ? COUTS[n - 1] : COUTS[COUTS.length - 1] + COUT_SUITE * (n - COUTS.length));
   /** Ce que valent n crans d'une chaine qui en compte `total` : les premiers comptent un peu plus que les derniers. */
   const gainDe = (n, total, rarete) => (n <= 0 ? 0 : (BOUT[rarete] + PAR_CRAN * (total - CRANS_MIN)) * (n / total) ** COURBE);
+  // Une chaine qui s'est allongee depuis : l'ancienne derniere evolution vaut toujours autant, et la nouvelle vient par-dessus. Sinon, elle ne ferait que couper l'ancienne en deux.
+  // stades et formes, quand la nouvelle evolution n'est pas venue au bout : le nouveau stade de quelqu'un d'avant, selon l'ancien, et la meme image, sous sa nouvelle cle. Il garde ce qu'il avait, et l'evolution ajoutee en route lui est donnee.
+  const ALLONGEES = Object.freeze({ dragon: { stades: [0, 2], formes: { soi: 'ohara' } }, xebec: {} }), allongee = (id) => Object.hasOwn(ALLONGEES, id);
+  const gainAllonge = (n, rarete) => (n <= 0 ? 0 : BOUT[rarete] + AJOUT * (n - CRANS_MIN));
 
   // Une evolution ne retire jamais rien : les forces s'additionnent, voir monter. PAS_MIN : ce que chacune ajoute au moins au total de la chaine.
   const ACQUIS = ['pv', 'atk', 'def', 'vit', 'mouvement'], PAS_MIN = { pv: 0.02, atk: 0.02, def: 0.02 };
@@ -37,7 +41,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   function batir(id, formes) {
     const n = formes.length - 1;
     return Object.freeze(formes.map((f, rang) => ({
-      cle: f.cle, nom: f.nom, rang, crans: rang === n && n < CRANS_MIN ? CRANS_MIN : rang, image: imageDe(id, f.cle), aura: f.cle === APOGEE,
+      cle: f.cle, nom: f.nom, rang, crans: allongee(id) && rang ? CRANS_MIN + rang - 1 : rang === n && n < CRANS_MIN ? CRANS_MIN : rang, image: imageDe(id, f.cle), aura: f.cle === APOGEE,
       effet: garder(GENRES[f.genre], false), bond: garder(GENRES[f.genre], true) || {}, attaque: f.attaque ? `${id}_${f.cle}` : null, geste: f.attaque ? { nature: f.nature, patron: f.patron, matiere: f.matiere || null } : null, ecrit: f,
     })));
   }
@@ -90,7 +94,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   /** Prix, en pieces, de l'evolution de rang donne. */
   function prix(id, rang, rarete) {
-    const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n);
+    const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; if (allongee(id) && rang > 1) somme = prixCran(crans + 1); else for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n); // celle qui s'ajoute vaut plus que l'ancienne derniere
     return Math.round(somme * PRIX_RARETE[rarete] * (SACRES[id] ? SACRES[id].part : 1));
   }
   const rond = (v) => Math.round(v * 1000) / 1000;
@@ -100,7 +104,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
    * les premieres et les grands bonds en prennent davantage, mais aucune ne se contente de miettes.
    */
   function monter(id, rarete) {
-    const l = de(id), total = l.length ? l[l.length - 1].crans : 0, suite = l.slice(1), depart = { pv: 1, atk: 1, def: 1 }, vaut = (f) => { const g = gainDe(f.crans, total, rarete); return { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF }; };
+    const l = de(id), total = l.length ? l[l.length - 1].crans : 0, suite = l.slice(1), depart = { pv: 1, atk: 1, def: 1 }, vaut = (f) => { const g = allongee(id) ? gainAllonge(f.crans, rarete) : gainDe(f.crans, total, rarete); return { pv: 1 + g, atk: 1 + g, def: 1 + g * PART_DEF }; };
     const bout = suite.reduce((avant, f) => { const v = vaut(f); return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.max(v[k] * (f.bond[k] || 1), avant[k] + PAS_MIN[k])])); }, depart);
     const parts = suite.map((f, n) => { const v = vaut(f), a = n ? vaut(suite[n - 1]) : depart; return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.log(v[k] / a[k] * (f.bond[k] || 1))])); });
     const somme = (k, n) => parts.slice(0, n).reduce((t, x) => t + x[k], 0);
@@ -127,6 +131,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const atteinte = (m, cle) => { const f = trouver(m.id, cle); return Boolean(f) && (f.rang <= (m.stade || 0) || (m.gardees || []).includes(cle)); };
 
   // --- sauvegarde --------------------------------------------------------------------------------------
+  // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois.
+  const VERSION = 1;
+  function rattraper(m) {
+    const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || !a.stades || m.stade === undefined) return m;
+    return { ...m, stade: a.stades[m.stade] ?? m.stade, forme: a.formes[m.forme] || m.forme };
+  }
   function valide(m) {
     const { stade = 0, forme = null, gardees = [] } = m; if (!Number.isInteger(stade) || stade < 0 || stade > max(m.id)) return false;
     return Array.isArray(gardees) && gardees.every((cle) => trouver(m.id, cle)) && (forme === null || atteinte(m, forme));
@@ -138,6 +148,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser };
+  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

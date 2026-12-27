@@ -3,7 +3,7 @@
 var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   'use strict';
 
-  const PALIERS = [5, 10, 16, 23, 30], COTES = ['a', 'b'];
+  const PALIERS = [5, 10, 16, 23, 30, 55, 70], COTES = ['a', 'b'];
 
   // --- ce qu'un don peut changer, et comment le dire -------------------------------------------
   const pct = (v) => Math.round(Math.abs(v) * 100) + ' %', nomEtat = (k) => B.ETATS[k].nom, noms = (l) => l.map(nomEtat).join(' et '), plusieurs = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -11,7 +11,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   const armes = (r) => r.natures.map((n) => NATURES[n]).join(' et ');
   const QUAND = {
     toujours: () => '', moitie: () => ' sous la moitié de ses PV', loin: () => ' à 3 cases ou plus', contact: () => ' au contact', entoure: () => ' avec un allié à côté', seul: () => ' sans allié à côté',
-    ciblePleine: () => ' sur une cible indemne', cibleMalade: () => ' sur une cible qui a un malus', cibleFaible: () => ' sur une cible sous 40 % de PV', superieur: () => ' contre un rang supérieur au sien', fruit: () => ' contre les mangeurs de fruit du démon',
+    ciblePleine: () => ' sur une cible indemne', cibleMalade: () => ' sur une cible qui a un malus', cibleFaible: () => ' sur une cible sous 40 % de PV', superieur: () => ' contre un rang supérieur au sien', grand: () => ' contre une Légende ou un Souverain', fruit: () => ' contre les mangeurs de fruit du démon',
     contre: (r) => ` contre ${r.qui}`, nature: (r) => ` avec ses attaques ${armes(r)}`, simple: () => ' avec son attaque simple', technique: () => ' avec ses techniques', trophee: () => ' à chaque K.O. de sa main, trois fois au plus', vengeance: () => ' par allié tombé',
   };
   const direInflige = (r) => (r.si === 'blesse' ? `Plus il est blessé, plus il frappe fort : jusqu'à +${pct(r.facteur - 1)}` : `+${pct(r.facteur - 1)} de dégâts${QUAND[r.si](r)}`);
@@ -93,17 +93,20 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return null;
     const gagnees = (cles || []).filter((c) => c.startsWith(`${id}@`)).map((c) => EVOLUTIONS.attaqueDe({ id, forme: c.slice(id.length + 1) })).filter(Boolean);
     const siennes = [...D.PERSOS[id].techniques, ...gagnees].map((cle, i) => { const t = (arts[i] || []).reduce(forger, D.TECHNIQUES[cle]); return [cle, t.soin && somme.soins !== 1 ? { ...t, soin: t.soin * somme.soins } : t]; });
-    return { ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple ? { attaque: { ...base, aussi: somme.pose, ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
+    return { ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple || base.secours ? { attaque: { ...base, ...(base.secours ? { soin: base.soin * somme.soins } : {}), ...(simple ? { aussi: somme.pose } : {}), ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
   }
 
   // --- l'arbre d'un membre ----------------------------------------------------------------------
-  /** Paliers d'un perso : [{ palier, ouvert, eveille, choix: ['1a', '1b'], pris }]. Eveille : les deux talents comptent. */
-  const arbre = (id, niveau, choix = [], eveil = 0) => TALENTS[id].map((_, i) => { const cles = COTES.map((c) => i + 1 + c); return { palier: PALIERS[i], ouvert: niveau >= PALIERS[i], eveille: eveil > i, choix: cles, pris: cles.find((c) => choix.includes(c)) || null }; });
+  /** Paliers d'un perso : [{ palier, ouvert, eveille, choix: ['1a', '1b'], pris }]. Eveille : les deux talents comptent ; un eveil par double, sur les cinq premiers paliers. */
+  const arbre = (id, niveau, choix = [], eveil = 0) => TALENTS[id].map((l, i) => {
+    const cles = l.map((_, k) => i + 1 + COTES[k]), ouvert = niveau >= PALIERS[i];
+    return { palier: PALIERS[i], ouvert, eveille: eveil > i, choix: cles, pris: cles.find((c) => choix.includes(c)) || null };
+  });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
   /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, et du fruit qu'il a mange. */
   const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : [])];
-  const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-5][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
+  const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-7][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
   const ANCIENS = ('p_cuir p_poings p_belier p_oursin p_releve p_appetit p_rempart p_fureur p_titan p_colere l_fil l_vif l_revers l_soif l_foulee l_riposte l_grace l_garde l_maitre l_serment '

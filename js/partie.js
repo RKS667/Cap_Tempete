@@ -3,15 +3,16 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
-  const NIVEAU_MAX = 40, { TAILLE_EQUIPE } = R, DERNIERE_ILE = 'oeil', FIN_HAUTE = 'col';
+  const NIVEAU_MAX = 70, { TAILLE_EQUIPE } = R, DERNIERE_ILE = 'oeil', FIN_HAUTE = 'col';
   const PLANCHES = { foudre: 4, ile: 2, champion: 2, retour: 1 }, RANG_ENTRAINEMENT = 8;
   // Les premiers niveaux vont vite ; a partir de COURBE.des, chacun demande nettement plus que le precedent : on monte encore a la derniere ile.
   const COURBE = { des: 8, pente: 24, puissance: 1.5, prix: 0.4 }, raideur = (niveau) => COURBE.pente * Math.max(0, niveau - COURBE.des) ** COURBE.puissance, xpPour = (niveau) => Math.round(40 + niveau * 25 + raideur(niveau)); // prix : ce que l'entrainement paye en suit
 
   // L'horizon : le niveau qu'on atteint en jouant l'histoire sans repeter les combats, plus un peu d'avance. Il recule avec chaque ile de l'histoire qui s'ouvre (les facultatives ne comptent pas : la Craie, niveau 25, s'ouvre bien avant Dressrosa). Au-dela, chaque niveau rapporte deux fois moins d'experience que le precedent, et l'entrainement coute deux fois plus : on ne se bloque jamais, mais refaire le meme combat ne mene plus au sommet. Mesures : recherche/37-experience.md.
-  const HORIZON = { points: [[1, 7], [5, 14], [10, 20], [19, 26], [20, 30], [25, 35], [31, 40]], frein: 0.5, plancher: 1 / 32 };
+  const HORIZON = { points: [[1, 7], [5, 14], [10, 20], [19, 26], [20, 30], [25, 35], [29, 40], [31, 50]], frein: 0.5, plancher: 1 / 32 }; // les vingt derniers niveaux viennent apres l'histoire : Impel Down, les navires, les iles facultatives
   /** Le niveau jusqu'ou l'experience rentre pleinement, la ou l'histoire en est. */
   function horizon(p) {
+    if (p.gagnees.includes(FIN_HAUTE)) return NIVEAU_MAX;
     const loin = Math.max(1, ...p.ouvertes.filter((id) => SAGA.ILES.includes(id)).map((id) => ile(id).niveau)), k = HORIZON.points.findIndex(([n]) => n >= loin); if (k < 0) return NIVEAU_MAX; if (!k) return HORIZON.points[0][1];
     const [[a, x], [b, y]] = HORIZON.points.slice(k - 1, k + 1); return Math.floor(x + (y - x) * (loin - a) / (b - a));
   }
@@ -31,18 +32,21 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const embarquer = (id, niveau) => ({ id, niveau, xp: 0, stade: 0, forme: EVOLUTIONS.depart(id) });
   function nouvelle(capitaine, graine = Date.now() % 1e9) {
     const equipage = [capitaine, ...D.EQUIPIERS_DEPART].map((id) => embarquer(id, id === capitaine ? 2 : 1));
-    return { capitaine, equipage, equipe: equipage.map((m) => m.id), ecus: 80, fil: FIL, ouvertes: ['ancres'], gagnees: [], taverne: [], comptoir: { ...COMPTOIR }, pieces: 0, graine, finie: false, defis: {}, retours: {}, croises: [], planches: 0, navire: { ...N.NEUF }, lieux: {}, contrats: C.nouveaux(graine), abordages: { faits: 0, amiraux: [] }, saga: SAGA.ETAPES, vues: [], prime: 0 };
+    return { capitaine, equipage, equipe: equipage.map((m) => m.id), ecus: 80, fil: FIL, ouvertes: ['ancres'], gagnees: [], taverne: [], comptoir: { ...COMPTOIR }, pieces: 0, graine, finie: false, defis: {}, retours: {}, croises: [], planches: 0, navire: { ...N.NEUF }, lieux: {}, contrats: C.nouveaux(graine), abordages: { faits: 0, amiraux: [] }, saga: SAGA.ETAPES, vues: [], prime: 0, chaines: EVOLUTIONS.VERSION };
   }
 
   // Les adversaires rattrapent une part de l'avance prise par l'equipe : explorer aide, sans rendre la suite sans danger.
-  const SUIVI = { part: 0.75, gardien: 0.85 }, niveauSuivi = (p, niveau, part = SUIVI.part) => Math.min(NIVEAU_MAX, niveau + Math.floor(Math.max(0, niveauMoyen(p) - niveau) * part));
+  // Passe SUIVI.haut, ils laissent de moins en moins d'avance : ecart cases de niveau au plus, une de moins tous les `pas` niveaux, jamais moins de `serre`. Sans cela, un combat d'apres l'histoire n'apprendrait plus rien a une equipe de niveau 60.
+  const SUIVI = { part: 0.75, gardien: 0.85, haut: 40, ecart: 9, pas: 2, serre: 1 };
+  const avanceMax = (moyen) => (moyen <= SUIVI.haut ? Infinity : Math.max(SUIVI.serre, SUIVI.ecart - Math.floor((moyen - SUIVI.haut) / SUIVI.pas)));
+  function niveauSuivi(p, niveau, part = SUIVI.part) { const moyen = niveauMoyen(p); return Math.min(NIVEAU_MAX, Math.max(moyen - avanceMax(moyen), niveau + Math.floor(Math.max(0, moyen - niveau) * part))); }
 
   const nombreEnnemis = (i) => Math.min(i.max || 4, i.ennemis.length);
   const niveaux = (ids, niveau) => ids.map((id, rang) => ({ id, niveau: Math.max(1, niveau - (rang ? 1 : 0)) }));
 
   /** Un adversaire a les talents de son niveau, comme l'equipage. rang : sa place, pour varier les choix. cle : sa marque de champion, ou rien. */
   function marquer(m, cle, rang = 0) {
-    const talents = DONS.arbre(m.id, m.niveau).filter((x) => x.ouvert).map((x, i) => `${m.id}:${x.choix[(rang + i) % 2]}`), dons = cle ? [cle, ...talents] : talents; return dons.length ? { ...m, dons } : m;
+    const talents = DONS.arbre(m.id, m.niveau).filter((x) => x.ouvert).map((x, i) => `${m.id}:${x.choix[(rang + i) % x.choix.length]}`), dons = cle ? [cle, ...talents] : talents; return dons.length ? { ...m, dons } : m;
   }
   const MARQUES = Object.keys(DONS.MARQUES), UN_SUR = 3;
   /** Combien d'evolutions a l'equipe de combat, en moyenne. */
@@ -245,7 +249,14 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Partage l'experience : part entiere au combat, part de la reserve a bord. */
   /** L'experience fond quand on depasse le niveau de l'adversaire, et gonfle pour les retardataires : l'equipage reste groupe. */
   const FONTE = 0.34, RATTRAPAGE = 0.12, partSelon = (ecart) => (ecart > 0 ? Math.max(0.06, 1 - FONTE * ecart) : Math.min(2, 1 - RATTRAPAGE * ecart));
-  const partager = (p, xp, niveau) => p.equipage.map((m) => gagnerXp(m, Math.round(xp * N.partXp(p) * (p.equipe.includes(m.id) ? 1 : N.partReserve(p)) * (niveau === null ? 1 : partSelon(m.niveau - niveau) * partHorizon(p, m.niveau))))); // niveau nul : l'experience d'un recit, unique, est donnee telle qu'elle est annoncee
+  /**
+   * L'experience d'un combat, pour tout l'equipage. niveau : celui des adversaires ; nul : l'experience d'un recit, unique, donnee telle qu'elle est annoncee.
+   * Ceux qui restent a bord apprennent une part (N.partReserve) de ce que gagnent ceux qui se battent, jamais plus : le rattrapage des petits niveaux ne vaut qu'au combat. Ils montent donc, mais restent derriere.
+   */
+  function partager(p, xp, niveau) {
+    const part = (m) => (niveau === null ? 1 : partSelon(m.niveau - niveau) * partHorizon(p, m.niveau)), dedans = p.equipe.map((id) => part(membre(p, id))), equipe = dedans.reduce((a, b) => a + b, 0) / dedans.length;
+    return p.equipage.map((m) => gagnerXp(m, Math.round(xp * N.partXp(p) * (p.equipe.includes(m.id) ? part(m) : N.partReserve(p) * Math.min(equipe, part(m))))));
+  }
   const monteesDe = (avant, apres) => apres.filter((m, k) => m.niveau > avant[k].niveau).map((m) => ({ id: m.id, niveau: m.niveau, talents: talentsLibres(m) }));
   const neufs = (p, venus) => [...new Map(venus.map((r) => [r.id, r])).values()].filter((r) => !possede(p, r.id));
   const connaitre = (p, ids) => [...new Set([...affrontes(p), ...ids.filter(D.jouable)])];
@@ -361,7 +372,9 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return l.length ? { ...p, ecus: p.ecus + l.reduce((s, m) => s + PROMOTIONS[R.rangMax(m.id)].prix, 0), equipage: p.equipage.map((m) => (enTrop(m) ? { ...m, grade: m.grade - 1 } : m)) } : p;
   }
   /** Une partie ecrite, relue et mise a jour, ou null si elle ne veut rien dire. */
-  function lire(texte) { try { const p = solder(JSON.parse(texte)); return valide(p) ? moderniser(p) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
+  /** Une partie d'avant qu'une chaine d'evolutions s'allonge : voir EVOLUTIONS.rattraper. */
+  const allonger = (p) => (!p || !Array.isArray(p.equipage) || p.chaines === EVOLUTIONS.VERSION ? p : { ...p, chaines: EVOLUTIONS.VERSION, equipage: p.equipage.map(EVOLUTIONS.rattraper) });
+  function lire(texte) { try { const p = allonger(solder(JSON.parse(texte))); return valide(p) ? moderniser(p) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {

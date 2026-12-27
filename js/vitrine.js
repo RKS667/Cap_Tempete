@@ -1,10 +1,17 @@
 // La grande salle : devant le feu, trois de ceux qui pourraient se lever ce soir. Ils changent tout seuls, du plus rare au moins rare, ou quand on choisit une rarete.
 // De l'affichage seulement : qui peut se lever, et avec quelle chance, vient de taverne.js.
-var VITRINE = (function (T, PANTIN, LUEURS) {
+var VITRINE = (function (T, PANTIN, LUEURS, STATURES, CORPS) {
   'use strict';
 
   const DEFILE = ['souverain', 'legende', 'elite'], DUREE = 6200, ENTREE = 620, SORTIE = 260, FEU = { x: 640, y: 318 }, SOL = 486; // en ms, et en pixels de l'ecran
-  const PLACES = [{ x: 640, y: SOL, haut: 214, large: 260, sens: 1, lumiere: 1, retard: 160 }, { x: 446, y: SOL - 24, haut: 164, large: 190, sens: 1, lumiere: 0.72, retard: 60 }, { x: 834, y: SOL - 24, haut: 164, large: 190, sens: -1, lumiere: 0.72, retard: 0 }];
+  // corps : la hauteur d'un corps ordinaire ; haut et large : ce que le dessin entier ne depasse jamais.
+  const PLACES = [{ x: 640, y: SOL, corps: 207, haut: 330, large: 380, sens: 1, lumiere: 1, retard: 160 }, { x: 446, y: SOL - 24, corps: 159, haut: 254, large: 290, sens: 1, lumiere: 0.72, retard: 60 }, { x: 834, y: SOL - 24, corps: 159, haut: 254, large: 290, sens: -1, lumiere: 0.72, retard: 0 }];
+  const ORDINAIRE = 95, ECART = 0.28, GEANT = 1.2; // la hauteur d'un corps ordinaire au combat ; combien la salle garde des ecarts de taille ; un geant, au plus
+
+  /** De combien il depasse les autres dans la salle : 1 pour tout le monde, un peu plus pour un geant. */
+  const grandeur = (id) => (CORPS[id] ? Math.max(1, Math.min(GEANT, (CORPS[id] * STATURES.de(id) / ORDINAIRE) ** ECART)) : 1);
+  /** La hauteur a donner au dessin entier pour que son corps, sans cornes, fumee ni arme levee, ait celle de la place. pose : la hauteur de la pose que CORPS mesure. */
+  const hauteur = (id, pose, { corps, haut }) => Math.min(haut, corps * grandeur(id) / (CORPS[id] ? Math.min(1, CORPS[id] / pose) : 1));
 
   /** Les trois a montrer au tour `tour` : ceux qu'on n'a pas encore d'abord. Celui du milieu en premier. qui : [{ id, nouveau, ... }] */
   function trio(qui, tour) {
@@ -25,8 +32,8 @@ var VITRINE = (function (T, PANTIN, LUEURS) {
 
     function personne(c, p, place, ms, age, sort) {
       const t = age - place.retard; if (!PANTIN.prete(p.planche) || t < 0) return; if (p.vu === null) p.vu = ms; const a = calme ? 9999 : Math.min(t, ms - p.vu), k = rebond(a / ENTREE), alpha = sort, milieu = place.lumiere === 1;
-      const { x, y, haut, large, sens, lumiere } = place, o = { x: x + (milieu ? 0 : (1 - k) * (x < 640 ? -90 : 90)), y: y + (milieu ? (1 - k) * 26 : 0), haut, large, ms: ms + x, sens, alpha: alpha * Math.min(1, a / 160) };
-      c.save(); c.globalAlpha = 0.42 * o.alpha; c.fillStyle = '#1a0503'; c.beginPath(); c.ellipse(o.x, y + 2, haut * 0.36, haut * 0.07, 0, 0, 7); c.fill(); c.restore();
+      const { x, y, large, sens, lumiere } = place, pose = typeof PIXELS !== 'undefined' && PIXELS[p.q.id] ? PIXELS[p.q.id].anims.attente[0][3] : p.planche.anims.attente[0][3], haut = hauteur(p.q.id, pose, place), o = { x: x + (milieu ? 0 : (1 - k) * (x < 640 ? -90 : 90)), y: y + (milieu ? (1 - k) * 26 : 0), haut, large, ms: ms + x, sens, alpha: alpha * Math.min(1, a / 160) };
+      c.save(); c.globalAlpha = 0.42 * o.alpha; c.fillStyle = '#1a0503'; c.beginPath(); c.ellipse(o.x, y + 2, place.corps * 0.37, place.corps * 0.072, 0, 0, 7); c.fill(); c.restore();
       const geste = milieu && a > ENTREE + 260 && !calme ? a - ENTREE - 260 : null, ombre = 1 - borne((a - ENTREE * 0.55) / 240); PANTIN.dessiner(c, p.planche, { ...o, lumiere, geste, contour: milieu ? montre.clair : null, bord: 2 }); if (ombre > 0) PANTIN.dessiner(c, p.planche, { ...o, ton: '#1c0906', alpha: o.alpha * ombre });
     }
     const scene = LUEURS.animer(el, 'taverne-scene', (c, ms) => {
@@ -38,6 +45,7 @@ var VITRINE = (function (T, PANTIN, LUEURS) {
     presenter(DEFILE[0]); return { toile: scene.toile, choisir: (cle) => { choisie = cle; presenter(cle); }, tourner: (pas) => { choisie = montre.r.cle; presenter(choisie, pas); } };
   }
 
-  return { DEFILE, trio, creer };
-})(typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'));
+  return { DEFILE, PLACES, trio, grandeur, hauteur, creer };
+})(typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'),
+  typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'), typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'));
 if (typeof module !== 'undefined') module.exports = VITRINE;

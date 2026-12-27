@@ -25,6 +25,8 @@ var EVO_CHAINES = {
   marco: ['soi|Le phénix de la première flotte', 'phenix|Marco le phénix|repos|Bluebird|feu|ruee|lumiere', 'wano|Phénix sur le champ de bataille|elan|Nashi no Tsubute|feu|miracle|glace'],
   jozu: ['soi|Commandant de la troisième flotte', 'diamant|Corps de diamant|mur|Charge de diamant|choc|ruee|lumiere'],
   vista: ['soi|Commandant de la cinquième flotte', 'fleurs|Sabres aux fleurs|tranchant|Cyclone de roses|lame|seisme:saigne|petale'],
+  dragon: ['ohara|Le combattant de la liberté', 'soi|Chef de l\'Armée révolutionnaire|meneur|Bourrasque de Loguetown|souffle|deluge:ralenti|vent', 'apogee|Le criminel le plus recherché|tempete|Souffle du dragon|feu|rayon:brule|feu'],
+  xebec: ['soi|À ses débuts', 'apogee|Davy D. Xebec|roi|Grande taille du clan Davy|lame|deluge:brise|ombre', 'monde|Je veux le monde|conquete|Lame d\'Eclipse|lame|rayon|ombre'],
   law: ['supernova|Supernova', 'soi|Chirurgien de la mort|technique|Injection Shot|lame|gros:saigne|lumiere', 'corsaire|Grand corsaire|technique|Counter Shock|foudre|assomme|foudre', 'wano|Chapeau de Wano|ombre|Shock Wille|foudre|rayon:brise|foudre', 'coeur|Lame qui perce les cœurs|brise|Puncture Wille|lame|marteau|foudre'],
   kid: ['soi|Eustass Kid', 'capitaine|Captain Kid|bourru|Repel|tir|balaye|fer', 'dragon|Défier un dragon|chasseur|Punk Corna Dio|choc|ruee|fer', 'aimant|Capitaine magnétique|epines|Punk Rotten|choc|deluge|fer', 'demon|Silhouette démoniaque|geant|Assign|souffle|aura:ralenti|foudre', 'damned|Damned Punk|allonge|Damned Punk|foudre|rayon:brise|foudre'],
   hawkins: ['soi|Basil Hawkins', 'magicien|Le magicien|malaise|Straw Man|souffle|cri:bouclier|bois', 'headliner|Headliner|sursaut|The Tower|lame|deluge:affaibli|bois'],

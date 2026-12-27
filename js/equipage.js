@@ -1,5 +1,5 @@
 // Page Équipage : les places au combat, la reserve triee, et la carte de celui qu'on regarde.
-var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER) {
+var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER, VIVANT) {
   'use strict';
 
   const rangDe = (m) => R.rareteAu(m.id, m.grade), place = (cle) => TAVERNE.ORDRE.indexOf(cle); // sa rarete d'aujourd'hui, promotions comprises
@@ -41,7 +41,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
 
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
-   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former(), fruit(cle) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
+   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former(), portraits(), fruit(cle) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
     const { el } = ctx, rarete = (m) => TAVERNE.RARETES[rangDe(m)], style = (m) => `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${rarete(m).couleur}`, attend = vue.echange !== null, etoiles = (m) => AFFICHE.etoiles(el, rarete(m).etoiles);
@@ -53,7 +53,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     function poste(id, k) {
       if (!id) return el('li', { classe: 'poste vide' }, 'Place libre');
       const m = P.membre(p, id), mene = k === 0, agir = () => (attend ? gestes.prendre(id) : gestes.choisir(id));
-      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(m), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, ctx.moteur().vignette(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178])), el('span', { classe: 'plaque' }, etoiles(m), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)), croix(m));
+      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(m), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, VIVANT.creer(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178]), k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: document.documentElement.dataset.animations === 'calmes' }), el('span', { classe: 'plaque' }, etoiles(m), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)), croix(m));
       if (evolue(p, m)) face.classList.add('evolue');
       return el('li', { classe: 'poste' }, face, el('button', { classe: 'meneur', 'aria-pressed': String(mene), 'data-meneur': id, title: mene ? 'C\'est lui qu\'on voit marcher sur les îles.' : `Mettre ${nomDe(id)} en tête : c'est lui qu'on verra marcher sur les îles.`, clic: () => gestes.mener(id) }, mene ? 'En tête' : 'Mettre en tête'));
     }
@@ -73,7 +73,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
         el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
-          : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens, ...(attend ? [] : FRUITIER.enReserve(p).map((cle) => el('button', { classe: 'fruit-garde', 'data-fruit': cle, title: `${FRUITIER.lire(cle).nom} : choisir qui le mange`, 'aria-label': `${FRUITIER.lire(cle).nom}, fruit du démon : choisir qui le mange`, clic: () => gestes.fruit(cle) }, el('i', { classe: 'festin-fruit' }))))),
+          : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? null : el('button', { classe: 'preparer', 'data-ico': 'portraits', 'data-action': 'portraits', title: 'Tous ceux que tu as croisés, et leur histoire', clic: gestes.portraits }, 'Portraits', el('small', {}, `${P.croises(p).length} sur ${D.JOUABLES.length}`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens, ...(attend ? [] : FRUITIER.enReserve(p).map((cle) => el('button', { classe: 'fruit-garde', 'data-fruit': cle, title: `${FRUITIER.lire(cle).nom} : choisir qui le mange`, 'aria-label': `${FRUITIER.lire(cle).nom}, fruit du démon : choisir qui le mange`, clic: () => gestes.fruit(cle) }, el('i', { classe: 'festin-fruit' }))))),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
         n ? el('div', { classe: 'reserve-cadre' }, liste, personne) : el('p', { classe: 'reserve-vide' }, 'Paie une tournée à la taverne : quelqu\'un se lèvera pour te suivre.')),
@@ -82,5 +82,5 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
   }
 
   return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;
