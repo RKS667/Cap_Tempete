@@ -1,7 +1,16 @@
 /* L'onglet PVP : deux grandes cases au milieu de l'arene, chacune barree d'une banniere tant qu'elle n'est pas ouverte. */
 [data-ico="pvp"]::before { background-image: url(../assets/interface/ico_pvp.png) !important; }
 .barre nav button[data-ico="pvp"] { min-width: 104px; } /* trois lettres : sans cela, son panneau serait bien plus etroit que les autres */
-.page.pvp { display: grid; place-items: center; padding: 96px 40px 30px; overflow: hidden; background: linear-gradient(rgba(24, 12, 14, .3), rgba(24, 12, 14, .62)), url(../assets/scenes/dress_arene.jpg) 50% 40% / cover no-repeat; }
+.page.pvp { display: grid; place-items: center; padding: 96px 40px 30px; overflow: hidden; }
+/* Le Colisee, derriere toutes les pages du PVP : une photo prise dans un lieu bati pour elles (recherche/outils/atelier/essai/colisee_photo.js), au soleil pour s'entrainer, la nuit pour se battre ; puis des confettis qui tombent. */
+.page:is(.pvp, .entrainer, .palmares, .col-porte, .col-face) { overflow: hidden; isolation: isolate; background: #24130c; }
+.page:is(.pvp, .entrainer, .palmares, .col-porte, .col-face)::before { content: ''; position: absolute; inset: 0; z-index: -2; image-rendering: auto; background: linear-gradient(rgba(24, 12, 14, var(--voile-haut, .16)), transparent 34% 56%, rgba(24, 12, 14, var(--voile-bas, .5))), var(--colisee, url(../assets/scenes/colisee_jour.jpg)) 50% 50% / cover no-repeat; }
+.page:is(.pvp, .entrainer, .palmares, .col-porte, .col-face)::after { content: ''; position: absolute; inset: -1280px 0 0 -640px; z-index: -1; pointer-events: none; background: url(../assets/interface/confettis.png) 0 0 / 640px, url(../assets/interface/confettis.png) 170px 90px / 320px; opacity: .85; animation: confettis 34s linear infinite; }
+.page:is(.colisee, .palmares, .col-porte, .col-face) { --colisee: url(../assets/scenes/colisee_soir.jpg); }
+.page:is(.entrainer, .col-face)::before { inset: -6px; filter: blur(1.6px) brightness(.84); } /* la foule passe au second plan : on lit d'abord les combattants */
+.page:is(.entrainer, .col-face) .ent-corps { filter: drop-shadow(0 0 2px rgba(20, 8, 4, .85)) drop-shadow(0 3px 5px rgba(20, 8, 4, .5)); }
+@keyframes confettis { to { transform: translate(640px, 1280px); } }
+[data-animations="calmes"] .page::after { animation: none; }
 .arene-cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 560px 560px; gap: 40px; }
 .arene-case { position: relative; display: grid; grid-template-rows: 330px auto; padding: 14px; background: #2a1710; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 12 fill / 14px; filter: drop-shadow(0 8px 0 rgba(18, 8, 4, .45)); }
 .arene-case.classe { border-image-source: url(../assets/interface/cadre_laiton.png); }

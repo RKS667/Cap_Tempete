@@ -18,8 +18,8 @@ var ARENE = (function (EVOLUTIONS) {
       el('div', { classe: 'arene-mots' }, el('h2', {}, c.nom), el('p', {}, c.texte)), c.bientot ? el('strong', { classe: 'arene-banniere' }, ANNONCE) : el('button', { classe: 'principal arene-entrer', 'data-ouvre': c.cle, clic: () => ouvrir(c.cle) }, c.entrer));
   }
 
-  /** @param {{ vignette: Function, ouvrir: (cle: string) => void }} outils vignette : celle du rendu en service. ouvrir : entrer dans une case ouverte */
-  function creer(el, p, outils) { return el('section', { classe: 'page pvp', 'aria-label': 'PVP' }, el('ul', { classe: 'arene-cases' }, ...CASES.map((c, i) => tuile(el, outils, p, c, i)))); }
+  /** @param {{ vignette: Function, ouvrir: (cle: string) => void, registres: () => Node[] }} outils vignette : celle du rendu en service. ouvrir : entrer dans une case ouverte. registres : les boutons Classement et Statistiques (palmares.js) */
+  function creer(el, p, outils) { return el('section', { classe: 'page pvp', 'aria-label': 'PVP' }, el('nav', { classe: 'arene-registres', 'aria-label': 'Palmarès' }, ...outils.registres()), el('ul', { classe: 'arene-cases' }, ...CASES.map((c, i) => tuile(el, outils, p, c, i)))); }
 
   return { CASES, ANNONCE, face, creer };
 })(typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));

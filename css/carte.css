@@ -138,6 +138,7 @@
 .defi-gagne { color: #8a5406; }
 .panneau-ile .reputation, .foudre { font-size: 15px; color: var(--encre2); }
 .revanche { font-weight: 700; color: var(--vert); }
+.panneau-ile .haki { font-size: 15px; font-weight: 700; color: var(--rouge2); }
 .panneau-ile .rangee { padding-top: 8px; }
 .panneau-ile .rangee button { flex: 1; padding: 12px 6px 15px; }
 .trophee { display: grid; gap: 6px; padding: 11px 14px; background: #fff3cf; box-shadow: 0 0 0 2px #a5690f; }

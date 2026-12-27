@@ -52,8 +52,8 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   }
 
   function voile(p, mer, k, pris) {
-    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.max(1, niveauMer(p, mer) + g.ecart), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
-    return { id: `v${k}`, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: payer(g.pieces), part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
+    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.max(1, niveauMer(p, mer) + g.ecart), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d).map((m) => P.aguerrir(m, P.hakiAuLarge(p, mer))), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
+    return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: payer(g.pieces), part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
   }
 
   /** Le prochain amiral de cette mer, des que l'equipage y a gagne assez d'iles. */
@@ -78,7 +78,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   /** Reglages du combat, a donner a REGLES.creerCombat. Les canons du chantier arment aussi ton pont. Passe la manche du naufrage, les coques prennent l'eau : rien ne traine. */
   function combat(p, v) {
     if (v.chasse) return CHASSE.combat(p, v); const canons = [N.niveauDe(p, 'canons') >= CANONS_DOUBLES ? 2 : 1, v.niveau >= NIVEAU_DEUX_CANONS ? 2 : 1];
-    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: v.ennemis, boss: Boolean(v.amiral), vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: v.amiral ? 'largesoir' : 'large', livrees: [N.couleurs(p), v.livree], terrain: v.amiral ? ARENES.lire(v.pont) : ARENES.pont({ graine: v.graine, canons, barils: (GENRES[v.genre] || {}).barils }) };
+    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: v.ennemis, haki: P.hakiAuLarge(p, v.mer), boss: Boolean(v.amiral), vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: v.amiral ? 'largesoir' : 'large', livrees: [N.couleurs(p), v.livree], terrain: v.amiral ? ARENES.lire(v.pont) : ARENES.pont({ graine: v.graine, canons, barils: (GENRES[v.genre] || {}).barils }) };
   }
 
   /** Victoire en mer. Un amiral laisse son ordre de bord ; la chasse battue, quinze navires ressortent. Renvoie { partie, bilan }. */

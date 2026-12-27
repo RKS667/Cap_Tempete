@@ -52,7 +52,7 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   /** Reglages du combat : elle s'est hissee sur une epave, bord a bord avec le navire. */
   function combat(p, bete) {
     const canons = [N.niveauDe(p, 'canons') >= 2 ? 2 : 1, 0];
-    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: bete.ennemis, boss: true, vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: bete.forcee ? 'largesoir' : 'large', livrees: [N.couleurs(p), { teinte: '#3c4a44', embleme: 'aucun' }], terrain: ARENES.pont({ graine: bete.graine, canons }) };
+    return { joueurs: p.equipe.map((id) => P.combattant(p, id)), ennemis: bete.ennemis, haki: P.auNouveauMonde(etatDe(p).port) ? P.hakiAuLarge(p, 2) : 0, boss: true, vagues: [], but: 'chef', barils: 0, maree: MANCHE_NAUFRAGE, faveurs: N.faveurs(p), ordre: p.ordre || null, large: true, biome: bete.forcee ? 'largesoir' : 'large', livrees: [N.couleurs(p), { teinte: '#3c4a44', embleme: 'aucun' }], terrain: ARENES.pont({ graine: bete.graine, canons }) };
   }
   /** Est-ce la premiere fois qu'on peut la vaincre ? */
   const neuve = (p, bete) => !etatDe(p).vaincues.includes(bete.cle);

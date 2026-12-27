@@ -315,7 +315,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   // --- images pour les menus -------------------------------------------------
   /** Petit canvas : 'tete' (portrait) ou 'corps' (personnage entier). */
   function vignette(id, l, h, cadrage = 'corps') {
-    const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) toile.classList.add('sacree');
+    const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) toile.classList.add('sacree'); if (cadrage !== 'tete' && CADRER.classe(id)) toile.classList.add('colosse');
     const peindre = () => dessinerVignette(toile.getContext('2d'), id, l, h, cadrage); if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); })); return toile;
   }
   function dessinerVignette(c, id, l, h, cadrage) {

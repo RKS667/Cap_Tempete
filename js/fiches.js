@@ -70,10 +70,11 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     return rang;
   }
 
-  function ligneLiens(ids, vide) {
+  /** court : sans les noms, qui passent dans la bulle ; pour les lignes qui n'ont la place que d'une. */
+  function ligneLiens(ids, vide, court = false) {
     const actifs = liensActifs(ids), n = noeud('p', 'liens');
     if (!actifs.length) { n.textContent = vide; return n; }
-    actifs.forEach((l) => { const g = noeud('span', 'lien-detail'); g.append(lien(l), ` ${concernes(l, ids)} : ${B.texteLien(l)}`.replace(/ (?=[%:])/g, '\u00a0')); n.append(g); });
+    actifs.forEach((l) => { const g = noeud('span', 'lien-detail'); const qui = concernes(l, ids); if (court) g.title = qui; g.append(lien(l), ` ${court ? '' : qui + ' : '}${B.texteLien(l)}`.replace(/ (?=[%:])/g, '\u00a0')); n.append(g); });
     return n;
   }
 

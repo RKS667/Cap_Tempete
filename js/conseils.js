@@ -13,6 +13,7 @@ var CONSEILS = (function (D, R, ORDRES) {
   // Du plus rare au plus courant : le premier qui convient s'affiche. base : connu de qui a deja joue. rythme : suite du texte quand les coups se jouent au bon moment.
   const LISTE = [
     { cle: 'bouger', base: true, titre: 'À toi de jouer', texte: 'Clique une case bleue pour bouger, puis un ennemi pour le frapper.', rythme: ' Quand le cercle touche l\'anneau blanc, clique ou appuie sur Espace : le coup fait plus mal.', quand: () => true },
+    { cle: 'haki', titre: 'Ici, ils ont le Haki', texte: 'Dans le Nouveau Monde, un coup mal placé glisse sur leur armure, et une parade manquée coûte cher. Vise bien l\'anneau, regarde les zones, garde ton élan. L\'Auto ne suffit plus ici.', quand: (e, u, c) => c.haki > 0 },
     { cle: 'annonce', titre: 'Un gros coup se prépare', texte: 'Il tombera sur la zone violette au prochain tour de celui qui porte le « ! ». Sors-en, ou frappe-le avec l\'attaque simple : il recule, et sa zone avec lui.', quand: (e) => R.menaces(e).some((m) => !m.allie) },
     { cle: 'eau', titre: 'Jette-le à l\'eau', texte: 'Il est dos à l\'eau. « Bousculer », touche 5, le pousse d\'une case. Il en ressort affaibli, et ceux qui ont mangé un fruit du démon coulent à pic.', quand: auBordDeLeau },
     { cle: 'discorde', titre: 'Ils se sont blessés entre eux', texte: 'Un des leurs a pris un coup de son propre camp. Il ne sait plus de qui se garder : il encaisse 25 % de dégâts en plus jusqu\'à la fin du combat. C\'est le moment.', quand: (e) => eux(e).some((c) => c.discorde) },
@@ -39,7 +40,7 @@ var CONSEILS = (function (D, R, ORDRES) {
    * @param {object} e etat du combat
    * @param {string} uid celui qui joue
    * @param {string[]} vus cles deja montrees
-   * @param {{ minutage?: boolean }} contexte ce que ce combat permet
+   * @param {{ minutage?: boolean, haki?: number }} contexte ce que ce combat permet
    */
   function prochain(e, uid, vus, contexte = {}) {
     const u = R.unite(e, uid), c = LISTE.find((x) => !vus.includes(x.cle) && x.quand(e, u, contexte)); return c ? { ...c, texte: c.texte + ((contexte.minutage && c.rythme) || '') } : null;

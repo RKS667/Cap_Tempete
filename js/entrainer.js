@@ -57,7 +57,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     // --- les deux camps ----------------------------------------------------------------------------
     function equipe(gens, nom, camp, a, eux) {
       const deux = a.genre === 'amis', titre = deux ? el('button', { classe: 'ent-nom', 'data-ent': `cote-${camp}`, 'aria-pressed': String(cote === camp), title: 'La réserve remplit ce camp', clic: () => { cote = camp; avis = ''; dessiner(); } }, nom) : el('h3', { classe: 'ent-nom' }, nom);
-      return el('div', { classe: `ent-camp ${eux ? 'eux' : 'nous'}` }, titre, el('ul', { classe: 'postes' }, ...Array.from({ length: camp || !gens.length ? R.TAILLE_EQUIPE : gens.length }, (_, k) => poste(ctx, gens[k], k, camp, (id) => choisir(id, camp)))), FICHES.ligneLiens(gens.map((m) => m.id), ''));
+      return el('div', { classe: `ent-camp ${eux ? 'eux' : 'nous'}` }, titre, el('ul', { classe: 'postes' }, ...Array.from({ length: camp || !gens.length ? R.TAILLE_EQUIPE : gens.length }, (_, k) => poste(ctx, gens[k], k, camp, (id) => choisir(id, camp)))), FICHES.ligneLiens(gens.map((m) => m.id), '', true));
     }
     function sable(p, a, face) {
       const part = X.balance(p), pret = X.pret(p), siens = a.equipe.map((id) => P.membre(p, id));

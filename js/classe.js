@@ -1,5 +1,5 @@
 // Le classe du PVP : les rangs, les points, et de quoi lancer un duel, contre un joueur ou contre l'ordinateur. Fonctions pures ; la rencontre est dans rencontre.js, l'ecran dans colisee.js.
-// p.classe : { id, nom, pts, haut, gagnes, perdus, serie, record, tirage, enCours, duels, bande }. haut : le plus de points jamais eus ; enCours : le duel commence, s'il n'a pas fini ; duels : les derniers ; bande : les joueurs deja croises.
+// p.classe : { id, nom, pts, haut, gagnes, perdus, serie, record, tirage, enCours, duels, bande, stats }. haut : le plus de points jamais eus ; enCours : le duel commence, s'il n'a pas fini ; duels : les derniers ; bande : les joueurs deja croises ; stats : le detail des duels, pour la page Statistiques (palmares.js).
 // L'equipe est celle de l'onglet PVP (p.arene.equipe) : les vrais personnages de la partie, tous ramenes au niveau 40. Leurs evolutions, leur rang, leurs talents choisis, leur maitrise et leur fruit du demon comptent ; le navire, jamais.
 var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE) {
   'use strict';
@@ -43,9 +43,21 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const compte = (n, max = 1e6) => (Number.isInteger(n) && n >= 0 && n <= max ? n : 0), estNumero = (t) => typeof t === 'string' && /^[0-9a-f]{16}$/.test(t), liste = (l) => (Array.isArray(l) ? l : []);
   const lireDuel = (d) => (d && ISSUES.includes(d.issue) && typeof d.nom === 'string' ? { nom: d.nom.slice(0, 60), issue: d.issue, pts: Number.isInteger(d.pts) ? d.pts : 0, bot: d.bot === true } : null);
   const lireAmi = (a) => (a && estNumero(a.id) && RENCONTRE.nommer(a.nom) ? { id: a.id, nom: RENCONTRE.nommer(a.nom), pts: compte(a.pts), gagnes: compte(a.gagnes), perdus: compte(a.perdus) } : null);
+  const PAIRES = ['joueurs', 'bots'], TOTAUX = ['ko', 'pertes', 'manches', 'finis', 'parfaits', 'rapide'];
+  const lirePaire = (l) => [compte(liste(l)[0]), compte(liste(l)[1])];
+  /** Le detail des duels. joueurs, bots : [gagnes, perdus] contre chacun ; ko, pertes : mis au tapis, et perdus ; manches, finis : pour la duree moyenne ; parfaits : gagnes sans perdre personne ; rapide : la victoire la plus courte, en manches ; persos : { id: [gagnes, perdus] }. */
+  function lireStats(s) {
+    const t = s && typeof s === 'object' ? s : {}, persos = t.persos && typeof t.persos === 'object' ? t.persos : {};
+    return { ...Object.fromEntries(PAIRES.map((k) => [k, lirePaire(t[k])])), ...Object.fromEntries(TOTAUX.map((k) => [k, compte(t[k])])), persos: Object.fromEntries(Object.entries(persos).filter(([id]) => Object.hasOwn(D.PERSOS, id)).map(([id, l]) => [id, lirePaire(l)])) };
+  }
+  /** Ce qu'un duel fini ajoute au detail. bilan : { ko, pertes, manches }, ou rien si le combat n'a pas eu lieu jusqu'au bout. */
+  function compter(s, issue, { bot, equipe: ids, bilan }) {
+    const g = issue === 'victoire' ? 1 : 0, ajouter = ([a, b]) => [a + g, b + 1 - g], k = bot ? 'bots' : 'joueurs', b = bilan || { ko: 0, pertes: 0, manches: 0 }, long = b.manches > 0;
+    return { ...s, [k]: ajouter(s[k]), ko: s.ko + b.ko, pertes: s.pertes + b.pertes, manches: s.manches + b.manches, finis: s.finis + (long ? 1 : 0), parfaits: s.parfaits + (g && long && !b.pertes ? 1 : 0), rapide: g && long ? Math.min(s.rapide || Infinity, b.manches) : s.rapide, persos: { ...s.persos, ...Object.fromEntries(ids.map((id) => [id, ajouter(s.persos[id] || [0, 0])])) } };
+  }
   function lire(p) {
     const c = p.classe || {}, pts = compte(c.pts), e = c.enCours;
-    return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut: Math.max(pts, compte(c.haut)), gagnes: compte(c.gagnes), perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX) };
+    return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut: Math.max(pts, compte(c.haut)), gagnes: compte(c.gagnes), perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats) };
   }
   const ranger = (p, plus) => ({ ...p, classe: { ...lire(p), ...plus } });
   /** Prend un nom, et un numero au hasard la premiere fois. */
@@ -58,14 +70,19 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
 
   /** Un duel commence : tant qu'il n'est pas fini, il est note. Fermer la page, c'est abandonner. */
   const engager = (p, { nom, pts, bot = false, ami = null }) => ranger(p, { enCours: { nom, pts, bot, ami }, tirage: lire(p).tirage + 1 });
-  /** Le duel est fini. issue : 'victoire', 'defaite' ou 'nul'. Rend { p, delta, avant, apres, monte, prix } ; prix : ce que paie un rang atteint pour la premiere fois. */
-  function conclure(p, issue) {
+  /** Le duel est fini. issue : 'victoire', 'defaite' ou 'nul'. bilan : voir compter. Rend { p, delta, avant, apres, monte, prix } ; prix : ce que paie un rang atteint pour la premiere fois. */
+  function conclure(p, issue, bilan = null) {
     const c = lire(p), e = c.enCours; if (!e || !ISSUES.includes(issue)) return { p, delta: 0, avant: situer(c.pts), apres: situer(c.pts), monte: false, prix: null };
     const { gagne, perd } = enJeu(c.pts, e.bot ? c.pts : e.pts), delta = issue === 'victoire' ? gagne : issue === 'defaite' ? 0 - perd : 0, pts = c.pts + delta, g = issue === 'victoire' ? 1 : 0, d = issue === 'defaite' ? 1 : 0, serie = g ? c.serie + 1 : d ? 0 : c.serie;
     const bande = c.bande.map((a) => (a.id === e.ami ? { ...a, gagnes: a.gagnes + g, perdus: a.perdus + d } : a)), haut = Math.max(c.haut, pts), neuf = indexDe(haut) > indexDe(c.haut), prix = neuf ? PRIX[indexDe(haut)] : null;
-    let q = ranger(p, { pts, haut, gagnes: c.gagnes + g, perdus: c.perdus + d, serie, record: Math.max(c.record, serie), enCours: null, bande, duels: [{ nom: e.nom, issue, pts: delta, bot: e.bot }, ...c.duels].slice(0, DUELS_GARDES) });
+    let q = ranger(p, { pts, haut, gagnes: c.gagnes + g, perdus: c.perdus + d, serie, record: Math.max(c.record, serie), enCours: null, bande, stats: issue === 'nul' ? c.stats : compter(c.stats, issue, { bot: e.bot, equipe: X.lire(p).equipe, bilan }), duels: [{ nom: e.nom, issue, pts: delta, bot: e.bot }, ...c.duels].slice(0, DUELS_GARDES) });
     if (prix) q = P.gagnerPieces(P.offrir(P.trouver(q, { ecus: prix.ecus, planches: prix.planches }).partie, prix.offertes), prix.pieces); return { p: q, delta, avant: situer(c.pts), apres: situer(pts), monte: indexDe(pts) > indexDe(c.pts), prix };
   }
+
+  /** Tous ceux qu'on connait et soi, du plus haut au plus bas : [{ id, nom, pts, moi, gagnes, perdus }]. Les points des autres sont ceux du jour ou on les a croises. */
+  function classement(p) { const c = lire(p); return [...(c.nom ? [{ id: c.id, nom: c.nom, pts: c.pts, moi: true, gagnes: c.gagnes, perdus: c.perdus }] : []), ...c.bande.map((a) => ({ ...a, moi: false }))].sort((a, b) => b.pts - a.pts || Number(b.moi) - Number(a.moi)); }
+  /** Ceux qu'on engage le plus : [{ id, duels, gagnes, part }]. part : ses victoires, de 0 a 1. */
+  const favoris = (p) => Object.entries(lire(p).stats.persos).map(([id, [g, d]]) => ({ id, duels: g + d, gagnes: g, part: g / (g + d) })).filter((x) => x.duels).sort((a, b) => b.duels - a.duels || b.part - a.part);
 
   // --- l'equipe qui voyage --------------------------------------------------------------------------
   const CHAMPS = ['id', 'stade', 'forme', 'gardees', 'grade', 'choix', 'eveil', 'fruit', 'maitrise'];
@@ -111,6 +128,6 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** L'empreinte des personnages et des regles de ce jeu. Deux joueurs ne se battent que s'ils ont la meme : sinon, leurs deux combats ne seraient pas le meme. */
   function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, R, NIVEAU, MAREE, RANGS, X.TERRAINS], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return version; }
 
-  return { NIVEAU, MAREE, PALIER, RANGS, PRIX, ACQUIS, situer, enJeu, lire, signer, croiser, engager, conclure, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
+  return { NIVEAU, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, enJeu, lire, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
 if (typeof module !== 'undefined') module.exports = CLASSE;

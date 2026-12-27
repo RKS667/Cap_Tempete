@@ -13,6 +13,8 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
   };
   /** Pourquoi le duel s'est fini ainsi, en une phrase. */
   const direFin = ({ issue, cause }, nom) => (CAUSES[issue][cause] || CAUSES[issue].fin)(nom);
+  /** Ce que les statistiques retiennent d'un combat : ceux d'en face mis au tapis, les notres, et sa duree en manches. */
+  function compterCombat({ etat, camp = 'joueur' }) { const tombes = (nous) => etat.unites.filter((u) => (u.camp === camp) === nous && ['joueur', 'ennemi'].includes(u.camp) && u.pv <= 0).length; return etat ? { ko: tombes(false), pertes: tombes(true), manches: etat.manche } : null; }
   /** Combien de ses talents comptent ici : ceux qu'il a choisis, jusqu'au niveau 40. */
   const talentsDe = (m) => (m.choix || []).filter((c) => Number.parseInt(c, 10) <= PALIERS).length;
 
@@ -79,7 +81,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
     function dessiner() {
       const p = jeu.partie(), c = C.lire(p), pris = X.lire(p).equipe, libres = P.membre(p, pris.find((id) => P.talentsLibres(P.membre(p, id)) > 0)), n = libres ? P.talentsLibres(libres) : 0;
       const dit = avis || (libres ? `${nomDe(libres.id)} a ${n} talent${n > 1 ? 's' : ''} à choisir, dans l'onglet Équipage.` : ''), gens = EQUIPAGE.reserve({ ...p, equipe: pris }, { filtre: 'tous', tri: 'rarete' }).map((m) => ({ ...m, niveau: C.NIVEAU }));
-      page = el('section', { classe: 'page entrainer colisee', 'aria-label': 'Classé' }, el('header', { classe: 'ent-tete' }, bouton('Retour', jeu.retour, 'petit', { 'data-ent': 'retour' }), el('h2', {}, 'Classé'), el('p', { classe: 'ent-bilan' }, ...(c.gagnes || c.perdus ? [el('b', {}, `${c.gagnes} victoire${c.gagnes > 1 ? 's' : ''}`), el('b', {}, `${c.perdus} défaite${c.perdus > 1 ? 's' : ''}`), c.serie > 1 ? el('b', { classe: 'or' }, `${c.serie} à la suite`) : null] : ['Un duel, des points : monte de Mousse à Roi des pirates.']))),
+      page = el('section', { classe: 'page entrainer colisee', 'aria-label': 'Classé' }, el('header', { classe: 'ent-tete' }, bouton('Retour', jeu.retour, 'petit', { 'data-ent': 'retour' }), el('h2', {}, 'Classé'), el('p', { classe: 'ent-bilan' }, ...(c.gagnes || c.perdus ? [el('b', {}, `${c.gagnes} victoire${c.gagnes > 1 ? 's' : ''}`), el('b', {}, `${c.perdus} défaite${c.perdus > 1 ? 's' : ''}`), c.serie > 1 ? el('b', { classe: 'or' }, `${c.serie} à la suite`) : null] : ['Un duel, des points : monte de Mousse à Roi des pirates.'])), ...jeu.registres()),
         sable(p), carteRang(p), ENTRAINER.reserve(ctx, { titre: 'Pour ton équipe', avis: dit, gens, prendre: choisir, cherche, surCherche: (t) => { cherche = t; } }), bande());
       ENTRAINER.montrer(ctx, jeu.barre(), page, jeu.partie, (suite) => changer(suite));
     }
@@ -119,7 +121,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
 
     async function battre(combat, nom, contre) {
       const la = lieu(), r = await jeu.livrer({ biome: LIEU.biome, rumeur: RUMEURS.ECRANS.colisee }, combat, { titre: 'Duel classé', note: `En face : ${nom}.`, lieu: la, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle' } });
-      const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }, bilan = C.conclure(jeu.partie(), fin.issue); garder(bilan.p); enDuel = false; finir(fin, bilan, nom, la);
+      const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }, bilan = C.conclure(jeu.partie(), fin.issue, compterCombat(r)); garder(bilan.p); enDuel = false; finir(fin, bilan, nom, la);
     }
     function finir(fin, { delta, avant, apres, monte, prix }, nom, la) {
       const p = jeu.partie(), gagne = fin.issue === 'victoire', baisse = apres.rang < avant.rang, titre = monte ? 'Nouveau rang !' : { victoire: 'Victoire !', defaite: 'Défaite', nul: 'Duel annulé' }[fin.issue]; if (fin.issue !== 'nul') { SONS.musique(fin.issue); SONS.jouer(monte ? 'cran_legende' : fin.issue); }
@@ -131,6 +133,6 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, FACE_A_FACE, EQUIPA
     return { ouvrir: () => ouvrir() };
   }
 
-  return { ATTENTE, direFin, talentsDe, creer };
+  return { ATTENTE, direFin, talentsDe, compterCombat, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
 if (typeof module !== 'undefined') module.exports = COLISEE;

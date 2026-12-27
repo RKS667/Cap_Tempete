@@ -1,5 +1,5 @@
 // Partie en cours : equipage, ecus, iles ouvertes, recrutement, sauvegarde. Fonctions pures sauf la sauvegarde.
-var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER) {
+var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI) {
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
@@ -32,6 +32,18 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     if (p.gagnees.includes(FIN_HAUTE)) return NIVEAU_MAX;
     const loin = Math.max(1, ...p.ouvertes.filter((id) => SAGA.ILES.includes(id)).map((id) => ile(id).niveau));
     return Math.floor(lireLigne(HORIZON.points, loin));
+  }
+  /** Le niveau auquel l'histoire arrive sur cette ile, sur l'echelle d'aujourd'hui. */
+  const attendu = (i) => Math.round(lireLigne(HORIZON.points, i.niveau));
+  // Le Nouveau Monde : la, tout le monde maitrise le Haki (haki.js). Il souffle tant qu'on n'a pas une grosse avance sur l'ile.
+  const NOUVEAU_MONDE = 2, auNouveauMonde = (idIle) => Boolean(idIle) && ile(idIle).mer === NOUVEAU_MONDE;
+  const hakiDe = (p, idIle) => (auNouveauMonde(idIle) ? HAKI.force(niveauMoyen(p) - attendu(ile(idIle))) : 0);
+  const direHaki = (p, idIle) => (auNouveauMonde(idIle) ? HAKI.dire(hakiDe(p, idIle)) : '');
+  /** Ceux qui ont tenu jusque-la sont des durs : ils valent bien plus que leur niveau. haki : sa force ; avec lui, cela passe quand on a une grosse avance. */
+  const AGUERRIS = { pv: 1.8, atk: 1.4 }, aguerrir = (m, haki) => (haki ? { ...m, coriace: (m.coriace || 1) * (1 + (AGUERRIS.pv - 1) * haki), hargne: (m.hargne || 1) * (1 + (AGUERRIS.atk - 1) * haki) } : m);
+  /** Au large de cette mer : on le mesure a la prochaine ile a prendre, ou a la derniere quand tout est pris. */
+  function hakiAuLarge(p, mer) {
+    if (mer !== NOUVEAU_MONDE) return 0; const l = D.ILES.filter((i) => i.mer === mer && p.ouvertes.includes(i.id)).sort((a, b) => a.niveau - b.niveau), la = l.find((i) => !p.gagnees.includes(i.id)) || l.at(-1); return la ? hakiDe(p, la.id) : 1;
   }
   const depasse = (p, niveau) => Math.max(0, niveau + 1 - horizon(p));
   /** Ce que vaut l'experience pour quelqu'un de ce niveau : 1 sous l'horizon, puis moitie moins a chaque niveau. */
@@ -89,8 +101,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Chaque valeur est mesuree par recherche/outils/calibrer.sh : une equipe ordinaire passe du premier coup neuf fois sur dix au debut, une fois sur deux a la fin.
   const MURS = {
     ancres: 2.0, tonneaux: 1.9, carillon: 2.5, baratie: 2.1, semaphore: 2.0, lanterne: 4.5, cratere: 4.8, veilleurs: 3.4, salines: 2.7, sablier: 2.8, coques: 3.5,
-    voliere: 2.6, marmites: 3.0, serre: 4.3, duel: 3.0, citadelle: 3.4, brumes: 1.5, ambrelune: 2.7, oeil: 4.2, treille: 6.4, passe: 3.0, gueule: 1.5,
-    bastion: 3.5, miroirs: 3.6, golfe: 7.2, marche: 4.6, plateau: 5.7, fonderie: 5.7, quilles: 3.9, craie: 4.0, forge: 6.7, balise: 2.7, col: 5,
+    voliere: 2.6, marmites: 3.0, serre: 4.3, duel: 3.0, citadelle: 3.4, brumes: 1.5, ambrelune: 2.7, oeil: 4.2, treille: 6.4, passe: 3.6, gueule: 1.5,
+    bastion: 3.5, miroirs: 3.42, golfe: 9.79, marche: 4.88, plateau: 6.73, fonderie: 6.38, quilles: 4.06, craie: 4.8, forge: 9.11, balise: 2.75, col: 6.2,
   };
   const REVANCHE = { part: 0.08, max: 5 }, MUR = { atk: 0.8, usure: 0.13, part: { brise: 0.3, houle: 1, tempete: 1 } }; // atk : l'attaque monte moins vite que les PV ; part : ce que chaque difficulte garde du mur ; usure : ce qu'il en perd a chaque defaite contre lui, on ne reste jamais coince
   // Les combats a plusieurs vagues trainaient en longueur : la, le mur frappe plus et encaisse moins.
@@ -115,7 +127,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   /** Tout ce qu'il faut pour lancer le combat d'une ile, sauf les reglages du joueur. */
   function combatDe(p, idIle) {
-    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour && RIVAUX.mot(i) ? { mot: RIVAUX.mot(i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, boss: !retour, defaites: (p.revanches || {})[idIle] || 0, crans: retour ? 0 : reputation(p), but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
+    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour && RIVAUX.mot(i) ? { mot: RIVAUX.mot(i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, haki: hakiDe(p, idIle), boss: !retour, defaites: (p.revanches || {})[idIle] || 0, crans: retour ? 0 : reputation(p), but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
   const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
   /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
@@ -409,8 +421,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, REPUTATION, reputation, partReputation, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, horsEchelle, TOURNEE, valeur, auPrix, horizon, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, REPUTATION, reputation, partReputation, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, horsEchelle, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;

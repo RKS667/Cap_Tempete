@@ -58,6 +58,8 @@ var STATURES = (function (CORPS, CARRURES) {
     if (colosse) return BASE * colosse / corps;
     return borner(BASE * Math.min(PLAFOND, (taille / MOYEN) ** DOUCEUR) * (POSTURES[image] || 1) / corps, ETIRER);
   }
+  /** Quelqu'un qui domine tout le monde, a n'importe quel moment de son histoire : les menus aussi le montrent plus grand. */
+  const colosse = (id) => Boolean(COLOSSES[personne(id.replace(/_(apogee|sacre|zombie)$/, ''))]);
   const CASE = 70, DRESSE = 1.12, SIGNE = 1.65, AIR = 0.28; // une case, en pixels ; ce dont un dessin est etire vers le haut ; la hauteur d'un signe au-dessus d'une tete ordinaire ; l'air qu'on laisse, en cases
   /** A quelle hauteur ecrire un signe pour qu'il passe au-dessus de cette tete, et pas sur le visage d'un geant. echelle : la taille que le lieu impose, s'il en impose une. */
   function dessus(id, echelle) { const corps = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
@@ -68,6 +70,6 @@ var STATURES = (function (CORPS, CARRURES) {
   /** De combien ces deux-la doivent s'ecarter pour ne pas se marcher dessus : plus ils sont larges, plus ils se suivent de loin. */
   const ecart = (devant, derriere) => borner((largeur(devant) + largeur(derriere)) / 2 + JEU, ECARTS);
 
-  return { CM, COMME, FORMES, POSTURES, COLOSSES, HABITANTS, cm, de, dessus, largeur, ecart };
+  return { CM, COMME, FORMES, POSTURES, COLOSSES, HABITANTS, cm, de, colosse, dessus, largeur, ecart };
 })(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'), typeof CARRURES !== 'undefined' ? CARRURES : require('../assets/carrures.js'));
 if (typeof module !== 'undefined') module.exports = STATURES;

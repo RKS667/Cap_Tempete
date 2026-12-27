@@ -1,5 +1,5 @@
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -349,8 +349,9 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       scene.querySelector('.volet-page').scrollTop = haut; const but = typeof repere === 'string' && (scene.querySelector(`${repere}:not(:disabled)`) || scene.querySelector('[data-volet][aria-pressed="true"]')); if (but) but.focus({ preventScroll: true });
     }
     const entrainer = ENTRAINER.creer(ctx, { partie: () => partie, avancer, livrer, barre: () => barre('pvp'), retour: () => ecranPvp() });
-    const colisee = COLISEE.creer(ctx, { partie: () => partie, avancer, livrer, barre: () => barre('pvp'), retour: () => ecranPvp() });
-    function ecranPvp() { afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette, ouvrir: (cle) => (cle === 'classe' ? colisee : entrainer).ouvrir() })); }
+    const colisee = COLISEE.creer(ctx, { partie: () => partie, avancer, livrer, barre: () => barre('pvp'), retour: () => ecranPvp(), registres: () => palmares.boutons(() => colisee.ouvrir()) });
+    const palmares = PALMARES.creer(ctx, { partie: () => partie, barre: () => barre('pvp') });
+    function ecranPvp() { afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette, registres: () => palmares.boutons(ecranPvp), ouvrir: (cle) => (cle === 'classe' ? colisee : entrainer).ouvrir() })); }
     /** regarde : le portrait ouvert, garde pendant la partie. */
     function ecranPortraits(id) {
       const suite = Boolean(id), l = scene.querySelector('.galerie ul'), haut = l ? l.scrollTop : 0; if (id) regarde = id;
@@ -393,4 +394,4 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES);

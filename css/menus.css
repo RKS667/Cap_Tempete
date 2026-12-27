@@ -31,6 +31,11 @@
 .plaque b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .plaque small { font: 700 14px/1 var(--texte); color: #ffe08a; white-space: nowrap; }
 .plaque .xp { grid-column: 1 / -1; height: 8px; margin: 2px 0 0; }
+/* Loki et son pere : leurs cornes et leur fumee prennent toute l'image. On les grandit depuis les pieds ; dans un cadre ferme, un peu moins, et les cornes touchent le bord. */
+.colosse { transform-origin: 50% 100%; }
+.poste-face .colosse, .arene-duel .colosse { scale: 1.24; }
+.etendue .poste-face .colosse, .tuile .colosse, .carte-image .colosse, .dossier-image .colosse, .affiche-photo .colosse, .pal-gens .colosse { scale: 1.14; translate: 0 5%; }
+.colosse .colosse { scale: none; translate: none; }
 .poste-face.choisi .plaque { border-image-source: url(../assets/interface/bouton_bleu.png); }
 .equipage .xp i { transform-origin: 0 50%; }
 .meneur { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); padding: 3px 10px 5px; font-size: 14.5px; border-image: url(../assets/interface/petit_or.png) 10 fill / 10px stretch !important; color: var(--encre); text-shadow: none; white-space: nowrap; }

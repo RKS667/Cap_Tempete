@@ -4,7 +4,7 @@
 .arene-case:not(.fermee) { transition: filter .16s ease-out; }
 .arene-case:not(.fermee):hover { filter: drop-shadow(0 8px 0 rgba(18, 8, 4, .45)) brightness(1.1); }
 
-.page.entrainer { display: grid; grid-template: 44px 306px 1fr / 1fr 372px; gap: 8px 14px; padding: 84px 22px 16px; overflow: hidden; background: linear-gradient(rgba(24, 12, 14, .42), rgba(24, 12, 14, .2) 40%, rgba(24, 12, 14, .72)), url(../assets/scenes/dress_arene.jpg) 50% 36% / cover no-repeat; }
+.page.entrainer { display: grid; grid-template: 44px 306px 1fr / 1fr 372px; gap: 8px 14px; padding: 84px 22px 16px; overflow: hidden; }
 .ent-tete { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; }
 .ent-tete h2 { font-size: 32px; color: var(--craie); text-shadow: var(--relief); }
 .ent-bilan { margin: 0 0 0 auto; display: flex; gap: 18px; padding: 6px 16px 8px; font-size: 16px; color: var(--papier); background: rgba(36, 19, 12, .86); }

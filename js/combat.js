@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS) {
+var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS) {
   'use strict';
 
   let S = null; // scene en cours
@@ -12,8 +12,9 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
   /** Ce que vaut l'equipe en Auto, face a un chef, a la difficulte choisie. */
   const sansOrdres = () => R.SANS_ORDRES[S.options.difficulte] || R.SANS_ORDRES.houle;
-  const coutSansOrdres = () => `−${Math.round((1 - sansOrdres().attaque) * 100)} % de dégâts, +${Math.round((sansOrdres().defense - 1) * 100)} % reçus`, direSansOrdres = () => `Face à un chef, personne ne se bat bien sans tes ordres : ${coutSansOrdres()}.`;
-  const PRECISION = { attaque: { parfait: 1.3, bon: 1.12, rate: 1 }, defense: { parfait: 0.5, bon: 0.78, rate: 1 } };
+  const seul = (geste) => HAKI.enAuto(geste, S.boss ? sansOrdres() : null, S.haki, S.options.difficulte), autoCoute = () => Boolean(S.boss || S.haki > 0); // ce que vaut un coup en Auto ici, et s'il y perd quelque chose
+  const coutSansOrdres = () => `−${Math.round((1 - seul('attaque')) * 100)} % de dégâts, +${Math.round((seul('defense') - 1) * 100)} % reçus`, direSansOrdres = () => `${S.haki > 0 ? 'Ici, tout le monde maîtrise le Haki. Sans tes ordres, l\'équipage se fait balayer' : 'Face à un chef, personne ne se bat bien sans tes ordres'} : ${coutSansOrdres()}.`;
+  const { PRECISION } = HAKI;
 
   // --- outils ----------------------------------------------------------------
   const cleCase = (c) => c.x + ',' + c.y;
@@ -96,7 +97,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     const file = el('ol', 'file'); file.setAttribute('aria-label', 'Ordre des tours');
     haut.append(elan('joueur', 'Ton élan'), file, elan('ennemi', 'Élan ennemi')); if (S.moi !== 'joueur') haut.classList.add('a-droite');
     const reglages = el('div', 'hud-reglages'), rappel = el('div', 'hud-sans-ordres', `Sans tes ordres : ${coutSansOrdres()}`); rappel.hidden = true;
-    const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); rappel.hidden = !(S.auto && S.boss); if (S.auto && S.boss) { dire(direSansOrdres()); SONS.jouer('refus'); } commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false'); if (S.boss) auto.title = direSansOrdres();
+    const auto = bouton('petit', 'Auto', '', () => { S.auto = !S.auto; auto.setAttribute('aria-pressed', S.auto); rappel.hidden = !(S.auto && autoCoute()); if (S.auto && autoCoute()) { dire(direSansOrdres()); SONS.jouer('refus'); } commander({ type: 'reglage' }); }); auto.setAttribute('aria-pressed', 'false'); if (autoCoute()) auto.title = direSansOrdres();
     const vite = bouton('petit', 'Vitesse ' + S.options.vitesse, '', () => { const v = S.options.vitesse % VITESSE_MAX + 1; S.options = { ...S.options, vitesse: v }; vite.firstChild.textContent = 'Vitesse ' + v; S.surOption({ vitesse: v }); });
     const quitter = bouton('petit', 'Abandonner', '', () => { if (quitter.dataset.sur) { S.quitte = true; commander({ type: 'reglage' }); } else { quitter.dataset.sur = '1'; quitter.firstChild.textContent = 'Sûr ?'; setTimeout(() => { delete quitter.dataset.sur; quitter.firstChild.textContent = 'Abandonner'; }, 2500); } });
     const memento = MEMENTO.creer({ noeud: el, unites: () => S.e.unites, nomDe, annonces: S.options.annonces, signal });
@@ -261,7 +262,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   /** Montre le conseil du moment, une fois pour toutes. Renvoie de quoi le retirer. */
   function conseiller(uid) {
-    const vus = S.options.conseils || [], c = CONSEILS.prochain(S.e, uid, vus, { minutage: S.options.minutage }); if (!c) return null;
+    const vus = S.options.conseils || [], c = CONSEILS.prochain(S.e, uid, vus, { minutage: S.options.minutage, haki: S.haki }); if (!c) return null;
     const conseils = [...vus, c.cle]; S.options = { ...S.options, conseils }; S.surOption({ conseils, aideVue: true }); return CONSEILS.monter(S.hud.racine, c);
   }
   /** Note des conseils comme deja vus : le tutoriel les a dits a sa facon. */
@@ -385,9 +386,9 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   /** Anneau a rythme : renvoie 'parfait', 'bon' ou 'rate'. */
   /** Ce que vaut un geste. En Auto contre un chef, les siens se battent sans ordres. */
-  const justesse = (geste, note) => (S.auto && S.boss ? sansOrdres()[geste] : PRECISION[geste][note]);
+  const justesse = (geste, note) => (S.auto ? seul(geste) : HAKI.justesse(geste, note, S.haki, S.options.difficulte));
   async function minutage(uid, defense) {
-    if (!S.options.minutage || S.auto || S.presse) return 'rate';
+    if (S.auto || S.presse) return 'rate'; if (!S.options.minutage) return S.duel ? 'rate' : 'libre';
     const a = { uid, p: 0, ideal: ANNEAU.ideal, defense, resultat: null }; S.anneau = a;
     S.frappe = () => { const ms = a.p * ANNEAU.duree; if (a.resultat || ms < ANNEAU.debut) return; const ecart = Math.abs(ms - ANNEAU.ideal * ANNEAU.duree); a.resultat = ecart <= ANNEAU.parfait ? 'parfait' : ecart <= ANNEAU.bon ? 'bon' : 'rate'; };
     const lenteur = S.guide ? S.guide.anneau(defense) : 1, limite = ANNEAU.ideal * ANNEAU.duree + ANNEAU.bon; let vu = null; // au-dela, il est trop tard : inutile de faire attendre
@@ -685,7 +686,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
     S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
-      biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
+      biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
@@ -705,4 +706,4 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS);
+})(DONNEES, REGLES, BONUS, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS);
