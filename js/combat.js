@@ -163,7 +163,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     S.hud.ordre.disabled = !S.tour || !ORDRES.possible(S.e); if (!S.e.ordre && !S.hud.ordre.hidden) { S.hud.ordre.classList.add('donne'); S.hud.ordre.querySelector('small').textContent = 'ordre donné'; }
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
-    infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', `${u.pv} / ${u.pvMax} PV`));
+    infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', u.pvMax < 1000 ? `${u.pv} / ${u.pvMax} PV` : `${u.pv}/${u.pvMax}`));
     if (SOIGNEURS.de(u.id)) { const croix = el('i', 'croix-soin'); croix.title = SOIGNEURS.de(u.id).nom; infos.firstChild.append(croix); }
     infos.append(FICHES.resume(u, R.liens(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
@@ -197,7 +197,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
 
   /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
   const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
-  /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Marco. */
+  /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Law. */
   const vaAuxSiens = (u, t, x, y) => { const v = t.secours && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && v.uid !== u.uid; };
 
   /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */

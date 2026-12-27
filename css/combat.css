@@ -71,10 +71,10 @@
 .fiche .forme { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* une seule ligne : sinon les PV sortent du cadre */
 .fiche strong { font: 400 21px/1.05 var(--titre); color: var(--craie); white-space: nowrap; }
 .fiche .vie { height: 11px; margin: 4px 0 2px; }
-.fiche .pv { font: 700 14px/1.1 var(--texte); font-variant-numeric: lining-nums tabular-nums; color: #b9ecab; }
+.fiche .pv { white-space: nowrap; font: 700 14px/1.1 var(--texte); font-variant-numeric: lining-nums tabular-nums; color: #b9ecab; }
 .fiche .pastilles { justify-self: end; flex-wrap: nowrap; min-height: 21px; margin: 0; }
 .fiche .serrees { gap: 2px; }
-.fiche .serrees .pastille { padding: 1px 3px; }
+.fiche .serrees .pastille { padding: 1px 3px; font-size: 12.5px; }
 .actions { display: flex; gap: 6px; flex: 1; }
 .action { position: relative; flex: 1 1 0; min-width: 0; height: 78px; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 8px 6px 9px; text-align: center; }
 .action strong { font: 400 17px/1.05 var(--titre); }

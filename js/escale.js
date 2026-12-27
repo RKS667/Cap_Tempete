@@ -182,7 +182,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const grainePour = (p, o) => rangIle(P.ile(p.escale.ile)) * 97 + o.x * 31 + o.y * 7 + ((p.retours || {})[p.escale.ile] || 0) * 13;
   const AVANCE_BANDE = 3, MARQUES_BANDE = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
   /** Les bandes suivent l'equipe : un peu au-dessus de l'ile si elle a pris de l'avance, au niveau de l'equipe si l'ile est gagnee. */
-  const niveauBande = (p) => { const i = P.ile(p.escale.ile), moyen = P.niveauMoyen(p) - 1; return conquise(p) ? Math.max(i.niveau, moyen) : Math.max(1, i.niveau - 1, Math.min(i.niveau + AVANCE_BANDE, moyen)); };
+  const niveauBande = (p) => { const i = P.ile(p.escale.ile), moyen = P.niveauMoyen(p) - 1; return conquise(p) ? Math.max(i.niveau, moyen) : Math.max(1, i.niveau - 1, Math.min(P.horsEchelle(i.niveau + AVANCE_BANDE), moyen)); };
   const tailleBande = (n, g) => (n < 3 ? 2 : n < 12 ? 2 + g % 2 : n < 22 ? 3 : 3 + g % 2);
   /** Une bande : deux a quatre adversaires, montes en grade avec leur niveau. Le meneur porte parfois une marque de champion. */
   function bande(p, o) {

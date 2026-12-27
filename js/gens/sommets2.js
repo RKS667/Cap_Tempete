@@ -14,6 +14,7 @@ var GENS_SOMMETS2 = {
   oars: "Cinq cents ans dans la glace=pv11 def10 | Zombie numéro neuf cents=sur33 atk7 / Un Gomu Gomu de géant=1p25 atk9 ecl16 | Moria dans le ventre=2p22 abri8 def9",
   // --- la pire generation
   kid: "Assign=1p24 pose:ralenti | Punk Rotten=pv10 def11 / Damned Punk=2p34 atk11 | Punk Corna Dio=1p26 ecl19 vit5",
+  hawkins: "La Tour renversée=def13 1p18 | Carte de la Force=atk10 2p17 / Pourcentage de survie=sur33 def11 <contact9 | Carte du Fou=ecl28 1p19 vit5",
   drake: "Trahir les Cent Bêtes=dos28 atk8 | Ryu Ryu no Mi, allosaure=pv11 2p18 / X-Calibur=1p24 1d27 atk7 | Capitaine du SWORD=def14 aura9 vit5",
   bonney: "En route vers Egghead=vit8 atk7 | Capitaine à grand appétit=aura12 def9 / Douze ans et un cœur de géante=pv11 atk9 sur20 | Toshi Toshi no Mi=2p26 2m29 vit5",
   law: "Shock Wille=2p20 2d29 | Room : Silent=dep:esquive vit9 / Trafalgar D. Water Law=atk11 vit7 def7 | L'opération immortelle=reg3 soi4 sur19",

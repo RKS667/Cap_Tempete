@@ -82,7 +82,8 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
       tech('Sables', 'souffle', 'zone', 3, 1.05, 3, { etat: 'affaibli' }, 'Une tempête de sable qui affaiblit.'),
       tech('Desert Spada', 'lame', 'ligne', 4, 1.35, 4, { etat: 'saigne' }, 'Le sable tranche 4 cases et fait saigner.')],
     law: [
-      simple('Amputate', 'lame', 'Une coupe nette, sans douleur… au début.'),
+      // secours : en frappant, rend `soin` aux n allies les plus blesses, ou qu'ils soient ; il peut aussi viser l'un d'eux, sans frapper
+      { ...simple('Amputate', 'lame', 'Une coupe nette, et sa Room recoud les siens : 15 % des PV aux deux alliés les plus blessés, où qu\'ils soient. Il peut aussi viser un allié, sans frapper. Ne rapporte pas d\'élan.'), secours: 2, soin: 0.15, sansElan: true },
       tech('Shambles', 'lame', 'permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'),
       tech('Gamma Knife', 'lame', 'cible', 1, 1.6, 3, { etat: 'saigne' }, 'Atteint l\'intérieur : la plaie met du temps à se fermer.')],
     mihawk: [
@@ -116,8 +117,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
       tech('Hiken', 'feu', 'ligne', 4, 1.2, 3, { etat: 'brule' }, 'Une gerbe de feu qui balaie 4 cases.'),
       tech('Dai Enkai : Entei', 'feu', 'zone', 3, 1.4, 5, { etat: 'brule' }, 'Des piliers de feu jaillissent sur une croix.')],
     marco: [
-      // secours : en frappant, rend `soin` aux n allies les plus blesses, ou qu'ils soient ; il peut aussi viser l'un d'eux, sans frapper
-      { ...simple('Ongle', 'choc', 'Un coup de serres, et ses flammes rendent 15 % des PV aux deux alliés les plus blessés, où qu\'ils soient. Il peut aussi viser un allié, sans frapper. Ne rapporte pas d\'élan.'), secours: 2, soin: 0.15, sansElan: true },
+      simple('Ongle', 'choc', 'Un coup de serres.'),
       tech('Ho-in', 'choc', 'charge', 4, 1.3, 2, { pousse: 1 }, 'Fond sur la cible, les deux pieds en avant.'),
       soin('Fukkatsu no Aoi Hono', 'feu', TOUS, 0.3, 5, { etendue: 'equipe', purge: true }, 'Rend 30 % des PV à toute l\'équipe, lui compris, et retire les malus.')],
     barbe_blanche: [

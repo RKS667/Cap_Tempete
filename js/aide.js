@@ -15,7 +15,7 @@ var AIDE = (function (MEMENTO) {
         ['Discorde', 'Un coup annoncé blesse aussi son propre camp. L\'ennemi touché par les siens encaisse 25 % de dégâts en plus jusqu\'à la fin du combat, et tu gagnes 1 élan.'],
       ] : []),
       ['Bonus, malus', '▲ aide, ▼ gêne, avec le nombre de tours restants. Un bonus et son contraire s\'annulent. En combat, le petit bouton aux deux flèches, en haut à droite, les explique tous.'], ['Force et faiblesse', 'Chacun en a une de chaque. Survole un combattant pour les lire avant de frapper.'],
-      ['Soigneurs', 'Quinze personnages soignent les leurs : une croix blanche à côté de leurs PV, une trousse sur leur tuile, et un filtre dans l\'écran Équipage. Un « Grand soigneur » ne frappe qu\'avec son attaque simple : toutes ses techniques soignent, dont une en zone. L\'attaque simple de Marco soigne aussi deux alliés, où qu\'ils soient, mais ne rapporte pas d\'élan.'],
+      ['Soigneurs', 'Seize personnages soignent les leurs : une croix blanche à côté de leurs PV, une trousse sur leur tuile, et un filtre dans l\'écran Équipage. Un « Grand soigneur » ne frappe qu\'avec son attaque simple : toutes ses techniques soignent, dont une en zone. L\'attaque simple de Law soigne aussi deux alliés, où qu\'ils soient, mais ne rapporte pas d\'élan.'],
       ['Liens', 'Deux membres d\'un même groupe au combat se renforcent. Deux ennemis jurés dans ton équipe se gênent.'],
     ] },
     { nom: 'Bonus et malus', regles: MEMENTO.regles(annonces) },

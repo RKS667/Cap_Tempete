@@ -64,8 +64,8 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
 
   /** Version courte pour la barre du bas : un etat en toutes lettres, ou plusieurs en jetons, puis le nombre de liens. */
   function resume(u, liens) {
-    const etats = Object.entries(u.etats), rang = noeud('span', 'pastilles' + (etats.length > 1 ? ' serrees' : ''));
-    rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (etats.length > 1) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; }));
+    const etats = Object.entries(u.etats), serre = etats.length + (liens.length ? 1 : 0) > 1, rang = noeud('span', 'pastilles' + (serre ? ' serrees' : '')); // serre : a deux, les noms entiers passent sous les boutons
+    rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (serre) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; }));
     if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(`${l.nom} : ${B.texteLien(l)}`)).join('\n'); rang.append(p); }
     return rang;
   }

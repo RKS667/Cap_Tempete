@@ -25,7 +25,7 @@ var GESTES = (function (MISES, ECLATS) {
     ordre_filet: g(['voile@0', 'coup@260'], 340, 8, [['comete', 'ciel', 0, 280, { r: 26, ecart: 50, c: '#a08a5e', c2: '#efe2b8' }], ['spirale', 'cases', 240, 620, { r: 74, ecart: 50, c: '#a08a5e', c2: '#efe2b8' }]]),
     ordre_deferlante: g(['voile@0', 'plouf@160', 'deferlante@200'], 420, 22, [['vague', 'ligne', 0, 700, { r: 118, n: 2, ecart: 150, ...EAU }], ['colonne', 'cases', 200, 620, { r: 40, h: 170, ecart: 45, ...EAU }], ['fumee', 'cases', 240, 760, { r: 58, ecart: 45, ...BLANC }]]),
     ordre_fumee: g(['voile@0', 'gaz@120'], 340, 0, [['fumee', 'cases', 0, 1100, { r: 76, n: 2, ecart: 55, saut: 24, c: '#aab4bb', c2: '#eef3f5' }]]),
-    secours: g(['feu@0', 'soin@120'], 200, 0, [['onde', 'lanceur', 0, 700, { r: 190, n: 2, ecart: 150, ...AZUR }], ['colonne', 'touches', 90, 780, { r: 40, h: 150, ...AZUR }], ['bulles', 'touches', 150, 900, { r: 52, h: 140, ...GIVRE }]]), // une attaque simple qui soigne au loin
+    secours: g(['cristal@0', 'soin@120'], 200, 0, [['onde', 'lanceur', 0, 700, { r: 190, n: 2, ecart: 150, ...JADE }], ['colonne', 'touches', 90, 780, { r: 40, h: 150, ...JADE }], ['bulles', 'touches', 150, 900, { r: 52, h: 140, ...VENT }]]), // une attaque simple qui soigne au loin : la Room de Law
     ordre_infirmerie: g(['soin@0'], 340, 0, [['colonne', 'cases', 0, 820, { r: 40, h: 150, ecart: 60, ...JADE }], ['aura', 'cases', 100, 760, { r: 40, h: 110, ecart: 60, ...BLANC }]]),
     ordre_doublon: g(['cloche@0', 'tintement@160'], 320, 0, [['spirale', 'lanceur', 0, 760, { r: 110, ...OR }], ['aura', 'lanceur', 80, 760, { r: 46, h: 140, ...BRAISE }]]),
   };

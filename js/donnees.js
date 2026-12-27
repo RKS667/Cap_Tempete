@@ -42,7 +42,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     sengoku: ['Sengoku', 3, 'poigne', 190, 40, 24, 11, 3, 1, 'meneur', 'encaisse', '#ffe06b'],
     akainu: ['Akainu', 3, 'poigne', 190, 45, 21, 11, 3, 1, 'flammes', 'craintSouffle', '#ff5a2a'],
     barbe_blanche: ['Barbe Blanche', 3, 'lame', 220, 45, 23, 9, 2, 1, 'colosse', 'souffleCourt', '#f3f6ff'],
-    big_mom: ['Big Mom', 3, 'ruse', 225, 42, 25, 8, 2, 1, 'colosse', 'encaisse', '#ff9ac2'],
+    big_mom: ['Big Mom', 3, 'ruse', 255, 42, 28, 8, 2, 1, 'colosse', 'encaisse', '#ff9ac2'],
     roger: ['Roger', 3, 'lame', 200, 47, 21, 15, 3, 1, 'meneur', 'souffleCourt', '#ff5d5d'],
     kaido: ['Kaido', 3, 'poigne', 240, 47, 26, 9, 3, 1, 'rage', 'orgueil', '#a58cff'],
     loki: ['Loki', 3, 'lame', 245, 46, 27, 10, 3, 1, 'rage', 'craintFeu', '#c58bff'],
