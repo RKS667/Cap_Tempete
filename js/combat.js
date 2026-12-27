@@ -412,11 +412,22 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
   }
 
   const OR_POUVOIR = '#ffd23f';
+  /** Un pouvoir qui se charge coup apres coup : ou il en est, au-dessus de qui le porte. */
+  function compterCharges() {
+    S.e.unites.forEach((u) => { const { compte } = (u.pouvoir && POUVOIRS.TOUS[u.pouvoir]) || {}, n = (u.memo || {}).charge || 0; if (!compte || S.charges[u.uid] === n) return; S.charges = { ...S.charges, [u.uid]: n }; if (n && R.vivant(u)) flotter(u.uid, `${compte.nom} ${n}/${compte.sur}`, OR_POUVOIR, 22, 158); });
+  }
+  /** La mise en scene d'un pouvoir qui en a une a lui, comme la foudre de Loki : elle frappe tous ceux qu'il blesse. */
+  async function jouerPouvoirs(neufs) {
+    for (const { uid, effets } of neufs) {
+      const cle = `pouvoir_${unite(uid).pouvoir}`, pris = effets.filter((i) => i.montant); if (!GESTES.SCENES[cle] || !pris.length || S.quitte) continue;
+      const lieu = (id) => ({ x: S.vis[id].x, y: S.vis[id].y }), cases = pris.map((i) => lieu(i.uid)); await mettreEnScene(cle, { lanceur: lieu(uid), cible: cases[0], fin: cases[0], cases });
+    }
+  }
   /** Les pouvoirs uniques qui viennent d'agir : leur nom au-dessus de qui les porte, puis ce qu'ils ont fait. */
   async function montrerPouvoirs() {
-    const neufs = S.e.signes.slice(S.signes); S.signes = S.e.signes.length; if (!neufs.length || S.quitte) return;
+    compterCharges(); const neufs = S.e.signes.slice(S.signes); S.signes = S.e.signes.length; if (!neufs.length || S.quitte) return;
     [...new Set(neufs.map((s) => s.uid))].forEach((uid) => { const v = S.vis[uid]; flotter(uid, POUVOIRS.TOUS[unite(uid).pouvoir].nom, OR_POUVOIR, 25, 158); eclats(v.x, v.y, OR_POUVOIR, 18); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 96, couleur: OR_POUVOIR, duree: 460 }); });
-    SONS.jouer('cristal'); await attendre(TEMPO.pouvoir); if (S.quitte) return;
+    SONS.jouer('cristal'); await attendre(TEMPO.pouvoir); if (S.quitte) return; await jouerPouvoirs(neufs); if (S.quitte) return;
     const effets = neufs.flatMap((s) => s.effets).map((i) => (i.montant ? { choc: 0, ...i } : i)); if (effets.length) await montrerImpacts(effets, OR_POUVOIR); await replacer();
   }
 
@@ -625,7 +636,7 @@ var COMBAT = (function (D, R, B, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
-    S = { e, vis, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
+    S = { e, vis, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir();

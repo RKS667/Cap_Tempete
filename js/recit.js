@@ -52,7 +52,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
   const direPieces = (n) => `+${n} pièces d'évolution`;
   /** Ce que vaut une quete, en parts, au niveau de l'ile : assez pour se sentir payer, sans vider l'interet des coffres. */
-  function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(parts * (10 + 3 * n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }
+  function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(P.auPrix(parts * (10 + 3 * n), n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }
   /** Ce qui suit un dialogue. Une scene ou l'accueil d'une recrue laisse la place a ce qui vient derriere : un combat, un lieu, ou une autre scene. */
   const apres = (b, s) => ({ ...b, suite: b.suite && (b.suite.scene || b.suite.embarque) ? { ...b.suite, puis: apres({ suite: b.suite.puis }, s).suite } : s });
   /** Le lieu ou mene une suite, meme s'il faut d'abord jouer une scene. Rien si l'on reste sur place. */

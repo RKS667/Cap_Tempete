@@ -17,7 +17,10 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
   // Une chaine courte monte aussi haut que le troisieme cran d'une longue : personne ne reste a la traine faute de planches.
-  const CRANS_MIN = 3, NIVEAU = { premier: 6, pas: 4, max: 38 };
+  const CRANS_MIN = 3;
+  // Le niveau que demande chaque evolution. La premiere vient tot, la derniere au niveau 40 pour la plupart, 55 pour une Legende, 60 pour un Souverain et pour ceux d'A_PART, qui ont le plus long chemin.
+  // courte : ou finissent une Recrue et un Veteran qui en ont moins de `longue`, car la derniere leur ouvre aussi le rang d'Elite ; seule : le niveau de ceux qui n'en ont qu'une ; allure : au-dessus de 1, les premieres sont plus rapprochees que les dernieres.
+  const NIVEAU = { premier: 6, dernier: { recrue: 40, veteran: 40, elite: 40, legende: 55, souverain: 60 }, courte: { recrue: 30, veteran: 30 }, longue: 4, seule: { recrue: 10, veteran: 15, elite: 25, legende: 40, souverain: 40 }, allure: 1.2 }, A_PART = Object.freeze({ luffy: 60, zoro: 60 });
   const COUTS = [20, 40, 70, 110, 160], COUT_SUITE = 30, PRIX_RARETE = { recrue: 0.5, veteran: 0.75, elite: 1, legende: 1.5, souverain: 2 };
   // Ce que vaut toute une chaine, selon la rarete : une longue chaine vaut un peu plus, mais personne ne depasse ceux d'au-dessus en ne faisant qu'evoluer.
   const BOUT = { recrue: 0.55, veteran: 0.48, elite: 0.43, legende: 0.45, souverain: 0.48 }, PAR_CRAN = 0.015, COURBE = 0.8, PART_DEF = 0.6, AJOUT = 0.17, ATTAQUE = 1.15; // AJOUT : ce qu'apporte une evolution venue s'ajouter a une chaine deja finie, voir ALLONGEES ; ATTAQUE : une attaque d'evolution frappe plus fort qu'une technique du meme patron
@@ -33,6 +36,9 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // Une evolution ne retire jamais rien : les forces s'additionnent, voir monter. PAS_MIN : ce que chacune ajoute au moins au total de la chaine.
   const ACQUIS = ['pv', 'atk', 'def', 'vit', 'mouvement'], PAS_MIN = { pv: 0.02, atk: 0.02, def: 0.02 };
   const garder = (effet, acquis) => (effet ? Object.fromEntries(Object.entries(effet).filter(([k]) => ACQUIS.includes(k) === acquis)) : null);
+
+  // La derniere evolution d'un Souverain est un sommet. au_moins : ce qu'elle multiplie au minimum, face a celle d'avant ; fois : ce que gagne en plus celle qui donnait deja davantage, pour que les Souverains gardent leurs distances.
+  const SOMMET = { souverain: { au_moins: { pv: 1.2, atk: 1.2, def: 1.12 }, fois: { pv: 1.12, atk: 1.12, def: 1.07 } } };
 
   // --- les chaines -----------------------------------------------------------------------------------
   const SOI = 'soi', APOGEE = 'apogee', DEBUTS = 'À ses débuts';
@@ -65,7 +71,11 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const attaqueDe = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.attaque : null; };
   /** La suivante, ou null s'il a tout atteint. */
   const suivante = (m) => de(m.id)[(m.stade || 0) + 1] || null;
-  const niveauPour = (rang) => Math.min(NIVEAU.max, NIVEAU.premier + NIVEAU.pas * (rang - 1));
+  /** Le niveau qu'il faut pour son evolution de rang donne. Une forme deja atteinte le reste, quoi qu'il arrive. */
+  function niveauPour(id, rang, rarete) {
+    const n = max(id); if (n < 2) return NIVEAU.seule[rarete];
+    const fin = A_PART[id] || (n < NIVEAU.longue && NIVEAU.courte[rarete]) || NIVEAU.dernier[rarete]; return Math.round(NIVEAU.premier + (fin - NIVEAU.premier) * ((rang - 1) / (n - 1)) ** NIVEAU.allure);
+  }
   // --- le sacre --------------------------------------------------------------------------------------
   // Luffy est le heros : le seul qui puisse finir Souverain sans l'etre ne. forme : celle qui lui ouvre ce rang, avec toutes les suivantes ;
   // grade : le nombre de promotions qui en font un Souverain ; part : ce que coutent ses evolutions a cote de celles des autres. Sa force de Souverain est dans regles.js, son pouvoir dans pouvoirs.js.
@@ -108,10 +118,15 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const bout = suite.reduce((avant, f) => { const v = vaut(f); return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.max(v[k] * (f.bond[k] || 1), avant[k] + PAS_MIN[k])])); }, depart);
     const parts = suite.map((f, n) => { const v = vaut(f), a = n ? vaut(suite[n - 1]) : depart; return Object.fromEntries(Object.keys(depart).map((k) => [k, Math.log(v[k] / a[k] * (f.bond[k] || 1))])); });
     const somme = (k, n) => parts.slice(0, n).reduce((t, x) => t + x[k], 0);
-    return [{ ...depart, vit: 0, mouvement: 0 }, ...suite.map((_, n) => ({
+    return couronner(rarete, [{ ...depart, vit: 0, mouvement: 0 }, ...suite.map((_, n) => ({
       ...Object.fromEntries(Object.keys(depart).map((k) => [k, rond(bout[k] ** (somme(k, n + 1) / somme(k, parts.length)))])),
       ...Object.fromEntries(['vit', 'mouvement'].map((k) => [k, Math.max(...suite.slice(0, n + 1).map((f) => f.bond[k] || 0))])),
-    }))];
+    }))]);
+  }
+  /** Le dernier stade d'un Souverain vaut mieux que les autres : voir SOMMET. */
+  function couronner(rarete, stades) {
+    const x = SOMMET[rarete], dernier = stades[stades.length - 1], avant = stades[stades.length - 2]; if (!x || !avant) return stades;
+    return [...stades.slice(0, -1), { ...dernier, ...Object.fromEntries(Object.keys(x.fois).map((k) => [k, rond(dernier[k] / avant[k] > x.au_moins[k] ? dernier[k] * x.fois[k] : avant[k] * x.au_moins[k])])) }];
   }
   const MONTEES = new Map();
   /** Ce que valent `stade` evolutions de quelqu'un de cette rarete, au format des dons : { pv, atk, def }, avec vit et mouvement s'il en a gagne. null avant la premiere. */
@@ -148,6 +163,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

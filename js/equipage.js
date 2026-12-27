@@ -39,6 +39,12 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
   /** Son experience, en chiffres : ce qu'il a, sur ce qu'il lui faut pour le niveau suivant. */
   const direXp = (m) => (m.niveau >= P.NIVEAU_MAX ? 'Niveau maximum' : `${milliers(m.xp)} / ${milliers(P.xpPour(m.niveau))} XP`);
 
+  /** Quelqu'un dans une reserve : sa tete, ses etoiles, son nom, son niveau. L'entrainement s'en sert aussi. */
+  function tuile({ el, moteur }, m, { choisi = false, clic, dit }) {
+    const r = TAVERNE.RARETES[rangDe(m)], soin = SOIGNEURS.de(m.id);
+    return el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${rangDe(m)}` + (choisi ? ' choisi' : ''), style: `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${r.couleur}`, 'data-membre': m.id, title: `${nomDe(m.id)}, ${r.nom}`, 'aria-label': dit, clic }, moteur().vignette(EVOLUTIONS.image(m), 66, 58), AFFICHE.etoiles(el, r.etoiles), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau)), soin ? el('i', { classe: 'croix-soin', title: soin.nom }) : null));
+  }
+
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
    * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former(), portraits(), fruit(cle) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
@@ -57,11 +63,10 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
       if (evolue(p, m)) face.classList.add('evolue');
       return el('li', { classe: 'poste' }, face, el('button', { classe: 'meneur', 'aria-pressed': String(mene), 'data-meneur': id, title: mene ? 'C\'est lui qu\'on voit marcher sur les îles.' : `Mettre ${nomDe(id)} en tête : c'est lui qu'on verra marcher sur les îles.`, clic: () => gestes.mener(id) }, mene ? 'En tête' : 'Mettre en tête'));
     }
-    const tuile = (m) => el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${rangDe(m)}` + (vue.choisi === m.id ? ' choisi' : ''), style: style(m), 'data-membre': m.id, title: `${nomDe(m.id)}, ${rarete(m).nom}`, 'aria-label': dire(m), clic: () => gestes.choisir(m.id) }, ctx.moteur().vignette(EVOLUTIONS.image(m), 66, 58), etoiles(m), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau)), croix(m)));
     const bouton = (champ, cle, texte) => el('button', { 'aria-pressed': String(vue[champ] === cle), 'data-reglage': `${champ}-${cle}`, clic: () => gestes.regler({ [champ]: cle }) }, texte);
 
     const postes = Array.from({ length: P.TAILLE_EQUIPE }, (_, k) => poste(p.equipe[k], k)), dispo = reserve(p, vue), n = aBord(p).length;
-    const suivant = Object.keys(TRIS)[(Object.keys(TRIS).indexOf(vue.tri) + 1) % Object.keys(TRIS).length], liste = el('ul', { classe: 'reserve' }, ...dispo.map(tuile)), personne = el('p', { classe: 'reserve-vide', role: 'status' }, 'Personne ne porte ce nom ici.');
+    const suivant = Object.keys(TRIS)[(Object.keys(TRIS).indexOf(vue.tri) + 1) % Object.keys(TRIS).length], liste = el('ul', { classe: 'reserve' }, ...dispo.map((m) => tuile(ctx, m, { choisi: vue.choisi === m.id, dit: dire(m), clic: () => gestes.choisir(m.id) }))), personne = el('p', { classe: 'reserve-vide', role: 'status' }, 'Personne ne porte ce nom ici.');
     const trier = (cherche) => { let vus = 0; [...liste.children].forEach((li) => { li.hidden = !repond(li.dataset.nom, cherche); if (!li.hidden) vus++; }); personne.hidden = vus > 0; };
     function champ() {
       const c = el('input', { type: 'search', classe: 'chercher', placeholder: 'Un nom...', 'aria-label': 'Chercher quelqu\'un par son nom', 'data-reglage': 'cherche', value: vue.cherche, autocomplete: 'off', spellcheck: 'false' });
@@ -81,6 +86,6 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(EVOLUTIONS.image(P.membre(p, id)), 120, 122)), utile: (id, sur) => P.deposer(p, id, sur) !== p, poser: gestes.deposer }); return page;
   }
 
-  return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, creer };
+  return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

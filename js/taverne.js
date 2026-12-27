@@ -13,7 +13,7 @@ var TAVERNE = (function (D, B, R, N, P) {
   // Une partie complete donne environ 150 tournees offertes : a ces taux, garanties comprises, une vingtaine d'Elites, cinq Legendes et un Souverain, sans payer.
   const ORDRE = Object.keys(RARETES), DIX = 10, GARANTIES = { elite: 10, legende: 50, souverain: 150 }; // au pire, a cette tournee
   const DEPUIS = { elite: 'sansElite', legende: 'sansLegende', souverain: 'sansSouverain' }; // le compteur de chaque garantie, au comptoir
-  const PRIX = { base: 80, niveau: 22 }, RANG_REMISE_DIX = 2, RANG_REMISE = 4, RANG_NIVEAU = 6, REMISE = 0.75;
+  const PRIX = P.TOURNEE, RANG_REMISE_DIX = 2, RANG_REMISE = 4, RANG_NIVEAU = 6, REMISE = 0.75;
   // Qui se leve, a rarete egale : ceux que l'on n'a pas encore, et ceux qui retrouvent un proche dans l'equipe
   const POIDS = { nouveau: 2, proche: 2, ennemi: 0.5 };
 

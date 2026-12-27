@@ -8,7 +8,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
 
   function renom(p) { const e = N.etape(N.renom(p)); return e.suivant ? [{ genre: 'renom', ou: 'chantier', texte: e.suivant.nom, note: `Prochain rang de renom : ${e.suivant.nom}. ${e.suivant.gain}`, detail: `${e.points}/${e.suivant.seuil}`, part: e.part }] : []; }
   function talent(p, m) {
-    const but = DONS.PALIERS.find((n) => n > m.niveau); if (!but || but > P.NIVEAU_MAX) return [];
+    const { palier: but } = P.arbreDe(p, m.id).find((x) => !x.ouvert) || {}; if (!but || but > P.NIVEAU_MAX) return [];
     return [{ genre: 'talent', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : un talent`, detail: `niv. ${m.niveau}/${but}`, part: versNiveau(m, DONS.PALIERS.filter((n) => n <= m.niveau).pop() || 1, but) }];
   }
   function promotion(p, m) {
@@ -16,10 +16,11 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
     if (o.attend === 'forme') { const but = o.forme.rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : ${o.sacre ? 'devenir' : 'passer'} ${o.nom}`, detail: `${fait}/${but} évolution${but > 1 ? 's' : ''}`, part: fait / but }]; }
     return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} berrys`, part: p.ecus / o.prix }) }];
   }
-  /** Sa prochaine evolution, quand son niveau la permet et qu'il ne manque plus que des pieces. */
+  /** Sa prochaine evolution, quand il ne lui manque plus qu'une chose : des pieces, ou le niveau. */
   function evolution(p, m) {
-    const o = P.prochaineEvolution(p, m); if (!o || o.tropBas || !o.manque) return [];
-    return [{ genre: 'evolution', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} évolue : ${o.nom}`, detail: `${p.pieces || 0}/${o.prix} pièces`, part: (p.pieces || 0) / o.prix }];
+    const o = P.prochaineEvolution(p, m); if (!o || Boolean(o.manque) === o.tropBas) return []; const texte = `${nomDe(m.id)} évolue : ${o.nom}`;
+    if (o.tropBas) return [{ genre: 'evolution', ou: 'equipage', id: m.id, texte, detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) }];
+    return [{ genre: 'evolution', ou: 'equipage', id: m.id, texte, detail: `${p.pieces || 0}/${o.prix} pièces`, part: (p.pieces || 0) / o.prix }];
   }
   const maitrises = (m) => ['attaque', ...D.PERSOS[m.id].techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean).map((cle) => ({ cle, ...MAITRISE.etape((m.maitrise || {})[cle]) })).filter((e) => e.but && e.fait > 0)
     .map((e) => ({ genre: 'maitrise', ou: 'equipage', id: m.id, texte: `${nomAttaque(m.id, e.cle)} ${MAITRISE.SIGNES[e.rang + 1]}`, note: `${nomDe(m.id)} : encore ${e.but - e.fait} réussites pour ${MAITRISE.NOMS[e.rang + 1]}.`, detail: `${e.fait}/${e.but}`, part: (e.fait - (MAITRISE.SEUILS[e.rang - 1] || 0)) / (e.but - (MAITRISE.SEUILS[e.rang - 1] || 0)) }));

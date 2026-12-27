@@ -5,7 +5,7 @@ var COMPLETE = (function (D, P, CONTREES, RECIT) {
 
   const NOMS_AU_PLUS = 6;
   /** Ce que paie une ile, selon son niveau : bien plus que sa conquete. */
-  function prix(idIle) { const { niveau: n, prime } = P.ile(idIle), rond = (x) => Math.round(x / 10) * 10; return { ecus: rond(150 + prime * 1.5), planches: 12 + n, pieces: 25 + 2 * n, offertes: 3 + Math.floor(n / 10), xp: rond((30 + 22 * n) * 1.5) }; }
+  function prix(idIle) { const { niveau: n, prime } = P.ile(idIle), rond = (x) => Math.round(x / 10) * 10; return { ecus: rond(P.auPrix(150 + prime * 1.5, n)), planches: 12 + n, pieces: 25 + 2 * n, offertes: 3 + Math.floor(n / 10), xp: rond((30 + 22 * n) * 1.5) }; }
   const payee = (p, idIle) => (p.completes || []).includes(idIle);
   /** Ou en est une ile : { faites, total, complete }. Les quetes qu'on n'a pas encore trouvees comptent dans le total. */
   function avancement(p, idIle) {

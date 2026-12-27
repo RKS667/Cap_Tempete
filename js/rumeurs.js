@@ -59,7 +59,7 @@ var RUMEURS = (function () {
     return [...lits, ...vagues, ...(enFete && !lits.some(([n]) => n === 'foule') ? [['foule', 0.5]] : [])];
   }
 
-  const ECRANS = { carte: [['vagues', 0.7]], taverne: [['foule', 0.5]], chantier: [['vagues', 0.5]] };
+  const ECRANS = { carte: [['vagues', 0.7]], taverne: [['foule', 0.5]], chantier: [['vagues', 0.5]], colisee: [['foule', 0.6]] };
   // Une scene : la mer peinte et le temps qu'il fait. Les autres decors se taisent, la musique suffit.
   const FONDS = { mer: [['vagues', 0.8]], aube: [['vagues', 0.8]], soir: [['vagues', 0.8]], nuit: [['vagues', 0.7]], tempete: [['vagues', 1], ['vent', 0.8], ['tonnerre', 0.9]] }, TEMPS = { pluie: [['pluie', 0.9]], neige: [['vent', 0.7]], braises: [['braises', 0.8]], bulles: [['fonds', 1]] };
   const deScene = (fond, ambiance = []) => [...(FONDS[fond] || []), ...ambiance.flatMap((n) => TEMPS[n] || [])].filter(([n], i, l) => l.findIndex(([m]) => m === n) === i);

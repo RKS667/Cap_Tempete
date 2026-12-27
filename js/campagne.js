@@ -1,5 +1,5 @@
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -128,23 +128,27 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     const troupe = (equipes) => CARTOUCHE.troupe(el, ctx.moteur().vignette, equipes);
-    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : null, annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
+    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : null, annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
 
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
     async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null, fiche = { genre: air === 'gardien' ? 'chef' : 'bande', lieu: i.id } }) {
-      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom, c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.id ? [] : RUMEURS.ECRANS.carte); // en pleine mer, on entend encore les vagues
-      const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: (Date.now() % 1e9) | 0, titre, options: o, annonces: o.annonces, moteur: ctx.moteur(), vigueur: P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
-      ctx.relever({ ...fiche, joueurs: c.joueurs, ennemis: c.ennemis, difficulte: o.difficulte, r }); return r;
+      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom, c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.rumeur || (i.id ? [] : RUMEURS.ECRANS.carte)); // en pleine mer, on entend encore les vagues
+      const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: (Date.now() % 1e9) | 0, titre, options: o, annonces: o.annonces, moteur: ctx.moteur(), vigueur: c.vigueur || P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites, c.crans), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
+      ctx.relever({ difficulte: o.difficulte, ...fiche, joueurs: c.joueurs, ennemis: c.ennemis, r }); return r;
     }
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV${p.gagnees.includes(id) ? '.' : ', et tu connais ses coups : ce gardien est moins solide.'}` : ''; }; // une ile deja gagnee n'a plus de mur a user
+    /** De quoi le dire sur la carte : rien pour une ile prise, ni pour un combat que l'histoire veut perdu. */
+    const prepare = (id) => { const crans = partie.gagnees.includes(id) || E.sansEspoir(partie, id) ? 0 : P.reputation(partie); return { prepare: direPrepare(crans), part: P.partReputation(ctx.options().difficulte, crans) }; };
+    /** Ce que la reputation du joueur ajoute a un gardien. court : pour l'ecran du combat. */
+    const direPrepare = (crans, court = false) => { const n = Math.round(P.partReputation(ctx.options().difficulte, crans) * 100); return !n ? '' : court ? `Ce chef s'est préparé : +${n} %.` : `Tes victoires font parler : ce chef s'est préparé. +${n} % de PV et d'attaque, et +${n} % de berrys pour toi.`; };
     const defisRestants = (p, i) => i.defis.filter((d) => !P.defisDe(p, i.id).includes(d) && (ctx.options().annonces || !F.lire(d).annonces));
     /** Ce que laisse une defaite. gardien : l'ile dont on a affronte le gardien, ou rien. seuls : l'equipe s'est battue en Auto, et n'a rien appris de lui. */
     const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
 
     async function combattreIle(i) {
-      const p = partie, c = P.combatDe(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      const p = partie, c = P.combatDe(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
       if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}${r.seuls ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
@@ -249,7 +253,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     const resumer = (b) => ['Victoire !', `+${b.ecus} berrys, +${b.xp} XP${b.planches ? `, +${pluriel(b.planches, 'planche')}` : ''}.`, b.recrues.length ? `À bord : ${b.recrues.map(nomDe).join(', ')}.` : ''].filter(Boolean).join(' ');
     async function combattreEscale(cle, deDos = false) {
       const avant = partie, decor = sol().biome, o = E.objetDe(avant, cle), lieu = E.theatre(avant, o), i = { ...icon(), biome: decor, lieu }, gardien = o.genre === 'gardien', seul = !gardien && E.estSeul(o), c = E.combat(avant, cle, deDos), tentes = gardien ? defisRestants(avant, i) : []; marche.fermer(); avancer(E.engager(avant, cle));
-      const r = await livrer(i, c, { titre: gardien ? i.nom : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
+      const r = await livrer(i, c, { titre: gardien ? i.nom : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
       if (r.issue === 'defaite' && c.perdu) { tomber(i, avant); return; }
       if (r.issue === 'victoire' && gardien) { gagner(i, c.perdu ? E.recompenserExploit(avant) : avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle('Ton drapeau flotte sur l\'île.'); }); return; }
       if (r.issue === 'victoire') { const v = E.vaincre(avant, cle, r); avancer(v.p); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); for (const suite of SCENES.enAttente(partie)) await jouerScene(suite); suivreIle(); ecranIle(resumer(v.bilan)); return; }
@@ -344,7 +348,8 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         renforcer: (cle) => geste(BORD.renforcerPiece(partie, cle), 'recrue', `[data-renfort="${cle}"]`), choisir: (genre, cle) => geste(N.peindre(partie, genre, cle), 'cristal', `[data-livree="${cle}"]`), ordonner: (cle) => geste(ABORDAGE.choisirOrdre(partie, cle), 'cloche', `[data-ordre="${cle}"]`) })); SONS.rumeur(RUMEURS.ECRANS.chantier);
       scene.querySelector('.volet-page').scrollTop = haut; const but = typeof repere === 'string' && (scene.querySelector(`${repere}:not(:disabled)`) || scene.querySelector('[data-volet][aria-pressed="true"]')); if (but) but.focus({ preventScroll: true });
     }
-    function ecranPvp() { afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette })); }
+    const entrainer = ENTRAINER.creer(ctx, { partie: () => partie, avancer, livrer, barre: () => barre('pvp'), retour: () => ecranPvp() });
+    function ecranPvp() { afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette, ouvrir: () => entrainer.ouvrir() })); }
     /** regarde : le portrait ouvert, garde pendant la partie. */
     function ecranPortraits(id) {
       const suite = Boolean(id), l = scene.querySelector('.galerie ul'), haut = l ? l.scrollTop : 0; if (id) regarde = id;
@@ -387,4 +392,4 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER);

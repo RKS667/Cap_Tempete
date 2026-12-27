@@ -29,7 +29,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   ];
   const TROUPES = [[1, ['marine_recrue', 'pirate_recrue', 'pirate_tireur']], [3, ['hache', 'arbalete', 'marine_sabreur', 'pirate_tireur']], [7, ['hache', 'arbalete', 'marine_sabreur', 'pirate_tireur', 'pirate_recrue', 'marine_recrue']]];
   // A partir de ce niveau, quelqu'un de connu mene la bande, s'il est chez lui sur cette ile (RIVAUX) ; sinon, la foule du lieu se mene toute seule.
-  const NIVEAU_MENEUR = 14;
+  const NIVEAU_MENEUR = 17;
 
   // --- l'ile ------------------------------------------------------------------
   const rangIle = (i) => D.ILES.indexOf(i), cartes = new Map();
@@ -222,14 +222,14 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Reglages du combat contre l'objet `cle`, a donner a REGLES.creerCombat. perdu : l'histoire veut qu'on le perde. */
   function combat(p, cle, deDos = false) {
     const o = objetDe(p, cle), i = P.ile(p.escale.ile), base = P.combatDe(p, p.escale.ile), plus = (deDos ? ELAN_SURPRISE : 0) + (p.escale.entrain ? ELAN_VEILLEE : 0), faveurs = { ...base.faveurs, elan: base.faveurs.elan + plus };
-    if (o.genre === 'gardien') return sansEspoir(p, p.escale.ile) ? { ...base, faveurs, ennemis: accabler(p, base.ennemis), but: PERDUS[p.escale.ile].but, enjeu: PERDUS[p.escale.ile].enjeu, defaites: 0, perdu: true } : { ...base, faveurs };
+    if (o.genre === 'gardien') return sansEspoir(p, p.escale.ile) ? { ...base, faveurs, ennemis: accabler(p, base.ennemis), but: PERDUS[p.escale.ile].but, enjeu: PERDUS[p.escale.ile].enjeu, defaites: 0, crans: 0, perdu: true } : { ...base, faveurs };
     return { joueurs: base.joueurs, ennemis: adversaires(p, o), boss: estSeul(o), vagues: [], but: o.but, barils: o.genre === 'bande' && i.niveau > 1 ? grainePour(p, o) % 3 : 0, maree: 0, ...ARENES.nature(i.biome), ordre: base.ordre, faveurs: { ...faveurs, pv: faveurs.pv / (1 + P.revanche(p, p.escale.ile)) } }; // la revanche ne vaut que contre le gardien
   }
 
   // --- recompenses -----------------------------------------------------------------------
   const bois = (p, n) => n * (P.rangRenom(p) >= RANG_BOIS ? 2 : 1);
-  const butinCoffre = (p, o) => { const i = P.ile(p.escale.ile); return { ecus: 18 + i.niveau * 7 + o.x % 4 * 3, planches: bois(p, 1 + Math.floor(i.niveau / 8)) + N.boisDeCoffre(p) }; };
-  const butinCachette = (p) => { const i = P.ile(p.escale.ile); return { ecus: 40 + i.niveau * 12, planches: bois(p, 2 + Math.floor(i.niveau / 8)) }; };
+  const butinCoffre = (p, o) => { const i = P.ile(p.escale.ile); return { ecus: P.auPrix(18 + i.niveau * 7 + o.x % 4 * 3, i.niveau), planches: bois(p, 1 + Math.floor(i.niveau / 8)) + N.boisDeCoffre(p) }; };
+  const butinCachette = (p) => { const i = P.ile(p.escale.ile); return { ecus: P.auPrix(40 + i.niveau * 12, i.niveau), planches: bois(p, 2 + Math.floor(i.niveau / 8)) }; };
   const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
 
   /** Celui qui ouvre l'obstacle : { membre, raison }, ou null. La raison vient de son don a lui, s'il en a un. */

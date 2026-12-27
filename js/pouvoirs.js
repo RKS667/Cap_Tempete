@@ -5,6 +5,7 @@
 //   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
 //   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance : lus un par un dans regles.js.
+// compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche.
 // u.memo : ce qu'il retient d'un moment a l'autre du combat.
 var POUVOIRS = (function () {
   'use strict';
@@ -34,7 +35,7 @@ var POUVOIRS = (function () {
       allieTouche: (e, u, { c }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * 0.4 && !vus.includes(v.uid) ? O.poser(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v.uid, 'bouclier') : e; } },
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !O.terrain(e, c.x, c.y)); return l.length ? l.reduce((s, c) => O.poserSol(s, c.x, c.y, 'piege'), O.montrer(e, u)) : e; } },
-    loki: { nom: 'L\'orage de Ragnir', texte: 'Tous les 3 coups portés, la foudre tombe sur tous les ennemis pour 30 % des dégâts du dernier coup.',
+    loki: { nom: 'L\'orage de Ragnir', texte: 'Tous les 3 coups portés, la foudre tombe sur tous les ennemis pour 30 % des dégâts du dernier coup.', compte: { nom: 'Orage', sur: 3 },
       apres: (e, u, { touches, montant }, O) => { if (!touches.length) return e; const n = (u.memo.charge || 0) + 1; if (n < 3) return retenir(e, u, { charge: n }, O); const f = O.montrer(retenir(e, u, { charge: 0 }, O), u); return adverses(f, u, O).reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.3), f); } },
     aokiji: { nom: 'Glace jusqu\'au cœur', texte: 'Tous ses coups ralentissent. Frapper un ennemi déjà Ralenti le gèle : Sonné à coup sûr, une fois par ennemi.',
       apres: (e0, u, { touches, avant }, O) => touches.filter((uid) => enVie(e0, uid, O) && O.unite(avant, uid).etats.ralenti && !(u.memo.vus || []).includes(uid)).reduce((s, uid) => O.poser(O.montrer(retenir(s, u, { vus: [...(O.unite(s, u.uid).memo.vus || []), uid] }, O), u), u, uid, 'sonne'), touches.reduce((s, uid) => (enVie(s, uid, O) && !O.unite(s, uid).etats.ralenti ? O.poser(s, u, uid, 'ralenti') : s), O.montrer(e0, u))) },

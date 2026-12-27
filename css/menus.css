@@ -178,6 +178,8 @@
 canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canvas.aura.sacree, .evoluer .evoluer-corps:not(.a-venir) canvas.aura.sacree { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 3px #ff5f78) drop-shadow(0 0 8px rgba(255, 60, 96, .85)); }
 /* les formes de Souverain : un ruban rouge sur leur tuile, cinq etoiles au-dessus de leur nom */
 .evoluer li { position: relative; }
+.evoluer ol .evoluer-niveau { position: absolute; left: 50%; top: 68px; transform: translateX(-50%); padding: 2px 8px; border-radius: 4px; background: #2b1a10; color: #ffe9b8; font: 700 12px/1.2 var(--texte); white-space: nowrap; }
+.evoluer li.ouvre .evoluer-niveau { top: 9px; } /* le ruban du rang prend la place du bas */
 .evoluer li.ouvre { --bord: #8a63e8; --lueur: rgba(169, 139, 255, .75); --ruban: #4b2d9c, #8a63e8 50%, #4b2d9c; }
 .evoluer li.ouvre.legende { --bord: #d9971c; --lueur: rgba(243, 189, 60, .75); --ruban: #8f5606, #d9921a 50%, #8f5606; }
 .evoluer li.ouvre.souverain { --bord: #d5324f; --lueur: rgba(255, 95, 120, .75); --ruban: #8d1530, #e0405e 50%, #8d1530; }

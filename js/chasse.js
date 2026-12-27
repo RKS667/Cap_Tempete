@@ -1,14 +1,14 @@
 // La chasse : quinze navires pris, dix minutes de mer vide, et quelqu'un vient. Un vaisseau de la Marine, puis un roi des mers, chacun son tour. Quand il est battu, les navires ressortent du port.
-// p.abordages.vague.proie : { sorte, qui, niveau, coriace }, fixee a la quinzieme prise : on a dix minutes pour se preparer. p.abordages.chasses : combien ont ete battus. Fonctions pures, lues par abordage.js.
+// p.abordages.vague.proie : { sorte, qui, niveau, coriace }, fixee a la quinzieme prise : on a dix minutes pour se preparer. p.abordages.chasses : combien ont ete battus ; vus : les deux derniers, qui ne reviennent pas tout de suite. Fonctions pures, lues par abordage.js.
 var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   'use strict';
 
-  const VISE = { base: 0.69, niveau: 0.02, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = 55, PAS = 0.05; // VISE : son danger pour l'equipe du moment, voir danger.js, plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux de plus ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus ; PLAFOND : lui n'est pas tenu au niveau le plus haut du joueur
+  const VISE = { base: 0.69, niveau: 0.02, des: 30, pente: 0.009, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = 80, PAS = 0.05; // VISE : son danger pour l'equipe du moment, voir danger.js, plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux de plus ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus ; PLAFOND : lui n'est pas tenu au niveau le plus haut du joueur
   const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => 16 + n, offertes: 3, part: 2 }; // selon son niveau, et jamais moins : autant que huit navires ordinaires d'un coup
   const USURE = 0.85, PLANCHER = 0.3, MANCHE_NAUFRAGE = 14; // une defaite l'use : un niveau et des PV de moins, jusqu'au PLANCHER
   const LIVREE = { teinte: '#2f5fa8', embleme: 'mouette' }, PONT = ['..C~~C..', '.n.==.n.', '...==...', '..C~~C..'];
 
-  // Les officiers de la Marine : du niveau `des` au niveau `fin`, avec leurs seconds. navire : leur batiment, sinon le croiseur.
+  // Les officiers de la Marine : du niveau `des` au niveau `fin`, sur l'echelle ou l'histoire finit au niveau 43 (P.surEchelle), avec leurs seconds. navire : leur batiment, sinon le croiseur.
   const OFFICIERS = [
     { qui: 'morgan', des: 1, fin: 7, bande: ['helmeppo', 'marine_recrue', 'marine_recrue'], texte: 'Il s\'est évadé, il a repris un navire, et il a affûté sa hache. Il veut ta tête pour racheter son grade.' },
     { qui: 'tashigi', des: 1, fin: 9, bande: ['marine_sabreur', 'marine_recrue', 'marine_recrue'], texte: 'Elle a tes quinze prises notées dans un carnet, dans l\'ordre, avec les heures. Et elle a pensé à ses lunettes.' },
@@ -33,10 +33,10 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   /** Ceux qui se battent : l'officier et ses seconds, ou la bete et sa suite. Un membre de l'equipe ne se retrouve jamais en face. */
   function troupe(p, { sorte, qui, niveau, coriace = 1 }) {
     if (sorte === 'roi') { const [chef, ...suite] = MONSTRES.preparer(p, MONSTRES.lire(qui), niveau, battus(p) * 11 + 3).ennemis; return [{ ...chef, coriace }, ...suite]; }
-    const seconds = lire(qui).bande.slice(0, niveau < 4 ? 1 : niveau < 14 ? 2 : 3).map((id) => (p.equipe.includes(id) ? 'marine_sabreur' : id));
+    const seconds = lire(qui).bande.slice(0, niveau < 4 ? 1 : niveau < 17 ? 2 : 3).map((id) => (p.equipe.includes(id) ? 'marine_sabreur' : id));
     return [qui, ...seconds].map((id, k) => { const n = Math.max(1, niveau - (k ? 1 : 0)); return { ...P.marquer({ id, niveau: n }, k ? null : 'c_grand', k), grade: P.gradeAttendu(id, n), ...(k ? {} : { coriace }) }; });
   }
-  const viser = (niveau) => VISE.base + VISE.niveau * niveau;
+  const viser = (niveau) => VISE.base + VISE.niveau * P.surEchelle(Math.min(niveau, VISE.des)) - VISE.pente * Math.max(0, niveau - VISE.des); // passe le niveau `des`, il baisse un peu : les talents et les formes des grands niveaux ne se lisent pas dans le danger. Mesures : recherche/42-niveaux-et-reputation.md
   const mesurer = (p, t) => DANGER.mesurer(p, troupe(p, t), { bete: t.sorte === 'roi' });
   /** Le niveau et la solidite qui le rendent bien plus dangereux qu'un navire ordinaire, pour cette equipe. */
   function doser(p, t0, dernierPris) {
@@ -46,11 +46,13 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
     return { ...t0, niveau, coriace };
   }
 
+  /** Sans les deux derniers battus, tant qu'il reste quelqu'un d'autre. */
+  const changer = (p, l, cle) => { const vus = etatDe(p).vus || [], neufs = l.filter((x) => !vus.includes(x[cle])); return neufs.length ? neufs : l; };
   /** Qui vient, cette fois : la Marine d'abord, un roi des mers ensuite, et ainsi de suite. Jamais deux fois le meme d'affilee. dernierPris : le danger du quinzieme navire. */
   function appeler(p, dernierPris = 0) {
-    const n = battus(p), sorte = n % 2 ? 'roi' : 'marine', niveau = P.niveauMoyen(p) + AVANCE, sel = Math.floor(R.tirage((p.graine + 104729) | 0).valeur * 1000) + Math.floor(n / 2);
-    if (sorte === 'roi') { const l = ROIS.map(MONSTRES.lire).filter((b) => b.des <= niveau).slice(-RECENTS); return doser(p, { sorte, qui: l[sel % l.length].cle }, dernierPris); }
-    const la = OFFICIERS.filter((o) => o.des <= niveau && niveau <= o.fin), libres = la.filter((o) => !p.equipe.includes(o.qui)), l = libres.length ? libres : la; return doser(p, { sorte, qui: l[sel % l.length].qui }, dernierPris);
+    const n = battus(p), sorte = n % 2 ? 'roi' : 'marine', rang = Math.round(P.surEchelle(P.niveauMoyen(p) + AVANCE)), sel = Math.floor(R.tirage((p.graine + 104729) | 0).valeur * 1000) + Math.floor(n / 2);
+    if (sorte === 'roi') { const l = changer(p, ROIS.map(MONSTRES.lire).filter((b) => b.des <= rang).slice(-RECENTS), 'cle'); return doser(p, { sorte, qui: l[sel % l.length].cle }, dernierPris); }
+    const la = OFFICIERS.filter((o) => o.des <= rang && rang <= o.fin), libres = la.filter((o) => !p.equipe.includes(o.qui)), l = changer(p, libres.length ? libres : la, 'qui'); return doser(p, { sorte, qui: l[sel % l.length].qui }, dernierPris);
   }
   const proieValide = (t) => (!!t && Number.isInteger(t.niveau) && t.niveau >= 1 && t.niveau <= PLAFOND && Number.isFinite(t.coriace) && t.coriace >= PLANCHER && t.coriace <= CORIACE[1] && Boolean(t.sorte === 'roi' ? ROIS.includes(t.qui) : t.sorte === 'marine' && lire(t.qui)));
   /** Celui qui est annonce. Une partie d'avant la chasse n'en a pas encore : on le choisit pour elle. */

@@ -25,7 +25,7 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   /** Toutes ses formes : [{ cle, nom, image, etat, attaque, particularite }]. etat : portee, acquise, prochaine, future. */
   function lignes(m) {
     const stade = m.stade || 0, etat = (f) => (EVOLUTIONS.atteinte(m, f.cle) ? (f.cle === (m.forme || EVOLUTIONS.de(m.id)[0].cle) ? 'portee' : 'acquise') : f.rang === stade + 1 ? 'prochaine' : 'future');
-    return EVOLUTIONS.de(m.id).map((f) => ({ cle: f.cle, nom: f.nom, rang: f.rang, image: f.image, etat: etat(f), ouvre: P.rangOuvert(m.id, f), ...apports(m.id, f) })).map((x) => (x.etat === 'portee' || x.etat === 'acquise' ? { ...x, image: EVOLUTIONS.image({ id: m.id, forme: x.cle, grade: m.grade }) } : x));
+    return EVOLUTIONS.de(m.id).map((f) => ({ cle: f.cle, nom: f.nom, rang: f.rang, image: f.image, etat: etat(f), niveau: f.rang ? EVOLUTIONS.niveauPour(m.id, f.rang, D.PERSOS[m.id].rarete) : 1, ouvre: P.rangOuvert(m.id, f), ...apports(m.id, f) })).map((x) => (x.etat === 'portee' || x.etat === 'acquise' ? { ...x, image: EVOLUTIONS.image({ id: m.id, forme: x.cle, grade: m.grade }) } : x));
   }
   /** Ce que dit une forme qui ouvre un rang. '' quand il n'y a plus rien a apprendre. */
   function motRang(m, x) {
@@ -63,7 +63,7 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
         el('span', { classe: 'xp', role: 'img', 'aria-label': `${p.pieces || 0} pièces sur ${o.prix}` }, el('i', { style: `width:${Math.round(fait * 100)}%` })), el('button', { classe: 'dore', 'data-evoluer': o.cle, disabled: !o.possible, clic: agir }, direPrix(o))));
     }
     function tuile(x) {
-      const acquise = x.etat === 'portee' || x.etat === 'acquise', b = el('button', { 'data-forme': x.cle, 'aria-pressed': String(x.etat === 'portee'), 'aria-label': `${x.nom}${x.ouvre ? `, ouvre le rang ${D.RANGS[x.ouvre]}` : ''}${acquise ? '' : ', pas encore atteinte'}`, clic: () => { vue = x.cle; if (x.etat === 'acquise') montrer(x.cle); remplir(x.cle); } }, vignette(x.image, 84, 78), el('span', {}, x.nom));
+      const acquise = x.etat === 'portee' || x.etat === 'acquise', b = el('button', { 'data-forme': x.cle, 'aria-pressed': String(x.etat === 'portee'), 'aria-label': `${x.nom}${x.ouvre ? `, ouvre le rang ${D.RANGS[x.ouvre]}` : ''}${acquise ? '' : `, à partir du niveau ${x.niveau}`}`, clic: () => { vue = x.cle; if (x.etat === 'acquise') montrer(x.cle); remplir(x.cle); } }, vignette(x.image, 84, 78), acquise ? null : el('small', { classe: 'evoluer-niveau', 'aria-hidden': 'true' }, `Niv. ${x.niveau}`), el('span', {}, x.nom));
       return el('li', { classe: `${x.etat}${vue === x.cle ? ' vue' : ''}${x.ouvre ? ` ouvre ${x.ouvre}` : ''}` }, b, x.ouvre ? el('i', { classe: 'ruban-rang', 'aria-hidden': 'true' }, D.RANGS[x.ouvre]) : null);
     }
     function remplir(garde) {

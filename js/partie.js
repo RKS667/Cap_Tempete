@@ -21,6 +21,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** L'inverse : le niveau d'aujourd'hui, pour un niveau de l'ancienne echelle, comme ceux des iles. */
   const horsEchelle = (niveau) => Math.round(lireLigne(ECHELLE.points.map(([x, y]) => [y, x]), niveau));
 
+  // Une tournee coute selon le niveau de l'equipe, et il monte plus vite qu'avant : a Elbaf, une prime en payait trois, elle n'en payait plus que deux. valeur : ce qui rend a une recompense unique d'une ile ce qu'elle achetait alors. Les combats qu'on refait n'y ont pas droit.
+  const TOURNEE = { base: 80, niveau: 22 }, coutDe = (niveau) => TOURNEE.base + TOURNEE.niveau * niveau;
+  const valeur = (niveauIle) => { const la = lireLigne(HORIZON.points, niveauIle); return coutDe(la) / coutDe(surEchelle(la)); };
+  /** Des berrys promis par une ile de ce niveau, au prix d'aujourd'hui. */
+  const auPrix = (ecus, niveauIle) => Math.round(ecus * valeur(niveauIle));
+
   /** Le niveau jusqu'ou l'experience rentre pleinement, la ou l'histoire en est. */
   function horizon(p) {
     if (p.gagnees.includes(FIN_HAUTE)) return NIVEAU_MAX;
@@ -43,7 +49,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const embarquer = (id, niveau) => ({ id, niveau, xp: 0, stade: 0, forme: EVOLUTIONS.depart(id) });
   function nouvelle(capitaine, graine = Date.now() % 1e9) {
     const equipage = [capitaine, ...D.EQUIPIERS_DEPART].map((id) => embarquer(id, id === capitaine ? 2 : 1));
-    return { capitaine, equipage, equipe: equipage.map((m) => m.id), ecus: 80, fil: FIL, ouvertes: ['ancres'], gagnees: [], taverne: [], comptoir: { ...COMPTOIR }, pieces: 0, graine, finie: false, defis: {}, retours: {}, croises: [], planches: 0, navire: { ...N.NEUF }, lieux: {}, contrats: C.nouveaux(graine), abordages: { faits: 0, amiraux: [] }, saga: SAGA.ETAPES, vues: [], prime: 0, chaines: EVOLUTIONS.VERSION };
+    return { capitaine, equipage, equipe: equipage.map((m) => m.id), ecus: 80, fil: FIL, ouvertes: ['ancres'], gagnees: [], taverne: [], comptoir: { ...COMPTOIR }, pieces: 0, graine, finie: false, defis: {}, retours: {}, croises: [], planches: 0, navire: { ...N.NEUF }, lieux: {}, contrats: C.nouveaux(graine), abordages: { faits: 0, amiraux: [] }, saga: SAGA.ETAPES, vues: [], prime: 0, chaines: EVOLUTIONS.VERSION, paliers: DONS.VERSION };
   }
 
   // Les adversaires rattrapent une part de l'avance prise par l'equipe : explorer aide, sans rendre la suite sans danger.
@@ -93,15 +99,23 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Une bande ordinaire doit couter quelque chose elle aussi. Sa force vient peu a peu : rien au niveau 1, tout au niveau `plein`, puis `ensuite` de plus a chaque niveau : l'equipage a alors un grand navire, des talents et des evolutions.
   const BANDES = { pv: 0.75, atk: 1.1, plein: 30, ensuite: 0.08 };
   const bande = (difficulte, niveau) => { const part = MUR.part[difficulte], t = (part === undefined ? 1 : part) * (Math.min(1, (niveau - 1) / (BANDES.plein - 1)) + Math.max(0, niveau - BANDES.plein) * BANDES.ensuite); return { pv: 1 + BANDES.pv * t, atk: 1 + BANDES.atk * t }; };
-  /** gardien : l'ile dont on affronte le gardien, ou rien. defaites : combien de fois il nous a deja repousses. Meme use, il garde plus de PV qu'une bande de son niveau. */
-  const vigueurDe = (difficulte, niveau, gardien = null, defaites = 0) => { const d = D.DIFFICULTES[difficulte] || D.DIFFICULTES.houle, a = ARDEUR[difficulte] || ARDEUR.houle, h = surEchelle(niveau), n = Math.min(h, ARDEUR_MAX) - 1, b = bande(difficulte, h), m = gardien ? mur(difficulte, gardien, defaites) : b; return { ...d, pv: d.pv * (1 + a.pv * n) * Math.max(m.pv, b.pv), atk: d.atk * (1 + a.atk * n) * m.atk }; };
+  // La reputation : chaque gardien battu du premier coup, les suivants l'apprennent et se preparent ; chaque gardien qui nous a repousses les rassure. Elle suit le joueur : un bon joueur en voit le bout moins souvent, un joueur moyen ne la sent presque pas.
+  // cran : ce qu'elle ajoute a leurs PV et a leur attaque ; seuil : les premiers crans ne pesent rien, un joueur moyen reste autour ; chute : combien de crans coute la premiere defaite contre un gardien. A l'equilibre, on gagne du premier coup chute fois sur chute + 1.
+  // p.reputation : combien de crans, de 0 a max. Une partie d'avant n'en a pas : un cran toutes les `ancien` iles prises.
+  const REPUTATION = { cran: 0.1, seuil: 3, chute: 3, max: 22, ancien: 3, part: { brise: 0, houle: 1, tempete: 1 } };
+  const reputation = (p) => Math.min(REPUTATION.max, Number.isInteger(p.reputation) ? Math.max(0, p.reputation) : Math.floor(p.gagnees.length / REPUTATION.ancien));
+  const repousse = (p, idIle) => Boolean((p.revanches || {})[idIle]);
+  /** Ce qu'elle ajoute, en part : 0,1 pour 10 %. */
+  const partReputation = (difficulte, crans) => Math.max(0, crans - REPUTATION.seuil) * REPUTATION.cran * (REPUTATION.part[difficulte] ?? 1);
+  /** crans : la reputation du joueur, pour un gardien. gardien : l'ile dont on affronte le gardien, ou rien. defaites : combien de fois il nous a deja repousses. Meme use, il garde plus de PV qu'une bande de son niveau. */
+  const vigueurDe = (difficulte, niveau, gardien = null, defaites = 0, crans = 0) => { const d = D.DIFFICULTES[difficulte] || D.DIFFICULTES.houle, a = ARDEUR[difficulte] || ARDEUR.houle, h = surEchelle(niveau), n = Math.min(h, ARDEUR_MAX) - 1, b = bande(difficulte, h), m = gardien ? mur(difficulte, gardien, defaites) : b, r = gardien ? 1 + partReputation(difficulte, crans) : 1; return { ...d, pv: d.pv * (1 + a.pv * n) * Math.max(m.pv, b.pv) * r, atk: d.atk * (1 + a.atk * n) * m.atk * r }; };
 
   // chaque defaite contre un gardien donne un peu plus de PV contre lui : on ne reste jamais coince
   const revanche = (p, idIle) => REVANCHE.part * Math.min(REVANCHE.max, (p.revanches || {})[idIle] || 0);
 
   /** Tout ce qu'il faut pour lancer le combat d'une ile, sauf les reglages du joueur. */
   function combatDe(p, idIle) {
-    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour && RIVAUX.mot(i) ? { mot: RIVAUX.mot(i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, boss: !retour, defaites: (p.revanches || {})[idIle] || 0, but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
+    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour && RIVAUX.mot(i) ? { mot: RIVAUX.mot(i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, boss: !retour, defaites: (p.revanches || {})[idIle] || 0, crans: retour ? 0 : reputation(p), but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
   const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
   /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
@@ -168,7 +182,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // --- evolutions : le moment suivant de l'histoire de quelqu'un, voir evolutions.js ------------------------
   /** Sa prochaine evolution : { cle, nom, rang, prix, niveau, manque, tropBas, possible }, ou null s'il a tout atteint. manque : les pieces qu'il reste a trouver. */
   function prochaineEvolution(p, m) {
-    const f = EVOLUTIONS.suivante(m); if (!f) return null; const prix = EVOLUTIONS.prix(m.id, f.rang, D.PERSOS[m.id].rarete), niveau = EVOLUTIONS.niveauPour(f.rang), manque = Math.max(0, prix - (p.pieces || 0)), tropBas = m.niveau < niveau;
+    const f = EVOLUTIONS.suivante(m); if (!f) return null; const prix = EVOLUTIONS.prix(m.id, f.rang, D.PERSOS[m.id].rarete), niveau = EVOLUTIONS.niveauPour(m.id, f.rang, D.PERSOS[m.id].rarete), manque = Math.max(0, prix - (p.pieces || 0)), tropBas = m.niveau < niveau;
     return { cle: f.cle, nom: f.nom, rang: f.rang, prix, niveau, manque, tropBas, possible: !manque && !tropBas };
   }
   /** Fait evoluer un membre : il montre tout de suite sa nouvelle forme. */
@@ -233,7 +247,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   // --- promotions ----------------------------------------------------------------
   // Niveau et prix d'une promotion. Elle monte d'une marche, et d'une seule : voir rareteAu et PASSAGES dans regles.js. Le rang 4 est celui du sacre : voir EVOLUTIONS.
-  const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 18, prix: 1400 }, 4: { niveau: 30, prix: 6000 } };
+  const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 22, prix: 1400 }, 4: { niveau: 50, prix: 6000 } };
   /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, ou deux Souverains deja au combat avec lui. null si rien. */
   const freinSacre = (p, m, niveau) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
   /** Ce qui empeche encore une promotion ordinaire : des evolutions, ou le niveau. Qui a deja ete promu avant cette regle garde son rang. */
@@ -303,7 +317,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Une defaite apprend quelque chose : un quart de l'experience d'une victoire. niveau : celui des adversaires. */
   const apprendre = (p, niveau) => trouver(p, { xp: Math.round((30 + niveau * 22) * PART_DEFAITE), niveau });
   /** Defaite contre le gardien d'une ile : un peu d'experience, et de quoi prendre sa revanche. */
-  function perdre(p, idIle, niveau) { const r = apprendre(p, niveau), n = (p.revanches || {})[idIle] || 0; return { ...r, partie: { ...r.partie, revanches: { ...p.revanches, [idIle]: Math.min(REVANCHE.max, n + 1) } } }; }
+  function perdre(p, idIle, niveau) { const r = apprendre(p, niveau), n = (p.revanches || {})[idIle] || 0; return { ...r, partie: { ...r.partie, revanches: { ...p.revanches, [idIle]: Math.min(REVANCHE.max, n + 1) }, reputation: Math.max(0, reputation(p) - (n ? 0 : REPUTATION.chute)) } }; }
 
   /** Adversaires deja affrontes. Les sauvegardes d'avant le carnet n'ont pas la liste : on prend ceux des iles gagnees. */
   const affrontes = (p) => p.croises || D.ILES.filter((i) => SAGA.prises(p).includes(i.id)).flatMap((i) => i.ennemis);
@@ -311,7 +325,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const croises = (p) => [...new Set([...p.equipage.map((m) => m.id), ...affrontes(p)])];
 
   const PART_DEFI = 0.3;
-  const primeDefi = (i) => Math.round(i.prime * PART_DEFI);
+  const primeDefi = (i) => auPrix(i.prime * PART_DEFI, i.niveau);
   const defisDe = (p, idIle) => ile(idIle).defis.filter((d) => ((p.defis || {})[idIle] || []).includes(d));
   const defisTenus = (p) => D.ILES.reduce((n, i) => n + defisDe(p, i.id).length, 0);
 
@@ -320,13 +334,13 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     const i = ile(idIle), premiere = !p0.gagnees.includes(idIle), foudres = p0.foudres || [], foudre = difficulte === 'tempete' && !foudres.includes(idIle);
     const defis = i.defis.filter((d) => tenus.includes(d) && !defisDe(p0, idIle).includes(d));
     const equipes = [ennemisDe(p0, idIle), ...vaguesDe(p0, idIle)], ennemis = equipes.flat(), xp = Math.round((30 + ennemis[0].niveau * 22) * (1 + 0.25 * (equipes.length - 1)));
-    const ecus = Math.round(((premiere ? i.prime : Math.round(i.prime * 0.4)) + defis.length * primeDefi(i)) * N.partEcus(p0)), planches = (premiere ? PLANCHES.ile : PLANCHES.retour) + (foudre ? PLANCHES.foudre : 0) + champions(ennemis) * PLANCHES.champion;
+    const ecus = Math.round(((premiere ? auPrix(i.prime, i.niveau) * (1 + partReputation(difficulte, reputation(p0))) : Math.round(i.prime * 0.4)) + defis.length * primeDefi(i)) * N.partEcus(p0)), planches = (premiere ? PLANCHES.ile : PLANCHES.retour) + (foudre ? PLANCHES.foudre : 0) + champions(ennemis) * PLANCHES.champion;
     const { equipage, maitrises } = pratiquer(partager(p0, xp, ennemis[0].niveau), etat), montees = monteesDe(p0.equipage, equipage);
     const avant = {
       ...p0, equipage, ecus: p0.ecus + ecus, planches: (p0.planches || 0) + planches, gagnees: premiere ? [...p0.gagnees, idIle] : p0.gagnees, foudres: foudre ? [...foudres, idIle] : foudres,
       finie: p0.finie || idIle === DERNIERE_ILE, haute: p0.haute || idIle === FIN_HAUTE,
       croises: connaitre(p0, ennemis.map((m) => m.id)),
-      defis: { ...p0.defis, [idIle]: [...defisDe(p0, idIle), ...defis] }, retours: { ...p0.retours, [idIle]: ((p0.retours || {})[idIle] || 0) + 1 }, revanches: { ...p0.revanches, [idIle]: 0 },
+      defis: { ...p0.defis, [idIle]: [...defisDe(p0, idIle), ...defis] }, retours: { ...p0.retours, [idIle]: ((p0.retours || {})[idIle] || 0) + 1 }, revanches: { ...p0.revanches, [idIle]: 0 }, reputation: Math.min(REPUTATION.max, reputation(p0) + (premiere && !repousse(p0, idIle) ? 1 : 0)),
     };
     const { partie, payes } = etat ? suivreContrats(avant, faitsDe(etat, ennemis)) : { partie: avant, payes: [] };
     return { partie: gagnerPieces(offrir(partie, premiere ? OFFERTES.ile : 0), premiere ? PIECES_ILE : 0), bilan: { ecus, xp, offertes: premiere ? OFFERTES.ile : 0, pieces: premiere ? PIECES_ILE : 0, planches, montees, maitrises, recrues: [], premiere, defis, foudre, payes, nouvelles: [], renom: [N.renom(p0), N.renom(partie)] } };
@@ -369,7 +383,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       && (p.completes === undefined || (liste(p.completes) && p.completes.every((id) => ile(id))))
       && (p.croises === undefined || (liste(p.croises) && p.croises.every((id) => Object.hasOwn(D.PERSOS, id))))
       && table(p.formation, placeValide) && table(p.recits, mots) && mots(p.sac) && mots(p.quetes) && mots(p.vues) && mots(p.attente) && PRIME.valide(p.prime) && SAGA.valide(p) && FRUITIER.valide(p)
-      && table(p.defis, liste) && table(p.retours, Number.isFinite) && table(p.revanches, (n) => Number.isInteger(n) && n >= 0) && table(p.lieux, liste) && table(p.coffres, coffreValide) && N.valide(p.navire) && N.bordValide(p.bord) && merValide(p) && N.livreeValide(p.livree) && FLOTTE.valide(p.flotte) && FLOTTE.amarresValides(p.amarres, (navire, bord) => N.valide(navire) && N.bordValide(bord), N.livreeValide) && (p.foudres === undefined || (liste(p.foudres) && p.foudres.every((id) => ile(id)))) && C.valide(p.contrats)
+      && table(p.defis, liste) && table(p.retours, Number.isFinite) && table(p.revanches, (n) => Number.isInteger(n) && n >= 0) && (p.reputation === undefined || (Number.isInteger(p.reputation) && p.reputation >= 0)) && table(p.lieux, liste) && table(p.coffres, coffreValide) && N.valide(p.navire) && N.bordValide(p.bord) && merValide(p) && N.livreeValide(p.livree) && FLOTTE.valide(p.flotte) && FLOTTE.amarresValides(p.amarres, (navire, bord) => N.valide(navire) && N.bordValide(bord), N.livreeValide) && (p.foudres === undefined || (liste(p.foudres) && p.foudres.every((id) => ile(id)))) && C.valide(p.contrats)
       && ['planches', 'pieces'].every((k) => p[k] === undefined || (Number.isInteger(p[k]) && p[k] >= 0)) && betesValides(p.betes) && donjonValide(p.donjon) && (p.escale === undefined || p.escale === null || (typeof p.escale === 'object' && Boolean(ile(p.escale.ile))));
   }
   let adresse = CLE; // ou s'enregistre la partie en cours : voir places.js
@@ -387,11 +401,13 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const allonger = (p) => (!p || !Array.isArray(p.equipage) || p.chaines === EVOLUTIONS.VERSION ? p : { ...p, chaines: EVOLUTIONS.VERSION, equipage: p.equipage.map(EVOLUTIONS.rattraper) });
   /** Une partie d'avant que les niveaux coutent moins cher : l'experience deja gagnee fait monter tout de suite. */
   const monter = (p) => (p.equipage.some((m) => m.niveau < NIVEAU_MAX && m.xp >= xpPour(m.niveau)) ? { ...p, equipage: p.equipage.map((m) => gagnerXp(m, 0)) } : p);
-  function lire(texte) { try { const p = allonger(solder(JSON.parse(texte))); return valide(p) ? monter(moderniser(p)) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
+  /** Une partie d'avant les paliers d'aujourd'hui : personne ne perd un talent. */
+  const garderTalents = (p) => (!p || !Array.isArray(p.equipage) || p.paliers === DONS.VERSION ? p : { ...p, paliers: DONS.VERSION, equipage: p.equipage.map((m) => (m && D.PERSOS[m.id] ? DONS.garder(m) : m)) });
+  function lire(texte) { try { const p = garderTalents(allonger(solder(JSON.parse(texte)))); return valide(p) ? monter(moderniser(p)) : null; } catch (err) { console.warn('Sauvegarde illisible', err); return null; } }
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, horsEchelle, horizon, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, situer, lire, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, MURS, VIFS, BANDES, REPUTATION, reputation, partReputation, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, horsEchelle, TOURNEE, valeur, auPrix, horizon, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));

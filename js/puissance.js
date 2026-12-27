@@ -21,7 +21,7 @@ var PUISSANCE = (function () {
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
     prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
     zoro: 1.1, ace: 1.27, marco: 0.82, yamato: 1.3,
-    luffy: 1.07,
+    luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
     doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
     king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, shamrock: 0.92, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,

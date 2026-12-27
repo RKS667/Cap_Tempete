@@ -27,10 +27,10 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
 
   /** Qui surgit : d'abord celles que l'on n'a jamais vaincues. */
   function choisir(p, niveau, sel) {
-    const l = LISTE.filter((b) => b.des <= niveau), { vaincues } = etatDe(p), neuves = l.filter((b) => !vaincues.includes(b.cle)), parmi = neuves.length ? neuves : l; return parmi[Math.floor(hasard(p, sel) * parmi.length)];
+    const l = LISTE.filter((b) => b.des <= P.surEchelle(niveau)), { vaincues } = etatDe(p), neuves = l.filter((b) => !vaincues.includes(b.cle)), parmi = neuves.length ? neuves : l; return parmi[Math.floor(hasard(p, sel) * parmi.length)];
   }
   function preparer(p, b, niveau, sel) {
-    const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= niveau), nombre = SUITE.filter((n) => niveau >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
+    const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= P.surEchelle(niveau)), nombre = SUITE.filter((n) => P.surEchelle(niveau) >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
     const chef = P.marquer({ id: b.id, niveau, carrure: b.carrure, ...(b.forme ? { surnom: nomDe(b), stade: EVOLUTIONS.trouver(b.id, b.forme).rang, forme: b.forme } : {}) }, 'b_geante');
     const ennemis = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
     return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: payer(BUTIN.pieces) * (etatDe(p).vaincues.includes(b.cle) ? 1 : BUTIN.premiere), ennemis };

@@ -27,6 +27,6 @@ var DANGER = (function (R, P, N) {
   /** La jauge d'un panneau : cinq crans et un mot. */
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
-  return { NOMS, SEUILS, mesurer, payer, partDe, jauge };
+  return { NOMS, SEUILS, force, mesurer, payer, partDe, jauge };
 })(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;

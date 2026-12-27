@@ -3,7 +3,8 @@
 var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   'use strict';
 
-  const PALIERS = [5, 10, 16, 23, 30, 55, 70], COTES = ['a', 'b'];
+  const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
+    COTES = ['a', 'b'];
 
   // --- ce qu'un don peut changer, et comment le dire -------------------------------------------
   const pct = (v) => Math.round(Math.abs(v) * 100) + ' %', nomEtat = (k) => B.ETATS[k].nom, noms = (l) => l.map(nomEtat).join(' et '), plusieurs = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -99,9 +100,11 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   // --- l'arbre d'un membre ----------------------------------------------------------------------
   /** Paliers d'un perso : [{ palier, ouvert, eveille, choix: ['1a', '1b'], pris }]. Eveille : les deux talents comptent ; un eveil par double, sur les cinq premiers paliers. */
   const arbre = (id, niveau, choix = [], eveil = 0) => TALENTS[id].map((l, i) => {
-    const cles = l.map((_, k) => i + 1 + COTES[k]), ouvert = niveau >= PALIERS[i];
-    return { palier: PALIERS[i], ouvert, eveille: eveil > i, choix: cles, pris: cles.find((c) => choix.includes(c)) || null };
+    const cles = l.map((_, k) => i + 1 + COTES[k]), pris = cles.find((c) => choix.includes(c)) || null, ouvert = niveau >= PALIERS[i] || Boolean(pris && niveau >= ANCIENS_PALIERS[i]); // un talent choisi quand son palier etait plus bas reste acquis
+    return { palier: PALIERS[i], ouvert, eveille: eveil > i, choix: cles, pris };
   });
+  /** Quelqu'un d'une partie d'avant : les talents que son niveau lui ouvrait deja lui restent. Sans choix de sa part, le premier des deux. */
+  const garder = (m) => ({ ...m, choix: [...(m.choix || []), ...ANCIENS_PALIERS.flatMap((n, i) => (m.niveau >= n && m.niveau < PALIERS[i] && !(m.choix || []).some((c) => c[0] === String(i + 1)) ? [`${i + 1}a`] : []))] });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
   /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, et du fruit qu'il a mange. */
@@ -113,6 +116,6 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

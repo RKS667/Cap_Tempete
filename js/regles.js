@@ -48,7 +48,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   // --- creation -------------------------------------------------------------
   /** dons : cles de talents ou de marques, voir dons.js. */
   // Ce qu'un combattant gagne en passant au rang suivant, selon sa rarete : de quoi rattraper une part du retard, jamais de quoi doubler les Legendes.
-  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 }, 4: { pv: 1.1, atk: 1.06, def: 1.3 } } }; // 4 : le sacre, qui met le heros a la hauteur des plus grands
+  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 }, 4: { pv: 1.16, atk: 1.11, def: 1.35 } } }; // 4 : le sacre, qui met le heros a la hauteur des plus grands, dernieres evolutions comprises
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
   const rangMax = (id) => RANG_MAX + (EVOLUTIONS.formeDuSacre(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain
   const ECHELLE = Object.keys(D.RANGS);
