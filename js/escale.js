@@ -181,8 +181,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // --- adversaires ---------------------------------------------------------------------
   const grainePour = (p, o) => rangIle(P.ile(p.escale.ile)) * 97 + o.x * 31 + o.y * 7 + ((p.retours || {})[p.escale.ile] || 0) * 13;
   const MARQUES_BANDE = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
-  /** Les bandes sont un peu sous le gardien de leur ile, quel que soit le niveau de l'equipe : voir PALIERS, partie.js. */
-  const niveauBande = (p) => Math.max(1, P.palier(P.ile(p.escale.ile)) - P.PALIERS.bande);
+  /** Les bandes sont un peu sous le gardien de leur ile : voir PALIERS, partie.js. */
+  // Une bande est au palier de l'ile, moins un peu. Si l'on a debarque sur une ile deja gagnee, elle suit l'equipe, comme le chef qui a pris la place. Les duels et les troupes d'une quete ne se jouent qu'une fois : eux restent au palier.
+  const sousPalier = (p) => Math.max(1, P.palier(P.ile(p.escale.ile)) - P.PALIERS.bande), niveauBande = (p) => (p.escale.revanche ? Math.max(1, P.niveauRevanche(p) - P.PALIERS.bande) : sousPalier(p));
   const tailleBande = (n, g) => (n < 3 ? 2 : n < 12 ? 2 + g % 2 : n < 22 ? 3 : 3 + g % 2);
   const soldats = (p, n) => RIVAUX.bandes(P.ile(p.escale.ile)) || TROUPES.filter(([seuil]) => n >= seuil).pop()[1].map((id) => ({ id }));
   /** Une bande : deux a quatre adversaires, montes en grade avec leur niveau. Le meneur porte parfois une marque de champion. */
@@ -199,7 +200,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
-  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, niveauBande(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
+  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. Chaque defaite contre lui l'use, on ne reste jamais coince.
   const SEUL = { part: 1, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   function tremper(p, o, m) {

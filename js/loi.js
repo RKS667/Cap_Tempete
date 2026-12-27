@@ -5,8 +5,10 @@ var LOI = (function (D, R, B, SAISON) {
 
   const rangDe = (m) => R.rareteAu(m.id, m.grade || 0), nomDe = (id) => D.PERSOS[id].nom, GRANDS = ['legende', 'souverain'], grand = (m) => GRANDS.includes(rangDe(m));
   const SUPERNOVAS = (B.LIENS.find((l) => l.nom === 'Supernovas') || { membres: [] }).membres.filter(D.jouable);
+  // pause : cette regle ne sert pas pour l'instant ; sa semaine se joue sans regle. Pour la remettre, enlever `pause`.
+  const LIBRE = { cle: 'libre', nom: 'Sable libre', texte: 'Pas de règle cette semaine : viens avec qui tu veux.' };
   const LISTE = [
-    { cle: 'sans_souverain', nom: 'Sans Souverain', texte: 'Aucun Souverain sur le sable cette semaine.', permis: (m) => rangDe(m) !== 'souverain', refus: (n) => `${n} est Souverain : pas cette semaine.` },
+    { cle: 'sans_souverain', pause: true, nom: 'Sans Souverain', texte: 'Aucun Souverain sur le sable cette semaine.', permis: (m) => rangDe(m) !== 'souverain', refus: (n) => `${n} est Souverain : pas cette semaine.` },
     { cle: 'elan', nom: 'La foule est chaude', texte: 'Les deux camps commencent avec 8 d\'élan : les techniques partent tout de suite.', combat: { faveurs: { elan: 5, elanEnnemi: 5 } } },
     { cle: 'supernovas', nom: 'Supernovas seulement', texte: 'Rien que les onze Supernovas. S\'il t\'en manque, le Colisée t\'en prête.', permis: (m) => SUPERNOVAS.includes(m.id), refus: (n) => `${n} n'est pas une Supernova.`, prete: SUPERNOVAS, nomBande: 'Les Supernovas' },
     { cle: 'styles', nom: 'Les trois styles', texte: 'Il faut au moins une Poigne, une Lame et une Ruse dans l\'équipe.', ensemble: (l) => { const manque = Object.keys(D.STYLES).filter((s) => !l.some((m) => D.PERSOS[m.id].style === s)); return manque.length ? `Il manque quelqu'un du style ${manque.map((s) => D.STYLES[s].nom).join(' et ')}.` : null; } },
@@ -16,7 +18,7 @@ var LOI = (function (D, R, B, SAISON) {
   ];
   const lire = (cle) => LISTE.find((l) => l.cle === cle) || null;
   /** La regle d'aujourd'hui, avec son rang dans la liste. */
-  function du(ms = Date.now()) { const rang = SAISON.semaine(ms) % LISTE.length; return { ...LISTE[rang], rang }; }
+  function du(ms = Date.now()) { const rang = SAISON.semaine(ms) % LISTE.length; return { ...(LISTE[rang].pause ? LIBRE : LISTE[rang]), rang }; }
 
   /** Vrai si cette personne peut entrer sur le sable. m : au moins { id, grade, fruit }. */
   const permis = (loi, m) => !loi || !loi.permis || loi.permis(m);
