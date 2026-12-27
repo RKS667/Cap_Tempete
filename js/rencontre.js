@@ -41,6 +41,7 @@ var RENCONTRE = (function (MESSAGER) {
   const IV = 12;
   /**
    * Un fil a deux. cote : 0 ou 1, chacun le sien. Rend { envoyer(m), brancher(surMessage, surFin), finir(), fermer() }.
+   * brancher(null, null) : plus personne n'ecoute, et ce qui arrive attend le prochain. Sans cela, ce qu'envoie un joueur en avance se perdrait.
    * surFin(cause) : 'silence', l'autre ne donne plus signe de vie ; 'coupure', c'est nous qui ne joignons plus aucun relais. finir : livre ce qui reste, puis ferme.
    */
   function ouvrirCanal({ messager, duel, cle, cote, temps = TEMPS }) {
@@ -93,7 +94,7 @@ var RENCONTRE = (function (MESSAGER) {
     async function conclure(a) {
       phase = 'accord'; a.limite = Date.now() + temps.accord; let cle; try { cle = await secret(cles.prive, a.eux.cle, a.duel); } catch (err) { console.info('Clé refusée', err.message); if (affaire === a) rompre(); return; }
       if (affaire !== a || sorti) return; const canal = ouvrirCanal({ messager, duel: a.duel, cle, cote: a.cote, temps }), { equipe } = moi(); a.canal = canal; canal.envoyer({ t: 'equipe', equipe });
-      canal.brancher((m) => { if (affaire !== a || !m || m.t !== 'equipe') return; affaire = null; phase = 'duel'; const { vu, cle: _, cherche, depuis: d, ...eux } = a.eux; surDuel({ canal, eux: { ...eux, equipe: m.equipe }, cote: a.cote, duel: a.duel }); }, null);
+      canal.brancher((m) => { if (affaire !== a || !m || m.t !== 'equipe') return; affaire = null; phase = 'duel'; const { vu, cle: _, cherche, depuis: d, ...eux } = a.eux; canal.brancher(null, null); surDuel({ canal, eux: { ...eux, equipe: m.equipe }, cote: a.cote, duel: a.duel }); }, null);
     }
     function ouirMoi(o) {
       const m = lire(o); if (!m || sorti || !estDuel(m.duel)) return;

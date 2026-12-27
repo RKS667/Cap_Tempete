@@ -112,3 +112,41 @@
 [data-animations="calmes"] .col-jauge i { transition: none; }
 .col-fin .col-prix :is(.ecus, .planches, .tournees) { color: var(--encre); }
 .col-fin .col-prix .gemmes { color: #5b3a94; }
+
+/* Le berry lance avant un duel classe : la piece a deux faces, les deux boutons, et son vol. */
+.berry-pile { background: url(../assets/interface/berry_pile.png) center / contain no-repeat; image-rendering: pixelated; }
+.berry-face { background: url(../assets/interface/berry_face.png) center / contain no-repeat; image-rendering: pixelated; }
+.berry { position: absolute; top: 0; left: 50%; z-index: 2; width: 128px; height: 128px; margin-left: -64px; transform-style: preserve-3d; animation: berry-attend 2.6s ease-in-out infinite; }
+.berry i { position: absolute; inset: 0; backface-visibility: hidden; }
+.berry .berry-face { transform: rotateX(180deg); }
+.berry.vole { animation: berry-pile 1.9s linear both; }
+.berry.vole.tombe-face { animation-name: berry-face; }
+@keyframes berry-attend { 0%, 100% { transform: perspective(700px) rotateY(-16deg); } 50% { transform: perspective(700px) translateY(-6px) rotateY(16deg); } }
+@keyframes berry-pile { 0% { transform: perspective(700px) translateY(0) rotateX(0); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 44% { transform: perspective(700px) translateY(-150px) scale(1.25) rotateX(1080deg); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 82% { transform: perspective(700px) translateY(6px) rotateX(2160deg); } 90% { transform: perspective(700px) translateY(-16px) rotateX(2160deg); } 100% { transform: perspective(700px) translateY(0) rotateX(2160deg); } }
+@keyframes berry-face { 0% { transform: perspective(700px) translateY(0) rotateX(0); animation-timing-function: cubic-bezier(.2, .7, .4, 1); } 44% { transform: perspective(700px) translateY(-150px) scale(1.25) rotateX(1080deg); animation-timing-function: cubic-bezier(.6, 0, .8, .3); } 82% { transform: perspective(700px) translateY(6px) rotateX(2340deg); } 90% { transform: perspective(700px) translateY(-16px) rotateX(2340deg); } 100% { transform: perspective(700px) translateY(0) rotateX(2340deg); } }
+.berry-choisir { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 236px; }
+.berry-choix { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 6px 10px; }
+.berry-choix i { width: 60px; height: 60px; }
+.berry-choix b { font: 400 21px/1 var(--titre); }
+.berry-choix small { overflow: hidden; max-width: 100%; min-height: 16px; font-size: 14px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.berry-choix:disabled { opacity: 1; filter: none; color: var(--craie); cursor: default; }
+.berry-choix.sienne:disabled { filter: saturate(.55) brightness(.75); }
+.berry-choix.mienne small { color: #ffd95e; }
+.berry-choix.tombee:disabled { filter: saturate(.3) brightness(.6); }
+.berry-choix.sortie:disabled { filter: none; box-shadow: 0 0 0 4px #ffd95e, 0 0 18px #ffb52e; }
+.col-vs p.gagne { font: 400 22px/1.1 var(--titre); color: #8fe08a; }
+.col-vs p.perdu { font: 400 22px/1.1 var(--titre); color: #ff9a80; }
+[data-animations="calmes"] .berry, [data-animations="calmes"] .berry.vole { animation: none; transform: none; }
+[data-animations="calmes"] .berry.vole.tombe-face { transform: rotateX(180deg); }
+
+/* Ce que rapporte chaque duel : sous « Chercher un duel », puis a la fin du combat. */
+.col-promesse { display: flex; gap: 14px; padding: 3px 10px 5px; color: var(--papier); background: rgba(36, 19, 12, .86); white-space: nowrap; }
+.col-promesse .col-prix { flex-wrap: nowrap; gap: 0 7px; font-size: 15px; }
+.col-promesse .col-prix + .col-prix { padding-left: 14px; border-left: 2px solid rgba(255, 243, 214, .3); }
+.col-promesse .col-prix > span:first-child { color: #8fe08a; }
+.col-promesse .col-prix + .col-prix > span:first-child { color: #ff9a80; }
+.col-xp { font: 400 16px/1 var(--titre); color: #8fd0ff; white-space: nowrap; }
+.col-fin .col-xp { color: #23557a; }
+.col-paie { display: grid; gap: 4px; justify-items: center; }
+.col-sans { margin: 0; font-size: 15px; }
+.col-montees { margin: 0; font-size: 15px; color: #236039; }

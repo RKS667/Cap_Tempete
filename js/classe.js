@@ -2,7 +2,7 @@
 // p.classe : { id, nom, pts, haut, gagnes, perdus, serie, record, tirage, enCours, duels, bande, stats, prime, surnom, fetiche, fete, saison, souvenirs, coffres }. haut : le plus de points jamais eus ; enCours : le duel commence, s'il n'a pas fini ; duels : les derniers ; bande : les joueurs deja croises ; stats : le detail des duels, pour la page Statistiques (palmares.js).
 // prime, surnom, fetiche, fete : son avis de recherche (renommee.js). saison : { n, duels }, celle en cours (saison.js) ; souvenirs : [{ n, rang, pts }], les saisons finies ; coffres : [{ n, rang }], ceux qui attendent d'etre ouverts (coffres.js).
 // L'equipe est celle de l'onglet PVP (p.arene.equipe) : les vrais personnages de la partie, tous ramenes au niveau 40. Leurs evolutions, leur rang, leurs talents choisis, leur maitrise et leur fruit du demon comptent ; le navire, jamais.
-var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE, MONDIAL, SAISON, LOI, RENOMMEE, COFFRES) {
+var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE, MONDIAL, SAISON, LOI, RENOMMEE, COFFRES, PAIE) {
   'use strict';
 
   const NIVEAU = 40; // celui de tout le monde, joueurs et ordinateur : on se bat avec ses choix, pas avec ses heures de jeu
@@ -22,7 +22,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     { cle: 'roi', nom: 'Roi des pirates', gagne: 16, perd: 32, bot: 2.7 },
   ];
   const ACQUIS = 2; // jusqu'a ce rang compris, on ne redescend pas dans celui d'en dessous
-  /** Ce que donne un rang la premiere fois qu'on l'atteint, et jamais plus : ce n'est pas un endroit ou farmer. */
+  /** Ce que donne un rang la premiere fois qu'on l'atteint, et jamais plus. Ce que rapporte chaque duel : paie.js. */
   const PRIX = [null, { ecus: 300, planches: 10, pieces: 20, offertes: 2 }, { ecus: 600, planches: 15, pieces: 30, offertes: 3 }, { ecus: 1000, planches: 20, pieces: 45, offertes: 4 }, { ecus: 1500, planches: 25, pieces: 60, offertes: 5 }, { ecus: 2200, planches: 30, pieces: 80, offertes: 6 }, { ecus: 4000, planches: 50, pieces: 150, offertes: 10 }];
   const DUELS_GARDES = 8, BANDE_MAX = 30, SOUVENIRS_MAX = 60, ISSUES = ['victoire', 'defaite', 'nul'];
   const LARGEUR = 800, BORNES = [0.6, 1.6]; // des points d'ecart, ce qui change le gain : battre plus haut que soi rapporte plus, perdre contre lui coute moins
@@ -103,14 +103,15 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
 
   /** Un duel commence : tant qu'il n'est pas fini, il est note. Fermer la page, c'est abandonner. souverain : il y en a un en face. */
   const engager = (p, { nom, pts, bot = false, ami = null, souverain = false }) => ranger(p, { enCours: { nom, pts, bot, ami, souverain }, tirage: lire(p).tirage + 1 });
-  /** Le duel est fini. issue : 'victoire', 'defaite' ou 'nul'. bilan : voir compter. Rend { p, delta, avant, apres, monte, prix, prime, surnoms } ; prix : ce que paie un rang atteint pour la premiere fois ; prime : { avant, apres, parts } ; surnoms : ceux qu'on vient de gagner. */
+  /** Le duel est fini. issue : 'victoire', 'defaite' ou 'nul'. bilan : voir compter. Rend { p, delta, avant, apres, monte, prix, paie, montees, prime, surnoms } ; paie : ce que ce duel rapporte, ou rien ; montees : ceux que son experience fait monter ; prix : ce que paie un rang atteint pour la premiere fois ; prime : { avant, apres, parts } ; surnoms : ceux qu'on vient de gagner. */
   function conclure(p0, issue, bilan = null) {
-    const p = tourner(p0), c = lire(p), e = c.enCours; if (!e || !ISSUES.includes(issue)) return { p, delta: 0, avant: situer(c.pts), apres: situer(c.pts), monte: false, prix: null, prime: { avant: c.prime, apres: c.prime, parts: [] }, surnoms: [] };
+    const p = tourner(p0), c = lire(p), e = c.enCours; if (!e || !ISSUES.includes(issue)) return { p, delta: 0, avant: situer(c.pts), apres: situer(c.pts), monte: false, prix: null, paie: null, montees: [], prime: { avant: c.prime, apres: c.prime, parts: [] }, surnoms: [] };
     const { gagne, perd } = enJeu(c.pts, e.bot ? c.pts : e.pts), delta = issue === 'victoire' ? gagne : issue === 'defaite' ? 0 - perd : 0, pts = c.pts + delta, g = issue === 'victoire' ? 1 : 0, d = issue === 'defaite' ? 1 : 0, serie = g ? c.serie + 1 : d ? 0 : c.serie;
     const mieux = !e.bot && e.pts > c.pts, revanche = !e.bot && RENOMMEE.enRevanche(c, e.ami), venus = engages(p), faits = { souverains: e.souverain, mieux, revanches: revanche, sobres: !venus.some(LOI.grand) }, hausse = g ? RENOMMEE.gain({ rang: indexDe(e.bot ? c.pts : e.pts), mieux, serie, revanche, bot: e.bot }) : { total: 0, parts: [] };
     const bande = c.bande.map((a) => (a.id === e.ami && g + d ? { ...a, gagnes: a.gagnes + g, perdus: a.perdus + d, dernier: issue } : a)), haut = Math.max(c.haut, pts), neuf = indexDe(haut) > indexDe(c.haut), prix = neuf ? PRIX[indexDe(haut)] : null;
     let q = ranger(p, { pts, haut, gagnes: c.gagnes + g, perdus: c.perdus + d, serie, record: Math.max(c.record, serie), enCours: null, bande, prime: c.prime + hausse.total, saison: { n: c.saison ? c.saison.n : SAISON.numero(), duels: (c.saison ? c.saison.duels : 0) + g + d }, stats: issue === 'nul' ? c.stats : compter(c.stats, issue, { bot: e.bot, equipe: venus.filter((m) => !m.prete).map((m) => m.id), bilan, faits }), duels: [{ nom: e.nom, issue, pts: delta, bot: e.bot }, ...c.duels].slice(0, DUELS_GARDES) });
-    if (prix) q = P.gagnerPieces(P.offrir(P.trouver(q, { ecus: prix.ecus, planches: prix.planches }).partie, prix.offertes), prix.pieces); const eus = RENOMMEE.gagnes(c); return { p: q, delta, avant: situer(c.pts), apres: situer(pts), monte: indexDe(pts) > indexDe(c.pts), prix, prime: { avant: c.prime, apres: c.prime + hausse.total, parts: hausse.parts }, surnoms: RENOMMEE.gagnes(lire(q)).filter((s) => !eus.includes(s)) };
+    const paie = PAIE.de(p, { issue, bot: e.bot, rang: indexDe(c.pts), bilan }), verse = PAIE.verser(q, paie, venus.filter((m) => !m.prete).map((m) => m.id)); q = verse.p;
+    if (prix) q = P.gagnerPieces(P.offrir(P.trouver(q, { ecus: prix.ecus, planches: prix.planches }).partie, prix.offertes), prix.pieces); const eus = RENOMMEE.gagnes(c); return { p: q, delta, avant: situer(c.pts), apres: situer(pts), monte: indexDe(pts) > indexDe(c.pts), prix, paie, montees: verse.montees, prime: { avant: c.prime, apres: c.prime + hausse.total, parts: hausse.parts }, surnoms: RENOMMEE.gagnes(lire(q)).filter((s) => !eus.includes(s)) };
   }
 
   /**
@@ -162,12 +163,12 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const equipe = (p, loi = LOI.du()) => deballer(JSON.parse(JSON.stringify(emballer(p, loi))));
   const MAREE = 6; // la manche ou l'eau du bassin commence a gagner le sable : on finit par se battre au milieu, et aucun duel ne s'eternise
   const COMMUN = { vagues: [], but: null, barils: 0, maree: MAREE, ordre: null, faveurs: {}, annonces: false, sansAuto: true };
-  /** Le combat, le meme chez les deux : `a` est a gauche, `b` a droite. graine : tiree du numero du duel. */
+  /** Le combat, le meme chez les deux : `a` est a gauche, `b` a droite. `a` a gagne le lancer de piece : il ouvre le combat. graine : tiree du numero du duel. */
   function combat(a, b, graine, loi = LOI.du()) {
     const miroir = b.map(({ place, ...m }) => (place ? { ...m, case: [R.COLS - 1 - place[0], place[1]] } : m));
-    return { ...COMMUN, ...loi.combat, joueurs: a, ennemis: miroir, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle } };
+    return { ...COMMUN, ...loi.combat, ouvre: 'joueur', joueurs: a, ennemis: miroir, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle } };
   }
-  /** Lit le numero du duel : { graine, premier }. premier : le cote (0 ou 1) qui commence a gauche ; a vitesse egale, c'est lui qui joue d'abord. */
+  /** Lit le numero du duel : { graine, premier }. premier : le cote (0 ou 1) qui garde sa face si les deux ont choisi la meme au meme instant, voir pile_face.js. */
   const lireNumero = (duel) => ({ graine: parseInt(duel.slice(0, 7), 16), premier: parseInt(duel[7], 16) % 2 });
   /** Personne en vue : un equipage du manga au niveau 40, ramene a la force du notre, puis renforce selon le rang. { nom, combat }. */
   function bot(p, loi = LOI.du()) {
@@ -182,5 +183,5 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
 
   return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, descendre, enJeu, lire, ouvert, tourner, ouvrirCoffre, visage, carte, lireCarte, signerAffiche, engages, refus, composer, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'));
 if (typeof module !== 'undefined') module.exports = CLASSE;

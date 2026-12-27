@@ -151,8 +151,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
    * maree : manche ou l'eau commence a monter, 0 pour jamais. faveurs : voir FAVEURS. barils : nombre de barils de poudre.
    * vagues : equipes ennemies qui debarquent l'une apres l'autre, apres `ennemis`. mares, verglas : voir creerTerrain.
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
+   * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null }) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but);
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
@@ -164,7 +165,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
-      vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+      ...(ouvre ? { ouvre } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
     return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
   }
@@ -711,9 +712,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   /** Qui joue, et quand, dans une manche : du plus vif au plus lent. Qui est seul contre tous revient une seconde fois, une demi-equipe plus loin. */
   function ordre(e) {
-    const file = vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === 'joueur' ? -1 : 1)).map((u) => u.uid), seul = file.findIndex((uid) => unite(e, uid).seul); if (seul < 0) return file;
+    const file = vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === (e.ouvre || 'joueur') ? -1 : 1)).map((u) => u.uid), seul = file.findIndex((uid) => unite(e, uid).seul); if (seul < 0) return file;
     const autres = file.length - 1, saut = Math.ceil(autres / 2), ou = seul + saut <= autres ? seul + saut + 1 : Math.max(0, seul - saut); return [...file.slice(0, ou), file[seul], ...file.slice(ou)];
   }
+
+  /** La toute premiere manche : le plus vif du camp qui ouvre passe devant tout le monde. */
+  function entamerPar(e, file) { const k = e.ouvre ? file.findIndex((uid) => unite(e, uid).camp === e.ouvre) : -1; return k > 0 ? [file[k], ...file.slice(0, k), ...file.slice(k + 1)] : file; }
 
   function pertesDe(e, u) {
     const etats = Object.keys(u.etats).filter((k) => B.ETATS[k].perte).map((k) => [B.ETATS[k].perte, B.ETATS[k].nom]);
@@ -781,7 +785,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     while (!e.fini) {
       if (!vivants(e, 'ennemi').length && e.vagues.length) e = debarquer(e);
       const enCours = e.file.filter((id) => vivant(unite(e, id)));
-      const nouvelleManche = !enCours.length, file = nouvelleManche ? ordre(e) : enCours;
+      const nouvelleManche = !enCours.length, file = !nouvelleManche ? enCours : e.actif ? ordre(e) : entamerPar(e, ordre(e));
       if (nouvelleManche && e.actif) { e = compterBornes(e); if (e.fini) break; }
       const u = unite(e, file[0]);
       e = { ...e, file: file.slice(1), manche: e.manche + (nouvelleManche && e.actif ? 1 : 0), actif: u.uid };
