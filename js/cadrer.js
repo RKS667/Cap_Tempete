@@ -2,14 +2,14 @@
 var CADRER = (function (CORPS, STATURES) {
   'use strict';
 
-  const MARGE = 0.96, VISE = 0.84, DEBORDE = 1.6, FONDU = 14; // VISE : part de la case que le corps doit remplir ; DEBORDE : l'image fait au plus tant de fois la largeur de la case ; FONDU : bord efface, en %
+  const MARGE = 0.96, VISE = 0.84, DEBORDE = 1.6, PRESQUE = 0.05, FONDU = 14; // PRESQUE : s'il manque moins que cette part de la place, on retrecit l'image au lieu de la couper ; VISE : part de la case que le corps doit remplir ; DEBORDE : l'image fait au plus tant de fois la largeur de la case ; FONDU : bord efface, en %
   /**
    * id ; image : { pl, ph, ax }, taille de la pose et axe du corps ; pose : hauteur de la meme pose en pixels, celle que CORPS mesure ; l, h : la case ; entiere : rien ne deborde, pour une pose d'attaque.
    * { f : echelle, de : premiere colonne montree, sl : colonnes montrees, coupe : [a gauche, a droite] }
    */
   function corps(id, { pl, ph, ax }, pose, l, h, entiere = false) {
-    const haut = CORPS[id.replace(/(_apogee)?(_sacre|_zombie)?$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), f = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * (entiere ? 1 : DEBORDE)))) * MARGE;
-    const sl = Math.min(pl, Math.floor(l / f)), de = Math.round(Math.max(0, Math.min(pl - sl, ax - sl / 2))); return { f, de, sl, coupe: [de > 0, de + sl < pl] };
+    const haut = CORPS[id.replace(/(_apogee)?(_sacre|_zombie)?$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), grand = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * (entiere ? 1 : DEBORDE)))) * MARGE, serre = l / pl, f = serre < grand && serre >= grand * (1 - PRESQUE) ? serre : grand;
+    const sl = Math.min(pl, Math.floor(l / f + 1e-6)), de = Math.round(Math.max(0, Math.min(pl - sl, ax - sl / 2))); return { f, de, sl, coupe: [de > 0, de + sl < pl] };
   }
   /** Efface en fondu les bords coupes d'une toile de l sur h. */
   function estomper(c, l, h, [gauche, droite]) {
