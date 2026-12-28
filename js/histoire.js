@@ -161,6 +161,7 @@ var HISTOIRE = (function (D, GENS) {
    * @param {number} vagues nombre d'equipes ennemies a la suite
    * @param {string} chef son nom, s'il en a un a lui
    * @param {string} enjeu le lieu a defendre (garde) ou a rejoindre (sortie) ; ou, en une phrase, ce qui arrive quand le temps manque (chrono)
+   * « colosse » en guise d'enjeu : le boss de la semaine, ou seuls les degats comptent, voir assaut.js
    */
   function objectif(but, ennemis, vagues = 1, chef = '', enjeu = '') {
     const [genre, n] = (but || '').split(':'), lui = chef || D.PERSOS[ennemis[0]].nom;
@@ -169,6 +170,7 @@ var HISTOIRE = (function (D, GENS) {
     if (genre === 'garde') return `Bats ${lui}. Un ennemi dans ${enjeu || 'la place'}, derrière toi, en fin de manche : à ${n}, c'est perdu.`;
     if (genre === 'sortie') return `Le navire accoste à la manche ${n}. Dès lors, finis une manche avec tous les tiens sur ${enjeu || 'le quai'}, derrière eux.`;
     if (genre === 'prise') return `Marque ${n} points : un par drapeau tenu en fin de manche. Ou bats tout le monde.`;
+    if (genre === 'tenir' && enjeu === 'colosse') return `Fais-lui un maximum de dégâts en ${n} manches.`;
     if (genre === 'tenir') return `Tiens ${n} manches, ou bats tout le monde. ${enjeu}`.trim();
     return vagues > 1 ? `Repousse ${vagues} vagues d'adversaires.` : 'Bats tout le monde.';
   }

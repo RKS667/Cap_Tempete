@@ -17,7 +17,6 @@ var GENS_ARBRES4 = {
   page_one: "Masque de spinosaure=<feu20 / Cape noire=dep:esquive / Mâchoires serrées=1v28 / Dents dans le tibia=1:ralenti / Petit frère=<contact14 / Voile dorsale=epi14 / Ruée du marais=2h35 / Départ lancé=2c1 2n18 / Arrête, Ulti=abri10",
   black_maria: "Kimono d'Onigashima=pv12 / Pipe=<souffle22 / Fils collants=1t1 / Toile tendue haut=1r1 1m9 / Coups de poing américains=atk8 / Illusions de femme aimée=pose:affaibli / Roue de feu=2m28 / Roue lancée=2r1 2m14 / Yatagan=>malade18",
   whos_who: "Masque de fauve=vit3 / Crocs en sabre=vol8 / Croc-pistolet=1n45 / Bond du smilodon=1r1 1o17 / Tekkai de fauve=<contact14 / Dix ans de rancune=>vengeance12 / Rafale de crocs=2f15 / Crocs en éventail=2:brise / Joueur invétéré=>pleine20",
-  yamato: "Carnet d'Oden=elan1 / Menottes explosives=<feu25 / Raimei du fils=1h38 / Massue haute=1:brise / Narikabura=port / Rêver de prendre la mer=>superieur14 / Givre du loup=2m22 / Souffle glacé rapide=2c1 2f8 / Gardien de Wano=<contact12 atk6",
 
   // --- Wano, ile aux Oeufs
   kinemon: "Chignon de samouraï=vit3 / Jambes retrouvées=mvt / Feu du renard=1f15 / Taille du renard=1r1 1h12 / Trancher la flamme=<feu25 / Neuf fourreaux=>entoure14 / Rideau de feu=2r1 2x / Parade instantanée=2g / Un habit pour chacun=dep:bouclier atk5",

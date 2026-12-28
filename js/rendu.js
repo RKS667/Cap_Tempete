@@ -319,9 +319,9 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     const peindre = () => dessinerVignette(toile.getContext('2d'), id, l, h, cadrage); if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); })); return toile;
   }
   function dessinerVignette(c, id, l, h, cadrage) {
-    const [x, y, pl, ph, ax] = PLANCHES[id].anims.attente[0]; c.imageSmoothingQuality = 'high';
+    const [x, y, pl, ph, ax] = CADRER.pose(PLANCHES[id].anims, cadrage); c.imageSmoothingQuality = 'high';
     if (cadrage === 'tete') { const cote = ph * 0.6; c.drawImage(image(id), x + Math.max(0, Math.min(pl - cote, ax - cote / 2)), y, Math.min(cote, pl), cote, 0, 0, l * 2 * Math.min(1, pl / cote), h * 2); return; }
-    const pose = typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, pose, l * 2, h * 2); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
+    const pose = typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, pose, l * 2, h * 2, cadrage === 'pose'); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
   }
 
   /** Planche d'un personnage, pour l'animer hors combat. */

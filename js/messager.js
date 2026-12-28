@@ -24,13 +24,13 @@ var MESSAGER = (function () {
   function longueur(n) { const l = []; do { const bas = n % 128; n = Math.floor(n / 128); l.push(n ? bas | 128 : bas); } while (n); return l; }
   const paquet = (type, ...corps) => { const o = coller(...corps); return coller([type], longueur(o.length), o); };
 
-  /** Coupe ce qui est arrive en paquets entiers : { paquets: [{ type, corps }], reste }. Un paquet trop lourd rend `reste` null : ce relais n'est pas serieux. */
+  /** Coupe ce qui est arrive en paquets entiers : { paquets: [{ type, garde, corps }], reste } ; garde : c'est un mot que le relais doit garder. Un paquet trop lourd rend `reste` null : ce relais n'est pas serieux. */
   function decouper(o) {
     const paquets = []; let ou = 0;
     for (;;) {
       let n = 0, poids = 1, k = ou + 1, octet = 128; while (octet & 128) { if (k >= o.length) return { paquets, reste: o.slice(ou) }; if (k > ou + 4) return { paquets, reste: null }; octet = o[k]; n += (octet & 127) * poids; poids *= 128; k += 1; }
       if (n > POIDS_MAX * 2) return { paquets, reste: null }; if (k + n > o.length) return { paquets, reste: o.slice(ou) };
-      paquets.push({ type: o[ou] >> 4, corps: o.slice(k, k + n) }); ou = k + n;
+      paquets.push({ type: o[ou] >> 4, garde: Boolean(o[ou] & 1), corps: o.slice(k, k + n) }); ou = k + n;
     }
   }
   /** Un message porte par le relais : { sujet, marque, contenu }, ou null. */

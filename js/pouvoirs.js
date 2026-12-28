@@ -15,6 +15,8 @@ var POUVOIRS = (function () {
   const adverses = (e, u, O) => O.vivants(e).filter((v) => v.camp !== u.camp), siens = (e, u, O) => O.vivants(e, u.camp).filter((v) => v.uid !== u.uid);
   const parDistance = (u, O) => (a, b) => O.distance(u, a) - O.distance(u, b);
   const enVie = (e, uid, O) => { const c = O.unite(e, uid); return c && O.vivant(c) ? c : null; };
+  /** Les PV dont on prend un pourcentage : ceux du combattant, sauf pour un colosse, dont les PV sont demesures (masse, voir colosse.js). */
+  const assise = (u) => u.pvMax / (u.masse || 1);
   /** Une fois par manche, pas plus. */
   const uneFois = (e, u) => u.memo.manche !== e.manche;
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
@@ -48,7 +50,7 @@ var POUVOIRS = (function () {
     doflamingo: { nom: 'Marionnettes', texte: 'Après une technique, l\'ennemi touché frappe malgré lui le plus proche des siens, à 3 cases ou moins, à 80 % de sa force.',
       apres: (e, u, { touches, cle }, O) => { if (cle === 'attaque') return e; const paires = touches.map((uid) => enVie(e, uid, O)).filter(Boolean).flatMap((c) => siens(e, c, O).filter((v) => O.distance(c, v) <= 3).sort(parDistance(c, O)).slice(0, 1).map((v) => [c, v])); if (!paires.length) return e; const [c, v] = paires[0]; return O.infliger(O.montrer(e, u), u, v.uid, O.estimer(e, c, v, 'attaque').montant * 0.8); } },
     vegapunk: { nom: 'Les six satellites', texte: 'À chaque manche, un satellite se branche sur l\'allié le plus blessé, lui compris : il récupère 5 % de ses PV et perd un malus.',
-      manche: (e, u, x, O) => { const c = O.vivants(e, u.camp).filter((v) => v.pv < v.pvMax || O.malade(v)).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; return c ? O.soigner(O.oterMalus(O.montrer(e, u), c.uid), u, c.uid, c.pvMax * 0.05) : e; } },
+      manche: (e, u, x, O) => { const c = O.vivants(e, u.camp).filter((v) => v.pv < v.pvMax || O.malade(v)).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; return c ? O.soigner(O.oterMalus(O.montrer(e, u), c.uid), u, c.uid, assise(c) * 0.05) : e; } },
     gaban: { nom: 'Prendre en tenaille', texte: '+40 % de dégâts sur un ennemi qu\'un autre des tiens tient déjà au contact.',
       inflige: (e, u, { c }, O) => (siens(e, u, O).some((v) => O.distance(v, c) === 1) ? 1.4 : 1) },
     bullet: { nom: 'Fusion de ferraille', texte: 'Chaque coup reçu l\'épaissit, six fois au plus : +7 % de dégâts et 5 % de dégâts reçus en moins à chaque fois.',
@@ -59,10 +61,13 @@ var POUVOIRS = (function () {
       allieFrappe: (e, u, { c }, O) => { const v = enVie(e, c, O); return v && uneFois(e, u) && O.distance(u, v) <= 5 ? O.infliger(O.montrer(retenir(e, u, { manche: e.manche }, O), u), u, v.uid, O.estimer(e, u, v, 'attaque').montant * 0.5) : e; } },
     king: { nom: 'La flamme du dos', texte: 'Manches impaires, la flamme brûle : 35 % de dégâts reçus en moins. Manches paires, elle s\'éteint : +35 % de dégâts.',
       inflige: (e) => (e.manche % 2 ? 1 : 1.35), subit: (e) => (e.manche % 2 ? 0.65 : 1) },
+    yamato: { nom: 'Le loup gardien', texte: 'Quand un autre des tiens est frappé, le loup gronde : la prochaine attaque de Yamato fait 30 % de dégâts en plus, et ralentit ceux qu\'elle touche.',
+      allieTouche: (e, u, { c }, O) => (c.uid !== u.uid && !u.memo.gronde ? O.montrer(retenir(e, u, { gronde: true }, O), u) : e), inflige: (e, u) => (u.memo.gronde ? 1.3 : 1),
+      apres: (e, u, { touches }, O) => (u.memo.gronde && touches.length ? touches.filter((uid) => enVie(e, uid, O)).reduce((s, uid) => O.poser(s, u, uid, 'ralenti'), O.montrer(retenir(e, u, { gronde: false }, O), u)) : e) },
     saturn: { nom: 'Le sang de Gyuki', texte: 'Celui qui le frappe au contact Saigne et devient Ralenti.',
       touche: (e, u, { a }, O) => (O.distance(u, a) === 1 && enVie(e, a.uid, O) ? O.poser(O.poser(O.montrer(e, u), u, a.uid, 'saigne'), u, a.uid, 'ralenti') : e) },
     ju_peter: { nom: 'Avalé tout rond', texte: 'Un ennemi qu\'il laisse sous 15 % de ses PV est avalé : K.O., et il récupère 20 % de ses propres PV.',
-      apres: (e, u, { touches }, O) => touches.map((uid) => enVie(e, uid, O)).filter((c) => c && c.pv < c.pvMax * 0.15).reduce((s, c) => O.soigner(O.infliger(O.montrer(s, u), u, c.uid, c.pv), u, u.uid, u.pvMax * 0.2), e) },
+      apres: (e, u, { touches }, O) => touches.map((uid) => enVie(e, uid, O)).filter((c) => c && c.pv < c.pvMax * 0.15).reduce((s, c) => O.soigner(O.infliger(O.montrer(s, u), u, c.uid, Math.min(c.pv, assise(c) * 0.15)), u, u.uid, assise(u) * 0.2), e) },
     warcury: { nom: 'Le cuir du sanglier', texte: 'Aucun coup ne peut lui prendre plus de 18 % de ses PV.', plafond: 0.18 },
     nusjuro: { nom: 'Le galop du squelette', texte: 'S\'il a parcouru 3 cases ou plus avant de frapper : +30 % de dégâts, et la cible est Ralentie.',
       tour: (e, u, x, O) => retenir(e, u, { depart: { x: u.x, y: u.y } }, O), inflige: (e, u, x, O) => (galop(u, O) ? 1.3 : 1),
@@ -85,7 +90,7 @@ var POUVOIRS = (function () {
       tour: (e, u, x, O) => { const l = adverses(e, u, O).filter((c) => O.malade(c)); return l.length ? l.reduce((s, c) => { const pris = O.estimer(e, u, c, 'attaque').montant * 0.5; return O.soigner(O.infliger(s, u, c.uid, pris, true), u, u.uid, pris); }, O.montrer(e, u)) : e; } },
     roger: { nom: 'Son équipage d\'abord', texte: 'Une fois par manche, l\'un des siens, lui compris, qui met un ennemi K.O. rejoue aussitôt.', relance: true },
     kaido: { nom: 'Forme hybride', texte: 'Une fois par combat, sous la moitié de ses PV : il en récupère 15 %, puis +20 % de dégâts et 15 % de dégâts reçus en moins jusqu\'au bout.',
-      touche: (e, u, x, O) => (u.pv < u.pvMax * 0.5 && !u.memo.hybride ? O.soigner(O.montrer(retenir(e, u, { hybride: true }, O), u), u, u.uid, u.pvMax * 0.15) : e), inflige: (e, u) => (u.memo.hybride ? 1.2 : 1), subit: (e, u) => (u.memo.hybride ? 0.85 : 1) },
+      touche: (e, u, x, O) => (u.pv < u.pvMax * 0.5 && !u.memo.hybride ? O.soigner(O.montrer(retenir(e, u, { hybride: true }, O), u), u, u.uid, assise(u) * 0.15) : e), inflige: (e, u) => (u.memo.hybride ? 1.2 : 1), subit: (e, u) => (u.memo.hybride ? 0.85 : 1) },
     teach: { nom: 'Les ténèbres annulent tout', texte: 'Le premier ennemi touché à chaque manche perd ses bonus et ses techniques jusqu\'à la fin de son prochain tour. +25 % sur les mangeurs de fruit.',
       inflige: (e, u, { c }) => (c.fruit ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const c = uneFois(e, u) && touches.find((uid) => enVie(e, uid, O)); return c ? O.maj(O.oterBonus(O.montrer(retenir(e, u, { manche: e.manche }, O), u, [{ uid: c, muet: true }]), c), c, { muet: true, annonce: null }) : e; } },
@@ -107,6 +112,6 @@ var POUVOIRS = (function () {
   const CLE = 'pouvoir', cleDe = (id, sacre) => (de(id, sacre) ? `${id}:${CLE}` : null), lire = (cle) => { const [id, mot] = String(cle).split(':'); return mot === CLE ? TOUS[id] || null : null; };
   /** Le pouvoir que donnent ces cles de dons : l'id de celui a qui il appartient, ou null. */
   const parmi = (cles) => { const cle = (cles || []).find((c) => lire(c)); return cle ? cle.split(':')[0] : null; };
-  return { TOUS: Object.freeze(TOUS), de, cleDe, lire, parmi };
+  return { TOUS: Object.freeze(TOUS), assise, de, cleDe, lire, parmi };
 })();
 if (typeof module !== 'undefined') module.exports = POUVOIRS;

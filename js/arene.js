@@ -5,7 +5,7 @@ var ARENE = (function (EVOLUTIONS, CLASSE) {
 
   const CASES = [
     { cle: 'entrainement', nom: 'Entraînement', texte: 'Ton équipage, à armes égales. Rien à perdre.', entrer: 'S\'entraîner' },
-    { cle: 'classe', nom: 'Classé', texte: 'Match en ligne, tous au niveau 40.', entrer: 'Se battre', cadenas: CLASSE.ouvert },
+    { cle: 'classe', nom: 'Classé', texte: 'Match en ligne, tous au niveau 40. Le navire ne compte pas.', entrer: 'Se battre', cadenas: CLASSE.ouvert },
   ], ANNONCE = 'S\'ouvre après Alabasta', MOTS = { l: 210, h: 218 };
 
   /** Les deux qui se font face dans une case : ceux de la partie, deux par deux. S'il en manque, le premier se bat contre son ombre. */

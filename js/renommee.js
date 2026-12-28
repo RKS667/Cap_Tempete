@@ -1,6 +1,6 @@
 // La renommee au Colisee : l'avis de recherche de chaque joueur (prime, surnom, cadre), et son rival. Fonctions pures ; `c` est CLASSE.lire(partie).
 // Une prime ne baisse jamais, comme dans l'histoire : perdre fait perdre des points, pas des berrys sur l'affiche. Elle n'achete rien et ne change aucun combat.
-var RENOMMEE = (function () {
+var RENOMMEE = (function (EXPLOITS) {
   'use strict';
 
   // ce que vaut la tete de quelqu'un de ce rang, en berrys : de Mousse a Roi des pirates
@@ -34,8 +34,14 @@ var RENOMMEE = (function () {
     { cle: 'milliard', nom: 'Tête à un Milliard', texte: 'Une prime d\'un milliard de berrys', but: 1e9, de: (c) => c.prime },
     { cle: 'empereur', nom: 'Empereur des Mers', texte: 'Finir une saison Empereur', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 5).length },
     { cle: 'roi', nom: 'Roi des Pirates', texte: 'Finir une saison au dernier rang', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 6).length },
+    { cle: 'aiguille', nom: 'L\'Aiguille Folle', texte: 'Finir un Log Pose fou', but: 1, de: (c) => c.voyage || 0 },
+    { cle: 'tempetes', nom: 'Le Dompteur de Tempêtes', texte: 'Gagner le palier 5 du Log Pose fou', but: 5, de: (c) => c.voyage || 0 },
+    { cle: 'nouveau_monde', nom: 'Le Fléau du Nouveau Monde', texte: 'Gagner le palier 10 du Log Pose fou', but: 10, de: (c) => c.voyage || 0 },
+    { cle: 'geants', nom: 'Le Tombeur de Géants', texte: 'Dernier palier du boss de la semaine', but: 5, de: (c) => c.colosse || 0 },
+    { cle: 'primes', nom: 'La Main aux Primes', texte: '30 primes du jour', but: 30, de: (c) => c.chasses || 0 },
   ];
-  const surnom = (cle) => SURNOMS.find((s) => s.cle === cle) || null, gagne = (s, c) => s.de(c) >= s.but, gagnes = (c) => SURNOMS.filter((s) => gagne(s, c));
+  /** Un surnom, ou le titre d'un personnage maitrise (exploits.js). */
+  const surnom = (cle) => SURNOMS.find((s) => s.cle === cle) || EXPLOITS.lireTitre(cle), gagne = (s, c) => s.de(c) >= s.but, gagnes = (c) => SURNOMS.filter((s) => gagne(s, c));
 
   // --- le rival, et les souvenirs --------------------------------------------------------------------
   const RIVAL = 3; // a partir de combien de duels quelqu'un peut etre ton rival
@@ -51,9 +57,9 @@ var RENOMMEE = (function () {
   /** Une affiche recue d'un autre joueur, relue champ par champ. victoires : celles qu'il annonce ; sa prime ne peut pas les depasser. Ce qui cloche est efface. */
   function relire(r, victoires = 1e5) {
     const x = r && typeof r === 'object' ? r : {};
-    return { prime: entier(x.prime, Math.min(1e12, victoires * PLAFOND)) ? x.prime : 0, surnom: surnom(x.surnom) ? x.surnom : null, cadre: entier(x.cadre, PAR_RANG.length - 1) ? x.cadre : -1, fete: typeof x.fete === 'string' ? x.fete.slice(0, 20) : null, visage: x.visage && typeof x.visage === 'object' ? x.visage : null };
+    return { prime: entier(x.prime, Math.min(1e12, victoires * PLAFOND)) ? x.prime : 0, surnom: surnom(x.surnom) ? x.surnom : null, cadre: entier(x.cadre, PAR_RANG.length - 1) ? x.cadre : -1, fete: typeof x.fete === 'string' ? x.fete.slice(0, 20) : null, visage: x.visage && typeof x.visage === 'object' ? x.visage : null, assaut: x.assaut && entier(x.assaut.n, 1e5) && entier(x.assaut.d, 1e9) ? { n: x.assaut.n, d: x.assaut.d } : null };
   }
 
   return { PAR_RANG, PLUS, PLAFOND, SURNOMS, RIVAL, gain, estimer, surnom, gagne, gagnes, rival, enRevanche, cadre, relire };
-})();
+})(typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
 if (typeof module !== 'undefined') module.exports = RENOMMEE;

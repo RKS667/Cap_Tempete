@@ -1,5 +1,5 @@
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -15,7 +15,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     // --- etat et bonnes nouvelles ---------------------------------------------------
     /** Range la nouvelle partie. Un rang gagne se fete tout de suite, sauf si l'ecran s'en charge. */
     function avancer(nouvelle, discret = false) {
-      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = FLOTTE.accorder(nouvelle); if (ancienne) saluerNavire(ancienne); if (ancienne) saluerMers(ancienne); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
+      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = HORIZON.eveiller(FLOTTE.accorder(nouvelle)); if (ancienne) saluerNavire(ancienne); if (ancienne) saluerMers(ancienne); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
       if (!discret && avant !== null && apres > avant) { SONS.jouer('recrue'); noter(`Nouveau rang : ${N.RANGS[apres].nom}`, N.RANGS[apres].gain, 'or'); }
     }
     /** L'histoire lui donne un autre navire : on dit que ses salles sont a lui, et que celles de l'ancien attendent. Au Chantier, le panneau le dit deja. */
@@ -29,12 +29,13 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function noter(titre, texte, genre = '') {
       const cadre = document.getElementById('cadre'), pile = cadre.querySelector('.notes') || cadre.appendChild(el('div', { classe: 'notes', role: 'status' })), n = el('div', { classe: 'note-vol ' + genre }, el('b', {}, titre), el('span', {}, texte)); pile.append(n); setTimeout(() => n.remove(), DUREE_NOTE);
     }
-    const paie = (c) => `+${c.ecus} berrys, +${pluriel(c.planches, 'planche')}`;
-    const noterContrats = (payes) => payes.forEach((c) => { SONS.jouer('parfait'); noter('Contrat rempli : ' + c.nom, paie(c)); });
+    const paie = (c) => c.texte || [c.ecus ? `+${c.ecus} berrys` : '', c.planches ? `+${pluriel(c.planches, 'planche')}` : '', c.pieces ? `+${pluriel(c.pieces, 'pièce')}` : '', c.offertes ? `+${pluriel(c.offertes, 'tournée')}` : ''].filter(Boolean).join(', '), SORTES = { prime: 'Prime du jour : ', exploit: 'Maîtrise : ' }, direSorte = (c) => SORTES[c.sorte] || 'Contrat rempli : ';
+    const noterContrats = (payes) => payes.forEach((c) => { SONS.jouer('parfait'); noter(direSorte(c) + c.nom, paie(c), c.sorte ? 'or' : ''); });
     const aPlacer = (p) => p.equipage.reduce((n, m) => n + P.talentsLibres(m), 0);
     const direMaitrise = (m) => { const cle = m.cle === 'attaque' ? D.ATTAQUES[m.id] : D.TECHNIQUES[m.cle]; return `${nomDe(m.id)} : ${cle.nom} ${MAITRISE.SIGNES[m.rang]} +${Math.round((MAITRISE.BONUS[m.rang] - 1) * 100)} %`; };
     const noterMaitrises = (l) => { if (l.length) noter(l.length > 1 ? 'Attaques maîtrisées' : 'Attaque maîtrisée', l.map(direMaitrise).join(', '), 'vert'); };
-    const noterNiveaux = (montees) => { if (montees.length) noter(montees.length > 1 ? 'Niveaux gagnés' : 'Niveau gagné', montees.map((m) => `${nomDe(m.id)} niv. ${m.niveau}`).join(', ') + (montees.some((m) => m.talents) ? '. Un talent est à choisir !' : ''), 'vert'); };
+    const MONTRES = 6, direMontees = (l) => { const eux = [...l].sort((a, b) => Number(partie.equipe.includes(b.id)) - Number(partie.equipe.includes(a.id))).slice(0, l.length > MONTRES + 1 ? MONTRES : l.length).map((m) => `${nomDe(m.id)} niv. ${m.niveau}`).join(', '); return l.length > MONTRES + 1 ? `${eux} et ${l.length - MONTRES} autres` : eux; }; // l'equipe d'abord ; toute une reserve ne tient pas a l'ecran
+    const noterNiveaux = (montees) => { if (montees.length) noter(montees.length > 1 ? 'Niveaux gagnés' : 'Niveau gagné', direMontees(montees) + (montees.some((m) => m.talents) ? '. Un talent est à choisir !' : ''), 'vert'); };
 
     /** Quetes tout juste finies : elles comptent pour le renom, et se fetent. */
     function solder() { const { p, finies } = E.solder(partie); if (!finies.length) return; avancer(p); SONS.jouer('parfait'); finies.forEach((q) => noter(q.genre === 'principale' ? 'Quête principale accomplie' : 'Quête accomplie', q.nom, 'or')); }
@@ -91,7 +92,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       const la = actif === 'portraits' ? 'equipage' : actif; // les portraits se consultent depuis l'equipage
       const onglet = (nom, cle, action, point) => el('button', { 'aria-current': la === cle ? 'page' : false, classe: point ? 'signale' : '', 'data-ico': cle, clic: action }, nom, point ? el('i', { classe: 'point', 'aria-label': 'à voir' }) : null);
       const premier = partie.escale ? onglet('L\'île', 'carte', () => ecranIle()) : onglet('Carte', 'carte', ecranCarte);
-      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('PVP', 'pvp', ecranPvp, CLASSE.lire(partie).coffres.length > 0)), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
+      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('PVP', 'pvp', ecranPvp, CLASSE.lire(partie).coffres.length > 0), HORIZON.ouvert(partie) ? onglet('Log Pose', 'horizon', ecranHorizon, !partie.logpose && LOGPOSE.ouvert(partie)) : null), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
     }
 
     // --- cartes marines --------------------------------------------------------------------
@@ -138,7 +139,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       ctx.relever({ difficulte: o.difficulte, ...fiche, ...(r.camp === 'ennemi' ? { joueurs: c.ennemis, ennemis: c.joueurs } : { joueurs: c.joueurs, ennemis: c.ennemis }), r }); return r;
     }
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
-    const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV${p.gagnees.includes(id) ? '.' : ', et tu connais ses coups : ce gardien est moins solide.'}` : ''; }; // une ile deja gagnee n'a plus de mur a user
+    const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV, et tu connais ses coups : ce gardien est moins solide.` : ''; }; // une ile deja gagnee a son alerte, voir ALERTE, partie.js
     /** De quoi le dire sur la carte : rien pour une ile prise, ni pour un combat que l'histoire veut perdu. */
     const prepare = (id) => { const crans = partie.gagnees.includes(id) || E.sansEspoir(partie, id) ? 0 : P.cransContre(partie, id); return { prepare: direPrepare(crans), part: P.partReputation(ctx.options().difficulte, crans) }; };
     /** Ce que la reputation du joueur ajoute a un gardien. court : pour l'ecran du combat. */
@@ -148,8 +149,8 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
 
     async function combattreIle(i) {
-      const p = partie, c = P.combatDe(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
-      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direRevanche(partie, i.id)}${r.seuls ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
+      const p = partie, c = E.maitre(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${partie.gagnees.includes(i.id) ? 'Ta défaite les rassure : la prochaine fois, ils seront un peu moins forts.' : direRevanche(partie, i.id)}${r.seuls && !partie.gagnees.includes(i.id) ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
     /** Applique la victoire sur une ile et la fete. ranger : derniere retouche a la partie. suite : ecran d'apres. */
@@ -178,7 +179,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
         ordre ? el('div', { classe: 'trophee' }, el('h3', {}, 'Pris à son bord'), ligne('', `Ordre « ${ordre.nom} ». `, ordre.texte), el('p', {}, 'Ton ordre et ton emblème se choisissent au Chantier.')) : null,
         recrues.length ? el('div', { classe: 'recrues' }, el('h3', {}, recrues.length > 1 ? 'Ils rejoignent l\'équipage' : 'Rejoint l\'équipage'), el('div', { classe: 'grille auto' }, ...recrues)) : null,
         iles.length ? ligne('nouvelles-iles', iles.length > 1 ? 'Nouvelles îles : ' : 'Nouvelle île : ', iles.join(', ')) : null, b.foudre ? ligne('defi-gagne', '⚡ Gagnée en Tempête. ', 'La foudre brille sur ta carte.') : null,
-        b.defis.length ? ligne('defi-gagne', b.defis.length > 1 ? 'Défis tenus : ' : 'Défi tenu : ', b.defis.map((d) => F.lire(d).nom).join(', ') + ` (${b.defis.length * P.primeDefi(i)} berrys de la prime).`) : null, ...b.payes.map((c) => ligne('defi-gagne', 'Contrat rempli : ', `${c.nom} (${paie(c)}).`)),
+        b.defis.length ? ligne('defi-gagne', b.defis.length > 1 ? 'Défis tenus : ' : 'Défi tenu : ', b.defis.map((d) => F.lire(d).nom).join(', ') + ` (${b.defis.length * P.primeDefi(i)} berrys de la prime).`) : null, ...b.payes.map((c) => ligne('defi-gagne', direSorte(c), `${c.nom} (${paie(c)}).`)),
         b.maitrises.length ? ligne('maitrises', 'Maîtrise : ', b.maitrises.map(direMaitrise).join(', ')) : null, b.premiere ? el('blockquote', { classe: 'feuillet' }, el('h3', {}, `${H.coupure(i.id) ? 'Dans le journal du matin' : 'Page trouvée'} : ${H.page(i.id).titre}`), el('p', {}, H.page(i.id).texte)) : null, bientot(),
       ];
     }
@@ -354,6 +355,22 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     /** Une saison du classe a pu finir pendant qu'on etait ailleurs : on passe a la suivante, et on previent. */
     function changerSaison() { const q = CLASSE.tourner(partie); if (q === partie) return; const coffre = CLASSE.lire(q).coffres.length > CLASSE.lire(partie).coffres.length; avancer(q, true); if (coffre) noter('La saison du classé est finie', 'Ton coffre t\'attend dans l\'onglet PVP, au Classé.', 'or'); }
     function ecranPvp() { changerSaison(); afficher(barre('pvp'), ARENE.creer(el, partie, { vignette: ctx.moteur().vignette, registres: () => palmares.boutons(ecranPvp), ouvrir: (cle) => (cle === 'classe' ? colisee : entrainer).ouvrir() })); }
+    // --- l'onglet Log Pose : voir horizon.js --------------------------------------------------------------------
+    const prixDe = { ecus, planches, pieces, tournees }, notes = { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats };
+    /** Ce que la premiere victoire a ce palier ouvre d'autre : les decors du navire, et les surnoms. */
+    const cadeauxDe = (n) => [...Object.entries(N.LIVREES).flatMap(([genre, l]) => Object.values(l).filter((o) => o.voyage === n).map((o) => `${{ couleur: 'Couleur', embleme: 'Emblème', sillage: 'Sillage' }[genre]} « ${o.nom} »`)), ...(({ 1: ['Surnom « L\'Aiguille Folle »'], 5: ['Surnom « Le Dompteur de Tempêtes »'], 10: ['Surnom « Le Fléau du Nouveau Monde »'] })[n] || [])];
+    const voyageFou = AIGUILLES.creer(ctx, { partie: () => partie, avancer, livrer, noter: notes, prix: prixDe, cadeaux: cadeauxDe, barre: () => barre('horizon'), sortir: () => ecranHorizon(), quitter: ctx.quitter });
+    const assaut = ASSAUT.creer(ctx, { partie: () => partie, avancer, livrer, noter: notes, prix: prixDe, barre: () => barre('horizon'), lieu: (id) => E.theatreDuGardien(partie, id), equipe: () => entrainer.ouvrir(), nommer: () => colisee.ouvrir(), retour: () => ecranHorizon() });
+    const CASES_HORIZON = { voyage: () => voyageFou.ouvrir(), colosse: () => assaut.ouvrir(), chasses: () => ecranChasses(), exploits: () => ecranExploits() };
+    function ecranHorizon() { SONS.musique('mer'); afficher(barre('horizon'), HORIZON.creer(el, partie, { vignette: ctx.moteur().vignette, ouvrir: (cle) => CASES_HORIZON[cle]() })); }
+    function ecranChasses() { afficher(barre('horizon'), HORIZON.page(el, partie, { vignette: ctx.moteur().vignette, prix: prixDe, chasser, retour: ecranHorizon })); }
+    function ecranExploits() { const l = scene.querySelector('.comp-gens'), haut = l ? l.scrollTop : 0; afficher(barre('horizon'), COMPAGNONS.page(el, partie, { vignette: ctx.moteur().vignette, retour: ecranHorizon, choisir: ecranExploits, changer: (q) => { SONS.jouer('affiche'); avancer(q, true); ecranExploits(); } })); scene.querySelector('.comp-gens').scrollTop = haut; }
+    /** La chasse du jour : la prime ne tombe que si l'on a tenu le nombre de manches. */
+    async function chasser() {
+      const p = partie, b = HORIZON.battue(p), r = await livrer({ id: null, biome: b.biome }, b.combat, { titre: `La prime de ${nomDe(b.id)}`, air: 'gardien', lieu: b.lieu, fiche: { genre: 'chasse', lieu: b.id } }); if (r.issue === 'abandon') { ecranChasses(); return; }
+      if (r.issue === 'defaite') { avancer(lecon(p, b.combat.ennemis[0].niveau)); ctx.ecranDefaite(chasser, ecranChasses, `${nomDe(b.id)} court toujours. Tu peux retenter autant que tu veux, jusqu'à minuit.`); return; }
+      const v = P.escarmouche(p, b.combat.ennemis, { etat: r.etat, ecus: 0, chasse: true }); avancer(v.partie); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); ecranChasses();
+    }
     /** regarde : le portrait ouvert, garde pendant la partie. */
     function ecranPortraits(id) {
       const suite = Boolean(id), l = scene.querySelector('.galerie ul'), haut = l ? l.scrollTop : 0; if (id) regarde = id;
@@ -364,8 +381,8 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     /** D'une partie a l'autre, rien de ce qu'on regardait ne doit rester : ni recherche, ni navire ouvert, ni signes deja vus. */
     function oublierVues() { regarde = null; ileChoisie = null; merVue = null; vueEquipage = EQUIPAGE.VUE; quai = { ...CHANTIER.VUE }; vus.equipage = []; vus.chantier = []; large.oublier(); hublot.oublier(); }
     function reprendre(sauvee) {
-      const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = FLOTTE.accorder(p); oublierVues(); if (interrompu) avancer(p);
-      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
+      const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = HORIZON.eveiller(FLOTTE.accorder(p)); oublierVues(); if (interrompu) avancer(p);
+      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
       if (auPrologue()) prologue(montrer); else if (aRattraper().length) rattraper().then(montrer); else montrer();
     }
     /** Les moments de l'ile en cours dont la scene n'a pas eu le temps de se jouer : le jeu a ete ferme juste avant. */
@@ -396,4 +413,4 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS);

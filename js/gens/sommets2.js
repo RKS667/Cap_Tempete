@@ -81,7 +81,7 @@ var GENS_SOMMETS2 = {
   king: "Omori Karyudon=2p27 ecl25 | Un feu dans le dos=def15 <lame26 / Promesse à Kaido=atk14 def13 vit6 | Flamme soufflée=vit9 1p26 dos25",
   queen: "Brachio Bomber=ecl26 pv8 | Ryu Ryu no Mi, brachiosaure=def12 2p19 / La science volée à Judge=1p22 def11 atk7 | Invisible comme un Germa=dep:esquive vit9 2p21",
   jack: "Frapper Zunesha=2p22 pv9 | Zou Zou no Mi, mammouth=def12 abri8 / Jack la Sécheresse=atk11 def11 pv7 | Cinq jours d'assaut sans dormir=sur34 1p18 reg2",
-  yamato: "Oguchi no Makami=def13 abri7 | Kagami Yama=epi30 2p16 / Prendre la mer comme Oden=atk11 vit6 pv7 | Vingt ans de menottes=sur34 1p18 def8",
+  yamato: "Oguchi no Makami=def16 abri9 | Kagami Yama=epi37 2p20 / Prendre la mer comme Oden=atk14 vit8 pv9 | Vingt ans de menottes=sur42 1p22 def10",
   // --- Egghead et les Cinq Doyens
   vegapunk: "Six satellites=soi6 vit7 | Frontier Dome=def15 abri9 / Un message au monde=aura13 elan2 2p18 | Nomi Nomi no Mi=2p28 atk11 ecl20",
   saturn: "Le regard qui cloue sur place=1p40 1:ralenti | Ushi-Oni=pose:affaibli epi40 / L'immortel d'Egghead=reg5 atk9 def10 | Un doyen sur le terrain=2p28 ecl30 pv8",

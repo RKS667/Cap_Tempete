@@ -136,7 +136,7 @@
     if (moteur() === VUEHD) { const fond = VUEHD.carte(iles, etat, nom); fond.className = 'fond'; return { fond, toile: null }; }
     const toile = el('canvas', { classe: 'carte-mer', 'aria-hidden': 'true' }); CARTE2D.dessiner(toile, iles, etat); return { fond: null, toile };
   }
-  const campagne = CAMPAGNE.creer({ scene, el, afficher, fondDecor, carteperso, cartemembre, retournable, mer, moteur, options: () => options, changerOption, relever: consigner, ouvrirAide, ecranDefaite, avertir, animees, quitter: () => ecranTitre() });
+  const campagne = CAMPAGNE.creer({ scene, el, afficher, fondDecor, fondPaysage, carteperso, cartemembre, retournable, mer, moteur, options: () => options, changerOption, relever: consigner, ouvrirAide, ecranDefaite, avertir, animees, quitter: () => ecranTitre() });
 
   /** Le bloc-notes du joueur, touche N, sur tous les ecrans. */
   const bloc = BLOC.creer({ el, actif: () => options.notes && !EN_LIGNE, rendu: () => (moteur() === VUEHD ? 'HD' : 'classique'), reglages: () => ({ difficulte: options.difficulte, vitesse: options.vitesse, minutage: options.minutage, annonces: options.annonces, animations: animees() }) });

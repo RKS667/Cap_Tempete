@@ -1,0 +1,116 @@
+/* Le Log Pose fou : le depart, les trois aiguilles, les bonus, les escales et le marchand. Matieres et boutons : matieres.css. */
+.page.lp { overflow: hidden; padding: 0; background: linear-gradient(rgba(20, 10, 16, .18), rgba(20, 10, 16, .4)); image-rendering: auto; }
+.lp canvas { image-rendering: pixelated; }
+.lp-feuille { color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 20px repeat; image-rendering: pixelated; padding: 28px 28px 24px; }
+.lp-cadeau { display: inline-block; padding: 1px 8px 2px; font: 400 15px/1.3 var(--titre); color: #5b3a94; background: rgba(120, 80, 190, .16); box-shadow: inset 0 0 0 2px rgba(91, 58, 148, .35); }
+
+/* --- au port --- */
+.page.lp-port { display: grid; grid-template-columns: 286px 1fr 330px; gap: 14px; padding: 92px 18px 16px; }
+.lp-port > * { min-height: 0; }
+.lp-echelle { display: grid; grid-template-rows: auto auto 1fr; gap: 6px; padding: 16px 12px 14px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 12 fill / 12px; }
+.lp-echelle h2 { font-size: 27px; line-height: 1; text-align: center; text-shadow: var(--relief); }
+.lp-echelle > p { font-size: 14px; text-align: center; color: var(--papier2); }
+.lp-echelle ol { margin: 0; padding: 2px 4px 2px 2px; list-style: none; display: grid; gap: 5px; align-content: start; overflow-y: auto; }
+.lp-echelle button { width: 100%; display: grid; grid-template-columns: 32px 1fr 22px; align-items: center; gap: 8px; padding: 6px 9px 8px; text-align: left; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--craie); }
+.lp-echelle button.choisi { border-image-source: url(../assets/interface/petit_bleu.png); }
+.lp-echelle button b { font: 400 25px/1 var(--titre); text-align: center; }
+.lp-echelle button span { display: grid; gap: 1px; min-width: 0; }
+.lp-echelle strong { font: 400 16.5px/1.1 var(--titre); }
+.lp-echelle small { font: 700 12.5px/1.15 var(--texte); color: #ecd6ab; }
+.lp-echelle i { width: 22px; height: 22px; background: center / 21px no-repeat; }
+.lp-echelle .gagne i { background-image: url(../assets/interface/ico_trophee.png); }
+.lp-echelle .ferme i { background-image: url(../assets/interface/ico_verrou.png); }
+.lp-echelle .ferme { opacity: .72; }
+.lp-cale { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 16px 18px 14px; }
+.lp-cale header { display: flex; align-items: center; gap: 10px; }
+.lp-cale h2 { font-size: 26px; margin-right: auto; color: var(--craie); }
+.lp-cale header b { font: 400 21px/1 var(--titre); color: #a9e08c; }
+.lp-cale header b.reste { color: #ffe08a; }
+.lp-gens { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); grid-auto-rows: 94px; gap: 7px; align-content: start; overflow-y: auto; padding: 3px; }
+.lp-gars { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 0; padding: 6px 3px 7px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--craie); }
+.lp-gars canvas { background: #1d3040; box-shadow: 0 0 0 2px var(--cadre, #7c6a55); }
+.lp-gars.rang2 { --cadre: #9ab6d6; } .lp-gars.rang3 { --cadre: #f5c04a; } .lp-gars.rang4 { --cadre: #e2574c; }
+.lp-gars span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.15 var(--texte); }
+.lp-gars i { position: absolute; left: 7px; top: 7px; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px #1a0f0b; background: #d99a3c; }
+.lp-gars .style-poigne { background: #e2674c; } .lp-gars .style-lame { background: #6fb7e8; } .lp-gars .style-ruse { background: #8fd06a; }
+.lp-gars.dedans { border-image-source: url(../assets/interface/petit_bleu.png); }
+.lp-gars:disabled { opacity: .5; }
+.lp-pret { font-size: 14.5px; line-height: 1.3; color: var(--papier2); }
+.lp-port .lp-feuille { display: grid; grid-template-rows: auto 1fr auto auto; gap: 11px; }
+.lp-port .lp-feuille h2 { font-size: 29px; color: var(--rouge2); }
+.lp-regles { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; align-content: start; overflow: hidden; font-size: 15.5px; line-height: 1.32; }
+.lp-regles li { padding-left: 35px; min-height: 27px; background: left 1px / 26px no-repeat; }
+.lp-regles [data-ico="boussole"] { background-image: url(../assets/interface/ico_boussole.png); } .lp-regles [data-ico="fleche"] { background-image: url(../assets/interface/ico_cible.png); } .lp-regles [data-ico="etoile"] { background-image: url(../assets/interface/ico_etoile.png); } .lp-regles [data-ico="coeur"] { background-image: url(../assets/interface/ico_coeur.png); } .lp-regles [data-ico="sac"] { background-image: url(../assets/interface/ico_sac.png); }
+[data-ico="boussole"]::before, [data-ico="fleche"]::before, [data-ico="etoile"]::before, [data-ico="coeur"]::before, [data-ico="sac"]::before { content: none; }
+.lp-prime { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding-top: 9px; border-top: 2px solid rgba(125, 85, 39, .5); font-size: 15px; }
+:is(.lp-prime, .lp-cap, .lp-garde) :is(.ecus, .tournees) { color: #7a4310; } :is(.lp-prime, .lp-cap, .lp-garde) .gemmes { color: #5b3a94; } .lp-prime :is(.ecus, .gemmes, .tournees) { font-size: 17px; }
+
+/* --- en mer : l'en-tete, le milieu, les bonus a droite, l'equipage en bas --- */
+.page.lp-mer { display: grid; grid-template: 62px 1fr 128px / 1fr 236px; gap: 10px; padding: 12px 14px 12px; }
+.lp-haut { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; padding: 0 12px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; image-rendering: pixelated; }
+.lp-titre { display: grid; min-width: 120px; } .lp-titre b { font: 400 21px/1.05 var(--titre); } .lp-titre small { font: 700 13.5px/1.1 var(--texte); color: #ffe08a; }
+.lp-route { flex: 1; display: flex; align-items: center; margin: 0 4px; padding: 0; list-style: none; }
+.lp-route li { position: relative; flex: 1; display: grid; place-items: center; height: 30px; font: 400 16px/1 var(--titre); color: #cdb68c; }
+.lp-route li::before { content: ''; position: absolute; z-index: 0; right: 50%; top: 13px; width: 100%; height: 4px; background: repeating-linear-gradient(90deg, rgba(255, 243, 210, .45) 0 7px, transparent 7px 13px); }
+.lp-route li:first-child::before { content: none; }
+.lp-route li::after { content: ''; position: absolute; z-index: -1; width: 27px; height: 27px; border-radius: 50%; background: #35271f; box-shadow: 0 0 0 2px #7c6a55; }
+.lp-route { isolation: isolate; }
+.lp-route .fait { color: transparent; } .lp-route .fait::after { z-index: 1; background: #2d5a34 url(../assets/interface/ico_drapeau.png) center / 20px no-repeat; box-shadow: 0 0 0 2px #a9e08c; }
+.lp-route .chef::after, .lp-route .boss::after { z-index: 1; background: #5a2320 url(../assets/interface/ico_alerte.png) center / 20px no-repeat; box-shadow: 0 0 0 2px #e2574c; }
+.lp-route .boss::after { width: 34px; height: 34px; background-image: url(../assets/interface/ico_trophee.png); background-size: 25px; }
+.lp-route .chef.fait::after { background: #2d5a34 url(../assets/interface/ico_drapeau.png) center / 20px no-repeat; box-shadow: 0 0 0 2px #a9e08c; }
+.lp-route .ici { color: #2a1710; } .lp-route .ici::after { box-shadow: 0 0 0 3px #2a1710, 0 0 0 6px var(--laiton), 0 0 14px 3px rgba(245, 192, 74, .7); } .lp-route .ici:not(.chef, .boss)::after { background-color: var(--laiton); }
+.lp-sac { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px 0 40px; font: 400 16.5px/1 var(--titre); white-space: nowrap; background: rgba(10, 6, 5, .55) url(../assets/interface/ico_sac.png) 7px center / 27px no-repeat; box-shadow: inset 0 0 0 2px rgba(245, 192, 74, .5); }
+.lp-sac.vide { color: #cdb68c; }
+.lp-haut button { white-space: nowrap; }
+.lp-milieu { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto 1fr; gap: 9px; }
+.lp-mot { justify-self: center; padding: 6px 22px 8px; font: 400 20px/1.2 var(--titre); text-align: center; color: var(--craie); text-shadow: var(--relief); background: rgba(20, 10, 8, .66); }
+.lp-vents { min-height: 0; display: grid; grid-template-rows: auto 1fr; gap: 7px; padding: 13px 14px 12px; }
+.lp-vents h3 { font-size: 20px; color: var(--craie); }
+.lp-vents ul { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; align-content: start; overflow-y: auto; }
+.lp-vents li { display: grid; line-height: 1.24; font-size: 14px; } .lp-vents li b { font: 400 16px/1.15 var(--titre); color: var(--ecume); } .lp-vents li span, .lp-vents > p { font-size: 14px; color: var(--papier2); }
+.lp-bord { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 116px); justify-content: center; gap: 7px; padding: 10px 12px; }
+.lp-homme { position: relative; display: grid; grid-template: 62px auto 10px / 1fr; justify-items: center; gap: 3px; min-height: 0; padding: 5px 6px 6px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--craie); }
+.lp-homme canvas { background: #1d3040; box-shadow: 0 0 0 2px var(--cadre, #7c6a55); }
+.lp-homme.rang2 { --cadre: #9ab6d6; } .lp-homme.rang3 { --cadre: #f5c04a; } .lp-homme.rang4 { --cadre: #e2574c; }
+.lp-homme .nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13.5px/1.1 var(--texte); }
+.lp-homme .vie { width: 100%; }
+.lp-homme small { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); padding: 1px 7px 2px; font: 700 12px/1.1 var(--texte); white-space: nowrap; color: #dcd0b4; background: #24130c; }
+.lp-homme.dedans { border-image-source: url(../assets/interface/petit_bleu.png); } .lp-homme.dedans small { color: #ffe08a; background: #7a2320; }
+.lp-homme.ko { opacity: .62; } .lp-homme.ko canvas { filter: grayscale(1) brightness(.7); } .lp-homme.ko small { color: #fff; background: #8a1c1c; }
+
+/* --- les aiguilles --- */
+.lp-aiguilles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 318px); justify-content: center; gap: 12px; min-height: 0; }
+.lp-cap { display: grid; grid-template-rows: auto 104px auto auto auto 1fr; gap: 7px; min-height: 0; padding: 21px 20px 19px; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 18px repeat; image-rendering: pixelated; }
+.lp-cap > .principal { align-self: end; }
+.lp-cap header { display: grid; grid-template-columns: 54px 1fr; align-items: center; gap: 10px; } .lp-cap header div { display: grid; } .lp-cap header b { font: 400 21px/1.05 var(--titre); } .lp-cap header small { font: 700 14px/1.2 var(--texte); color: var(--encre2); }
+.lp-cap.folle header b, .lp-cap.gardien header b, .lp-cap.boss header b { color: var(--rouge2); }
+.lp-vue { position: relative; display: grid; align-items: end; background: #1a0f0b var(--vue) center / cover no-repeat; image-rendering: auto; box-shadow: 0 0 0 3px #24130c, 0 0 0 5px #b98a4c; }
+.lp-vue h3 { padding: 18px 10px 6px; font-size: 20px; line-height: 1.05; color: #fff3d2; text-shadow: var(--relief); background: linear-gradient(transparent, rgba(12, 6, 5, .85)); }
+.lp-calme { font-size: 16px; line-height: 1.35; }
+.lp-cap .adversaires { justify-content: center; }
+.lp-danger { display: grid; grid-template-columns: 1fr auto; align-items: center; font: 400 17px/1 var(--titre); } .lp-danger span { display: flex; gap: 4px; } .lp-danger i { width: 17px; height: 17px; border-radius: 50%; background: rgba(60, 34, 14, .24); box-shadow: inset 0 0 0 2px rgba(60, 34, 14, .5); } .lp-danger i.plein { background: radial-gradient(circle at 35% 30%, #f28a72, var(--rouge) 60%); box-shadow: 0 0 0 2px #5a1712; }
+.lp-cap .lieu-butin { flex-wrap: wrap; gap: 4px 11px; } .lp-cap .lieu-butin > * { font-size: 16.5px; }
+.lp-bonus { font: 400 16.5px/1.2 var(--titre); color: #a0561a; padding-left: 24px; background: url(../assets/interface/ico_etoile.png) left center / 20px no-repeat; }
+/* la bulle de verre : une aiguille qui dort, tremble, ou tourne comme une folle */
+.lp-bulle { position: relative; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .95) 0 7%, transparent 16%), radial-gradient(circle at 50% 55%, #bfe9f2, #4f9fb9 72%, #2a6480); box-shadow: 0 0 0 4px #b07a1c, 0 0 0 6px #5a3a10; }
+.lp-bulle i { position: absolute; left: 50%; top: 7px; width: 10px; height: 40px; margin-left: -5px; background: linear-gradient(#c8323a 50%, #f4efe2 50%); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transform: rotate(18deg); }
+.lp-bulle.cran0 i { transform: rotate(96deg); opacity: .75; }
+[data-animations="vives"] .lp-bulle.cran1 i { animation: lp-tremble 3.2s ease-in-out infinite alternate; } [data-animations="vives"] .lp-bulle.cran2 i { animation: lp-tremble 1.5s ease-in-out infinite alternate; } [data-animations="vives"] .lp-bulle.cran3 i { animation: lp-fou 2.6s cubic-bezier(.5, -.4, .4, 1.4) infinite; } [data-animations="vives"] .lp-bulle.cran4 i { animation: lp-fou 1.4s cubic-bezier(.5, -.4, .4, 1.4) infinite; } [data-animations="vives"] .lp-bulle.cran5 i { animation: lp-tour .55s linear infinite; }
+@keyframes lp-tremble { from { transform: rotate(6deg); } to { transform: rotate(34deg); } } @keyframes lp-fou { 0% { transform: rotate(-40deg); } 45% { transform: rotate(150deg); } 70% { transform: rotate(80deg); } 100% { transform: rotate(-40deg); } } @keyframes lp-tour { to { transform: rotate(378deg); } }
+/* un gardien ou le grand boss : il se tient au milieu, et son aiguille est a gauche */
+.lp-chef .lp-aiguilles { justify-content: start; grid-auto-columns: 330px; }
+
+.lp-debout { position: absolute; left: 372px; right: 262px; bottom: 156px; display: flex; justify-content: center; align-items: flex-end; } .lp-debout > * { margin: 0 -8px; }
+
+/* --- les bonus, les escales, le marchand --- */
+.lp-pris { justify-self: center; display: grid; justify-items: center; gap: 3px; padding: 9px 30px 11px; color: var(--craie); background: rgba(20, 10, 8, .7); } .lp-pris h2 { font-size: 31px; line-height: 1.05; text-shadow: var(--relief); } .lp-pris p { display: flex; gap: 10px; align-items: center; font: 400 17px/1.2 var(--titre); }
+.lp-offre { align-self: center; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 238px); justify-content: center; gap: 12px; }
+.lp-vent { display: grid; grid-template-rows: auto auto 1fr auto; gap: 7px; min-height: 226px; padding: 24px 22px 20px; text-align: center; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; }
+.lp-vent small { font: 700 13.5px/1 var(--texte); color: #2f6d92; } .lp-vent.risque small { color: var(--rouge2); } .lp-vent h3 { font-size: 23px; line-height: 1.05; } .lp-vent p { font-size: 15.5px; line-height: 1.3; }
+.lp-vent .dore .ecus { color: var(--encre); font-size: 18px; } .lp-offre.serre { grid-auto-columns: minmax(0, 186px); gap: 8px; } .serre .lp-vent { min-height: 236px; padding: 20px 15px 17px; } .serre .lp-vent h3 { font-size: 20px; } .serre .lp-vent p { font-size: 14.5px; }
+.lp-etal .lp-milieu { grid-template-rows: auto 1fr auto; } .lp-etal .rangee { justify-content: center; }
+.lp-recit .lp-milieu { grid-template-rows: 1fr; justify-items: center; align-items: center; }
+.lp-recit .lp-feuille { width: 620px; display: grid; gap: 14px; padding: 34px 38px 30px; } .lp-recit .lp-feuille h2 { font-size: 32px; color: var(--rouge2); } .lp-recit .lp-feuille p { font-size: 18px; line-height: 1.42; }
+.lp-reponses { display: grid; gap: 9px; }
+.lp-garde { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 12px; padding: 9px 12px; background: rgba(125, 85, 39, .14); }

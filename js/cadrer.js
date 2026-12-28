@@ -4,11 +4,11 @@ var CADRER = (function (CORPS, STATURES) {
 
   const MARGE = 0.96, VISE = 0.84, DEBORDE = 1.6, FONDU = 14; // VISE : part de la case que le corps doit remplir ; DEBORDE : l'image fait au plus tant de fois la largeur de la case ; FONDU : bord efface, en %
   /**
-   * id ; image : { pl, ph, ax }, taille de la pose et axe du corps ; pose : hauteur de la meme pose en pixels, celle que CORPS mesure ; l, h : la case.
+   * id ; image : { pl, ph, ax }, taille de la pose et axe du corps ; pose : hauteur de la meme pose en pixels, celle que CORPS mesure ; l, h : la case ; entiere : rien ne deborde, pour une pose d'attaque.
    * { f : echelle, de : premiere colonne montree, sl : colonnes montrees, coupe : [a gauche, a droite] }
    */
-  function corps(id, { pl, ph, ax }, pose, l, h) {
-    const haut = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), f = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * DEBORDE))) * MARGE;
+  function corps(id, { pl, ph, ax }, pose, l, h, entiere = false) {
+    const haut = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), f = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * (entiere ? 1 : DEBORDE)))) * MARGE;
     const sl = Math.min(pl, Math.floor(l / f)), de = Math.round(Math.max(0, Math.min(pl - sl, ax - sl / 2))); return { f, de, sl, coupe: [de > 0, de + sl < pl] };
   }
   /** Efface en fondu les bords coupes d'une toile de l sur h. */
@@ -18,6 +18,8 @@ var CADRER = (function (CORPS, STATURES) {
   }
   /** A ajouter a la classe d'une vignette : un colosse deborde un peu de sa case, voir menus.css. */
   const classe = (id) => (STATURES.colosse(id) ? ' colosse' : '');
-  return { corps, estomper, classe };
+  /** L'image d'une vignette : au repos, ou, cadrage « pose », au plus beau de son attaque. */
+  function pose(anims, cadrage) { if (cadrage !== 'pose') return anims.attente[0]; const l = [anims.technique, anims.attaque].find((x) => x && x.length) || anims.attente; return l[Math.floor(l.length / 2)]; }
+  return { corps, estomper, classe, pose };
 })(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'), typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'));
 if (typeof module !== 'undefined') module.exports = CADRER;

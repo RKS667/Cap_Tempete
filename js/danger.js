@@ -13,12 +13,17 @@ var DANGER = (function (R, P, N) {
   /** L'equipe du joueur, evolutions, talents et rangs compris. */
   function equipeDe(p) { const l = p.equipe.map((id) => P.combattant(p, id)), plancher = Math.max(...l.map((m) => m.niveau)) - GRADINS; return l.map((m) => ({ ...m, niveau: Math.max(plancher, m.niveau) })); }
 
+  /** Le danger de ces adversaires, face a un camp de cette force et de ce niveau. */
+  const peser = (ennemis, forceNous, niveau, bete = false) => force(ennemis, P.vigueurDe('houle', ennemis[0].niveau)) / forceNous * Math.exp(-METIER * niveau) / EGALITE * (bete ? BETE : 1);
   /** Le danger de ces adversaires pour ce joueur : { mesure, cran, nom, prix }. cran : de 1 a 5. prix : ce qui multiplie la recompense. */
   function mesurer(p, ennemis, { bete = false } = {}) {
-    const nous = equipeDe(p), niveau = nous.reduce((t, m) => t + m.niveau, 0) / nous.length, ecart = force(ennemis, P.vigueurDe('houle', ennemis[0].niveau)) / force(nous, N.faveurs(p));
-    const mesure = ecart * Math.exp(-METIER * niveau) / EGALITE * (bete ? BETE : 1), rang = SEUILS.filter((s) => mesure >= s).length;
-    return { mesure, cran: rang + 1, nom: NOMS[rang], prix: Math.min(BORNES[1], Math.max(BORNES[0], (mesure / MOYEN) ** PENTE)) };
+    const nous = equipeDe(p), niveau = nous.reduce((t, m) => t + m.niveau, 0) / nous.length;
+    const mesure = peser(ennemis, force(nous, N.faveurs(p)), niveau, bete), rang = SEUILS.filter((s) => mesure >= s).length;
+    return { mesure, cran: rang + 1, nom: NOMS[rang], prix: Math.min(BORNES[1], Math.max(BORNES[0], (mesure / MOYEN / P.rudesse('houle', ennemis[0].niveau)) ** PENTE)) }; // la rudesse de l'aventure se voit sur la jauge, mais ne fait pas monter les prix : sinon tous les navires paieraient le maximum
   }
+  /** Met ces adversaires au danger voulu pour cette equipe-la : leurs PV et leurs coups bougent ensemble, les PV un peu plus. */
+  const BRIDE = [0.25, 9], CORPS = 1.15;
+  function dresser(p, ennemis, vise) { const t = Math.min(BRIDE[1], Math.max(BRIDE[0], vise / mesurer(p, ennemis).mesure)); return ennemis.map((m) => ({ ...m, coriace: (m.coriace || 1) * t ** CORPS, hargne: (m.hargne || 1) * t ** (2 - CORPS) })); }
   /** Une recompense, au prix de ce danger. Jamais moins de 1. */
   const payer = (base, danger) => Math.max(1, Math.round(base * danger.prix));
   /** L'experience suit aussi, mais deux fois moins vite. */
@@ -27,6 +32,6 @@ var DANGER = (function (R, P, N) {
   /** La jauge d'un panneau : cinq crans et un mot. */
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
-  return { NOMS, SEUILS, force, mesurer, payer, partDe, jauge };
+  return { NOMS, SEUILS, force, peser, mesurer, dresser, payer, partDe, jauge };
 })(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;

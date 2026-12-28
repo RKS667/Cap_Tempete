@@ -105,6 +105,6 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     return ranger(p, { bilan: { gagnes: b.gagnes + (gagne ? 1 : 0), perdus: b.perdus + (gagne ? 0 : 1), serie, record: Math.max(b.record, serie) } });
   }
 
-  return { GENRES, FORCES, CAMPS, TERRAINS, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, combat, noter };
+  return { GENRES, FORCES, CAMPS, TERRAINS, BANDES, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, combat, noter };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINEMENT;
