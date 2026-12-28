@@ -65,7 +65,10 @@ var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
 
   // --- mer -------------------------------------------------------------------
   /** Image du rivage : blanc pres de la terre, noir au large. */
-  const distanceBlocs = (h) => (wx, wz) => { let d = 2; for (let i = Math.floor(wx) - 2; i <= Math.floor(wx) + 2; i++) for (let j = Math.floor(wz) - 2; j <= Math.floor(wz) + 2; j++) if (h(i, j) !== null) d = Math.min(d, Math.hypot(Math.max(i - wx, 0, wx - i - 1), Math.max(j - wz, 0, wz - j - 1))); return d; };
+  const distanceBlocs = (h) => {
+    const vues = new Map(), pleine = (i, j) => { const cle = i * 512 + j; let v = vues.get(cle); if (v === undefined) { v = h(i, j) !== null; vues.set(cle, v); } return v; }; // chaque case sert a des centaines de points
+    return (wx, wz) => { const i0 = Math.floor(wx), j0 = Math.floor(wz); let d = 2; for (let i = i0 - 2; i <= i0 + 2; i++) { const a = Math.max(i - wx, 0, wx - i - 1); if (a >= d) continue; for (let j = j0 - 2; j <= j0 + 2; j++) { const b = Math.max(j - wz, 0, wz - j - 1); if (b < d && pleine(i, j)) d = Math.min(d, Math.hypot(a, b)); } } return d; };
+  };
   /** cadre : { x, z, l, p } en blocs, e : pixels par bloc. */
   function rivage(distance, cadre, e) {
     const l = cadre.l * e, p = cadre.p * e, toile = X.creerToile(l, p), c = toile.getContext('2d'), im = c.createImageData(l, p);

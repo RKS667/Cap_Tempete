@@ -12,8 +12,18 @@ html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 
 .mobile #cadre { overflow: visible; }
 .mobile kbd { display: none; } /* pas de clavier ici */
 
+/* --- l'attente : elle s'affiche avant que le moindre script ne soit la, puis dans le cadre du jeu. Meme place et meme taille des deux cotes : tout se compte en em, et le cadre grossit de --k --- */
+.mobile .chargement { position: fixed; inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); padding: 0; justify-items: center; color: #c9b48a; background: radial-gradient(ellipse at 50% 46%, #3a2218, #1a0f0a 62%, #120a07); font-size: calc(20px / var(--k, 1)); }
+.mobile .chargement::before { content: 'Cap Tempête'; margin-bottom: .12em; color: #ffe9b0; font: 900 2.3em/1.1 var(--titre); text-shadow: 0 .06em 0 #3a1c0c, 0 0 .6em rgba(255, 190, 90, .35); }
+.mobile .chargement::after { content: ''; width: 11.5em; height: .15em; margin-top: .9em; border-radius: .1em; background: linear-gradient(90deg, #4d3014 20%, #ffd877 50%, #4d3014 80%) 0 0 / 200% 100%; animation: attendre 1.5s linear infinite; }
+@keyframes attendre { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
 /* --- le decor derriere une page remplit l'ecran --- */
 .mobile .fond { scale: var(--fond); }
+/* Le decor 3D se dresse apres l'ecran : en attendant, une couleur du lieu, puis il parait en fondu. */
+.mobile #scene::before { content: ''; position: absolute; inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); background: radial-gradient(ellipse at 60% 40%, #4a2c4c, #1d1330 70%); }
+.mobile #scene:has(> .mer)::before { background: #17617f; }
+.mobile #scene > .fond { transition: opacity .35s; } .mobile #scene > .fond.attend { opacity: 0; transition: none; }
 
 /* --- les pages : tout l'ecran, en plus gros --- */
 .mobile #scene > :is(.page, .titre, .barre) { left: calc(-1 * var(--bx)); top: calc(-1 * var(--by)); right: auto; bottom: auto; width: var(--large); scale: var(--z); transform-origin: 0 0; }

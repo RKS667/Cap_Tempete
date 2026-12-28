@@ -23,7 +23,7 @@ var LUEURS = (function () {
     const { angle, loin } = table(x, y), t = calme ? 0 : ms / 1000, R = portee / PX, couleur = (q) => { const [r, v, b] = q.startsWith('#') ? rvb(q) : q.match(/\d+/g).map(Number); return (b << 16 | v << 8 | r) >>> 0; }, A = couleur(ton), B = couleur(clair), cercle = onde === null ? -99 : 6 + onde * R * 1.15, epais = onde === null ? 0 : 10 * (1 - onde) + 1.5, dansAnneau = onde === null ? 0 : 1 - onde;
     for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < l; i++, k++) {
       const a = angle[k], d = loin[k], trame = BAYER[(j & 3) * 4 + (i & 3)]; let v = 0, vif = false;
-      if (rayons) { const s = Math.sin(a * 9 + t * 0.5) + 0.6 * Math.sin(a * 14 - t * 0.33 + 1.7); v = (s > 0.1 ? 0.62 + 0.38 * Math.min(1, s) : 0.16) * Math.max(0, 1 - d / R) * rayons; vif = s > 0.9; }
+      const plafond = rayons ? Math.max(0, 1 - d / R) * rayons : 0; if (plafond * NIVEAUX + trame >= 1) { const s = Math.sin(a * 9 + t * 0.5) + 0.6 * Math.sin(a * 14 - t * 0.33 + 1.7); v = (s > 0.1 ? 0.62 + 0.38 * Math.min(1, s) : 0.16) * plafond; vif = s > 0.9; } // plus loin, le meilleur rayon ne se verrait pas
       if (vitesse) { const s = Math.floor(a / TOUR * SECTEURS), q = hasard(s), p = (d / 150 + t * (1.8 + q) + q * 7) % 1; if (q > 0.42 && p < 0.42 && d > 34 + q * 26) { v = Math.max(v, vitesse * (0.4 + 0.6 * p / 0.42)); vif = true; } }
       if (Math.abs(d - cercle) < epais) { v = Math.max(v, dansAnneau); vif = true; }
       const n = Math.floor(v * NIVEAUX + trame) / NIVEAUX; px[k] = n <= 0 ? 0 : ((Math.min(255, Math.round(n * 255)) << 24) | (vif ? B : A)) >>> 0;

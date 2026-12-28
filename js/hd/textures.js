@@ -8,6 +8,8 @@ var TEXTURES = (function (T, R) {
 
   // --- outils ----------------------------------------------------------------
   function des(graine) { let g = graine | 0; return () => { const t = R.tirage(g); g = t.graine; return t.valeur; }; }
+  /** Mene d'un trait un travail decoupe : une fonction qui rend la main entre deux morceaux, pour qu'un appareil modeste n'en fasse que quelques-uns par image. Renvoie son resultat. */
+  function finir(travail) { let p = travail.next(); while (!p.done) p = travail.next(); return p.value; }
   const rvb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   function creerToile(l, h) { const c = document.createElement('canvas'); c.width = l; c.height = h; return c; }
 
@@ -17,6 +19,16 @@ var TEXTURES = (function (T, R) {
     return (u, v) => {
       const x = u * n, y = v * n, i = bas(x), j = bas(y), p = x - i, q = y - j, a = p * p * (3 - 2 * p), b = q * q * (3 - 2 * q), i0 = (i % n + n) % n, i1 = i0 + 1 === n ? 0 : i0 + 1, j0 = ((j % n + n) % n) * n, j1 = j0 + n === tout ? 0 : j0 + n;
       return (g[j0 + i0] * (1 - a) + g[j0 + i1] * a) * (1 - b) + (g[j1 + i0] * (1 - a) + g[j1 + i1] * a) * b;
+    };
+  }
+
+  /** Le meme bruit que `bruit`, au bit pres, lu colonne par colonne sur une image de h pixels de haut. Renvoie (u, sortie, y0, y1) : remplit sortie[y0..y1] des valeurs en (u, y / h). Ce qui ne depend que de la ligne se calcule une fois, ce qui ne depend que de la colonne une fois par colonne. */
+  function bruitEnColonnes(graine, n, h) {
+    const g = Float64Array.from({ length: n * n }, des(graine)), bas = Math.floor, haut = new Int32Array(h), dessous = new Int32Array(h), part = new Float64Array(h);
+    for (let l = 0; l < h; l++) { const y = l / h * n, j = bas(y), q = y - j; part[l] = q * q * (3 - 2 * q); haut[l] = ((j % n + n) % n) * n; dessous[l] = haut[l] + n === n * n ? 0 : haut[l] + n; }
+    return (u, sortie, y0, y1) => {
+      const x = u * n, i = bas(x), p = x - i, a = p * p * (3 - 2 * p), r = 1 - a, i0 = (i % n + n) % n, i1 = i0 + 1 === n ? 0 : i0 + 1;
+      for (let l = y0; l <= y1; l++) { const j0 = haut[l], j1 = dessous[l], b = part[l]; sortie[l] = (g[j0 + i0] * r + g[j0 + i1] * a) * (1 - b) + (g[j1 + i0] * r + g[j1 + i1] * a) * b; }
     };
   }
 
@@ -142,5 +154,5 @@ var TEXTURES = (function (T, R) {
   const anneau = () => sprite(48, 48, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.beginPath(); c.arc(24, 24, 21, 0, 7); c.stroke(); c.lineWidth = 2; c.setLineDash([5, 6]); c.beginPath(); c.arc(24, 24, 16, 0, 7); c.stroke(); });
   const chevron = () => sprite(N, N, (c) => { c.strokeStyle = '#fff'; c.lineWidth = 3; [13, 21].forEach((y) => { c.beginPath(); c.moveTo(9, y + 3); c.lineTo(16, y - 4); c.lineTo(23, y + 3); c.stroke(); }); });
 
-  return { N, BAYER, des, bruit, cellules, peindre, sprite, creerToile, texture, MOTIFS, dalle, flanc, bordage, glace, braises, flots, tuiles, facade, cadre, hachures, anneau, chevron, rvb };
+  return { N, BAYER, des, finir, bruit, bruitEnColonnes, cellules, peindre, sprite, creerToile, texture, MOTIFS, dalle, flanc, bordage, glace, braises, flots, tuiles, facade, cadre, hachures, anneau, chevron, rvb };
 })(THREE, REGLES);

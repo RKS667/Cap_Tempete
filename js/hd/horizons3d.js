@@ -2,28 +2,32 @@
 var HORIZONS3D = (function (T, X, AMERS) {
   'use strict';
 
-  const L = 1240, H = 344, LIGNE = 286, PAS = 27, GARDES = 6; // L, H : l'image, en pixels ; LIGNE : ou tombe l'horizon ; PAS : pixels par case ; GARDES : combien de ciels restent peints
+  const L = 1240, H = 344, LIGNE = 286, PAS = 27, GARDES = 6, BANDE = 24; // L, H : l'image, en pixels ; LIGNE : ou tombe l'horizon ; PAS : pixels par case ; GARDES : combien de ciels restent peints ; BANDE : ce qu'on peint d'affilee, en lignes ou en colonnes
   const melanger = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), octet = (c) => (0xff000000 | (Math.round(c[2]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[0])) >>> 0, borner = (v, a, b) => Math.max(a, Math.min(b, v));
   const trame = (x, y) => X.BAYER[(y & 3) * 4 + (x & 3)], tour = (x) => ((x % L) + L) % L;
   const lire = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255];
-  const toile = (peindre) => { const t = X.creerToile(L, H), c = t.getContext('2d'), im = c.createImageData(L, H); peindre(new Uint32Array(im.data.buffer)); c.putImageData(im, 0, 0); return t; };
+  /** Une toile peinte point par point. peindre : rend la main entre deux morceaux. */
+  function* toile(peindre) { const t = X.creerToile(L, H), c = t.getContext('2d'), im = c.createImageData(L, H); yield* peindre(new Uint32Array(im.data.buffer)); c.putImageData(im, 0, 0); return t; }
 
   // --- le fond : le ciel nu, son astre, ses rayons, ses etoiles ---------------------------------------------------
-  const ETAGES = [0, 0.36, 0.72, 1], BANDES = 30; // ETAGES : ou tombent les quatre couleurs de la voute, du haut du ciel a l'horizon
+  const ETAGES = [0, 0.36, 0.72, 1], BANDES = 30, CRANS = 14; // ETAGES : ou tombent les quatre couleurs de la voute, du haut du ciel a l'horizon ; CRANS : les forces de la lueur
   /** ciel : { voute: 4 couleurs, lueur: celle de l'horizon pres de l'astre, astre: { x: 0 a 1, y: pixels au-dessus de l'horizon, r, tons: [coeur, bord], lune, rais: force des rayons, halo }, etoiles } */
-  const fond = (ciel) => toile((p) => {
+  const fond = (ciel) => toile(function* (p) {
     const tons = ciel.voute.map(X.rvb), a = { x: 0.7, y: 40, r: 0, tons: ['#ffffff', '#ffffff'], rais: 0, halo: 0.6, ...ciel.astre }, lueur = X.rvb(ciel.lueur || ciel.voute[3]), sx = a.x * L, sy = LIGNE - a.y, d = X.des(ciel.graine || 12), long = a.long || 260;
     const bande = Array.from({ length: BANDES + 1 }, (_, i) => { const t = i / BANDES, k = Math.max(1, ETAGES.findIndex((s) => s >= t)); return melanger(tons[k - 1], tons[k], (t - ETAGES[k - 1]) / (ETAGES[k] - ETAGES[k - 1])); });
-    for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
-      const dx = x - sx, dy = y - sy, r = Math.hypot(dx * 0.7, dy), g = trame(x, y), i = borner(Math.round(Math.min(1, y / LIGNE) * BANDES + g), 0, BANDES), halo = Math.max(0, 1 - r / long) ** 2 * a.halo, angle = Math.atan2(dy, dx), rai = a.rais && r > a.r * 1.3 ? Math.max(0, Math.sin(angle * 23) + Math.sin(angle * 13 + 1) - 0.9) * Math.max(0, 1 - r / (long * 1.5)) * a.rais : 0;
-      p[y * L + x] = octet(melanger(bande[i], lueur, Math.min(1, Math.floor((halo + rai) * 14 + g + 0.5) / 14)));
-    }
+    const prets = Uint32Array.from({ length: (BANDES + 1) * (CRANS + 1) }, (_, k) => octet(melanger(bande[Math.floor(k / (CRANS + 1))], lueur, k % (CRANS + 1) / CRANS))); // chaque bande a chaque force de la lueur : il n'y a pas d'autre couleur
+    const etaler = (y0, y1) => { for (let y = y0; y < y1; y++) for (let x = 0; x < L; x++) {
+      const dx = x - sx, dy = y - sy, r = Math.sqrt(dx * dx * 0.49 + dy * dy), g = trame(x, y), i = borner(Math.round(Math.min(1, y / LIGNE) * BANDES + g), 0, BANDES), halo = r < long ? (1 - r / long) ** 2 * a.halo : 0, portee = a.rais && r > a.r * 1.3 ? Math.max(0, 1 - r / (long * 1.5)) * a.rais : 0; let rai = 0;
+      if (portee) { const angle = Math.atan2(dy, dx); rai = Math.max(0, Math.sin(angle * 23) + Math.sin(angle * 13 + 1) - 0.9) * portee; }
+      p[y * L + x] = prets[i * (CRANS + 1) + Math.min(CRANS, Math.floor((halo + rai) * CRANS + g + 0.5))];
+    } };
+    for (let y = 0; y < H; y += BANDE) { etaler(y, Math.min(H, y + BANDE)); yield; }
     for (let k = 0; k < (ciel.etoiles || 0); k++) { const x = Math.floor(d() * L), y = Math.floor(d() ** 1.5 * LIGNE * 0.72), c = d() > 0.72 ? [255, 250, 236] : [176, 186, 232], q = y * L + x; p[q] = octet(melanger(lire(p[q]), c, 0.55 + d() * 0.45)); if (d() > 0.92) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const u = (y + j) * L + tour(x + i); if (p[u] !== undefined) p[u] = octet(melanger(lire(p[u]), c, 0.4)); }); }
     if (!a.r) return; const [coeur, bord] = a.tons.map(X.rvb), mer = X.bruit(77, 5);
     for (let y = -a.r - 2; y <= a.r + 2; y++) for (let x = -a.r - 2; x <= a.r + 2; x++) { const r = Math.hypot(x, y), u = Math.round(sx) + x, v = Math.round(sy) + y; if (r > a.r || u < 0 || u >= L || v < 0 || v >= LIGNE) continue; const tache = a.lune && mer(x / 60 + 0.5, y / 60 + 0.5) > 0.56; p[v * L + u] = octet(r > a.r - 2 ? bord : tache ? melanger(coeur, bord, 0.75) : coeur); }
   });
 
-  const LARGEUR = 12, PLUS_GROS = 1.25; // on range les bouffees d'un nuage par bandes de LARGEUR pixels ; PLUS_GROS : ce que leur bord flou deborde
+  const LARGEUR = 12, PLUS_GROS = 1.25, GROS = 160; // on range les bouffees d'un nuage par bandes de LARGEUR pixels ; PLUS_GROS : ce que leur bord flou deborde ; GROS : un nuage plus large se peint en plusieurs fois
   // --- les nuages --------------------------------------------------------------------------------------------------------
   /** Les bouffees d'un nuage : un corps serre, puis des volutes de plus en plus petites vers le haut. */
   function bouffer({ x, y, l, h, plat = 0 }, d) {
@@ -37,18 +41,19 @@ var HORIZONS3D = (function (T, X, AMERS) {
    * Des nuages en volume. tons : du creux a l'arete qui brule. vers : d'ou vient la lumiere, [droite, bas, devant] ; pres : [x, y] de l'astre, qui embrase ce qui l'entoure.
    * brume : la couleur ou se fond leur pied, sur `fondre` de leur hauteur. Le ciel defile : un nuage coupe par un bord reprend de l'autre cote.
    */
-  function nuer(p, nuees, tons, { graine = 5, vers = [-0.5, -0.8, 0.35], pres = null, brume = null, fondre = 0.3, force = 1 }) {
-    const d = X.des(graine), b = X.bruit(graine + 3, 58), fin = X.bruit(graine + 4, 170), rvb = tons.map(X.rvb), prets = rvb.map(octet), n = rvb.length, [vx, vy, vz] = vers, voile = brume && X.rvb(brume);
-    nuees.forEach((nuee) => {
-      const { x, y, l, h } = nuee, B = Float64Array.from(bouffer(nuee, d).flat()), cases = new Map(), x0 = Math.floor(x - l / 2 - h * 0.3), x1 = Math.ceil(x + l / 2 + h * 0.3), y0 = Math.max(0, Math.floor(y - h * 1.5)), y1 = Math.min(H - 1, Math.round(y + h * 0.1));
+  function* nuer(p, nuees, tons, { graine = 5, vers = [-0.5, -0.8, 0.35], pres = null, brume = null, fondre = 0.3, force = 1 }) {
+    const d = X.des(graine), b = X.bruitEnColonnes(graine + 3, 58, H), fin = X.bruitEnColonnes(graine + 4, 170, H), gros = new Float64Array(H), menu = new Float64Array(H), rvb = tons.map(X.rvb), prets = rvb.map(octet), n = rvb.length, [vx, vy, vz] = vers, voile = brume && X.rvb(brume);
+    for (const nuee of nuees) {
+      yield; const { x, y, l, h } = nuee, B = Float64Array.from(bouffer(nuee, d).flat()), cases = new Map(), x0 = Math.floor(x - l / 2 - h * 0.3), x1 = Math.ceil(x + l / 2 + h * 0.3), y0 = Math.max(0, Math.floor(y - h * 1.5)), y1 = Math.min(H - 1, Math.round(y + h * 0.1));
       for (let k = 0; k < B.length; k += 3) { const r = B[k + 2] * PLUS_GROS; for (let q = Math.floor((B[k] - r) / LARGEUR); q <= Math.floor((B[k] + r) / LARGEUR); q++) { if (!cases.has(q)) cases.set(q, []); cases.get(q).push(k); } }
-      for (let px = x0; px <= x1; px++) { const ici = cases.get(Math.floor(px / LARGEUR)); if (!ici) continue; for (let py = y0; py <= y1; py++) {
-        const flou = (b(px / L, py / H) - 0.5) * 0.7 + (fin(px / L, py / H) - 0.5) * 0.3; if (py > y + flou * 7) continue; const large = 1 + flou * 0.7; let z = 0, nx = 0, ny = 0, nz = 0; if (large <= 0) continue;
+      const gonfler = (px) => { const ici = cases.get(Math.floor(px / LARGEUR)); if (!ici) return; b(px / L, gros, y0, y1); fin(px / L, menu, y0, y1); for (let py = y0; py <= y1; py++) {
+        const flou = (gros[py] - 0.5) * 0.7 + (menu[py] - 0.5) * 0.3; if (py > y + flou * 7) continue; const large = 1 + flou * 0.7; let z = 0, nx = 0, ny = 0, nz = 0; if (large <= 0) continue;
         for (let m = 0; m < ici.length; m++) { const k = ici[m], r = B[k + 2], u = (px - B[k]) / r, q0 = large - u * u; if (q0 <= 0) continue; const v = (py - B[k + 1]) / r, q = q0 - v * v; if (q <= 0) continue; const s = Math.sqrt(q), loin = s * r + B[k + 1] * 0.12; if (loin > z) { z = loin; nx = u; ny = v; nz = s; } } if (!z) continue;
         const cime = Math.min(1, (y - py) / h), feu = pres ? Math.max(0, 1 - Math.hypot((px - pres[0]) * 0.7, py - pres[1]) / 280) : 0, bord = 1 - Math.min(1, nz * 1.5), jour = nx * vx + ny * vy + nz * vz, eclat = 0.36 + jour * 0.42 * force + cime * 0.16 * (vy < 0 ? 1 : -0.6) + bord * (0.06 + feu * 0.24) + feu * 0.2 + flou * 0.24, g = trame(px & 3, py), k = borner(Math.floor(eclat * n + g * 0.9), 0, n - 1), i = py * L + tour(px);
         const perd = voile && fondre ? borner(1 - (y - py) / (h * fondre), 0, 1) : 0; p[i] = perd > 0 && perd > g + 0.5 ? (perd > 0.75 + g * 0.4 ? p[i] || octet(melanger(rvb[k], voile, 0.8)) : octet(melanger(rvb[k], voile, 0.6))) : prets[k];
-      } }
-    });
+      } };
+      for (let px = x0; px <= x1; px++) { gonfler(px); if ((px - x0) % GROS === GROS - 1) yield; }
+    }
   }
   /** De longues bandes de nuages bas. bandes : [[x, y, l, h]], x de 0 a 1. */
   function strier(p, bandes, tons, { graine = 31, pres = null }) {
@@ -128,38 +133,41 @@ var HORIZONS3D = (function (T, X, AMERS) {
     const rang = Math.floor(loin * 2.2), large = 26 + rang * rang * 9, u = x / large + rang * 0.37 + bas * 0.012 * (rang % 2 ? 1 : -1), num = Math.floor(u), k = Math.abs(Math.sin(num * 12.9 + rang * 78.2) * 43758.5) % 1, haie = u - num < 1.6 / large || loin * 2.2 - rang < 0.09;
     return haie ? 0.06 : 0.22 + k * 0.62 + ride * 0.24 + (k > 0.5 && bas % (2 + rang) === 0 ? -0.14 : 0);
   }
-  function crete(p, { genre = 'collines', h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, brume, voile = 0.4, champs = false }) {
+  function* crete(p, { genre = 'collines', h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, brume, voile = 0.4, champs = false }) {
     const f = PROFILS[genre](graine), relief = X.bruit(graine + 5, 47), fin = X.bruit(graine + 6, 140), sillon = X.bruit(graine + 7, 24), air = X.rvb(brume), cs = tons.map((t) => melanger(X.rvb(t), air, voile)), n = cs.length, fenetre = (u) => { if (!part) return 1; const e = Math.abs((u - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.6; }, haut = Float64Array.from({ length: L + 1 }, (_, x) => f(x / L) * h * fenetre(x / L));
-    for (let x = 0; x < L; x++) {
-      const cime = haut[x]; if (cime < 1) continue; const pente = (haut[(x + 3) % L] - haut[(x - 3 + L) % L]) / 6 * -cote;
+    const lever = (x) => {
+      const cime = haut[x]; if (cime < 1) return; const pente = (haut[(x + 3) % L] - haut[(x - 3 + L) % L]) / 6 * -cote;
       for (let y = Math.round(LIGNE - cime); y < LIGNE + pied; y++) { const v = (y - LIGNE + cime) / Math.max(6, cime), pli = (relief(x / L + v * 0.05, v * 0.6) - 0.5) * 1.1 + (fin(x / L, y / H * 3) - 0.5) * 0.5, g = trame(x, y), bas = y - LIGNE, plat = bas > 2 && pied > 20, e = plat ? plaine(x, bas, sillon, champs) : 0.5 + borner(pente * 0.42, -0.4, 0.4) + pli * 0.5 - v * 0.24, c = cs[borner(Math.floor(e * n + g * 0.9), 0, n - 1)]; p[y * L + x] = octet(melanger(c, air, plat ? borner(0.5 - bas * 0.007 + g * 0.08, 0, 0.6) : borner(v * 0.55 + g * 0.1, 0, 0.6))); }
-    }
+    };
+    for (let x = 0; x < L; x++) { if (x % (BANDE * 4) === 0) yield; lever(x); }
   }
   /**
    * Des montagnes : trois rangs de pics, chacun son arete, un versant au soleil et l'autre a l'ombre. raide : la finesse des pics ; neige : la part du haut qui est blanche ; plat : des sommets tranches net, comme a Drum.
    * Le reste comme une ligne de terre.
    */
-  function dresser(p, { h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, neige = 0, brume, voile = 0.4, raide = 1, plat = 0 }) {
+  function* dresser(p, { h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, neige = 0, brume, voile = 0.4, raide = 1, plat = 0 }) {
     const d = X.des(graine), dent = X.bruit(graine + 5, 90), fin = X.bruit(graine + 6, 200), air = X.rvb(brume), n = tons.length, dans = (x) => { if (!part) return 1; const e = Math.abs((x / L - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.5; };
     for (let rang2 = 0; rang2 < 3; rang2++) {
       const loin = voile + (1 - voile) * 0.5 * (2 - rang2) / 2, cs = tons.map((t) => melanger(X.rvb(t), air, loin)), blanc = melanger([255, 255, 255], air, loin * 0.75), bleu = melanger([164, 184, 216], air, loin * 0.75), combien = Math.round((8 + rang2 * 3) * raide);
       const pics = Array.from({ length: combien }, (_, i) => { const x = (i + 0.2 + d() * 0.6) / combien * L, m = h * (0.5 + d() * 0.5) * (1.05 - rang2 * 0.24) * dans(x); return { x, m, l: m * (plat ? 0.3 + d() * 0.24 : 0.8 + d() * 0.5) / raide + 6, tord: d() * 9 }; }).filter((q) => q.m > 5).sort((q, w) => w.m - q.m);
-      pics.forEach(({ x, m, l, tord }) => { const y0 = LIGNE - m; for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
+      const lever = ({ x, m, l, tord }) => { const y0 = LIGNE - m; for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
         const v = (y - y0) / m, large = plat ? l * (0.8 + 0.5 * Math.min(1, v) ** 3) : l * Math.min(1.5, v) ** 0.86, arete = x + (dent(tord * 0.1, v * 0.5 + tord) - 0.5) * large * 0.7 * Math.min(1, v * 2), g0 = (dent(v * 0.16, tord * 0.3) - 0.5) * 9 * Math.min(1, v * 3), d0 = (dent(v * 0.16, tord * 0.3 + 0.5) - 0.5) * 9 * Math.min(1, v * 3);
         for (let px = Math.floor(x - large + g0); px <= x + large + d0; px++) { const u = (px - arete) / Math.max(4, large), jour = u * cote > 0, g = trame(px & 3, y), strie = fin((px + (jour ? 1 : -1) * cote * (y - y0) * 0.8) / L, v * 0.12 + tord) - 0.5, e = (jour ? 0.7 : 0.2) + strie * 0.7 - v * 0.12, blanche = neige && v < neige + strie * 0.7 + (dent(px / L * 1.4, 0.7) - 0.5) * 0.24, c = blanche ? (jour ? blanc : bleu) : cs[borner(Math.floor(e * n + g * 0.7), 0, n - 1)]; p[y * L + tour(px)] = octet(melanger(c, air, borner(v * 0.5 + g * 0.1 - 0.1, 0, 0.6))); }
-      } });
-      if (pied > 10 && rang2 === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
+      } };
+      for (const pic of pics) { yield; lever(pic); }
+      yield; if (pied > 10 && rang2 === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
     }
   }
   /** Une foret au loin : des cimes rondes, rang apres rang. */
-  function boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 5 }) {
+  function* boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 5 }) {
     const d = X.des(graine), air = X.rvb(brume), feuille = X.bruit(graine + 2, 260), n = tons.length, houle = X.bruit(graine + 3, 9);
     for (let r = 0; r < rangs; r++) {
       const k = voile * (1.2 - r / rangs), cs = tons.map((t) => octet(melanger(X.rvb(t), air, Math.min(0.9, k)))), y0 = LIGNE + 2 + r * r * 2.2, combien = Math.round(150 - r * 18);
-      Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.42 + r * 0.05 + d() * 0.3), l: 7 + r * 1.6 + d() * 4 })).forEach(({ x, m, l }) => {
+      const cimes = Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.42 + r * 0.05 + d() * 0.3), l: 7 + r * 1.6 + d() * 4 })), planter = ({ x, m, l }) => {
         const haut = m * (0.7 + houle(x / L, r * 0.2) * 0.75), cx = x, cy = y0 - haut + l;
-        for (let y = Math.floor(cy - l * 1.1); y < y0 + 14 + r * 6 && y < H; y++) for (let px = Math.floor(cx - l * 1.2); px <= cx + l * 1.2; px++) { const f = feuille(px / L, y / H * 0.6) - 0.5, u = (px - cx) / l, w = y < cy ? (y - cy) / l : 0, e = 1 - u * u - w * w + f * 0.9; if (e < 0) continue; const jour = 0.5 + u * cote * 0.34 - (y - cy) / (l * 2.4) * 0.5 + f * 1.3, g = trame(px & 3, y); p[y * L + tour(px)] = cs[borner(Math.floor(jour * n + g * 0.8), 0, n - 1)]; }
-      });
+        for (let y = Math.floor(cy - l * 1.1); y < y0 + 14 + r * 6 && y < H; y++) for (let px = Math.floor(cx - l * 1.2); px <= cx + l * 1.2; px++) { const u = (px - cx) / l, w = y < cy ? (y - cy) / l : 0, rond = 1 - u * u - w * w; if (rond < -0.45) continue; const f = feuille(px / L, y / H * 0.6) - 0.5, e = rond + f * 0.9; if (e < 0) continue; const jour = 0.5 + u * cote * 0.34 - (y - cy) / (l * 2.4) * 0.5 + f * 1.3, g = trame(px & 3, y); p[y * L + tour(px)] = cs[borner(Math.floor(jour * n + g * 0.8), 0, n - 1)]; }
+      };
+      for (const [k, cime] of cimes.entries()) { if (k % BANDE === 0) yield; planter(cime); }
       if (r === rangs - 1) for (let y = LIGNE + 12; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = cs[0];
     }
   }
@@ -186,26 +194,30 @@ var HORIZONS3D = (function (T, X, AMERS) {
   const GENRES = [LOIN, PRES, PROFILS, FAIRE(0, [0, 0, 0], null, '#000000')].flatMap(Object.keys);
 
   // --- l'image d'un lieu -------------------------------------------------------------------------------------------------------------
-  /** Peint tout un horizon. Renvoie { fond, loin, terre, pres } : des toiles ; terre et pres peuvent manquer. ciel.amers : ce qu'on reconnait au loin (js/hd/amers.js), peint avec la terre, derriere elle ou devant. */
-  function peindre(ciel) {
+  /** Peint tout un horizon, par morceaux. Renvoie { fond, loin, terre, pres } : des toiles ; terre et pres peuvent manquer. ciel.amers : ce qu'on reconnait au loin (js/hd/amers.js), peint avec la terre, derriere elle ou devant. */
+  function* peindreParBouts(ciel) {
     const a = ciel.astre || {}, astre = a.r || a.feu ? [(a.x === undefined ? 0.7 : a.x) * L, LIGNE - (a.y === undefined ? 40 : a.y)] : null, brume = ciel.brume, G = ciel.graine || 5, vers = ciel.vers || [((a.x === undefined ? 0.7 : a.x) - 0.5) * 1.6, -0.75, 0.3];
     const poser = (l) => (l || []).map(([genre, tons, plus = {}]) => ({ genre, tons, plus })), reste = { loin: poser(ciel.loin), terre: poser(ciel.terre), pres: poser(ciel.pres) };
     const faire = FAIRE(G, vers, astre, brume);
     const amers = ciel.amers || [], dresserAmers = (p, avant) => AMERS.peindre(p, amers.filter((q) => Boolean((q[1] || {}).avant) === avant), { L, H, LIGNE, cote: cote(vers), brume });
-    const couche = (l, genres, puis, dabord) => (l.length || puis ? toile((p) => { if (dabord) dabord(p); l.forEach(({ genre, tons, plus }, i) => { const g = G + i * 17 + (plus.graine || 0); if (faire[genre]) faire[genre](p, tons, plus); else if (PROFILS[genre]) crete(p, { genre, tons, graine: g + 80, cote: cote(vers), brume, ...plus }); else nuer(p, (plus.liste ? plus.liste.map(([x, y, w, h]) => ({ x: x * L, y: LIGNE - y, l: w, h })) : (genres[genre] || LOIN[genre] || PRES[genre])(X.des(g))), tons, { graine: g, vers, pres: astre, brume, fondre: genres === LOIN ? 0.34 : 0, ...plus }); }); if (puis) puis(p); }) : null);
-    const nu = fond(ciel), sus = [...reste.loin.filter((q) => q.genre === 'aurore').map((q) => (p) => faire.aurore(p, q.tons, q.plus)), ...(ciel.arc ? [(p) => irriser(p, 0.42)] : []), ...(ciel.fuji ? [(p) => fuji(p, ciel.fuji, brume)] : [])]; // ce qui se peint a meme le ciel
-    if (sus.length) { const c = nu.getContext('2d'), im = c.getImageData(0, 0, L, H), p = new Uint32Array(im.data.buffer); sus.forEach((f) => f(p)); c.putImageData(im, 0, 0); }
-    return { fond: nu, loin: couche(reste.loin.filter((q) => q.genre !== 'aurore'), LOIN), terre: couche(reste.terre, LOIN, amers.length ? (p) => dresserAmers(p, true) : null, (p) => dresserAmers(p, false)), pres: couche(reste.pres, PRES, ciel.cage ? cager : null) };
+    const poserUn = (p, { genre, tons, plus }, i, genres) => { const g = G + i * 17 + (plus.graine || 0); if (faire[genre]) return faire[genre](p, tons, plus); if (PROFILS[genre]) return crete(p, { genre, tons, graine: g + 80, cote: cote(vers), brume, ...plus }); return nuer(p, (plus.liste ? plus.liste.map(([x, y, w, h]) => ({ x: x * L, y: LIGNE - y, l: w, h })) : (genres[genre] || LOIN[genre] || PRES[genre])(X.des(g))), tons, { graine: g, vers, pres: astre, brume, fondre: genres === LOIN ? 0.34 : 0, ...plus }); }; // ce qui se peint en plusieurs fois renvoie son travail, a mener
+    function* couche(l, genres, puis, dabord) { if (!l.length && !puis) return null; return yield* toile(function* (p) { if (dabord) dabord(p); for (const [i, q] of l.entries()) { const suite = poserUn(p, q, i, genres); if (suite) yield* suite; yield; } if (puis) puis(p); }); }
+    const nu = yield* fond(ciel), sus = [...reste.loin.filter((q) => q.genre === 'aurore').map((q) => (p) => faire.aurore(p, q.tons, q.plus)), ...(ciel.arc ? [(p) => irriser(p, 0.42)] : []), ...(ciel.fuji ? [(p) => fuji(p, ciel.fuji, brume)] : [])]; // ce qui se peint a meme le ciel
+    if (sus.length) { const c = nu.getContext('2d'), im = c.getImageData(0, 0, L, H), p = new Uint32Array(im.data.buffer); for (const f of sus) { yield; f(p); } c.putImageData(im, 0, 0); }
+    return { fond: nu, loin: yield* couche(reste.loin.filter((q) => q.genre !== 'aurore'), LOIN), terre: yield* couche(reste.terre, LOIN, amers.length ? (p) => dresserAmers(p, true) : null, (p) => dresserAmers(p, false)), pres: yield* couche(reste.pres, PRES, ciel.cage ? cager : null) };
   }
+  /** Le meme, d'un trait. */
+  const peindre = (ciel) => X.finir(peindreParBouts(ciel));
 
   const peints = new Map(); // les derniers ciels peints : { images, textures }
   const texture = (t) => { const q = new T.CanvasTexture(t); q.colorSpace = T.SRGBColorSpace; q.magFilter = T.NearestFilter; q.minFilter = T.LinearFilter; q.generateMipmaps = false; q.wrapS = T.RepeatWrapping; return q; };
-  /** Les images d'un ciel, peintes une fois, puis gardees tant qu'on ne part pas trop loin. */
-  function images(ciel) {
-    const cle = JSON.stringify(ciel); let q = peints.get(cle); peints.delete(cle);
-    if (!q) q = Object.fromEntries(Object.entries(peindre(ciel)).filter(([, t]) => t).map(([k, t]) => [k, texture(t)])); peints.set(cle, q);
+  /** Les images d'un ciel, peintes une fois, par morceaux, puis gardees tant qu'on ne part pas trop loin. */
+  function* appreter(ciel) {
+    const cle = JSON.stringify(ciel), neuves = peints.has(cle) ? null : yield* peindreParBouts(ciel); let q = peints.get(cle); peints.delete(cle);
+    if (!q) q = Object.fromEntries(Object.entries(neuves).filter(([, t]) => t).map(([k, t]) => [k, texture(t)])); peints.set(cle, q);
     if (peints.size > GARDES) { const [vieux, l] = peints.entries().next().value; Object.values(l).forEach((t) => t.dispose()); peints.delete(vieux); } return q;
   }
+  const images = (ciel) => X.finir(appreter(ciel));
 
   // --- la mer, jusqu'a l'horizon ------------------------------------------------------------------------------------------------------
   const LARGE_V = 'varying vec2 vQ; varying float vX, vP; void main(){ vQ = uv; vec4 m = modelMatrix * vec4(position, 1.); vX = m.x; vec4 v = viewMatrix * m; vP = -v.z; gl_Position = projectionMatrix * v; }';
@@ -253,5 +265,5 @@ var HORIZONS3D = (function (T, X, AMERS) {
     return { groupe: g, suivre, animer, liberer };
   }
 
-  return { GENRES, monter, peindre, L, H, LIGNE, PAS, HAUT_MER };
+  return { GENRES, monter, peindre, appreter, L, H, LIGNE, PAS, HAUT_MER };
 })(THREE, TEXTURES, AMERS);

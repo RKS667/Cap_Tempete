@@ -15,7 +15,8 @@ var CAP = (function () {
   const RECIF = 9, PASSE = 14; // tous les combien de % un mur barre la route, et la demi-ouverture de son passage
   /** Un mur en travers de la mer, vu comme une file d'iles a contourner. murs : [{ x, passe }]. */
   const recifs = (murs) => murs.flatMap(({ x, passe }) => Array.from({ length: 13 }, (_, k) => k * RECIF - 4).filter((y) => passe === undefined || Math.abs(y - passe) >= PASSE).map((y) => ({ id: `mur${x}_${y}`, nom: '', x, y, mur: true })));
-  const plusPres = (iles, q, sauf) => Math.min(9, ...iles.filter((i) => i !== sauf).map((i) => ecart(i, q)));
+  /** L'ecart a l'ile la plus proche, sauf une. Demande pour chaque case de la mer : pas de liste intermediaire. */
+  function plusPres(iles, q, sauf) { let pres = 9; for (const i of iles) { if (i === sauf) continue; const e = ecart(i, q); if (e < pres) pres = e; } return pres; }
 
   const GENE = 92;
   /** Place du navire au large d'une ile : du cote le plus degage, a droite de preference, jamais sous son nom. voiles : navires deja la. */

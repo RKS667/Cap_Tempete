@@ -67,19 +67,23 @@ var IMAGE = (function (T, X) {
       let source = prepare; pyramide.forEach((c, i) => { P.reduire.uniforms.image.value = source.texture; P.reduire.uniforms.pas.value.set(1 / source.width, 1 / source.height); P.reduire.uniforms.seuil.value = i ? 0 : 1.02; tracer(P.reduire, c); source = c; });
       for (let i = 2; i >= 0; i--) { const cible = remonte[i], bas = i === 2 ? pyramide[3] : remonte[i + 1]; P.reduire.uniforms.image.value = pyramide[i].texture; P.reduire.uniforms.seuil.value = 0; P.reduire.uniforms.pas.value.set(0, 0); tracer(P.reduire, cible); const garde = moteur.autoClear; moteur.autoClear = false; P.agrandir.uniforms.image.value = bas.texture; P.agrandir.uniforms.pas.value.set(1 / bas.width, 1 / bas.height); tracer(P.agrandir, cible); moteur.autoClear = garde; }
     }
+    /** Tous les traitements, sauf celui qui arrive a l'ecran. */
+    const traiter = () => { tracer(P.preparer, prepare); tracer(P.flou, flou); lueurs(); };
     /** Les reglages d'un lieu. rais, halo : ce qui deborde du soleil ; ou : sa place, de 0 a 1, souvent hors de l'image ; dore : sa couleur. */
     function tirer({ ombre, clair, couleur, lueur, loin, rais, halo, ou, dore, feuilles, ondes, expose }) { const f = P.finir.uniforms; f.expose.value = expose; f.feuilles.value = feuilles; f.ondes.value = ondes; f.loin.value = P.preparer.uniforms.loin.value = loin; f.ombre.value.set(...ombre); f.clair.value.set(...clair); f.couleur.value = couleur; f.force.value = lueur; f.jour.value.set(ou[0], ou[1], halo, rais); f.dore.value.set(dore); }
-    /** Dessine la scene avec tous les traitements. nuages : force de leur ombre au sol, 0 sous un toit ou la nuit. tirage : ce qui change des reglages ordinaires. */
-    function rendre(monde, oeil, { distance, marge, eclair, temps, nuages = 0, tirage = null }) {
+    /** Dessine la scene avec tous les traitements. muet : tout sauf la derniere etape, celle qui arrive a l'ecran. nuages : force de leur ombre au sol, 0 sous un toit ou la nuit. tirage : ce qui change des reglages ordinaires. */
+    function rendre(monde, oeil, { distance, marge, eclair, temps, nuages = 0, tirage = null, muet = false }) {
       tirer({ ...TIRAGE, ...tirage });
       plans.set(oeil.near, oeil.far); net.set(distance, marge); const th = Math.tan(oeil.fov * Math.PI / 360); P.preparer.uniforms.champ.value.set(th * oeil.aspect, th); P.finir.uniforms.eclair.value = eclair; P.finir.uniforms.temps.value = temps % 97; P.finir.uniforms.marche.value = temps % TOUR;
       const f = P.finir.uniforms; f.voile.value = nuages; f.champ.value.set(th * oeil.aspect, th); f.vent.value.set((temps * VENT[0]) % 1, (temps * VENT[1]) % 1); oeil.updateMatrixWorld(); f.lieu.value.copy(oeil.matrixWorld);
-      moteur.setRenderTarget(brut); moteur.render(monde, oeil); tracer(P.preparer, prepare); tracer(P.flou, flou); lueurs(); tracer(P.finir, null);
+      moteur.setRenderTarget(brut); moteur.render(monde, oeil); traiter(); if (!muet) tracer(P.finir, null);
     }
     /** Compile a l'avance les effets de `monde`, pour la cible ou ils seront dessines. */
     const compiler = (monde, oeil) => { moteur.setRenderTarget(brut); return moteur.compileAsync(monde, oeil); };
+    /** Pour qui prepare une scene d'avance : la cible ou elle se dessine, et chaque traitement avec la sienne. */
+    const coulisses = { cible: brut, traiter, passes: Object.values(P).map((m) => ({ objet: Object.create(ecran, { material: { value: m } }), scene, camera, cible: m === P.finir ? null : prepare })) };
     const liberer = () => { [brut, prepare, flou, ...pyramide, ...remonte].forEach((c) => c.dispose()); brut.depthTexture.dispose(); Object.values(P).forEach((m) => m.dispose()); ecran.geometry.dispose(); };
-    return { rendre, compiler, liberer };
+    return { rendre, compiler, coulisses, liberer };
   }
   return { creer };
 })(THREE, TEXTURES);

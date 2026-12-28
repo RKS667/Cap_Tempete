@@ -8,7 +8,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   const VIOLET = '#d3a6ff', MOUILLE = '#a5ecff'; // coups annonces ; chutes a l'eau
   const NOTES = { parfait: { attaque: 'Parfait !', defense: 'Parade !', couleur: '#ffe06b', son: 'parfait' }, bon: { attaque: 'Bien !', defense: 'Bloqué', couleur: '#d8f0ff', son: 'parade' } }, MANQUES = { tot: 'Trop tôt !', tard: 'Trop tard !' }; // ce que dit l'anneau
   const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
-  const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260, pouvoir: 280 }; // en ms, a vitesse 1
+  const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260, pouvoir: 280, decor: 15000 }; // en ms, a vitesse 1 ; decor : ce qu'on l'attend, au plus
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
   /** Ce que vaut l'equipe en Auto, face a un chef, a la difficulte choisie. */
   const sansOrdres = () => R.SANS_ORDRES[S.options.difficulte] || R.SANS_ORDRES.houle;
@@ -696,7 +696,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Titre de l'ile, puis la rencontre et l'objectif s'il y en a : le temps de les lire. */
   async function ouvrirCombat(racine, { titre, rencontre, objectif }) {
     const lignes = [rencontre, objectif].filter(Boolean), annonce = el('div', 'annonce', titre); annonce.setAttribute('role', 'status'); annonce.append(...lignes.map((l, i) => el('p', i || !rencontre ? 'annonce-objectif' : '', l)));
-    racine.append(annonce); S.passer = false; await animer(TEMPO.titre + lignes.length * TEMPO.ligne, () => S.passer, true); S.passer = true; annonce.remove(); // un clic ou une touche suffit pour passer
+    racine.append(annonce); S.passer = false; await animer(TEMPO.titre + lignes.length * TEMPO.ligne, () => S.passer, true); S.passer = true; // un clic ou une touche suffit pour passer
+    if (S.vue.prete && !S.vue.prete()) await animer(TEMPO.decor, () => S.vue.prete(), true); annonce.remove(); // un telephone lent dresse encore le decor : on ne commence pas dans le vide
     if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis); if (!S.quitte) await montrerPouvoirs();
   }
 

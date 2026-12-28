@@ -17,17 +17,17 @@ var PIERRES3D = (function (T, X, TERRAINS) {
     const d = X.des(sorte * 97 + 11), v = new T.Vector3(); d();
     const plans = Array.from({ length: coups }, (_, i) => { const y = 1 - 2 * (i + 0.5) / coups, r = Math.sqrt(1 - y * y), a = i * 2.39996 + (d() - 0.5) * 0.9; return { n: new T.Vector3(Math.cos(a) * r, y + (d() - 0.5) * 0.3, Math.sin(a) * r).normalize(), loin: 0.5 - creux + d() * creux }; });
     const q = new T.IcosahedronGeometry(1, taille > 3 ? 6 : taille > 1.1 ? 4 : 3), p = q.attributes.position;
-    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const r = plans.reduce((m, k) => { const c = v.dot(k.n); return c > 0.05 ? Math.min(m, k.loin / c) : m; }, 0.52); p.setXYZ(i, v.x * r, Math.max(-0.3, v.y * r * 0.86), v.z * r); }
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let r = 0.52; for (const { n, loin } of plans) { const c = v.dot(n); if (c > 0.05 && loin / c < r) r = loin / c; } p.setXYZ(i, v.x * r, Math.max(-0.3, v.y * r * 0.86), v.z * r); }
     q.computeVertexNormals(); habiller(q, taille, sorte); return q;
   }
   /** Pose l'image a plat sur chaque face, a la finesse du sol, et assombrit le pied. clair(k) : la lumiere d'un sommet, de 0 a 1 ; sans lui, le pied d'une pierre a demi enfoncee. */
   function habiller(q, taille, sorte, clair) {
-    const p = q.attributes.position, n = q.attributes.normal, uv = q.attributes.uv, ton = new Float32Array(p.count * 3);
+    const p = q.attributes.position, n = q.attributes.normal, uv = q.attributes.uv, ton = new Float32Array(p.count * 3), dx = sorte * 0.37, dy = sorte * 0.61; // des dizaines de milliers de sommets par lieu : rien que des nombres
     for (let i = 0; i < p.count; i += 3) {
-      const [x, y, z] = [n.getX(i), n.getY(i), n.getZ(i)].map(Math.abs), facette = 0.95 + (Math.sin(n.getX(i) * 41 + n.getY(i) * 67 + n.getZ(i) * 23) * 0.5 + 0.5) * 0.1;
+      const nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i), x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), dessus = y > x && y > z, flanc = !dessus && x > z, facette = 0.95 + (Math.sin(nx * 41 + ny * 67 + nz * 23) * 0.5 + 0.5) * 0.1;
       for (let k = i; k < i + 3; k++) {
-        const P = [p.getX(k), p.getY(k), p.getZ(k)].map((c) => c * taille), [a, b] = y > x && y > z ? [P[0], P[2]] : x > z ? [P[2], P[1]] : [P[0], P[1]]; uv.setXY(k, a / MOTIF + sorte * 0.37, b / MOTIF + sorte * 0.61);
-        const jour = clair ? clair(k) : Math.min(1, Math.max(0, (p.getY(k) + 0.26) / 0.42)); ton.fill((0.66 + 0.34 * jour) * facette, k * 3, k * 3 + 3);
+        const haut = p.getY(k), a = (flanc ? p.getZ(k) : p.getX(k)) * taille, b = (dessus ? p.getZ(k) : haut) * taille; uv.setXY(k, a / MOTIF + dx, b / MOTIF + dy);
+        const jour = clair ? clair(k) : Math.min(1, Math.max(0, (haut + 0.26) / 0.42)); ton[k * 3] = ton[k * 3 + 1] = ton[k * 3 + 2] = (0.66 + 0.34 * jour) * facette;
       }
     }
     q.setAttribute('color', new T.BufferAttribute(ton, 3));

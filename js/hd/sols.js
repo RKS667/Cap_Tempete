@@ -34,8 +34,8 @@ var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
   const { G, ecart } = TERRAINS, TUILE = G / N, REPLI = G - 1; // TUILE : cases d'un motif ; REPLI : le motif recommence
   const BOIS = new Set(['planche', 'parquet']);
   const NATURELS = new Set(['sable', 'terre', 'herbe', 'neige', 'roche']); // les matieres que le pied et le vent melangent
-  /** a.sols : { nu: [motif, couleurs], herbe, terre, dalle, crete, glace }. Une matiere oubliee prend celle du sol nu. Renvoie, par matiere, son motif, ses couleurs et ses pixels. */
-  const tuilesDe = (a) => NOMS.map((nom) => { const s = a.sols[nom] || (nom === 'eau' ? null : a.sols.nu); return s ? { motif: s[0], rampe: s[1], px: TERRAINS.motif(s[0], s[1]) } : null; });
+  /** a.sols : { nu: [motif, couleurs], herbe, terre, dalle, crete, glace }. Une matiere oubliee prend celle du sol nu. Renvoie, par matiere, son motif, ses couleurs et ses pixels. Une a la fois : un motif est long a tracer. */
+  function* tuilesDe(a) { const l = []; for (const nom of NOMS) { yield; const s = a.sols[nom] || (nom === 'eau' ? null : a.sols.nu); l.push(s ? { motif: s[0], rampe: s[1], px: TERRAINS.motif(s[0], s[1]) } : null); } return l; }
 
   const teinter = (p, f) => 0xff000000 | (Math.min(255, ((p >> 16) & 255) * f) << 16) | (Math.min(255, ((p >> 8) & 255) * f) << 8) | Math.min(255, (p & 255) * f);
   /** Decalages lisses qui tordent les bords : deux tables de 128 x 128. */
@@ -44,22 +44,24 @@ var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
   const hasard = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 
   const MOUILLE = 0.74;
-  /** Image du sol de toute la zone, marges comprises. greve : peindre aussi le sable noye, tout autour de la plage. */
-  function peindre(lue, a, { greve = false } = {}) {
-    const g = signes(lue), cl = lue.l + MARGE.x * 2, ch = lue.h + MARGE.haut + MARGE.bas, L = cl * N, H = ch * N, toile = X.creerToile(L, H), c = toile.getContext('2d'), im = c.createImageData(L, H), sortie = new Uint32Array(im.data.buffer), tuiles = tuilesDe(a), nu = tuiles[rang.nu];
+  /** Image du sol de toute la zone, marges comprises, une rangee de cases a la fois. greve : peindre aussi le sable noye, tout autour de la plage. */
+  function* peindreParRangs(lue, a, { greve = false } = {}) {
+    const g = signes(lue), cl = lue.l + MARGE.x * 2, ch = lue.h + MARGE.haut + MARGE.bas, L = cl * N, H = ch * N, toile = X.creerToile(L, H), c = toile.getContext('2d'), im = c.createImageData(L, H), sortie = new Uint32Array(im.data.buffer), tuiles = yield* tuilesDe(a), nu = tuiles[rang.nu];
     const mats = new Uint8Array(cl * ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cl; x++) mats[y * cl + x] = rang[MATIERES[signeEn(g, x - MARGE.x, y - MARGE.haut)] || 'nu'];
     const matEn = (cx, cy) => mats[borner(cy, ch) * cl + borner(cx, cl)], pure = (cx, cy) => { const m = matEn(cx, cy); return VOISINES.every(([dx, dy]) => matEn(cx + dx, cy + dy) === m); }, V = { sortie, L, tuiles, matEn, pavees: PAVES.creer(tuiles, matEn), roche: a.cote && !a.dedans && !a.fonte ? enPixel(X.rvb(a.cote[Math.max(0, a.cote.length - 2)])) : 0 };
-    for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cl; cx++) {
+    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) {
       const m = matEn(cx, cy), x0 = cx * N, y0 = cy * N, tuile = tuiles[m], ox = (cx % TUILE) * N, oy = (cy % TUILE) * N;
       if (m === rang.eau) { if (greve && VOISINES.some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.nu)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sortie[(y0 + y) * L + x0 + x] = teinter(nu.px[(oy + y) * G + ox + x], MOUILLE); continue; }
       if (!tuile) continue;
       if (pure(cx, cy)) { for (let y = 0; y < N; y++) sortie.set(tuile.px.subarray((oy + y) * G + ox, (oy + y) * G + ox + N), (y0 + y) * L + x0); continue; }
       peindreBord(V, cx, cy);
-    }
-    if (!a.dedans && a.mousse !== false && a.sols.herbe && a.sols.herbe[0] === 'herbe') moussir(V, a.sols.herbe[1], cl, ch, semence(lue));
+    } }
+    if (!a.dedans && a.mousse !== false && a.sols.herbe && a.sols.herbe[0] === 'herbe') yield* moussir(V, a.sols.herbe[1], cl, ch, semence(lue));
     (a.mosaiques || []).forEach((q) => MOSAIQUES.poser({ bois: BOIS.has((tuiles[matEn(q.x + MARGE.x, q.y + MARGE.haut)] || nu).motif), sortie, L, H, N, dx: MARGE.x, dy: MARGE.haut, rvb: X.rvb, ouvert: (cx, cy) => { const m = matEn(cx, cy); return m === rang.dalle || (m === rang.nu && !NATURELS.has(nu.motif)); } }, q));
-    c.putImageData(im, 0, 0); DETAILS_SOL.peindre(c, relever(lue, tuiles, matEn, pure, cl), a); return toile;
+    yield; c.putImageData(im, 0, 0); yield; const libres = relever(lue, tuiles, matEn, pure, cl); yield; DETAILS_SOL.peindre(c, libres, a); return toile;
   }
+  /** Le meme, d'un trait. */
+  const peindre = (...x) => X.finir(peindreParRangs(...x));
   /** Les cases ou poser un detail : d'une seule matiere, et sur le plan ou tout pres. */
   function relever(lue, tuiles, matEn, pure, cl) {
     const l = [], loin = DETAILS_SOL.LOIN + 1, mer = (cx, cy) => { for (let r = 1; r < loin; r++) for (let i = -r; i <= r; i++) if ([[i, -r], [i, r], [-r, i], [r, i]].some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.eau)) return r; return loin; };
@@ -165,14 +167,15 @@ var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
   const nappes = X.bruit(601, 16), un = (v) => ((v % 1) + 1) % 1, nappe = (x, y) => nappes(un(x / N / MOUSSE.large / 16), un(y / N / MOUSSE.large / 16)) * 0.62 + nappes(un(x / N / MOUSSE.fin / 16 + 0.37), un(y / N / MOUSSE.fin / 16 + 0.71)) * 0.38;
   /** Chaque lieu a ses nappes a lui : un decalage, en pixels, tire de son plan. */
   const semence = (lue) => { let h = lue.l * 31 + lue.h; for (const ligne of lue.plan) for (let i = 0; i < ligne.length; i += 3) h = (h * 33 + ligne.charCodeAt(i)) % 65521; return h; };
-  function moussir({ sortie, L, tuiles, matEn, pavees }, herbe, cl, ch, graine) {
+  function* moussir({ sortie, L, tuiles, matEn, pavees }, herbe, cl, ch, graine) {
     const DX = graine % 997, DY = graine % 613;
     if (!pavees.pave.some(Boolean)) return; const P = TERRAINS.paves(), sourd = X.rvb(MOUSSE.terne[0]), verts = [herbe[0], herbe[1], herbe[Math.min(2, herbe.length - 1)]].map((h) => { const [r, v, b] = X.rvb(h).map((n, i) => Math.round(n * (1 - MOUSSE.terne[1]) + sourd[i] * MOUSSE.terne[1])); return 0xff000000 | (b << 16) | (v << 8) | r; });
-    for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cl; cx++) {
-      if (!pavees.pave[matEn(cx, cy)] || !tuiles[matEn(cx, cy)]) continue; const x0 = cx * N, y0 = cy * N; if (nappe(x0 + N / 2 + DX, y0 + N / 2 + DY) < MOUSSE.seuil - 0.26) continue;
+    const garnir = (cx, cy) => {
+      if (!pavees.pave[matEn(cx, cy)] || !tuiles[matEn(cx, cy)]) return; const x0 = cx * N, y0 = cy * N; if (nappe(x0 + N / 2 + DX, y0 + N / 2 + DY) < MOUSSE.seuil - 0.26) return;
       for (let y = y0; y < y0 + N; y++) for (let x = x0; x < x0 + N; x++) { const k = (y & REPLI) * G + (x & REPLI), b = P.bord[k]; if (b > MOUSSE.joint) continue; const f = nappe(x + DX, y + DY) + (hasard(x, y) - 0.5) * 0.2; if (f > MOUSSE.seuil + b * 0.5 && pavees.en(x, y) >= 0) sortie[y * L + x] = verts[b < 0.05 ? 0 : hasard(y, x) < 0.75 ? 1 : 2]; }
-    }
+    };
+    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) garnir(cx, cy); }
   }
 
-  return { MARGE, MATIERES, signes, signeEn, peindre };
+  return { MARGE, MATIERES, signes, signeEn, peindre, peindreParRangs };
 })(TEXTURES, TERRAINS, DETAILS_SOL, MOSAIQUES);

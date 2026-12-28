@@ -139,3 +139,5 @@
 .petit .une-scene { translate: 0 calc(.72 * var(--y0)); } /* le haut du chapeau reste dans l'ecran */
 @media (max-height: 384px) { .petit .une-nom { font-size: calc(71 * var(--p)); } }
 @media (max-height: 366px) { .petit .une-atouts { display: none; } } /* le navigateur garde ses barres : il manque une ligne ou deux */
+/* On arrive : le nom du lieu parait tout de suite, sur le voile noir, pendant que son decor se dresse. */
+.mobile .ile-hud:has(> .voile-noir.ferme) > .lieu-dit { z-index: 1; }

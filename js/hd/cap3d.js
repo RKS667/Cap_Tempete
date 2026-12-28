@@ -65,11 +65,12 @@ var CAP3D = (function (T, X, K, B, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL
   /** Des ecueils au large, la ou la mer se brise. Places depuis l'oeil : [x, z, taille]. */
   const ECUEILS = [[-15, -44, 3.4], [-12.4, -46, 1.8], [8.6, -52, 2.6], [-24, -70, 4.6]];
   const ecueils = (niveau) => ECUEILS.map(([u, v, n], i) => { const q = K.rocher(['#2c2038', '#4a3450', '#74505c', '#ac7468'], i, n); q.position.set(OEIL.x + u, niveau - 0.2, OEIL.z + v); q.scale.y *= 1.5; return q; });
-  /** navire, livree : ce que le joueur a a l'ancre. Meme interface que DECOR3D.construire, et de quoi placer la camera et l'equipage. */
-  function construire({ navire = 'merry', livree = FLOTTE3D.NEUTRE } = {}) {
-    const monde = ZONE3D.construire(LIEU, [], 5), { scene } = monde, sol = (x, z) => monde.hauteur(x - monde.versX(0), z - monde.versZ(0)), ancienne = scene.children.find((m) => m.material && m.material.uniforms && m.material.uniforms.rive), eau = mer(ancienne, (CIEL.soleil - 0.5) * CIEL.large / CIEL.loin), ciel = CIEL3D.couchant(CIEL), base = sol(OEIL.x + 1.5, OEIL.z), PH = [monde.versX(43), monde.versZ(22)];
-    const tour = groupe(phare()), rayons = faisceaux(), { corps, l } = FLOTTE3D.miniature(navire, livree), barque = groupe(corps), rade = groupe(barque), echelle = RADE.long / l;
-    scene.remove(ancienne); scene.background = new T.Color('#171334'); scene.add(eau, ciel.groupe, tour, rade, ...camp(sol), ...ecueils(eau.position.y)); tour.add(rayons.g); tour.position.set(PH[0], sol(...PH), PH[1]); barque.scale.setScalar(echelle); rade.position.set(OEIL.x + RADE.x, eau.position.y, OEIL.z + RADE.z); rade.rotation.y = RADE.tour; monde.suivre(OEIL.x + 2, OEIL.z - 2);
+  /** navire, livree : ce que le joueur a a l'ancre. Meme interface que DECOR3D.construire, et de quoi placer la camera et l'equipage. Se dresse un morceau a la fois. */
+  function* dresser({ navire = 'merry', livree = FLOTTE3D.NEUTRE } = {}) {
+    const monde = yield* ZONE3D.dresser(LIEU, [], 5), ciel = yield* CIEL3D.couchant(CIEL), chezLui = () => ZONE3D.preparer(monde.ambiance); yield; chezLui(); // ses pierres suivent son climat, meme si un autre lieu est passe entre deux morceaux
+    const { scene } = monde, sol = (x, z) => monde.hauteur(x - monde.versX(0), z - monde.versZ(0)), ancienne = scene.children.find((m) => m.material && m.material.uniforms && m.material.uniforms.rive), eau = mer(ancienne, (CIEL.soleil - 0.5) * CIEL.large / CIEL.loin), base = sol(OEIL.x + 1.5, OEIL.z), PH = [monde.versX(43), monde.versZ(22)];
+    const tour = groupe(phare()), rayons = faisceaux(); yield; const { corps, l } = FLOTTE3D.miniature(navire, livree); yield; chezLui(); const bivouac = camp(sol); yield; chezLui(); const barque = groupe(corps), rade = groupe(barque), echelle = RADE.long / l;
+    scene.remove(ancienne); scene.background = new T.Color('#171334'); scene.add(eau, ciel.groupe, tour, rade, ...bivouac, ...ecueils(eau.position.y)); tour.add(rayons.g); tour.position.set(PH[0], sol(...PH), PH[1]); barque.scale.setScalar(echelle); rade.position.set(OEIL.x + RADE.x, eau.position.y, OEIL.z + RADE.z); rade.rotation.y = RADE.tour; monde.suivre(OEIL.x + 2, OEIL.z - 2);
     let eclat = 0;
     const animer = (t, calme) => { const tt = calme ? 0 : t; monde.animer(t, calme); eclat = ciel.animer(tt, calme); eau.material.uniforms.temps.value = tt; eau.material.uniforms.foudre.value = eclat; rayons.tourner(tt); barque.position.y = Math.sin(tt * 0.9) * 0.07 * echelle; barque.rotation.set(Math.sin(tt * 0.7) * 0.035, 0, Math.sin(tt * 0.9 + 1) * 0.02); };
     /** Le ciel suit l'oeil, et sa ligne tombe pile au bout de la mer. */
@@ -78,5 +79,6 @@ var CAP3D = (function (T, X, K, B, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL
     return { scene, ambiance: monde.ambiance, feux: [[[OEIL.x + 3.5, base + 0.75, OEIL.z + 1.9], '#ff9a48', 5.5], [[PH[0], tour.position.y + 1.4, PH[1] + 2.2], '#ffc478', 5]], base, sol, camera: { ...OEIL, y: base + OEIL.y }, pente: PENTE, loin: LOIN, places: PLACES.map(([u, v, sens]) => ({ x: OEIL.x + u, z: OEIL.z + v, sens })), suivre, eclat: () => eclat, animer, liberer };
   }
 
-  return { construire, LIEU };
+  const construire = (...x) => X.finir(dresser(...x));
+  return { dresser, construire, LIEU };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL3D, DECOUPE3D);

@@ -84,6 +84,8 @@ var EFFETS3D = (function (T, ECLATS) {
       if (!tampons[i]) { const m = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: { planche: { value: null }, cadre: { value: new T.Vector4() }, fondu: { value: 1 } }, vertexShader: IMAGE_V, fragmentShader: IMAGE_F, transparent: true, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = DESSUS + 1; scene.add(m); tampons[i] = m; }
       tampons[i].visible = true; return tampons[i];
     }
+    /** Cree d'avance un effet de chaque sorte, sans le montrer : un appareil modeste prepare ainsi leurs programmes avant le premier coup. */
+    const prevoir = () => [prendre(0), prendreTampon(0)].forEach((m) => { m.visible = false; });
     /** Pose une image de la planche du lanceur : sur place (eclat), ou en route vers la cible (jet). Renvoie son foyer. */
     function tamponner(m, f, lieu) {
       const { carte, l: L, h: H, anims } = planche(f.image), vole = f.type === 'jet', { pose: [x, y, l, h], echelle, alpha } = ECLATS.image(anims[f.serie], vole ? f.p * 0.6 : f.p, f.r / UNITE), u = m.material.uniforms, a = lieu(f.x, f.sol, f.y);
@@ -108,7 +110,7 @@ var EFFETS3D = (function (T, ECLATS) {
     const liberer = () => { [...reserve, ...tampons].forEach((m) => m.material.dispose()); voile.material.dispose(); plan.dispose(); g.dispose(); points.material.dispose(); air.geometry.dispose(); air.material.dispose(); };
     /** Le temps qu'il fait suit la vue : (x, y, z) est le sol qu'elle regarde. Un flocon ne bouge pas avec elle, il reparait de l'autre cote. */
     const centrer = (x, y, z) => air.material.uniforms.centre.value.set(x, y, z);
-    return { maj, centrer, liberer };
+    return { maj, prevoir, centrer, liberer };
   }
   return { creer, compenser };
 })(THREE, ECLATS);

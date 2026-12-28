@@ -56,11 +56,26 @@ var DOIGT = (function () {
     ['pointerup', 'pointercancel', 'blur'].forEach((n) => window.addEventListener(n, lacher, DEVANT));
   }
 
+  // --- ce qu'une souris laisse derriere elle --------------------------------------------------------
+  const DEPLIE = '.hud-defis'; // la liste des defis s'ouvre en entier quand on la touche : elle garde son effet
+  /** Une liste de selecteurs, sans ceux qui attendent un survol. */
+  function sansSurvol(selecteur) {
+    let profond = 0; const l = ['']; for (const c of selecteur) { profond += c === '(' ? 1 : c === ')' ? -1 : 0; if (c === ',' && !profond) l.push(''); else l[l.length - 1] += c; }
+    return l.map((s) => s.trim()).filter((s) => !s.includes(':hover') || s.includes(DEPLIE)).join(', ');
+  }
+  /** Au doigt, un survol ne finit pas : le bouton qu'on vient de toucher resterait allume ou souleve. On retire ces effets ; l'appui, lui, se voit toujours. */
+  function oublierSurvol() {
+    const trier = (boite) => { for (let i = boite.cssRules.length - 1; i >= 0; i--) { const r = boite.cssRules[i]; if (!r.selectorText) { if (r.cssRules) trier(r); continue; } if (!r.selectorText.includes(':hover')) continue; const garde = sansSurvol(r.selectorText); if (garde) r.selectorText = garde; else boite.deleteRule(i); } };
+    [...document.styleSheets].forEach((f) => { try { trier(f); } catch (err) { console.info('Survol :', err.message); } });
+  }
+
   function suivre() {
-    suivreCombat(); suivreIles(); suivreEquipe();
+    suivreCombat(); suivreIles(); suivreEquipe(); if (window.matchMedia('(hover: none)').matches) oublierSurvol();
+    document.addEventListener('touchstart', () => {}, { passive: true }); // Safari n'enfonce un bouton sous le doigt que si la page ecoute ce geste
+    window.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && sur(ev, 'input[type="search"]')) ev.target.blur(); }, DEVANT); // la touche Entree range le clavier : la liste est deja triee
     window.addEventListener('contextmenu', (ev) => { if (!sur(ev, 'input, textarea')) ev.preventDefault(); }, DEVANT); // un doigt qui reste pose n'ouvre pas de menu
     ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (ev) => ev.preventDefault(), { passive: false })); // Safari : pas de zoom a deux doigts
   }
-  return { TENU, taper, suivre };
+  return { TENU, taper, sansSurvol, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = DOIGT;

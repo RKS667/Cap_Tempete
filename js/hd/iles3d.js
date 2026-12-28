@@ -50,14 +50,17 @@ var ILES3D = (function (T, X, K, PLANS, SOLS, SILHOUETTES, TERRAINS, PIERRES3D, 
   }
 
   // --- le sol, peint en miniature ----------------------------------------------------------------------------
-  function peindre(E, M, a, graine) {
+  const BANDE = 12; // rangs de pixels, ou de cases, dans un morceau
+  function* peindre(E, M, a, graine) {
     const { l, h, signe, bois, tillac } = E, tx = X.bruit(graine + 420, 15), ty = X.bruit(graine + 421, 15), W = l * PX, H = h * PX, toile = X.creerToile(W, H), c = toile.getContext('2d'), im = c.createImageData(W, H), px = new Uint32Array(im.data.buffer), prises = {}, trame = (x, y) => X.BAYER[(y & 3) * 4 + (x & 3)];
     const de = ([motif, tons]) => TERRAINS.puiser(motif, tons), encre = (nom) => prises[nom] || (prises[nom] = de(a.sols[nom] || a.sols.nu)), planches = de(tillac || a.sols.dalle[0] === 'planche' ? a.sols.dalle : ['planche', BOIS]);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    for (const s of new Set(signe)) if (s) { yield; encre(SOLS.MATIERES[s] || 'nu'); } // le motif d'une matiere est long a tracer
+    const rang = (y) => { for (let x = 0; x < W; x++) {
       const u = (x + 0.5) / PX, v = (y + 0.5) / PX, k = Math.floor(v) * l + Math.floor(u), motif = ((y * ENJAMBE) & (G - 1)) * G + ((x * ENJAMBE) & (G - 1)); if (bois[k]) { px[y * W + x] = planches(motif, x, y); continue; } const large = M.D[Math.round(v) * M.L + Math.round(u)]; if (large < -3) continue;
       const i = Math.max(0, Math.min(l - 1, Math.floor(u + (tx(u / 48, v / 48) - 0.5) * 2.4))), j = Math.max(0, Math.min(h - 1, Math.floor(v + (ty(u / 48, v / 48) - 0.5) * 2.4))), s = signe[j * l + i], d = large + trame(x, y) * 0.6; let nom = SOLS.MATIERES[s] || 'nu'; if (nom === 'herbe' && d < 2.6) nom = 'nu';
       let p = encre(nom)(motif, x, y); if (d < 0.8) p = ombrer(p, 0.76); else if (d < 1.4) p = ombrer(p, 0.9); if (s === ';' && nom === 'herbe' && hasard(x, y + 7) < 0.1) p = FLEURS[(x + y * 3) % 3]; px[y * W + x] = p;
-    }
+    } };
+    for (let y = 0; y < H; y++) { if (y % BANDE === 0) yield; rang(y); }
     c.putImageData(im, 0, 0); const t = new T.CanvasTexture(toile); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
   }
 
@@ -76,21 +79,22 @@ var ILES3D = (function (T, X, K, PLANS, SOLS, SILHOUETTES, TERRAINS, PIERRES3D, 
     return { tri, figure, vide: () => !p.length };
   }
   const mouillee = (y) => 0.62 + 0.38 * doux(-0.02, 0.24, y);
-  /** L'ile d'une silhouette (js/silhouettes.js) : { groupe, haut(x, y) : hauteur du sol, en cases de silhouette, poses, cotes : les points ou bat la mer, tillac }. a : son climat et ses couleurs. */
-  function sculpter(s, a, graine) {
-    const E = etendre(s), M = modeler(E, graine), { l, h, bois } = E, { L, H, D, Y } = M, x0 = -(MARGE + s.l * PAS / 2) * CASE, z0 = -(MARGE + s.h * PAS / 2) * CASE, en = (i, j) => { const k = j * L + i, f = D[k] > -3 ? BOUGE : 0; return [x0 + (i + (hasard(i, j, graine) - 0.5) * f) * CASE, Y[k], z0 + (j + (hasard(j, i, graine + 3) - 0.5) * f) * CASE]; };
+  /** L'ile d'une silhouette (js/silhouettes.js), un morceau a la fois : { groupe, haut(x, y) : hauteur du sol, en cases de silhouette, poses, cotes : les points ou bat la mer, tillac }. a : son climat et ses couleurs. */
+  function* sculpter(s, a, graine) {
+    const E = etendre(s); yield; const M = modeler(E, graine), { l, h, bois } = E, { L, H, D, Y } = M, x0 = -(MARGE + s.l * PAS / 2) * CASE, z0 = -(MARGE + s.h * PAS / 2) * CASE, en = (i, j) => { const k = j * L + i, f = D[k] > -3 ? BOUGE : 0; return [x0 + (i + (hasard(i, j, graine) - 0.5) * f) * CASE, Y[k], z0 + (j + (hasard(j, i, graine + 3) - 0.5) * f) * CASE]; };
     const p = [], n = [], u = [], t = [], ix = [], rang = new Int32Array(L * H).fill(-1), roc = carriere(), cotes = [], lire = (i, j) => Y[Math.max(0, Math.min(H - 1, j)) * L + Math.max(0, Math.min(L - 1, i))], borne = (v) => Math.max(-0.7, Math.min(0.7, v));
     const point = (i, j) => { const k = j * L + i; if (rang[k] >= 0) return rang[k]; rang[k] = p.length / 3; p.push(...en(i, j)); const gx = borne((lire(i - 1, j) - lire(i + 1, j)) / CASE / 2), gz = borne((lire(i, j - 1) - lire(i, j + 1)) / CASE / 2), g = Math.hypot(gx, 1, gz), plus = Math.max(lire(i - 1, j), lire(i + 1, j), lire(i, j - 1), lire(i, j + 1)) - Y[k], c = 1 - 0.3 * doux(0.05, 0.2, plus); n.push(gx / g, 1 / g, gz / g); u.push(i / l, 1 - j / h); t.push(c, c, c); return rang[k]; };
-    for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) {
+    const mailler = (j) => { for (let i = 0; i < l; i++) {
       const ks = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]], hs = ks.map(([x, y]) => Y[y * L + x]), ds = ks.map(([x, y]) => D[y * L + x]), max = Math.max(...hs), min = Math.min(...hs);
       if (Math.max(...ds) >= 0 && Math.min(...ds) < 0 && (i + j) % 2 === 0) cotes.push({ x: x0 + (i + 0.5) * CASE, z: z0 + (j + 0.5) * CASE }); if (max < -0.1) continue;
       if ((max - min) / CASE > RAIDE) { const [A, B, C, Q] = ks.map(([x, y]) => en(x, y)); if ((i + j) % 2) { roc.tri(A, C, B, mouillee); roc.tri(B, C, Q, mouillee); } else { roc.tri(A, C, Q, mouillee); roc.tri(A, Q, B, mouillee); } continue; }
       const [A, B, C, Q] = ks.map(([x, y]) => point(x, y)); if ((i + j) % 2) ix.push(A, C, B, B, C, Q); else ix.push(A, C, Q, A, Q, B);
-    }
+    } };
+    for (let j = 0; j < h; j++) { if (j % BANDE === 0) yield; mailler(j); }
     // les pontons : une planche par case, juste au-dessus de l'eau
     const face = (pts, nor, i, j, ton) => { const k = p.length / 3; pts.forEach(([x, y, z, a1, b1]) => { p.push(x0 + (i + x) * CASE, y, z0 + (j + z) * CASE); n.push(...nor); u.push((i + a1) / l, 1 - (j + b1) / h); t.push(ton, ton, ton); }); ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }, bas = -0.06, W = TILLAC;
     for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { if (!bois[j * l + i]) continue; cotes.push({ x: x0 + (i + 0.5) * CASE, z: z0 + (j + 0.5) * CASE }); face([[0, W, 0, 0, 0], [1, W, 0, 1, 0], [0, W, 1, 0, 1], [1, W, 1, 1, 1]], [0, 1, 0], i, j, 1); if (!bois[(j + 1) * l + i]) face([[0, W, 1, 0, 0.7], [1, W, 1, 1, 0.7], [0, bas, 1, 0, 1], [1, bas, 1, 1, 1]], [0, 0, 1], i, j, 0.7); if (!bois[j * l + i + 1]) face([[1, W, 1, 0, 0.7], [1, W, 0, 1, 0.7], [1, bas, 1, 0, 1], [1, bas, 0, 1, 1]], [1, 0, 0], i, j, 0.6); if (!bois[j * l + i - 1]) face([[0, W, 0, 0, 0.7], [0, W, 1, 1, 0.7], [0, bas, 0, 0, 1], [0, bas, 1, 1, 1]], [-1, 0, 0], i, j, 0.8); }
-    const g = new T.BufferGeometry(); [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', t, 3]].forEach(([nom, q, k]) => g.setAttribute(nom, new T.Float32BufferAttribute(q, k))); g.setIndex(ix); const sol = new T.Mesh(g, new T.MeshLambertMaterial({ map: peindre(E, M, a, graine), vertexColors: true })), groupe = new T.Group(); sol.castShadow = sol.receiveShadow = true; groupe.add(sol); if (!roc.vide()) groupe.add(roc.figure(roche(a.cote)));
+    const image = yield* peindre(E, M, a, graine), g = new T.BufferGeometry(); [['position', p, 3], ['normal', n, 3], ['uv', u, 2], ['color', t, 3]].forEach(([nom, q, k]) => g.setAttribute(nom, new T.Float32BufferAttribute(q, k))); g.setIndex(ix); const sol = new T.Mesh(g, new T.MeshLambertMaterial({ map: image, vertexColors: true })), groupe = new T.Group(); sol.castShadow = sol.receiveShadow = true; groupe.add(sol); if (!roc.vide()) groupe.add(roc.figure(roche(a.cote)));
     const haut = (x, y) => { const i = x * PAS + MARGE, j = y * PAS + MARGE, k = Math.floor(j) * l + Math.floor(i); if (bois[k]) return TILLAC; const a1 = Math.floor(i), b1 = Math.floor(j), f = i - a1, q = j - b1; return Math.max(0, lire(a1, b1) * (1 - f) * (1 - q) + lire(a1 + 1, b1) * f * (1 - q) + lire(a1, b1 + 1) * (1 - f) * q + lire(a1 + 1, b1 + 1) * f * q); };
     return { groupe, haut, cotes, poses: E.poses, tillac: E.tillac };
   }

@@ -110,9 +110,10 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
   /** La grande paroi d'un lieu : de la roche, une cloison peinte (teintes.cloison : les couleurs et la peau d'un mur de piece), ou des plaques de fonte s'il est bati dans du metal (teintes.fonte). */
   const grande = (a) => (a.cloison ? MURS3D.cloison(a.cloison) : a.fonte ? TERRAINS.toile('tole', a.cote) : paroi(a.cote));
   const DEBORDE = { herbe: (a) => frange(a.sols.herbe[1]), neige: (a) => corniche(a.sols.crete[1]) }, bordure = (a) => DEBORDE[a.sols.crete[0]];
-  function matieres(a, biome) {
+  function* matieres(a, biome) {
     const muret = a.bois ? () => X.MOTIFS.planche(a.cote, 5) : () => X.flanc(a.dalle, 8, null, true);
-    return { roc: dure(X.texture('paroi' + biome, () => grande(a))), mur: dure(X.texture('muret' + biome, muret)), gel: dure(X.texture('gel' + biome, () => { const [motif, tons] = a.sols.glace || ['glace', GEL]; return TERRAINS.toile(motif, tons); })), frange: bordure(a) ? dure(X.texture('frange' + biome, () => bordure(a)(a)), { alphaTest: 0.5 }) : null };
+    const roc = dure(X.texture('paroi' + biome, () => grande(a))); yield; const mur = dure(X.texture('muret' + biome, muret)); yield;
+    const gel = dure(X.texture('gel' + biome, () => { const [motif, tons] = a.sols.glace || ['glace', GEL]; return TERRAINS.toile(motif, tons); })); yield; const frange = bordure(a) ? dure(X.texture('frange' + biome, () => bordure(a)(a)), { alphaTest: 0.5 }) : null; yield; return { roc, mur, gel, frange };
   }
 
   // --- construction ----------------------------------------------------------------------------
@@ -159,16 +160,18 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
     return g;
   }
 
-  /** Le sol complet : { groupe, gradins, rive, liberer }. `gradins` : a fondre avec le reste du decor ; `rive` : le trait de cote, pour l'ecume. */
-  function construire(R, a, biome) {
-    const M = matieres(a, biome), T1 = toileur(), lots = { roc: toileur(), gel: toileur(), mur: toileur(), frange: M.frange && toileur() }, groupe = new T.Group(), peinture = new T.CanvasTexture(SOLS.peindre(R.lue, a, { greve: !R.dedans }));
+  /** Le sol complet, bati par morceaux : { groupe, gradins, rive, liberer }. `gradins` : a fondre avec le reste du decor ; `rive` : le trait de cote, pour l'ecume. */
+  function* dresser(R, a, biome) {
+    const M = yield* matieres(a, biome), T1 = toileur(), lots = { roc: toileur(), gel: toileur(), mur: toileur(), frange: M.frange && toileur() }, groupe = new T.Group(), peinture = new T.CanvasTexture(yield* SOLS.peindreParRangs(R.lue, a, { greve: !R.dedans }));
     peinture.colorSpace = T.SRGBColorSpace; peinture.magFilter = T.NearestFilter; peinture.minFilter = T.LinearMipmapLinearFilter; peinture.anisotropy = 4;
-    for (let y = R.y0 - 1; y <= R.y1; y++) for (let x = R.x0 - 1; x <= R.x1; x++) { if (x >= R.x0 && y >= R.y0 && x < R.x1 && y < R.y1) flancsEn(R, lots, x, y); dessusEn(R, T1, x, y); }
-    const sol = T1.figure(DECOR3D.tacher(dure(peinture)), true); sol.castShadow = true; groupe.add(sol);
-    Object.entries(lots).forEach(([k, t]) => { if (!t || t.vide()) return; const f = t.figure(M[k]); f.castShadow = k !== 'frange'; groupe.add(f); });
+    for (let y = R.y0 - 1; y <= R.y1; y++) { yield; for (let x = R.x0 - 1; x <= R.x1; x++) { if (x >= R.x0 && y >= R.y0 && x < R.x1 && y < R.y1) flancsEn(R, lots, x, y); dessusEn(R, T1, x, y); } }
+    yield; const sol = T1.figure(DECOR3D.tacher(dure(peinture)), true); sol.castShadow = true; groupe.add(sol);
+    for (const [k, t] of Object.entries(lots)) { if (!t || t.vide()) continue; yield; const f = t.figure(M[k]); f.castShadow = k !== 'frange'; groupe.add(f); }
+    yield;
     const liberer = () => { groupe.children.forEach((m) => m.geometry.dispose()); peinture.dispose(); [sol.material, ...Object.values(M)].forEach((m) => m && m.dispose()); };
     return { groupe, gradins: escaliers(R, a, biome), rive: R.dedans ? [] : T1.traits(EAU), liberer };
   }
+  const construire = (...x) => X.finir(dresser(...x));
 
   const LOIN = 1.5, PAS = 4, BORDURE = 2; // LOIN : au-dela, en cases, plus d'ecume ; PAS : points releves par case ; BORDURE : cases relevees autour de la zone
   /** Les cotes d'une case qui tombe a pic dans l'eau, un quai ou une falaise, le tour des blocs tombes a son pied et celui des barques. */
@@ -193,5 +196,5 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
 
   /** Images des parois, pour le rendu classique : roche, muret, herbe qui deborde (ou null). */
   const images = (a) => ({ roc: grande(a), mur: a.bois ? X.MOTIFS.planche(a.cote, 5) : X.flanc(a.dalle, 8, null, true), frange: bordure(a) ? bordure(a)(a) : null });
-  return { images, relever, sauvage, construire, distance, EAU, MARCHE, LOIN, BORDURE };
+  return { images, relever, sauvage, construire, dresser, distance, EAU, MARCHE, LOIN, BORDURE };
 })(THREE, TEXTURES, KIT, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FALAISES3D);

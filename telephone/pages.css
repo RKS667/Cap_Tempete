@@ -145,3 +145,5 @@
 
 /* --- la fiche des portraits : une prime de dix chiffres tient sur sa ligne, et le texte ne sort plus par la droite --- */
 .petit .dossier-texte { grid-template-columns: minmax(0, 1fr); } .petit .dossier dl { grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; } .petit .dossier .prime { font-size: 18px; }
+/* La secousse d'un monstre decale tout l'ecran de quelques px : derriere, la meme mer, et non l'ecran d'avant. */
+.mobile .surgir::backdrop { background: linear-gradient(#0d2233, #1d5a72 46%, #0b2c40); } .mobile .surgir.fureur::backdrop { background: linear-gradient(#240d18, #7a2b2b 46%, #1b1a30); }

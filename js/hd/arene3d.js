@@ -18,11 +18,11 @@ var ARENE3D = (function (T, K, X, PLANS, PLACETTES, DECOR3D, ZONE3D) {
     grands.forEach((v) => { const p = v.g.position, x = (v.x === undefined ? p.x : v.x) + d.x, z = (v.z === undefined ? p.z : v.z) + d.z, haut = p.y + d.y + (v.h || 3); if (z > BORD_SUD - 0.4 && z < BORD_SUD + VUE && Math.abs(x) < COTE && haut > (z - BORD_SUD) * PENTE_REGARD) v.g.visible = false; });
   }
 
-  /** lieu : { ile, objets, etats, x, y } ; x, y : la case de l'adversaire. cases : dessiner le quadrillage du combat. Renvoie null si le lieu est trop petit. */
-  function construire({ ile, objets, etats = {}, x, y }, graine, { terrain = {}, cases = true } = {}) {
+  /** lieu : { ile, objets, etats, x, y } ; x, y : la case de l'adversaire. cases : dessiner le quadrillage du combat. Batie morceau par morceau. Renvoie null si le lieu est trop petit. */
+  function* dresser({ ile, objets, etats = {}, x, y }, graine, { terrain = {}, cases = true } = {}) {
     const lue = PLANS.lire(ile), place = PLACETTES.choisir(lue, { x, y }); if (!place) return null;
     const { lue: degagee, garde } = PLACETTES.degager(lue, place, creuxDe(terrain)), scenette = { ...ile }; PLANS.retenir(scenette, degagee);
-    const vus = objets.filter((o) => etats[o.cle] && etats[o.cle].visible && garde(o)), monde = ZONE3D.construire(scenette, vus, graine), d = { x: CENTRE.x - monde.versX(place.x), y: -monde.hauteur(place.x + 3, place.y + (degagee.plan[place.y + 1][place.x + 3] === '~' ? 0 : 1)), z: CENTRE.z - monde.versZ(place.y) };
+    const vus = objets.filter((o) => etats[o.cle] && etats[o.cle].visible && garde(o)), monde = yield* ZONE3D.dresser(scenette, vus, graine), d = { x: CENTRE.x - monde.versX(place.x), y: -monde.hauteur(place.x + 3, place.y + (degagee.plan[place.y + 1][place.x + 3] === '~' ? 0 : 1)), z: CENTRE.z - monde.versZ(place.y) };
     vus.forEach((o) => { const q = monde.poses.get(o.cle), e = etats[o.cle], u = q && q.userData; if (!u) return; if (u.ouvrir) u.ouvrir(e.ouvert); if (u.allumer) u.allumer(e.allume); if (u.orienter) u.orienter(e.angle); });
     const trous = DECOR3D.trousDe(terrain), mares = DECOR3D.construireMares(monde.ambiance, (i, j) => (trous.has(`${i},${j}`) ? null : 0), trous), scene = new T.Scene(), dedans = Boolean(monde.ambiance.dedans || monde.ambiance.ferme), ciel = dedans || monde.horizon ? null : DECOR3D.construireCiel(monde.ambiance, graine); scene.fog = monde.scene.fog; scene.background = monde.scene.background; monde.scene.fog = null; monde.scene.background = null;
     monde.scene.position.set(d.x, d.y, d.z); monde.suivre(-d.x, -d.z); scene.add(monde.scene); if (cases) scene.add(quadriller(terrain)); if (ciel) { ciel.position.z = monde.fond + d.z - DERRIERE - DECOR3D.FOND; ciel.position.y = d.y; scene.add(ciel); } if (mares) scene.add(mares); // l'eau d'un trou affleure, meme quand la mer est bien plus bas
@@ -34,5 +34,6 @@ var ARENE3D = (function (T, K, X, PLANS, PLACETTES, DECOR3D, ZONE3D) {
     return { scene, suivre, eclat: monde.eclat, ambiance: monde.ambiance, nom: ZONE3D.teindre(ile).nom, feux, mare: DECOR3D.MARE, animer, liberer };
   }
 
-  return { construire };
+  const construire = (...x) => X.finir(dresser(...x));
+  return { construire, dresser };
 })(THREE, KIT, TEXTURES, PLANS, PLACETTES, DECOR3D, ZONE3D);
