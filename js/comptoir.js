@@ -1,6 +1,6 @@
 // Ecran de la taverne : la grande salle et ceux qui pourraient se lever, leurs chances, les garanties, les contrats, et le comptoir ou l'on paie une tournee.
 // Regles du tirage : taverne.js. Mise en scene : tirage.js. Les trois devant le feu : vitrine.js.
-var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N) {
+var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
   'use strict';
 
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -29,7 +29,8 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N) {
   function ouvrirTaux(el, vignette, p, depart) {
     const l = T.taux(p), liste = el('ul', { classe: 'chances', tabindex: '0' }), resume = el('p', { role: 'status' });
     const etiquette = (q) => (q.nouveau ? null : el('i', { classe: 'abord' }, 'à bord'));
-    const ligne = (q) => el('li', { classe: q.nouveau ? '' : 'connu', title: RAISON(q) }, vignette(q.id, 54, 54, 'tete'), el('b', {}, D.PERSOS[q.id].nom), el('span', {}, el('strong', {}, q.part ? pourcent(q.part) : 'exclu'), etiquette(q)));
+    const bandeau = (id) => (DIVINS.est(id) ? el('em', { classe: 'bandeau-divin', title: DIVINS.CLASSE.texte }, DIVINS.CLASSE.nom) : null);
+    const ligne = (q) => el('li', { classe: q.nouveau ? '' : 'connu', title: RAISON(q) }, vignette(q.id, 54, 54, 'tete'), el('b', {}, D.PERSOS[q.id].nom, bandeau(q.id)), el('span', {}, el('strong', {}, q.part ? pourcent(q.part) : 'exclu'), etiquette(q)));
     const montrer = (cle) => {
       const r = l.find((x) => x.cle === cle), n = r.qui.filter((q) => !q.nouveau).length; d.style.setProperty('--halo', r.couleur); onglets.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rarete === cle)));
       resume.textContent = `${r.part ? `${pourcent(r.part)} de chances de voir se lever ${UN[cle]}.` : 'Personne de ce rang à la prochaine tournée : mieux est assuré.'} ${pluriel(r.qui.length, 'personnage')}, dont ${n} à bord.`; liste.replaceChildren(...r.qui.map(ligne)); liste.scrollTop = 0;
@@ -61,10 +62,11 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N) {
     zinc.addEventListener('keydown', (e) => { if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault(); }); // Entree tenue ne vide pas la bourse
     return el('section', { classe: 'page taverne' }, salle.toile,
       el('aside', { classe: 'ardoise salle-chances' }, el('h2', {}, 'Qui va se lever ?'), lignes), vedette,
-      el('aside', { classe: 'ardoise affichage' }, el('h2', {}, 'Contrats du comptoir'), el('ul', { classe: 'contrats' }, ...p.contrats.actifs.map((a) => contrat(el, a, paie, annonces)))),
+      el('div', { classe: 'mur' }, el('aside', { classe: 'ardoise affichage' }, el('h2', {}, 'Contrats du comptoir'), el('ul', { classe: 'contrats' }, ...p.contrats.actifs.map((a) => contrat(el, a, paie, annonces)))),
+        el('button', { classe: 'petit lexique-ouvrir', title: 'Ce que vaut chaque rareté et chaque sous-classe', clic: () => LEXIQUE.ouvrir({ el, vignette }) }, 'Raretés')),
       zinc);
   }
 
   return { pourcent, echeance, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof LEXIQUE !== 'undefined' ? LEXIQUE : require('./lexique.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = COMPTOIR;
