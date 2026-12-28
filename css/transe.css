@@ -1,0 +1,30 @@
+/* La Zone : le bouton pour y entrer, la scene de celui qui y entre, et sa place dans la file des tours. --ton : la couleur de sa Zone. */
+.hud button.hud-transe { --ton: #8fc4ff; position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1px 10px; max-width: 318px; margin: 5px 4px 7px; padding: 9px 14px 11px 11px; text-align: left; color: #fff; border: 0; border-image: none; background: linear-gradient(100deg, color-mix(in srgb, var(--ton) 46%, #0b0710), #120a16 82%); box-shadow: 0 0 0 2px #0b0710, 0 0 0 4px var(--ton), 0 0 24px 2px color-mix(in srgb, var(--ton) 62%, transparent); animation: transe-bat 1.1s ease-in-out infinite; }
+.hud button.hud-transe[hidden] { display: none; }
+.hud-transe kbd { order: -1; grid-row: 1 / 3; min-width: 0; padding: 5px 11px 7px; font-size: 20px; }
+.hud-transe strong { font: 400 22px/1.05 var(--titre); letter-spacing: .01em; color: #fff; text-shadow: 0 2px 0 #0b0710; }
+.hud-transe small { grid-column: 2; font: 700 13px/1.25 var(--texte); letter-spacing: 0; color: color-mix(in srgb, var(--ton) 38%, #fff); text-shadow: 0 1px 0 #0b0710; }
+.hud button.hud-transe:hover, .hud button.hud-transe:focus-visible { filter: brightness(1.22); }
+@keyframes transe-bat { 50% { box-shadow: 0 0 0 2px #0b0710, 0 0 0 5px #fff, 0 0 40px 8px color-mix(in srgb, var(--ton) 78%, transparent); } }
+[data-animations="calmes"] .hud-transe { animation: none !important; }
+
+.hud:has(.hud-transe:not([hidden])) .hud-infos.a-gauche { top: 218px; } /* la bulle laisse voir le bouton */
+.file li.transe { box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #fff, 0 0 18px 7px #ffd25c; }
+.bulle .zone { font-weight: 700; }
+/* dans les talents, elle tient sur une ligne */
+.pouvoir-unique.zone-unique { grid-template-columns: auto 1fr auto; gap: 1px 12px; margin-top: -3px; padding: 4px 14px 6px; }
+.pouvoir-unique.zone-unique b { white-space: nowrap; font-size: 20px; }
+.pouvoir-unique.zone-unique span { order: 0; grid-column: auto; font-size: 15px; }
+
+.transe-scene { position: absolute; inset: 0; z-index: 40; overflow: hidden; cursor: pointer; }
+.transe-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.transe-scene.sort { opacity: 0; pointer-events: none; transition: opacity .22s; }
+.transe-mots { position: absolute; left: 62px; bottom: 92px; width: 600px; color: #fff; opacity: 0; transform: translateX(-70px); }
+.transe-scene.eclate .transe-mots { opacity: 1; transform: none; transition: opacity .14s .05s, transform .3s .05s cubic-bezier(.12, .9, .25, 1); }
+.transe-scene.calme .transe-mots { transition: none !important; }
+.transe-mots p { margin: 0; }
+.transe-nom { font: 400 36px/1 var(--titre); color: color-mix(in srgb, var(--ton) 42%, #fff); text-shadow: 0 3px 0 #0b0710; }
+.transe-mots strong { display: block; margin: 4px 0 12px -4px; font: 400 96px/.94 var(--titre); letter-spacing: -.005em; text-shadow: 0 5px 0 #0b0710, 0 0 38px var(--ton), 0 0 90px var(--ton); }
+.transe-mots .transe-titre { display: inline-block; padding: 9px 0 0; border-top: 4px solid var(--ton); font: 400 27px/1.12 var(--titre); color: color-mix(in srgb, var(--ton) 78%, #fff); text-shadow: 0 2px 0 #0b0710; }
+.transe-mots ul { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.transe-mots li { padding: 6px 13px 8px; font: 700 18px/1.1 var(--texte); background: rgba(11, 7, 16, .8); box-shadow: 0 0 0 2px var(--ton); }

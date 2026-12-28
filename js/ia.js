@@ -1,5 +1,5 @@
 // Cerveau des ennemis : note chaque couple (case, action) et garde le meilleur.
-var IA = (function (R, B, D) {
+var IA = (function (R, B, D, TRANSE) {
   'use strict';
 
   const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7, urgence: 0.5, purge: 5 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
@@ -107,6 +107,9 @@ var IA = (function (R, B, D) {
     return mieux && mieux.note >= NOTE_ANNONCE_MIN ? { cle: mieux.cle, x: mieux.x, y: mieux.y } : null;
   }
 
-  return { choisir, annonce };
-})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'));
+  /** Vrai si celui qui joue entre dans la Zone maintenant : son second souffle lui sert en entier, ou il a quelqu'un a frapper ce tour-ci. */
+  const oser = (e) => TRANSE.possible(e) && (R.unite(e, e.actif).pv <= R.unite(e, e.actif).pvMax * (1 - TRANSE.SOUFFLE) || Boolean(choisir(e).action));
+
+  return { choisir, annonce, oser };
+})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TRANSE !== 'undefined' ? TRANSE : require('./transe.js'));
 if (typeof module !== 'undefined') module.exports = IA;

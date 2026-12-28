@@ -1,5 +1,5 @@
 // Rencontres en mer : deux voiles croisent toujours dans les parages, et les navires amiraux gardent les ordres de bord. Fonctions pures.
-// p.abordages : { faits, amiraux, vague, chasses }. vague : { prises, reprise, proie }, ce qui a ete pris depuis la derniere accalmie, l'heure ou quelqu'un vient demander des comptes, et qui : voir chasse.js. p.ordre : l'ordre de bord choisi. Les amiraux sont dans archipel.js.
+// p.abordages : { faits, amiraux, vague, chasses, revers }. revers : { id, fois }, combien de fois l'amiral d'ici nous a battus. vague : { prises, reprise, proie }, ce qui a ete pris depuis la derniere accalmie, l'heure ou quelqu'un vient demander des comptes, et qui : voir chasse.js. p.ordre : l'ordre de bord choisi. Les amiraux sont dans archipel.js.
 var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   'use strict';
 
@@ -16,7 +16,16 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   // Quinze voiles prises, et plus personne n'ose sortir du port : la mer reste vide dix minutes, a l'horloge du joueur, que le jeu soit ouvert ou non. Puis vient la chasse, et les voiles ne ressortent qu'une fois qu'elle est battue. Les amiraux ne comptent pas.
   const ACCALMIE = Object.freeze({ voiles: 15, pause: 10 * 60 * 1000 });
 
+  // Un amiral du Nouveau Monde finit par faiblir a force de nous battre, comme les chefs de ses iles, voir PARTIE.faiblesse : on ne reste jamais coince. part : ce qu'il perd a chaque fois ; fois : combien de fois au plus. Ceux de la premiere mer n'ont pas ete durcis.
+  const LASSITUDE = { part: 0.12, fois: 7 };
+
   const etatDe = (p) => p.abordages || { faits: 0, amiraux: [] };
+  const reversDe = (p, id) => { const { revers: r } = etatDe(p); return r && r.id === id ? r.fois : 0; }, sUse = (v) => Boolean(v.amiral) && v.mer === P.NOUVEAU_MONDE;
+  const lasser = (ennemis, defaites) => { const n = Math.min(LASSITUDE.fois, P.faiblesse(defaites)); return n ? DANGER.durcir(ennemis, 1 - LASSITUDE.part * n) : ennemis; };
+  /** Vrai si notre derniere defaite l'a fait faiblir, lui ou celui qui nous traque. */
+  const aFaibli = (p, v) => P.faiblit(v.chasse ? CHASSE.revers(p) : reversDe(p, v.id));
+  /** Cet amiral vient de nous battre : une defaite de plus a son compte. */
+  const ceder = (p, v) => (sUse(v) ? { ...p, abordages: { ...etatDe(p), revers: { id: v.id, fois: reversDe(p, v.id) + 1 } } } : p);
   /** Ce qui reste a prendre avant l'accalmie, ou combien de temps elle dure encore, en ms, ou si la chasse est la : { reste, attente, chasse }. Une horloge reculee n'enferme personne : au-dela d'une pause entiere, l'attente est finie. */
   function accalmie(p, maintenant = Date.now()) {
     const { prises = 0, reprise = 0 } = etatDe(p).vague || {}; if (prises < ACCALMIE.voiles) return { reste: ACCALMIE.voiles - prises, attente: 0, chasse: false };
@@ -54,7 +63,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   /** Le prochain amiral de cette mer, des que l'equipage y a gagne assez d'iles. */
   function amiral(p, mer) {
     const a = D.AMIRAUX.find((x) => x.mer === mer && !etatDe(p).amiraux.includes(x.id)); if (!a || SAGA.prises(p).filter((id) => P.ile(id).mer === mer).length < a.apres) return null;
-    const force = P.palierA(a.niveau), ennemis = a.ennemis.map((id, k) => { const niveau = force - (k ? 1 : 0); return { ...P.marquer({ id, niveau }, k ? null : a.marque, k), grade: P.gradeAttendu(id, niveau) }; });
+    const force = P.palierA(a.niveau), flotte = a.ennemis.map((id, k) => { const niveau = force - (k ? 1 : 0); return { ...P.marquer({ id, niveau }, k ? null : a.marque, k), grade: P.gradeAttendu(id, niveau) }; }), ennemis = mer === P.NOUVEAU_MONDE ? lasser(DANGER.relever(p, flotte, P.LA_BAS.amiral, force), reversDe(p, a.id)) : flotte;
     const danger = DANGER.mesurer(p, ennemis), payer = (n) => Math.max(n, DANGER.payer(n, danger)), [x, y] = mouiller(p, mer, des(brouiller(a.id + p.ouvertes.length)), [], 'amiral'); return { ...a, x, y, livree: { teinte: a.livree[0], embleme: a.livree[1] }, rang: 3, niveau: force, genre: 'amiral', amiral: true, sorte: 'Navire amiral', ennemis, danger, ecus: payer(P.auPrix(a.prime, a.niveau)), planches: payer(PRIME_AMIRAL.planches), pieces: payer(PRIME_AMIRAL.pieces), part: PART_AMIRAL };
   }
 
@@ -87,6 +96,6 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   const ordres = (p) => etatDe(p).amiraux.map((id) => D.AMIRAUX.find((a) => a.id === id).ordre);
   const choisirOrdre = (p, cle) => (ordres(p).includes(cle) ? { ...p, ordre: cle } : p);
 
-  return { GENRES, ACCALMIE, CHASSE, accalmie, voiles, prochain, combat, vaincre, ordres, choisirOrdre };
+  return { GENRES, ACCALMIE, CHASSE, LASSITUDE, sUse, ceder, aFaibli, accalmie, voiles, prochain, combat, vaincre, ordres, choisirOrdre };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof CAP !== 'undefined' ? CAP : require('./cap.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CHASSE !== 'undefined' ? CHASSE : require('./chasse.js'));
 if (typeof module !== 'undefined') module.exports = ABORDAGE;

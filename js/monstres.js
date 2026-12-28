@@ -29,25 +29,28 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   function choisir(p, niveau, sel) {
     const l = LISTE.filter((b) => b.des <= P.surEchelle(niveau)), { vaincues } = etatDe(p), neuves = l.filter((b) => !vaincues.includes(b.cle)), parmi = neuves.length ? neuves : l; return parmi[Math.floor(hasard(p, sel) * parmi.length)];
   }
-  function preparer(p, b, niveau, sel) {
+  /** la : vrai si elle surgit au Nouveau Monde. */
+  function preparer(p, b, niveau, sel, la = false) {
     const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= P.surEchelle(niveau)), nombre = SUITE.filter((n) => P.surEchelle(niveau) >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
     const chef = P.marquer({ id: b.id, niveau, carrure: b.carrure, ...(b.forme ? { surnom: nomDe(b), stade: EVOLUTIONS.trouver(b.id, b.forme).rang, forme: b.forme } : {}) }, 'b_geante');
-    const ennemis = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
+    const meute = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], ennemis = la ? DANGER.relever(p, meute, P.LA_BAS.bete, niveau, { bete: true }) : meute, danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
     return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: payer(BUTIN.pieces) * (etatDe(p).vaincues.includes(b.cle) ? 1 : BUTIN.premiere), ennemis };
   }
 
   /** Le navire fait route vers une ile. Renvoie { p, bete } : bete est null quand la mer reste calme. Revenir a l'ile que l'on vient de quitter ne compte pas. */
   function naviguer(p, idIle) {
-    const e = etatDe(p), garde = e.attend && lire(e.attend.cle); if (garde) return { p, bete: preparer(p, garde, e.attend.niveau, e.attend.sel) }; // ni l'abandon ni le rechargement ne la font partir
+    const e = etatDe(p), garde = e.attend && lire(e.attend.cle); if (garde) return { p, bete: preparer(p, garde, e.attend.niveau, e.attend.sel, P.auNouveauMonde(e.port)) }; // ni l'abandon ni le rechargement ne la font partir
     if (!SAGA.prises(p).length || e.port === idIle) return { p: e.port === idIle ? p : { ...p, betes: { ...e, port: idIle } }, bete: null };
     const trajets = e.trajets + 1; if (trajets < e.prochaine) return { p: { ...p, betes: { ...e, trajets, port: idIle } }, bete: null };
     const niveau = niveauVers(P.ile(idIle)), prochaine = trajets + ECART[0] + Math.floor(hasard(p, trajets) * ECART[1]);
-    const b = choisir(p, niveau, trajets * 5), attend = { cle: b.cle, niveau, sel: trajets * 5 + 1 }; return { p: { ...p, betes: { ...e, trajets, prochaine, port: idIle, attend } }, bete: preparer(p, b, niveau, attend.sel) };
+    const b = choisir(p, niveau, trajets * 5), attend = { cle: b.cle, niveau, sel: trajets * 5 + 1 }; return { p: { ...p, betes: { ...e, trajets, prochaine, port: idIle, attend } }, bete: preparer(p, b, niveau, attend.sel, P.auNouveauMonde(idIle)) };
   }
   /** On vire de bord : elle s'en va. */
   const fuir = (p) => ({ ...p, betes: { ...etatDe(p), attend: null } });
-  /** Elle a gagne, mais elle est blessee : un niveau de moins la prochaine fois. On ne reste jamais coince. */
-  function resister(p) { const e = etatDe(p); return e.attend ? { ...p, betes: { ...e, attend: { ...e.attend, niveau: Math.max(1, e.attend.niveau - 1) } } } : p; }
+  /** Elle a gagne. A force, elle se blesse, voir PARTIE.faiblesse : un niveau de moins. On ne reste jamais coince. */
+  function resister(p) { const e = etatDe(p), a = e.attend; if (!a) return p; const revers = (a.revers || 0) + 1; return { ...p, betes: { ...e, attend: { ...a, revers, niveau: Math.max(1, a.niveau - (P.faiblit(revers) ? 1 : 0)) } } }; }
+  /** Vrai si notre derniere defaite l'a blessee. */
+  const blessee = (p) => P.faiblit((etatDe(p).attend || {}).revers || 0);
 
   /** Reglages du combat : elle s'est hissee sur une epave, bord a bord avec le navire. */
   function combat(p, bete) {
@@ -62,6 +65,6 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
     const apres = P.gagnerPieces({ ...partie, betes: { ...e, attend: null, vaincues: [...new Set([...e.vaincues, bete.cle])] } }, pieces); return { partie: apres, bilan: { ...bilan, pieces, bete: true, renom: [N.renom(p), N.renom(apres)] } };
   }
 
-  return { LISTE, lire, nomDe, imageDe, preparer, naviguer, fuir, resister, combat, neuve, vaincre };
+  return { LISTE, lire, nomDe, imageDe, preparer, naviguer, fuir, resister, blessee, combat, neuve, vaincre };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = MONSTRES;

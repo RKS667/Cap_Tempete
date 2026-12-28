@@ -19,10 +19,10 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
   const NUANCE = 0.04; // deux persos du meme role ne sont jamais tout a fait pareils : l'un tient mieux, l'autre frappe plus fort
   const grain = (id) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
 
-  /** solide, dans une fiche : multiplie ses PV seulement, sans toucher a son attaque ni a sa defense. */
+  /** solide, dans une fiche : multiplie ses PV seulement, sans toucher a son attaque ni a sa defense. blinde : la meme chose pour sa defense. */
   function brut(x, id) {
     const [style, pv, atk, def, vit, mouvement, portee] = ROLES[x.role], [bpv, batk, bdef, bvit] = BASE[x.r - 1], n = (grain(id) % 9 - 4) / 4 * NUANCE;
-    return [x.n, RANG[x.r - 1], x.y || style, Math.round(bpv * pv * (1 + n) * (x.solide || 1)), Math.round(batk * atk * (1 - n)), Math.round(bdef * def * (1 + n / 2)), Math.round(bvit + vit), mouvement, portee, x.f, x.w, x.k];
+    return [x.n, RANG[x.r - 1], x.y || style, Math.round(bpv * pv * (1 + n) * (x.solide || 1)), Math.round(batk * atk * (1 - n)), Math.round(bdef * def * (1 + n / 2) * (x.blinde || 1)), Math.round(bvit + vit), mouvement, portee, x.f, x.w, x.k];
   }
 
   // --- attaques : des patrons a l'equilibre deja eprouve --------------------------------------------

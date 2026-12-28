@@ -3,7 +3,7 @@
 var MEMENTO = (function (BONUS, REGLES) {
   'use strict';
 
-  const FLECHES = { bonus: '▲', malus: '▼' }, tours = (n) => n + (n > 1 ? ' tours' : ' tour'), pct = (f) => Math.round(Math.abs(f - 1) * 100) + '\u00a0%';
+  const FLECHES = { bonus: '▲', malus: '▼', transe: '★' }, tours = (n) => n + (n > 1 ? ' tours' : ' tour'), pct = (f) => Math.round(Math.abs(f - 1) * 100) + '\u00a0%';
   /** Un etat, tout compris : { cle, nom, type, fleche, couleur, texte, duree, contraire }. */
   const lire = (cle) => { const e = BONUS.ETATS[cle]; return { cle, nom: e.nom, type: e.type, fleche: FLECHES[e.type], couleur: e.couleur, texte: e.texte, duree: tours(e.duree), contraire: e.contraire ? BONUS.ETATS[e.contraire].nom : null }; };
   const etats = (type) => Object.keys(BONUS.ETATS).filter((k) => BONUS.ETATS[k].type === type).map(lire);
@@ -24,11 +24,12 @@ var MEMENTO = (function (BONUS, REGLES) {
     ['Avantage', 'Poigne bat Lame, Lame bat Ruse, Ruse bat Poigne : +25\u00a0%. Dans l\'autre sens : -18\u00a0%.'],
     ['À l\'eau', 'Perd 12\u00a0% de ses PV, ou 26\u00a0% avec un fruit du démon, et remonte Ralenti.'],
     ['Soigneur', 'Croix blanche à côté de ses PV. Il rend des PV aux siens : c\'est souvent lui qu\'il faut viser d\'abord.'],
+    ['La Zone', 'Dernier debout de son camp, un très grand nom peut y entrer, une fois par combat et sans finir son tour. Il retrouve 30\u00a0% de ses PV, et rien ne lui enlève sa Zone.'],
     ['Champion', 'Marqué d\'une étoile. Il a une force de plus : survole-le pour la lire.'],
   ];
 
   /** Pour l'aide : [[titre, texte], ...]. */
-  const regles = (annonces) => [...[...etats('bonus'), ...etats('malus')].map((x) => [`${x.fleche} ${x.nom}`, phrase(x)]), ...AUTRES(annonces)];
+  const regles = (annonces) => [...[...etats('bonus'), ...etats('malus'), ...etats('transe')].map((x) => [`${x.fleche} ${x.nom}`, phrase(x)]), ...AUTRES(annonces)];
 
   /** Ce qui agit en ce moment : [{ ...etat, sur: ['Luffy (2)', ...] }], dans l'ordre du memento. nomDe(unite) : son nom. */
   function presents(unites, nomDe) {
@@ -46,7 +47,8 @@ var MEMENTO = (function (BONUS, REGLES) {
     const ligne = (x, plus) => { const n = noeud('p', ''), nom = noeud('b', 'pastille ' + x.type, `${x.fleche} ${x.nom}`); nom.style.setProperty('--teinte', x.couleur); n.append(nom, ` ${x.texte}. `, noeud('small', '', plus)); return n; };
     const partie = (titre, lignes) => (lignes.length ? [noeud('h3', '', titre), ...lignes] : []);
     const enCours = noeud('div', ''), reste = noeud('div', '');
-    reste.append(...partie('Bonus', etats('bonus').map((x) => ligne(x, x.duree))), ...partie('Malus', etats('malus').map((x) => ligne(x, x.duree))), ...partie('Et aussi', AUTRES(annonces).map(([nom, texte]) => { const n = noeud('p', ''); n.append(noeud('b', '', nom + ' : '), texte); return n; }))); liste.append(enCours, reste);
+    const ZONE = 'La Zone', dire = ([nom, texte]) => { const n = noeud('p', ''); if (nom !== ZONE) n.append(noeud('b', '', nom + ' : ')); n.append(texte); return n; }, autres = AUTRES(annonces);
+    reste.append(...partie('Bonus', etats('bonus').map((x) => ligne(x, x.duree))), ...partie('Malus', etats('malus').map((x) => ligne(x, x.duree))), ...partie(ZONE, [...autres.filter(([nom]) => nom === ZONE).map(dire), ...etats('transe').map((x) => ligne(x, x.duree))]), ...partie('Et aussi', autres.filter(([nom]) => nom !== ZONE).map(dire))); liste.append(enCours, reste);
     function maj() { if (liste.hidden) return; const l = presents(unites(), nomDe), cle = JSON.stringify(l.map((x) => [x.cle, x.sur])); if (cle === vus) return; vus = cle; enCours.replaceChildren(...partie('En ce moment', l.map((x) => ligne(x, x.sur.join(', '))))); }
     function ouvrir(oui) { if (liste.hidden === !oui) return; liste.hidden = !oui; b.setAttribute('aria-expanded', String(oui)); if (oui) { maj(); liste.scrollTop = 0; } }
     b.setAttribute('aria-expanded', 'false'); b.addEventListener('click', (ev) => { ouvrir(liste.hidden); if (ev.detail) b.blur(); }); // a la souris, Espace doit rester au bon moment

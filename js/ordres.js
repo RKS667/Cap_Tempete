@@ -11,7 +11,7 @@ var ORDRES = (function (R, B, DONS) {
   }
   function soigner(e0) {
     return equipe(e0).reduce(({ etat, impacts }, u) => {
-      const etats = Object.fromEntries(Object.entries(u.etats).filter(([k]) => B.ETATS[k].type === 'bonus')), soin = Math.min(u.pvMax - u.pv, Math.round(u.pvMax * PART_SOIN));
+      const etats = B.sansType(u, 'malus'), soin = Math.min(u.pvMax - u.pv, Math.round(u.pvMax * PART_SOIN));
       return { etat: R.maj(etat, u.uid, { pv: u.pv + soin, etats }), impacts: [...impacts, { uid: u.uid, soin, allie: true, notes: [] }] };
     }, { etat: e0, impacts: [] });
   }

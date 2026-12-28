@@ -1,8 +1,8 @@
 // Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
-var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS) {
+var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE) {
   'use strict';
 
-  const FLECHES = { bonus: '▲', malus: '▼', force: '▲', faiblesse: '▼' };
+  const FLECHES = { bonus: '▲', malus: '▼', transe: '★', force: '▲', faiblesse: '▼' };
   /** Espace insecable avant « % », « : » et compagnie, pour ne pas les laisser seuls en debut de ligne. */
   const typo = (t) => t.replace(/ (?=[%:;?!])/g, '\u00a0');
   const tours = (n) => n + (n > 1 ? ' tours' : ' tour');
@@ -87,6 +87,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     if (rang.childNodes.length) n.append(rang);
     u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
+    const zone = !u.enTranse && !u.seul && TRANSE.lire(u); if (zone) { const l = noeud('p', 'zone', typo(`${FLECHES.transe} ${zone.nom} : il peut y entrer s'il reste seul debout.`)); l.style.color = zone.couleur; n.append(l); }
     if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
     if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
     if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
@@ -95,4 +96,4 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   }
 
   return { FLECHES, FORCES, bande, noeud, typo, traits, fruit, mange, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
-})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS);
+})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE);

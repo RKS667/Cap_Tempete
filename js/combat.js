@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE) {
   'use strict';
 
   let S = null; // scene en cours
@@ -92,6 +92,13 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     b.hidden = !o; if (o) b.title = `Ordre de ton navire, une fois par combat, sans finir ton tour. ${o.texte}`; ['pointerenter', 'focus'].forEach((t) => b.addEventListener(t, voir(true))); ['pointerleave', 'blur'].forEach((t) => b.addEventListener(t, voir(false))); return b;
   }
 
+  /** « Entrer dans la Zone » : le bouton n'apparait que lorsqu'un tres grand nom reste seul debout. Voir transe.js. */
+  function boutonTranse() { const b = bouton('hud-transe', 'Entrer dans la Zone', el('small'), () => commander({ type: 'transe' }), 'Z'); b.hidden = true; return b; }
+  function majTranse() {
+    const b = S.hud.transe; b.hidden = !S.tour || !TRANSE.possible(S.e); if (b.hidden) return;
+    const { nom, couleur, texte, duree } = TRANSE.lire(unite(S.e.actif)); b.style.setProperty('--ton', couleur); b.title = `${nom}, une fois par combat, sans finir ton tour. Dure ${duree} tours.`; b.querySelector('small').textContent = `${texte}.`;
+  }
+
   /** « Voir a travers » : les persos deviennent transparents et ne prennent plus le clic. Seules les cases se visent, meme celle qu'un geant cachait. */
   function voirCases(oui) { S.cases = oui; S.hud.percer.setAttribute('aria-pressed', String(oui)); S.vue.toile.classList.toggle('vise-cases', oui); S.reviser(); }
   function boutonPercer() {
@@ -115,7 +122,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const infos = el('div', 'hud-infos'); infos.hidden = true;
     const defis = el('ul', 'hud-defis');
     const ordre = boutonOrdre();
-    const gauche = el('div', 'hud-gauche'), percer = boutonPercer(); gauche.append(message, defis, ordre); h.append(haut, percer, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, emotes, percer, file, message, defis, ordre, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
+    const gauche = el('div', 'hud-gauche'), percer = boutonPercer(), transe = boutonTranse(); gauche.append(message, transe, defis, ordre); h.append(haut, percer, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, emotes, percer, file, message, defis, ordre, transe, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
   }
 
   /** Celui qui porte une emote : celui qui joue s'il est de ce camp, sinon le premier encore debout. */
@@ -131,7 +138,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     suite.forEach((uid, i) => {
       const u = unite(uid), pret = R.prepare(u), li = places[i] || S.hud.file.appendChild(el('li')), taille = i ? 42 : 54;
       const qui = EVOLUTIONS.image(u); if (li.dataset.id !== qui) { li.dataset.id = qui; li.replaceChildren(S.vignette(qui, taille, taille, 'tete')); }
-      ecrire(li, 'className', (mien(u) ? 'joueur' : 'ennemi') + (i ? '' : ' actif') + (pret ? ' prepare' : '') + (u.marques.length ? ' champion' : '')); ecrire(li, 'title', nomDe(u) + (pret ? ' prépare ' + R.technique(u.annonce.cle, u).nom : ''));
+      ecrire(li, 'className', (mien(u) ? 'joueur' : 'ennemi') + (i ? '' : ' actif') + (pret ? ' prepare' : '') + (u.marques.length ? ' champion' : '') + (TRANSE.enCours(u) ? ' transe' : '')); ecrire(li, 'title', nomDe(u) + (pret ? ' prépare ' + R.technique(u.annonce.cle, u).nom : ''));
     });
     while (places.length > suite.length) places[places.length - 1].remove();
   }
@@ -157,7 +164,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   };
   /** Numero de manche et defis de l'ile, a jour. */
   const suiteDe = () => { const { but, prise, vague, vaguesTotal } = S.e; return (vaguesTotal > 1 ? `, vague ${vague} sur ${vaguesTotal}` : '') + (but && SUITES[but.type] ? SUITES[but.type](but, prise) : ''); };
-  const manches = () => { const max = S.e.but && (S.e.but.manches || S.e.but.limite), maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
+  const manches = () => { const max = S.e.but && (S.e.but.manches || S.e.but.limite), maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : S.e.orage && S.e.manche >= S.e.orage.des ? `. ${S.e.orage.dit}` : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
 
   function majDefis() {
     const defis = S.suivre(S.e).map((d) => { const li = el('li', d.statut); li.append(el('b', '', d.nom), ' ', el('span', '', d.texte)); li.title = d.texte; li.setAttribute('aria-label', `${d.nom}, ${SIGNES[d.statut]}. ${d.texte}`); return li; });
@@ -174,7 +181,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   function majBas() {
-    S.hud.racine.classList.toggle('en-action', !S.tour); // un conseil ne s'affiche que quand c'est au joueur de choisir
+    majTranse(); S.hud.racine.classList.toggle('en-action', !S.tour); // un conseil ne s'affiche que quand c'est au joueur de choisir
     S.hud.ordre.disabled = !S.tour || !ORDRES.possible(S.e); if (!S.e.ordre && !S.hud.ordre.hidden) { S.hud.ordre.classList.add('donne'); S.hud.ordre.querySelector('small').textContent = 'ordre donné'; }
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
@@ -284,7 +291,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   /** conseille : un conseil est deja a l'ecran, inutile de repeter la consigne habituelle. */
   async function jouerTour(uid, conseille) {
-    let depart = S.e; S.gardee = null; S.tour = { cle: null, bouge: false, fixe: false }; const contre = R.menaces(S.e).filter((m) => !m.allie).map((m) => unite(m.par)); dire(contre.length ? conseilAnnonce(contre) : conseille ? '' : 'Déplace-toi (cases bleues), puis attaque ou choisis une technique.');
+    let depart = S.e; S.gardee = null; S.tour = { cle: null, bouge: false, fixe: false }; const contre = R.menaces(S.e).filter((m) => !m.allie).map((m) => unite(m.par)); dire(TRANSE.possible(S.e) ? `Il ne reste que ${nomDe(unite(uid))} debout. Touche Z : la Zone, sans finir ton tour.` : contre.length ? conseilAnnonce(contre) : conseille ? '' : 'Déplace-toi (cases bleues), puis attaque ou choisis une technique.');
     const revenir = () => { ramener(uid, depart); S.tour = { cle: null, bouge: false, fixe: false }; if (S.duel) S.duel.dire({ t: 'retour' }); };
     for (;;) {
       // Auto et Abandonner peuvent etre presses pendant une marche : on les verifie avant d'attendre
@@ -297,6 +304,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
       if (S.guide && !S.guide.permet(c)) continue;
       if (c.type === 'garde') { S.tour = null; if (S.duel) S.duel.dire({ t: 'garde' }); await seGarder(uid); return; }
       if (c.type === 'ordre') { if (!ORDRES.possible(S.e)) continue; S.tour = null; await donnerOrdre(uid); if (tourFini(uid)) return; depart = S.e; S.tour = { cle: null, bouge: T.bouge, fixe: T.bouge }; continue; }
+      if (c.type === 'transe') { if (!TRANSE.possible(S.e)) continue; S.tour = null; if (S.duel) S.duel.dire({ t: 'transe' }); await entrerTranse(uid); if (S.quitte) return; depart = S.e; S.tour = { cle: null, bouge: T.bouge, fixe: T.bouge }; continue; }
       if (c.cle === 'bousculer' && !R.bousculables(S.e, u).length) { dire('Personne à bousculer à côté de toi.'); SONS.jouer('refus'); continue; }
       if (c.type === 'cle') { S.tour = { ...T, cle: T.cle === c.cle ? null : c.cle }; if (c.clavier && S.tour.cle) viserPremier(u, S.tour.cle); dire(S.tour.cle ? conseil(S.tour.cle, u) : 'Choisis une case ou une action.'); continue; }
       if (c.type === 'annuler') {
@@ -349,14 +357,16 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
   /** Le tour de l'adversaire : on refait ici ce qu'il fait chez lui. Un geste que les regles refusent arrete le duel. */
   async function tourDistant(uid) {
-    const depart = S.e, arreter = retourner(false); rafraichir(); dire(`À ${S.duel.nom} de jouer.`);
+    let depart = S.e, bouge = false, fixe = false; // fixe : il est entre dans la Zone apres avoir marche, il ne revient plus en arriere
+    const arreter = retourner(false); rafraichir(); dire(`À ${S.duel.nom} de jouer.`);
     try {
       for (;;) {
         const m = await S.duel.geste(); if (!m || S.quitte) return;
         if (m.t === 'garde') { await seGarder(uid); return; }
-        if (m.t === 'retour') { ramener(uid, depart); continue; }
+        if (m.t === 'transe') { if (!TRANSE.possible(S.e)) { S.duel.contester(); return; } await entrerTranse(uid); if (S.quitte) return; depart = S.e; fixe = bouge; rafraichir(); continue; }
+        if (m.t === 'retour') { if (fixe) { S.duel.contester(); return; } ramener(uid, depart); bouge = false; continue; }
         if (m.t === 'geste') { arreter(); if (!permis(unite(uid), m)) { S.duel.contester(); return; } await executer(uid, m.cle, m.x, m.y); return; }
-        const but = S.e === depart && R.deplacements(S.e, unite(uid))[cleCase(m)]; if (!but) { S.duel.contester(); return; } await marcher(uid, but); if (S.quitte) return;
+        const but = !bouge && R.deplacements(S.e, unite(uid))[cleCase(m)]; if (!but) { S.duel.contester(); return; } bouge = true; await marcher(uid, but); if (S.quitte) return;
       }
     } finally { arreter(); }
   }
@@ -371,6 +381,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   async function tourOrdi(uid, fixe) {
     rafraichir(); dire(mien(unite(uid)) ? '' : nomDe(unite(uid)) + ' réfléchit…'); await attendre(TEMPO.reflexion); if (S.quitte) return;
     if (ORDRES.possible(S.e) && ORDRES.utile(S.e)) { await donnerOrdre(uid); if (tourFini(uid)) return; }
+    if (IA.oser(S.e)) { await entrerTranse(uid); if (S.quitte) return; }
     const choix = IA.choisir(S.e, fixe); await marcher(uid, choix.case); if (S.quitte) return;
     if (choix.action) await executer(uid, choix.action.cle, choix.action.x, choix.action.y);
     else { S.e = R.garder(S.e, uid); flotter(uid, 'Garde', '#bfe4ff', 22); await attendre(TEMPO.garde); }
@@ -528,6 +539,22 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (!S.quitte) { if (cle === 'tournee') flotter(uid, '+' + (r.etat.elan.joueur - S.e.elan.joueur) + ' élan', '#ffe06b', 28); if (cle === 'doublon') flotter(uid, 'Rejouera juste après', '#ffe06b', 24); await conclure(uid, r); } n.remove();
   }
 
+  /** Il se donne tout entier au combat, une fois, sans finir son tour : sa scene, puis le souffle qu'il retrouve. Un clic ou Espace la passe. */
+  async function entrerTranse(uid) {
+    const u = unite(uid), v = S.vis[uid], { nom, couleur, titre, texte, duree } = TRANSE.lire(u), r = TRANSE.entrer(S.e), effets = [...texte.split(', '), `pendant ${duree} tours`].map((t) => t.charAt(0).toUpperCase() + t.slice(1));
+    const scene = TRANSE_SCENE.monter({ noeud: el, id: u.id, nom: nomDe(u), zone: nom, titre, effets, ton: couleur, calme: S.calme }); let eclate = false; dire(''); rafraichir(); S.hud.racine.parentNode.append(scene.noeud); SONS.jouer('haki_royal'); S.passer = false;
+    await animer(scene.duree, (p) => { const ms = p * scene.duree; scene.peindre(ms); if (!eclate && ms >= scene.eclat) { eclate = true; SONS.jouer('colere'); } return S.passer || S.presse; }, true); S.passer = true; scene.noeud.classList.add('sort'); setTimeout(() => scene.noeud.remove(), 240); if (S.quitte) return;
+    S.e = r.etat; eclats(v.x, v.y, couleur, 46); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 210, couleur, couleur2: '#ffffff', duree: 640 }); S.secousse = Math.max(S.secousse, 16); flotter(uid, nom, couleur, 32, 165); await montrerImpacts(r.impacts, couleur);
+  }
+  const BRAISE = 70; // ms entre deux braises
+  /** Ceux qui sont dans la Zone brulent de sa couleur : le contour, la lueur et les braises les suivent, puis s'eteignent avec elle. */
+  function attiser(scene, dt) {
+    scene.e.unites.forEach((u) => {
+      const v = scene.vis[u.uid], cle = u.pv > 0 ? TRANSE.enCours(u) : null; v.transe = cle && B.ETATS[cle].couleur; if (!cle || scene.calme || Math.random() > dt / BRAISE) return;
+      scene.particules = [...scene.particules, { x: v.x + (Math.random() - 0.5) * 84, y: v.y - 8 - Math.random() * 40, sol: v.y, vx: (Math.random() - 0.5) * 0.7, vy: -1.3 - Math.random() * 1.6, g: -0.01, r: 1.6 + Math.random() * 2.6, vie: 1, usure: 0.018 + Math.random() * 0.014, couleur: v.transe }].slice(-260);
+    });
+  }
+
   /** clic : la case que le joueur a montree, quand le coup est vise d'ailleurs. */
   async function executer(uid, cle, x, y, clic = { x, y }) {
     S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
@@ -637,7 +664,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const survoler = (c) => { if ((c && cleCase(c)) === (S.survol && cleCase(S.survol))) return; S.survol = c; majSurbrillance(); majInfos(); };
     let souris = null; S.reviser = () => { if (souris) survoler(viser(souris)); }; // la souris n'a pas bouge, mais ce qu'elle montre a change
     toile.addEventListener('pointermove', (ev) => { souris = { clientX: ev.clientX, clientY: ev.clientY }; survoler(viser(ev)); }, { signal }); toile.addEventListener('pointerleave', () => { souris = null; survoler(null); }, { signal });
-    const estA = (ev) => String(ev.key).toLowerCase() === 'a' && !ev.ctrlKey && !ev.altKey && !ev.metaKey; let tenue = null; // la lettre, et non la place : A n'est pas au meme endroit sur tous les claviers
+    const lettre = (ev, l) => String(ev.key).toLowerCase() === l && !ev.ctrlKey && !ev.altKey && !ev.metaKey, estA = (ev) => lettre(ev, 'a'); let tenue = null; // la lettre, et non la place : A et Z ne sont pas au meme endroit sur tous les claviers
     window.addEventListener('pointerdown', (ev) => { S.passer = true; S.appui = Boolean(S.tour || S.marche); if (!ev.target.closest('button')) appuyer(heureDe(ev)); }, { signal });
     // un clic commence avant le tour du joueur (pour passer l'ouverture, par exemple) ne donne pas d'ordre
     toile.addEventListener('click', (ev) => { const c = viser(ev); survoler(c); if (c && S.appui && (S.tour || S.marche)) commander({ type: 'case', ...c }); }, { signal });
@@ -646,6 +673,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
       if (estA(ev)) { if (!ev.repeat && !document.querySelector('dialog[open]')) { tenue = { avant: S.cases, quand: ev.timeStamp }; SONS.jouer('clic'); voirCases(!S.cases); } return; }
       if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; appuyer(heureDe(ev)); } return; }
       if (!(S.tour || S.marche) || document.querySelector('dialog[open]')) return;
+      if (lettre(ev, 'z')) { if (S.tour && TRANSE.possible(S.e)) commander({ type: 'transe' }); return; }
       const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
       if (fleches) { ev.preventDefault(); souris = null; const c = S.survol || u; survoler({ x: Math.max(0, Math.min(R.COLS - 1, c.x + fleches[0])), y: Math.max(0, Math.min(R.LIGNES - 1, c.y + fleches[1])) }); return; }
       if (cles[n]) { if (S.e.elan[S.moi] >= R.technique(cles[n], u).cout && (n !== '5' || S.marche || R.bousculables(S.e, u).length)) commander({ type: 'cle', cle: cles[n], clavier: true }); else SONS.jouer('refus'); }
@@ -660,7 +688,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   function boucle() {
     const scene = S; let avant = performance.now();
-    const pas = (t) => { if (scene.termine) return; const dt = TEMOIN.fige() ? 0 : Math.max(0, Math.min(50, t - avant)); avant = t; scene.allure = allureDe(scene); tournerAnneau(scene, t, dt); RENDU.avancer(scene, dt); scene.vue.dessiner(t, dt); if (scene.guide) scene.guide.dessiner(); requestAnimationFrame(pas); };
+    const pas = (t) => { if (scene.termine) return; const dt = TEMOIN.fige() ? 0 : Math.max(0, Math.min(50, t - avant)); avant = t; scene.allure = allureDe(scene); tournerAnneau(scene, t, dt); RENDU.avancer(scene, dt); attiser(scene, dt); scene.vue.dessiner(t, dt); if (scene.guide) scene.guide.dessiner(); requestAnimationFrame(pas); };
     requestAnimationFrame(pas);
   }
 
@@ -716,7 +744,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   async function lancer(racine, config) {
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
-    const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
+    const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)])); TRANSE_SCENE.appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].filter(TRANSE.etatDe).map((m) => m.id));
     S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, rendreAnneau: null, echo: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, cases: false, presence: 1, reviser: () => {}, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
@@ -738,4 +766,4 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE);

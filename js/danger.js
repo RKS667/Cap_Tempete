@@ -24,6 +24,10 @@ var DANGER = (function (R, P, N) {
   /** Met ces adversaires au danger voulu pour cette equipe-la : leurs PV et leurs coups bougent ensemble, les PV un peu plus. */
   const BRIDE = [0.25, 9], CORPS = 1.15;
   function dresser(p, ennemis, vise) { const t = Math.min(BRIDE[1], Math.max(BRIDE[0], vise / mesurer(p, ennemis).mesure)); return ennemis.map((m) => ({ ...m, coriace: (m.coriace || 1) * t ** CORPS, hargne: (m.hargne || 1) * t ** (2 - CORPS) })); }
+  /** Rend un boss et les siens t fois plus dangereux. Leurs coups montent plus que leurs PV : le combat ne traine pas. */
+  const COUPS = 1.25, durcir = (ennemis, t) => ennemis.map((m) => ({ ...m, coriace: (m.coriace || 1) * t ** (2 - COUPS), hargne: (m.hargne || 1) * t ** COUPS }));
+  /** Les monte jusqu'a ce danger, contre cette equipe ramenee a `niveau` : qui s'est entraine les trouve plus faciles. Ne les baisse jamais. */
+  function relever(p, ennemis, vise, niveau, quoi) { const t = Math.min(BRIDE[1], vise / mesurer(P.auPalier(p, niveau), ennemis, quoi).mesure); return t > 1 ? durcir(ennemis, t) : ennemis; }
   /** Une recompense, au prix de ce danger. Jamais moins de 1. */
   const payer = (base, danger) => Math.max(1, Math.round(base * danger.prix));
   /** L'experience suit aussi, mais deux fois moins vite. */
@@ -32,6 +36,6 @@ var DANGER = (function (R, P, N) {
   /** La jauge d'un panneau : cinq crans et un mot. */
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
-  return { NOMS, SEUILS, force, peser, mesurer, dresser, payer, partDe, jauge };
+  return { NOMS, SEUILS, force, peser, mesurer, dresser, durcir, relever, payer, partDe, jauge };
 })(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;

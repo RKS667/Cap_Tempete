@@ -18,6 +18,10 @@ var BONUS = (function (GENS) {
     saigne: { nom: 'Saigne', type: 'malus', duree: 3, contraire: 'regen', perte: 0.05, soins: 0.5, couleur: '#ff6f8b', texte: '5 % des PV perdus par tour, soins divisés par deux' },
     brule: { nom: 'Brûle', type: 'malus', duree: 3, perte: 0.06, couleur: '#ff8a3c', texte: '6 % des PV perdus par tour' },
     sonne: { nom: 'Sonné', type: 'malus', duree: 1, couleur: '#ffe06b', texte: 'Passe son prochain tour' },
+    // La Zone, voir transe.js. Ni bonus ni malus : on ne la vole pas, on ne l'efface pas, et rien ne l'use.
+    transe_force: { nom: 'Zone de force', type: 'transe', duree: 6, double: 1, inflige: 1.6, subit: 0.8, couleur: '#ff7a5c', texte: '+60 % de dégâts, 20 % reçus en moins, joue deux fois par manche' },
+    transe_roc: { nom: 'Zone de roc', type: 'transe', duree: 6, double: 1, inflige: 1.3, subit: 0.5, couleur: '#8fc4ff', texte: '+30 % de dégâts, 50 % reçus en moins, joue deux fois par manche' },
+    transe_eclair: { nom: 'Zone éclair', type: 'transe', duree: 6, double: 1, inflige: 1.4, subit: 0.7, mouvement: 1, couleur: '#ffe45c', texte: '+40 % de dégâts, 30 % reçus en moins, +1 case, joue deux fois par manche' },
   };
 
   // Une force et une faiblesse par personnage. si : condition, voir CONDITIONS.
@@ -185,7 +189,9 @@ var BONUS = (function (GENS) {
   const compter = (si, x) => Number(CONDITIONS[si](x, {})), malade = (u) => CONDITIONS.cibleMalade({ autre: u });
   /** Les etats de u, sans ceux de ce type. */
   const sansType = (u, type) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type !== type));
+  /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
+  const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;

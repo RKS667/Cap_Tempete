@@ -1,5 +1,5 @@
 // Un duel entre deux joueurs, vu par le combat. Chacun fait tourner le meme combat chez soi : il ne passe sur le fil que les gestes (marcher, viser, se garder) et la justesse des deux anneaux.
-// Messages : marche { x, y }, retour, garde, geste { cle, x, y }, parade { d, k }, coup { a, d }, empreinte { n, h }, emote { cle }, abandon, trop_tard, conteste.
+// Messages : marche { x, y }, retour, garde, transe, geste { cle, x, y }, parade { d, k }, coup { a, d }, empreinte { n, h }, emote { cle }, abandon, trop_tard, conteste.
 // k : le numero de l'attaque. Une parade arrivee trop tard porte un vieux numero, et on la jette.
 // Une attaque : l'attaquant annonce son geste, les deux jouent leur anneau ; le defenseur envoie sa parade, l'attaquant repond par le coup, avec les deux notes. C'est ce coup-la que les deux appliquent.
 var FACE_A_FACE = (function () {
@@ -7,7 +7,7 @@ var FACE_A_FACE = (function () {
 
   const TOUR = 45, MARGE = 25000, PARADE = 7000, NOTES = ['parfait', 'bon', 'rate']; // TOUR : en s, le temps de jouer ; MARGE : en ms, ce qu'on laisse en plus a celui d'en face, ses animations comprises ; PARADE : au-dela, l'attaque passe sans sa parade
   const note = (n) => (NOTES.includes(n) ? n : 'rate'), estCase = (m) => Number.isInteger(m.x) && Number.isInteger(m.y);
-  const BONS = { marche: estCase, retour: () => true, garde: () => true, geste: (m) => estCase(m) && typeof m.cle === 'string' && m.cle.length < 60, parade: () => true, coup: () => true };
+  const BONS = { marche: estCase, retour: () => true, garde: () => true, transe: () => true, geste: (m) => estCase(m) && typeof m.cle === 'string' && m.cle.length < 60, parade: () => true, coup: () => true };
 
   /**
    * S'attable devant l'autre. canal : celui de rencontre.js. moi : 'joueur' (a gauche) ou 'ennemi'. nom : le sien. resumer(texte) : l'empreinte d'un etat.
@@ -32,8 +32,8 @@ var FACE_A_FACE = (function () {
     const attendre = (types, ms, patient = false) => new Promise((ok) => { if (issue) { ok(null); return; } lecteur = { types, ok, minuteur: setTimeout(() => { if (patient) { lecteur = null; ok(null); } else arreter('victoire', 'lent', 'trop_tard'); }, ms) }; servir(); });
     return {
       moi, nom, tour: TOUR, issue: () => issue, dire: (m) => { if (!issue) canal.envoyer(m); }, surFin: (f) => { prevenir = f; if (issue) f(); }, surEmote: (f) => { surEmote = f; }, contester,
-      /** Ce que l'autre fait de son tour : marche, retour, garde ou geste. */
-      geste: () => attendre(['marche', 'retour', 'garde', 'geste'], TOUR * 1000 + MARGE),
+      /** Ce que l'autre fait de son tour : marche, retour, transe, garde ou geste. */
+      geste: () => attendre(['marche', 'retour', 'transe', 'garde', 'geste'], TOUR * 1000 + MARGE),
       /** Les deux notes d'une attaque, { a, d }, les memes des deux cotes. null si le duel s'arrete. */
       async accorder(jAttaque, mienne) {
         attaques += 1; if (jAttaque) { const p = await attendre(['parade'], PARADE, true); if (issue) return null; close = attaques; const coup = { a: note(mienne), d: note(p && p.d) }; canal.envoyer({ t: 'coup', ...coup }); return coup; }

@@ -141,13 +141,13 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /** De la plus claire a la plus sombre, pour le halo ; vive : celle du contour. */
   const TONS_SACRE = { luffy: { halo: ['255,226,206', '255,138,128', '232,48,84', '168,16,62'], vive: new T.Color(1.7, 0.36, 0.42) }, dragon: { halo: ['232,255,236', '142,240,184', '40,186,124', '14,112,92'], vive: new T.Color(0.3, 1.6, 0.92) } }, sacreDe = (id) => Object.keys(TONS_SACRE).find((k) => id.startsWith(k));
   // Un halo de sa couleur aux bords trames, comme le reste du dessin : plein au milieu, puis de moins en moins de points.
-  const halo = (qui) => X.texture(`sacre_${qui}`, () => X.sprite(144, 144, (c) => {
-    const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TONS = TONS_SACRE[qui].halo;
+  const halo = (cle, TONS) => X.texture(`halo_${cle}`, () => X.sprite(144, 144, (c) => {
+    const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
     for (let y = 0; y < 144; y++) for (let x = 0; x < 144; x++) { const d = Math.hypot(x - 71.5, y - 71.5) / 71.5, force = (1 - d) * 4 + SEUILS[(y % 4) * 4 + x % 4] / 16 - 0.5; if (d >= 1 || force < 0.35) continue; const n = Math.max(0, Math.min(3, 3 - Math.floor(force))); c.fillStyle = `rgba(${TONS[n]},${[0.85, 0.7, 0.5, 0.32][n]})`; c.fillRect(x, y, 1, 1); }
   }), { repete: false });
-  /** La lueur d'un sacre, derriere lui : elle ne cache personne et ne fait pas d'ombre. */
-  function lueurSacree(haut, qui) {
-    const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(qui), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
+  /** Une lueur derriere lui, d'un sacre ou de la Zone : elle ne cache personne et ne fait pas d'ombre. */
+  function lueurSacree(haut, qui, tons = TONS_SACRE[qui].halo) {
+    const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(qui, tons), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
   }
 
   /** Perso pixel : eclaire par le decor, lisere de lumiere cote soleil, disparition en pixels. */
@@ -168,7 +168,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /** Voir a travers quelqu'un : il se dessine apres les cases, et les laisse paraitre. presence : 1, on ne voit que lui. */
   function percer(o, presence) {
     const m = o.mesh.material, oui = presence < 1; if (m.transparent !== oui) { m.transparent = oui; m.needsUpdate = true; o.mesh.renderOrder = oui ? APRES_LES_CASES : 0; }
-    o.uniformes.presence.value = presence; if (o.sacree) o.sacree.material.opacity *= presence;
+    o.uniformes.presence.value = presence; if (o.sacree) o.sacree.material.opacity *= presence; if (o.zone) o.zone.lueur.material.opacity *= presence;
   }
 
   const FOULEE = 1.7; // longueur d'un tour de marche complet, en hauteurs de corps
@@ -183,11 +183,21 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
 
   /** Le contour et la lueur d'un sacre battent comme un tambour. */
   function battre(o, v, ms) { const calme = document.documentElement.dataset.animations === 'calmes', b = calme ? 0.5 : 0.5 + 0.5 * Math.sin(ms / BATTEMENT * Math.PI); o.uniformes.lueur.value.copy(BLANC_SACRE).lerp(TONS_SACRE[sacreDe(o.id)].vive, b); o.sacree.material.opacity = LUEUR.force * (0.72 + 0.28 * b) * v.alpha; }
+  /** De la plus claire a la plus sombre, les quatre teintes d'une lueur de cette couleur. */
+  const degrader = (ton) => { const q = [1, 3, 5].map((i) => parseInt(ton.slice(i, i + 2), 16)); return [0.75, 0.3, 0, -0.38].map((p) => q.map((v) => Math.round(p < 0 ? v * (1 + p) : v + (255 - v) * p)).join(',')); };
+  const TAMBOUR = 300; // en ms : dans la Zone, le coeur bat plus vite que celui d'un sacre
+  /** Dans la Zone (v.transe, sa couleur), son contour et une lueur dans son dos battent de cette couleur. Quand elle finit, il retrouve les siens. */
+  function embraser(o, v, ms) {
+    const ton = v.transe || null, u = o.uniformes; if (!ton && !o.zone) return;
+    if (!ton) { o.mesh.remove(o.zone.lueur); o.zone.lueur.material.dispose(); u.aura.value = o.zone.aura; u.lueur.value = o.zone.contour; if (o.sacree) o.sacree.visible = true; o.zone = null; return; }
+    if (!o.zone) { const lueur = lueurSacree(PIXELS[o.id].haut / UNITE, `zone_${ton}`, degrader(ton)); o.mesh.add(lueur); o.zone = { lueur, aura: u.aura.value, contour: u.lueur.value, vive: new T.Color(ton).multiplyScalar(1.7) }; u.aura.value = 1; u.lueur.value = new T.Color(); if (o.sacree) o.sacree.visible = false; }
+    const b = document.documentElement.dataset.animations === 'calmes' ? 0.4 : 0.5 + 0.5 * Math.sin(ms / TAMBOUR * Math.PI); u.lueur.value.copy(BLANC_SACRE).lerp(o.zone.vive, b); o.zone.lueur.material.opacity = (0.66 + 0.3 * b) * v.alpha;
+  }
   /** surface(x, z) : hauteur de l'eau ou plonge celui qui tombe. */
   function animerPerso(o, v, ms, dt, hauteurSol, surface) {
     const m = versMonde(v.x, v.y), couche = v.anim === 'ko' && !PIXELS[o.id].anims.ko.length; o.sol += (hauteurSol(m.x, m.z) - o.sol) * (1 - Math.exp(-dt / 55)); poser(o, choisirPose(o.id, v, ms));
     const souffle = v.anim === 'attente' ? 1 + Math.sin((ms + v.decalage) / 320) * 0.012 : 1; const chute = v.plonge ? v.plonge * v.plonge : 0, y = chute ? o.sol * (1 - chute) + (surface(m.x, m.z) - PIXELS[o.id].haut / UNITE * ETIRE * o.carrure * 1.04) * chute : o.sol; o.mesh.position.set(m.x, y + 0.012 + (v.vol || 0) / UNITE, m.z + 0.06); o.mesh.scale.set(v.sens * o.carrure, ETIRE * souffle * o.carrure, 1); o.mesh.rotation.z = couche ? 1.25 * v.sens : 0;
-    if (o.sacree) battre(o, v, ms); o.uniformes.fondu.value = v.alpha; o.uniformes.eclat.value = Math.min(1, v.flash); o.uniformes.jour.value.x = o.versSoleil * v.sens; o.mesh.visible = v.alpha > 0.01; o.mesh.castShadow = v.alpha > 0.5;
+    if (o.sacree && !v.transe) battre(o, v, ms); embraser(o, v, ms); o.uniformes.fondu.value = v.alpha; o.uniformes.eclat.value = Math.min(1, v.flash); o.uniformes.jour.value.x = o.versSoleil * v.sens; o.mesh.visible = v.alpha > 0.01; o.mesh.castShadow = v.alpha > 0.5;
   }
 
   // --- marquages au sol ------------------------------------------------------

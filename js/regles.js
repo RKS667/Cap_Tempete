@@ -33,6 +33,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Pousser quelqu'un avec les mains : ni degats, ni elan. Se lit comme une technique que tout le monde connait. */
   const BOUSCULADE = { nom: 'Bousculer', forme: 'cible', nature: 'choc', portee: 1, cout: 0, puissance: 0, pousse: 1, texte: 'Pousse un voisin d\'une case, sans le blesser : à l\'eau, contre un mur, devant un canon.' };
   const MANCHE_TEMPETE = 25, PART_TEMPETE = 0.03; // passe cette manche, chacun perd une part de PV qui grandit : aucun combat ne dure toujours
+  // orage, dans un combat : la meme chose, plus tot, et pour un seul camp. { des, part, camp, cause, dit } : des quelle manche, combien de plus a chaque manche, qui, son nom, et ce qu'en dit l'ecran. Voir PERDUS dans escale.js.
   const FLOTS = [[0, 7], [1, 6], [2, 5]]; // colonnes noyees a chaque manche de maree : le milieu reste au sec
   /** Bonus de voyage de l'equipe, neutres par defaut. etat : pose sur chacun au depart ; survie : coups mortels evites. */
   const FAVEURS = { atk: 1, pv: 1, def: 1, vit: 0, mouvement: 0, elan: 0, elanEnnemi: 0, elanKo: 0, regen: 0, terrain: 1, choc: 1, dos: 0, survie: 0, etat: null, bordee: 0 };
@@ -153,7 +154,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null }) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but);
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
@@ -165,7 +166,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
-      ...(ouvre ? { ouvre } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
     return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
   }
@@ -380,7 +381,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   /** Etats que garde c quand il recoit le soin t. */
-  const etatsGardes = (t, c) => (t.purge ? Object.fromEntries(Object.entries(c.etats).filter(([k]) => B.ETATS[k].type === 'bonus')) : c.etats);
+  const etatsGardes = (t, c) => (t.purge ? B.sansType(c, 'malus') : c.etats);
 
   /** PV rendus par le soin t a l'unite c. */
   const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round(POUVOIRS.assise(c) * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
@@ -562,13 +563,13 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Se relever : une fois par combat, avec une part de ses PV et en colere. Le coup qu'il preparait est perdu. */
   function relever(e, uid) {
     const u = unite(e, uid); if (u.pv > 0 || !u.dons.sursaut || u.releve) return { etat: e, releve: false };
-    return { etat: maj(e, uid, { pv: Math.max(1, Math.round(POUVOIRS.assise(u) * u.dons.sursaut)), releve: true, annonce: null, etats: { elan: B.ETATS.elan.duree } }), releve: true };
+    return { etat: maj(e, uid, { pv: Math.max(1, Math.round(POUVOIRS.assise(u) * u.dons.sursaut)), releve: true, annonce: null, etats: { ...B.transe(u), elan: B.ETATS.elan.duree } }), releve: true };
   }
 
   /** Seconde phase d'un grand chef : une fois par combat, quand il passe sous le seuil. */
   function dechainer(e, uid) {
     const u = unite(e, uid); if (!u.dons.seconde || u.dechaine || u.camp !== 'ennemi' || u.pv <= 0 || u.pv > u.pvMax * u.dons.seconde) return { etat: e, dechaine: false };
-    return { etat: gagnerElan(maj(e, uid, { dechaine: true, etats: { elan: B.ETATS.elan.duree, bouclier: B.ETATS.bouclier.duree } }), u.camp, ELAN_SECONDE), dechaine: true };
+    return { etat: gagnerElan(maj(e, uid, { dechaine: true, etats: { ...B.transe(u), elan: B.ETATS.elan.duree, bouclier: B.ETATS.bouclier.duree } }), u.camp, ELAN_SECONDE), dechaine: true };
   }
 
   /** Il refuse de tomber : une fois par combat, il garde 1 PV jusqu'a la fin d'une manche a venir, quoi qu'il prenne. memo.jusque : cette manche. */
@@ -714,10 +715,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     return chefTombe || (!vivants(e, 'ennemi').length && !e.vagues.length) ? { ...e, fini: 'victoire' } : e;
   }
 
-  /** Qui joue, et quand, dans une manche : du plus vif au plus lent. Qui est seul contre tous revient une seconde fois, une demi-equipe plus loin. */
+  /** Vrai pour qui joue deux fois par manche : seul contre tous depuis le debut, ou dans la Zone, voir transe.js. */
+  const joueDouble = (u) => Boolean(u.seul) || B.somme(u, 'double') > 0;
+  /** Qui joue, et quand, dans une manche : du plus vif au plus lent. Qui joue deux fois revient une demi-equipe plus loin. */
   function ordre(e) {
-    const file = vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === (e.ouvre || 'joueur') ? -1 : 1)).map((u) => u.uid), seul = file.findIndex((uid) => unite(e, uid).seul); if (seul < 0) return file;
-    const autres = file.length - 1, saut = Math.ceil(autres / 2), ou = seul + saut <= autres ? seul + saut + 1 : Math.max(0, seul - saut); return [...file.slice(0, ou), file[seul], ...file.slice(ou)];
+    const file = vivants(e).sort((a, b) => vitesseDe(b) - vitesseDe(a) || (a.camp === b.camp ? 0 : a.camp === (e.ouvre || 'joueur') ? -1 : 1)).map((u) => u.uid);
+    return file.filter((uid) => joueDouble(unite(e, uid))).reduce((l, uid) => { const i = l.indexOf(uid), autres = l.length - 1, saut = Math.ceil(autres / 2), ou = i + saut <= autres ? i + saut + 1 : Math.max(0, i - saut); return [...l.slice(0, ou), uid, ...l.slice(ou)]; }, file);
   }
 
   /** La toute premiere manche : le plus vif du camp qui ouvre passe devant tout le monde. */
@@ -726,8 +729,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   function pertesDe(e, u) {
     const etats = Object.keys(u.etats).filter((k) => B.ETATS[k].perte).map((k) => [B.ETATS[k].perte, B.ETATS[k].nom]);
     const sol = u.dons.sol ? null : PERTES_TERRAIN[terrainEn(e, u.x, u.y)], part = sol ? sol[0] * (u.camp === 'joueur' ? e.faveurs.terrain : 1) : 0;
-    const tempete = Math.max(0, e.manche - MANCHE_TEMPETE + 1) * PART_TEMPETE;
-    return [...etats, ...(part ? [[part, sol[1]]] : []), ...(tempete ? [[tempete, 'Tempête']] : [])];
+    const tempete = Math.max(0, e.manche - MANCHE_TEMPETE + 1) * PART_TEMPETE, orage = e.orage && e.orage.camp === u.camp ? Math.max(0, e.manche - e.orage.des + 1) * e.orage.part : 0;
+    return [...etats, ...(part ? [[part, sol[1]]] : []), ...(tempete ? [[tempete, 'Tempête']] : []), ...(orage ? [[orage, e.orage.cause]] : [])];
   }
 
   // --- maree ----------------------------------------------------------------
@@ -747,7 +750,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   function finirTour(e) {
     const u = unite(e, e.actif);
     if (!u || !vivant(u)) return { etat: e, evenements: [] };
-    const portion = u.seul ? 0.5 : 1; // deux tours par manche : chacun ne compte que pour moitie dans ce qui ronge et ce qui soigne
+    const portion = joueDouble(u) ? 0.5 : 1; // deux tours par manche : chacun ne compte que pour moitie dans ce qui ronge et ce qui soigne
     const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(POUVOIRS.assise(u) * part * portion)), cause }));
     const debout = relever(maj(e, u.uid, { pv: Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)) }), u.uid);
     if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };

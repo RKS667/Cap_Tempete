@@ -159,8 +159,14 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     const [x, y, l, h, ax, ay] = poseDe(id, v, t), f = taille(id) * z, sansKo = v.anim === 'ko' && !PLANCHES[id].anims.ko.length;
     const souffle = v.anim === 'attente' ? 1 + Math.sin((t + v.decalage) / 320) * 0.012 : 1;
     c.save(); c.globalAlpha = v.alpha; c.translate(v.x, v.y + v.dy - (v.vol || 0)); if (sansKo || v.couche) c.rotate(-1.25 * v.sens);
-    c.scale(f * v.sens, f * souffle); if (PLANCHES[id].aura) { const bat = Math.sin(t / 260); c.shadowColor = PLANCHES[id].sacre ? (bat > 0 ? '#ffffff' : PLANCHES[id].sacre) : AURA; c.shadowBlur = PLANCHES[id].sacre ? 16 + 8 * Math.abs(bat) : 10 + 4 * bat; } if (v.flash > 0.05) c.filter = `brightness(${1 + v.flash * 1.6})`;
+    c.scale(f * v.sens, f * souffle); if (v.transe) { const bat = Math.sin(t / 150); c.shadowColor = bat > 0.2 ? '#ffffff' : v.transe; c.shadowBlur = 20 + 9 * Math.abs(bat); } else if (PLANCHES[id].aura) { const bat = Math.sin(t / 260); c.shadowColor = PLANCHES[id].sacre ? (bat > 0 ? '#ffffff' : PLANCHES[id].sacre) : AURA; c.shadowBlur = PLANCHES[id].sacre ? 16 + 8 * Math.abs(bat) : 10 + 4 * bat; } if (v.flash > 0.05) c.filter = `brightness(${1 + v.flash * 1.6})`;
     const vu = h * (1 - (v.plonge || 0)); if (vu > 1) c.drawImage(image(id), x, y, l, vu, -ax, -ay + (h - vu), l, vu); c.restore(); // il s'enfonce : le bas disparait d'abord
+  }
+
+  /** La lueur de la Zone, dans son dos : elle bat, et ne cache personne. */
+  function dessinerHalo(c, v, h, t) {
+    const r = Math.max(84, h * 0.72), y = v.y - (v.vol || 0) - h * 0.48, lueur = c.createRadialGradient(v.x, y, r * 0.2, v.x, y, r); lueur.addColorStop(0, `${v.transe}f0`); lueur.addColorStop(0.55, `${v.transe}78`); lueur.addColorStop(1, `${v.transe}00`);
+    c.save(); c.globalAlpha = v.alpha * (0.8 + 0.2 * Math.sin(t / 150)); c.fillStyle = lueur; c.beginPath(); c.ellipse(v.x, y, r, r, 0, 0, 7); c.fill(); c.restore();
   }
 
   function dessinerUnite(c, S, u, t) {
@@ -169,17 +175,18 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     c.fillStyle = `rgba(0,0,0,${0.3 * v.alpha * (1 - (v.plonge || 0))})`; c.beginPath(); c.ellipse(v.x, v.y + 2, 42 * z, 11 * z, 0, 0, 7); c.fill();
     if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
+    if (v.transe) dessinerHalo(c, v, hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, S.calme ? 0 : t);
     dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1));
   }
 
   /** Pied et hauteur d'une unite a l'ecran, en rendu classique. */
   const lieuDe = (S) => (uid) => { const u = R.unite(S.e, uid), v = S.vis[uid]; return { x: v.x, y: v.y, h: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * zoom(u.y) }; };
 
-  /** Jeton d'etat : fleche vers le haut (bonus) ou le bas (malus) et tours restants. */
+  /** Jeton d'etat : fleche vers le haut (bonus) ou le bas (malus), etoile (la Zone), et tours restants. */
   function dessinerJeton(c, etat, tours, x, y) {
-    const sens = etat.type === 'bonus' ? -1 : 1, my = y + 6.5;
+    const sens = etat.type === 'bonus' ? -1 : 1, my = y + 6.5, etoile = etat.type === 'transe';
     c.fillStyle = '#10181e'; c.fillRect(x, y, 22, 13); c.fillStyle = etat.couleur; c.fillRect(x + 1.5, y + 1.5, 19, 10);
-    c.fillStyle = '#10181e'; c.beginPath(); c.moveTo(x + 3, my - 2.6 * sens); c.lineTo(x + 10, my - 2.6 * sens); c.lineTo(x + 6.5, my + 3 * sens); c.closePath(); c.fill();
+    c.fillStyle = '#10181e'; c.beginPath(); if (etoile) for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? 1.7 : 4; c.lineTo(x + 6.5 + Math.cos(a) * r, my + Math.sin(a) * r); } else { c.moveTo(x + 3, my - 2.6 * sens); c.lineTo(x + 10, my - 2.6 * sens); c.lineTo(x + 6.5, my + 3 * sens); } c.closePath(); c.fill();
     texte(c, String(tours), x + 15.5, my + 0.5, 10.5, '#10181e', { epais: 0 });
   }
 
