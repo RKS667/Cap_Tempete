@@ -175,15 +175,13 @@ var TRAVERSEE = (function (D, R, LIBRES) {
   }
 
   const VIDE = { enCours: null, records: {} };
-  function charger() {
-    try {
-      const s = JSON.parse(localStorage.getItem(CLE)); if (!s) return VIDE;
-      const records = Object.fromEntries(Object.entries(s.records || {}).filter(([k, n]) => Object.hasOwn(D.DIFFICULTES, k) && Number.isInteger(n) && n >= 0));
-      return { enCours: valide(s.enCours) ? s.enCours : null, records };
-    } catch (err) { console.warn('Traversee illisible', err); return VIDE; }
-  }
+  /** Ne garde que ce qui tient debout. */
+  function trier(s) { if (!s) return VIDE; const records = Object.fromEntries(Object.entries(s.records || {}).filter(([k, n]) => Object.hasOwn(D.DIFFICULTES, k) && Number.isInteger(n) && n >= 0)); return { enCours: valide(s.enCours) ? s.enCours : null, records }; }
+  function charger() { try { return trier(JSON.parse(localStorage.getItem(CLE))); } catch (err) { console.warn('Traversee illisible', err); return VIDE; } }
+  /** Celle d'ici et celle d'un fichier (bagages.js) : les meilleurs records des deux, et le voyage d'ici s'il y en a un. */
+  function reunir(ici, venue) { try { const v = trier(venue); return { enCours: ici.enCours || v.enCours, records: Object.fromEntries([...new Set([...Object.keys(ici.records), ...Object.keys(v.records)])].map((k) => [k, Math.max(ici.records[k] || 0, v.records[k] || 0)])) }; } catch (err) { console.warn('Traversee du fichier illisible', err); return ici; } }
   function sauver(s) { try { localStorage.setItem(CLE, JSON.stringify(s)); return true; } catch (err) { console.warn('Sauvegarde impossible', err); return false; } }
 
-  return { VENTS, BUTINS, DEPART, PLACES, TAILLE_EQUIPE, PAS_CHEF, RECUP, NIVEAU_RUDE, nouvelle, embarquer, preparerRoutes, gagner, prendre, fuir, engager, reprendre, recordBattu, basculer, debarquer, faveurs, vigueur, membre, noterRecord, valide, charger, sauver };
+  return { VENTS, BUTINS, DEPART, PLACES, TAILLE_EQUIPE, PAS_CHEF, RECUP, NIVEAU_RUDE, nouvelle, embarquer, preparerRoutes, gagner, prendre, fuir, engager, reprendre, recordBattu, basculer, debarquer, faveurs, vigueur, membre, noterRecord, valide, charger, reunir, sauver };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'));
 if (typeof module !== 'undefined') module.exports = TRAVERSEE;

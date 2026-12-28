@@ -22,10 +22,14 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   const estLibre = (n) => !texteDe(n);
   /** La premiere place libre, ou null. */
   const libre = () => rangs.find(estLibre) || null;
+  /** Ecrit une partie, telle quelle, dans une place libre. */
+  function deposer(n, texte) {
+    if (!estLibre(n)) return false; try { localStorage.setItem(adresse(n), texte); } catch (err) { console.warn('Partie non enregistree', err); return false; } ranger({ ...carnet, dates: { ...carnet.dates, [n]: Date.now() } }); return true;
+  }
   /** Double une partie dans la premiere place libre. Renvoie cette place, ou null si c'est impossible. */
   function copier(n) {
     const but = libre(), { etat } = lire(n); if (!but || etat !== 'prise') return null;
-    try { localStorage.setItem(adresse(but), texteDe(n)); } catch (err) { console.warn('Copie impossible', err); return null; } ranger({ ...carnet, dates: { ...carnet.dates, [but]: Date.now() } }); return but;
+    return deposer(but, texteDe(n)) ? but : null;
   }
   /** Efface une partie pour de bon. Si c'etait celle en cours, on se rabat sur une autre. */
   function effacer(n) {
@@ -42,6 +46,6 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   }
 
   ouvrir();
-  return { NOMBRE, ouvrir, active, choisir, toutes, estLibre, libre, copier, effacer, resume };
+  return { NOMBRE, ouvrir, active, choisir, toutes, estLibre, libre, texteDe, comprendre: P.lire, deposer, copier, effacer, resume };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
 if (typeof module !== 'undefined') module.exports = PLACES;

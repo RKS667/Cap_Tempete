@@ -21,6 +21,13 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
   }
   /** Pose un fichier dans les telechargements du joueur. */
   function telecharger({ nom, contenu }) { const url = URL.createObjectURL(new Blob([contenu], { type: 'application/json' })), a = document.createElement('a'); a.href = url; a.download = nom; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); }
+  /** Demande un fichier au joueur, et le lit. Ne rend rien s'il change d'avis, null si le fichier est trop gros ou illisible. poidsMax : en octets. */
+  function demanderFichier(poidsMax) {
+    return new Promise((fini) => {
+      const n = document.createElement('input'), rendre = (x) => { n.remove(); fini(x); }; n.type = 'file'; n.accept = '.json,application/json'; n.hidden = true; n.addEventListener('cancel', () => rendre(undefined));
+      n.addEventListener('change', () => { const f = n.files[0]; if (!f) rendre(undefined); else if (f.size > poidsMax) rendre(null); else f.text().then(rendre, (err) => { console.warn('Fichier illisible', err); rendre(null); }); }); document.body.append(n); n.click();
+    });
+  }
   /** Une fenetre du bloc : rien de ce qu'on y fait n'arrive au jeu. */
   function etancher(d) { ['keydown', 'pointerdown', 'pointermove', 'click', 'wheel'].forEach((n) => d.addEventListener(n, (ev) => ev.stopPropagation())); return d; }
   /** Ouvre une fenetre du bloc et la garde devant : une scene qui se leverait au meme moment la cacherait, et le jeu resterait fige. */
@@ -105,5 +112,5 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
     montrer(); expedier(); return { montrer, poser, lister };
   }
 
-  return { creer, ecran, toucher, telecharger };
+  return { creer, ecran, toucher, telecharger, demanderFichier };
 })(TEMOIN, CLICHE, NOTES, LIAISON, SONS);

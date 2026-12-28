@@ -94,9 +94,13 @@
   function ecranParties({ demande = null, avis = '', repere = '' } = {}) {
     afficher(fondPaysage('parties'), PARTIES.creer({ el, vignette: (...x) => moteur().vignette(...x) }, {
       demande, avis, retour: ecranTitre, demander: (n) => ecranParties({ demande: n, repere: n ? `non-${n}` : `effacer-${demande}` }), commencer: ecranCapitaine,
-      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); }, effacer: (n) => { PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
+      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); },
+      exporter: (n) => { const f = BAGAGES.fichier(n); if (f) BLOC.telecharger(f); ecranParties({ avis: f ? `Ta partie est dans « ${f.nom} », avec tes téléchargements. Dans l'autre navigateur : « Mes parties », puis « Importer un fichier ».` : 'Cette partie n\'a pas pu être exportée.', repere: `exporter-${n}` }); }, importer: importerPartie,
+      effacer: (n) => { PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
     })); const b = repere && scene.querySelector(`[data-geste="${repere}"]`); if (b) b.focus({ preventScroll: true });
   }
+  /** Relit un fichier fait par « Exporter ». Aucune partie d'ici n'est remplacee. */
+  async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
   /** Reprend la partie de la place en cours, relue a l'instant : un autre onglet a pu l'avancer, ou l'effacer. */
   function poursuivre() { const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
   /** Commence une partie, si la place est encore libre. */
