@@ -1,0 +1,139 @@
+/* Le combat, les iles et la carte, a la taille d'un telephone. La scene et ce qui se pose dessus ont la meme echelle, --e : --p vaut donc un vrai px de l'ecran.
+   --g, --d : la place de l'encoche ; --ha, --ba : ce que l'ecran coupe en haut et en bas. */
+#scene:has(> .hud) > :is(.fond, .toile, .hud), #scene:has(> .ile-hud) > :is(.fond, .toile, .ile-hud) { scale: var(--c); }
+#scene:has(> .hud) > :is(.fond, .toile, .hud) { translate: 0 var(--monte); }
+.mobile :is(.hud, .ile-hud, .theatre-plateau) { --p: calc(1px / var(--e)); --g: calc(var(--x0) + env(safe-area-inset-left, 0px) / var(--e)); --d: calc(var(--x0) + env(safe-area-inset-right, 0px) / var(--e)); --ha: calc(var(--y0) + var(--m)); --ba: calc(var(--y0) - var(--m)); --sol: calc(var(--ba) + min(env(safe-area-inset-bottom, 0px), 12px) / var(--e)); }
+
+.mobile :is(.ile-hud, .theatre-plateau) { --ha: var(--y0); --ba: var(--y0); } /* une ile ne remonte pas : la camera suit deja le capitaine */
+
+/* --- combat, en haut : l'elan, la file des tours, les reglages --- */
+.mobile .hud-haut { top: calc(var(--ha) + 8px); }
+.mobile .hud-bas { bottom: var(--ba); }
+.petit .hud-haut { inset: calc(var(--ha) + 5 * var(--p)) calc(var(--d) + 7 * var(--p)) auto calc(var(--g) + 7 * var(--p)); grid-template-columns: calc(146 * var(--p)) 1fr calc(146 * var(--p)); }
+.petit .elan { width: 100%; padding: calc(4 * var(--p)) calc(10 * var(--p)) calc(8 * var(--p)); font-size: calc(11.5 * var(--p)); }
+.petit .elan-points { gap: calc(5.4 * var(--p)); margin: calc(6 * var(--p)) calc(2 * var(--p)) 0; }
+.petit .elan-points i { width: calc(7.4 * var(--p)); height: calc(7.4 * var(--p)); }
+.petit .hud-reglages { right: calc(var(--d) + 7 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); flex-wrap: wrap; justify-content: flex-end; gap: calc(5 * var(--p)); max-width: calc(170 * var(--p)); }
+.petit .hud-reglages > button, .petit :is(.memento-bouton, .emotes-bouton) { min-height: calc(33 * var(--p)); padding: calc(4 * var(--p)) calc(9 * var(--p)) calc(6 * var(--p)); font-size: calc(12 * var(--p)); }
+.petit .hud-reglages > button strong { font-size: calc(12 * var(--p)); }
+.petit :is(.memento-bouton, .emotes-bouton) { width: calc(36 * var(--p)); padding: 0; }
+.petit .memento-bouton::before { background-size: calc(20 * var(--p)); }
+.petit .hud-sans-ordres { font-size: calc(11 * var(--p)); }
+.petit .memento-liste { right: calc(-120 * var(--p)); width: calc(300 * var(--p)); max-height: calc(232 * var(--p)); padding: calc(8 * var(--p)) calc(12 * var(--p)); touch-action: pan-y; }
+.petit .memento-liste h3 { font-size: calc(13.5 * var(--p)); } .petit .memento-liste p { font-size: calc(12 * var(--p)); } .petit .memento-liste small { font-size: calc(11 * var(--p)); white-space: normal; }
+.petit .hud-percer { right: calc(var(--d) + 7 * var(--p)); top: auto; bottom: calc(var(--sol) + 70 * var(--p)); min-height: calc(36 * var(--p)); padding: calc(5 * var(--p)) calc(12 * var(--p)) calc(7 * var(--p)) !important; }
+.petit .hud-percer strong { font-size: calc(12 * var(--p)); }
+
+/* --- combat, a gauche --- */
+.petit .hud-gauche { left: calc(var(--g) + 7 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); gap: calc(3 * var(--p)); }
+.petit .hud-message { max-width: calc(172 * var(--p)); padding: calc(3 * var(--p)) calc(8 * var(--p)) calc(5 * var(--p)); font-size: calc(11.5 * var(--p)); }
+.petit .hud-defis li { max-width: calc(168 * var(--p)); padding: calc(1 * var(--p)) calc(8 * var(--p)) calc(3 * var(--p)) calc(20 * var(--p)); font-size: calc(11 * var(--p)); }
+.petit .hud-defis li::before { left: calc(4 * var(--p)); top: calc(2 * var(--p)); width: calc(12 * var(--p)); height: calc(12 * var(--p)); background-size: contain; }
+.petit .hud-defis b { font-size: calc(11 * var(--p)); }
+.petit .hud-defis :is(.manche, .objectif) { padding-left: calc(8 * var(--p)); font-size: calc(11.5 * var(--p)); }
+.petit .hud-ordre { min-height: calc(38 * var(--p)); padding: calc(4 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)) !important; }
+.petit .hud-ordre strong { font-size: calc(12.5 * var(--p)); } .petit .hud-ordre small { font-size: calc(11 * var(--p)); }
+.petit .hud button.hud-transe { max-width: calc(210 * var(--p)); padding: calc(7 * var(--p)) calc(12 * var(--p)) calc(9 * var(--p)); }
+.petit .hud-transe strong { font-size: calc(15 * var(--p)); } .petit .hud-transe small { grid-column: 1 / -1; font-size: calc(11 * var(--p)); }
+
+/* --- combat, en bas : celui qui joue, et de gros boutons --- */
+.petit .hud-bas { height: calc(62 * var(--p) + var(--sol) - var(--ba)); align-items: flex-start; gap: calc(7 * var(--p)); padding: calc(7 * var(--p)) calc(var(--d) + 7 * var(--p)) 0 calc(var(--g) + 7 * var(--p)); }
+.petit .fiche { width: calc(148 * var(--p)); height: calc(52 * var(--p)); gap: calc(9 * var(--p)); }
+.petit .fiche :is(canvas, .vignette) { width: calc(44 * var(--p)) !important; height: calc(44 * var(--p)) !important; margin-left: calc(4 * var(--p)); }
+.petit .fiche div { font-size: calc(11 * var(--p)); }
+.petit .fiche strong { font-size: calc(14 * var(--p)); overflow: hidden; text-overflow: ellipsis; }
+.petit .fiche .style { display: none; }
+.petit .fiche .vie { height: calc(7 * var(--p)); margin: calc(3 * var(--p)) 0 calc(2 * var(--p)); }
+.petit .fiche .pv { font-size: calc(11 * var(--p)); }
+.petit .fiche .pastille { padding: 0 calc(3 * var(--p)); font-size: calc(10 * var(--p)); }
+.petit .actions { gap: calc(5 * var(--p)); }
+.petit .action { height: calc(51 * var(--p)); gap: calc(3 * var(--p)); padding: calc(3 * var(--p)) calc(4 * var(--p)) calc(6 * var(--p)); }
+.petit .action strong { font-size: calc(12.5 * var(--p)); line-height: 1; }
+.petit .action small { gap: calc(4 * var(--p)); font-size: calc(10.5 * var(--p)); }
+.petit .cout { gap: calc(4 * var(--p)); } .petit .cout i { width: calc(6 * var(--p)); height: calc(6 * var(--p)); } .petit .cout.gain { font-size: calc(12 * var(--p)); }
+.petit .action.retour { flex: 0 0 calc(64 * var(--p)); }
+.petit .attente { font-size: calc(14 * var(--p)); padding-top: calc(14 * var(--p)); }
+
+/* --- combat : annonces, conseils, bulles --- */
+.petit .annonce { font-size: calc(34 * var(--p)); } .petit .annonce p { font-size: calc(14 * var(--p)); } .petit .annonce .annonce-objectif { font-size: calc(15 * var(--p)); }
+.petit .annonce:is(.colere, .ordre) { top: calc(var(--ha) + 60 * var(--p)); font-size: calc(24 * var(--p)); } .petit .annonce:is(.colere, .ordre) p { font-size: calc(12.5 * var(--p)); }
+.petit .hud-conseil { left: calc(640px - 160 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); width: calc(320 * var(--p)); padding: calc(12 * var(--p)) calc(17 * var(--p)) calc(14 * var(--p)); }
+.petit .hud-conseil b { font-size: calc(15 * var(--p)); } .petit .hud-conseil p { font-size: calc(12.5 * var(--p)); line-height: 1.3; } .petit .hud-conseil button { min-height: calc(36 * var(--p)); font-size: calc(13 * var(--p)); }
+.petit .hud-infos { right: calc(var(--d) + 7 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); width: calc(236 * var(--p)); z-index: 4; }
+.petit .hud-infos.a-gauche, .petit .hud:has(.hud-transe:not([hidden])) .hud-infos.a-gauche { left: calc(var(--g) + 7 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); }
+.petit .bulle { gap: calc(3 * var(--p)); padding: calc(9 * var(--p)) calc(13 * var(--p)) calc(11 * var(--p)); font-size: calc(11.5 * var(--p)); line-height: 1.27; }
+.petit .bulle strong { font-size: calc(14.5 * var(--p)); } .petit .bulle :is(.trait, .liens) { font-size: calc(11.5 * var(--p)); } .petit .bulle .pastille { font-size: calc(10.5 * var(--p)); }
+.petit .tuto { width: calc(350 * var(--p)); left: calc(640px - 175 * var(--p)); top: calc(var(--ha) + 44 * var(--p)); padding: calc(12 * var(--p)) calc(16 * var(--p)); }
+.petit .tuto.a-droite { left: 668px; } .petit .tuto.a-gauche { left: calc(var(--g) + 10 * var(--p)); }
+.petit .tuto-texte b { font-size: calc(16 * var(--p)); } .petit .tuto-texte p { font-size: calc(12.5 * var(--p)); line-height: 1.3; } .petit .tuto-texte small { font-size: calc(11 * var(--p)); }
+.petit .tuto-boutons button { min-height: calc(34 * var(--p)); font-size: calc(12.5 * var(--p)); }
+.petit .tuto-anneau { width: calc(400 * var(--p)); left: calc(640px - 200 * var(--p)); font-size: calc(16 * var(--p)); }
+
+/* --- les iles : la quete, le menu, l'equipe --- */
+.mobile .ile-tete { left: calc(var(--g) + 14px); top: calc(var(--ha) + 12px); } .mobile .ile-menu { right: calc(var(--d) + 12px); top: calc(var(--ha) - 12px); }
+.petit .ile-tete { left: calc(var(--g) + 7 * var(--p)); top: calc(var(--ha) + 5 * var(--p)); max-width: calc(290 * var(--p)); gap: calc(2 * var(--p)); padding: calc(6 * var(--p)) calc(11 * var(--p)) calc(8 * var(--p)); }
+.petit .ile-tete h2 { font-size: calc(14 * var(--p)); } .petit .ile-tete p { font-size: calc(11.5 * var(--p)); } .petit .quete-nom { font-size: calc(12 * var(--p)); }
+.petit .ile-tete .bourse, .petit .ile-tete .bourse :is(.ecus, .planches) { font-size: calc(11.5 * var(--p)); }
+.petit .ile-menu { right: calc(var(--d) + 7 * var(--p)); top: calc(var(--ha) - 10 * var(--p)); gap: calc(4 * var(--p)); }
+.petit .ile-menu button[data-ico] { width: calc(41 * var(--p)); min-height: calc(51 * var(--p)); }
+.petit .ile-menu button[data-ico]::before { left: calc(7 * var(--p)); top: calc(17 * var(--p)); width: calc(27 * var(--p)); height: calc(27 * var(--p)); background-size: contain; }
+.petit .ile-bord { left: auto; right: calc(var(--d) + 7 * var(--p)); bottom: auto; top: calc(var(--ha) + 45 * var(--p)); gap: 9px; padding: 11px 13px 11px; scale: .92; transform-origin: 100% 0; }
+.petit .ile-bord .xp { display: none; } .petit .ile-bord small { bottom: -2px; font-size: calc(10.5 * var(--p)); line-height: 1.2; }
+
+/* --- les iles : l'action sous le pouce droit, les mots au milieu --- */
+.mobile .invite { left: auto; right: calc(var(--d) + 14 * var(--p)); bottom: calc(var(--sol) + 18 * var(--p)); transform: none; min-height: calc(58 * var(--p)); max-width: calc(210 * var(--p)); padding: calc(9 * var(--p)) calc(22 * var(--p)) calc(12 * var(--p)); font-size: calc(16 * var(--p)); }
+.mobile .invite:active:not(:disabled) { transform: translateY(2px); }
+.petit .ile-message { bottom: calc(var(--sol) + 14 * var(--p)); max-width: calc(330 * var(--p)); padding: calc(8 * var(--p)) calc(16 * var(--p)) calc(10 * var(--p)); font-size: calc(12.5 * var(--p)); }
+.petit .lieu-dit { top: calc(var(--ha) + 78 * var(--p)); min-width: calc(190 * var(--p)); padding: calc(9 * var(--p)) calc(28 * var(--p)) calc(12 * var(--p)); }
+.petit .lieu-dit b { font-size: calc(21 * var(--p)); } .petit .lieu-dit span { font-size: calc(12.5 * var(--p)); }
+.mobile .parole { bottom: calc(var(--sol) + 8 * var(--p)); }
+.petit .parole { width: calc(560 * var(--p)); max-width: calc(1280px - var(--g) - var(--d) - 14 * var(--p)); min-height: calc(104 * var(--p)); gap: calc(14 * var(--p)); padding: calc(19 * var(--p)) calc(24 * var(--p)) calc(17 * var(--p)) calc(21 * var(--p)); }
+.petit .parole-tete { width: calc(70 * var(--p)); height: calc(70 * var(--p)); margin: calc(2 * var(--p)) 0 0 calc(2 * var(--p)); }
+.petit .parole h3 { margin-top: calc(-31 * var(--p)); padding: calc(3 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)); font-size: calc(14.5 * var(--p)); }
+.petit .parole-corps { gap: calc(6 * var(--p)); } .petit .parole-texte { min-height: calc(38 * var(--p)); font-size: calc(14 * var(--p)); line-height: 1.36; } .petit .parole .note { font-size: calc(12.5 * var(--p)); }
+.petit .parole .rangee button { min-height: calc(40 * var(--p)); padding: calc(6 * var(--p)) calc(14 * var(--p)) calc(9 * var(--p)); font-size: calc(14 * var(--p)); }
+.mobile .epreuve { right: auto; left: 50%; bottom: calc(var(--sol) + 10 * var(--p)); translate: -50% 0; }
+.petit .epreuve { width: calc(220 * var(--p)); gap: calc(3 * var(--p)); padding: calc(9 * var(--p)) calc(14 * var(--p)) calc(11 * var(--p)); }
+.petit .epreuve b { font-size: calc(14.5 * var(--p)); } .petit .epreuve span { font-size: calc(12 * var(--p)); } .petit .jauge-jeu { height: calc(14 * var(--p)); }
+
+/* --- la carte : elle garde toute sa hauteur et se cale a gauche ; la feuille du lieu prend le reste --- */
+#scene:has(> .mer) > :is(.fond, .mer, .ratelier) { scale: none; translate: calc(-1 * var(--bx)) 0; }
+.mobile .panneau-ile { --f: max(350px, calc((338px + 2 * var(--bx)) / var(--z))); top: calc(66px * var(--z) - var(--by)); bottom: auto; right: calc(-1 * var(--bx) - 8px); width: var(--f); height: calc(var(--haut) - 58px); scale: var(--z); transform-origin: 100% 0; }
+.petit .panneau-ile.serre { padding-right: calc(24px + var(--dr)); padding-bottom: calc(22px + .5 * var(--ba)); }
+
+/* --- la manette, sous le pouce gauche : un cercle de corde, et un bouton de bois qui suit le doigt --- */
+.manette { position: absolute; left: calc(var(--g) + 16 * var(--p)); bottom: calc(var(--sol) + 14 * var(--p)); width: calc(112 * var(--p)); height: calc(112 * var(--p)); border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(20, 9, 4, .5) 0 54%, rgba(20, 9, 4, .28) 55% 100%); box-shadow: inset 0 0 0 calc(3 * var(--p)) rgba(255, 224, 150, .55), inset 0 0 0 calc(5 * var(--p)) rgba(36, 19, 12, .6); opacity: .82; }
+.manette::before { content: ''; position: absolute; inset: calc(-14 * var(--p)); border-radius: 50%; } /* un doigt vise large */
+.manette i { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffe9ae 0 12%, #f5c04a 34%, #b57a1c 74%, #6b4410); box-shadow: 0 0 0 calc(2 * var(--p)) #24130c, 0 calc(3 * var(--p)) 0 calc(1 * var(--p)) rgba(18, 8, 4, .55); pointer-events: none; }
+.manette.tenue { opacity: 1; } .manette.course { box-shadow: inset 0 0 0 calc(4 * var(--p)) #ffd95e, inset 0 0 0 calc(6 * var(--p)) rgba(36, 19, 12, .6), 0 0 calc(12 * var(--p)) rgba(255, 210, 90, .5); }
+.ile-hud:has(> .parole) > .manette, .ile-hud:has(> .voile-noir.ferme) > .manette { visibility: hidden; }
+
+/* --- la carte : des noms qu'on lit, et le ratelier a la taille d'un doigt --- */
+.petit { --encoche: calc(env(safe-area-inset-left, 0px) / var(--k, 1)); }
+.petit .ile { padding: 3px 11px 7px; font-size: 21px; } .petit .ile.voile { padding: 3px 6px 6px 11px; font-size: 19px; } .petit .ile.voile small { min-width: 28px; font: 700 18px/21px var(--texte); } .petit .marques i { width: 22px; height: 22px; background-size: 22px; }
+.petit .vers { top: 296px; height: 76px; min-width: 66px; padding: 0 15px 8px; font-size: 24px; } .petit .vers::before { scale: 1.5; } .petit .vers.gauche { left: calc(8px + var(--encoche)); }
+.petit .ratelier { height: 82px; padding: 0 8px 5px calc(10px + var(--encoche)); } .petit .ratelier > p { font-size: 21px; }
+.petit .mers button, .petit .ratelier li > * { height: 70px; padding: 0 14px 9px; } .petit .mers button { width: 172px; } .petit .ratelier b { font-size: 22px; } .petit .ratelier small { font-size: 19px; } .petit .part { bottom: 9px; height: 5px; }
+.petit .ratelier ul { display: flex; overflow: auto hidden; touch-action: pan-x; scrollbar-width: none; } .petit .ratelier li { flex: 0 0 224px; min-width: 0; }
+.petit .choix-vue { grid-template-columns: repeat(3, 54px); gap: 5px; } .petit .ratelier .choix { width: 54px; height: 62px; } .petit .choix::before { inset: 6px 6px 11px; background-size: 38px; }
+.petit .reglette { left: calc(14px + var(--encoche)); bottom: 89px; width: calc(908px - var(--encoche)); height: 17px; } .petit .reglette::before { inset: -15px 0 -8px; }
+
+/* --- les scenes d'histoire : tout l'ecran, les bandes noires passent hors champ. Une video, elle, reste entiere --- */
+.mobile .theatre-plateau { scale: var(--c); translate: calc((var(--c) - 1) * 640px) calc((var(--c) - 1) * 360px); }
+.mobile .theatre-film { scale: calc(1 / var(--c)); }
+.petit .theatre-passer, .petit .theatre-passer.maintien { right: calc(var(--d) + 10 * var(--p)); top: calc(var(--ha) + 10 * var(--p)); min-height: calc(40 * var(--p)); padding: calc(5 * var(--p)) calc(16 * var(--p)) calc(8 * var(--p)); font-size: calc(13.5 * var(--p)); opacity: .86; } .petit .maintien small { font-size: calc(12 * var(--p)); }
+
+/* --- la une, avant l'ecran-titre : la scene remplit l'ecran, les mots et les cartes se serrent a droite --- */
+.mobile .une { scale: var(--c); overflow: visible; --p: calc(1px / var(--e)); --ha: var(--y0); --d: calc(var(--x0) + env(safe-area-inset-right, 0px) / var(--e)); }
+.mobile:not(.petit) .une { overflow: hidden; box-shadow: 0 0 0 2000px #0a0618; } /* tablette : ses bords continuent la nuit, et la scene qui grossit ne depasse pas */
+.petit .une-mots { left: 604px; top: calc(var(--ha) + 9 * var(--p)); width: calc(676px - var(--d) - 10 * var(--p)); }
+.petit .une-rang { padding: calc(4 * var(--p)) calc(24 * var(--p)) calc(6 * var(--p)) calc(11 * var(--p)); gap: calc(8 * var(--p)); } .petit .une-rang b { font-size: calc(16.5 * var(--p)); } .petit .une-rang .etoiles i { width: calc(15 * var(--p)); height: calc(15 * var(--p)); background-size: calc(17 * var(--p)); }
+.petit .une-nom { margin-top: calc(8 * var(--p)); font-size: calc(88 * var(--p)); } .petit .une-accroche { margin-top: calc(4 * var(--p)); font-size: calc(16.5 * var(--p)); } .petit .une-accroche b { font-size: calc(20.5 * var(--p)); }
+.petit .une-atouts { gap: calc(2.5 * var(--p)); margin-top: calc(7 * var(--p)); } .petit .une-atouts li { padding: calc(2.5 * var(--p)) calc(22 * var(--p)) calc(3.5 * var(--p)) calc(29 * var(--p)); font-size: calc(12.5 * var(--p)); } .petit .une-atouts li::before { left: calc(6 * var(--p)); width: calc(17 * var(--p)); height: calc(17 * var(--p)); margin-top: calc(-9 * var(--p)); }
+.petit .une-eclat { right: calc(var(--d) + 2 * var(--p)); top: calc(var(--ha) + 2 * var(--p)); width: calc(84 * var(--p)); height: calc(84 * var(--p)); } .petit .une-eclat b { font-size: calc(17.5 * var(--p)); }
+.petit .une-cartes { left: 604px; top: auto; bottom: calc(var(--ha) + 60 * var(--p)); width: calc(676px - var(--d) - 10 * var(--p)); gap: calc(7 * var(--p)); } .petit .une-cartes img { height: calc(44 * var(--p)); } .petit .une-cartes b { margin-top: calc(3 * var(--p)); font-size: calc(12.5 * var(--p)); } .petit .une-cartes span { display: none; } .petit .une-cartes li { padding-bottom: calc(4 * var(--p)); }
+.petit .une-pied { left: 604px; right: calc(var(--d) + 10 * var(--p)); bottom: calc(var(--ha) + 7 * var(--p)); } .petit .une-entrer { min-height: calc(46 * var(--p)); padding: calc(6 * var(--p)) calc(24 * var(--p)) calc(9 * var(--p)); font-size: calc(17.5 * var(--p)); }
+.petit .une-plus { min-height: calc(44 * var(--p)); font-size: calc(12.5 * var(--p)); } .petit .une-plus input { width: calc(20 * var(--p)); height: calc(20 * var(--p)); }
+.petit .une-scene { translate: 0 calc(.72 * var(--y0)); } /* le haut du chapeau reste dans l'ecran */
+@media (max-height: 384px) { .petit .une-nom { font-size: calc(71 * var(--p)); } }
+@media (max-height: 366px) { .petit .une-atouts { display: none; } } /* le navigateur garde ses barres : il manque une ligne ou deux */

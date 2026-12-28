@@ -7,6 +7,10 @@ Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le n
 Sur ordinateur, avec Chrome, Edge, Opera ou Firefox. Le premier chargement est le plus long. Le jeu prend tout l'écran au premier clic ; un bouton de l'écran d'accueil l'arrête.
 La partie se sauvegarde toute seule dans le navigateur de chacun.
 
+**Sur téléphone (iPhone et Android) : https://rks667.github.io/Cap_Tempete/mobile**
+
+Téléphone couché. Pour avoir tout l'écran, pose le jeu sur l'écran d'accueil : bouton Partager sur iPhone, menu du navigateur sur Android.
+
 ## Les touches
 - Marcher : flèches, ou clic. Courir : Majuscule.
 - Parler, ouvrir, entrer : E, Entrée ou Espace.

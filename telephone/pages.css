@@ -1,0 +1,144 @@
+/* Page par page, sur un telephone. Une page trop haute se deroule au doigt, d'un seul tenant : jamais une liste qui defile dans une page qui defile.
+   Largeur utile : de 900 px (petit iPhone) a 1230 px. */
+.petit .page { touch-action: pan-y; }
+.petit .page:is(.equipage, .entrainer, .palmares, .pvp, .duel, .voyage, .portraits) { overflow: hidden auto; align-content: start; padding-top: 80px; }
+.petit .page:is(.equipage, .entrainer, .palmares) .reserve { max-height: none; overflow: visible; }
+
+/* le Colisee : l'image tient a la page, et non a ce qui se deroule ; les confettis restent sur ordinateur */
+.petit .page:is(.pvp, .entrainer, .palmares, .col-porte)::before, .petit .page:is(.pvp, .entrainer, .palmares, .col-porte, .col-face)::after { display: none; }
+.petit .page:is(.pvp, .entrainer, .palmares, .col-porte) { background: linear-gradient(rgba(24, 12, 14, .34), rgba(24, 12, 14, .5)), var(--colisee, url(../assets/scenes/colisee_jour.jpg)) center / cover no-repeat; }
+
+/* --- l'equipage : l'equipe et la reserve se deroulent, la fiche reste sous les yeux --- */
+.petit .page.equipage { grid-template: max-content max-content / minmax(0, 1fr) 336px; gap: 10px 14px; background-size: cover; }
+.petit .equipage .couchettes { align-self: start; } .petit .equipage .postes { grid-template-columns: repeat(4, minmax(0, 1fr)); } .petit .equipage .poste { min-height: 264px; } .petit .equipage .poste-face canvas { max-width: none; } .petit .equipage .effectif { min-width: 0; align-content: start; } .petit .equipage .effectif-tete { align-items: start; }
+.petit .effectif .liens { padding: 4px 12px 5px; font-size: 14px; }
+.petit .equipage .reserve { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); }
+.petit .equipage .reserve-outils { flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .petit .equipage .reserve-outils button { min-height: 42px; padding: 6px 11px 9px; }
+.petit .equipage .fiche-membre { grid-area: 1 / 2 / 3 / 3; position: sticky; top: 0; align-self: start; max-height: calc(var(--haut) - 92px); overflow: hidden auto; touch-action: pan-y; scrollbar-width: none; }
+.petit .fiche-membre button { min-height: 44px; }
+.petit .fiche-membre .carte { font-size: 16px; }
+
+/* --- le PVP --- */
+.petit .page.pvp, .petit .page.pvp:has(.arene-registres) { padding-top: 134px; }
+.petit .arene-registres { left: calc(20px + var(--ga)); top: 80px; }
+.petit .arene-cases { width: 100%; grid-template-columns: 1fr 1fr; gap: 18px; }
+.petit .arene-case { grid-template-rows: 196px auto; }
+.petit .arene-duel { padding: 0 24px 6px; } .petit .arene-duel canvas, .petit .arene-duel .vignette { zoom: .8; }
+.petit .arene-lames { top: 14px; } .petit .arene-mots { padding: 8px 14px 6px; } .petit .arene-mots h2 { font-size: 32px; } .petit .arene-entrer { margin: 2px 0 -34px; padding: 8px 40px 13px; font-size: 24px; }
+.petit .arene-banniere { top: 74px; font-size: 34px; }
+
+.petit .page.entrainer { grid-template: 44px max-content max-content / minmax(0, 1fr) 352px; }
+.petit .ent-camp { grid-template-rows: 36px auto auto; } .petit .ent-milieu { padding-bottom: 60px; }
+.petit .entrainer .poste-face .vignette, .petit .entrainer .poste-face canvas { max-width: 100%; }
+.petit .entrainer .reserve { grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); }
+.petit .ent-choix button { min-height: 42px; } .petit .entrainer .chercher { min-height: 40px; }
+
+.petit .page.entrainer.colisee { grid-template: 44px max-content max-content max-content max-content / minmax(0, 1fr) 372px; gap: 10px 14px; }
+.petit .colisee > .col-sable { grid-area: 2 / 1; gap: 8px; align-self: start; height: calc(var(--haut) - 146px); } .petit .colisee > .tresorerie { grid-area: 2 / 2; align-self: start; align-content: start; gap: 9px; overflow: hidden; }
+.petit .colisee > .couchettes { grid-area: 3 / 1 / 5 / 2; align-self: start; } .petit .colisee > .col-bande { grid-area: 3 / 2; min-height: 190px; align-self: start; } .petit .colisee > .wanted { grid-area: 4 / 2; margin: 8px 0; }
+.petit .ent-tete { gap: 10px; } .petit .ent-tete h2 { font-size: 28px; } .petit .ent-bilan { gap: 12px; padding: 6px 12px 8px; }
+
+.petit .page.palmares { grid-template: 44px max-content / 380px minmax(0, 1fr); }
+.petit .page.palmares.stats { grid-template: 44px max-content max-content / 400px minmax(0, 1fr); }
+.petit .page.palmares.mon-avis { grid-template: 44px max-content / 330px minmax(0, 1fr); } .petit .avis-gauche { align-content: start; } .petit .palmares .avis-choix { overflow: visible; }
+.petit .page.palmares.recompenses { grid-template: 44px max-content max-content / minmax(0, 1fr); }
+.petit .tre-colonnes { grid-template-columns: repeat(7, 176px); gap: 11px; margin: 0 calc(-20px - var(--dr)) 0 calc(-20px - var(--ga)); padding: 7px calc(20px + var(--dr)) 9px calc(20px + var(--ga)); overflow: auto hidden; touch-action: pan-x pan-y; scrollbar-width: none; }
+.petit .tre-colonne header { font-size: 15.5px; } .petit .tre-colonne .tre-chances li, .petit .tre-colonne footer p { font-size: 15px; } .petit .tre-colonne .tre-chances .sinon b { font-size: 15px; }
+.petit .sobriquet { height: 58px; } .petit .sobriquet span { font-size: 14px; } .petit .avis-visages { touch-action: pan-x pan-y; }
+.petit .pal-liste ol, .petit .pal-duels-faits ol { overflow: visible; }
+.petit button.registre { min-height: 44px; } .petit .ent-tete button.registre { min-height: 42px; }
+
+/* --- le Log Pose fou --- */
+.petit .page.horizon { overflow: hidden auto; padding-top: 84px; }
+.petit .page.lp { padding: 0; } .petit .page.lp-port { grid-template: minmax(0, 1fr) / 268px minmax(0, 1fr) 330px; gap: 11px; padding: 84px calc(14px + var(--dr)) calc(10px + .5 * var(--ba)) calc(14px + var(--ga)); }
+.petit .lp-echelle small, .petit .lp-gars span { font-size: 14px; } .petit .lp-gens { grid-auto-rows: 100px; } .petit :is(.lp-gens, .lp-echelle ol, .lp-vents ul, .ass-paliers, .ass-monde ol, .comp-gens) { touch-action: pan-y; }
+.petit .lp-port .lp-feuille { grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; padding: 20px 24px 18px; } .petit .lp-regles { grid-auto-rows: max-content; overflow-y: auto; touch-action: pan-y; }
+.petit .page.lp-mer { grid-template: 52px minmax(312px, 1fr) 90px / minmax(0, 1fr) 218px; gap: 8px; overflow: hidden auto; padding: 9px calc(12px + var(--dr)) calc(8px + .4 * var(--ba)) calc(12px + var(--ga)); }
+.petit .lp-haut button { min-height: 42px; } .petit .lp-milieu { gap: 6px; } .petit .lp-mot { padding: 3px 18px 5px; font-size: 18px; }
+.petit .lp-cap { grid-template-rows: auto minmax(50px, 1fr) auto auto auto auto; gap: 5px; padding: 13px 15px 12px; } .petit .lp-cap header { grid-template-columns: 42px 1fr; } .petit .lp-bulle { scale: .76; margin: -6px; } .petit .lp-cap header b { font-size: 19px; }
+.petit .lp-vue h3 { padding: 8px 9px 5px; font-size: 18px; } .petit .lp-cap .adversaires { zoom: .82; } .petit .lp-cap .adversaires small, .petit .lp-cap .adversaires span { font-size: 15px; } .petit .lp-cap > .principal { min-height: 44px; padding: 6px 12px 10px; }
+.petit .lp-bord { padding: 6px 10px; gap: 5px; } .petit .lp-homme { grid-template: 44px auto 8px / 1fr; gap: 2px; padding: 4px 5px 5px; } .petit .lp-homme canvas { width: 44px !important; height: 44px !important; } .petit .lp-homme .nom { font-size: 14px; } .petit .lp-homme small { top: 32px; font-size: 13px; }
+.petit .lp-vents li, .petit .lp-vents li span { font-size: 15px; }
+
+/* --- les primes, le boss de la semaine, la maitrise --- */
+.petit .prime-liste { width: 100%; grid-template-columns: 1fr 1.12fr 1fr; gap: 12px; } .petit .prime-jour { padding: 26px 20px 22px; } .petit .prime-tete { height: 132px; } .petit .hor-tete { padding: 8px 16px 10px; }
+.petit .assaut { grid-template: calc(var(--haut) - 98px) / minmax(0, 1fr) 456px 218px; gap: 10px; } .petit .ass-corps { bottom: 84px; scale: .84; transform-origin: 50% 100%; } .petit .ass-nom h2 { font-size: 32px; }
+.petit .ass-feuille { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: 6px; padding: 18px 22px 16px; } .petit .ass-paliers { grid-auto-rows: max-content; overflow-y: auto; } .petit .ass-feuille .rangee button { min-height: 44px; }
+.petit .compagnons { grid-template: calc(var(--haut) - 98px) / 322px minmax(0, 1fr) 384px; gap: 10px; } .petit .comp-gens { grid-template-columns: repeat(4, 1fr); } .petit .comp-feuille { align-content: start; overflow-y: auto; padding: 20px 22px; touch-action: pan-y; } .petit .comp-lui h2 { font-size: 32px; } .petit .comp-teinte { width: 42px; height: 42px; }
+
+/* --- les portraits --- */
+.petit .page.portraits { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 338px; gap: 12px; overflow: hidden; background-size: cover; }
+
+/* --- apres un combat --- */
+.petit .bilan { left: calc(-1 * var(--bx)); top: calc(-1 * var(--by)); right: auto; bottom: auto; width: var(--large); height: var(--haut); scale: var(--z); transform-origin: 0 0; }
+.petit .bilan > header { padding: 16px 560px 40px calc(26px + var(--ga)); } .petit .bilan > header h2 { font-size: 58px; } .petit .bilan > header p { font-size: 19px; }
+.petit .bilan-equipe { left: calc(12px + var(--ga)); bottom: calc(10px + .5 * var(--ba)); width: calc(var(--large) - 566px - var(--ga) - var(--dr)); } .petit .bilan-equipe li { padding: 9px 10px 10px; } .petit .bilan-equipe small { font-size: 14px; }
+.petit .bilan-debout { left: var(--ga); bottom: 150px; width: calc(var(--large) - 566px - var(--ga) - var(--dr)); }
+.petit .panneau.bilan-butin { right: calc(8px + var(--dr)); top: 8px; width: 528px; max-height: calc(var(--haut) - 16px); padding: 24px 28px 20px; } .petit .bilan-pages { touch-action: pan-y; }
+
+/* --- les evolutions --- */
+.petit .evoluer { height: 640px; padding: 18px 28px 14px; } .petit .evoluer[open] { gap: 8px; } .petit .evoluer header p { font-size: 15px; } .petit .evoluer-scene { overflow: hidden auto; touch-action: pan-y; grid-auto-rows: max-content; }
+.petit .evoluer-scene > section { padding: 6px 12px; } .petit .evoluer-corps { height: 176px; } .petit .evoluer-gains { margin: 6px 0 5px; } .petit .evoluer-gains dt { font-size: 13px; } .petit .evoluer-suite button { margin-top: 5px; min-height: 44px; }
+.petit .evoluer ol { flex: none; padding-bottom: 5px; touch-action: pan-x; } .petit .evoluer ol button { grid-template-rows: 54px 1fr; width: 116px; height: 104px; padding: 5px 5px 8px; gap: 2px; } .petit .evoluer ol button canvas { max-height: 54px; } .petit .evoluer ol .evoluer-niveau { top: 44px; }
+
+/* --- la taverne : le comptoir en bas, la salle remontee, celui du milieu juste au-dessus du comptoir ; les rangs et les contrats se deroulent de chaque cote --- */
+.petit .page.taverne { --zinc: 112px; --leve: calc(490px * var(--plein) + 62px + var(--zinc) - var(--haut)); padding: 0; background-size: calc(1280px * var(--plein)) auto; background-position: 50% calc(-1 * var(--leve)); }
+.petit .taverne-scene { left: 50%; top: calc(-1 * var(--leve)); margin-left: -640px; scale: var(--plein); transform-origin: 50% 0; }
+.petit .zinc { height: var(--zinc); grid-template-columns: minmax(0, 1fr) 250px 338px minmax(0, 1fr); gap: 12px; padding: 14px calc(14px + var(--dr)) calc(4px + .4 * var(--ba)) calc(14px + var(--ga)); } .petit .zinc p { font-size: 15px; line-height: 1.22; }
+.petit .tournee { height: 82px; padding: 7px 14px 11px 10px; } .petit .tournee b { font-size: 25px; }
+.petit .vedette { top: auto; bottom: calc(var(--zinc) - 5px); width: 470px; grid-template-columns: 46px 1fr 46px; gap: 2px 4px; } .petit .vedette-mots { min-width: 0; padding: 4px 26px 6px; } .petit .vedette-mots > b { font-size: 26px; } .petit .vedette-mots > span { font-size: 15px; gap: 7px; }
+.petit .vedette-fleche { width: 46px; height: 46px; } .petit .vedette-tous { display: none; } /* toucher un rang, a gauche, ouvre la meme liste */
+.petit .salle-chances { left: calc(12px + var(--ga)); top: 78px; width: 254px; padding: 10px 12px 12px; } .petit .salle-chances h2, .petit .affichage h2 { margin-bottom: 6px; font-size: 21px; }
+.petit .taux { gap: 5px; } .petit .taux button { min-height: 46px; padding: 5px 10px 6px 16px; gap: 1px 8px; } .petit .taux .etoiles { display: none; } .petit .taux strong { grid-row: 1; font-size: 21px; } .petit .taux .xp { height: 6px; margin-top: 2px; }
+.petit .mur { top: 78px; right: calc(12px + var(--dr)); bottom: calc(var(--zinc) + 4px); width: 254px; grid-template-rows: minmax(0, 1fr) auto; gap: 7px; } .petit .affichage { width: 254px; max-height: 100%; align-self: start; padding: 10px 12px 12px; overflow: hidden auto; touch-action: pan-y; scrollbar-width: none; } .petit .contrat { padding: 8px 11px; gap: 3px; } .petit .contrat:nth-child(n) { transform: none; }
+.petit .lexique-ouvrir { margin: 0; justify-self: end; min-height: 44px; }
+
+/* --- une tournee : les affiches, un peu plus petites, laissent sa place au bouton --- */
+.petit .tirage { padding: 12px 30px 0; } .petit .tirage > h2 { font-size: 30px; } .petit .tirage-pied { min-height: 62px; padding-bottom: calc(8px + .4 * var(--ba)); }
+.petit .tirage .affiches { zoom: min(var(--zoom, 1), calc(1.3333 / var(--z) - .2)); } .petit .tirage.seul .affiches { zoom: min(1, calc(1.586 / var(--z) - .24)); }
+
+/* --- l'affiche d'un duel : les deux avis de recherche au-dessus de leur equipe, sans rien couper --- */
+.petit .page.col-face { padding-top: 18px; padding-bottom: calc(12px + .5 * var(--ba)); } .petit .col-camp { gap: 10px; } .petit .col-camp .wanted { font-size: 12.4px; } .petit .col-face:not(.trouve) .col-camp .wanted { font-size: 10.2px; } .petit .col-vs p { max-width: 194px; padding: 5px 9px 7px; text-wrap: balance; }
+
+/* --- le chantier : le navire remonte, la rade tient a cote du volet --- */
+.petit .chantier-mer { top: calc(var(--haut) - 684px * var(--plein)); scale: var(--plein); transform-origin: 0 0; }
+.petit .navire-nom { left: calc(12px + var(--ga)); padding: 8px 18px 11px; } .petit .navire-nom b { font-size: 25px; }
+.petit .rade { left: calc(10px + var(--ga)); bottom: calc(8px + .4 * var(--ba)); width: calc(var(--large) - 406px - var(--ga) - var(--dr)); padding: 9px 10px 10px; gap: 4px; } .petit .rade-navire { height: 58px; } .petit .rade-navire canvas { width: 100% !important; }
+.petit .volet { right: calc(8px + var(--dr)); top: 78px; bottom: calc(6px + .4 * var(--ba)); width: 374px; padding: 20px 12px 18px 22px; } .petit .volets { gap: 4px; } .petit .volets button { min-height: 40px; font-size: 16.5px; } .petit .volet-page { touch-action: pan-y; } .petit .volet-page > button { position: sticky; bottom: -2px; z-index: 1; }
+
+/* --- le donjon : la coupe de la prison et la feuille prennent toute la hauteur, ceux qui attendent se tiennent entre les deux --- */
+.petit .descente { --cp: clamp(284px, calc(.27 * var(--large)), 326px); --f: clamp(344px, calc(.36 * var(--large)), 430px); --mi: calc((var(--cp) + 14px + var(--ga)) * var(--z) - var(--bx)); }
+.petit .coupe { left: calc((8px + var(--ga)) * var(--z) - var(--bx)); top: calc(8px - var(--by)); bottom: auto; width: var(--cp); height: calc(var(--haut) - 16px); scale: var(--z); transform-origin: 0 0; padding: 14px 15px 13px; }
+.petit .coupe h2 { font-size: 25px; } .petit .coupe .ferme small { display: none; } .petit .coupe li small { font-size: 14px; } .petit .coupe-sac { min-height: 0; padding: 6px 8px 7px 46px; } .petit .coupe-sac > span { font-size: 16px; gap: 2px 10px; }
+.petit .descente .panneau-ile { --f: inherit; top: calc(8px - var(--by)); height: calc(var(--haut) - 8px); }
+.petit .descente-menu { left: var(--mi); top: calc(12px - var(--by)); min-height: 44px; scale: var(--z); transform-origin: 0 0; }
+.petit :is(.descente-chef, .descente-debout, .descente-pris) { left: var(--mi); width: calc((var(--large) - var(--cp) - var(--f) - 22px - var(--ga)) * var(--z)); } .petit .descente-debout { scale: .88; transform-origin: 50% 100%; }
+.petit #scene:has(> .descente) > .fond { scale: 1; translate: 14px 0; } .petit .descente::before { content: ''; position: absolute; left: calc(-1 * var(--bx)); top: calc(-1 * var(--by)); width: calc(var(--mi) + var(--bx) - 14px); height: calc(var(--haut) * var(--z)); background: linear-gradient(90deg, #140b09 72%, rgba(20, 11, 9, 0)); } /* le decor garde sa taille : ceux du fond restent visibles entre la coupe et la feuille */
+@media (max-width: 760px) { .petit .vedette { width: 396px; } .petit .coupe li small, .petit .coupe-sac b { display: none; } }
+
+/* --- un avertissement rouge sombre se perd sur la mer : ici, il est clair --- */
+.mobile :is(.surgir, .partance, .embarque) .attention { color: #ffb29c; }
+
+/* --- les fenetres : des boutons a la taille d'un doigt --- */
+.petit .reglages { padding: 22px 30px 18px; } .petit .reglages[open] { gap: 10px; } .petit .reglages h2 { font-size: 30px; } .petit .reglage { min-height: 52px; } .petit .reglages .option { min-height: 40px; min-width: 46px; } .petit .interrupteur { min-height: 42px; } .petit .reglage-curseur input { height: 42px; }
+.petit .reglages[open] { grid-template: 40px auto / minmax(0, 1fr); } .petit .reglages > h2 { grid-area: 1 / 1 / 3 / 2; align-self: start; position: sticky; top: -22px; z-index: 1; margin-top: -22px; padding: 20px 0 9px; background: url(../assets/interface/papier.png); } .petit .reglages > .principal { grid-area: 1 / 1 / 3 / 2; place-self: start end; position: sticky; top: -6px; z-index: 2; min-width: 150px; min-height: 44px; margin-top: -6px; } .petit .reglages-themes { grid-area: 2 / 1; }
+.petit dialog.aide .aide-themes { flex-wrap: wrap; } .petit :is(.aide-themes button, .aide .rangee button, .journal button, .parties button) { min-height: 44px; }
+.petit dialog.aide.lexique[open]:not(.journal) { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; row-gap: 7px; height: auto; padding: 18px 28px 20px; overflow: hidden auto; touch-action: pan-y; }
+.petit .lexique header { position: sticky; top: -18px; z-index: 2; margin: -18px -6px 0; padding: 14px 6px 8px; background: url(../assets/interface/papier.png); } .petit .lexique header button { min-height: 44px; }
+.petit .lexique-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .petit .lexique-mots { gap: 16px; }
+.petit .tuile b { font-size: 15.5px; } .petit .tuile small { font-size: 14.5px; }
+
+/* --- les cartes de personnage : des chiffres qu'on lit, et le bouton avant le detail --- */
+.petit .carte-stats dt { font-size: 12.5px; } .petit .grille.quatre .carte-stats dt { font-size: 11.5px; letter-spacing: -.3px; }
+.petit .grille.quatre .carte > * { order: 2; } .petit .grille.quatre .carte > :is(.carte-image, .carte-rarete, h3, .carte-sous, .carte-stats, button) { order: 1; } .petit .grille.quatre .carte > button { margin: 3px 0 4px; min-height: 50px; } .petit .grille.quatre .carte-image { padding-top: 0; } .petit .grille.quatre .carte { padding-top: 11px; }
+
+/* --- les plus petits (667 px de large) : l'onglet ou l'on est garde son nom, les autres leur image --- */
+.petit .equipage .plaque { width: 100%; }
+@media (max-width: 760px) {
+  .petit .barre nav button[data-ico]:not([aria-current]) { padding-left: 50px; padding-right: 0; font-size: 0; } .petit .barre nav button[data-ico]:not([aria-current])::before { left: 5px; }
+  .petit .equipage .plaque { grid-template-columns: minmax(0, 1fr); padding: 7px 9px 10px; gap: 1px; } .petit .equipage .plaque small { font-size: 15px; }
+}
+
+/* --- l'ecran-titre : tout tient, meme quand le navigateur garde ses barres --- */
+@media (max-height: 400px) { .petit .titre h1 { font-size: 100px; } .petit .titre-menu { gap: 9px; } .petit .titre-menu > button { padding: 11px 20px 14px; } }
+@media (max-height: 362px) { .petit .titre h1 { font-size: 82px; } .petit .titre-menu { gap: 7px; } }
