@@ -86,6 +86,9 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(EVOLUTIONS.image(P.membre(p, id)), 120, 122)), utile: (id, sur) => P.deposer(p, id, sur) !== p, poser: gestes.deposer }); return page;
   }
 
-  return { VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
+  /** Ce que demande un sacre qui passe par Impel Down : le niveau et les etages, tant qu'il en manque. Une ligne, pas plus : la carte est deja pleine. */
+  const epreuves = (m, { niveau, descente: { faits, but } }) => `Souverain : ${[m.niveau < niveau ? `niv. ${niveau}` : null, faits < but ? `Impel Down ${faits}/${but}` : null].filter(Boolean).join(', ')}`;
+
+  return { epreuves, VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

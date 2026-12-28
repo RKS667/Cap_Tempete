@@ -94,7 +94,7 @@ var GUIDE = (function (TUTORIEL) {
     /** L'anneau va tourner : renvoie combien de fois moins vite, et rappelle quoi faire. */
     function anneau(defense) {
       if (!actif()) return 1; const sorte = defense ? 'defense' : 'attaque'; anneaux[sorte] += 1; if (anneaux[sorte] > LENTS) return 1;
-      bulle = el('aside', 'tuto tuto-anneau', defense ? 'Pare ! Clique quand le cercle touche l\'anneau blanc.' : 'Clique quand le cercle touche l\'anneau blanc !'); racine.append(bulle); return LENTEUR;
+      bulle = el('aside', 'tuto tuto-anneau', defense ? 'Pare ! Clique quand le cercle entre dans la bande dorée.' : 'Clique quand le cercle entre dans la bande dorée !'); racine.append(bulle); return LENTEUR;
     }
     const apresAnneau = (r, defense) => { if (bulle && bulle.classList.contains('tuto-anneau')) cacher(); if (!defense) note = r; };
     /** Le clavier, tant qu'une page attend. Renvoie vrai si la touche est pour lui. */

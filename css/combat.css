@@ -20,8 +20,14 @@
 .file li.prepare { box-shadow: 0 0 0 2px #24130c, 0 0 0 6px #b57bff, 0 0 0 8px #24130c; }
 .file li.prepare::after { content: '!'; position: absolute; right: -4px; bottom: -4px; width: 18px; font: 400 17px/18px var(--titre); text-align: center; background: #d3a6ff; color: #24130c; box-shadow: 0 0 0 2px #24130c; }
 .hud-reglages { position: absolute; right: 12px; top: 66px; display: flex; gap: 5px; }
-.hud-sans-ordres { position: absolute; right: 0; top: calc(100% + 7px); padding: 4px 10px; font-size: 15px; white-space: nowrap; color: #ffd9c9; background: #6b1f1a; border: 2px solid #24130c; border-radius: 4px; }
+.hud-sans-ordres { position: absolute; right: 0; top: calc(100% + 38px); padding: 4px 10px; font-size: 15px; white-space: nowrap; color: #ffd9c9; background: #6b1f1a; border: 2px solid #24130c; border-radius: 4px; }
 .hud-sans-ordres[hidden] { display: none; }
+
+/* la touche A, a droite : voir a travers les persos, et ne viser que les cases */
+.hud-percer { position: absolute; right: 12px; top: 101px; display: flex; align-items: center; gap: 7px; padding: 3px 10px 5px 6px !important; }
+.hud-percer kbd { order: -1; min-width: 0; padding: 1px 7px 2px; font-size: 13px; }
+.hud-percer strong { font: 400 13.5px/1.1 var(--titre); }
+.toile.vise-cases { cursor: crosshair; }
 
 /* le memento des effets : un petit bouton, un petit deroule, referme des qu'on joue */
 .memento { position: relative; }
@@ -106,7 +112,7 @@
 [data-animations="calmes"] .hud-conseil { animation: none; }
 
 /* --- bulle du combattant ou du terrain survole --- */
-.hud-infos { position: absolute; right: 12px; top: 112px; width: 318px; }
+.hud-infos { position: absolute; right: 12px; top: 138px; width: 318px; }
 .hud-infos.a-gauche { right: auto; left: 12px; top: 170px; }
 .bulle { display: grid; gap: 4px; padding: 15px 20px 17px; font-size: 14.5px; line-height: 1.32; color: var(--papier); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
 .bulle strong { font: 400 21px/1.1 var(--titre); color: var(--craie); }

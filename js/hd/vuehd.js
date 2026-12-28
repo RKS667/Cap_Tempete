@@ -58,9 +58,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
    */
   async function prechauffer(ecran, village) {
     cadence = FLUIDITE.creer(ecran); if (temoin) return;
-    const { image } = preparer(), TEMOIN = { '0,0': 'bloc', '1,0': 'abri', '2,0': 'hauteur', '3,0': 'piege', '4,0': 'eau', '5,0': 'baril', '6,0': 'borne', '7,0': 'glace', '0,1': 'canon', '1,1': 'affut', '2,1': 'passerelle', '3,1': 'mer' }, decor = DECOR3D.construire('volcan', 1, { terrain: TEMOIN }), { scene, ambiance } = decor, camera = creerCamera(), effets = EFFETS3D.creer(scene, ambiance, X.des(1), plancheDe), marques = creerMarques(scene), bulle = creerBulle(scene), perso = creerPerso(Object.keys(PIXELS)[0], ambiance, 1);
-    scene.add(DECOR3D.construireTerrain(TEMOIN, ambiance, 'volcan'), perso.mesh); allumer(scene, []);
-    poser(perso, PIXELS[perso.id].anims.attente[0]); bulle.visible = true; [...marques.cases.flatMap((c) => [c.fond, c.bord, c.menace]), marques.anneau].forEach((m) => { m.material.opacity = 0.5; });
+    const { image } = preparer(), TEMOIN = { '0,0': 'bloc', '1,0': 'abri', '2,0': 'hauteur', '3,0': 'piege', '4,0': 'eau', '5,0': 'baril', '6,0': 'borne', '7,0': 'glace', '0,1': 'canon', '1,1': 'affut', '2,1': 'passerelle', '3,1': 'mer' }, decor = DECOR3D.construire('volcan', 1, { terrain: TEMOIN }), { scene, ambiance } = decor, camera = creerCamera(), effets = EFFETS3D.creer(scene, ambiance, X.des(1), plancheDe), marques = creerMarques(scene), bulle = creerBulle(scene), [perso, fantome] = [0, 1].map(() => creerPerso(Object.keys(PIXELS)[0], ambiance, 1)); percer(fantome, 0.5);
+    scene.add(DECOR3D.construireTerrain(TEMOIN, ambiance, 'volcan'), perso.mesh, fantome.mesh); allumer(scene, []);
+    [perso, fantome].forEach((o) => poser(o, PIXELS[o.id].anims.attente[0])); bulle.visible = true; [...marques.cases.flatMap((c) => [c.fond, c.bord, c.menace]), marques.anneau].forEach((m) => { m.material.opacity = 0.5; });
     effets.maj({ calme: false, voile: { force: 0.5 }, effets: [{ type: 'boule', p: 0.4, x: 640, y: 400, sol: 420, r: 60, couleur: '#ffffff', couleur2: '#ffffff' }, { type: 'eclat', p: 0.4, x: 700, y: 400, sol: 420, r: 40, sens: 1, couleur: '#ffffff', image: perso.id, serie: 'attente' }], particules: [{ x: 640, y: 400, sol: 420, r: 4, vie: 1, couleur: '#ffffff' }] }, 1, 900, lieu);
     installerCamera(camera, REPOS);
     temoin = { combat: await essayer(image, scene, camera, { distance: REPOS.d, marge: NET }), decor, effets, marques, bulle, perso, cartes: await prechaufferCartes(image), ile: await prechaufferIle(image), village: await prechaufferLieu(image, village) };
@@ -125,7 +125,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   function surEcran(c, v) { const p = v.clone().project(c); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
 
   // --- personnages -----------------------------------------------------------
-  const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura; uniform vec3 lueur;\n';
+  const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura; uniform vec3 lueur; uniform float presence;\n';
   const NUAGES = { jour: 0.24, nuit: 0.1 }, GRAND_JOUR = 1.8; // force de l'ombre des nuages ; GRAND_JOUR : un soleil plus faible que ca, c'est la nuit
   const ECLAIR = 0.05, eclatDe = (d) => (d.eclat ? d.eclat() * ECLAIR : 0); // ce que la foudre du lointain eclaircit de l'image
   const ombrages = (a) => (a.image && a.image.nuages !== undefined ? a.image.nuages : a.dedans || a.ferme || a.sousTerre ? 0 : a.soleil[1] >= GRAND_JOUR ? NUAGES.jour : NUAGES.nuit);
@@ -152,16 +152,23 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
 
   /** Perso pixel : eclaire par le decor, lisere de lumiere cote soleil, disparition en pixels. */
   function creerPerso(id, { bord: couleurBord, soleil: [, , [, sy, sz]] }, versSoleil, carrure = 1, contour = null) {
-    const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, aura: { value: p.aura || contour ? 1 : 0 }, lueur: { value: contour ? new T.Color(contour).multiplyScalar(1.35) : new T.Color(...OR_APOGEE) } };
+    const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, presence: { value: 1 }, aura: { value: p.aura || contour ? 1 : 0 }, lueur: { value: contour ? new T.Color(contour).multiplyScalar(1.35) : new T.Color(...OR_APOGEE) } };
     const face = sz < 0 ? [sy / Math.hypot(sy, sz), sz / Math.hypot(sy, sz)] : [0.85, 0.53]; for (let i = 0; i < 4; i++) g.attributes.normal.setXYZ(i, 0, ...face); // a contre-jour, il se tourne vers la lumiere : on doit toujours bien le voir
     const m = new T.MeshLambertMaterial({ map: texture(id), alphaTest: 0.5, side: T.DoubleSide });
-    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = PIXEL_AVANT + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 grain = floor(vMapUv / texel); if (fract(sin(dot(grain, vec2(12.9898, 78.233))) * 43758.5) > fondu) discard; float vide = 1. - step(.5, texture2D(map, vMapUv + jour * texel).a); float cerne = 1. - step(.5, min(min(texture2D(map, vMapUv + vec2(texel.x, 0.)).a, texture2D(map, vMapUv - vec2(texel.x, 0.)).a), min(texture2D(map, vMapUv + vec2(0., texel.y)).a, texture2D(map, vMapUv - vec2(0., texel.y)).a)));').replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * .6) * .94; outgoingLight += bordure * (diffuseColor.rgb * .8 + .12) * vide * .7; outgoingLight = mix(outgoingLight, lueur, aura * cerne); outgoingLight = mix(outgoingLight, vec3(1.15), eclat * .62) * vif;\n#include <opaque_fragment>'); };
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = PIXEL_AVANT + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 grain = floor(vMapUv / texel); if (fract(sin(dot(grain, vec2(12.9898, 78.233))) * 43758.5) > fondu) discard; float vide = 1. - step(.5, texture2D(map, vMapUv + jour * texel).a); float cerne = 1. - step(.5, min(min(texture2D(map, vMapUv + vec2(texel.x, 0.)).a, texture2D(map, vMapUv - vec2(texel.x, 0.)).a), min(texture2D(map, vMapUv + vec2(0., texel.y)).a, texture2D(map, vMapUv - vec2(0., texel.y)).a)));').replace('#include <opaque_fragment>', 'outgoingLight = max(outgoingLight, diffuseColor.rgb * .6) * .94; outgoingLight += bordure * (diffuseColor.rgb * .8 + .12) * vide * .7; outgoingLight = mix(outgoingLight, lueur, aura * cerne); outgoingLight = mix(outgoingLight, vec3(1.15), eclat * .62) * vif;\n#include <opaque_fragment>\n gl_FragColor.a = presence;'); };
     m.customProgramCacheKey = () => 'perso'; const mesh = new T.Mesh(g, m); mesh.castShadow = true; mesh.frustumCulled = false; const sacree = p.sacre ? lueurSacree(p.haut / UNITE, sacreDe(id)) : null; if (sacree) mesh.add(sacree); return { sacree, id, carrure: carrure * STATURES.de(id), mesh, uniformes: u, pose: null, sol: 0, versSoleil };
   }
 
   function poser(o, pose) {
     if (o.pose === pose) return; o.pose = pose; const [x, y, l, h, ax, ay] = pose, p = PIXELS[o.id], q = o.mesh.geometry.attributes, g = -ax / UNITE, d = (l - ax) / UNITE, haut = ay / UNITE, bas = (ay - h) / UNITE;
     [[g, haut], [d, haut], [g, bas], [d, bas]].forEach(([a, b], i) => q.position.setXYZ(i, a, b, 0)); [[x, y], [x + l, y], [x, y + h], [x + l, y + h]].forEach(([a, b], i) => q.uv.setXY(i, a / p.l, 1 - b / p.h)); q.position.needsUpdate = q.uv.needsUpdate = true;
+  }
+
+  const APRES_LES_CASES = 5; // plus que tous les marquages au sol
+  /** Voir a travers quelqu'un : il se dessine apres les cases, et les laisse paraitre. presence : 1, on ne voit que lui. */
+  function percer(o, presence) {
+    const m = o.mesh.material, oui = presence < 1; if (m.transparent !== oui) { m.transparent = oui; m.needsUpdate = true; o.mesh.renderOrder = oui ? APRES_LES_CASES : 0; }
+    o.uniformes.presence.value = presence; if (o.sacree) o.sacree.material.opacity *= presence;
   }
 
   const FOULEE = 1.7; // longueur d'un tour de marche complet, en hauteurs de corps
@@ -230,7 +237,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const cible = () => { if (!S.devant || S.calme) return REPOS; const p = persos[S.devant].mesh.position; return { x: p.x * 0.16, y: 0.56, z: REPOS.z + (p.z + 0.3) * 0.1, d: 12.4 }; }; // un leger rapprochement : la scene doit rester lisible
 
     function dessiner(ms, dt) {
-      const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
+      const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); moteur.image.rendre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });

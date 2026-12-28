@@ -1,12 +1,12 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES) {
   'use strict';
 
   let S = null; // scene en cours
 
   const TOUCHES_TECHNIQUES = ['2', '3', '7']; // la troisieme vient de l'evolution portee
   const VIOLET = '#d3a6ff', MOUILLE = '#a5ecff'; // coups annonces ; chutes a l'eau
-  const ANNEAU = { duree: 780, ideal: 0.72, parfait: 62, bon: 135, debut: 130, suite: 70 }; // suite : le temps de voir le resultat avant que le coup parte
+  const NOTES = { parfait: { attaque: 'Parfait !', defense: 'Parade !', couleur: '#ffe06b', son: 'parfait' }, bon: { attaque: 'Bien !', defense: 'Bloqué', couleur: '#d8f0ff', son: 'parade' } }, MANQUES = { tot: 'Trop tôt !', tard: 'Trop tard !' }; // ce que dit l'anneau
   const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
   const TEMPO = { titre: 800, ligne: 900, reddition: 700, reflexion: 60, case: 92, arrivee: 40, elan: 190, suite: 200, apresCoup: 170, retour: 120, garde: 130, annonce: 400, chute: 280, disparition: 220, souffle: 260, vague: 900, debarque: 460, culbute: 230, plongee: 300, remonte: 340, glisse: 85, ordre: 260, pouvoir: 280 }; // en ms, a vitesse 1
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
@@ -15,6 +15,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
   const seul = (geste) => HAKI.enAuto(geste, S.boss ? sansOrdres() : null, S.haki, S.options.difficulte), autoCoute = () => Boolean(S.boss || S.haki > 0); // ce que vaut un coup en Auto ici, et s'il y perd quelque chose
   const coutSansOrdres = () => `−${Math.round((1 - seul('attaque')) * 100)} % de dégâts, +${Math.round((seul('defense') - 1) * 100)} % reçus`, direSansOrdres = () => `${S.haki > 0 ? 'Ici, tout le monde maîtrise le Haki. Sans tes ordres, l\'équipage se fait balayer' : 'Face à un chef, personne ne se bat bien sans tes ordres'} : ${coutSansOrdres()}.`;
   const { PRECISION } = HAKI;
+  const TENUE = 400; // touche A gardee plus longtemps que ca, en ms : on ne voulait qu'un coup d'oeil
 
   // --- outils ----------------------------------------------------------------
   const cleCase = (c) => c.x + ',' + c.y;
@@ -34,7 +35,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     return scene.options.vitesse * (ennemi ? ALLURE.ennemi : 1) * (scene.presse && !scene.tour ? ALLURE.presse : 1);
   }
 
-  /** Anime pendant `ms`, ou jusqu'a ce que fn renvoie true. `reel` : ignore l'acceleration (pour l'anneau). */
+  /** Anime pendant `ms`, ou jusqu'a ce que fn renvoie true. `reel` : ignore l'acceleration. */
   function animer(ms, fn, reel) {
     const scene = S;
     return new Promise((fini) => {
@@ -91,6 +92,13 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     b.hidden = !o; if (o) b.title = `Ordre de ton navire, une fois par combat, sans finir ton tour. ${o.texte}`; ['pointerenter', 'focus'].forEach((t) => b.addEventListener(t, voir(true))); ['pointerleave', 'blur'].forEach((t) => b.addEventListener(t, voir(false))); return b;
   }
 
+  /** « Voir a travers » : les persos deviennent transparents et ne prennent plus le clic. Seules les cases se visent, meme celle qu'un geant cachait. */
+  function voirCases(oui) { S.cases = oui; S.hud.percer.setAttribute('aria-pressed', String(oui)); S.vue.toile.classList.toggle('vise-cases', oui); S.reviser(); }
+  function boutonPercer() {
+    const b = bouton('petit hud-percer', 'Voir à travers les persos', '', () => voirCases(!S.cases), 'A'); b.setAttribute('aria-pressed', 'false'); b.title = 'Les persos deviennent transparents, et tu ne vises plus que les cases. Appuie encore sur A pour revenir, ou garde la touche enfoncée pour un coup d\'œil.';
+    b.addEventListener('click', (ev) => { if (ev.detail) b.blur(); }); return b; // a la souris, Espace doit rester au bon moment
+  }
+
   function monterHud(racine, signal) {
     const h = el('div', 'hud'); h.dataset.climat = S.biome; const haut = el('div', 'hud-haut'), bas = el('div', 'hud-bas');
     const elan = (camp, nom) => { const b = el('div', 'elan elan-' + camp); b.append(el('span', '', nom), el('div', 'elan-points')); return b; };
@@ -107,7 +115,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     const infos = el('div', 'hud-infos'); infos.hidden = true;
     const defis = el('ul', 'hud-defis');
     const ordre = boutonOrdre();
-    const gauche = el('div', 'hud-gauche'); gauche.append(message, defis, ordre); h.append(haut, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, emotes, file, message, defis, ordre, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
+    const gauche = el('div', 'hud-gauche'), percer = boutonPercer(); gauche.append(message, defis, ordre); h.append(haut, percer, reglages, gauche, infos, bas); racine.append(h); S.hud = { racine: h, emotes, percer, file, message, defis, ordre, infos, bas, memento, sablier, elan: { joueur: h.querySelector('.elan-joueur .elan-points'), ennemi: h.querySelector('.elan-ennemi .elan-points') } };
   }
 
   /** Celui qui porte une emote : celui qui joue s'il est de ce camp, sinon le premier encore debout. */
@@ -314,7 +322,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
   async function jouerCase(uid, u, T, c) {
     const cible = R.uniteEn(S.e, c.x, c.y), refuser = (texte) => { dire(texte); SONS.jouer('refus'); return false; };
     if (T.cle === 'bousculer' && !R.bousculables(S.e, u).some((b) => b.x === c.x && b.y === c.y)) return refuser(cible ? 'Impossible de le faire reculer.' : 'Personne à bousculer ici.');
-    if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y); return true; }
+    if (T.cle) { const v = viseePour(u, T.cle, c.x, c.y); if (!v) return refuser('Personne à toucher ici.'); const cle = T.cle; S.tour = null; rafraichir(); await executer(uid, cle, v.x, v.y, c); return true; }
     if (cible && soigne(u) && (cible.camp === u.camp || !frappe(u))) { const v = cible.camp === u.camp && viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(cible.camp === u.camp ? 'Trop loin pour le soigner.' : `${R.technique('attaque', u).nom} soigne, et ne blesse personne. Choisis une technique.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     if (cible && vaAuxSiens(u, R.technique('attaque', u), c.x, c.y)) { const v = viseePour(u, 'attaque', c.x, c.y); if (!v) return refuser(`${nomDe(cible)} a déjà tous ses PV.`); S.tour = null; rafraichir(); await executer(uid, 'attaque', v.x, v.y); return true; }
     if (cible && cible.camp !== u.camp) {
@@ -387,18 +395,33 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     S.e = R.deplacer(S.e, uid, but.x, but.y); v.sens = unite(uid).sens; v.anim = 'attente';
   }
 
-  /** Anneau a rythme : renvoie 'parfait', 'bon' ou 'rate'. */
+  // --- l'anneau du bon moment : voir anneau.js ---------------------------------
   /** Ce que vaut un geste. En Auto contre un chef, les siens se battent sans ordres. */
   const justesse = (geste, note) => (S.auto ? seul(geste) : HAKI.justesse(geste, note, S.haki, S.options.difficulte));
-  async function minutage(uid, defense) {
-    if (S.auto || S.presse) return 'rate'; if (!S.options.minutage) return S.duel ? 'rate' : 'libre';
-    const a = { uid, p: 0, ideal: ANNEAU.ideal, defense, resultat: null }; S.anneau = a;
-    S.frappe = () => { const ms = a.p * ANNEAU.duree; if (a.resultat || ms < ANNEAU.debut) return; const ecart = Math.abs(ms - ANNEAU.ideal * ANNEAU.duree); a.resultat = ecart <= ANNEAU.parfait ? 'parfait' : ecart <= ANNEAU.bon ? 'bon' : 'rate'; };
-    const lenteur = S.guide ? S.guide.anneau(defense) : 1, limite = ANNEAU.ideal * ANNEAU.duree + ANNEAU.bon; let vu = null; // au-dela, il est trop tard : inutile de faire attendre
-    await animer(ANNEAU.duree * lenteur, (p) => { const ms = p * ANNEAU.duree; if (!a.resultat) { a.p = p; return ms > limite || S.presse; } if (vu === null) vu = ms; return ms - vu >= ANNEAU.suite; }, true);
-    S.frappe = null; S.anneau = null; const r = a.resultat || 'rate'; if (S.guide) S.guide.apresAnneau(r, defense);
-    if (r !== 'rate') { flotter(uid, defense ? (r === 'parfait' ? 'Parade !' : 'Bloqué') : (r === 'parfait' ? 'Parfait !' : 'Bien !'), r === 'parfait' ? '#ffe06b' : '#d8f0ff', 24, 176); SONS.jouer(r === 'parfait' ? 'parfait' : 'parade'); }
-    return r;
+  /** Ceux que le coup touche, celui de la case cliquee d'abord : c'est lui qui porte l'anneau. */
+  const rangerVises = (touches, { x, y }) => [...touches].sort((a, b) => Number(b.x === x && b.y === y) - Number(a.x === x && a.y === y)).map((c) => c.uid);
+  /** Ce que l'appui a donne, ecrit juste au-dessus de l'anneau : la ou le joueur regarde. */
+  function direNote(a) {
+    const [uid] = a.vises, n = NOTES[a.note], haut = ANNEAU.cercles(a, S.vue.tete(uid).h).mot; if (!n) { flotter(uid, MANQUES[a.sens], '#ffb3a1', 26, haut); SONS.jouer('manque'); return; }
+    flotter(uid, a.defense ? n.defense : n.attaque, n.couleur, 27, haut); SONS.jouer(n.son);
+  }
+  /** Un appui, clic ou touche, a l'heure `quand`. Il compte pour l'anneau en cours ; juste apres sa fin, on dit au moins pourquoi il n'a servi a rien. */
+  function appuyer(quand) {
+    if (TEMOIN.fige()) return; const avant = S.anneau;
+    if (avant) { S.anneau = ANNEAU.appuyer(avant, quand); if (!avant.note && S.anneau.note) direNote(S.anneau); return; }
+    if (!S.echo || S.echo.note || S.tour || S.marche) return; S.echo = { ...S.echo, note: 'rate', sens: 'tard' }; direNote(S.echo);
+  }
+  /** Fait tourner l'anneau juste avant de dessiner l'image t : ce qu'on voit est ce qui compte. Fini, il s'efface pendant que le coup part. */
+  function tournerAnneau(scene, t, dt) {
+    if (scene.echo) { const age = scene.echo.age + dt; scene.echo = age < ANNEAU.TEMPS.tard ? { ...scene.echo, age } : null; }
+    if (!scene.anneau) return; const a = ANNEAU.avancer(scene.anneau, t, TEMOIN.fige()); scene.anneau = a; if (!scene.quitte && !ANNEAU.fini(a)) return;
+    const rendre = scene.rendreAnneau; Object.assign(scene, { anneau: null, rendreAnneau: null, echo: { ...a, age: 0 } }); rendre(a.note || 'rate');
+  }
+  /** Le bon moment : renvoie 'parfait', 'bon', 'rate', ou 'libre' pour qui a coupe l'anneau. Il va a son allure, meme quand on accelere le combat : on peut toujours parer. */
+  async function minutage(vises, defense) {
+    if (S.auto) return 'rate'; if (!S.options.minutage) return S.duel ? 'rate' : 'libre';
+    S.echo = null; S.anneau = ANNEAU.creer({ vises, defense, lenteur: S.guide ? S.guide.anneau(defense) : 1 });
+    const note = await new Promise((ok) => { S.rendreAnneau = ok; }); if (S.guide) S.guide.apresAnneau(note, defense); return note;
   }
 
   /** Points au sol utiles aux effets, en pixels de la scene. */
@@ -431,15 +454,15 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); return m;
   }
 
-  /** Joue le geste de l'attaque, avec l'anneau si `vise` est touche. Renvoie la note, ou null si le joueur a quitte. */
-  async function jouerGeste(uid, cle, x, y, vise) {
+  /** Joue le geste de l'attaque, avec l'anneau s'il touche ceux d'en face, `vises`. Renvoie la note, ou null si le joueur a quitte. */
+  async function jouerGeste(uid, cle, x, y, vises) {
     const u = unite(uid), v = S.vis[uid], t = R.technique(cle, u); S.devant = uid; dire(nomDe(u) + ' : ' + t.nom); flotter(uid, t.nom, '#fff3cf', cle === 'attaque' ? 18 : 23, 150);
     const contact = t.forme === 'charge' || (t.forme === 'cible' && R.distance(u, { x, y }) === 1 && !vaAuxSiens(u, t, x, y)), but = RENDU.proj(x, y);
     if (contact) await glisser(uid, but.x - 66 * v.sens * RENDU.zoom(y), but.y + 2, t.forme === 'charge' ? 300 : 200);
     if (S.quitte) return null;
     v.anim = 'attaque'; v.prog = 0; let note = 'rate'; prendreElan(u, cle, x, y);
     const elan = animer(TEMPO.elan, (p) => { v.prog = p * 0.5; });
-    if (vise) note = await minutage(vise, !mien(u)); await elan; if (S.quitte) return null;
+    if (vises.length) note = await minutage(vises, !mien(u)); await elan; if (S.quitte) return null;
     const { impact, secousse, sons } = lancerEffets(u, cle, x, y), sonner = partitionner(sons, impact);
     await animer(impact, (p) => { v.prog = 0.5 + p * 0.25; sonner(p); });
     animer(TEMPO.suite, (p) => { v.prog = 0.75 + p * 0.24; }); // le geste finit sa course pendant que les degats s'affichent
@@ -507,19 +530,20 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     if (!S.quitte) { if (cle === 'tournee') flotter(uid, '+' + (r.etat.elan.joueur - S.e.elan.joueur) + ' élan', '#ffe06b', 28); if (cle === 'doublon') flotter(uid, 'Rejouera juste après', '#ffe06b', 24); await conclure(uid, r); } n.remove();
   }
 
-  async function executer(uid, cle, x, y) {
+  /** clic : la case que le joueur a montree, quand le coup est vise d'ailleurs. */
+  async function executer(uid, cle, x, y, clic = { x, y }) {
     S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
-    const vise = adverses.length && cle !== 'bousculer' ? adverses[0].uid : null, sansElan = Boolean(R.technique(cle, u).sansElan); if (S.duel && mien(u)) S.duel.dire({ t: 'geste', cle, x, y });
-    const note = await jouerGeste(uid, cle, x, y, vise); if (!note) return; // pousser ne blesse pas : pas d'anneau
-    if (S.duel) { await conclureDuel(uid, cle, x, y, vise ? note : null, sansElan); return; }
+    const vises = cle === 'bousculer' ? [] : rangerVises(adverses, clic), sansElan = Boolean(R.technique(cle, u).sansElan); if (S.duel && mien(u)) S.duel.dire({ t: 'geste', cle, x, y });
+    const note = await jouerGeste(uid, cle, x, y, vises); if (!note) return; // pousser ne blesse pas : pas d'anneau
+    if (S.duel) { await conclureDuel(uid, cle, x, y, vises.length ? note : null, sansElan); return; }
     await conclure(uid, R.agir(S.e, uid, cle, x, y, justesse(mien(u) ? 'attaque' : 'defense', note)), note === 'parfait' && !(mien(u) && sansElan) ? ['joueur'] : []);
   }
 
   /** Le coup prepare au tour precedent tombe, sur ceux qui sont restes dans la zone, amis ou ennemis. */
   async function tomberAnnonce(uid) {
-    const u = unite(uid), { cle, dx, dy } = u.annonce, vises = R.menaces(S.e).filter((m) => m.par === uid), adverse = vises.find((m) => !m.allie);
+    const u = unite(uid), { cle, dx, dy } = u.annonce, vises = R.menaces(S.e).filter((m) => m.par === uid), adverses = vises.filter((m) => !m.allie).map((m) => unite(m.uid)), but = { x: u.x + dx, y: u.y + dy };
     rafraichir(); S.vis[uid].sens = Math.sign(dx) || S.vis[uid].sens;
-    const note = R.casesAnnoncees(S.e, u).length ? await jouerGeste(uid, cle, u.x + dx, u.y + dy, adverse ? adverse.uid : null) : 'rate'; if (!note) return;
+    const note = R.casesAnnoncees(S.e, u).length ? await jouerGeste(uid, cle, but.x, but.y, rangerVises(adverses, but)) : 'rate'; if (!note) return;
     if (!vises.length) { flotter(uid, 'Dans le vide !', '#bfe4ff', 24, 176); SONS.jouer('parade'); }
     await conclure(uid, R.declencher(S.e, uid, justesse('defense', note)), note === 'parfait' ? ['joueur'] : []);
   }
@@ -607,31 +631,39 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     return mien(u) && Boolean(libre || (occupant && !mien(occupant)));
   }
 
+  /** L'heure vraie d'un appui : celle ou le clavier ou la souris l'a envoye, meme si l'ordinateur etait occupe a dessiner. */
+  const heureDe = (ev) => { const ici = performance.now(); return ev.timeStamp <= ici && ici - ev.timeStamp < 200 ? ev.timeStamp : ici; };
+
   function brancher(toile, signal) {
     const point = (ev) => { const b = toile.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * RENDU.L, (ev.clientY - b.top) / b.height * RENDU.H]; };
-    const viser = (ev) => { const [px, py] = point(ev), montree = S.guide && S.guide.sous(px, py); if (montree) return montree; const c = S.vue.caseSous(px, py), u = S.vue.uniteSous(S, px, py); return !u || (c && caseAvantPerso(c, u, !S.vue.uniteSous(S, px, py, true))) ? c : { x: u.x, y: u.y }; };
+    const viser = (ev) => { const [px, py] = point(ev), montree = S.guide && S.guide.sous(px, py); if (montree) return montree; const c = S.vue.caseSous(px, py); if (S.cases) return c; const u = S.vue.uniteSous(S, px, py); return !u || (c && caseAvantPerso(c, u, !S.vue.uniteSous(S, px, py, true))) ? c : { x: u.x, y: u.y }; };
     const survoler = (c) => { if ((c && cleCase(c)) === (S.survol && cleCase(S.survol))) return; S.survol = c; majSurbrillance(); majInfos(); };
-    toile.addEventListener('pointermove', (ev) => survoler(viser(ev)), { signal }); toile.addEventListener('pointerleave', () => survoler(null), { signal });
-    window.addEventListener('pointerdown', (ev) => { S.passer = true; S.appui = Boolean(S.tour || S.marche); if (S.frappe && !ev.target.closest('button')) S.frappe(); }, { signal });
+    let souris = null; S.reviser = () => { if (souris) survoler(viser(souris)); }; // la souris n'a pas bouge, mais ce qu'elle montre a change
+    toile.addEventListener('pointermove', (ev) => { souris = { clientX: ev.clientX, clientY: ev.clientY }; survoler(viser(ev)); }, { signal }); toile.addEventListener('pointerleave', () => { souris = null; survoler(null); }, { signal });
+    const estA = (ev) => String(ev.key).toLowerCase() === 'a' && !ev.ctrlKey && !ev.altKey && !ev.metaKey; let tenue = null; // la lettre, et non la place : A n'est pas au meme endroit sur tous les claviers
+    window.addEventListener('pointerdown', (ev) => { S.passer = true; S.appui = Boolean(S.tour || S.marche); if (!ev.target.closest('button')) appuyer(heureDe(ev)); }, { signal });
     // un clic commence avant le tour du joueur (pour passer l'ouverture, par exemple) ne donne pas d'ordre
     toile.addEventListener('click', (ev) => { const c = viser(ev); survoler(c); if (c && S.appui && (S.tour || S.marche)) commander({ type: 'case', ...c }); }, { signal });
     window.addEventListener('keydown', (ev) => {
       if (S.guide && S.guide.touche(ev)) return; if (ev.code === 'KeyE' && !ev.repeat && S.hud.emotes && !document.querySelector('dialog[open]')) { S.hud.emotes.basculer(); return; }
-      if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; if (S.frappe) S.frappe(); } return; }
+      if (estA(ev)) { if (!ev.repeat && !document.querySelector('dialog[open]')) { tenue = { avant: S.cases, quand: ev.timeStamp }; SONS.jouer('clic'); voirCases(!S.cases); } return; }
+      if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; appuyer(heureDe(ev)); } return; }
       if (!(S.tour || S.marche) || document.querySelector('dialog[open]')) return;
       const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
-      if (fleches) { ev.preventDefault(); const c = S.survol || u; survoler({ x: Math.max(0, Math.min(R.COLS - 1, c.x + fleches[0])), y: Math.max(0, Math.min(R.LIGNES - 1, c.y + fleches[1])) }); return; }
+      if (fleches) { ev.preventDefault(); souris = null; const c = S.survol || u; survoler({ x: Math.max(0, Math.min(R.COLS - 1, c.x + fleches[0])), y: Math.max(0, Math.min(R.LIGNES - 1, c.y + fleches[1])) }); return; }
       if (cles[n]) { if (S.e.elan[S.moi] >= R.technique(cles[n], u).cout && (n !== '5' || S.marche || R.bousculables(S.e, u).length)) commander({ type: 'cle', cle: cles[n], clavier: true }); else SONS.jouer('refus'); }
       else if (n === '4') commander({ type: 'garde' }); else if (n === '6') { if (S.tour && ORDRES.possible(S.e)) commander({ type: 'ordre' }); else SONS.jouer('refus'); } else if (ev.code === 'Escape') commander({ type: 'annuler' });
       else if (ev.code === 'Enter' && S.survol && !(ev.target instanceof HTMLButtonElement)) commander({ type: 'case', ...S.survol });
     }, { signal });
-    window.addEventListener('keyup', (ev) => { if (ev.code !== 'Space') return; S.presse = false; if (!S.tour) ev.preventDefault(); }, { signal });
+    window.addEventListener('keyup', (ev) => {
+      if (tenue && estA(ev)) { if (ev.timeStamp - tenue.quand > TENUE) voirCases(tenue.avant); tenue = null; return; } if (ev.code !== 'Space') return; S.presse = false; if (!S.tour) ev.preventDefault();
+    }, { signal });
     window.addEventListener('blur', () => { S.presse = false; }, { signal });
   }
 
   function boucle() {
     const scene = S; let avant = performance.now();
-    const pas = (t) => { if (scene.termine) return; const dt = TEMOIN.fige() ? 0 : Math.max(0, Math.min(50, t - avant)); avant = t; scene.allure = allureDe(scene); RENDU.avancer(scene, dt); scene.vue.dessiner(t, dt); if (scene.guide) scene.guide.dessiner(); requestAnimationFrame(pas); };
+    const pas = (t) => { if (scene.termine) return; const dt = TEMOIN.fige() ? 0 : Math.max(0, Math.min(50, t - avant)); avant = t; scene.allure = allureDe(scene); tournerAnneau(scene, t, dt); RENDU.avancer(scene, dt); scene.vue.dessiner(t, dt); if (scene.guide) scene.guide.dessiner(); requestAnimationFrame(pas); };
     requestAnimationFrame(pas);
   }
 
@@ -689,7 +721,7 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
     (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)]));
     S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
-      biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, frappe: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
+      biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, rendreAnneau: null, echo: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, cases: false, presence: 1, reviser: () => {}, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
@@ -709,4 +741,4 @@ var COMBAT = (function (D, R, B, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES);

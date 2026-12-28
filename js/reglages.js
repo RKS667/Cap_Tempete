@@ -11,7 +11,7 @@ var REGLAGES = (function (SONS) {
     { nom: 'Combat', lignes: [
       { champ: 'difficulte', nom: 'Difficulté', choix: Object.entries(difficultes).map(([cle, d]) => [cle, d.nom]), texte: (o) => phrase(difficultes[o.difficulte].texte) },
       { champ: 'vitesse', nom: 'Vitesse', choix: [[1, '1'], [2, '2'], [3, '3']], texte: () => 'Se change aussi en plein combat.' },
-      { champ: 'minutage', nom: 'Coups au bon moment', texte: () => 'Clique quand le cercle touche l\'anneau, pour frapper plus fort ou parer.' },
+      { champ: 'minutage', nom: 'Coups au bon moment', texte: () => 'Clique quand le cercle touche la bande dorée : tu frappes fort, ou tu pares.' },
       { champ: 'annonces', nom: 'Coups annoncés', texte: () => 'Un ennemi marqué « ! » prépare une grosse attaque : à toi de l\'éviter.' },
     ] },
     { nom: 'Aider le jeu', lignes: [

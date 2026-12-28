@@ -295,11 +295,9 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const x = POUVOIRS.TOUS[m.id]; if (!x) return null; const actif = POUVOIRS.de(m.id, EVOLUTIONS.sacre(m)), futur = !EVOLUTIONS.sacre(m) && EVOLUTIONS.sacrable(m.id) ? POUVOIRS.de(m.id, true).plus : null;
       return el('p', { classe: `pouvoir-unique${actif ? '' : ' a-venir'}`, style: `--rarete:${TAVERNE.RARETES[actif ? EQUIPAGE.rangDe(m) : 'souverain'].couleur}` }, el('small', {}, actif ? 'Pouvoir unique, toujours actif' : 'Pouvoir unique, une fois Souverain'), el('b', {}, (actif || x).nom), el('span', {}, (actif || x).texte), futur ? el('span', { classe: 'pouvoir-futur' }, `Une fois Souverain, ${futur}`) : null);
     }
-    /** Ce que demande un sacre qui passe par Impel Down : le niveau et les etages, tant qu'il en manque. */
-    const epreuves = (m, { niveau, descente: { faits, but } }) => `Souverain : ${[m.niveau < niveau ? `niveau ${niveau}` : null, faits < but ? `${but} étages d'Impel Down (${faits}/${but})` : null].filter(Boolean).join(' et ')}`;
     /** Le dernier rang, pour ceux qui peuvent le prendre : ce qui manque encore, ou le bouton du sacre. */
     function ligneSacre(m, o) {
-      const manque = { forme: () => `Souverain à partir de ${EVOLUTIONS.formeDuSacre(m.id).nom}`, niveau: () => (o.descente ? epreuves(m, o) : `Souverain au niveau ${o.niveau}`), etages: () => epreuves(m, o), place: () => 'Déjà deux Souverains au combat' }[o.attend]; if (manque) return el('p', { classe: 'promotion sacre-attend', title: o.attend === 'place' ? `Mets l'un des deux en réserve, et ${nomDe(m.id)} pourra devenir Souverain.` : o.descente ? 'Les étages se prennent dans le donjon d\'Impel Down, en une seule descente.' : '' }, manque());
+      const manque = { forme: () => `Souverain à partir de ${EVOLUTIONS.formeDuSacre(m.id).nom}`, niveau: () => (o.descente ? EQUIPAGE.epreuves(m, o) : `Souverain au niveau ${o.niveau}`), etages: () => EQUIPAGE.epreuves(m, o), place: () => 'Déjà deux Souverains au combat' }[o.attend]; if (manque) return el('p', { classe: 'promotion sacre-attend', title: o.attend === 'place' ? `Mets l'un des deux en réserve, et ${nomDe(m.id)} pourra devenir Souverain.` : o.descente ? `Il faut le niveau ${o.niveau}, et ${o.descente.but} étages du donjon d'Impel Down pris en une seule descente.` : '' }, manque());
       const agir = async () => { if (partie.ecus < o.prix) return; const avant = m; avancer(P.promouvoir(partie, m.id)); const apres = P.membre(partie, m.id); if (apres.grade === avant.grade) return; await SACRE.montrer(avant, apres, { el, planche: ctx.moteur().planche, jouer: SONS.jouer, calme: calmes() }); ecranEquipage(); };
       return el('button', { classe: 'promouvoir sacrer', 'data-action': 'promouvoir', disabled: partie.ecus < o.prix, clic: agir }, `Devenir Souverain (${o.prix} berrys)`);
     }
@@ -317,12 +315,17 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const dedans = partie.equipe.includes(m.id), max = m.niveau >= P.NIVEAU_MAX, prix = P.prixEntrainement(m, partie), jauge = jaugeXp(m), xp = EQUIPAGE.direXp(m); jauge.classList.add('chiffree'); jauge.append(el('b', {}, xp)); jauge.title = max ? xp : `Encore ${EQUIPAGE.milliers(P.xpPour(m.niveau) - m.xp)} d'expérience avant le niveau ${m.niveau + 1}.`;
       const placer = () => { if (!dedans && P.basculerEquipe(partie, m.id) === partie) { vueEquipage = { ...vueEquipage, echange: m.id }; ecranEquipage(); scene.querySelector('.poste-face:not(:disabled)').focus(); return; } avancer(P.basculerEquipe(partie, m.id)); SONS.jouer('pas'); ecranEquipage(); };
       const c = ctx.cartemembre(m, jauge, boutonTalents(m), boutonEvolutions(m), lignePromotion(m), ligneHorizon(m), el('button', { classe: 'placer' + (dedans ? '' : ' principal'), 'data-action': 'placer', disabled: dedans && partie.equipe.length < 2, clic: placer }, dedans ? 'Mettre en réserve' : 'Envoyer au combat'), el('button', { 'data-action': 'entrainer', disabled: max || partie.ecus < prix, clic: () => { avancer(P.entrainer(partie, m.id)); SONS.jouer('soin'); ecranEquipage(); } }, max ? 'Niveau maximum' : `Entraîner : niv. ${m.niveau + 1} (${prix} berrys)`));
-      if (dedans) c.classList.add('dedans'); return ctx.retournable(c, m, ouverte);
+      if (dedans) c.classList.add('dedans'); return ctx.retournable(lisible(c), m, ouverte);
+    }
+    /** Quand il y a trop a lire pour l'ecran, c'est le texte qui defile, ou que soit la molette sur la carte : les boutons, eux, restent toujours sous les yeux. */
+    function lisible(carte) {
+      const texte = el('div', { classe: 'carte-texte' }), lignes = [...carte.children].filter((n) => !n.matches('.carte-image, .carte-rarete, h3, button, .promotion')); lignes[0].before(texte); texte.append(...lignes); carte.classList.toggle('serree', carte.querySelectorAll('.promotion').length > 1);
+      carte.addEventListener('wheel', (ev) => { if (!texte.contains(ev.target)) texte.scrollTop += ev.deltaY * (ev.deltaMode ? 33 : 1); }, { passive: true }); return carte;
     }
     /** Ce qui permet de retrouver le bouton actif apres avoir redessine la page. */
     const marqueDe = (n) => ['membre', 'reglage', 'meneur', 'action'].filter((k) => n && n.dataset && n.dataset[k]).map((k) => `[data-${k}="${n.dataset[k]}"]`)[0];
     function ecranEquipage() {
-      const ancienne = scene.querySelector('.page.equipage'), liste = ancienne && ancienne.querySelector('.reserve'), haut = liste ? liste.scrollTop : 0, actif = ancienne && marqueDe(document.activeElement), deDos = ancienne && ancienne.querySelector('.retournee'), avant = ancienne && ancienne.dataset.choisi;
+      const ancienne = scene.querySelector('.page.equipage'), liste = ancienne && ancienne.querySelector('.reserve'), haut = liste ? liste.scrollTop : 0, actif = ancienne && marqueDe(document.activeElement), deDos = ancienne && ancienne.querySelector('.retournee'), avant = ancienne && ancienne.dataset.choisi, lu = ancienne && ancienne.querySelector('.carte-texte'), ligne = lu ? lu.scrollTop : 0;
       vueEquipage = EQUIPAGE.accorder(partie, ancienne ? vueEquipage : { ...vueEquipage, echange: null }); const id = vueEquipage.choisi, regler = (champs) => { vueEquipage = { ...vueEquipage, ...champs }; ecranEquipage(); };
       const page = EQUIPAGE.creer(ctx, partie, vueEquipage, carteDe(P.membre(partie, id), Boolean(deDos && deDos.dataset.id === id)), FICHES.ligneLiens(partie.equipe, 'Deux membres d\'un même groupe au combat se renforcent.'), {
         choisir: (qui) => regler({ choisi: qui, echange: null }), regler, chercher: (cherche) => { vueEquipage = { ...vueEquipage, cherche }; },
@@ -334,7 +337,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         former: () => FORMATION.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, changer: (q) => { avancer(q); SONS.jouer('pas'); }, fermer: () => ecranEquipage() }),
       });
       page.dataset.choisi = id; if (avant !== id) page.querySelector('.fiche-membre').classList.add('neuve'); afficher(barre('equipage'), page);
-      const neuve = page.querySelector('.reserve'), cible = actif && page.querySelector(actif); if (neuve) neuve.scrollTop = haut; if (cible) cible.focus({ preventScroll: true });
+      const neuve = page.querySelector('.reserve'), cible = actif && page.querySelector(actif); if (neuve) neuve.scrollTop = haut; if (avant === id) page.querySelector('.carte-texte').scrollTop = ligne; if (cible) cible.focus({ preventScroll: true });
     }
 
     // --- taverne, chantier, portraits ------------------------------------------------------------------------------

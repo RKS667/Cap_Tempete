@@ -105,7 +105,11 @@
 .etendue .poste-face.evolue::after { right: 6px; bottom: auto; top: 6px; }
 @keyframes attendre-place { to { transform: translateY(-5px); } }
 .fiche-membre { grid-column: 2; grid-row: 1 / 3; min-height: 0; }
-.fiche-membre .pivot > .carte { min-height: 618px; padding-top: 13px; padding-bottom: 12px; }
+.fiche-membre .pivot > .carte { min-height: 618px; max-height: 630px; padding-top: 13px; padding-bottom: 12px; }
+.fiche-membre .pivot > .carte.serree, .serree .carte-texte { gap: 3px; }
+/* trop a lire pour l'ecran : le texte defile, la place de sa barre est prise dans la marge de la carte, et les boutons ne bougent pas */
+.carte-texte { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; margin-right: -14px; padding-right: 3px; overflow: hidden auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.carte-texte > * { flex: none; }
 .fiche-membre .pivot > .carte > button { margin-top: 0; padding: 7px 10px 9px; font-size: 17px; }
 .fiche-membre .pivot > .carte > .talents-carte { margin-top: auto; }
 .fiche-membre.neuve > * { animation: presenter .22s ease-out; }

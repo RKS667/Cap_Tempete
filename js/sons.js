@@ -69,6 +69,7 @@ var SONS = (function (ORCHESTRE, BRUITAGES, RUMEURS) {
     cristal: () => suite([1568, 2093, 2637], 0.035, { type: 'triangle', vol: 0.16, duree: 0.3 }),
     parade: () => { note(900, 0.1, { type: 'triangle', vol: 0.3 }); note(1350, 0.14, { type: 'triangle', vol: 0.2 }); },
     parfait: () => suite([784, 1047, 1568], 0.045, { type: 'triangle', vol: 0.25 }),
+    manque: () => { note(208, 0.13, { type: 'triangle', vol: 0.3, glisse: 0.62 }); bruit(0.05, { vol: 0.2, freq: 480 }); },
     soin: () => suite([523, 659, 784, 1047], 0.07, { type: 'sine', vol: 0.25 }),
     cri: () => suite([262, 330, 392], 0.06, { type: 'sawtooth', vol: 0.18, duree: 0.25 }),
     plouf: () => { note(420, 0.16, { type: 'sine', vol: 0.35, glisse: 0.3 }); bruit(0.55, { vol: 0.55, freq: 1300, type: 'bandpass' }); note(95, 0.3, { type: 'sine', vol: 0.35, glisse: 0.6 }); },

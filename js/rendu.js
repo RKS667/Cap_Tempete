@@ -1,10 +1,11 @@
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
   const VIOLET = '#d3a6ff'; // coups annonces
   const POLICE = '"Enseigne du Cap", "Arial Narrow", sans-serif', AMPLEUR = 1.14; // la police des menus est etroite : un peu plus grande, elle se lit aussi bien
+  const FANTOME = 0.4; // ce qu'il reste des persos quand on voit a travers
   const NOTES_MAX = 6; // raisons affichees au-dessus d'une cible, les plus fortes d'abord
   const images = IMAGES.reserve((id) => (PLANCHES[id].src ? Promise.resolve(PLANCHES[id].src) : IMAGES.parFichier(id))), image = (id) => images.prendre(id).im;
 
@@ -168,7 +169,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     c.fillStyle = `rgba(0,0,0,${0.3 * v.alpha * (1 - (v.plonge || 0))})`; c.beginPath(); c.ellipse(v.x, v.y + 2, 42 * z, 11 * z, 0, 0, 7); c.fill();
     if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
-    dessinerPerso(c, EVOLUTIONS.image(u), v, t, z * (u.carrure || 1));
+    dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1));
   }
 
   /** Pied et hauteur d'une unite a l'ecran, en rendu classique. */
@@ -272,10 +273,22 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     dessinerAlertes(c, S, ou); dessinerTextes(c, S, placer); dessinerApercus(c, S, ou); dessinerAnneau(c, S, ou);
   }
 
+  const TEINTES = { attaque: ['#ff7a3d', '#ffdcb0'], defense: ['#2ff0d2', '#c8fff3'] }, OR = '#ffd23f'; // le cercle, puis son mot ; la parade n'est pas du bleu de « Garde »
+  const cerner = (c, x, y, r, epais, couleur, alpha = 1) => { c.globalAlpha = alpha; c.lineWidth = epais; c.strokeStyle = couleur; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
+  /** Quatre coins autour d'un corps : lui aussi va prendre le coup. */
+  function marquerVise(c, { x, y, h }, couleur) {
+    const l = Math.max(26, h * 0.3), haut = y - h * 0.92, bas = y - 4, k = 12;
+    [['#10181e', 8], [couleur, 4]].forEach(([teinte, epais]) => { c.lineWidth = epais; c.strokeStyle = teinte; c.beginPath(); [[x - l, haut, 1, 1], [x + l, haut, -1, 1], [x - l, bas, 1, -1], [x + l, bas, -1, -1]].forEach(([a, b, i, j]) => { c.moveTo(a + i * k, b); c.lineTo(a, b); c.lineTo(a, b + j * k); }); c.stroke(); });
+  }
+  /** L'anneau du bon moment, sur le corps du premier vise. La bande doree est large comme « Parfait », la piste sombre comme « Bien » : ce qu'on voit est ce qui compte. S.echo : celui qui vient de finir s'efface. */
   function dessinerAnneau(c, S, ou) {
-    const a = S.anneau; if (!a) return; const v = ou(a.uid), y = v.y - 62, r = 34, ext = r + Math.max(-26, (a.ideal - a.p) * 150), proche = Math.abs(a.p - a.ideal) < 0.09;
-    c.lineWidth = 7; c.strokeStyle = 'rgba(12,20,26,.75)'; c.beginPath(); c.arc(v.x, y, r, 0, 7); c.stroke(); c.lineWidth = 4; c.strokeStyle = '#fff6d8'; c.stroke();
-    if (!a.resultat) { c.lineWidth = 6; c.strokeStyle = proche ? '#ffd23f' : a.defense ? '#7cc9ff' : '#ff7a52'; c.beginPath(); c.arc(v.x, y, Math.max(6, ext), 0, 7); c.stroke(); texte(c, a.defense ? 'PARE !' : 'FRAPPE !', v.x, y - 62, 19, a.defense ? '#bfe4ff' : '#ffd9a8'); }
+    const a = S.anneau || S.echo, reste = !a || S.anneau ? 1 : 1 - a.age / ANNEAU.TEMPS.fondu; if (!a || reste <= 0) return;
+    const v = ou(a.vises[0]), { centre, mot, r, cercle, bande, marge, dedans } = ANNEAU.cercles(a, v.h), y = v.y - centre, [teinte, clair] = TEINTES[a.defense ? 'defense' : 'attaque'], tonne = a.pouls * 5, juste = a.note ? a.note !== 'rate' : dedans; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.globalAlpha = reste; a.vises.slice(1).forEach((uid) => marquerVise(c, ou(uid), teinte));
+    cerner(c, v.x, y, r, marge * 2, '#0a1018', 0.42 * reste); cerner(c, v.x, y, r, bande * 2, OR, (juste ? 0.95 : 0.4) * reste); [-bande, bande].forEach((d) => cerner(c, v.x, y, r + d, 2, '#fff3c4', 0.9 * reste));
+    const ton = a.note === 'rate' ? '#ff5a4d' : juste ? '#ffffff' : teinte; cerner(c, v.x, y, cercle + tonne, 10, '#0a1018', 0.8 * reste); cerner(c, v.x, y, cercle + tonne, 5.5, ton, reste);
+    if (S.anneau && !a.note) { c.globalAlpha = 1; texte(c, a.defense ? 'PARE !' : 'FRAPPE !', v.x, v.y - mot, 23, clair, { epais: 5 }); if (S.presse) texte(c, 'Relâche Espace, puis appuie', v.x, y + r + marge + 16, 15, '#fff6d8'); }
+    c.restore();
   }
 
   const TOMBEE = 220, LEVEE = 480; // en ms : la scene s'assombrit vite et s'eclaire plus doucement
@@ -286,6 +299,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     S.effets = S.effets.map((f) => ({ ...f, p: f.boucle ? (f.p + vite / f.duree) % 1 : f.p + vite / f.duree })).filter((f) => f.p < 1); S.voile = voiler(S.voile, vite);
     S.textes = S.textes.map((f) => ({ ...f, p: f.p + dt / f.duree })).filter((f) => f.p < 1);
     const k = dt / 16; S.particules = S.particules.map((q) => ({ ...q, x: q.x + q.vx * k, y: q.y + q.vy * k, vy: q.vy + q.g * k, vie: q.vie - q.usure * k })).filter((q) => q.vie > 0);
+    const voulue = S.cases && !S.devant ? FANTOME : 1, reste = voulue - S.presence; S.presence = Math.abs(reste) < 0.01 ? voulue : S.presence + reste * Math.min(1, 0.22 * k); // S.cases : on voit a travers les persos, sauf pendant une attaque
     S.secousse *= 0.86 ** k; Object.values(S.vis).forEach((v) => { v.flash *= 0.82 ** k; }); R.vivants(S.e).forEach((u) => { const v = S.vis[u.uid]; v.pv += (u.pv - v.pv) * Math.min(1, 0.16 * k); });
   }
 
@@ -328,4 +342,4 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
   return { L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS);
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU);

@@ -58,7 +58,7 @@ var TUTORIEL = (function (D, R) {
     },
     frapper(e, u, T, { minutage }) {
       const p = plan(e, u.uid, 'attaque', { bouge: T.bouge }); if (!p) return null;
-      return versCible('frapper', p.cible, 'Frapper', `Clique ${nommer(p.cible)}. Le chiffre au-dessus de sa tête dit combien il va perdre.${minutage ? ' Un cercle va se refermer sur lui : clique encore, pile quand il touche l\'anneau blanc.' : ''}`);
+      return versCible('frapper', p.cible, 'Frapper', `Clique ${nommer(p.cible)}. Le chiffre au-dessus de sa tête dit combien il va perdre.${minutage ? ' Un cercle va se refermer sur lui : clique encore, pile quand il entre dans la bande dorée.' : ''}`);
     },
     technique(e, u, T) {
       const cle = payable(e, u, T); if (!cle) return null; const p = plan(e, u.uid, cle, { bouge: T.bouge }), t = R.technique(cle, u); if (!p) return null;
