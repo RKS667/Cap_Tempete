@@ -158,7 +158,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     const [x, y, l, h, ax, ay] = poseDe(id, v, t), f = taille(id) * z, sansKo = v.anim === 'ko' && !PLANCHES[id].anims.ko.length;
     const souffle = v.anim === 'attente' ? 1 + Math.sin((t + v.decalage) / 320) * 0.012 : 1;
     c.save(); c.globalAlpha = v.alpha; c.translate(v.x, v.y + v.dy - (v.vol || 0)); if (sansKo || v.couche) c.rotate(-1.25 * v.sens);
-    c.scale(f * v.sens, f * souffle); if (PLANCHES[id].aura) { const bat = Math.sin(t / 260); c.shadowColor = PLANCHES[id].sacre ? (bat > 0 ? '#ffffff' : '#ff5f78') : AURA; c.shadowBlur = PLANCHES[id].sacre ? 16 + 8 * Math.abs(bat) : 10 + 4 * bat; } if (v.flash > 0.05) c.filter = `brightness(${1 + v.flash * 1.6})`;
+    c.scale(f * v.sens, f * souffle); if (PLANCHES[id].aura) { const bat = Math.sin(t / 260); c.shadowColor = PLANCHES[id].sacre ? (bat > 0 ? '#ffffff' : PLANCHES[id].sacre) : AURA; c.shadowBlur = PLANCHES[id].sacre ? 16 + 8 * Math.abs(bat) : 10 + 4 * bat; } if (v.flash > 0.05) c.filter = `brightness(${1 + v.flash * 1.6})`;
     const vu = h * (1 - (v.plonge || 0)); if (vu > 1) c.drawImage(image(id), x, y, l, vu, -ax, -ay + (h - vu), l, vu); c.restore(); // il s'enfonce : le bas disparait d'abord
   }
 
@@ -315,7 +315,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   // --- images pour les menus -------------------------------------------------
   /** Petit canvas : 'tete' (portrait) ou 'corps' (personnage entier). */
   function vignette(id, l, h, cadrage = 'corps') {
-    const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) toile.classList.add('sacree'); if (cadrage !== 'tete' && CADRER.classe(id)) toile.classList.add('colosse');
+    const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) { toile.classList.add('sacree'); toile.style.setProperty('--sacre', PLANCHES[id].sacre); } if (cadrage !== 'tete' && CADRER.classe(id)) toile.classList.add('colosse');
     const peindre = () => dessinerVignette(toile.getContext('2d'), id, l, h, cadrage); if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); })); return toile;
   }
   function dessinerVignette(c, id, l, h, cadrage) {

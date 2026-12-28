@@ -23,7 +23,6 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
   ];
   const semaine = (ms) => SAISON.semaine(ms), entier = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max;
   const duJour = (ms) => LISTE[semaine(ms) % LISTE.length];
-  const ouvert = (p) => p.ouvertes.some(P.auNouveauMonde) || Boolean(p.colosse);
   /** Le monstre lui-meme : au niveau de tous, toutes ses evolutions, tous ses talents, et deux tours par manche (seul). */
   const monstre = (ms) => ({ ...X.monter(duJour(ms).id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE, masse: CORIACE, hargne: HARGNE, carrure: TAILLE, seul: true });
   let retenu = null; // ses PV ne changent pas de la semaine : on ne les calcule qu'une fois
@@ -51,6 +50,6 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
   /** Le classement de la semaine : nous, et ceux des relais. lignes : MONDIAL.suivre ; [{ id, nom, degats, moi, carte }]. */
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
-  return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, ouvert, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
+  return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
 if (typeof module !== 'undefined') module.exports = COLOSSE;

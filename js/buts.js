@@ -14,6 +14,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   function promotion(p, m) {
     const o = P.promotion(p, m); if (!o || (!o.bloque && p.ecus >= o.prix) || o.attend === 'place') return [];
     if (o.attend === 'forme') { const but = o.forme.rang, fait = m.stade || 0; return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : ${o.sacre ? 'devenir' : 'passer'} ${o.nom}`, detail: `${fait}/${but} évolution${but > 1 ? 's' : ''}`, part: fait / but }]; }
+    if (o.attend === 'etages') return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : devenir ${o.nom}`, note: 'Des étages du donjon d\'Impel Down, en une seule descente.', detail: `${o.descente.faits}/${o.descente.but} étages`, part: o.descente.faits / o.descente.but }];
     return [{ genre: 'promotion', ou: 'equipage', id: m.id, texte: `${nomDe(m.id)} : passer ${o.nom}`, ...(o.bloque ? { detail: `niv. ${m.niveau}/${o.niveau}`, part: versNiveau(m, 1, o.niveau) } : { detail: `${p.ecus}/${o.prix} berrys`, part: p.ecus / o.prix }) }];
   }
   /** Sa prochaine evolution, quand il ne lui manque plus qu'une chose : des pieces, ou le niveau. */

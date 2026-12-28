@@ -47,6 +47,8 @@ var STATURES = (function (CORPS, CARRURES) {
     teach_empereur: 1.08, wapol: 1.1, hiriluk: 1.08, brook: 1.08, brook_gentleman: 1.08, brook_retour: 1.08, roger_reves: 1.08, buggy_corsaire: 1.08, absalom: 1.1, whitey_bay: 1.05, belo_betty: 1.05, uta: 1.05, rebecca: 1.05, zeff: 1.06,
   };
 
+  /** L'image d'origine : sans la marque d'une apogee, d'un sacre ou d'un costume de zombie. */
+  const sans = (id) => id.replace(/(_apogee)?(_sacre|_zombie)?$/, '');
   const personne = (image) => (CM[image] || COMME[image] ? image : personneDe(image)), personneDe = (image) => { const k = image.lastIndexOf('_'); return k < 0 ? null : personne(image.slice(0, k)); };
   /** La taille de cette image dans l'histoire, en centimetres, ou rien si ce n'est pas un personnage. */
   function cm(image) { if (FORMES[image]) return FORMES[image]; const qui = personne(image); return qui ? CM[qui] || CM[COMME[qui]] : null; }
@@ -54,19 +56,19 @@ var STATURES = (function (CORPS, CARRURES) {
   /** De combien agrandir le dessin de cette image. 1 pour une bete, un habitant ou un inconnu. */
   function de(id) {
     if (HABITANTS[id]) return HABITANTS[id];
-    const image = id.replace(/_(apogee|sacre|zombie)$/, ''), taille = cm(image), corps = CORPS[image], colosse = COLOSSES[personne(image)]; if (!taille || !corps) return 1;
+    const image = sans(id), taille = cm(image), corps = CORPS[image], colosse = COLOSSES[personne(image)]; if (!taille || !corps) return 1;
     if (colosse) return BASE * colosse / corps;
     return borner(BASE * Math.min(PLAFOND, (taille / MOYEN) ** DOUCEUR) * (POSTURES[image] || 1) / corps, ETIRER);
   }
   /** Quelqu'un qui domine tout le monde, a n'importe quel moment de son histoire : les menus aussi le montrent plus grand. */
-  const colosse = (id) => Boolean(COLOSSES[personne(id.replace(/_(apogee|sacre|zombie)$/, ''))]);
+  const colosse = (id) => Boolean(COLOSSES[personne(sans(id))]);
   const CASE = 70, DRESSE = 1.12, SIGNE = 1.65, AIR = 0.28; // une case, en pixels ; ce dont un dessin est etire vers le haut ; la hauteur d'un signe au-dessus d'une tete ordinaire ; l'air qu'on laisse, en cases
   /** A quelle hauteur ecrire un signe pour qu'il passe au-dessus de cette tete, et pas sur le visage d'un geant. echelle : la taille que le lieu impose, s'il en impose une. */
-  function dessus(id, echelle) { const corps = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
+  function dessus(id, echelle) { const corps = CORPS[sans(id)], e = echelle || de(id); return Math.max(SIGNE, corps ? corps * e / CASE * DRESSE + AIR : (HABITANTS[id] ? 2.1 : SIGNE) * e); }
 
   const JEU = 0.15, ECARTS = [0.8, 2.4]; // en cases : l'air entre deux corps qui marchent l'un derriere l'autre, et ce que leur ecart peut valoir au moins et au plus
   /** La place que prend cette image, en cases. Un inconnu compte pour quelqu'un d'ordinaire. */
-  const largeur = (id) => (CARRURES[id.replace(/_(apogee|sacre|zombie)$/, '')] || CASE - JEU * CASE) * de(id) / CASE;
+  const largeur = (id) => (CARRURES[sans(id)] || CASE - JEU * CASE) * de(id) / CASE;
   /** De combien ces deux-la doivent s'ecarter pour ne pas se marcher dessus : plus ils sont larges, plus ils se suivent de loin. */
   const ecart = (devant, derriere) => borner((largeur(devant) + largeur(derriere)) / 2 + JEU, ECARTS);
 

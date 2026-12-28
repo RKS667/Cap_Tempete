@@ -30,12 +30,12 @@ var ENTREE = (function (D, T, FICHES, DOSSIERS, EVOLUTIONS, PANTIN, LUEURS, AFFI
 
   /**
    * Joue l'entree par-dessus la fenetre. t.sacre : c'est un sacre, les tambours le portent. La promesse est tenue quand on passe, ou toute seule si `seule`.
-   * @param {{ el: Function, dans: HTMLElement, planche: Function, jouer: (nom: string) => void, son: string, mot: string, calme: boolean, seule: boolean, surPassage: (f: Function) => void }} o surPassage recoit de quoi passer : a l'eclair d'abord, puis a la suite ; tout de suite a la suite si net
+   * @param {{ el: Function, dans: HTMLElement, planche: Function, jouer: (nom: string) => void, son: string, mot: string, battement?: string, calme: boolean, seule: boolean, surPassage: (f: Function) => void }} o surPassage recoit de quoi passer : a l'eclair d'abord, puis a la suite ; tout de suite a la suite si net
    */
-  function montrer(t, { el, dans, planche, jouer, son, mot, calme, seule, surPassage }) {
+  function montrer(t, { el, dans, planche, jouer, son, mot, battement = 'coeur', calme, seule, surPassage }) {
     return new Promise((fini) => {
       const r = T.RARETES[t.rarete], montee = calme ? 0 : t.sacre ? SACRE.montee : MONTEE[t.rarete], tambours = t.sacre && !calme ? TAMBOURS : null, d = { tambours, planche: planche(EVOLUTIONS.image(t)), ton: r.couleur, clair: LUEURS.eclaircir(r.couleur, 0.55), montee, choc: SECOUSSE[t.rarete], calme }; let avance = 0, eclate = false, sorti = false, heure = 0, battus = 0;
-      const scene = LUEURS.animer(el, 'entree-toile', (c, ms) => { heure = ms + avance; peindre(c, heure, d); while (tambours && battus < tambours.length && heure >= tambours[battus]) { battus++; if (heure < montee) jouer('coeur'); } if (!eclate && heure >= montee) { eclate = true; n.classList.add('montre'); jouer(son); } if (seule && heure > montee + TENUE[t.rarete]) sortir(); });
+      const scene = LUEURS.animer(el, 'entree-toile', (c, ms) => { heure = ms + avance; peindre(c, heure, d); while (tambours && battus < tambours.length && heure >= tambours[battus]) { battus++; if (heure < montee) jouer(battement); } if (!eclate && heure >= montee) { eclate = true; n.classList.add('montre'); jouer(son); } if (seule && heure > montee + TENUE[t.rarete]) sortir(); });
       const n = el('div', { classe: 'entree', 'data-rarete': t.rarete, style: `--halo:${r.couleur}` }, scene.toile, mots(el, t, mot), el('p', { classe: 'entree-suite' }, 'Clique pour continuer'));
       const sortir = () => { if (sorti) return; sorti = true; n.classList.add('sort'); setTimeout(() => { scene.arreter(); n.remove(); fini(); }, calme ? 0 : 180); };
       surPassage((net) => { if (net || eclate) sortir(); else avance += Math.max(0, montee - heure); }); if (!calme && !t.sacre) jouer('montee'); dans.append(n);

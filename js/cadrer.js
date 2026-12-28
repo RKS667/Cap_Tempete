@@ -8,7 +8,7 @@ var CADRER = (function (CORPS, STATURES) {
    * { f : echelle, de : premiere colonne montree, sl : colonnes montrees, coupe : [a gauche, a droite] }
    */
   function corps(id, { pl, ph, ax }, pose, l, h, entiere = false) {
-    const haut = CORPS[id.replace(/_(apogee|sacre|zombie)$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), f = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * (entiere ? 1 : DEBORDE)))) * MARGE;
+    const haut = CORPS[id.replace(/(_apogee)?(_sacre|_zombie)?$/, '')], part = haut ? Math.min(1, haut / pose) : 1, entier = Math.min(l / pl, h / ph), voulu = VISE * h / (ph * part), f = Math.min(h / ph, Math.max(entier, Math.min(voulu, entier * (entiere ? 1 : DEBORDE)))) * MARGE;
     const sl = Math.min(pl, Math.floor(l / f)), de = Math.round(Math.max(0, Math.min(pl - sl, ax - sl / 2))); return { f, de, sl, coupe: [de > 0, de + sl < pl] };
   }
   /** Efface en fondu les bords coupes d'une toile de l sur h. */

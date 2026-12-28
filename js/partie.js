@@ -27,7 +27,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   /** Le niveau jusqu'ou l'experience rentre pleinement, la ou l'histoire en est. */
   function horizon(p) {
-    if (p.gagnees.includes(FIN_HAUTE)) return NIVEAU_MAX;
+    if (auBout(p)) return NIVEAU_MAX;
     const loin = Math.max(1, ...p.ouvertes.filter((id) => SAGA.ILES.includes(id)).map((id) => ile(id).niveau));
     return Math.floor(lireLigne(HORIZON.points, loin));
   }
@@ -39,6 +39,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const direHaki = (p, idIle) => (auNouveauMonde(idIle) ? HAKI.dire(hakiDe(p, idIle)) : '');
   /** Ceux qui ont tenu jusque-la sont des durs : ils valent bien plus que leur niveau. haki : sa force ; avec lui, cela passe quand on a une grosse avance. */
   const AGUERRIS = { pv: 1.8, atk: 1.4 }, aguerrir = (m, haki) => (haki ? { ...m, coriace: (m.coriace || 1) * (1 + (AGUERRIS.pv - 1) * haki), hargne: (m.hargne || 1) * (1 + (AGUERRIS.atk - 1) * haki) } : m);
+  /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvre l'onglet Log Pose, voir horizon.js. */
+  const auBout = (p) => p.gagnees.includes(FIN_HAUTE);
   /** Au large de cette mer : on le mesure a la prochaine ile a prendre, ou a la derniere quand tout est pris. */
   function hakiAuLarge(p, mer) {
     if (mer !== NOUVEAU_MONDE) return 0; const l = D.ILES.filter((i) => i.mer === mer && p.ouvertes.includes(i.id)).sort((a, b) => a.niveau - b.niveau), la = l.find((i) => !p.gagnees.includes(i.id)) || l.at(-1); return la ? hakiDe(p, la.id) : 1;
@@ -282,14 +284,18 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // --- promotions ----------------------------------------------------------------
   // Niveau et prix d'une promotion. Elle monte d'une marche, et d'une seule : voir rareteAu et PASSAGES dans regles.js. Le rang 4 est celui du sacre : voir EVOLUTIONS.
   const PROMOTIONS = { 2: { niveau: 8, prix: 350 }, 3: { niveau: 22, prix: 1400 }, 4: { niveau: 50, prix: 6000 } };
-  /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, ou deux Souverains deja au combat avec lui. null si rien. */
-  const freinSacre = (p, m, niveau) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
+  /** Les etages d'Impel Down pris en une seule descente, au mieux. Une partie d'avant le 27/12/2026 en comptait six, qui en valent sept : voir donjon.js. */
+  const etagesPris = (p) => { const { record = 0, etages } = p.donjon || {}; return !etages && record === 6 ? 7 : record; };
+  /** Ce qu'un sacre demande au donjon : { faits, but }, ou null. */
+  const descenteDuSacre = (p, id) => { const { etages: but } = EVOLUTIONS.SACRES[id] || {}; return but ? { faits: Math.min(but, etagesPris(p)), but } : null; };
+  /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, les etages d'Impel Down, ou deux Souverains deja au combat avec lui. null si rien. */
+  const freinSacre = (p, m, niveau, descente) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : descente && descente.faits < descente.but ? 'etages' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
   /** Ce qui empeche encore une promotion ordinaire : des evolutions, ou le niveau. Qui a deja ete promu avant cette regle garde son rang. */
   const freinRang = (m, rang, niveau) => (EVOLUTIONS.avantRang(m, rang) ? 'forme' : m.niveau < niveau ? 'niveau' : null);
-  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions } ou null. attend : ce qui manque, « niveau », « forme » ou « place ». forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
+  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions, descente } ou null. attend : ce qui manque, « niveau », « forme », « etages » ou « place ». descente : { faits, but }, pour un sacre qui passe par Impel Down. forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { niveau, prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, attend = roi ? freinSacre(p, m, niveau) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
-    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang) };
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, niveau = (roi && EVOLUTIONS.SACRES[m.id].niveau) || PROMOTIONS[rang].niveau, descente = roi ? descenteDuSacre(p, m.id) : null, attend = roi ? freinSacre(p, m, niveau, descente) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
+    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang), descente };
   }
   /** Le rang, en rarete, qu'une forme ouvre a quelqu'un : « elite », « legende », « souverain », ou null. */
   function rangOuvert(id, f) {
@@ -322,7 +328,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
 
   /** Avance les contrats avec ce qui vient d'arriver et les paie. Renvoie { partie, payes }. */
   function suivreContrats(p, x) {
-    const { contrats, payes: remplis } = C.avancer(p.contrats || C.nouveaux(p.graine), x), jour = p.chasses ? CHASSES.avancer(p, x, niveauRevanche(p), { chasse: x.chasse }) : null, siens = p.exploits ? EXPLOITS.suivre({ ...p, equipage: x.avant || p.equipage }, p.equipage, x) : null; // les primes du jour et la maitrise ne comptent qu'une fois l'onglet Log Pose ouvert, voir horizon.js
+    const { contrats, payes: remplis } = C.avancer(p.contrats || C.nouveaux(p.graine), x), fini = auBout(p), jour = fini && p.chasses ? CHASSES.avancer(p, x, niveauRevanche(p), { chasse: x.chasse }) : null, siens = fini && p.exploits ? EXPLOITS.suivre({ ...p, equipage: x.avant || p.equipage }, p.equipage, x) : null; // les primes du jour et la maitrise ne comptent qu'une fois l'onglet Log Pose ouvert, voir horizon.js
     const payes = [...remplis, ...(jour ? jour.payes.map((c) => ({ ...c, sorte: 'prime' })) : []), ...(siens ? siens.neufs.map(({ id, cle }) => { const d = EXPLOITS.defis(p, membre(p, id)).find((y) => y.cle === cle); return { cle: `${id}:${cle}`, sorte: 'exploit', nom: `${D.PERSOS[id].nom}, ${d.nom}`, texte: d.prix, ecus: 0, planches: 0 }; }) : [])], somme = (champ) => payes.reduce((s, c) => s + (c[champ] || 0), 0);
     const q = { ...p, contrats, ecus: p.ecus + somme('ecus'), planches: (p.planches || 0) + somme('planches'), ...(jour ? { chasses: jour.chasses } : {}), ...(siens ? { exploits: siens.exploits } : {}) }; return { partie: somme('pieces') || somme('offertes') ? gagnerPieces(offrir(q, somme('offertes')), somme('pieces')) : q, payes };
   }
@@ -446,7 +452,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, palierA, palier, palierAuLarge, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, auBout, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, palierA, palier, palierAuLarge, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));

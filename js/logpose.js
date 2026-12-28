@@ -69,8 +69,6 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   /** Ce qu'en dit la partie, remis d'aplomb. Un voyage abime est oublie, le reste est garde. */
   function lire(p) { const l = p.logpose || {}, bon = (k) => (entier(l[k], 998) ? l[k] : 0), gagnes = bon('gagnes'); return { haut: Math.max(1, gagnes + 1), gagnes, faits: bon('faits'), cours: coursValide(p, l.cours) ? l.cours : null }; }
   const ranger = (p, plus) => { const { haut, ...l } = lire(p); return { ...p, logpose: { ...l, ...plus } }; }, suivre = (p, plus) => ranger(p, { cours: { ...lire(p).cours, ...plus } });
-  /** Le Log Pose a trois aiguilles ne sert qu'au Nouveau Monde. */
-  const ouvert = (p) => p.ouvertes.some(P.auNouveauMonde) || Boolean(p.logpose);
 
   // --- a bord --------------------------------------------------------------------------------------------
   /** Quelqu'un de l'equipage tel qu'il se bat ici : au niveau du voyage, avec au moins la moitie de ses evolutions et de ses talents. Le navire n'aide pas. */
@@ -121,7 +119,7 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   // --- le voyage --------------------------------------------------------------------------------------------
   /** On part. ids : ceux qu'on emmene. La meme partie si quelque chose cloche. */
   function partir(p, ids, palier) {
-    const l = lire(p), regles = reglesDe(palier), cale = [...new Set(ids)].filter((id) => P.possede(p, id)); if (!ouvert(p) || l.cours || !entier(palier, l.haut) || !palier || !cale.length || cale.length > regles.places) return p;
+    const l = lire(p), regles = reglesDe(palier), cale = [...new Set(ids)].filter((id) => P.possede(p, id)); if (!P.auBout(p) || l.cours || !entier(palier, l.haut) || !palier || !cale.length || cale.length > regles.places) return p;
     const niveau = niveauDe(p), gens = cale.map((id) => matelot(p, id, niveau)), equipe = composer(gens, regles), graine = FRUITIER.melanger(`${p.graine}|logpose|${l.faits}`) % 1e9, c = { palier, graine, etape: 0, phase: 'cap', niveau, force: peser(equipe), cale, equipe: equipe.map((m) => m.id), vies: {}, venus: [], vents: [], caps: [], cap: 0, choix: [], prises: 0, etal: [], sac: { ecus: 0, pieces: 0, offertes: 0 }, plus: {}, vus: [], passee: null, engage: false, coupee: false };
     return ranger(p, { faits: l.faits + 1, cours: tracer(p, c) });
   }
@@ -209,6 +207,6 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   }
   const lever = (p) => { const { cours: c } = lire(p); return c && c.phase === 'marche' ? ranger(p, { cours: avancer(p, { ...c, graine: (c.graine + 13) | 0, passee: 'marche' }) }) : p; };
 
-  return { cranDe, ILES, PLACES, PALIERS, PREMIERE, sacDe, VENTS, VISE, SOINS, PARTS, PERDU, FUITE, reglesDe, nomDe, texteDe, lire, ouvert, niveauDe, matelot, conseiller, partir, gensDe, effets, vieDe, debout, basculer, gain, combat, ennemisDe, jauge, HUMEURS, estCombat, mettreCap, reprendre, gagner, perdre, rompre, rentrer, prendre, repondre, prixDe: NAV, acheter, lever };
+  return { cranDe, ILES, PLACES, PALIERS, PREMIERE, sacDe, VENTS, VISE, SOINS, PARTS, PERDU, FUITE, reglesDe, nomDe, texteDe, lire, niveauDe, matelot, conseiller, partir, gensDe, effets, vieDe, debout, basculer, gain, combat, ennemisDe, jauge, HUMEURS, estCombat, mettreCap, reprendre, gagner, perdre, rompre, rentrer, prendre, repondre, prixDe: NAV, acheter, lever };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof TRAVERSEE !== 'undefined' ? TRAVERSEE : require('./traversee.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
 if (typeof module !== 'undefined') module.exports = LOGPOSE;

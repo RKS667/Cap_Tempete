@@ -1,5 +1,5 @@
 // Les pouvoirs uniques : un par Legende et par Souverain, que personne d'autre n'a. Il est la des le premier jour, sans palier ni choix.
-// sacre : celui-la ne vient qu'avec le rang de Souverain, voir EVOLUTIONS.sacre.
+// sacre : celui-la ne vient qu'avec le rang de Souverain, voir EVOLUTIONS.sacre. Pour qui avait deja un pouvoir, il le remplace : « <id>_sacre », et plus dit en quelques mots ce qui change.
 // texte : ce que lit le joueur ; il doit dire exactement ce que fait le code a cote.
 // Chaque reaction est une fonction pure (e, u, x, O) => e : u porte le pouvoir, x dit ce qui vient d'arriver, O sont les outils de regles.js.
 //   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
@@ -101,16 +101,18 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => { const c = adverses(e, u, O).sort((a, b) => b.pv - a.pv)[0]; return O.poser(O.montrer(e, u), u, c.uid, EFFACER[(e.manche - 1) % EFFACER.length]); } },
     harald: { nom: 'Le bouclier d\'Elbaf', texte: 'Quand un allié à 2 cases ou moins de lui est frappé, il prend 40 % du coup à sa place, et n\'en sent que la moitié.', partage: { part: 0.4, sent: 0.5 } },
 
-    // --- le heros, une fois Souverain
+    // --- ceux qui le deviennent
+    dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, le vent emporte un malus de chaque allié et repousse d\'une case les deux ennemis les plus proches.', plus: 'le vent repousse deux ennemis au lieu d\'un.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous
+      manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.oterMalus(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2); return proches.reduce((s, c) => O.pousser(s, u, c.uid, 1), O.montrer(libere, u)); } },
     luffy: { sacre: true, nom: 'Tout devient caoutchouc', texte: 'Une fois par manche, le coup qu\'il reçoit rebondit : il n\'en sent que la moitié, l\'attaquant prend l\'autre. Chaque rebond : +8 % de dégâts, cinq fois au plus.',
       subit: (e, u) => (uneFois(e, u) ? 0.5 : 1), inflige: (e, u) => 1 + 0.08 * (u.memo.charge || 0),
       touche: (e, u, { a, montant }, O) => (uneFois(e, u) ? O.infliger(O.montrer(retenir(e, u, { manche: e.manche, charge: Math.min(5, (u.memo.charge || 0) + 1) }, O), u), u, a.uid, montant) : e) },
   };
 
   /** Le pouvoir de quelqu'un, ou null. sacre : est-il devenu Souverain ? */
-  const de = (id, sacre = false) => (TOUS[id] && (sacre || !TOUS[id].sacre) ? TOUS[id] : null);
-  const CLE = 'pouvoir', cleDe = (id, sacre) => (de(id, sacre) ? `${id}:${CLE}` : null), lire = (cle) => { const [id, mot] = String(cle).split(':'); return mot === CLE ? TOUS[id] || null : null; };
-  /** Le pouvoir que donnent ces cles de dons : l'id de celui a qui il appartient, ou null. */
+  const celui = (id, sacre) => (sacre && TOUS[`${id}_sacre`] ? `${id}_sacre` : TOUS[id] && (sacre || !TOUS[id].sacre) ? id : null), de = (id, sacre = false) => TOUS[celui(id, sacre)] || null;
+  const CLE = 'pouvoir', cleDe = (id, sacre) => (celui(id, sacre) ? `${celui(id, sacre)}:${CLE}` : null), lire = (cle) => { const [id, mot] = String(cle).split(':'); return mot === CLE ? TOUS[id] || null : null; };
+  /** Le pouvoir que donnent ces cles de dons : sa cle dans TOUS, ou null. */
   const parmi = (cles) => { const cle = (cles || []).find((c) => lire(c)); return cle ? cle.split(':')[0] : null; };
   return { TOUS: Object.freeze(TOUS), assise, de, cleDe, lire, parmi };
 })();

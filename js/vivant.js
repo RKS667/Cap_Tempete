@@ -14,7 +14,7 @@ var VIVANT = (function (CADRER, PANTIN) {
     const fixe = vignette(id, l, h), p = calme ? null : planche(id); if (!p || p.anims.attente.length < 2) return fixe;
     const [, , pl, ph, ax] = p.anims.attente[0], cadre = CADRER.corps(id, { pl, ph, ax }, typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, l, h);
     const toile = el('canvas', { 'aria-hidden': 'true', style: `width:${l}px;height:${h}px` }), c = toile.getContext('2d'), boite = el('span', { classe: 'vignette vivant' + CADRER.classe(id), style: `width:${l}px;height:${h}px` }, fixe); toile.width = l * FINESSE; toile.height = h * FINESSE;
-    const source = fixe.matches('canvas') ? fixe : fixe.querySelector('canvas'); toile.className = source ? source.className : '';
+    const source = fixe.matches('canvas') ? fixe : fixe.querySelector('canvas'); toile.className = source ? source.className : ''; if (source) toile.style.setProperty('--sacre', source.style.getPropertyValue('--sacre'));
     let vu = false, dernier = -CADENCE;
     const image = (ms) => {
       if (vu && !boite.isConnected) return; vu = vu || boite.isConnected; requestAnimationFrame(image); if (!vu || ms - dernier < CADENCE || !PANTIN.prete(p)) return;

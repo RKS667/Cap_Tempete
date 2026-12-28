@@ -88,13 +88,16 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const fin = A_PART[id] || (n < NIVEAU.longue && NIVEAU.courte[rarete]) || NIVEAU.dernier[rarete]; return Math.round(NIVEAU.premier + (fin - NIVEAU.premier) * ((rang - 1) / (n - 1)) ** NIVEAU.allure);
   }
   // --- le sacre --------------------------------------------------------------------------------------
-  // Luffy est le heros : le seul qui puisse finir Souverain sans l'etre ne. forme : celle qui lui ouvre ce rang, avec toutes les suivantes ;
-  // grade : le nombre de promotions qui en font un Souverain ; part : ce que coutent ses evolutions a cote de celles des autres. Sa force de Souverain est dans regles.js, son pouvoir dans pouvoirs.js.
-  const SACRES = Object.freeze({ luffy: { forme: 'tambour', grade: 2, part: 0.5 } }), SACRE = 'sacre';
+  // Deux personnes peuvent finir Souverain sans l'etre nees : Luffy, le heros, par ses evolutions ; Dragon, le criminel le plus recherche du monde, par son niveau et une descente a Impel Down.
+  // forme : celle qui ouvre ce rang, avec toutes les suivantes ; niveau : celui qu'il faut, sinon celui de PROMOTIONS (partie.js) ; etages : ceux du donjon a prendre en une descente ;
+  // grade : le nombre de promotions qui en font un Souverain ; part : ce que coutent ses evolutions a cote de celles des autres ; teinte : la couleur de son aura. Sa force de Souverain est dans regles.js, son pouvoir dans pouvoirs.js.
+  const SACRES = Object.freeze({ luffy: { forme: 'tambour', grade: 2, part: 0.5, teinte: '#ff5f78' }, dragon: { niveau: 60, etages: 7, grade: 1, teinte: '#46d694' } }), SACRE = 'sacre';
+  /** Ce rang lui est-il ouvert ? */
+  const sacrable = (id) => Object.hasOwn(SACRES, id);
   /** Est-il devenu Souverain ? */
-  const sacre = ({ id, grade = 0 }) => Boolean(SACRES[id]) && grade >= SACRES[id].grade;
-  /** La forme a partir de laquelle il peut le devenir, ou null si ce rang ne lui est pas ouvert. */
-  const formeDuSacre = (id) => (SACRES[id] ? trouver(id, SACRES[id].forme) : null);
+  const sacre = ({ id, grade = 0 }) => sacrable(id) && grade >= SACRES[id].grade;
+  /** La forme a partir de laquelle il peut le devenir, ou null s'il n'en faut aucune, ou si ce rang ne lui est pas ouvert. */
+  const formeDuSacre = (id) => (sacrable(id) && SACRES[id].forme ? trouver(id, SACRES[id].forme) : null);
   const gradeDuSacre = (id) => (SACRES[id] ? SACRES[id].grade : null);
   /** Combien d'evolutions il lui manque encore pour y pretendre. */
   const avantSacre = (m) => { const f = formeDuSacre(m.id); return f ? Math.max(0, f.rang - (m.stade || 0)) : null; };
@@ -116,7 +119,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Prix, en pieces, de l'evolution de rang donne. */
   function prix(id, rang, rarete) {
     const { crans } = de(id)[rang], avant = de(id)[rang - 1].crans; let somme = 0; if (allongee(id) && rang > ancienne(id)) somme = prixCran(crans + 1); else for (let n = avant + 1; n <= crans; n += 1) somme += prixCran(n); // celle qui s'ajoute vaut plus que l'ancienne derniere
-    return Math.round(somme * PRIX_RARETE[rarete] * (SACRES[id] ? SACRES[id].part : 1));
+    return Math.round(somme * PRIX_RARETE[rarete] * ((SACRES[id] || {}).part || 1));
   }
   const rond = (v) => Math.round(v * 1000) / 1000;
   /**
@@ -155,8 +158,13 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const f = stade > 0 && MONTEES.get(cle)[stade]; return f ? Object.fromEntries(Object.entries(f).filter(([, v]) => v)) : null;
   }
 
-  /** Les planches du jeu, avec celles des apogees et des sacres : la planche de chacun, marquee `aura` ; et celles des costumes. */
-  const avecApogees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))), ...Object.fromEntries(Object.keys(SACRES).flatMap((id) => de(id).filter((f) => planches[f.image]).map((f) => [`${f.image}_${SACRE}`, { ...planches[f.image], aura: true, sacre: true }]))) });
+  /** Les planches du jeu, avec celles des costumes et des apogees : la planche de chacun, marquee `aura`. */
+  const costumees = (planches) => ({ ...planches, ...Object.fromEntries(Object.entries(COSTUMES).flatMap(([id, l]) => l.filter(() => planches[id]).map((c) => [`${id}_${c}`, planches[id]]))), ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, l]) => l.filter((f) => f.aura && planches[id]).map((f) => [f.image, { ...planches[id], aura: true }]))) });
+  /** Les memes, avec celles des sacres : toutes les images qu'ils peuvent porter, marquees de la couleur de leur aura. */
+  function avecApogees(planches) {
+    const toutes = costumees(planches), images = (id) => [...new Set([id, ...de(id).map((f) => f.image)])].filter((i) => toutes[i]);
+    return { ...toutes, ...Object.fromEntries(Object.entries(SACRES).flatMap(([id, { teinte }]) => images(id).map((i) => [`${i}_${SACRE}`, { ...toutes[i], aura: true, sacre: teinte }]))) };
+  }
 
   // --- dons : la forme se lit « luffy@gear2 », ses evolutions « luffy+3 » ; voir dons.js -------------
   /** Les cles des dons d'un membre : ce que valent ses evolutions, et le pouvoir de la forme qu'il porte, avec son attaque. */
@@ -183,6 +191,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
