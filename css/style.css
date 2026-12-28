@@ -2,7 +2,7 @@
 
 /* cartes de personnages : le cadre dit la rarete, bois, fer, violet, or ou pourpre */
 .grille { display: grid; gap: 14px; }
-.grille.quatre { grid-template-columns: repeat(4, 1fr); }
+.grille.quatre { grid-template-columns: repeat(4, minmax(0, 1fr)); } .grille.quatre .carte-stats div { padding: 0 1px; } .grille.quatre .carte { gap: 3px; padding: 14px 13px 11px; } .panneau:has(> .grille.quatre) > p { max-width: none; } /* les quatre capitaines tiennent dans le panneau, avec ou sans autre partie */
 .grille.auto { grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); }
 .carte { display: flex; flex-direction: column; gap: 5px; padding: 18px 18px 16px; text-align: center; color: var(--encre); background: url(../assets/interface/papier.png); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 / 12px; image-rendering: pixelated; }
 .carte.de-veteran { border-image: url(../assets/interface/cadre_fer.png) 12 / 12px; }

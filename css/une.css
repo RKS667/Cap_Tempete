@@ -1,0 +1,68 @@
+/* La une : la grande annonce avant l'ecran titre (js/une.js). La scene est peinte par js/aurore.js ; ici, les mots, les cartes et leur entree. */
+.une { position: absolute; inset: 0; z-index: 70; overflow: hidden; background: #0a0618; cursor: pointer; user-select: none; animation: une-ouvre .5s linear; }
+.une.sort { opacity: 0; transition: opacity .25s; }
+@keyframes une-ouvre { from { opacity: 0; } }
+.une-scene { position: absolute; inset: 0; width: 1280px; height: 720px; image-rendering: pixelated; transform-origin: 330px 300px; }
+.une-voile { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(620px 330px at 76% 16%, rgba(20, 8, 36, .62), rgba(20, 8, 36, 0) 72%), linear-gradient(0deg, rgba(16, 6, 28, .78), rgba(16, 6, 28, 0) 34%), radial-gradient(1000px 640px at 45% 48%, rgba(16, 6, 28, 0) 62%, rgba(16, 6, 28, .5)); }
+
+/* --- les mots --- */
+.une-mots { position: absolute; left: 640px; top: 24px; width: 616px; isolation: isolate; }
+.une-rang { display: inline-flex; align-items: center; gap: 13px; padding: 7px 40px 9px 16px; background: linear-gradient(90deg, #c3163c, #7c1236 70%, #5a0f34); clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 50%, 100% 100%, 0 100%); }
+.une-rang b { font: 400 27px/1 var(--titre); color: #fff; text-shadow: var(--relief); }
+.une-rang .etoiles i { width: 26px; height: 26px; background-size: 29px; }
+.une-nom { position: relative; width: max-content; margin: 14px 0 0 -3px; font: 400 166px/.8 var(--titre); letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+.une-nom span, .une-nom::before, .une-nom::after { display: block; padding: 4px 14px 6px 3px; }
+.une-nom span, .une-nom::after { color: transparent; -webkit-background-clip: text; background-clip: text; }
+.une-nom span { position: relative; background-image: linear-gradient(#fffef4 16%, #ffe78e 44%, #ffbd3c 58%, #f4701e 88%); }
+.une-nom::before, .une-nom::after { content: attr(data-nom); position: absolute; inset: 0; }
+.une-nom::before { color: #2a0a14; -webkit-text-stroke: 18px #2a0a14; paint-order: stroke fill; filter: drop-shadow(0 7px 0 #b01c30) drop-shadow(0 4px 0 #2a0a14) drop-shadow(0 14px 18px rgba(12, 4, 24, .65)); }
+.une-nom::after { background: linear-gradient(108deg, transparent 44%, rgba(255, 255, 255, .95) 49.5%, transparent 55%) 130% 0 / 260% 100% no-repeat; -webkit-background-clip: text; background-clip: text; animation: une-reflet 4.6s 1.2s ease-in-out infinite; }
+@keyframes une-reflet { 0% { background-position: 130% 0; } 32%, 100% { background-position: -40% 0; } }
+.une-accroche { position: relative; margin-top: 8px; font: 400 27px/1.2 var(--titre); color: #ffe9c4; text-shadow: var(--relief), 0 4px 14px rgba(12, 4, 24, .8); }
+.une-accroche b { display: block; font-size: 34px; font-weight: 400; color: #ffd75e; }
+.une-atouts { display: grid; gap: 7px; justify-items: start; margin: 17px 0 0; padding: 0; list-style: none; }
+.une-atouts li { position: relative; padding: 6px 30px 8px 46px; font: 700 17.5px/1.15 var(--texte); color: var(--craie); text-shadow: var(--relief); background: linear-gradient(90deg, rgba(34, 9, 38, .88) 55%, rgba(34, 9, 38, 0)); }
+.une-atouts li::before { content: ''; position: absolute; left: 7px; top: 50%; width: 32px; height: 32px; margin-top: -17px; background: center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .6)); }
+.une-atouts [data-icone="epee"]::before { background-image: url(../assets/interface/ico_epee.png); }
+.une-atouts [data-icone="coeur"]::before { background-image: url(../assets/interface/ico_coeur.png); }
+.une-atouts [data-icone="foudre"]::before { background-image: url(../assets/interface/ico_foudre.png); }
+
+/* --- l'eclat --- */
+.une-eclat { position: absolute; right: 6px; top: 4px; width: 146px; height: 146px; display: grid; place-items: center; rotate: 11deg; }
+.une-eclat img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(20, 6, 18, .5)); }
+.une-eclat b { position: relative; padding-bottom: 5px; text-align: center; font: 400 30px/.88 var(--titre); color: #fff6d2; text-shadow: var(--relief); }
+
+/* --- les cartes : des avis poses sur la mer --- */
+.une-cartes { position: absolute; left: 640px; top: 462px; width: 616px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.une-cartes li { position: relative; display: grid; align-content: start; padding: 0 0 8px; text-align: center; color: var(--encre); background: url(../assets/interface/papier.png); border: 0 solid transparent; border-image: url(../assets/interface/cadre_laiton.png) 12 / 7px; box-shadow: 0 9px 18px rgba(10, 4, 18, .6); image-rendering: pixelated; }
+.une-cartes li:nth-child(odd) { rotate: -1.4deg; } .une-cartes li:nth-child(even) { rotate: 1.2deg; }
+.une-cartes img { display: block; width: 100%; height: 101px; object-fit: cover; image-rendering: auto; border-bottom: 3px solid #a5690f; }
+.une-cartes b { margin-top: 6px; font: 400 19.5px/1 var(--titre); color: var(--rouge2); }
+.une-cartes span { padding: 3px 9px 0; font: 700 13.5px/1.15 var(--texte); text-wrap: balance; }
+
+/* --- passer --- */
+.une-pied { position: absolute; left: 640px; right: 24px; bottom: 16px; display: flex; align-items: center; justify-content: space-between; }
+.une-entrer { padding: 9px 34px 14px; font-size: 27px; }
+.une-plus { display: inline-flex; align-items: center; gap: 9px; padding: 6px 10px 6px 0; font: 700 15.5px/1 var(--texte); color: #f3dcc4; text-shadow: var(--relief); cursor: pointer; }
+.une-plus input { width: 20px; height: 20px; margin: 0; accent-color: var(--laiton2); cursor: pointer; }
+
+/* --- l'entree : rien avant l'eclair, puis tout tombe en place --- */
+.une:not(.la) > :not(.une-scene) { visibility: hidden; }
+.une.la .une-rang { animation: une-glisse .34s .16s cubic-bezier(.2, .9, .3, 1) both; }
+.une.la .une-nom { animation: une-frappe .42s cubic-bezier(.2, 1.3, .4, 1) both; }
+.une.la .une-accroche { animation: une-monte .4s .5s ease-out both; } .une.la .une-accroche b { animation: une-monte .4s .85s ease-out both; }
+.une.la .une-atouts li { animation: une-glisse .32s cubic-bezier(.2, .9, .3, 1) both; } .une.la .une-atouts li:nth-child(1) { animation-delay: 1.15s; } .une.la .une-atouts li:nth-child(2) { animation-delay: 1.27s; } .une.la .une-atouts li:nth-child(3) { animation-delay: 1.39s; }
+.une.la .une-eclat { animation: une-colle .36s .34s cubic-bezier(.2, 1.5, .4, 1) both; } .une.la .une-eclat img { animation: une-bat 1.5s .8s ease-in-out infinite; }
+.une.la .une-cartes li { animation: une-tombe .44s cubic-bezier(.25, 1.2, .4, 1) both; } .une.la .une-cartes li:nth-child(1) { animation-delay: 1.6s; } .une.la .une-cartes li:nth-child(2) { animation-delay: 1.72s; } .une.la .une-cartes li:nth-child(3) { animation-delay: 1.84s; } .une.la .une-cartes li:nth-child(4) { animation-delay: 1.96s; }
+.une.la .une-pied { animation: une-monte .4s 2.3s ease-out both; }
+.une.la .une-entrer { animation: une-appelle 2.2s 3.2s ease-in-out infinite; }
+@keyframes une-frappe { from { opacity: 0; transform: scale(2.3) rotate(-5deg); filter: brightness(3); } }
+@keyframes une-glisse { from { opacity: 0; transform: translateX(-46px); } }
+@keyframes une-monte { from { opacity: 0; transform: translateY(14px); } }
+@keyframes une-colle { from { opacity: 0; transform: scale(2.6) rotate(-40deg); } }
+@keyframes une-bat { 50% { transform: scale(1.07) rotate(4deg); } }
+@keyframes une-tombe { from { opacity: 0; transform: translateY(-150px) rotate(-14deg); } }
+@keyframes une-appelle { 50% { filter: brightness(1.22); transform: scale(1.03); } }
+/* deja vue : tout est la d'un coup, sans attendre */
+.une.posee.la :is(.une-rang, .une-nom, .une-accroche, .une-accroche b, .une-atouts li, .une-eclat, .une-cartes li, .une-pied) { animation-delay: 0s; animation-duration: .3s; animation-name: une-monte; }
+[data-animations="calmes"] :is(.une, .une *, .une-nom::after) { animation: none !important; }

@@ -12,6 +12,12 @@
 .roue.plein.dedans::before { background-image: url(../assets/interface/ico_fenetre.png); }
 .roue.plein:hover::before, .roue.plein:focus-visible::before { transform: scale(1.12); }
 
+/* --- les nouveautes, a gauche du plein ecran quand il est la --- */
+.roue.nouvelles { right: 114px; }
+.roue.plein ~ .roue.nouvelles { right: 202px; }
+.roue.nouvelles::before { background-image: url(../assets/interface/ico_affiche.png); }
+.roue.nouvelles:hover::before, .roue.nouvelles:focus-visible::before { transform: rotate(-9deg) scale(1.1); }
+
 /* --- la fenetre : deux colonnes de themes --- */
 .reglages { width: 980px; max-width: none; margin: auto; padding: 32px 44px 30px; }
 .reglages h2 { margin: 0; }
