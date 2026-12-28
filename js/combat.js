@@ -495,7 +495,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** La mise en scene d'un pouvoir qui en a une a lui, comme la foudre de Loki : elle frappe tous ceux qu'il blesse. */
   async function jouerPouvoirs(neufs) {
     for (const { uid, effets } of neufs) {
-      const cle = `pouvoir_${unite(uid).pouvoir}`, pris = effets.filter((i) => i.montant); if (!GESTES.SCENES[cle] || !pris.length || S.quitte) continue;
+      const cle = `pouvoir_${unite(uid).pouvoir}`, pris = effets.filter((i) => (i.montant || i.etatPose) && unite(i.uid).camp !== unite(uid).camp); if (!GESTES.SCENES[cle] || !pris.length || S.quitte) continue;
       const lieu = (id) => ({ x: S.vis[id].x, y: S.vis[id].y }), cases = pris.map((i) => lieu(i.uid)); await mettreEnScene(cle, { lanceur: lieu(uid), cible: cases[0], fin: cases[0], cases });
     }
   }
@@ -503,7 +503,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   async function montrerPouvoirs() {
     compterCharges(); const neufs = S.e.signes.slice(S.signes); S.signes = S.e.signes.length; if (!neufs.length || S.quitte) return;
     [...new Set(neufs.map((s) => s.uid))].forEach((uid) => { const v = S.vis[uid]; flotter(uid, POUVOIRS.TOUS[unite(uid).pouvoir].nom, OR_POUVOIR, 25, 158); eclats(v.x, v.y, OR_POUVOIR, 18); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 96, couleur: OR_POUVOIR, duree: 460 }); });
-    SONS.jouer('cristal'); await attendre(TEMPO.pouvoir); if (S.quitte) return; await jouerPouvoirs(neufs); if (S.quitte) return;
+    [...new Set(neufs.map((s) => POUVOIRS.TOUS[unite(s.uid).pouvoir].son || 'cristal'))].forEach((son) => SONS.jouer(son)); await attendre(TEMPO.pouvoir); if (S.quitte) return; await jouerPouvoirs(neufs); if (S.quitte) return;
     const effets = neufs.flatMap((s) => s.effets).map((i) => (i.montant ? { choc: 0, ...i } : i)); if (effets.length) await montrerImpacts(effets, OR_POUVOIR); await replacer();
   }
 

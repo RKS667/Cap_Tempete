@@ -585,10 +585,21 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauve: true } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
   }
 
+  /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber, et tous ceux d'en face, sans bonus, sont Sonnes. */
+  function denouer(e, uid) {
+    const c = unite(e, uid), lie = !vivant(c) && e.unites.find((v) => v.camp === c.camp && v.pouvoir && POUVOIRS.TOUS[v.pouvoir].noeud && !v.memo.noeud && (vivant(v) || v.uid === uid)); if (!lie) return e;
+    const garde = maj(e, uid, { pv: 1 }), defait = montrer(maj(garde, lie.uid, { memo: { ...lie.memo, noeud: true } }), lie);
+    return vivants(defait).filter((v) => v.camp !== c.camp).reduce((s, v) => sonnerPourDeBon(OUTILS.oterBonus(s, v.uid), lie, v.uid), defait);
+  }
+  /** Sonne quelqu'un, meme en plein dans son tour : sans un tour de plus, la fin de ce tour-la effacerait l'etat avant qu'il ne serve. */
+  function sonnerPourDeBon(e, u, uid) {
+    const f = OUTILS.poser(e, u, uid, 'sonne'), { etats } = unite(f, uid); return uid === e.actif && etats.sonne ? maj(f, uid, { etats: { ...etats, sonne: etats.sonne + 1 } }) : f;
+  }
+
   /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
   function retenir(e0, c) {
     const { etat: e1, releve } = relever(e0, c.uid); if (releve) return { etat: e1, sauve: false, releve };
-    const e = proteger(tenirBon(e1, c.uid), c.uid);
+    const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid);
     if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
     return { etat: maj({ ...e, sursis: e.sursis - 1 }, c.uid, { pv: 1 }), sauve: true };
   }
@@ -754,7 +765,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(POUVOIRS.assise(u) * part * portion)), cause }));
     const debout = relever(maj(e, u.uid, { pv: Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)) }), u.uid);
     if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };
-    const tenu = tenirBon(debout.etat, u.uid), reste = unite(tenu, u.uid).pv, colere = pertes.length ? dechainer(tenu, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
+    const tenu = denouer(tenirBon(debout.etat, u.uid), u.uid), reste = unite(tenu, u.uid).pv, colere = pertes.length ? dechainer(tenu, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
     const apres = reste, soin = apres > 0 ? soinDe({ soin: (B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0)) * portion }, { ...u, pv: apres }) : 0;
     const etats = Object.fromEntries(Object.entries(u.etats).map(([k, n]) => [k, n - 1]).filter(([, n]) => n > 0));
     const evenements = soin > 0 ? [...pertes, { uid: u.uid, soin, cause: 'Régénération' }] : pertes;

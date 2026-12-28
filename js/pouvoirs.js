@@ -4,8 +4,8 @@
 // Chaque reaction est une fonction pure (e, u, x, O) => e : u porte le pouvoir, x dit ce qui vient d'arriver, O sont les outils de regles.js.
 //   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
-//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient : lus un par un dans regles.js.
-// compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche.
+//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
+// compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche. son : ce qu'on entend quand il agit, a la place du cristal.
 // u.memo : ce qu'il retient d'un moment a l'autre du combat.
 var POUVOIRS = (function () {
   'use strict';
@@ -110,6 +110,8 @@ var POUVOIRS = (function () {
     // tient : le coup de trop le laisse a 1 PV, et rien ne l'abat jusqu'a la fin de la n-ieme manche apres celle-la ; une fois par combat, voir tenirBon dans regles.js
     oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +35 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
       inflige: (e, u, { c }) => (c.pv > u.pv ? 1.35 : 1) },
+    joyboy: { nom: 'Tambours de la libération', texte: 'À chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : tous les ennemis sont Sonnés et perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
+      manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
     // --- ceux qui le deviennent
     dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur inflige 20 % d\'une attaque simple.', plus: 'le vent efface tous les malus, repousse deux ennemis et les blesse.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous

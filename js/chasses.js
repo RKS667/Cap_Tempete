@@ -22,7 +22,7 @@ var CHASSES = (function (D, R, SAISON) {
     cinq: { nom: 'La journée est longue', texte: 'Gagne 6 combats.', but: 6, compte: (x) => (x.gagne ? 1 : 0) },
   };
   /** Les chasses : un nom connu, et un nombre de manches. */
-  const PROIES = [['kaido', 9], ['jack', 6], ['mihawk', 6], ['akainu', 6], ['aokiji', 7], ['kizaru', 6], ['marco', 6], ['katakuri', 7], ['king', 6], ['doflamingo', 5], ['crocodile', 5], ['shanks', 7], ['teach', 9], ['garp', 9], ['lucci', 5], ['roger', 8], ['harald', 10], ['xebec', 7], ['oden', 8], ['john', 6]].filter(([id]) => D.jouable(id));
+  const PROIES = [['kaido', 9], ['jack', 6], ['mihawk', 6], ['akainu', 6], ['aokiji', 7], ['kizaru', 6], ['marco', 6], ['katakuri', 7], ['king', 6], ['doflamingo', 5], ['crocodile', 5], ['shanks', 7], ['teach', 9], ['garp', 9], ['lucci', 5], ['roger', 8], ['harald', 10], ['xebec', 7], ['oden', 8], ['john', 6], ['joyboy', 8]].filter(([id]) => D.jouable(id));
   const CLES = Object.keys(PARIS), OUVERTES = 2;
   /** Le jour de la partie : il change a minuit, heure du joueur. */
   const jourDe = (ms = Date.now()) => { const d = new Date(ms); return Math.max(0, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - SAISON.DEPART) / SAISON.JOUR)); };
@@ -30,7 +30,8 @@ var CHASSES = (function (D, R, SAISON) {
   const reste = (ms = Date.now()) => { const d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - ms; };
   const PAS = 5; // premier avec douze : avec un ecart de quatre, deux jours de suite n'ont jamais le meme pari
   const parisDu = (jour) => [CLES[(jour * PAS) % CLES.length], CLES[(jour * PAS + 4) % CLES.length]];
-  const proieDu = (jour) => { const [id, manches] = PROIES[(jour * 7) % PROIES.length]; return { id, manches }; };
+  const SAUT = 8; // de combien on avance dans la liste chaque jour : sans diviseur commun avec sa longueur, sinon les memes noms reviennent toujours
+  const proieDu = (jour) => { const [id, manches] = PROIES[(jour * SAUT) % PROIES.length]; return { id, manches }; };
   const entier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   function lire(p, ms) {
     const c = p.chasses || {}, jour = jourDe(ms), ici = c.jour === jour, paris = parisDu(jour), prises = ici && Array.isArray(c.prises) ? c.prises.filter((x) => [...paris, 'chasse'].includes(x)) : [];

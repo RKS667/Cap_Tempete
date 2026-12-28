@@ -17,6 +17,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
     { id: 'roger', ile: 'lanterne', lieu: 'Loguetown', texte: 'La place où tout a fini. Ce soir, on dirait que tout recommence.' },
     { id: 'imu', ile: 'citadelle', lieu: 'Enies Lobby', texte: 'Personne n\'est assis sur ce trône. Tout le monde le sait. Baisse les yeux.' },
     { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.' },
+    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.' },
   ];
   /** Les paliers : la part de ses PV qu'il faut lui prendre, et ce que cela paie, une fois par semaine. */
   const PALIERS = [

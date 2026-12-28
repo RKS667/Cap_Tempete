@@ -6,7 +6,7 @@ var CHOEUR = (function (D, paquets) {
   // feu : fonce et rit ; glace : parle peu ; ruse : calcule, ou se plaint ; coeur : pense aux autres ; croc : menace et meprise.
   const HUMEURS = {
     feu: `luffy ace marco bellamy barbe_blanche usopp franky brook wyper foxy paulie oars kid apoo bonney ivankov thatch squard dadan bartolomeo cavendish hajrudin blue_gilly senor_pink carrot pekoms hack morley belo_betty gab_snake lucky_roux yasopp roger
-      yamato oden kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
+      yamato oden joyboy kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
     glace: `zoro law mihawk katakuri rayleigh robin smoker crocodile kuma aokiji fujitora beckman shiryu lucci ryuma pedro king killer hawkins drake vergo izo jozu vista van_augur sengoku kyros yonji niji ichiji reiju shamrock ripley gaban garling zephyr
       nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie`,
     ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy vegapunk killingham sommers indigo

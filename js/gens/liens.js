@@ -57,6 +57,8 @@ var GENS_LIENS = {
     { nom: 'Oden et ses fourreaux', membres: ['oden', 'kinemon', 'izo'], inflige: 1.1 },
     { nom: 'Wano', membres: ['kinemon', 'yamato', 'izo', 'ryuma', 'oden'], inflige: 1.08 },
     { nom: 'La carte au trésor', membres: ['john', 'buggy'], inflige: 1.08 },
+    { nom: 'Le rire de Nika', membres: ['joyboy', 'luffy'], inflige: 1.1 },
+    { nom: 'La promesse de l\'arche', membres: ['joyboy', 'shirahoshi'], regen: 0.03 },
     { nom: 'Germa 66', membres: ['judge', 'reiju', 'ichiji', 'niji', 'yonji'], inflige: 1.08 },
     { nom: 'Frère et sœur', membres: ['prince', 'reiju'], subit: 0.92 },
     { nom: 'Le savant et sa famille', membres: ['vegapunk', 'sentomaru', 'bonney', 'kuma'], regen: 0.03 },
@@ -77,12 +79,12 @@ var GENS_LIENS = {
     ['nami', 'arlong'], ['genzo', 'arlong'], ['bellmere', 'arlong'], ['usopp', 'kuro'], ['zoro', 'morgan'], ['coby', 'morgan'], ['zoro', 'cabaji'], ['prince', 'krieg'], ['vivi', 'crocodile'], ['koza', 'crocodile'], ['pell', 'crocodile'], ['robin', 'spandam'], ['robin', 'aokiji'], ['franky', 'spandam'], ['iceburg', 'lucci'], ['paulie', 'lucci'],
     ['chopper', 'wapol'], ['wyper', 'eneru'], ['brook', 'moria'], ['luffy', 'moria'], ['law', 'doflamingo'], ['corazon', 'doflamingo'], ['corazon', 'vergo'], ['kyros', 'diamante'], ['rebecca', 'diamante'], ['violet', 'doflamingo'], ['luffy', 'doflamingo'], ['smoker', 'vergo'],
     ['ace', 'teach'], ['luffy', 'teach'], ['marco', 'teach'], ['thatch', 'teach'], ['barbe_blanche', 'teach'], ['shanks', 'teach'], ['magellan', 'shiryu'], ['moria', 'devon'], ['hancock', 'devon'], ['jinbe', 'hody'], ['shirahoshi', 'hody'], ['jinbe', 'big_mom'], ['kid', 'shanks'], ['kid', 'kaido'], ['kid', 'apoo'], ['kid', 'hawkins'],
-    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['oden', 'kaido'], ['john', 'shiki'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'],
+    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['oden', 'kaido'], ['john', 'shiki'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'], ['joyboy', 'imu'],
     ['roger', 'xebec'], ['garp', 'xebec'], ['roger', 'shiki'], ['luffy', 'lucci'], ['zephyr', 'akainu'], ['aokiji', 'akainu'], ['saul', 'akainu'], ['drake', 'whos_who'], ['chinjao', 'garp'], ['aokiji', 'saul'], ['shanks', 'shamrock'], ['shakuyaku', 'sommers'], ['shakuyaku', 'garling'], ['harald', 'imu'], ['caesar', 'law'], ['carrot', 'jack'], ['wanda', 'jack'],
   ],
   proches: [
     ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
-    ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'],
+    ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'], ['joyboy', 'roger'], ['joyboy', 'robin'], ['joyboy', 'kuma'],
   ],
 };
 if (typeof module !== 'undefined') module.exports = GENS_LIENS;

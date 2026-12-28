@@ -141,5 +141,6 @@ var EVO_APOGEES = {
   adio: 'Voltigeur de Waford|vif|Grande|choc|ruee|vent',
   oden: 'Le seigneur de Kuri|chasseur|Togen Totsuka|lame|ruee:saigne|haki',
   john: 'Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer',
+  joyboy: 'Le dieu du soleil|roi|L\'aube du monde|feu|deluge:brule|lumiere',
 };
 if (typeof module !== 'undefined') module.exports = EVO_APOGEES;

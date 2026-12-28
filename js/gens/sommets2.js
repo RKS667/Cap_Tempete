@@ -103,5 +103,6 @@ var GENS_SOMMETS2 = {
   shakuyaku: "Même Gaban est tombé=1p20 atk8 | Le bar le plus cher du monde=vol14 vit6 / Le prix de God Valley=sur30 def10 atk7 | Couronne passée à Tritoma=2p21 aura10 pv8",
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",
+  joyboy: "Le trésor de Laugh Tale=elan3 atk13 | Emet se souvient=1p34 def14 / L'homme le plus haï du monde=sur54 pv13 atk9 | L'aube qu'il avait promise=2p35 aura12 vit8",
 };
 if (typeof module !== 'undefined') module.exports = GENS_SOMMETS2;
