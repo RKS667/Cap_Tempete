@@ -26,5 +26,5 @@
 .transe-nom { font: 400 36px/1 var(--titre); color: color-mix(in srgb, var(--ton) 42%, #fff); text-shadow: 0 3px 0 #0b0710; }
 .transe-mots strong { display: block; margin: 4px 0 12px -4px; font: 400 96px/.94 var(--titre); letter-spacing: -.005em; text-shadow: 0 5px 0 #0b0710, 0 0 38px var(--ton), 0 0 90px var(--ton); }
 .transe-mots .transe-titre { display: inline-block; padding: 9px 0 0; border-top: 4px solid var(--ton); font: 400 27px/1.12 var(--titre); color: color-mix(in srgb, var(--ton) 78%, #fff); text-shadow: 0 2px 0 #0b0710; }
-.transe-mots ul { display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.transe-mots ul { display: flex; flex-wrap: wrap; gap: 10px 12px; max-width: 474px; margin: 18px 0 0; padding: 0; list-style: none; } /* deux lignes courtes : elles ne passent pas sur lui */
 .transe-mots li { padding: 6px 13px 8px; font: 700 18px/1.1 var(--texte); background: rgba(11, 7, 16, .8); box-shadow: 0 0 0 2px var(--ton); }

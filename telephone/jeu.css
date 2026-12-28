@@ -34,6 +34,7 @@
 .petit .hud-ordre { min-height: calc(38 * var(--p)); padding: calc(4 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)) !important; }
 .petit .hud-ordre strong { font-size: calc(12.5 * var(--p)); } .petit .hud-ordre small { font-size: calc(11 * var(--p)); }
 .petit .hud button.hud-transe { max-width: calc(210 * var(--p)); padding: calc(7 * var(--p)) calc(12 * var(--p)) calc(9 * var(--p)); }
+.mobile .transe-scene { inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); } .mobile .transe-mots { left: calc(62px + var(--ga) * var(--z)); } .petit .transe-mots { scale: 1.15; transform-origin: 0 100%; } /* la scene de la Zone va jusqu'aux bords, ses mots s'arretent a l'encoche */
 .petit .hud-transe strong { font-size: calc(15 * var(--p)); } .petit .hud-transe small { grid-column: 1 / -1; font-size: calc(11 * var(--p)); }
 
 /* --- combat, en bas : celui qui joue, et de gros boutons --- */
@@ -55,6 +56,7 @@
 .petit .attente { font-size: calc(14 * var(--p)); padding-top: calc(14 * var(--p)); }
 
 /* --- combat : annonces, conseils, bulles --- */
+.mobile #scene > .annonce { --p: calc(1px / var(--k)); --ha: calc(-1 * var(--by)); left: calc(-1 * var(--bx)); right: calc(-1 * var(--bx)); } /* hors du .hud : elle n'est pas agrandie avec lui, son px d'ecran n'est pas le meme */
 .petit .annonce { font-size: calc(34 * var(--p)); } .petit .annonce p { font-size: calc(14 * var(--p)); } .petit .annonce .annonce-objectif { font-size: calc(15 * var(--p)); }
 .petit .annonce:is(.colere, .ordre) { top: calc(var(--ha) + 60 * var(--p)); font-size: calc(24 * var(--p)); } .petit .annonce:is(.colere, .ordre) p { font-size: calc(12.5 * var(--p)); }
 .petit .hud-conseil { left: calc(640px - 160 * var(--p)); top: calc(var(--ha) + 42 * var(--p)); width: calc(320 * var(--p)); padding: calc(12 * var(--p)) calc(17 * var(--p)) calc(14 * var(--p)); }

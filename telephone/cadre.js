@@ -21,7 +21,7 @@ var CADRE_MOBILE = (function () {
   /** La place du jeu dans la fenetre f, en px de l'ecran. choix : la taille voulue par le joueur (telephone/resolution.js), ou null. Plus petite que la fenetre, elle se met au milieu ; plus grande, elle part du coin en haut a gauche, comme l'ecran. */
   const placer = (f, choix) => { const { l, h } = choix || f; return { l, h, x: Math.max(0, (f.l - l) / 2), y: Math.max(0, (f.h - h) / 2) }; };
 
-  let choisir = () => null, sonde = null, posee = '';
+  let choisir = () => null, sonde = null, posee = '', bords = { x: 0, y: 0 }; // bords : la bande libre autour du cadre, en px du jeu
   /** Ce qui mesure la fenetre : un element invisible, grand comme elle. */
   function temoin() { if (!sonde) { sonde = document.createElement('i'); sonde.className = 'sonde'; document.body.append(sonde); } return sonde; }
   /** La fenetre telle que la page est mise en forme. innerHeight peut dater : un iPhone qu'on couche annonce d'abord un ecran trop court, puis se corrige sans prevenir. */
@@ -37,9 +37,9 @@ var CADRE_MOBILE = (function () {
       '--part-l': part(p.l / f.l), '--part-h': part(p.h / f.h), '--bord-g': part(p.x / f.l), '--bord-h': part(p.y / f.h), '--bord-d': part(1 - (p.x + p.l) / f.l), '--bord-b': part(1 - (p.y + p.h) / f.h),
     }).forEach(([nom, v]) => style.setProperty(nom, v));
     document.getElementById('cadre').style.transform = `translate(-50%, -50%) scale(${m.k})`;
-    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); classList.toggle('sur-mesure', Boolean(choix)); classList.toggle('deborde', p.l > f.l + 1 || p.h > f.h + 1); posee = cle; return m;
+    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); classList.toggle('sur-mesure', Boolean(choix)); classList.toggle('deborde', p.l > f.l + 1 || p.h > f.h + 1); posee = cle; bords = { x: m.bx, y: m.by }; return m;
   }
 
-  return { mesurer, placer, temoin, fenetre, poser, aChange: () => lire().cle !== posee, choisirAvec: (f) => { choisir = f; } };
+  return { mesurer, placer, temoin, fenetre, poser, bords: () => bords, aChange: () => lire().cle !== posee, choisirAvec: (f) => { choisir = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = CADRE_MOBILE;
