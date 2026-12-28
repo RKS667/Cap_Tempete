@@ -15,7 +15,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     // --- etat et bonnes nouvelles ---------------------------------------------------
     /** Range la nouvelle partie. Un rang gagne se fete tout de suite, sauf si l'ecran s'en charge. */
     function avancer(nouvelle, discret = false) {
-      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = HORIZON.eveiller(FLOTTE.accorder(nouvelle)); if (ancienne) saluerNavire(ancienne); if (ancienne) saluerMers(ancienne); if (ancienne && HORIZON.ouvert(partie) && !HORIZON.ouvert(ancienne)) noter('L\'onglet Log Pose s\'ouvre', 'Elbaf est finie, et l\'histoire avec. Un voyage fou, un boss par semaine et des primes chaque jour t\'attendent.', 'or'); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
+      const ancienne = partie, avant = ancienne && N.rang(ancienne), apres = N.rang(nouvelle); partie = HORIZON.eveiller(FLOTTE.accorder(nouvelle)); if (ancienne) saluerNavire(ancienne); if (ancienne) saluerMers(ancienne); if (ancienne) saluerHorizon(ancienne); if (ancienne && nouvelle.ecus < ancienne.ecus) SONS.jouer('piece'); /* on vient de payer : ca tinte */ if (!P.sauver(partie)) ctx.avertir('Ton navigateur bloque la sauvegarde : ta partie sera perdue en fermant la page.');
       if (!discret && avant !== null && apres > avant) { SONS.jouer('recrue'); noter(`Nouveau rang : ${N.RANGS[apres].nom}`, N.RANGS[apres].gain, 'or'); }
     }
     /** L'histoire lui donne un autre navire : on dit que ses salles sont a lui, et que celles de l'ancien attendent. Au Chantier, le panneau le dit deja. */
@@ -24,6 +24,12 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       noter(nom, `Il a ses propres salles : va voir au Chantier. Celles de l'ancien navire (${FLOTTE.NAVIRES[avant].nom}) t'attendent à son bord.`, 'or');
     }
     /** Une mer explore a fond se fete une fois : a l'instant ou elle l'est. */
+    /** Les cases de l'onglet Log Pose qui viennent de s'ouvrir. */
+    function saluerHorizon(avant) {
+      const neuf = ({ ouvert }) => ouvert(partie) && !ouvert(avant);
+      if (neuf(HORIZON.NOUVEAU_MONDE)) noter('Le Nouveau Monde s\'ouvre', 'Onglet Log Pose : trois primes à prendre chaque jour, et la maîtrise de tes personnages.', 'or');
+      if (neuf(HORIZON.FIN)) noter('Le Log Pose s\'affole', 'Elbaf est finie, et l\'histoire avec. Un voyage fou et un boss par semaine t\'attendent dans l\'onglet Log Pose.', 'or');
+    }
     function saluerMers(avant) { [1, 2].forEach((m) => { if (E.progres(partie, m) >= 1 && E.progres(avant, m) < 1) { SONS.jouer('victoire'); noter(`${D.MERS[m].nom} n'a plus de secret`, 'Toutes les îles, tous les défis, tous les trésors.', 'or'); } }); }
     /** Petite carte qui s'affiche en haut a droite, puis s'en va. */
     function noter(titre, texte, genre = '') {
@@ -92,7 +98,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       const la = actif === 'portraits' ? 'equipage' : actif; // les portraits se consultent depuis l'equipage
       const onglet = (nom, cle, action, point) => el('button', { 'aria-current': la === cle ? 'page' : false, classe: point ? 'signale' : '', 'data-ico': cle, clic: action }, nom, point ? el('i', { classe: 'point', 'aria-label': 'à voir' }) : null);
       const premier = partie.escale ? onglet('L\'île', 'carte', () => ecranIle()) : onglet('Carte', 'carte', ecranCarte);
-      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('PVP', 'pvp', ecranPvp, CLASSE.lire(partie).coffres.length > 0), onglet('Log Pose', 'horizon', ecranHorizon, HORIZON.ouvert(partie) && !partie.logpose)), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
+      return el('header', { classe: 'barre serree' }, el('nav', {}, premier, onglet('Équipage', 'equipage', ecranEquipage, nouveau('equipage', EQUIPAGE.aFaire(partie), actif)), onglet('Taverne', 'taverne', () => ecranTaverne(), partie.comptoir.offertes > 0), onglet('Chantier', 'chantier', ecranChantier, nouveau('chantier', N.possibles(partie), actif)), onglet('PVP', 'pvp', ecranPvp, CLASSE.lire(partie).coffres.length > 0), onglet('Log Pose', 'horizon', ecranHorizon, HORIZON.FIN.ouvert(partie) && !partie.logpose)), el('div', { classe: 'bourse-bord ardoise' }, jaugeRenom(), avisPrime(), compteur('ecus', 'Berrys', partie.ecus), compteur('planches', 'Planches', partie.planches), compteur('gemmes', 'Pièces d\'évolution', partie.pieces || 0)), boutonJournal('seul'), el('button', { classe: 'seul', 'data-ico': 'aide', 'aria-label': 'Aide', title: 'Aide', clic: ctx.ouvrirAide }), el('button', { classe: 'seul', 'data-ico': 'menu', 'aria-label': 'Menu', title: 'Revenir au menu', clic: ctx.quitter }));
     }
 
     // --- cartes marines --------------------------------------------------------------------
@@ -384,7 +390,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function oublierVues() { regarde = null; ileChoisie = null; merVue = null; vueEquipage = EQUIPAGE.VUE; quai = { ...CHANTIER.VUE }; vus.equipage = []; vus.chantier = []; large.oublier(); hublot.oublier(); }
     function reprendre(sauvee) {
       const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = HORIZON.eveiller(FLOTTE.accorder(p)); oublierVues(); if (interrompu) avancer(p);
-      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (HORIZON.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
+      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (HORIZON.FIN.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
       if (auPrologue()) prologue(montrer); else if (aRattraper().length) rattraper().then(montrer); else montrer();
     }
     /** Les moments de l'ile en cours dont la scene n'a pas eu le temps de se jouer : le jeu a ete ferme juste avant. */
