@@ -3,15 +3,15 @@
 var GENS_LIENS = {
   rejoint: {
     'Chapeaux de paille': ['usopp', 'chopper', 'robin', 'franky', 'brook', 'jinbe'],
-    'Fils de Barbe Blanche': ['jozu', 'vista', 'izo', 'thatch', 'rakuyo', 'curiel', 'squard', 'whitey_bay', 'oars_jr'],
-    'Équipage de Roger': ['gaban', 'bullet', 'buggy'],
+    'Fils de Barbe Blanche': ['oden', 'jozu', 'vista', 'izo', 'thatch', 'rakuyo', 'curiel', 'squard', 'whitey_bay', 'oars_jr'],
+    'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden'],
     Marine: ['morgan', 'coby', 'helmeppo', 'tashigi', 'hina', 'kizaru', 'fujitora', 'sentomaru', 'doll', 'drake'],
     'Armée révolutionnaire': ['koala', 'hack', 'inazuma', 'belo_betty', 'morley', 'ginny'],
     Supernovas: ['kid', 'killer', 'hawkins', 'apoo', 'drake', 'bonney', 'bege'],
     'Grands corsaires': ['jinbe', 'hancock', 'doflamingo', 'moria', 'teach', 'buggy'],
     'Famille Charlotte': ['smoothie', 'cracker', 'amande', 'brulee', 'pudding'],
     Empereurs: ['teach'],
-    'Anciens de Rocks': ['xebec', 'shiki'],
+    'Anciens de Rocks': ['xebec', 'shiki', 'john'],
   },
   liens: [
     { nom: 'Équipage du Roux', membres: ['shanks', 'beckman', 'lucky_roux', 'yasopp', 'hongo', 'gab_snake', 'bonk_monster', 'uta'], inflige: 1.08 },
@@ -40,7 +40,7 @@ var GENS_LIENS = {
     { nom: 'Élèves de Tom', membres: ['franky', 'iceburg'], subit: 0.92 },
     { nom: 'Cipher Pol', membres: ['lucci', 'kaku', 'kalifa', 'blueno', 'spandam', 'stussy'], inflige: 1.08 },
     { nom: 'Ohara', membres: ['robin', 'olvia', 'saul'], subit: 0.92 },
-    { nom: 'Thriller Bark', membres: ['moria', 'perona', 'hogback', 'absalom', 'ryuma', 'oars'], inflige: 1.08 },
+    { nom: 'Thriller Bark', membres: ['moria', 'perona', 'hogback', 'absalom', 'ryuma', 'oars', 'john'], inflige: 1.08 },
     { nom: 'Cocktails et mauvaise humeur', membres: ['perona', 'mihawk', 'zoro'], subit: 0.94 },
     { nom: 'Impel Down', membres: ['magellan', 'hannyabal', 'domino', 'sadie'], subit: 0.92 },
     { nom: 'Kujas', membres: ['hancock', 'marguerite', 'shakuyaku'], inflige: 1.1 },
@@ -54,7 +54,9 @@ var GENS_LIENS = {
     { nom: 'Bloc C du Colisée', membres: ['chinjao', 'blue_gilly', 'cavendish', 'bartolomeo', 'rebecca', 'kyros', 'diamante', 'burgess'], inflige: 1.06, titre: true },
     { nom: 'Duché de Mokomo', membres: ['wanda', 'carrot', 'pedro', 'bepo', 'pekoms'], subit: 0.92 },
     { nom: 'Gens de Totto Land', membres: ['pekoms', 'tamago', 'smoothie', 'big_mom'], inflige: 1.06 },
-    { nom: 'Wano', membres: ['kinemon', 'yamato', 'izo', 'ryuma'], inflige: 1.08 },
+    { nom: 'Oden et ses fourreaux', membres: ['oden', 'kinemon', 'izo'], inflige: 1.1 },
+    { nom: 'Wano', membres: ['kinemon', 'yamato', 'izo', 'ryuma', 'oden'], inflige: 1.08 },
+    { nom: 'La carte au trésor', membres: ['john', 'buggy'], inflige: 1.08 },
     { nom: 'Germa 66', membres: ['judge', 'reiju', 'ichiji', 'niji', 'yonji'], inflige: 1.08 },
     { nom: 'Frère et sœur', membres: ['prince', 'reiju'], subit: 0.92 },
     { nom: 'Le savant et sa famille', membres: ['vegapunk', 'sentomaru', 'bonney', 'kuma'], regen: 0.03 },
@@ -75,12 +77,12 @@ var GENS_LIENS = {
     ['nami', 'arlong'], ['genzo', 'arlong'], ['bellmere', 'arlong'], ['usopp', 'kuro'], ['zoro', 'morgan'], ['coby', 'morgan'], ['zoro', 'cabaji'], ['prince', 'krieg'], ['vivi', 'crocodile'], ['koza', 'crocodile'], ['pell', 'crocodile'], ['robin', 'spandam'], ['robin', 'aokiji'], ['franky', 'spandam'], ['iceburg', 'lucci'], ['paulie', 'lucci'],
     ['chopper', 'wapol'], ['wyper', 'eneru'], ['brook', 'moria'], ['luffy', 'moria'], ['law', 'doflamingo'], ['corazon', 'doflamingo'], ['corazon', 'vergo'], ['kyros', 'diamante'], ['rebecca', 'diamante'], ['violet', 'doflamingo'], ['luffy', 'doflamingo'], ['smoker', 'vergo'],
     ['ace', 'teach'], ['luffy', 'teach'], ['marco', 'teach'], ['thatch', 'teach'], ['barbe_blanche', 'teach'], ['shanks', 'teach'], ['magellan', 'shiryu'], ['moria', 'devon'], ['hancock', 'devon'], ['jinbe', 'hody'], ['shirahoshi', 'hody'], ['jinbe', 'big_mom'], ['kid', 'shanks'], ['kid', 'kaido'], ['kid', 'apoo'], ['kid', 'hawkins'],
-    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'],
+    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['oden', 'kaido'], ['john', 'shiki'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'],
     ['roger', 'xebec'], ['garp', 'xebec'], ['roger', 'shiki'], ['luffy', 'lucci'], ['zephyr', 'akainu'], ['aokiji', 'akainu'], ['saul', 'akainu'], ['drake', 'whos_who'], ['chinjao', 'garp'], ['aokiji', 'saul'], ['shanks', 'shamrock'], ['shakuyaku', 'sommers'], ['shakuyaku', 'garling'], ['harald', 'imu'], ['caesar', 'law'], ['carrot', 'jack'], ['wanda', 'jack'],
   ],
   proches: [
     ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
-    ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'],
+    ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'],
   ],
 };
 if (typeof module !== 'undefined') module.exports = GENS_LIENS;

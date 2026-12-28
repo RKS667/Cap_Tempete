@@ -25,11 +25,11 @@ var PUISSANCE = (function () {
     // legendes, du plus faible au plus fort selon le manga
     doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
     king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, yamato: 1.2, shamrock: 0.92, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
-    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, mihawk: 1.26,
+    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,
-    shanks: 1.33, garp: 1.2, kaido: 1.1, teach: 0.96, harald: 1.07,
+    shanks: 1.33, garp: 1.2, kaido: 1.1, oden: 1.25, teach: 0.96, harald: 1.07,
     barbe_blanche: 1.08, xebec: 1.03,
     roger: 1.24, imu: 1.18,
   };

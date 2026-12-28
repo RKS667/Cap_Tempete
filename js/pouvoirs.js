@@ -4,7 +4,7 @@
 // Chaque reaction est une fonction pure (e, u, x, O) => e : u porte le pouvoir, x dit ce qui vient d'arriver, O sont les outils de regles.js.
 //   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
-//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance : lus un par un dans regles.js.
+//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient : lus un par un dans regles.js.
 // compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche.
 // u.memo : ce qu'il retient d'un moment a l'autre du combat.
 var POUVOIRS = (function () {
@@ -78,6 +78,11 @@ var POUVOIRS = (function () {
     shamrock: { nom: 'Trois têtes', texte: 'Chacune de ses attaques mord aussi les deux ennemis les plus proches, à 3 cases ou moins, pour 40 % des dégâts.',
       apres: (e, u, { touches, montant }, O) => { if (!montant) return e; const l = adverses(e, u, O).filter((c) => !touches.includes(c.uid) && O.distance(u, c) <= 3).sort(parDistance(u, O)).slice(0, 2); return l.length ? l.reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.4), O.montrer(e, u)) : e; } },
 
+    john: { nom: 'Tout l\'or vient à lui', texte: 'À chaque manche, il attire d\'une case les deux ennemis les plus proches et leur prend leurs bonus. Chacun qui finit à son contact : +6 % de dégâts, jusqu\'à +30 %.', compte: { nom: 'Butin', sur: 5 },
+      manche: (e, u, x, O) => {
+        const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
+        return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
+
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',
       inflige: (e, u, { c }) => (u.memo.sur === c.uid ? 1 + 0.2 * Math.min(4, u.memo.serie) : 1),
@@ -101,6 +106,10 @@ var POUVOIRS = (function () {
     imu: { nom: 'Effacé de l\'histoire', texte: 'À chaque manche, l\'ennemi qui a le plus de PV reçoit un malus : Affaibli, puis Défense brisée, puis Ralenti, puis Brûle.',
       manche: (e, u, x, O) => { const c = adverses(e, u, O).sort((a, b) => b.pv - a.pv)[0]; return O.poser(O.montrer(e, u), u, c.uid, EFFACER[(e.manche - 1) % EFFACER.length]); } },
     harald: { nom: 'Le bouclier d\'Elbaf', texte: 'Quand un allié à 2 cases ou moins de lui est frappé, il prend 40 % du coup à sa place, et n\'en sent que la moitié.', partage: { part: 0.4, sent: 0.5 } },
+
+    // tient : le coup de trop le laisse a 1 PV, et rien ne l'abat jusqu'a la fin de la n-ieme manche apres celle-la ; une fois par combat, voir tenirBon dans regles.js
+    oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +35 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
+      inflige: (e, u, { c }) => (c.pv > u.pv ? 1.35 : 1) },
 
     // --- ceux qui le deviennent
     dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur inflige 20 % d\'une attaque simple.', plus: 'le vent efface tous les malus, repousse deux ennemis et les blesse.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous

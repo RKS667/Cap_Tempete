@@ -21,13 +21,13 @@ var STATURES = (function (CORPS, CARRURES) {
     hody: 331, shirahoshi: 1187, fisher_tiger: 520, caribou: 228, caesar: 309, vergo: 247, monet: 227, doflamingo: 305, trebol: 349, diamante: 525, pica: 470, sugar: 110, baby5: 181, buffalo: 696, senor_pink: 244, lao_g: 157, machvise: 440, gladius: 260,
     violet: 178, dellinger: 145, corazon: 293, rebecca: 171, kyros: 298, chinjao: 520, blue_gilly: 314, bartolomeo: 220, cavendish: 208, hajrudin: 2200, wanda: 181, carrot: 161, pedro: 233, smoothie: 464, cracker: 307, brulee: 350, pudding: 166, pekoms: 232, tamago: 301,
     judge: 272, reiju: 173, ichiji: 186, niji: 185, yonji: 194, koala: 160, hack: 280, belo_betty: 196, morley: 1253, beckman: 206, lucky_roux: 241, yasopp: 183, uta: 169,
-    king: 613, queen: 612, jack: 830, ulti: 173, page_one: 171, black_maria: 820, whos_who: 336, yamato: 263, kinemon: 295, stussy: 179, dorry: 2260, broggy: 2130,
+    king: 613, queen: 612, jack: 830, ulti: 173, page_one: 171, black_maria: 820, whos_who: 336, yamato: 263, oden: 382, kinemon: 295, stussy: 179, dorry: 2260, broggy: 2130,
   };
   /** Pas de taille trouvee pour eux : a vue d'oeil, on les met a celle d'un autre. */
   const COMME = {
     marine_recrue: 'prince', marine_sabreur: 'prince', pirate_recrue: 'prince', pirate_tireur: 'prince', hache: 'smoker', arbalete: 'prince',
     domino: 'hina', zephyr: 'akainu', ain: 'nami', doll: 'hina', thatch: 'marco', rakuyo: 'squard', curiel: 'squard', whitey_bay: 'hina', tesoro: 'aokiji', baccarat: 'robin', amande: 'brulee', ginny: 'nami',
-    gaban: 'marco', bullet: 'jinbe', shiki: 'roger', xebec: 'teach', hongo: 'yasopp', gab_snake: 'beckman', bonk_monster: 'lucky_roux', vegapunk: 'nami', saturn: 'king', ju_peter: 'king', warcury: 'king', nusjuro: 'king',
+    gaban: 'marco', bullet: 'jinbe', shiki: 'roger', xebec: 'teach', john: 'beckman', hongo: 'yasopp', gab_snake: 'beckman', bonk_monster: 'lucky_roux', vegapunk: 'nami', saturn: 'king', ju_peter: 'king', warcury: 'king', nusjuro: 'king',
     garling: 'mihawk', shamrock: 'shanks', gunko: 'nami', killingham: 'king', sommers: 'smoker', imu: 'hancock', ripley: 'saul', indigo: 'usopp', saga: 'zoro', adio: 'smoker', loki: 'oars', harald: 'oars',
   };
   /** Une evolution qui change vraiment de taille, en centimetres. */

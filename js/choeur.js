@@ -6,10 +6,10 @@ var CHOEUR = (function (D, paquets) {
   // feu : fonce et rit ; glace : parle peu ; ruse : calcule, ou se plaint ; coeur : pense aux autres ; croc : menace et meprise.
   const HUMEURS = {
     feu: `luffy ace marco bellamy barbe_blanche usopp franky brook wyper foxy paulie oars kid apoo bonney ivankov thatch squard dadan bartolomeo cavendish hajrudin blue_gilly senor_pink carrot pekoms hack morley belo_betty gab_snake lucky_roux yasopp roger
-      yamato kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
+      yamato oden kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
     glace: `zoro law mihawk katakuri rayleigh robin smoker crocodile kuma aokiji fujitora beckman shiryu lucci ryuma pedro king killer hawkins drake vergo izo jozu vista van_augur sengoku kyros yonji niji ichiji reiju shamrock ripley gaban garling zephyr
       nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie`,
-    ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy vegapunk killingham sommers indigo
+    ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy vegapunk killingham sommers indigo
       iceburg lulu kaku kalifa mr3 mr5 miss_valentine wapol hina fisher_tiger caesar monet pirate_tireur revo_tireur moria dellinger amande domino sadie judge`,
     coeur: `prince sabo chopper jinbe vivi coby helmeppo bellmere genzo zeff tashigi koza pell kureha saul olvia ain doll curiel rakuyo whitey_bay marguerite hancock shirahoshi rebecca wanda koala ginny hongo shanks garp dragon harald marine_recrue revolutionnaire sentomaru hatchan gunko`,
     croc: `akainu morgan big_mom kaido loki alvida krieg arlong eneru magellan kizaru teach burgess hody doflamingo shiki xebec black_maria saturn ju_peter warcury imu`,

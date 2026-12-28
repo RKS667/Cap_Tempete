@@ -139,5 +139,7 @@ var EVO_APOGEES = {
   indigo: 'Savant du Lion d\'or|malaise|Antidote au Daft Green|souffle|ronde:purge|bois',
   saga: 'Épée sacrée|tranchant|Yoja : Gashuzan|lame|rayon:brule|sang',
   adio: 'Voltigeur de Waford|vif|Grande|choc|ruee|vent',
+  oden: 'Le seigneur de Kuri|chasseur|Togen Totsuka|lame|ruee:saigne|haki',
+  john: 'Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer',
 };
 if (typeof module !== 'undefined') module.exports = EVO_APOGEES;

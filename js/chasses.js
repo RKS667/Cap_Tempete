@@ -22,7 +22,7 @@ var CHASSES = (function (D, R, SAISON) {
     cinq: { nom: 'La journée est longue', texte: 'Gagne 6 combats.', but: 6, compte: (x) => (x.gagne ? 1 : 0) },
   };
   /** Les chasses : un nom connu, et un nombre de manches. */
-  const PROIES = [['kaido', 9], ['jack', 6], ['mihawk', 6], ['akainu', 6], ['aokiji', 7], ['kizaru', 6], ['marco', 6], ['katakuri', 7], ['king', 6], ['doflamingo', 5], ['crocodile', 5], ['shanks', 7], ['teach', 9], ['garp', 9], ['lucci', 5], ['roger', 8], ['harald', 10], ['xebec', 7]].filter(([id]) => D.jouable(id));
+  const PROIES = [['kaido', 9], ['jack', 6], ['mihawk', 6], ['akainu', 6], ['aokiji', 7], ['kizaru', 6], ['marco', 6], ['katakuri', 7], ['king', 6], ['doflamingo', 5], ['crocodile', 5], ['shanks', 7], ['teach', 9], ['garp', 9], ['lucci', 5], ['roger', 8], ['harald', 10], ['xebec', 7], ['oden', 8], ['john', 6]].filter(([id]) => D.jouable(id));
   const CLES = Object.keys(PARIS), OUVERTES = 2;
   /** Le jour de la partie : il change a minuit, heure du joueur. */
   const jourDe = (ms = Date.now()) => { const d = new Date(ms); return Math.max(0, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - SAISON.DEPART) / SAISON.JOUR)); };

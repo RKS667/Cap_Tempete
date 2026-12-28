@@ -576,6 +576,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     return { etat: gagnerElan(maj(e, uid, { dechaine: true, etats: { elan: B.ETATS.elan.duree, bouclier: B.ETATS.bouclier.duree } }), u.camp, ELAN_SECONDE), dechaine: true };
   }
 
+  /** Il refuse de tomber : une fois par combat, il garde 1 PV jusqu'a la fin d'une manche a venir, quoi qu'il prenne. memo.jusque : cette manche. */
+  function tenirBon(e, uid) {
+    const c = unite(e, uid), n = c.pouvoir && POUVOIRS.TOUS[c.pouvoir].tient, { jusque } = c.memo; if (vivant(c) || !n || (jusque && e.manche > jusque)) return e;
+    const debout = maj(e, uid, { pv: 1, memo: { ...c.memo, jusque: jusque || e.manche + n } }); return jusque ? debout : montrer(debout, c);
+  }
+
   /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
   function proteger(e, uid) {
     const c = unite(e, uid); if (vivant(c)) return e; const pere = porteurs(e, c.camp).find((v) => v.uid !== uid && POUVOIRS.TOUS[v.pouvoir].sauve && !v.memo.sauve); if (!pere) return e;
@@ -586,7 +592,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
   function retenir(e0, c) {
     const { etat: e1, releve } = relever(e0, c.uid); if (releve) return { etat: e1, sauve: false, releve };
-    const e = proteger(e1, c.uid);
+    const e = proteger(tenirBon(e1, c.uid), c.uid);
     if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
     return { etat: maj({ ...e, sursis: e.sursis - 1 }, c.uid, { pv: 1 }), sauve: true };
   }
@@ -686,6 +692,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     oterMalus(e, uid) { const c = unite(e, uid), cle = Object.keys(c.etats).find((k) => B.ETATS[k].type === 'malus'); return cle ? maj(e, uid, { etats: sansEtat(c, cle) }) : e; },
     purger: (e, uid) => maj(e, uid, { etats: B.sansType(unite(e, uid), 'malus') }),
     oterBonus: (e, uid) => maj(e, uid, { etats: B.sansType(unite(e, uid), 'bonus') }),
+    /** Prend les bonus de uid, et les donne a u. */
+    volerBonus(e, u, uid) { const c = tenu(e, uid), pris = c ? Object.keys(c.etats).filter((k) => B.ETATS[k].type === 'bonus') : []; return pris.length ? pris.reduce((s, k) => OUTILS.poser(s, u, u.uid, k), OUTILS.oterBonus(e, uid)) : e; },
     poserSol: (e, x, y, type) => ({ ...e, terrain: { ...e.terrain, [x + ',' + y]: type } }),
   };
   /** Fait repondre le pouvoir de uid a ce qui vient d'arriver, s'il en a un, s'il tient debout et s'il reste quelqu'un en face. */
@@ -746,13 +754,13 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
     if (!u || !vivant(u)) return { etat: e, evenements: [] };
     const portion = u.seul ? 0.5 : 1; // deux tours par manche : chacun ne compte que pour moitie dans ce qui ronge et ce qui soigne
     const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(POUVOIRS.assise(u) * part * portion)), cause }));
-    const reste = Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)), debout = relever(maj(e, u.uid, { pv: reste }), u.uid);
+    const debout = relever(maj(e, u.uid, { pv: Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)) }), u.uid);
     if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };
-    const colere = pertes.length ? dechainer(debout.etat, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
+    const tenu = tenirBon(debout.etat, u.uid), reste = unite(tenu, u.uid).pv, colere = pertes.length ? dechainer(tenu, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
     const apres = reste, soin = apres > 0 ? soinDe({ soin: (B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0)) * portion }, { ...u, pv: apres }) : 0;
     const etats = Object.fromEntries(Object.entries(u.etats).map(([k, n]) => [k, n - 1]).filter(([, n]) => n > 0));
     const evenements = soin > 0 ? [...pertes, { uid: u.uid, soin, cause: 'Régénération' }] : pertes;
-    return { etat: verifierFin(maj(e, u.uid, { pv: apres + soin, etats, muet: false })), evenements };
+    return { etat: verifierFin(maj(tenu, u.uid, { pv: apres + soin, etats, muet: false })), evenements };
   }
 
   // --- vagues et bornes -------------------------------------------------------
