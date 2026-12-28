@@ -2,7 +2,7 @@
 (function () {
   'use strict';
 
-  const DEVANT = { capture: true }, VEILLE = 240000, ASTUCE = 'cap-tempete.astuce', PATIENCE = 2500, { userAgent } = navigator; // en ms. VEILLE : sans toucher l'ecran pendant ce temps, on le laisse s'eteindre ; PATIENCE : le temps laisse a Android pour proposer d'installer
+  const DEVANT = { capture: true }, VEILLE = 240000, ASTUCE = 'cap-tempete.astuce', PATIENCE = 2500, RELIRE = [120, 400, 1000, 2500], REVEIL = 700, { userAgent } = navigator; // en ms. VEILLE : sans toucher l'ecran pendant ce temps, on le laisse s'eteindre ; PATIENCE : le temps laisse a Android pour proposer d'installer ; RELIRE, REVEIL : apres un changement d'ecran
   const ASTUCES = {
     pomme: 'Avant de commencer\u00a0: Partager, puis «\u00a0Sur l\'écran d\'accueil\u00a0». Tout l\'écran est au jeu, et ta partie est mieux gardée.',
     suivre: 'Pour tout l\'écran\u00a0: exporte ta partie, puis Partager et «\u00a0Sur l\'écran d\'accueil\u00a0». Là-bas, tu l\'importes.',
@@ -11,8 +11,19 @@
   const android = /Android/.test(userAgent), pomme = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1), installee = () => navigator.standalone === true || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
   const creer = (nom, classe, ...dedans) => { const n = document.createElement(nom); if (classe) n.className = classe; n.append(...dedans); return n; };
 
-  /** L'ecran tourne : certains telephones donnent la bonne taille un peu apres l'avoir annonce. */
-  function suivreEcran() { const poser = () => { CADRE_MOBILE.poser(); setTimeout(() => window.dispatchEvent(new Event('recadrer')), 250); }; window.addEventListener('resize', poser); window.addEventListener('recadrer', CADRE_MOBILE.poser); window.addEventListener('orientationchange', poser); CADRE_MOBILE.poser(); }
+  /** L'ecran tourne, ou le jeu revient au premier plan : un iPhone donne parfois sa vraie taille un peu apres, et sans prevenir. On la relit donc, et on ne refait tout que si elle a change. */
+  function suivreEcran() {
+    let minuteries = [], frais = true; // frais : on vient d'arriver sur cet ecran, le reveil n'a pas encore ete tente
+    const relire = () => { if (CADRE_MOBILE.aChange()) window.dispatchEvent(new Event('resize')); }; // tout ce qui suit la taille du jeu attend cet evenement
+    /** Une appli ouverte telephone couche : l'iPhone lui retire encore la place de l'heure, qui n'est plus la. On lui fait relire la consigne de la page, pour qu'il refasse ses comptes. Une seule fois : chaque essai change la taille de la page. Pas verifie sur un vrai telephone ; au pire rien ne change, et telephone/resolution.js previent. */
+    const reveiller = () => {
+      if (!frais || document.hidden || !RESOLUTION.ilManque()) return; frais = false; const vue = document.querySelector('meta[name="viewport"]'), consigne = vue.content;
+      vue.content = consigne.replace('viewport-fit=cover', 'viewport-fit=auto'); setTimeout(() => { vue.content = consigne; }, 80);
+    };
+    const encore = () => { relire(); minuteries.forEach(clearTimeout); minuteries = [...RELIRE.map((ms) => setTimeout(relire, ms)), setTimeout(reveiller, REVEIL)]; }, revenir = () => { frais = true; encore(); };
+    window.addEventListener('resize', (ev) => { CADRE_MOBILE.poser(); if (ev.isTrusted) encore(); }); ['orientationchange', 'pageshow'].forEach((n) => window.addEventListener(n, revenir)); document.addEventListener('visibilitychange', () => { if (!document.hidden) revenir(); });
+    CADRE_MOBILE.poser(); new ResizeObserver(relire).observe(CADRE_MOBILE.temoin()); encore();
+  }
 
   /** Le jeu se joue couche. Debout, on le dit ; en plein ecran, Android peut coucher l'ecran tout seul. */
   function coucher() {
@@ -62,6 +73,6 @@
     };
   }
 
-  const scene = document.getElementById('scene'); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); proposerAppli(scene);
+  const scene = document.getElementById('scene'); RESOLUTION.installer(scene); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); proposerAppli(scene);
   if (navigator.storage && navigator.storage.persist && !/Firefox/.test(userAgent)) navigator.storage.persist().catch((err) => console.info('Parties :', err.message)); // le navigateur efface moins vite les parties
 })();

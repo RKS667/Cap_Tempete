@@ -8,19 +8,38 @@ var CADRE_MOBILE = (function () {
 
   /**
    * l, h : la place sur l'ecran, en px. Renvoie, en px du jeu :
-   * k : l'echelle posee par ecrans.js ; bx, by : la bande libre de chaque cote ; z : de combien grossir une page a lire ; plein : de combien agrandir une image de 1280 x 720 pour qu'elle remplisse cette page ;
+   * k : l'echelle du cadre ; bx, by : la bande libre de chaque cote ; z : de combien grossir une page a lire ; plein : de combien agrandir une image de 1280 x 720 pour qu'elle remplisse cette page ;
+   * fond : de combien agrandir le decor derriere une page. Un nombre tout fait : avant iOS 26, un iPhone ne sait pas diviser des px par des px dans un style, et le decor restait petit ;
    * e : l'echelle de la scene (e / k = c, ce qu'il faut ajouter) ; x0, y0 : ce que l'ecran coupe de la scene, ou lui ajoute si c'est negatif ;
    * m : de combien un combat remonte pour que la grille se pose sur la barre des attaques.
    */
   function mesurer(l, h) {
-    const k = Math.min(l / L, h / H), petit = k < PETIT, e = petit ? Math.min(l / L, k * PLEIN_MAX) : k, y0 = H / 2 - h / e / 2;
-    const z = Math.min(GROSSIR_MAX, Math.max(1, LISIBLE / k)); return { k, petit, bx: Math.max(0, (l / k - L) / 2), by: Math.max(0, (h / k - H) / 2), z, plein: Math.max(1, l / k / z / L, h / k / z / H), e, c: e / k, x0: L / 2 - l / e / 2, y0, m: petit ? borner(SOL + BARRE / e - (H - y0), Math.max(0, y0)) : 0, debout: h > l };
+    const k = Math.min(l / L, h / H), petit = k < PETIT, e = petit ? Math.min(l / L, k * PLEIN_MAX) : k, y0 = H / 2 - h / e / 2, bx = Math.max(0, (l / k - L) / 2), by = Math.max(0, (h / k - H) / 2);
+    const z = Math.min(GROSSIR_MAX, Math.max(1, LISIBLE / k)); return { k, petit, bx, by, z, plein: Math.max(1, l / k / z / L, h / k / z / H), fond: 1 + Math.max(2 * bx / L, 2 * by / H), e, c: e / k, x0: L / 2 - l / e / 2, y0, m: petit ? borner(SOL + BARRE / e - (H - y0), Math.max(0, y0)) : 0, debout: h > l };
   }
+
+  /** La place du jeu dans la fenetre f, en px de l'ecran. choix : la taille voulue par le joueur (telephone/resolution.js), ou null. Plus petite que la fenetre, elle se met au milieu ; plus grande, elle part du coin en haut a gauche, comme l'ecran. */
+  const placer = (f, choix) => { const { l, h } = choix || f; return { l, h, x: Math.max(0, (f.l - l) / 2), y: Math.max(0, (f.h - h) / 2) }; };
+
+  let choisir = () => null, sonde = null, posee = '';
+  /** Ce qui mesure la fenetre : un element invisible, grand comme elle. */
+  function temoin() { if (!sonde) { sonde = document.createElement('i'); sonde.className = 'sonde'; document.body.append(sonde); } return sonde; }
+  /** La fenetre telle que la page est mise en forme. innerHeight peut dater : un iPhone qu'on couche annonce d'abord un ecran trop court, puis se corrige sans prevenir. */
+  function fenetre() { const { width, height } = temoin().getBoundingClientRect(); return width && height ? { l: width, h: height } : { l: window.innerWidth, h: window.innerHeight }; }
+  function lire() { const f = fenetre(), choix = f.h > f.l ? null : choisir(f); return { f, choix, cle: [f.l, f.h, choix ? `${choix.l} x ${choix.h}` : 'libre'].join(' ') }; }
+
+  /** Donne sa taille au jeu. Tout part d'une seule mesure, y compris l'echelle que js/ecrans.js vient de poser : deux mesures prises a deux moments faisaient des bandes noires. */
   function poser() {
-    const m = mesurer(window.innerWidth, window.innerHeight), { style, classList } = document.documentElement, px = (n) => n.toFixed(1) + 'px';
-    Object.entries({ '--bx': px(m.bx), '--by': px(m.by), '--z': m.z.toFixed(4), '--plein': m.plein.toFixed(4), '--c': m.c.toFixed(4), '--e': m.e.toFixed(5), '--x0': px(m.x0), '--y0': px(m.y0), '--m': px(m.m), '--monte': px(-m.m * m.c) }).forEach(([nom, v]) => style.setProperty(nom, v));
-    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); return m;
+    const { f, choix, cle } = lire(), p = placer(f, choix), m = mesurer(p.l, p.h), { style, classList } = document.documentElement, px = (n) => n.toFixed(1) + 'px', part = (n) => (100 * n).toFixed(3) + '%';
+    Object.entries({
+      '--k': m.k, '--bx': px(m.bx), '--by': px(m.by), '--z': m.z.toFixed(4), '--plein': m.plein.toFixed(4), '--fond': m.fond.toFixed(4), '--c': m.c.toFixed(4), '--e': m.e.toFixed(5), '--x0': px(m.x0), '--y0': px(m.y0), '--m': px(m.m), '--monte': px(-m.m * m.c),
+      '--ecran-l': px(p.l), '--ecran-h': px(p.h), '--ecran-x': px(p.x), '--ecran-y': px(p.y), '--ecran-d': px(Math.max(0, f.l - p.x - p.l)), '--ecran-b': px(Math.max(0, f.h - p.y - p.h)),
+      '--part-l': part(p.l / f.l), '--part-h': part(p.h / f.h), '--bord-g': part(p.x / f.l), '--bord-h': part(p.y / f.h), '--bord-d': part(1 - (p.x + p.l) / f.l), '--bord-b': part(1 - (p.y + p.h) / f.h),
+    }).forEach(([nom, v]) => style.setProperty(nom, v));
+    document.getElementById('cadre').style.transform = `translate(-50%, -50%) scale(${m.k})`;
+    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); classList.toggle('sur-mesure', Boolean(choix)); classList.toggle('deborde', p.l > f.l + 1 || p.h > f.h + 1); posee = cle; return m;
   }
-  return { mesurer, poser };
+
+  return { mesurer, placer, temoin, fenetre, poser, aChange: () => lire().cle !== posee, choisirAvec: (f) => { choisir = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = CADRE_MOBILE;

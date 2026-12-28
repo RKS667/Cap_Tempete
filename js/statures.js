@@ -44,6 +44,7 @@ var STATURES = (function (CORPS, CARRURES) {
     queen: 0.85, machvise: 0.62, magellan: 0.9, katakuri: 0.88, kaido: 0.9, barbe_blanche: 0.93, pudding: 0.95,
     // sur une monture, ou entoures de quelque chose de plus haut qu'eux : aura, ailes, coiffe
     vivi: 1.12, vivi_princesse: 1.12, xebec_monde: 1.1, xebec_valley: 1.1, mohji: 1.2, cabaji: 1.25, doc_q: 1.1, hancock_serpent: 1.15, zoro_sommet: 1.25, gunko: 1.1, gunko_elbaf: 1.1, gunko_possedee: 1.35, usopp_elbaf: 1.12, brook_elbaf: 1.06, devon: 1.08, luffy_elbaf: 1.1, prince_porteur: 1.3, gaban_cle: 1.3, marco_wano: 1.1, doflamingo_celeste: 1.1, xebec: 1.1,
+    ace_soleil: 1.12, // sa derniere evolution en impose : le joueur l'a trouve « pas assez grand »
     teach_empereur: 1.08, wapol: 1.1, hiriluk: 1.08, brook: 1.08, brook_gentleman: 1.08, brook_retour: 1.08, roger_reves: 1.08, buggy_corsaire: 1.08, absalom: 1.1, whitey_bay: 1.05, belo_betty: 1.05, uta: 1.05, rebecca: 1.05, zeff: 1.06,
   };
 

@@ -1,16 +1,19 @@
 /* La version telephone : tout ce qui change par rapport a la page web. Ces styles viennent apres ceux du jeu.
    base.css : la page, le grossissement et les menus. jeu.css : le combat, les iles et la carte.
-   Mesures posees par telephone/cadre.js, en px du jeu : --bx, --by : la bande libre autour du cadre ; --z : de combien grossir ce qui se lit ; --e, --c, --x0, --y0, --m : la scene.
+   Mesures posees par telephone/cadre.js, en px du jeu : --bx, --by : la bande libre autour du cadre ; --z : de combien grossir ce qui se lit ; --fond : de combien agrandir le decor ; --e, --c, --x0, --y0, --m : la scene.
+   En px de l'ecran : --ecran-l x --ecran-h, la place du jeu, a --ecran-x et --ecran-y du coin de la fenetre ; --enc-g, --enc-d, --enc-b : l'encoche et le bas de l'ecran.
+   Jamais de px divises par des px dans un calc() : un iPhone d'avant iOS 26 ignore toute la ligne.
    Les pages prennent tout l'ecran et s'ecrivent plus gros, sur moins de place : --large x --haut, moins --ga, --dr et --ba (encoche, coins ronds). */
-html.mobile { --bx: 0px; --by: 0px; --z: 1; --plein: 1; --e: 1; --c: 1; --x0: 0px; --y0: 0px; --m: 0px; --monte: 0px; --large: calc((1280px + 2 * var(--bx)) / var(--z)); --haut: calc((720px + 2 * var(--by)) / var(--z));
-  --ga: calc(env(safe-area-inset-left, 0px) / (var(--k, 1) * var(--z))); --dr: calc(env(safe-area-inset-right, 0px) / (var(--k, 1) * var(--z))); --ba: calc(env(safe-area-inset-bottom, 0px) / (var(--k, 1) * var(--z))); }
+html.mobile { --bx: 0px; --by: 0px; --z: 1; --plein: 1; --fond: 1; --e: 1; --c: 1; --x0: 0px; --y0: 0px; --m: 0px; --monte: 0px; --large: calc((1280px + 2 * var(--bx)) / var(--z)); --haut: calc((720px + 2 * var(--by)) / var(--z));
+  --enc-g: env(safe-area-inset-left, 0px); --enc-d: env(safe-area-inset-right, 0px); --enc-b: env(safe-area-inset-bottom, 0px);
+  --ga: calc(var(--enc-g) / (var(--k, 1) * var(--z))); --dr: calc(var(--enc-d) / (var(--k, 1) * var(--z))); --ba: calc(var(--enc-b) / (var(--k, 1) * var(--z))); }
 html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 100%; overscroll-behavior: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .mobile input { -webkit-user-select: text; user-select: text; }
 .mobile #cadre { overflow: visible; }
 .mobile kbd { display: none; } /* pas de clavier ici */
 
 /* --- le decor derriere une page remplit l'ecran --- */
-.mobile .fond { scale: calc(1 + max(2 * var(--bx) / 1280px, 2 * var(--by) / 720px)); }
+.mobile .fond { scale: var(--fond); }
 
 /* --- les pages : tout l'ecran, en plus gros --- */
 .mobile #scene > :is(.page, .titre, .barre) { left: calc(-1 * var(--bx)); top: calc(-1 * var(--by)); right: auto; bottom: auto; width: var(--large); scale: var(--z); transform-origin: 0 0; }
@@ -41,5 +44,24 @@ html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 
 .a-coucher i { width: 62px; height: 108px; border: 6px solid #f5c04a; border-radius: 13px; box-shadow: 0 0 0 4px #24130c, inset 0 0 0 4px #24130c, inset 0 -15px 0 #24130c; animation: tourner 2.4s ease-in-out infinite; } @keyframes tourner { 0%, 18% { rotate: 0deg; } 55%, 100% { rotate: -90deg; } }
 
 /* --- poser le jeu sur l'ecran d'accueil --- */
-.poser-appli:not([hidden]) { position: absolute; z-index: 30; right: calc(env(safe-area-inset-right, 0px) / var(--k, 1) + 12px - var(--bx)); bottom: calc(10px - var(--by)); scale: var(--z); transform-origin: 100% 100%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(.5 * var(--large) - 12px - var(--dr)); padding: 9px 14px 11px 20px; color: var(--craie); font: 700 16px/1.25 var(--texte); border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; }
+.poser-appli:not([hidden]) { position: absolute; z-index: 30; right: calc(var(--enc-d) / var(--k, 1) + 12px - var(--bx)); bottom: calc(10px - var(--by)); scale: var(--z); transform-origin: 100% 100%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(.5 * var(--large) - 12px - var(--dr)); padding: 9px 14px 11px 20px; color: var(--craie); font: 700 16px/1.25 var(--texte); border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; }
 .poser-appli button { flex: none; min-height: 42px; white-space: nowrap; } .poser-appli span { text-wrap: balance; }
+
+/* --- la taille choisie par le joueur (telephone/resolution.js) : la page se coupe a cette taille, et les fenetres suivent. Leurs bords sont des parts de l'ecran : le zoom des fenetres ne touche pas les pourcentages --- */
+.sonde { position: fixed; inset: 0; width: 100%; height: 100%; visibility: hidden; pointer-events: none; }
+html.sur-mesure { --enc-g: max(0px, env(safe-area-inset-left, 0px) - var(--ecran-x)); --enc-d: max(0px, env(safe-area-inset-right, 0px) - var(--ecran-d)); --enc-b: max(0px, env(safe-area-inset-bottom, 0px) - var(--ecran-b)); }
+html.sur-mesure body { inset: auto; left: var(--ecran-x); top: var(--ecran-y); width: var(--ecran-l); height: var(--ecran-h); }
+html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--ecran-x) + var(--ecran-l)); height: calc(2 * var(--ecran-y) + var(--ecran-h)); } html.deborde body { position: absolute; } /* plus grand que la fenetre annoncee : la page s'allonge pour etre peinte jusque-la */
+.sur-mesure #cadre dialog { inset: var(--bord-h) var(--bord-d) var(--bord-b) var(--bord-g); }
+.sur-mesure #cadre dialog:is(.theatre, .surgir, .embarque, .partance, .festin, .tirage, .sacre) { width: var(--part-l); height: var(--part-h); }
+.mobile:not(.sur-mesure) dialog.theatre { width: 100%; height: 100%; } /* 100vh compte la place des barres du navigateur, meme quand elles sont la */
+
+/* --- la fenetre « Resolution » : un cadre de laiton a la taille du jeu, et une feuille qui ne bouge pas --- */
+.mobile #cadre dialog.mire { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; zoom: 1; margin: 0; padding: 0; border: 0; overflow: visible; background: none; outline: none; }
+.mire[open] { display: grid; place-items: center; } .mire::backdrop { background: none; } #cadre:has(> dialog.mire) > dialog:not(.mire), #cadre:has(> dialog.mire) > dialog:not(.mire)::backdrop { visibility: hidden; }
+.mire-cadre { position: absolute; left: var(--ecran-x); top: var(--ecran-y); width: var(--ecran-l); height: var(--ecran-h); pointer-events: none; border: 0 solid transparent; border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; image-rendering: pixelated; animation: mire 1.1s steps(6) infinite alternate; } @keyframes mire { to { filter: brightness(1.45); } } [data-animations="calmes"] .mire-cadre { animation: none; }
+.mire-carte { zoom: var(--mire); position: relative; display: grid; justify-items: center; gap: 13px; width: 620px; padding: 26px 34px 24px; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .35)); }
+.mire-carte h2 { font-size: 30px; } .mire-carte p { margin: -5px 0 0; font-size: 17px; text-align: center; } .mire-modes { display: flex; gap: 8px; } .mire .option { min-height: 44px; padding: 6px 15px 8px; font-size: 17px; }
+.mire-cotes { display: flex; gap: 34px; } .mire-cote { display: grid; grid-template-columns: 52px 66px 52px; align-items: center; justify-items: center; gap: 3px 4px; } .mire-cote b { grid-column: 1 / -1; font: 400 18px/1 var(--titre); color: var(--rouge2); } .mire-cote output { font: 400 25px/1 var(--titre); font-variant-numeric: lining-nums tabular-nums; }
+.mire-pas { width: 52px; height: 46px; padding: 0 0 5px; font-size: 27px; touch-action: none; } .mire-carte > .principal { min-width: 190px; min-height: 46px; }
+.poser-appli.bande { max-width: calc(.62 * var(--large) - var(--dr)); }

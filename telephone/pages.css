@@ -104,7 +104,7 @@
 .petit .chantier-mer { top: calc(var(--haut) - 684px * var(--plein)); scale: var(--plein); transform-origin: 0 0; }
 .petit .navire-nom { left: calc(12px + var(--ga)); padding: 8px 18px 11px; } .petit .navire-nom b { font-size: 25px; }
 .petit .rade { left: calc(10px + var(--ga)); bottom: calc(8px + .4 * var(--ba)); width: calc(var(--large) - 406px - var(--ga) - var(--dr)); padding: 9px 10px 10px; gap: 4px; } .petit .rade-navire { height: 58px; } .petit .rade-navire canvas { width: 100% !important; }
-.petit .volet { right: calc(8px + var(--dr)); top: 78px; bottom: calc(6px + .4 * var(--ba)); width: 374px; padding: 20px 12px 18px 22px; } .petit .volets { gap: 4px; } .petit .volets button { min-height: 40px; font-size: 16.5px; } .petit .volet-page { touch-action: pan-y; } .petit .volet-page > button { position: sticky; bottom: -2px; z-index: 1; }
+.petit .volet { right: calc(8px + var(--dr)); top: 78px; bottom: calc(6px + .4 * var(--ba)); width: 374px; padding: 20px 12px 18px 22px; } .petit .volets { gap: 4px; } .petit .volets button { min-height: 40px; font-size: 16.5px; } .petit .volet-page { touch-action: pan-y; } .petit .volet-page > button { position: sticky; bottom: -2px; z-index: 1; } .colle-mal.petit .volet-page > button { bottom: calc(100% * (1 - 1 / (var(--k) * var(--z))) - 2px); }
 
 /* --- le donjon : la coupe de la prison et la feuille prennent toute la hauteur, ceux qui attendent se tiennent entre les deux --- */
 .petit .descente { --cp: clamp(284px, calc(.27 * var(--large)), 326px); --f: clamp(344px, calc(.36 * var(--large)), 430px); --mi: calc((var(--cp) + 14px + var(--ga)) * var(--z) - var(--bx)); }
@@ -142,3 +142,6 @@
 /* --- l'ecran-titre : tout tient, meme quand le navigateur garde ses barres --- */
 @media (max-height: 400px) { .petit .titre h1 { font-size: 100px; } .petit .titre-menu { gap: 9px; } .petit .titre-menu > button { padding: 11px 20px 14px; } }
 @media (max-height: 362px) { .petit .titre h1 { font-size: 82px; } .petit .titre-menu { gap: 7px; } }
+
+/* --- la fiche des portraits : une prime de dix chiffres tient sur sa ligne, et le texte ne sort plus par la droite --- */
+.petit .dossier-texte { grid-template-columns: minmax(0, 1fr); } .petit .dossier dl { grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; } .petit .dossier .prime { font-size: 18px; }
