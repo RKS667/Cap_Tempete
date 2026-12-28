@@ -273,21 +273,45 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     dessinerAlertes(c, S, ou); dessinerTextes(c, S, placer); dessinerApercus(c, S, ou); dessinerAnneau(c, S, ou);
   }
 
-  const TEINTES = { attaque: ['#ff7a3d', '#ffdcb0'], defense: ['#2ff0d2', '#c8fff3'] }, OR = '#ffd23f'; // le cercle, puis son mot ; la parade n'est pas du bleu de « Garde »
+  // L'anneau du bon moment est une boussole de laiton. Teintes : le cercle qui se referme, puis le mot ecrit dessus ; la parade n'est pas du bleu de « Garde ».
+  const TEINTES = { attaque: ['#ff7a3d', '#ffdcb0'], defense: ['#2ff0d2', '#c8fff3'] }, LAITON = { trait: '#ffdf8a', clair: '#fff2c0', fonce: '#e09a2c', vif: '#ffd257', grave: '#b06a10', ombre: '#1a1208' }, NORD = -Math.PI / 2;
   const cerner = (c, x, y, r, epais, couleur, alpha = 1) => { c.globalAlpha = alpha; c.lineWidth = epais; c.strokeStyle = couleur; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
+  /** Une couronne en degrade, du rayon r1 au rayon r2. arrets : [[place de 0 a 1, couleur]]. */
+  const couronne = (c, x, y, r1, r2, arrets, alpha) => { const g = c.createRadialGradient(x, y, r1, x, y, r2); arrets.forEach(([k, t]) => g.addColorStop(k, t)); c.globalAlpha = alpha; c.fillStyle = g; c.beginPath(); c.arc(x, y, r2, 0, 7); c.arc(x, y, r1, 7, 0, true); c.fill(); };
+  /** n fois le meme dessin, en rond. dessin(k) : l'axe des x part du centre. */
+  const autour = (c, x, y, n, depart, dessin) => { for (let k = 0; k < n; k++) { c.save(); c.translate(x, y); c.rotate(depart + k / n * Math.PI * 2); dessin(k); c.restore(); } };
+  const pointe = (c, pts, couleur, bord) => { c.beginPath(); pts.forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); if (bord) { c.lineWidth = 3; c.strokeStyle = LAITON.ombre; c.stroke(); } c.fillStyle = couleur; c.fill(); };
   /** Quatre coins autour d'un corps : lui aussi va prendre le coup. */
   function marquerVise(c, { x, y, h }, couleur) {
     const l = Math.max(26, h * 0.3), haut = y - h * 0.92, bas = y - 4, k = 12;
-    [['#10181e', 8], [couleur, 4]].forEach(([teinte, epais]) => { c.lineWidth = epais; c.strokeStyle = teinte; c.beginPath(); [[x - l, haut, 1, 1], [x + l, haut, -1, 1], [x - l, bas, 1, -1], [x + l, bas, -1, -1]].forEach(([a, b, i, j]) => { c.moveTo(a + i * k, b); c.lineTo(a, b); c.lineTo(a, b + j * k); }); c.stroke(); });
+    [['#10181e', 6], [couleur, 3]].forEach(([teinte, epais]) => { c.lineWidth = epais; c.strokeStyle = teinte; c.beginPath(); [[x - l, haut, 1, 1], [x + l, haut, -1, 1], [x - l, bas, 1, -1], [x + l, bas, -1, -1]].forEach(([a, b, i, j]) => { c.moveTo(a + i * k, b); c.lineTo(a, b); c.lineTo(a, b + j * k); }); c.stroke(); });
   }
-  /** L'anneau du bon moment, sur le corps du premier vise. La bande doree est large comme « Parfait », la piste sombre comme « Bien » : ce qu'on voit est ce qui compte. S.echo : celui qui vient de finir s'efface. */
+  /** Le cadran : une piste sombre large comme « Bien », une couronne de laiton large comme « Parfait », ses graduations et quatre aiguilles qui la traversent. Ce qu'on voit est ce qui compte. */
+  function dessinerCadran(c, x, y, { r, bande, marge }, juste, alpha) {
+    couronne(c, x, y, r - marge, r + marge, [[0, 'rgba(8,12,20,0)'], [0.3, 'rgba(8,12,20,.46)'], [0.7, 'rgba(8,12,20,.46)'], [1, 'rgba(8,12,20,0)']], alpha);
+    couronne(c, x, y, r - bande, r + bande, juste ? [[0, '#ffcf57'], [0.5, '#fff8e2'], [1, '#ffcf57']] : [[0, 'rgba(255,200,80,.42)'], [0.5, 'rgba(255,200,80,.14)'], [1, 'rgba(255,200,80,.42)']], alpha);
+    autour(c, x, y, 32, NORD, (k) => { if (k % 8 === 0) return; const l = k % 4 ? 3 : 5; c.globalAlpha = 0.8 * alpha; c.fillStyle = juste ? LAITON.grave : LAITON.clair; c.fillRect(r + bande - l - 1, -0.6, l, 1.2); });
+    [-bande, bande].forEach((d) => { cerner(c, x, y, r + d, 4, LAITON.ombre, 0.55 * alpha); cerner(c, x, y, r + d, 2, LAITON.trait, alpha); });
+    const l = bande + 4, h = 4.5; c.globalAlpha = alpha; autour(c, x, y, 4, NORD, () => { pointe(c, [[r - l, 0], [r, -h], [r + l, 0], [r, h]], LAITON.clair, true); pointe(c, [[r - l, 0], [r + l, 0], [r, h]], juste ? LAITON.vif : LAITON.fonce); });
+  }
+  /** Le cercle qui se referme : un trait clair, sa trainee dehors, et quatre dards tournes vers le centre. */
+  function dessinerCercle(c, x, y, r, ton, alpha) {
+    couronne(c, x, y, r, r + 14, [[0, ton], [0.3, `${ton}66`], [1, `${ton}00`]], 0.6 * alpha); cerner(c, x, y, r, 5.5, LAITON.ombre, 0.75 * alpha); cerner(c, x, y, r, 3, ton, alpha);
+    c.globalAlpha = alpha; autour(c, x, y, 4, NORD + Math.PI / 4, () => pointe(c, [[r - 8, 0], [r + 3, -5], [r + 3, 5]], ton, true));
+  }
+  /** L'eclat d'un appui parfait. k : de 0 a 1. */
+  function dessinerEclat(c, x, y, r, k) {
+    const e = 1 - (1 - k) ** 2, vif = 1 - k * k; cerner(c, x, y, r + 24 * e, 6 * (1 - k) + 2, LAITON.ombre, 0.5 * vif); cerner(c, x, y, r + 24 * e, 5 * (1 - k) + 0.5, LAITON.vif, vif); c.globalAlpha = vif;
+    autour(c, x, y, 12, NORD + Math.PI / 12, (n) => pointe(c, [[r + 8 + 22 * e, -3], [r + (n % 2 ? 19 : 28) + 24 * e, 0], [r + 8 + 22 * e, 3]], LAITON.vif, true));
+  }
+  /** L'anneau du bon moment, sur le corps du premier vise. S.echo : celui qui vient de finir s'efface. */
   function dessinerAnneau(c, S, ou) {
     const a = S.anneau || S.echo, reste = !a || S.anneau ? 1 : 1 - a.age / ANNEAU.TEMPS.fondu; if (!a || reste <= 0) return;
-    const v = ou(a.vises[0]), { centre, mot, r, cercle, bande, marge, dedans } = ANNEAU.cercles(a, v.h), y = v.y - centre, [teinte, clair] = TEINTES[a.defense ? 'defense' : 'attaque'], tonne = a.pouls * 5, juste = a.note ? a.note !== 'rate' : dedans; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-    c.globalAlpha = reste; a.vises.slice(1).forEach((uid) => marquerVise(c, ou(uid), teinte));
-    cerner(c, v.x, y, r, marge * 2, '#0a1018', 0.42 * reste); cerner(c, v.x, y, r, bande * 2, OR, (juste ? 0.95 : 0.4) * reste); [-bande, bande].forEach((d) => cerner(c, v.x, y, r + d, 2, '#fff3c4', 0.9 * reste));
-    const ton = a.note === 'rate' ? '#ff5a4d' : juste ? '#ffffff' : teinte; cerner(c, v.x, y, cercle + tonne, 10, '#0a1018', 0.8 * reste); cerner(c, v.x, y, cercle + tonne, 5.5, ton, reste);
-    if (S.anneau && !a.note) { c.globalAlpha = 1; texte(c, a.defense ? 'PARE !' : 'FRAPPE !', v.x, v.y - mot, 23, clair, { epais: 5 }); if (S.presse) texte(c, 'Relâche Espace, puis appuie', v.x, y + r + marge + 16, 15, '#fff6d8'); }
+    const v = ou(a.vises[0]), g = ANNEAU.cercles(a, v.h), y = v.y - g.centre, [teinte, clair] = TEINTES[a.defense ? 'defense' : 'attaque'], juste = a.note ? a.note !== 'rate' : g.dedans; c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.globalAlpha = reste; a.vises.slice(1).forEach((uid) => marquerVise(c, ou(uid), teinte)); dessinerCadran(c, v.x, y, g, juste, reste);
+    dessinerCercle(c, v.x, y, g.cercle + a.pouls * 5, a.note === 'rate' ? '#ff5a4d' : juste ? '#ffffff' : teinte, Math.min(1, 0.5 + Math.max(0, a.ms) / 600) * reste);
+    if (a.note === 'parfait' && !S.calme) dessinerEclat(c, v.x, y, g.r + g.bande, Math.min(1, (a.depuis + (a.age || 0)) / (ANNEAU.TEMPS.suite + ANNEAU.TEMPS.fondu)));
+    if (S.anneau && !a.note) { c.globalAlpha = 1; texte(c, a.defense ? 'PARE !' : 'FRAPPE !', v.x, v.y - g.mot, 19, clair, { epais: 4 }); if (S.presse) texte(c, 'Relâche Espace, puis appuie', v.x, y + g.r + g.marge + 16, 15, '#fff6d8'); }
     c.restore();
   }
 

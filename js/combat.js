@@ -221,8 +221,6 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     return options.length ? options.reduce((a, b) => (b.note > a.note ? b : a)).c : null;
   }
 
-  const libelleCri = (c, etat) => (c.etats[B.ETATS[etat].contraire] ? 'Retire ' + B.ETATS[B.ETATS[etat].contraire].nom : B.ETATS[etat].nom);
-
   /** Zones annoncees et degats a venir dans l'etat e : le vrai, ou celui qu'aurait le combat apres le geste survole. */
   function majMenaces(e) {
     S.surbrillance.menaces = new Set(R.vivants(e).flatMap((u) => R.casesAnnoncees(e, u)).map(cleCase));
@@ -237,7 +235,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Ce que donnerait l'ordre de bord, montre quand on le survole. */
   function prevoirOrdre(s) {
     const r = ORDRES.donner(S.e); prevoirReculs(S.e, r, s); if (S.e.ordre === 'doublon') S.apercu.push({ uid: S.e.actif, montant: 0, notes: [], bon: true, libelle: 'Rejoue' });
-    r.impacts.filter((i) => !i.baril).forEach((i) => { const perte = (i.choc || 0) + (i.bu || 0), libelle = i.soin ? '+' + i.soin : i.etatPose ? B.ETATS[i.etatPose].nom : perte ? '−' + perte + suiteDuCoup(i) : i.choc !== undefined ? 'recule' : ''; if (libelle) S.apercu.push({ uid: i.uid, montant: perte, notes: [], bon: Boolean(i.allie), libelle }); });
+    r.impacts.filter((i) => !i.baril).forEach((i) => { const perte = (i.choc || 0) + (i.bu || 0), libelle = i.soin ? '+' + i.soin : i.etatPose || i.use || i.annule ? MEMENTO.direSuite(i) : perte ? '−' + perte + suiteDuCoup(i) : i.choc !== undefined ? 'recule' : ''; if (libelle) S.apercu.push({ uid: i.uid, montant: perte, notes: [], bon: Boolean(i.allie), libelle }); });
     prevoirSouffle(r.impacts.filter((i) => i.baril), s);
   }
   const suiteDuCoup = (i) => (!i ? '' : i.plouf ? ' À L\'EAU' : i.choc ? ' choc' : '');
@@ -260,7 +258,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
     const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: R.fouleDe(coup, u, vises) }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? libelleCri(c, t.etat) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -548,11 +546,10 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     await conclure(uid, R.declencher(S.e, uid, justesse('defense', note)), note === 'parfait' ? ['joueur'] : []);
   }
 
-  /** Texte flottant quand un etat est pose, annule par son contraire, ou refuse. */
+  /** Texte flottant quand un etat est pose, use ou efface par son contraire, ou refuse. */
   function annoncerEtat(i) {
-    if (i.etatPose) flotter(i.uid, B.ETATS[i.etatPose].nom, B.ETATS[i.etatPose].couleur, 20);
-    if (i.annule) flotter(i.uid, 'Plus ' + B.ETATS[i.annule].nom, '#e8ecef', 18);
-    if (i.immunise) flotter(i.uid, 'Immunisé', '#e8ecef', 18);
+    const reste = i.etatPose || i.use; if (i.annule) flotter(i.uid, MEMENTO.direSuite({ annule: i.annule }), '#e8ecef', 18);
+    if (reste) flotter(i.uid, MEMENTO.direSuite(i), B.ETATS[reste].couleur, 20); if (i.immunise) flotter(i.uid, MEMENTO.direSuite(i), '#e8ecef', 18);
     if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
     if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
     if (i.muet) flotter(i.uid, 'Sans techniques', VIOLET, 22);

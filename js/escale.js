@@ -88,7 +88,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const fait = (p, cle) => faitsDe(p, p.escale.ile).includes(cle) || p.escale.battus.includes(cle);
   const conquise = (p) => p.gagnees.includes(p.escale.ile);
   const present = (p, o) => !o.si || RECIT.vrai(p, p.escale.ile, o.si), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
-  /** Faux quand l'objet a quitte l'ile. Le gardien d'une ile gagnee revient a chaque visite, avec un nouveau champion. */
+  /** Faux quand l'objet a quitte l'ile. Une ile gagnee a sa revanche a chaque visite. */
   function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)) && !(o.genre === 'rencontre' && !aCroiser(p, p.escale.ile).length); } // personne a croiser : personne n'attend
   /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
   const visible = (p, o) => (actif(p, o) || (o.type === 'gouffre' && present(p, o))) && (o.genre !== 'cachette' || ici(p).objets.some((q) => q.genre === 'carnet' && fait(p, q.cle)) || flaire(p) || calee(p));
@@ -117,7 +117,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Son heure n'est pas venue : l'histoire le fait attendre sur une ile qu'on n'a pas encore prise. On ne le croise pas ailleurs avant. */
   const tropTot = (p, id) => { const chezLui = RECRUES_SAGA.ileDe(id); return Boolean(chezLui) && !SAGA.prises(p).includes(chezLui); };
   /** Quelqu'un qu'on peut croiser et recruter ; plus personne quand ils sont tous a bord. */
-  const RECRUES = D.JOUABLES.filter((id) => D.PERSOS[id].rang === 2), aCroiser = (p, idIle) => { const chezEux = RIVAUX.de(P.ile(idIle)).noms; return RECRUES.filter((id) => chezEux.includes(id) && !P.possede(p, id) && !RECRUES_SAGA.ids(idIle).includes(id) && !tropTot(p, id)); }; // quelqu'un du lieu, jamais tire dans tout le jeu
+  const RECRUES = D.JOUABLES.filter((id) => D.PERSOS[id].rang === 2), aCroiser = (p, idIle) => { const chezEux = RIVAUX.de(P.ile(idIle)).noms; return RECRUES.filter((id) => chezEux.includes(id) && !P.possede(p, id) && !RECRUES_SAGA.ids(idIle).includes(id) && !tropTot(p, id) && !P.ennemisDe(p, idIle).some((m) => m.id === id)); }; // quelqu'un du lieu, jamais tire dans tout le jeu
   /** Une trouvaille faite, ou une rencontre qui n'a plus lieu d'etre. */
   const trouvee = (p, idIle, o) => faitsDe(p, idIle).includes(o.cle) || (o.genre === 'rencontre' && !aCroiser(p, idIle).length);
   /** Part de l'ile deja fouillee, epreuve comprise : { faits, total }. */
@@ -189,7 +189,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une bande : deux a quatre adversaires, montes en grade avec leur niveau. Le meneur porte parfois une marque de champion. */
   function bande(p, o) {
     const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n), taille = tailleBande(n, g), marque = n >= 6 && g % 3 === 0 ? MARQUES_BANDE[Math.floor(g / 3) % MARQUES_BANDE.length] : null;
-    const i = P.ile(p.escale.ile), attend = conquise(p) ? [] : i.ennemis, meneurs = RIVAUX.de(i).seuls || n < NIVEAU_MENEUR ? [] : RIVAUX.de(i).noms.filter((id) => !P.possede(p, id) && !attend.includes(id)); // jamais le gardien, qui attend plus loin
+    const i = P.ile(p.escale.ile), attend = P.ennemisDe(p, i.id).map((m) => m.id), meneurs = RIVAUX.de(i).seuls || n < NIVEAU_MENEUR ? [] : RIVAUX.de(i).noms.filter((id) => !P.possede(p, id) && !attend.includes(id)); // jamais le gardien ni les siens, qui attendent plus loin
     const qui = (k) => (k === 0 && meneurs.length ? { id: meneurs[g % meneurs.length] } : liste[(g + k) % liste.length]);
     return Array.from({ length: taille }, (_, k) => { const { id, surnom, forme } = qui(k), force = Math.max(1, n - (k ? 1 : 0)); return P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau: force, grade: P.gradeAttendu(id, force) }, k === 0 ? marque : null, g + k); });
   }
@@ -283,6 +283,14 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const r = RECIT.conclure(c, p, p.escale.ile, cle, Number(rang), choix === undefined ? null : Number(choix)), vers = RECIT.destination(r.suite), q = vers ? franchir(r.p, { vers }) : r.p; return { ...r, p: q, texte: '' };
   }
 
+  /** Qui est debout dans ce lieu, habitants et recrues. Une image porte parfois une tenue : on rend la personne. */
+  const personne = (image) => (D.PERSOS[image] ? image : D.JOUABLES.find((id) => image.startsWith(`${id}_`)) || image);
+  const debout = (p) => ici(p).objets.filter((o) => ['pnj', 'rencontre'].includes(o.genre) && visible(p, o)).map((o) => (o.genre === 'rencontre' ? recrue(p, o) : (visageDe(p, o) || {}).id)).filter(Boolean).map(personne);
+  /** Qui l'on voit devant une bande ou un chef. Sur une ile gagnee, le chef est parfois deja debout un peu plus loin : on ne montre alors que les siens, et il les rejoint quand le combat commence. */
+  function silhouettes(p, o) {
+    const l = adversaires(p, o); if (!conquise(p)) return l; const la = debout(p), foule = RIVAUX.de(P.ile(p.escale.ile)).foule.map(([id]) => id), autres = l.filter((m) => foule.includes(m.id) || !la.includes(m.id)); return autres.length ? autres : l;
+  }
+
   /** Ce que propose un lieu : { titre, texte, choix, qui }, ou null si l'action est immediate. */
   const ATTENTES = ['« Tu débarques, et tu veux déjà te battre ? Tu ne sais même pas ce qui se passe ici. Va voir. Moi, je ne bouge pas. »', '« Pas maintenant. Un combat sans raison, c\'est du bruit. Trouve la tienne, et reviens. »', '« Tu n\'as parlé à personne, ça se voit. Les gens d\'ici ont des choses à te dire. »', '« Je me bats contre ceux qui savent pourquoi ils sont là. Toi, pas encore. »'];
   /** Ce que l'histoire demande encore avant le gardien. Rien sur une ile deja gagnee. */
@@ -292,7 +300,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     feu: (p) => (p.escale.entrain ? { titre: 'Feu de camp', texte: 'Il reste des braises. L\'équipage est déjà d\'attaque.', choix: [] } : { titre: 'Feu de camp', texte: `Une pause avant la suite ? L'équipage repartira de bonne humeur : +${ELAN_VEILLEE} élan aux combats de cette escale.`, choix: [{ nom: 'Veiller ensemble', action: 'veiller' }] }),
     obstacle(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { titre: q.nom, qui: P.imageDe(p, m.membre.id), texte: m.raison || `${D.PERSOS[m.membre.id].nom} s'en approche et retrousse ses manches.`, choix: [{ nom: q.geste, action: 'ouvrir' }] } : { titre: q.nom, texte: q.ferme, choix: [] }; },
     rencontre(p, o) { const id = recrue(p, o); return id ? { titre: D.PERSOS[id].nom, qui: id, texte: VOIX.duel(id), choix: [{ nom: 'Relever le défi', action: 'combat' }] } : { titre: 'Un vieux marin', texte: 'Ton équipage est au complet, on dirait. Ça se fête.', choix: [] }; },
-    gardien(p, o) { const c = adversaires(p, o), avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? 'Ils sont revenus' : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? 'L\'île n\'est jamais longtemps sans prétendant. Celui-là a l\'air coriace.' : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
+    gardien(p, o) { const c = adversaires(p, o), avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? 'Ils sont revenus' : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? P.motDeRevanche(p, P.ile(p.escale.ile)) : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
     pavillon: (p) => (hisse(p) ? { titre: 'Ton drapeau', texte: 'Il claque au vent. On le voit depuis le large.', choix: [] } : { titre: 'Le mât de l\'île', texte: 'Un drapeau qui n\'est pas le tien. Écarte le gardien d\'abord.', choix: [] }),
   };
   const proposer = (p, cle) => { const o = objetDe(p, cle), s = o.genre === 'gardien' && avantLui(p) ? null : sceneDe(p, o); return s ? deScene(s) : PROPOSER[o.genre] ? PROPOSER[o.genre](p, o) : null; };
@@ -341,7 +349,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   function objectif(p) {
     const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (q) return q.texte;
     const { faits, total } = fouille(p, p.escale.ile), g = objetDe(p, 'G1');
-    if (actif(p, g)) return conquise(p) ? 'Un champion occupe le mât. Bats-le, ou fouille l\'île.' : 'Trouve le gardien et prends l\'île.';
+    if (actif(p, g)) { const [chef] = P.ennemisDe(p, p.escale.ile); return conquise(p) ? `${chef.surnom || D.PERSOS[chef.id].nom} attend sa revanche. Tu peux aussi fouiller l'île.` : 'Trouve le gardien et prends l\'île.'; }
     return faits < total ? 'L\'île est à toi. Il reste des choses à trouver.' : 'L\'île est à toi, et fouillée de fond en comble.';
   }
 
@@ -366,6 +374,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     return fait / l.reduce((n, { f, i }) => n + f.total + 1 + i.defis.length, 0);
   }
 
-  return { SEUL, REVANCHES, maitre, RENFORTS, estSeul, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+  return { silhouettes, debout, SEUL, REVANCHES, maitre, RENFORTS, estSeul, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

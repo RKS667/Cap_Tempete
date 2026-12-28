@@ -31,7 +31,7 @@ var RONDE2 = (function () {
       guetteur_soir: [{ dit: ['Un géant de pierre, assis, qui regarde vers l\'ouest. Il n\'a qu\'un œil, mais il s\'en sert.'] }], guetteur_matin: [{ si: ['merci'], dit: ['Il regardait vers l\'est. Maintenant, il fait confiance à l\'autre.'] }, { dit: ['Un géant de pierre, assis, qui regarde vers l\'est. Son œil unique est fendu, prêt à tomber.'] }],
     },
     arrivee: ['Cette île n\'était pas sur la carte hier. Un phare sans lampe, deux îlots, et une odeur de soupe brûlée.', { qui: 'prince', texte: 'Des pillards qui font cuire du riz dans un casque. Laissez-moi passer en premier. C\'est une question de principes.' }, { qui: 'smoker', texte: 'Ce feu fume mal. Et je m\'y connais.' }],
-    titre: 'Les pillards sans goût', but: 'Chasse les pillards qui campent au sud de l\'îlot de l\'est.', fin: 'Au fond d\'un sac de pillard : une vieille casserole, jamais récurée. Mahaut va en faire une histoire.', mot: 'À celle qui trouvera ceci : la soupe est au chaud, la carte est à sa place, et je ne m\'excuse pas pour le sel.',
+    titre: 'Les pillards sans goût', but: 'Chasse Foxy et ses pillards, qui campent au sud de l\'îlot de l\'est.', fin: 'Au fond d\'un sac de pillard : une vieille casserole, jamais récurée. Mahaut va en faire une histoire.', mot: 'À celle qui trouvera ceci : la soupe est au chaud, la carte est à sa place, et je ne m\'excuse pas pour le sel.',
   };
 
   return [veilleurs];

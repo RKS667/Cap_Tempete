@@ -27,7 +27,7 @@ var HAUTE3 = (function () {
       galerie: [{ dit: ['L\'entrée d\'une galerie. Au fond, des barils à perte de vue, et un écriteau : « Interdit de fumer, d\'éternuer, et d\'avoir une bonne idée. »', { qui: 'smoker', texte: 'Je reste dehors.' }] }], poudre: [{ dit: ['Douze barils de poudre, bien rangés. Le treizième est vide. Il y a un chat dedans.'] }],
     },
     arrivee: ['Des falaises blanches, si blanches qu\'on cligne des yeux. Le ponton est couvert d\'une fine poussière. La moitié est de la craie.', { qui: 'nami', texte: 'Et l\'autre moitié ?' }, { qui: 'ace', texte: 'Je vais garder mes mains dans mes poches.' }],
-    titre: 'La gencive', but: 'Bats Big Mom, Katakuri et leur chef d\'assaut, tout en haut de la falaise.', fin: 'La falaise tient encore debout. Elle a juste perdu une dent de lait.', mot: 'Si tu sens que ça vient, pense à autre chose. Pas à la poudre.',
+    titre: 'La gencive', but: 'Bats Big Mom, Katakuri et Smoothie, tout en haut de la falaise.', fin: 'La falaise tient encore debout. Elle a juste perdu une dent de lait.', mot: 'Si tu sens que ça vient, pense à autre chose. Pas à la poudre.',
   };
   return [craie];
 })();

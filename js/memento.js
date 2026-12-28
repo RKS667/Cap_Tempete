@@ -7,7 +7,12 @@ var MEMENTO = (function (BONUS, REGLES) {
   /** Un etat, tout compris : { cle, nom, type, fleche, couleur, texte, duree, contraire }. */
   const lire = (cle) => { const e = BONUS.ETATS[cle]; return { cle, nom: e.nom, type: e.type, fleche: FLECHES[e.type], couleur: e.couleur, texte: e.texte, duree: tours(e.duree), contraire: e.contraire ? BONUS.ETATS[e.contraire].nom : null }; };
   const etats = (type) => Object.keys(BONUS.ETATS).filter((k) => BONUS.ETATS[k].type === type).map(lire);
-  const phrase = (x) => `${x.texte}. Dure ${x.duree}${x.contraire ? `, ou jusqu'à « ${x.contraire} »` : ''}.`;
+  /** Ce qu'un etat pose a donne, en quelques mots : l'effet, ou ce qu'il reste de son contraire. */
+  function direSuite(s) {
+    const nom = (cle) => BONUS.ETATS[cle].nom; if (s.immunise) return 'Immunisé'; if (s.use) return `${nom(s.use)} : encore ${tours(s.tours)}`;
+    return s.etatPose ? nom(s.etatPose) + (s.annule ? ` : ${tours(s.tours)}` : '') : s.annule ? `${nom(s.annule)} : fini` : '';
+  }
+  const phrase = (x) => `${x.texte}. Dure ${x.duree}${x.contraire ? `, moins ceux de « ${x.contraire} »` : ''}.`;
 
   /** Le reste : ce qui n'a ni duree ni couleur, mais change un coup. annonces : les coups annonces sont actives. */
   const AUTRES = (annonces) => [
@@ -51,6 +56,6 @@ var MEMENTO = (function (BONUS, REGLES) {
     boite.append(b, liste); return { noeud: boite, maj };
   }
 
-  return { lire, etats, phrase, AUTRES, regles, presents, creer };
+  return { direSuite, lire, etats, phrase, AUTRES, regles, presents, creer };
 })(typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'));
 if (typeof module !== 'undefined') module.exports = MEMENTO;

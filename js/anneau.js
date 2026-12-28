@@ -8,8 +8,8 @@ var ANNEAU = (function () {
   const TEMPS = { ideal: 562, parfait: 62, bon: 135, sourd: 300, suite: 70, tard: 350, fondu: 260, pouls: 160 };
   const PAS_MAX = 120; // le cercle garde l'heure meme si une image traine : on appuie au rythme. Au-dela, le jeu etait arrete, et il ne saute pas
   const RETARD = { images: 1.5, depart: 25, min: 8, max: 60 }; // une image calculee arrive a l'ecran une fois et demie son ecart plus tard : on juge ce que le joueur voyait
-  const VITESSE = 150 / 780; // celle du cercle, en pixels par ms
-  const TAILLE = { part: 0.34, min: 40, max: 64 }, CENTRE = { part: 0.5, min: 52 }, MOT = 14; // rayon de la bande, puis hauteur de son centre, d'apres celle du corps a l'ecran ; MOT : du bord de l'anneau au mot ecrit dessus
+  const VITESSE = 0.14; // celle du cercle, en pixels par ms
+  const TAILLE = { part: 0.24, min: 30, max: 46 }, CENTRE = { part: 0.5, min: 52 }, MOT = 14; // rayon de la bande, puis hauteur de son centre, d'apres celle du corps a l'ecran ; MOT : du bord de l'anneau au mot ecrit dessus
 
   const borner = (n, min, max) => Math.max(min, Math.min(max, n));
 

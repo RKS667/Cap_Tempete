@@ -445,13 +445,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   /** Vrai si poser cet etat sur c change quelque chose. */
   const etatUtile = (c, nom) => !c.etats[nom] && !B.immunise(c, nom);
 
-  /** Pose un etat. Renvoie { etat, suite } avec suite = { etatPose } ou { annule } ou { immunise }. */
-  function poserEtat(e, a, cid, nom) {
-    const c = unite(e, cid), contraire = B.ETATS[nom].contraire;
-    if (B.immunise(c, nom)) return { etat: e, suite: { immunise: nom } };
-    if (contraire && c.etats[contraire]) return { etat: maj(e, cid, { etats: sansEtat(c, contraire) }), suite: { annule: contraire } };
-    return { etat: maj(e, cid, { etats: { ...c.etats, [nom]: B.dureeDe(a, c, nom) } }), suite: { etatPose: nom } };
-  }
+  /** Pose un etat, qui use d'abord son contraire tour pour tour. Renvoie { etat, suite }, la suite de BONUS.poser. */
+  function poserEtat(e, a, cid, nom) { const { etats, suite } = B.poser(a, unite(e, cid), nom); return { etat: suite.immunise ? e : maj(e, cid, { etats }), suite }; }
 
   // --- actions --------------------------------------------------------------
   function orienter(e, uid, x) {
@@ -462,7 +457,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
 
   /**
    * Lance une technique. `precision` : multiplicateur du coup au bon moment (1 par defaut).
-   * Renvoie { etat, impacts: [{uid, montant, soin, choc, etatPose, annule, immunise, ko, notes}] }.
+   * Renvoie { etat, impacts: [{uid, montant, soin, choc, etatPose, annule, use, tours, immunise, ko, notes}] }.
    */
   function agir(e0, uid, cle, x, y, precision = 1) {
     const u = unite(e0, uid), t = technique(cle, u);
@@ -786,7 +781,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   }
 
   /** Etats que ses talents lui rendent, toutes les RETOUR manches. */
-  const renaitre = (e, u) => (u.dons.retour.length && e.manche > 1 && e.manche % RETOUR === 1 ? maj(e, u.uid, { etats: { ...u.etats, ...Object.fromEntries(u.dons.retour.map((k) => [k, B.ETATS[k].duree])) } }) : e);
+  const renaitre = (e, u) => (u.dons.retour.length && e.manche > 1 && e.manche % RETOUR === 1 ? maj(e, u.uid, { etats: u.dons.retour.reduce((etats, k) => B.peser({ etats }, k, B.ETATS[k].duree).etats, u.etats) }) : e);
 
   /** Passe a l'unite suivante. `sonnes` : unites qui viennent de perdre leur tour. */
   function tourSuivant(e0) {
@@ -850,7 +845,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS) {
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer,
-    arriveeCharge, deplacer, orienter, maj, poserEtat, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
+    arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'));
 if (typeof module !== 'undefined') module.exports = REGLES;

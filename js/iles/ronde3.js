@@ -31,7 +31,7 @@ var RONDE3 = (function () {
       gout: [{ si: ['epreuve'], titre: 'La grande louche', dit: ['Il en reste. Elle est encore chaude.'] }, { si: ['siffle_ok', 'gronde_ok', 'tait_ok'], titre: 'La grande louche', signe: '!', dit: ['Une seule louche, trois soupes, un seul goût : celui de la maison, même si la tienne sentait plutôt le hareng.', { qui: 'prince', texte: '... D\'accord. Je veux la recette. Je veux la recette et je veux m\'excuser d\'avoir douté.' }, { qui: 'luffy', texte: 'ENCORE !' }], puis: [{ fait: 'epreuve' }, { gain: { ecus: 80, xp: 60 } }, { son: 'soin' }] }, { titre: 'La grande louche', dit: ['Une louche de la taille d\'une rame, plantée dans un socle. Vide, pour l\'instant.'] }],
     },
     arrivee: ['Ça sent l\'œuf, le feu et le laurier. Au loin, quelque chose siffle, quelque chose gronde, et quelque chose, très fort, ne dit rien.', { qui: 'big_mom', texte: 'Ça sent bon. Ça sent TRÈS bon. Quelqu\'un a intérêt à avoir prévu large.' }, { qui: 'pirate_recrue', texte: 'Capitaine, si on doit goûter, je me porte volontaire. Pour toutes. Dans l\'ordre que vous voulez.' }],
-    titre: 'La poudre derrière la soupe', but: 'Bats Smoker, Sabo et le chef d\'assaut, au nord-est, près de la marmite qui gronde.', fin: 'La poudre est rangée ailleurs. La soupe peut enfin bouillir.', mot: 'Ne jamais goûter la troisième. Si vous avez goûté la troisième, ne le lui dites pas.',
+    titre: 'La poudre derrière la soupe', but: 'Bats Ace, Sabo et Dadan, au nord-est, près de la marmite qui gronde.', fin: 'La poudre est rangée ailleurs. La soupe peut enfin bouillir.', mot: 'Ne jamais goûter la troisième. Si vous avez goûté la troisième, ne le lui dites pas.',
   };
 
   return [marmites];

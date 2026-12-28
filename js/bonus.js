@@ -158,12 +158,24 @@ var BONUS = (function (GENS) {
   /** Duree d'un etat donne par { traits, regles }, avant les particularites de la cible. */
   const dureeDonnee = (donneur, etat) => ETATS[etat].duree + (ETATS[etat].type === 'bonus' && possede(donneur, 'donPlus') ? 1 : 0);
 
-  /** Nombre de tours d'un etat pose par a sur c. */
-  function dureeDe(a, c, etat) {
-    const e = ETATS[etat], duree = dureeDonnee(a, etat);
-    if (e.type === 'malus') return duree + (etat !== 'sonne' && possede(c, 'malusPlus') ? 1 : 0);
-    // sur soi-meme, la fin du tour en cours retire deja un tour : on le rend, sauf a la regeneration qui agit a ce moment-la
-    return duree + (a.uid === c.uid && !e.regen ? 1 : 0);
+  /**
+   * Les etats de c quand `etat` lui arrive pour `tours` tours. Un etat et son contraire s'usent l'un l'autre, tour pour tour : le plus long reste, pour la difference.
+   * Le meme etat, repose, n'est jamais raccourci. rendus : tours rendus a ce qui reste, voir poser.
+   * Renvoie { etats, suite }, suite = ce qu'il faut montrer : { etatPose, tours }, { annule } si les deux s'effacent, { annule, etatPose, tours } si le nouveau l'emporte, { use, tours } si l'ancien tient encore.
+   */
+  function peser(c, etat, tours, rendus = 0) {
+    const { contraire } = ETATS[etat], face = (contraire && c.etats[contraire]) || 0, reste = tours - face;
+    if (reste < 0) return { etats: { ...c.etats, [contraire]: rendus - reste }, suite: { use: contraire, tours: -reste } };
+    const etats = Object.fromEntries(Object.entries(c.etats).filter(([k]) => k !== contraire)), annule = face ? { annule: contraire } : {};
+    return reste ? { etats: { ...etats, [etat]: Math.max(etats[etat] || 0, reste + rendus) }, suite: { ...annule, etatPose: etat, tours: reste } } : { etats, suite: annule };
+  }
+
+  /** a pose un etat sur c. Renvoie { etats, suite }, comme peser, ou suite = { immunise }. */
+  function poser(a, c, etat) {
+    if (immunise(c, etat)) return { etats: c.etats, suite: { immunise: etat } };
+    const e = ETATS[etat], tours = dureeDonnee(a, etat) + (e.type === 'malus' && etat !== 'sonne' && possede(c, 'malusPlus') ? 1 : 0);
+    // un bonus sur soi-meme : la fin du tour en cours retire deja un tour, on le rend a ce qui reste, sauf a la regeneration et au saignement, qui agissent a ce moment-la
+    return peser(c, etat, tours, a.uid === c.uid && e.type === 'bonus' && !e.regen ? 1 : 0);
   }
 
   /** Part des PV rendue a chaque tour. */
@@ -174,6 +186,6 @@ var BONUS = (function (GENS) {
   /** Les etats de u, sans ceux de ce type. */
   const sansType = (u, type) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type !== type));
 
-  return { compter, malade, sansType, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, dureeDe, regenDe };
+  return { peser, poser, compter, malade, sansType, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;
