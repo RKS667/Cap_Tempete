@@ -1,5 +1,5 @@
 // L'onglet « Log Pose » : ce qu'il y a a faire en plus de l'histoire. Quatre cases : le Log Pose fou (aiguilles.js), le boss de la semaine (assaut.js), les primes du jour (ici) et la maitrise des personnages (compagnons.js).
-var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, COLOSSE, CHASSES, EXPLOITS, PARTANCE, LIEUX) {
+var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, COLOSSE, CHASSES, EXPLOITS, PARTANCE, LIEUX, SOIGNEURS) {
   'use strict';
 
   const VISE = 0.5, FOND = (nom) => `--vue: url(../assets/scenes/${nom})`, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -26,9 +26,9 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   }
 
   // --- les primes du jour --------------------------------------------------------------------------------
-  /** De quoi lancer la chasse : lui et deux des siens, a la force de l'equipe, avec un nombre de manches. */
+  /** De quoi lancer la chasse : lui et deux des siens, a la force de l'equipe, avec un nombre de manches. Aucun soigneur avec lui : le temps est compte. */
   function battue(p) {
-    const { id, manches } = CHASSES.proieDu(CHASSES.jourDe()), niveau = P.niveauRevanche(p), siens = X.BANDES.filter((b) => b.ids.includes(id)).flatMap((b) => b.ids).filter((x) => x !== id && D.PERSOS[x].rarete !== 'souverain'), suite = [...new Set([...siens, ...D.JOUABLES.filter((x) => D.PERSOS[x].rang === 1)])].slice(0, 2);
+    const { id, manches } = CHASSES.proieDu(CHASSES.jourDe()), niveau = P.niveauRevanche(p), siens = X.BANDES.filter((b) => b.ids.includes(id)).flatMap((b) => b.ids).filter((x) => x !== id && D.PERSOS[x].rarete !== 'souverain'), suite = [...new Set([...siens, ...D.JOUABLES.filter((x) => D.PERSOS[x].rang === 1)])].filter((x) => !SOIGNEURS.de(x)).slice(0, 2);
     const ennemis = DANGER.dresser(p, [id, ...suite].map((x, k) => { const m = X.monter(x, niveau, k ? 0.5 : 1, k); return { ...m, dons: DONS.actifs(m) }; }), VISE), biome = D.BIOMES[CHASSES.jourDe() % D.BIOMES.length], lieu = LIEUX.noms(biome)[CHASSES.jourDe() % 3];
     return { biome, lieu: LIEUX.theatre(biome, lieu), nom: lieu, manches, id, combat: { joueurs: p.equipe.map((x) => P.combattant(p, x)), ennemis, boss: true, vagues: [], but: `chrono:${manches}`, barils: 1, faveurs: N.faveurs(p), ordre: p.ordre || null, vigueur: P.vigueurDe('houle', niveau) } };
   }
@@ -41,5 +41,5 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   }
 
   return { CASES, FIN, NOUVEAU_MONDE, eveiller, creer, battue, page };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof COLOSSE !== 'undefined' ? COLOSSE : require('./colosse.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof COLOSSE !== 'undefined' ? COLOSSE : require('./colosse.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
 if (typeof module !== 'undefined') module.exports = HORIZON;

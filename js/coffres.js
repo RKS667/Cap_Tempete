@@ -1,6 +1,6 @@
 // Les coffres de fin de saison du classe. Le Colisee de Dressrosa met un fruit du demon dans le sien : ici aussi, tout en haut. Fonctions pures.
 // Un coffre s'ouvre une fois par saison, au rang ou l'on finit. Ses chances sont celles que l'utilisateur a fixees le 27/12/2026 ; elles sont affichees dans le jeu, telles quelles.
-var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE) {
+var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE, DIVINS) {
   'use strict';
 
   /**
@@ -27,10 +27,10 @@ var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE) {
 
   /** Un nombre de 0 a 1, toujours le meme pour ce coffre : rouvrir la page ne le retire pas au sort. */
   const hasard = (coffre, quoi) => FRUITIER.melanger(`${coffre.graine}|coffre|${coffre.n}|${coffre.rang}|${quoi}`) / 4294967296;
-  /** Le premier d'une liste, dans un ordre propre a ce coffre : ajouter ou retirer quelqu'un d'autre ne change pas qui sort. */
-  const parmi = (coffre, l) => l.map((cle) => [hasard(coffre, cle), cle]).sort((a, b) => a[0] - b[0])[0][1];
+  /** Le premier d'une liste, dans un ordre propre a ce coffre : ajouter ou retirer quelqu'un d'autre ne change pas qui sort. poids : a 1/3, on sort trois fois moins souvent. */
+  const parmi = (coffre, l, poids = () => 1) => l.map((cle) => [-Math.log(1 - hasard(coffre, cle)) / poids(cle), cle]).sort((a, b) => a[0] - b[0])[0][1];
   /** Quelqu'un de cette rarete, d'abord parmi ceux qu'on n'a pas. */
-  function quelquun(p, rarete, coffre) { const tous = D.JOUABLES.filter((id) => D.PERSOS[id].rarete === rarete), neufs = tous.filter((id) => !P.possede(p, id)); return parmi(coffre, neufs.length ? neufs : tous); }
+  function quelquun(p, rarete, coffre) { const tous = D.JOUABLES.filter((id) => D.PERSOS[id].rarete === rarete), neufs = tous.filter((id) => !P.possede(p, id)); return parmi(coffre, neufs.length ? neufs : tous, DIVINS.poids); }
 
   /** Le gros lot : { genre: 'perso' | 'fruit' | 'ecus' | 'pieces', ... } et la partie qui le recoit. */
   function lot(p, coffre) {
@@ -47,5 +47,5 @@ var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE) {
   }
 
   return { LISTE, chances, livrees, ouvrir };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = COFFRES;

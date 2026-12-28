@@ -110,6 +110,7 @@
 /* trop a lire pour l'ecran : le texte defile, la place de sa barre est prise dans la marge de la carte, et les boutons ne bougent pas */
 .carte-texte { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; margin-right: -14px; padding-right: 3px; overflow: hidden auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .carte-texte > * { flex: none; }
+.carte-texte:has(.trait ~ .trait ~ .trait) { gap: 4px; } /* un divin a une ligne de plus que les autres : elle tient sans faire defiler */
 .fiche-membre .pivot > .carte > button { margin-top: 0; padding: 7px 10px 9px; font-size: 17px; }
 .fiche-membre .pivot > .carte > .talents-carte { margin-top: auto; }
 .fiche-membre.neuve > * { animation: presenter .22s ease-out; }
@@ -488,12 +489,13 @@ canvas.aura.sacree, .evoluer .portee canvas.aura.sacree, .evoluer .acquise canva
 .formation aside p { font-size: 16px; line-height: 1.35; }
 .formation-style { color: color-mix(in srgb, var(--style) 55%, #2a1408); font-weight: 700; }
 
-/* Les soigneurs : une trousse sur leur tuile, leur metier en vert sur leur carte. */
-.croix-soin { position: absolute; left: 6px; top: 7px; z-index: 1; width: 22px; height: 22px; background: url(../assets/interface/ico_salle_infirmerie.png) center / contain no-repeat; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .6)); pointer-events: none; }
-.poste-face .croix-soin { left: 14px; top: 12px; width: 32px; height: 32px; }
-.etendue .poste-face .croix-soin { left: 5px; top: 5px; width: 20px; height: 20px; }
-.fiche .croix-soin { position: static; display: inline-block; width: 19px; height: 19px; margin-left: 6px; vertical-align: -3px; }
-.carte-sous .metier { margin-left: 6px; padding: 0 6px 1px; color: #fff; background: #2f8a57; filter: none; }
+/* Ceux qui ont une classe en plus de leur style : une trousse pour les soigneurs, un soleil d'or pour les divins, sur leur tuile et sur leur carte. */
+.insigne.croix-soin { background-image: url(../assets/interface/ico_salle_infirmerie.png); } .insigne.soleil-divin { background-image: url(../assets/interface/ico_divin.png); }
+.insigne { position: absolute; left: 6px; top: 7px; z-index: 1; width: 22px; height: 22px; background: center / contain no-repeat; filter: drop-shadow(0 2px 0 rgba(20, 8, 4, .6)); pointer-events: none; }
+.poste-face .insigne { left: 14px; top: 12px; width: 32px; height: 32px; }
+.etendue .poste-face .insigne { left: 5px; top: 5px; width: 20px; height: 20px; }
+.fiche .insigne { position: static; display: inline-block; width: 19px; height: 19px; margin-left: 6px; vertical-align: -3px; }
+.carte-sous .metier { margin-left: 6px; padding: 0 6px 1px; color: #fff; background: #2f8a57; filter: none; } .carte-sous .metier.soleil-divin { color: #3a1c00; background: linear-gradient(#ffe98a, #f0b02c); box-shadow: 0 0 0 1px #8a5a10; }
 .carte .fruit-mange b { color: #a3203c; }
 
 .coffres-ligne { font-size: 15px; font-weight: 700; color: var(--encre2); } .coffres-ligne.pleins { color: #2c7a4b; }

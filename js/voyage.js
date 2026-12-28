@@ -32,7 +32,7 @@ var VOYAGE = (function (D, T, H, FICHES, COMBAT, SONS, LIEUX_LIBRES, DONS) {
       const dedans = t.equipe.includes(m.id), nom = D.PERSOS[m.id].nom, plein = !dedans && T.basculer(t, m.id) === t;
       const adieu = el('button', { classe: 'adieu', 'aria-label': `Laisser ${nom} à terre`, disabled: t.equipage.length < 2, clic: () => { if (adieu.dataset.sur) { garder(T.debarquer(t, m.id)); ecranRoute(); } else { adieu.dataset.sur = '1'; adieu.textContent = 'Sûr ?'; } } }, 'À terre');
       return el('li', { classe: dedans ? 'dedans' : '' }, ctx.moteur().vignette(m.id, 50, 50, 'tete'), el('div', {}, el('b', {}, nom), el('small', {}, ` niv. ${m.niveau}, ${pct(m.vie)} de vie`), jaugeVie(m)),
-        el('button', { classe: dedans ? 'choisi' : '', 'aria-pressed': String(dedans), disabled: dedans ? t.equipe.length < 2 : plein, 'data-id': m.id, title: plein ? 'Quatre au combat, dont deux Souverains au plus.' : '', clic: () => { garder(T.basculer(t, m.id)); ecranRoute(m.id); } }, dedans ? 'Au combat' : 'Se repose'), adieu);
+        el('button', { classe: dedans ? 'choisi' : '', 'aria-pressed': String(dedans), disabled: dedans ? t.equipe.length < 2 : plein, 'data-id': m.id, title: plein ? 'Quatre au combat, dont deux Souverains et un Divin au plus.' : '', clic: () => { garder(T.basculer(t, m.id)); ecranRoute(m.id); } }, dedans ? 'Au combat' : 'Se repose'), adieu);
     }
 
     const listeVents = () => (t.vents.length ? el('ul', { classe: 'vents' }, ...t.vents.map((v) => el('li', { title: T.VENTS[v].texte }, el('b', {}, T.VENTS[v].nom), el('span', {}, T.VENTS[v].texte)))) : el('p', { classe: 'vide' }, 'Aucun vent pour l\'instant.'));

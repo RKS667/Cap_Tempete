@@ -186,7 +186,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
     infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', u.pvMax < 1000 ? `${u.pv} / ${u.pvMax} PV` : `${u.pv}/${u.pvMax}`));
-    if (SOIGNEURS.de(u.id)) { const croix = el('i', 'croix-soin'); croix.title = SOIGNEURS.de(u.id).nom; infos.firstChild.append(croix); }
+    const signe = SOIGNEURS.insigne(u.id); if (signe) { const n = el('i', `insigne ${signe.classe}`); n.title = signe.nom; infos.firstChild.append(n); }
     infos.append(FICHES.resume(u, R.liens(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
     if (!T) { actions.append(el('p', 'attente', mien(u) ? 'En action…' : S.duel ? `${S.duel.nom} choisit son coup…` : 'Tour de l\'adversaire… Maintiens Espace pour accélérer.')); return; }
@@ -626,6 +626,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); }
     if (S.e.fini || S.quitte) return;
     const s = R.tourSuivant(S.e), avant = S.e; s.sonnes.forEach((uid) => flotter(uid, 'Sonné : passe son tour', '#ffe06b', 20)); const monte = s.etat.terrain !== S.e.terrain, neufs = s.etat.unites.filter((u) => !S.vis[u.uid]); neufs.forEach((u, i) => { S.vis[u.uid] = apparence(u, i); }); S.e = s.etat;
+    const lui = unite(S.e.actif), gain = S.e.elan[lui.camp] - avant.elan[lui.camp]; if (gain > 1 && B.elanDuTour(lui)) flotter(lui.uid, `Divin : +${gain} élan`, '#ffe06b', 20);
     if (neufs.length) await accueillir(neufs); compterPoints(avant.prise, S.e.prise);
     if (S.e.but && S.e.but.type === 'sortie' && S.e.manche === S.e.but.arrivee && avant.manche < S.e.manche) { dire(`Le navire accoste ! Tout le monde sur ${S.enjeu || 'le quai'} !`); SONS.jouer('cloche'); await attendre(500); }
     if (monte) { dire('La marée monte : ne finis pas ton tour dans l\'eau.'); SONS.jouer('vent'); majHaut(); majSurbrillance(); } if (s.sonnes.length || monte) await attendre(500);

@@ -1,5 +1,5 @@
 // Les ecrans du Log Pose fou : le depart (palier et cale), les trois aiguilles, les bonus, les escales, le marchand, le retour. Regles : logpose.js ; textes des escales : escales_folles.js.
-var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE, EVOLUTIONS, PARTANCE, LIEUX, SONS, AIRS) {
+var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE, EVOLUTIONS, PARTANCE, LIEUX, SONS, AIRS, DIVINS) {
   'use strict';
 
   const L = LOGPOSE, GRAINE = 5, FIN_CALME = 4, nomDe = (id) => D.PERSOS[id].nom, pct = (v) => Math.max(1, Math.round(v * 100)), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -49,7 +49,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     }
     let redessiner = () => {};
     function basculer(id) {
-      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDe(c.palier).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : 'Deux Souverains au combat, pas plus.'); return; }
+      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDe(c.palier).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.'); return; }
       jeu.avancer(q, true); redessiner(); const b = ctx.scene.querySelector(`[data-homme="${id}"]`); if (b) b.focus({ preventScroll: true });
     }
     const bord = (c) => el('div', { classe: 'lp-bord ardoise', role: 'group', 'aria-label': 'À bord' }, ...c.cale.map((id) => matelot(c, id)));
@@ -122,5 +122,5 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     return { ouvrir };
   }
   return { creer, GENRES, imageDe };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : null);
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : null, typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = AIGUILLES;

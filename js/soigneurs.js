@@ -1,6 +1,6 @@
 // Les soigneurs : ceux dont une technique ou l'attaque simple, des le depart, rend des PV aux leurs. Une categorie en plus du style, qui dit toujours qui bat qui.
 // Rien a tenir a la main : la liste se lit dans les techniques. Un grand soigneur ne frappe qu'avec son attaque simple, tout le reste soigne.
-var SOIGNEURS = (function (D) {
+var SOIGNEURS = (function (D, DIVINS) {
   'use strict';
 
   const SORTES = {
@@ -14,9 +14,11 @@ var SOIGNEURS = (function (D) {
 
   /** { cle, nom, texte } s'il soigne, sinon null. */
   const de = (id) => TOUS[id] || null;
-  /** « Ruse », ou « Ruse, Soigneur ». */
-  const metier = (id) => [D.STYLES[D.PERSOS[id].style].nom, TOUS[id] && TOUS[id].nom].filter(Boolean).join(', ');
+  /** Ce qui se voit sur sa tuile et a cote de son nom : { classe, nom, texte }, ou null. La trousse d'un soigneur, le soleil d'or d'un divin. */
+  const insigne = (id) => (TOUS[id] ? { classe: 'croix-soin', ...TOUS[id] } : DIVINS.est(id) ? { classe: 'soleil-divin', ...DIVINS.CLASSE } : null);
+  /** « Ruse », « Ruse, Soigneur » ou « Ruse, Divin ». */
+  const metier = (id) => [D.STYLES[D.PERSOS[id].style].nom, (insigne(id) || {}).nom].filter(Boolean).join(', ');
 
-  return { IDS: Object.keys(TOUS), CONSEIL, de, metier };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'));
+  return { IDS: Object.keys(TOUS), CONSEIL, de, insigne, metier };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = SOIGNEURS;

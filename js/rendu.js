@@ -1,5 +1,5 @@
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -203,6 +203,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     c.globalAlpha = v.alpha; c.fillStyle = 'rgba(14,22,28,.88)'; c.fillRect(x - 13, y - 3, 88, 13);
     c.fillStyle = D.STYLES[u.style].couleur; c.fillRect(x - 11, y - 1, 9, 9);
     if (SOIGNEURS.de(u.id)) { c.fillStyle = '#ffffff'; c.fillRect(x - 8, y, 3, 7); c.fillRect(x - 10, y + 2, 7, 3); } // une croix blanche : il soigne
+    if (DIVINS.est(u.id)) { c.fillStyle = '#2a1408'; c.fillRect(x - 12, y - 2, 11, 11); c.fillStyle = '#ffd23f'; [[-7, -2, 1, 11], [-12, 3, 11, 1], [-10, 0, 7, 7]].forEach(([a, b, l, h]) => c.fillRect(x + a, y + b, l, h)); c.fillStyle = '#fffbe0'; c.fillRect(x - 8, y + 2, 3, 3); } // un soleil d'or : c'est un divin
     const part = Math.max(0, v.pv / u.pvMax); c.fillStyle = '#3b2a2a'; c.fillRect(x, y, 72, 7); c.fillStyle = u.camp === S.moi ? '#63c98d' : '#e8674f'; c.fillRect(x, y, 72 * part, 7);
     if (ap && ap.montant) { const reste = Math.max(0, u.pv - ap.montant) / u.pvMax; c.fillStyle = '#fff3c9'; c.fillRect(x + 72 * reste, y, 72 * (part - reste), 7); }
     if (R.prepare(u)) { c.fillStyle = '#10181e'; c.fillRect(x - 32, y - 6, 18, 19); c.fillStyle = VIOLET; c.fillRect(x - 30, y - 4, 14, 15); texte(c, '!', x - 23, y + 4, 14, '#10181e', { epais: 0 }); }
@@ -373,4 +374,4 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
   return { L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU);
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS);

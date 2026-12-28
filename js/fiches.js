@@ -34,11 +34,11 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     const t = B.TRAITS[cle], n = noeud('p', 'trait ' + t.type);
     n.append(noeud('b', '', `${FLECHES[t.type]}\u00a0${t.nom}`), ' ' + typo(t.texte)); return n;
   }
-  const traits = (id) => [trait(D.PERSOS[id].force), trait(D.PERSOS[id].faiblesse)];
+  const traits = (id) => R.traitsDe(id).map(trait);
 
   /** Etats poses par l'attaque t du personnage id, avec leur duree. */
   function effetsDe(t, id, dons = []) {
-    const donneur = { traits: [D.PERSOS[id].force, D.PERSOS[id].faiblesse], regles: DONS.regles(dons) };
+    const donneur = { traits: R.traitsDe(id), regles: DONS.regles(dons) };
     return [t.etat, ...(t.aussi || []), t.soi].filter(Boolean).map((cle) => ({ cle, ...B.ETATS[cle], fleche: FLECHES[B.ETATS[cle].type], duree: tours(B.dureeDonnee(donneur, cle)) }));
   }
 

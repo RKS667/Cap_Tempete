@@ -1,5 +1,5 @@
 // L'ecran de l'entrainement, dans l'onglet PVP : les deux equipes sur le sable du Colisee, la reserve en bas, ceux d'en face a droite. Regles : entrainement.js.
-var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TAVERNE, VIVANT, LIEUX_LIBRES, SOIGNEURS, SONS, AIRS, RUMEURS) {
+var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TAVERNE, VIVANT, LIEUX_LIBRES, SOIGNEURS, SONS, AIRS, RUMEURS, DIVINS) {
   'use strict';
 
   const LIEU = { ile: 'marche', zone: 'corrida', biome: 'ruines' }, OU = [22, 14], GRAINE = 3, CORPS = [112, 128]; // OU : la case autour de laquelle le sable se degage
@@ -33,7 +33,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   /** Prend quelqu'un dans un camp, ou l'en retire s'il y est : { p, refus }. refus : pourquoi rien n'a change. */
   function basculer(p, id, camp) {
     const l = X.lire(p)[camp]; if (l.includes(id)) return { p: X.oter(p, id, camp), refus: 'Il faut au moins quelqu\'un dans ton équipe.' };
-    return { p: X.poser(p, id, camp), refus: l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `Deux Souverains au plus : ${nomDe(id)} n'entre pas.` };
+    return { p: X.poser(p, id, camp), refus: l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `${DIVINS.rival(l, id) ? 'Un seul Divin par équipe' : 'Deux Souverains au plus'} : ${nomDe(id)} n'entre pas.` };
   }
   /** Affiche la page, et rend le clavier et la reserve la ou ils etaient. changer(suite) : apres un glisser. */
   function montrer(ctx, barre, page, partie, changer) {
@@ -108,5 +108,5 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   }
 
   return { LIEU, OU, GRAINE, direForce, deposer, poste, reserve, basculer, montrer, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINER;

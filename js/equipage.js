@@ -1,5 +1,5 @@
 // Page Équipage : les places au combat, la reserve triee, et la carte de celui qu'on regarde.
-var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER, VIVANT) {
+var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER, VIVANT, DIVINS) {
   'use strict';
 
   const rangDe = (m) => R.rareteAu(m.id, m.grade), place = (cle) => TAVERNE.ORDRE.indexOf(cle); // sa rarete d'aujourd'hui, promotions comprises
@@ -39,10 +39,12 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
   /** Son experience, en chiffres : ce qu'il a, sur ce qu'il lui faut pour le niveau suivant. */
   const direXp = (m) => (m.niveau >= P.NIVEAU_MAX ? 'Niveau maximum' : `${milliers(m.xp)} / ${milliers(P.xpPour(m.niveau))} XP`);
 
+  /** Sa trousse de soigneur ou son soleil de divin, a poser sur son image. null pour les autres. */
+  function insigne(el, id) { const x = SOIGNEURS.insigne(id); return x && el('i', { classe: `insigne ${x.classe}`, title: x.nom }); }
   /** Quelqu'un dans une reserve : sa tete, ses etoiles, son nom, son niveau. L'entrainement s'en sert aussi. */
   function tuile({ el, moteur }, m, { choisi = false, clic, dit }) {
-    const r = TAVERNE.RARETES[rangDe(m)], soin = SOIGNEURS.de(m.id);
-    return el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${rangDe(m)}` + (choisi ? ' choisi' : ''), style: `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${r.couleur}`, 'data-membre': m.id, title: `${nomDe(m.id)}, ${r.nom}`, 'aria-label': dit, clic }, moteur().vignette(EVOLUTIONS.image(m), 66, 58), AFFICHE.etoiles(el, r.etoiles), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau)), soin ? el('i', { classe: 'croix-soin', title: soin.nom }) : null));
+    const r = TAVERNE.RARETES[rangDe(m)];
+    return el('li', { 'data-nom': m.id }, el('button', { classe: `tuile de-${rangDe(m)}` + (choisi ? ' choisi' : ''), style: `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${r.couleur}`, 'data-membre': m.id, title: `${nomDe(m.id)}, ${r.nom}`, 'aria-label': dit, clic }, moteur().vignette(EVOLUTIONS.image(m), 66, 58), AFFICHE.etoiles(el, r.etoiles), el('b', {}, nomDe(m.id)), el('small', {}, String(m.niveau)), insigne(el, m.id)));
   }
 
   /**
@@ -51,15 +53,14 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
     const { el } = ctx, rarete = (m) => TAVERNE.RARETES[rangDe(m)], style = (m) => `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${rarete(m).couleur}`, attend = vue.echange !== null, etoiles = (m) => AFFICHE.etoiles(el, rarete(m).etoiles);
-    const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede); // serres : deja deux Souverains, l'un des deux doit sortir
+    const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede), rival = attend && DIVINS.rival(p.equipe, vue.echange); // serres : deja deux Souverains, l'un des deux doit sortir ; rival : deja un divin, c'est lui qui sort
     const dire = (m) => `${nomDe(m.id)}, ${rarete(m).nom}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
-    const croix = (m) => (SOIGNEURS.de(m.id) ? el('i', { classe: 'croix-soin', title: SOIGNEURS.de(m.id).nom }) : null); // sa trousse, sur sa tuile
     const jauge = (m) => el('span', { classe: 'xp', title: direXp(m) }, el('i', { style: `transform:scaleX(${part(m)})` }));
 
     function poste(id, k) {
       if (!id) return el('li', { classe: 'poste vide' }, 'Place libre');
       const m = P.membre(p, id), mene = k === 0, agir = () => (attend ? gestes.prendre(id) : gestes.choisir(id));
-      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(m), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, VIVANT.creer(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178]), k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: document.documentElement.dataset.animations === 'calmes' }), el('span', { classe: 'plaque' }, etoiles(m), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)), croix(m));
+      const face = el('button', { classe: 'poste-face' + (vue.choisi === id ? ' choisi' : ''), disabled: attend && !cede(id), style: style(m), 'data-membre': id, 'aria-label': attend ? `${nomDe(vue.echange)} prend la place de ${nomDe(id)}` : dire(m), clic: agir }, VIVANT.creer(EVOLUTIONS.image(m), ...(vue.etendu && aBord(p).length > BEAUCOUP ? [64, 60] : [176, 178]), k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: document.documentElement.dataset.animations === 'calmes' }), el('span', { classe: 'plaque' }, etoiles(m), el('b', {}, nomDe(id)), el('small', {}, !attend ? `niv. ${m.niveau}` : cede(id) ? 'laisse sa place' : 'reste'), jauge(m)), insigne(el, m.id));
       if (evolue(p, m)) face.classList.add('evolue');
       return el('li', { classe: 'poste' }, face, el('button', { classe: 'meneur', 'aria-pressed': String(mene), 'data-meneur': id, title: mene ? 'C\'est lui qu\'on voit marcher sur les îles.' : `Mettre ${nomDe(id)} en tête : c'est lui qu'on verra marcher sur les îles.`, clic: () => gestes.mener(id) }, mene ? 'En tête' : 'Mettre en tête'));
     }
@@ -77,7 +78,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     if (n > BEAUCOUP) trier(vue.cherche); else personne.hidden = true;
     const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
-        el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
+        el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, rival ? `Un seul Divin par équipe : ${nomDe(rival)} laisse sa place à ${nomDe(vue.echange)} ?` : serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
           : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? null : el('button', { classe: 'preparer', 'data-ico': 'portraits', 'data-action': 'portraits', title: 'Tous ceux que tu as croisés, et leur histoire', clic: gestes.portraits }, 'Portraits', el('small', {}, `${P.croises(p).length} sur ${D.JOUABLES.length}`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens, ...(attend ? [] : FRUITIER.enReserve(p).map((cle) => el('button', { classe: 'fruit-garde', 'data-fruit': cle, title: `${FRUITIER.lire(cle).nom} : choisir qui le mange`, 'aria-label': `${FRUITIER.lire(cle).nom}, fruit du démon : choisir qui le mange`, clic: () => gestes.fruit(cle) }, el('i', { classe: 'festin-fruit' }))))),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
@@ -90,5 +91,5 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
   const epreuves = (m, { niveau, descente: { faits, but } }) => `Souverain : ${[m.niveau < niveau ? `niv. ${niveau}` : null, faits < but ? `Impel Down ${faits}/${but}` : null].filter(Boolean).join(', ')}`;
 
   return { epreuves, VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

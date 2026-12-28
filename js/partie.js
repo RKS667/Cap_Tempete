@@ -278,11 +278,11 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     if (!p.equipe.includes(sortant) || !possede(p, entrant) || sortant === entrant) return p;
     const equipe = p.equipe.map((id) => (id === sortant ? entrant : id === entrant ? sortant : id)); return permise(p, equipe) ? heriter(p, { ...p, equipe }) : p;
   }
-  /** Les Souverains en trop d'une partie d'avant la limite passent en reserve ; les plus forts des autres prennent leur place. */
-  function limiterSouverains(p) {
+  /** Une equipe d'avant les limites : les Souverains en trop, ou le second divin, passent en reserve ; les plus hauts niveaux qui ont le droit d'entrer prennent leur place. */
+  function limiterEquipe(p) {
     if (permise(p, p.equipe)) return p;
-    const trop = p.equipe.filter((id) => R.souverain(id, gradeDe(p)(id))).slice(R.SOUVERAINS_MAX), garde = p.equipe.filter((id) => !trop.includes(id)), releve = p.equipage.filter((m) => !p.equipe.includes(m.id) && !R.souverain(m.id, m.grade)).sort((a, b) => b.niveau - a.niveau).slice(0, trop.length);
-    return { ...p, equipe: [...garde, ...releve.map((m) => m.id)] };
+    const ajouter = (l, id) => (l.length < p.equipe.length && permise(p, [...l, id]) ? [...l, id] : l), garde = p.equipe.reduce(ajouter, []);
+    const releve = p.equipage.filter((m) => !p.equipe.includes(m.id)).sort((x, y) => y.niveau - x.niveau).map((m) => m.id); return { ...p, equipe: releve.reduce(ajouter, garde) };
   }
   /** Pose quelqu'un a la main. sur : celui sur qui on le lache, 'place' pour une place libre, 'reserve' pour la reserve. Rend la meme partie si rien ne change. */
   function deposer(p, qui, sur) {
@@ -419,7 +419,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return { ...p, equipage, equipe, capitaine: bete(p.capitaine) ? equipe[0] : p.capitaine, pieces: (p.pieces || 0) + parties.reduce((s, m) => s + PIECES[D.PERSOS[m.id].rarete] * (1 + (m.eveil || 0)), 0), ...(p.croises ? { croises: p.croises.filter((id) => !bete(id)) } : {}) };
   }
   function moderniser(p1) {
-    const p = limiterSouverains(SAGA.rejoindre(liberer(p1)));
+    const p = limiterEquipe(SAGA.rejoindre(liberer(p1)));
     const suites = p.fil ? [] : D.ILES.filter((i) => p.gagnees.includes(i.id)).flatMap((i) => i.suite); // d'avant le fil de l'histoire : une ile gagnee ouvrait deja la suite
     const sortis = p.equipage.map((m) => m.id), comptoir = p.comptoir ? { ...COMPTOIR, sortis, ...p.comptoir } : { ...COMPTOIR, sortis, offertes: COMPTOIR.offertes + SAGA.prises(p).length * OFFERTES.ile }; // les iles deja prises paient leur tournee
     const ancien = (m) => m.talents && !m.choix, equipage = p.equipage.some(ancien) ? p.equipage.map((m) => (ancien(m) ? { ...m, choix: DONS.traduire(m.talents) } : m)) : p.equipage; // les anciens talents restent dans la partie : la version d'avant sait encore la lire

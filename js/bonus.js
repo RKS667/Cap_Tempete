@@ -41,6 +41,7 @@ var BONUS = (function (GENS) {
     assaut: { nom: 'Premier coup', type: 'force', inflige: { si: 'ciblePleine', facteur: 1.2 }, texte: '+20 % de dégâts sur une cible indemne.' },
     formation: { nom: 'Esprit de corps', type: 'force', inflige: { si: 'entoure', facteur: 1.15 }, texte: '+15 % de dégâts avec un allié à côté.' },
     dosage: { nom: 'Bon dosage', type: 'force', donPlus: 1, texte: 'Les bonus qu\'il donne durent un tour de plus.' },
+    divin: { nom: 'Divin', type: 'force', elanTour: 1, texte: 'À son tour, 2 élan au lieu d\'un.' }, // une force de plus que les autres : voir divins.js
 
     craintLame: { nom: 'Craint les lames', type: 'faiblesse', subit: { si: 'nature', natures: ['lame'], facteur: 1.2 }, texte: 'Lames : 20 % de dégâts en plus.' },
     craintChoc: { nom: 'Craint les chocs', type: 'faiblesse', subit: { si: 'nature', natures: ['choc'], facteur: 1.2 }, texte: 'Chocs : 20 % de dégâts en plus.' },
@@ -117,6 +118,8 @@ var BONUS = (function (GENS) {
   const somme = (u, champ) => Object.keys(u.etats).reduce((s, k) => s + (ETATS[k][champ] || 0), 0);
   const produit = (u, champ) => Object.keys(u.etats).reduce((p, k) => p * (ETATS[k][champ] || 1), 1);
   const possede = (u, champ) => traitsDe(u).some((t) => t[champ]);
+  /** L'elan que ses forces ajoutent a celui que son camp gagne au debut de son tour. */
+  const elanDuTour = (u) => traitsDe(u).reduce((s, t) => s + (t.elanTour || 0), 0);
   const immunise = (u, etat) => traitsDe(u).some((t) => (t.immunise || []).includes(etat));
   const raison = (texte, facteur) => ({ texte, facteur, bon: facteur > 1 });
 
@@ -192,6 +195,6 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;
