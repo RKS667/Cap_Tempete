@@ -177,7 +177,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const h = S.survol, u = h && R.uniteEn(S.e, h.x, h.y), sol = h && !u && R.terrainEn(S.e, h.x, h.y); S.hud.infos.hidden = !u && !sol; if (!u && !sol) return;
     if (sol) { S.hud.infos.classList.toggle('a-gauche', h.x >= R.COLS / 2); S.hud.infos.replaceChildren(FICHES.lieu(sol)); return; }
     S.hud.infos.classList.toggle('a-gauche', u.x >= R.COLS / 2); // du cote oppose, pour ne pas cacher les voisins
-    S.hud.infos.replaceChildren(FICHES.bulle(u, R.liens(S.e, u)));
+    S.hud.infos.replaceChildren(FICHES.bulle(u, R.liens(S.e, u), R.flechee(S.e, u)));
   }
 
   function majBas() {
@@ -580,6 +580,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
     if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
     if (i.muet) flotter(i.uid, 'Sans techniques', VIOLET, 22);
+    if (i.fleche) flotter(i.uid, 'Porte une flèche', '#f4f0e4', 20);
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);

@@ -3,7 +3,7 @@ var GESTES = (function (MISES, ECLATS) {
   'use strict';
 
   // Un temps d'attaque : [forme, lieu, debut, duree, reglages].
-  // lieu : lanceur | cible | cases (chacune) | touches (chaque combattant concerne, ou les cases si on ne les connait pas) | ligne (du lanceur au bout) | vers (du lanceur a la cible) | ciel (d'en haut sur chaque case)
+  // lieu : lanceur | cible | cases (chacune) | touches (chaque combattant concerne, ou les cases si on ne les connait pas) | ligne (du lanceur au bout) | vers (du lanceur a la cible) | retour (de chaque case au lanceur) | ciel (d'en haut sur chaque case)
   // reglages : r rayon, h hauteur, n repetitions, ecart ms entre deux, saut hasard de position, a angle, c et c2 couleurs, haut decalage vers le haut
   // voile : de 0 a 1, combien la scene s'assombrit pendant l'attaque
   const g = (sons, impact, secousse, temps, voile = 0) => ({ sons, impact, secousse, temps, voile });
@@ -130,6 +130,7 @@ var GESTES = (function (MISES, ECLATS) {
     if (lieu === 'touches') return (l.touches || l.cases).map(fixe);
     if (lieu === 'ligne') return [vers(l.fin, BOUT)];
     if (lieu === 'vers') return [vers(l.cible, 0)];
+    if (lieu === 'retour') return l.cases.map((q) => { const a = pose(q), b = pose(l.lanceur); return { ...a, x2: b.x, y2: b.y, sol2: b.sol }; });
     if (lieu === 'ciel') return l.cases.map((q) => ({ x: q.x - CIEL.x * k * l.sens, y: q.y - CIEL.y * k, sol: q.y, x2: q.x, y2: q.y - 14 * k, sol2: q.y }));
     return [fixe(l[lieu])];
   }

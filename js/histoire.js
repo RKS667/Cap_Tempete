@@ -134,6 +134,7 @@ var HISTOIRE = (function (D, GENS) {
     ['john', 'shakuyaku', 'John a promis à Shakuyaku tous les trésors d\'une île. Elle attend toujours.'],
     ['john', 'buggy', 'Buggy cherche ce trésor depuis des années. Son propriétaire est juste en face.'],
     ['john', 'moria', 'Moria a déjà relevé John une fois. Il se demande s\'il en reste.'],
+    ['john', 'kid', 'Même fruit, deux époques. Tout le métal du coin ne sait plus vers qui aller.'],
     ['joyboy', 'imu', 'Imu a effacé son nom de tous les livres. Joy Boy est venu le réécrire.'],
     ['joyboy', 'luffy', 'Même fruit, même chapeau, même rire. L\'un des deux a neuf cents ans de retard.'],
     ['joyboy', 'roger', 'Roger a trouvé son trésor, et il a ri. Il rêvait de le dire à son propriétaire.'],

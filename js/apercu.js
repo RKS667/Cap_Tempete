@@ -53,7 +53,8 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
     const l = Math.max(VUE_MIN, Math.min(L, d - g)), gauche = Math.max(0, Math.min(L - l, (g + d - l) / 2));
     return { gauche, haut: 40 * (L - l) / (L - VUE_MIN), l, pixel: l / ECRAN };
   }
-  const pousseDe = (t, x) => Math.min(t.pousse || 0, R.COLS - 1 - x.cible.x);
+  /** De combien de cases la cible bouge : vers le fond si l'attaque repousse, en moins si elle attire. */
+  const pousseDe = (t, x) => (t.attire && !t.pousse ? -Math.min(t.attire, x.cible.x - x.lanceur.x - 1) : Math.min(t.pousse || 0, R.COLS - 1 - x.cible.x));
 
   function calendrier(t, mise) { const frappe = ATTENTE + (t.forme === 'charge' ? APPROCHE : 0), depart = frappe + ELAN, impact = depart + mise.impact; return { frappe, depart, impact, fin: impact + SUITE }; }
 

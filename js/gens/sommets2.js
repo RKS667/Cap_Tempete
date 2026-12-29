@@ -88,7 +88,7 @@ var GENS_SOMMETS2 = {
   nusjuro: "Une lame contre les Seraphim=1p28 1d31 | Nuit de givre=pose:ralenti vit9 / Cavalier de la mort blanche=atk13 vit9 2p17 | Tout trancher en un passage=dos40 1p20 ecl22",
   garling: "Vainqueur de God Valley=1p22 1i30 atk5 | Juge des Chevaliers=2p28 def12 / Le siège de Saturn=atk12 pv13 aura9 | Père de jumeaux séparés=sur38 2p23 vit7",
   shamrock: "Le cercle d'invocation=vit7 1p15 1i25 | La lame et la bête=1d40 def13 / À la tête des Chevaliers saints=aura15 atk10 2p17 | Sang des Figarland=def17 reg3 pv8",
-  gunko: "Une nuée de flèches=2p22 ecl20 | Aro Aro no Mi=1p23 vit6 / Princesse Shuri=atk11 def11 vit5 | Immortelle par contrat=reg3 sur26 pv8",
+  gunko: "Une nuée de flèches=2p26 ecl27 | Aro Aro no Mi=1p28 vit7 / Princesse Shuri=atk13 def14 vit6 | Immortelle par contrat=reg4 sur30 pv10",
   killingham: "Le kirin des songes=def12 reg3 | Sabots de nuage=vit7 atk8 / Nuit de peur sur Elbaf=1p22 ecl25 atk6 | Endormir tout un village=1p23 >malade12 elan1",
   sommers: "Iba Iba no Mi=epi30 1p17 | Fouet d'épines=vol15 vit6 / Des ronces autour d'Elbaf=ecl27 epi25 atk7 | Roses sans pitié=pose:saigne 1p23 pv10",
   imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1p40 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",

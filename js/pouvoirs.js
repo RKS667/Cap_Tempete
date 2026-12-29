@@ -6,7 +6,7 @@
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
 //   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
 // compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche. son : ce qu'on entend quand il agit, a la place du cristal.
-// u.memo : ce qu'il retient d'un moment a l'autre du combat.
+// u.memo : ce qu'il retient d'un moment a l'autre du combat. u.fleche : l'uid de celle qui a pose une fleche sur lui, voir gunko.
 var POUVOIRS = (function () {
   'use strict';
 
@@ -82,6 +82,10 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
+
+    gunko: { nom: 'Demi-tour', texte: 'Chaque ennemi qu\'elle touche porte une flèche : son prochain coup blesse aussi, au tiers, le plus proche des siens, ou lui-même s\'il est seul.',
+      apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => { const c = enVie(e, uid, O); return c && !c.fleche; }); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
+      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0] || lui; return O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
 
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',

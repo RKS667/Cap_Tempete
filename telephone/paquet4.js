@@ -6429,6 +6429,7 @@ var MISES = (function (GENS, D, EVOLUTIONS) {
     tour: ({ M, moi, v }) => g([M.leger + '@0', M.leger + '@130'], 240, 12, [t(['spirale', 'onde', 'tornade'][v], 'lanceur', 0, 600, 140, moi), t(M.coup, 'cases', 90, 380, 62, M.ton, { ecart: 34 }), t('fumee', 'cases', 160, 560, 38, M.fond, { ecart: 30 })]),
     seisme: ({ M, moi }) => g(['elan@0', 'seisme@300', M.lourd + '@360'], 400, 32, [...final(M, moi, 'lanceur', 210), t('faille', 'lanceur', DEPUIS, 1000, 250, M.fond), t(M.amas, 'cases', DEPUIS + 60, 700, 60, M.ton, { ecart: 30 })], 0.65),
     aura: ({ M, moi, v }) => g(['onde@0', M.lourd + '@180'], 380, 20, [t('onde', 'lanceur', 0, 760, 320, moi, { n: 3, ecart: 140 }), t(M.coup, 'lanceur', 60, 760, 180, M.ton), t(['faille', 'dome', 'vortex'][v], 'lanceur', 120, 800, 170, M.fond), t('trace', 'lanceur', 200, 1800, 150, M.sol)], 0.45),
+    aspire: ({ M, moi }) => g(['charge@0', M.leger + '@170', M.leger + '@300', M.lourd + '@430'], 440, 28, [t('appel', 'lanceur', 0, 400, 180, moi), t('spirale', 'lanceur', 0, 780, 250, moi), t('vortex', 'lanceur', 40, 640, 150, M.ton), t('comete', 'retour', 60, 340, 26, M.ton, { ecart: 14, saut: 24 }), t(M.coup, 'lanceur', 430, 460, 190, M.ton), t('onde', 'lanceur', 440, 660, 260, moi, { n: 2, ecart: 120 }), t('debris', 'lanceur', 440, 820, 230, M.fond), t('trace', 'lanceur', 450, 1900, 130, M.sol)], 0.65),
     zone: ({ M, moi, v }) => g([M.leger + '@0', M.leger + '@180'], 340, 13, [t(['comete', 'projectile', 'comete'][v], 'ciel', 0, 280, [24, 14, 34][v], moi, { ecart: 45 }), t(M.amas, 'cases', 250, 560, 60, M.ton, { ecart: 45 }), t(M.coup, 'cible', 270, 420, 96, [moi, M.ton, M.fond][v]), t('fumee', 'cases', 300, 680, 50, M.fond, { ecart: 40 })]),
     deluge: ({ M, moi }) => g(['charge@0', M.leger + '@280', M.lourd + '@420'], 480, 28, [t('appel', 'lanceur', 0, DEPUIS - 20, 160, moi), t('comete', 'ciel', 120, 330, 40, M.ton, { n: 2, ecart: 55, saut: 30 }), t(M.amas, 'cases', 400, 620, 76, M.ton, { ecart: 50 }), t(M.coup, 'cible', 420, 480, 170, moi), t('onde', 'cible', 430, 660, 240, moi, { n: 2, ecart: 120 }), t('debris', 'cases', 430, 720, 92, M.fond, { ecart: 40 }), t('trace', 'cases', 440, 1900, 72, M.sol, { ecart: 40 })], 0.7),
     charge: ({ M, moi, v }) => g(['elan@0', M.leger + '@120'], 160, 11, [t(['fumee', 'onde', 'tornade'][v], 'lanceur', 0, 460, 52, M.fond), t(M.coup, 'cible', 110, 360, 82, M.ton), t('onde', 'cible', 130, 460, 96, moi)]),
@@ -6504,7 +6505,7 @@ var GESTES = (function (MISES, ECLATS) {
   'use strict';
 
   // Un temps d'attaque : [forme, lieu, debut, duree, reglages].
-  // lieu : lanceur | cible | cases (chacune) | touches (chaque combattant concerne, ou les cases si on ne les connait pas) | ligne (du lanceur au bout) | vers (du lanceur a la cible) | ciel (d'en haut sur chaque case)
+  // lieu : lanceur | cible | cases (chacune) | touches (chaque combattant concerne, ou les cases si on ne les connait pas) | ligne (du lanceur au bout) | vers (du lanceur a la cible) | retour (de chaque case au lanceur) | ciel (d'en haut sur chaque case)
   // reglages : r rayon, h hauteur, n repetitions, ecart ms entre deux, saut hasard de position, a angle, c et c2 couleurs, haut decalage vers le haut
   // voile : de 0 a 1, combien la scene s'assombrit pendant l'attaque
   const g = (sons, impact, secousse, temps, voile = 0) => ({ sons, impact, secousse, temps, voile });
@@ -6631,6 +6632,7 @@ var GESTES = (function (MISES, ECLATS) {
     if (lieu === 'touches') return (l.touches || l.cases).map(fixe);
     if (lieu === 'ligne') return [vers(l.fin, BOUT)];
     if (lieu === 'vers') return [vers(l.cible, 0)];
+    if (lieu === 'retour') return l.cases.map((q) => { const a = pose(q), b = pose(l.lanceur); return { ...a, x2: b.x, y2: b.y, sol2: b.sol }; });
     if (lieu === 'ciel') return l.cases.map((q) => ({ x: q.x - CIEL.x * k * l.sens, y: q.y - CIEL.y * k, sol: q.y, x2: q.x, y2: q.y - 14 * k, sol2: q.y }));
     return [fixe(l[lieu])];
   }
@@ -7045,6 +7047,12 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     texte(c, String(tours), x + 15.5, my + 0.5, 10.5, '#10181e', { epais: 0 });
   }
 
+  /** Jeton blanc de qui porte une fleche en demi-tour : son prochain coup reviendra vers les siens. */
+  function dessinerDemiTour(c, x, y) {
+    c.fillStyle = '#10181e'; c.fillRect(x, y, 22, 13); c.fillStyle = '#f4f0e4'; c.fillRect(x + 1.5, y + 1.5, 19, 10); c.strokeStyle = c.fillStyle = '#10181e'; c.lineWidth = 2; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x + 6, y + 4); c.lineTo(x + 14, y + 4); c.lineTo(x + 16.5, y + 6.2); c.lineTo(x + 14, y + 8.5); c.lineTo(x + 9, y + 8.5); c.stroke(); c.beginPath(); c.moveTo(x + 4, y + 8.5); c.lineTo(x + 9.5, y + 5.6); c.lineTo(x + 9.5, y + 11.2); c.closePath(); c.fill();
+  }
+
   /** Couronne au-dessus de la barre du chef : lui seul decide de la fin du combat. */
   function dessinerCouronne(c, x, y) {
     c.beginPath(); [[-11, 0], [-13, -13], [-5, -7], [0, -16], [5, -7], [13, -13], [11, 0]].forEach(([dx, dy]) => c.lineTo(x + dx, y + dy)); c.closePath();
@@ -7064,7 +7072,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (R.prepare(u)) { c.fillStyle = '#10181e'; c.fillRect(x - 32, y - 6, 18, 19); c.fillStyle = VIOLET; c.fillRect(x - 30, y - 4, 14, 15); texte(c, '!', x - 23, y + 4, 14, '#10181e', { epais: 0 }); }
     const couronne = S.e.but && S.e.but.uid === u.uid; if (couronne && !ap) dessinerCouronne(c, q.x, y - 6);
     if (u.marques.length && !ap) { const m = DONS.lire(u.marques[0]); texte(c, m.nom, q.x, y - (couronne ? 34 : 13), 15, m.couleur, { epais: 4 }); }
-    Object.entries(u.etats).forEach(([k, tours], i) => dessinerJeton(c, B.ETATS[k], tours, x - 13 + (i % 4) * 23, y + 11 + Math.floor(i / 4) * 15));
+    const place = (i) => [x - 13 + (i % 4) * 23, y + 11 + Math.floor(i / 4) * 15], etats = Object.entries(u.etats); etats.forEach(([k, tours], i) => dessinerJeton(c, B.ETATS[k], tours, ...place(i))); if (R.flechee(S.e, u)) dessinerDemiTour(c, ...place(etats.length));
     c.globalAlpha = 1;
   }
 

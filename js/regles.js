@@ -467,7 +467,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     if (!vivant(u) || e0.elan[u.camp] < t.cout || (u.muet && !SANS_ART.includes(cle))) return { etat: e0, impacts: [], refuse: true };
     let e = gagnerElan(orienter(e0, uid, x), u.camp, -t.cout);
     if (t.forme === 'charge') e = maj(e, uid, arriveeCharge(u, x, y));
-    const vus = ciblesTouchees(e, unite(e, uid), cle, x, y), cibles = vus.map((c) => c.uid), impacts = [], vises = barilsTouches(e, unite(e, uid), cle, x, y);
+    const la = unite(e, uid), trouves = ciblesTouchees(e, la, cle, x, y), vus = t.attire ? [...trouves].sort((a, b) => distance(la, a) - distance(la, b)) : trouves; // qui attire commence par les plus proches : ils laissent leur case a ceux de derriere
+    const cibles = vus.map((c) => c.uid), impacts = [], vises = barilsTouches(e, la, cle, x, y);
     e = { ...e, touches: fouleDe(t, u, vus) }; // les talents qui comptent la foule le lisent
     cibles.forEach((cid) => {
       const r = appliquer(e, uid, cid, cle, precision); e = r.etat; impacts.push(r.impact);
@@ -579,6 +580,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const c = unite(e, uid), n = c.pouvoir && POUVOIRS.TOUS[c.pouvoir].tient, { jusque } = c.memo; if (vivant(c) || !n || (jusque && e.manche > jusque)) return e;
     const debout = maj(e, uid, { pv: 1, memo: { ...c.memo, jusque: jusque || e.manche + n } }); return jusque ? debout : montrer(debout, c);
   }
+
+  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
+  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g)); };
 
   /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
   function proteger(e, uid) {
@@ -822,9 +826,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   // --- demonstration pour les menus -----------------------------------------
   const DEMO = { x: 2, y: 1 };
-  /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. */
+  /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. Autour de lui : au contact, sauf s'il l'attire. */
   function ecartDemo(u, t, cle) {
-    if (autourDeLui(t)) return 1;
+    if (autourDeLui(t)) return t.attire ? t.portee : 1;
     return t.forme === 'soin' ? 2 : Math.min(porteeDe(u, cle), COLS - 1 - DEMO.x - (t.pousse || 0));
   }
 
@@ -860,7 +864,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));

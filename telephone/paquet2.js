@@ -455,7 +455,7 @@ var GENS_LEGENDES = {
     camp: "Chevaliers divins, puis Cinq Doyens", alias: "Saint Figarland Garling", p: "Ancien chef des Chevaliers divins, jadis champion d'un concours atroce. Élégant, et sans une once de pitié.", v: "Un pirate en ma présence. Agenouille-toi, je déteste viser plus haut que nécessaire.", m: ["proue", "Il exige un trône. On lui a donné un tonneau."] },
   shamrock: { n: "Saint Shamrock", r: 4, role: "lame", k: "#ff6a5a", f: "meneur", w: "angleMort", a: ["Taille de Cerbère", "lame"], t: [["Cerberus", "lame", "charge"], ["Trois gueules", "lame", "rayon:saigne"]],
     camp: "Chevaliers divins, commandant", alias: "Saint Figarland Shamrock", p: "Commandant des Chevaliers divins et jumeau de Shanks. Le même visage, un tout autre regard sur le monde.", v: "Tu m'as pris pour un autre. Tout le monde le fait. Personne ne le fait deux fois.", m: ["vigie", "Il regarde les autres navires de haut. Au sens propre."] },
-  gunko: { n: "Sainte Gunko", r: 3, role: "ruse", k: "#e0e8f0", f: "vigilant", w: "encaisse", a: ["Flèche dirigée", "tir"], t: [["Aloe", "souffle", "balaye"], ["Pluie de flèches", "tir", "zone:saigne"]], s: ["Dans le sens de la flèche", { poussee: 1 }],
+  gunko: { n: "Sainte Gunko", r: 4, role: "ruse", k: "#e0e8f0", f: "vigilant", w: "encaisse", a: ["Flèche dirigée", "tir"], t: [["Aloe", "souffle", "balaye"], ["Pluie de flèches", "tir", "zone:saigne"]],
     camp: "Chevaliers divins", alias: "Sainte Manmayer Gunko", fruit: "Aro Aro no Mi", p: "Chevalière divine couverte de bandages. Ses flèches poussent tout dans le sens qu'elle a choisi.", v: "Par là. (Une flèche blanche apparaît sous tes pieds.) Non, tu n'as pas à être d'accord.", m: ["cartes", "Elle dessine une flèche, et le navire la suit."] },
   killingham: { n: "Saint Killingham", r: 3, role: "malin", k: "#ffe070", f: "phenix", w: "craintLame", a: ["Coup de lance", "lame"], t: [["Outouto Put", "souffle", "zone:sonne"], ["Souffle du kirin", "feu", "ligne:brule"]], s: ["Rêves en liberté", { inflige: ["malade", 1.18], regen: 0.02 }],
     camp: "Chevaliers divins", alias: "Saint Rimoshifu Killingham", fruit: "Ryu Ryu no Mi, modèle kirin", p: "Chevalier divin à l'allure de kirin. Endort les gens et fait sortir leurs cauchemars dans la rue.", v: "Dors un peu. J'ai très envie de voir de quoi tu as peur.", m: ["hamacs", "On dort bien. On rêve mal."] },
@@ -831,7 +831,6 @@ var GENS_ARBRES4 = {
   stussy: "Talons de reine=>contact12 / Rouge sang=vol10 / Baiser de vampire=1r1 1v12 / Crocs profonds=1v32 / Clone du MADS=dep:esquive / Rokushiki=atk8 / Ailes de chauve-souris=2>esquive / Plongeon nocturne=2r1 2v12 / Agente du CP0=dos30",
 
   // --- les doyens et les chevaliers
-  gunko: "Lunettes de sainte=>loin12 / Bandelettes=<contact14 / Flèche de route=1>rapide / Voie rapide=1u1 / Marcher sur les flèches=mvt / Aro Aro : rebond=<tir25 / Flèches serrées=2f15 / Flèche-nœud=2:ralenti / Ordre du maître=>superieur20",
   killingham: "Oreiller=reg3 / Barbe de brume=dep:esquive / Mauvais rêve=1m28 / Cauchemar lointain=1r1 1i9 / Bêtes de cauchemar=ecl35 / Il dort debout=im:sonne / Haleine du kirin=2n45 / Feu de rêve=2r1 2m13 / Compteur de peurs=>blesse32",
   sommers: "Nez pointu=>malade12 / Fouet de ronces=port / Couronne serrée=1m25 / Épines jetées=1r1 1m10 / Peau de rosier=<contact14 / L'amour fait mal=>malade14 / Haie plus haute=2r1 2y6 / Haie soudaine=2g / Plus tu résistes, plus ça pique=epi12 pv8",
 
@@ -892,6 +891,7 @@ var GENS_ARBRES_LEGENDES = {
   oden: "Trois jours dans le sillage=sur28 nage / Le dieu de la montagne=>grand17 atk3 / Lames croisées=1p15 1f12 / Tofu frit=1r1 1h17 / Cinq ans à danser pour Wano=def11 im:affaibli / Marmite sur le dos=reg2 soi2 / Fendre la montagne en deux=2p13 2d22 / Cascade de paradis=2c1 2i20 / Haki des Rois=rois >blesse20 / Lire les Ponéglyphes=aura13 vit2",
   john: "Bouteille jamais vide=reg1 vit2 / Deux sabres dans le ventre=<lame16 atk2 / Ferraille qui colle=1p11 1t1 / Poing plus lourd que lui=1p13 1n16 / Sac plus grand qu'une maison=pv11 im:ralenti / Premier arrivé, seul servi=>pleine20 dos8 / Pluie de coffres=2p12 2f13 / Tout ce qui brille=2c1 2t1 / Ancien de Rocks=>seul16 atk4 / Général zombie=sur34 im:saigne",
   joyboy: "Premier à hisser le drapeau noir=>pleine18 vit2 / Un nœud bien serré=1p12 1:brise / Rire qui désarme=1x 1f10 / Sur le dos de Zunesha=inebr pv9 / Promesse gravée dans la pierre=def12 im:brise / Foudre attrapée au vol=2p13 2:brule / Éclair lancé plus loin=2c1 2l18 / La Voix de toute chose=vigi def8 / Rendre les gens heureux=aura12 soi2 / L'homme le plus remercié du monde=sur30 elan1",
+  gunko: "Lunettes de sainte=>loin14 im:affaibli / Bandelettes=<contact14 atk2 / Flèche de route=1p10 1>rapide / Voie rapide=1u1 1f10 / Marcher sur les flèches=mvt vit2 def3 / Aro Aro : rebond=<tir26 def3 / Flèches serrées=2p9 2f14 / Flèche-nœud=2:ralenti 2n14 / Dans le sens de la flèche=poussee vit2 atk3 / Ordre du maître=>grand18 pv4",
 };
 if (typeof module !== 'undefined') module.exports = GENS_ARBRES_LEGENDES;
 
@@ -1157,7 +1157,7 @@ var GENS_SOMMETS2 = {
   nusjuro: "Une lame contre les Seraphim=1p28 1d31 | Nuit de givre=pose:ralenti vit9 / Cavalier de la mort blanche=atk13 vit9 2p17 | Tout trancher en un passage=dos40 1p20 ecl22",
   garling: "Vainqueur de God Valley=1p22 1i30 atk5 | Juge des Chevaliers=2p28 def12 / Le siège de Saturn=atk12 pv13 aura9 | Père de jumeaux séparés=sur38 2p23 vit7",
   shamrock: "Le cercle d'invocation=vit7 1p15 1i25 | La lame et la bête=1d40 def13 / À la tête des Chevaliers saints=aura15 atk10 2p17 | Sang des Figarland=def17 reg3 pv8",
-  gunko: "Une nuée de flèches=2p22 ecl20 | Aro Aro no Mi=1p23 vit6 / Princesse Shuri=atk11 def11 vit5 | Immortelle par contrat=reg3 sur26 pv8",
+  gunko: "Une nuée de flèches=2p26 ecl27 | Aro Aro no Mi=1p28 vit7 / Princesse Shuri=atk13 def14 vit6 | Immortelle par contrat=reg4 sur30 pv10",
   killingham: "Le kirin des songes=def12 reg3 | Sabots de nuage=vit7 atk8 / Nuit de peur sur Elbaf=1p22 ecl25 atk6 | Endormir tout un village=1p23 >malade12 elan1",
   sommers: "Iba Iba no Mi=epi30 1p17 | Fouet d'épines=vol15 vit6 / Des ronces autour d'Elbaf=ecl27 epi25 atk7 | Roses sans pitié=pose:saigne 1p23 pv10",
   imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1p40 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",
@@ -1221,6 +1221,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     tour: (e) => ['tour', 1, e ? 1.05 : 1.15, 3, avec(e), `Touche tous les ennemis autour de soi${et(e)}.`],
     seisme: (e) => ['tour', 1, 1.55, 5, { etat: e || 'sonne' }, `Tout tremble autour de lui. ${e ? `Le coup ${FAIT[e]}` : 'Peut sonner'}.`],
     aura: (e) => ['tour', 2, 0.85, 4, { etat: e }, `Écrase les ennemis à 2 cases${et(e)}.`],
+    aspire: (e) => ['tour', 2, 1.15, 5, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
     zone: (e) => (e === 'sonne' ? ['zone', 3, 0.95, 4, { etat: e }, 'Touche une croix de 5 cases et peut sonner.'] : ['zone', e ? 3 : 4, 1.05, 3, avec(e), `Touche une croix de 5 cases${et(e)}.`]),
     deluge: (e) => ['zone', 4, 1.35, 5, avec(e), `S'abat sur une croix de 5 cases${et(e)}.`],
     charge: () => ['charge', 4, 1.3, 2, { pousse: 1 }, 'Fonce en ligne droite et bouscule la cible.'],
@@ -1393,6 +1394,7 @@ var EVO_CHAINES = {
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
+  john: ['soi|À ses débuts', 'apogee|Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer', 'aimant|Le gantelet de God Valley|gantelet|Big Eater|choc|aspire:brise|fer'],
 };
 if (typeof module !== 'undefined') module.exports = EVO_CHAINES;
 
@@ -1539,7 +1541,6 @@ var EVO_APOGEES = {
   saga: 'Épée sacrée|tranchant|Yoja : Gashuzan|lame|rayon:brule|sang',
   adio: 'Voltigeur de Waford|vif|Grande|choc|ruee|vent',
   oden: 'Le seigneur de Kuri|chasseur|Togen Totsuka|lame|ruee:saigne|haki',
-  john: 'Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer',
   joyboy: 'Le dieu du soleil|roi|L\'aube du monde|feu|deluge:brule|lumiere',
 };
 if (typeof module !== 'undefined') module.exports = EVO_APOGEES;
@@ -1561,6 +1562,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) },
     tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
     brasier: { pose: ['brule'], inflige: si('cibleMalade', 1.1) }, visee: { portee: 1, inflige: si('loin', 1.15) }, pavois: { depart: ['bouclier'], def: 1.08 }, duo: { eclat: 0.4, depart: ['elan'] },
+    gantelet: { def: 1.08, inflige: si('contact', 1.2) },
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -1584,6 +1586,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
     loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.06 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
+    john: { version: 4 },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
   /** Ce que valait la derniere evolution d'avant, en crans, et ce que valent n crans d'une chaine allongee. */
   const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + (ALLONGEES[id].ajout || AJOUT) * Math.max(0, n - finAncienne(id));
@@ -1722,7 +1725,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 3;
+  const VERSION = 4;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -2134,7 +2137,7 @@ if (typeof module !== 'undefined') module.exports = BONUS;
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
 //   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
 // compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche. son : ce qu'on entend quand il agit, a la place du cristal.
-// u.memo : ce qu'il retient d'un moment a l'autre du combat.
+// u.memo : ce qu'il retient d'un moment a l'autre du combat. u.fleche : l'uid de celle qui a pose une fleche sur lui, voir gunko.
 var POUVOIRS = (function () {
   'use strict';
 
@@ -2210,6 +2213,10 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
+
+    gunko: { nom: 'Demi-tour', texte: 'Chaque ennemi qu\'elle touche porte une flèche : son prochain coup blesse aussi, au tiers, le plus proche des siens, ou lui-même s\'il est seul.',
+      apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => { const c = enVie(e, uid, O); return c && !c.fleche; }); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
+      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0] || lui; return O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
 
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',
@@ -4548,6 +4555,7 @@ var HISTOIRE = (function (D, GENS) {
     ['john', 'shakuyaku', 'John a promis à Shakuyaku tous les trésors d\'une île. Elle attend toujours.'],
     ['john', 'buggy', 'Buggy cherche ce trésor depuis des années. Son propriétaire est juste en face.'],
     ['john', 'moria', 'Moria a déjà relevé John une fois. Il se demande s\'il en reste.'],
+    ['john', 'kid', 'Même fruit, deux époques. Tout le métal du coin ne sait plus vers qui aller.'],
     ['joyboy', 'imu', 'Imu a effacé son nom de tous les livres. Joy Boy est venu le réécrire.'],
     ['joyboy', 'luffy', 'Même fruit, même chapeau, même rire. L\'un des deux a neuf cents ans de retard.'],
     ['joyboy', 'roger', 'Roger a trouvé son trésor, et il a ri. Il rêvait de le dire à son propriétaire.'],
@@ -4658,12 +4666,12 @@ var PUISSANCE = (function () {
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
-    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45, gunko: 0.9,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
     doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
-    king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, yamato: 1.2, shamrock: 0.92, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
+    king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
     akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
@@ -5145,7 +5153,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     if (!vivant(u) || e0.elan[u.camp] < t.cout || (u.muet && !SANS_ART.includes(cle))) return { etat: e0, impacts: [], refuse: true };
     let e = gagnerElan(orienter(e0, uid, x), u.camp, -t.cout);
     if (t.forme === 'charge') e = maj(e, uid, arriveeCharge(u, x, y));
-    const vus = ciblesTouchees(e, unite(e, uid), cle, x, y), cibles = vus.map((c) => c.uid), impacts = [], vises = barilsTouches(e, unite(e, uid), cle, x, y);
+    const la = unite(e, uid), trouves = ciblesTouchees(e, la, cle, x, y), vus = t.attire ? [...trouves].sort((a, b) => distance(la, a) - distance(la, b)) : trouves; // qui attire commence par les plus proches : ils laissent leur case a ceux de derriere
+    const cibles = vus.map((c) => c.uid), impacts = [], vises = barilsTouches(e, la, cle, x, y);
     e = { ...e, touches: fouleDe(t, u, vus) }; // les talents qui comptent la foule le lisent
     cibles.forEach((cid) => {
       const r = appliquer(e, uid, cid, cle, precision); e = r.etat; impacts.push(r.impact);
@@ -5257,6 +5266,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const c = unite(e, uid), n = c.pouvoir && POUVOIRS.TOUS[c.pouvoir].tient, { jusque } = c.memo; if (vivant(c) || !n || (jusque && e.manche > jusque)) return e;
     const debout = maj(e, uid, { pv: 1, memo: { ...c.memo, jusque: jusque || e.manche + n } }); return jusque ? debout : montrer(debout, c);
   }
+
+  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
+  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g)); };
 
   /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
   function proteger(e, uid) {
@@ -5500,9 +5512,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   // --- demonstration pour les menus -----------------------------------------
   const DEMO = { x: 2, y: 1 };
-  /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. */
+  /** Distance de la cible : a portee maximale, en gardant la place de reculer si l'attaque repousse. Autour de lui : au contact, sauf s'il l'attire. */
   function ecartDemo(u, t, cle) {
-    if (autourDeLui(t)) return 1;
+    if (autourDeLui(t)) return t.attire ? t.portee : 1;
     return t.forme === 'soin' ? 2 : Math.min(porteeDe(u, cle), COLS - 1 - DEMO.x - (t.pousse || 0));
   }
 
@@ -5538,7 +5550,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
@@ -6611,7 +6623,7 @@ var RECRUES = (function (D) {
       { id: 'ripley', zone: 'aurust', ou: [29, 9], sens: -1, niveau: 30, ou_est: 'Ripley aiguise son épée devant Aurust. Elle a déjà fait son sac.',
         dit: [{ si: ['chef:ripley'], texte: 'Oh. (Elle a ton épée, et ta façon de la tenir.) Je me disais bien que la maison était calme. Tu lui manques. Il ne le dira pas. Il a rangé la vaisselle.' }, { si: ['!chef:ripley'], texte: 'Collun est chez l\'ancien pour l\'été. Il apprend l\'histoire. La FAUSSE et la vraie. Et moi, je regarde la mer depuis deux heures. Je n\'ai rien rangé.' }, 'J\'étais guerrière, avant d\'être maman. On ne dit pas « avant », d\'ailleurs. On dit « aussi ». Je prends la barre, la hache, ou la vaisselle ?'] },
       { id: 'gunko', zone: 'village', ou: [28, 21], sens: 1, niveau: 31, ou_est: 'Gunko est au village. Elle écoute un géant jouer du violon, et elle bat la mesure.',
-        dit: [{ si: ['chef:gunko'], texte: '(Elle bat la mesure. Toi aussi. Vous vous arrêtez en même temps.) Elle est partie, la voix ? ... Chez moi aussi. C\'est très grand, dans la tête, quand on y est seule.' }, { si: ['chef:brook'], texte: 'Vous m\'avez appelée Shuri. (Elle essaie le mot, tout bas, comme une chaussure.) Vous dites que je vous dois une leçon. J\'ai soixante-dix ans de retard. C\'est grave ?' }, { si: ['!chef:gunko', '!chef:brook', 'avec:brook'], texte: 'Votre squelette m\'a appelée Shuri. (Elle essaie le mot, tout bas, comme une chaussure.) Il dit que je lui dois une leçon. J\'ai soixante-dix ans de retard. C\'est grave ?' }, { si: ['!chef:gunko', '!avec:brook'], texte: 'Je connais cet air. Je ne sais pas d\'où. On m\'a appris à obéir, à viser, à me taire. Et quelqu\'un, avant, m\'avait appris ÇA. Je voudrais savoir qui.' }, 'Je peux faire avancer votre navire avec une flèche. Je peux aussi tirer sur des gens. Je préfère le navire. J\'ai le DROIT de préférer ?'] },
+        dit: [{ si: ['chef:gunko'], texte: '(Elle bat la mesure. Toi aussi. Vous vous arrêtez en même temps.) Elle est partie, la voix ? ... Chez moi aussi. C\'est très grand, dans la tête, quand on y est seule.' }, { si: ['chef:brook'], texte: 'Vous m\'avez appelée Shuri. (Elle essaie le mot, tout bas, comme une chaussure.) Vous dites que je vous dois une leçon. J\'ai soixante-dix ans de retard. C\'est grave ?' }, { si: ['!chef:gunko', '!chef:brook', 'avec:brook'], texte: 'Votre squelette m\'a appelée Shuri. (Elle essaie le mot, tout bas, comme une chaussure.) Il dit que je lui dois une leçon. J\'ai soixante-dix ans de retard. C\'est grave ?' }, { si: ['!chef:gunko', '!avec:brook'], texte: 'Je connais cet air. Je ne sais pas d\'où. On m\'a appris à obéir, à viser, à me taire. Et quelqu\'un, avant, m\'avait appris ÇA. Je voudrais savoir qui.' }, 'J\'ai mis une flèche sur votre pont : elle montre la mer, et le navire la suivra. Moi, je reste. Je veux apprendre cet air jusqu\'au bout. C\'est moi qui l\'ai choisi. J\'ai le DROIT de choisir ?'] },
       { id: 'sommers', zone: 'racine', ou: [20, 9], sens: 1, niveau: 31, duel: 'c_epineux', ou_est: 'Sommers est enchaîné à la racine, à la place de Loki. Il s\'ennuie déjà.',
         dit: [{ si: ['chef:sommers'], texte: 'Toi ? LIBRE ? (Il tire sur la chaîne. Il a l\'air très vexé.) Et tu voyages avec des gens qui s\'AIMENT ? Tu es malade ?' }, { si: ['chef:shakuyaku'], texte: 'TOI ! Le premier prix de God Valley ! (Il tire sur la chaîne.) Je t\'avais PRESQUE ! Et ce type à lunettes est arrivé, et tu as pleuré dans ses bras ! Devant TOUT LE MONDE ! C\'était dégoûtant !' }, { si: ['!chef:sommers', '!chef:shakuyaku'], texte: 'Des gens s\'aiment, là-haut. J\'entends tout. Les papas, les mamans. C\'est écœurant. (Il tend ses poignets.) Et il fait froid. Je n\'avais jamais eu froid.' }, 'Détache-moi, et bats-moi encore. Si je perds, je viens. Au moins, chez toi, il doit y avoir des gens qui se disputent.'],
         apres: ['Ça ne se referme TOUJOURS pas. (Il regarde le pansement qu\'on lui a mis. Il y a une petite fleur dessinée dessus.) Qui a dessiné ça ? POURQUOI ?', 'Je monte. Je n\'aimerai personne. ... On mange à quelle heure ?'] },

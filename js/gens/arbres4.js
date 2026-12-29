@@ -23,7 +23,6 @@ var GENS_ARBRES4 = {
   stussy: "Talons de reine=>contact12 / Rouge sang=vol10 / Baiser de vampire=1r1 1v12 / Crocs profonds=1v32 / Clone du MADS=dep:esquive / Rokushiki=atk8 / Ailes de chauve-souris=2>esquive / Plongeon nocturne=2r1 2v12 / Agente du CP0=dos30",
 
   // --- les doyens et les chevaliers
-  gunko: "Lunettes de sainte=>loin12 / Bandelettes=<contact14 / Flèche de route=1>rapide / Voie rapide=1u1 / Marcher sur les flèches=mvt / Aro Aro : rebond=<tir25 / Flèches serrées=2f15 / Flèche-nœud=2:ralenti / Ordre du maître=>superieur20",
   killingham: "Oreiller=reg3 / Barbe de brume=dep:esquive / Mauvais rêve=1m28 / Cauchemar lointain=1r1 1i9 / Bêtes de cauchemar=ecl35 / Il dort debout=im:sonne / Haleine du kirin=2n45 / Feu de rêve=2r1 2m13 / Compteur de peurs=>blesse32",
   sommers: "Nez pointu=>malade12 / Fouet de ronces=port / Couronne serrée=1m25 / Épines jetées=1r1 1m10 / Peau de rosier=<contact14 / L'amour fait mal=>malade14 / Haie plus haute=2r1 2y6 / Haie soudaine=2g / Plus tu résistes, plus ça pique=epi12 pv8",
 

@@ -2283,8 +2283,8 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     return n;
   }
 
-  /** Bulle affichee quand on survole un combattant. */
-  function bulle(u, liens) {
+  /** Bulle affichee quand on survole un combattant. fleche : il en porte une, posee par le pouvoir de Gunko. */
+  function bulle(u, liens, fleche = false) {
     const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
     rang.append(...etats.map(([k, t]) => etat(k, t)), ...liens.map(lien));
     const attaque = R.technique('attaque', u);
@@ -2294,6 +2294,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
     const zone = !u.enTranse && !u.seul && TRANSE.lire(u); if (zone) { const l = noeud('p', 'zone', typo(`${FLECHES.transe} ${zone.nom} : il peut y entrer s'il reste seul debout.`)); l.style.color = zone.couleur; n.append(l); }
     if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
+    if (fleche) n.append(noeud('p', 'prepare', 'Porte une flèche : son prochain coup blessera aussi l\'un des siens, au tiers.'));
     if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
     if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
     if (u.discorde) n.append(noeud('p', 'prepare', typo(`Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)));
@@ -2968,7 +2969,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const h = S.survol, u = h && R.uniteEn(S.e, h.x, h.y), sol = h && !u && R.terrainEn(S.e, h.x, h.y); S.hud.infos.hidden = !u && !sol; if (!u && !sol) return;
     if (sol) { S.hud.infos.classList.toggle('a-gauche', h.x >= R.COLS / 2); S.hud.infos.replaceChildren(FICHES.lieu(sol)); return; }
     S.hud.infos.classList.toggle('a-gauche', u.x >= R.COLS / 2); // du cote oppose, pour ne pas cacher les voisins
-    S.hud.infos.replaceChildren(FICHES.bulle(u, R.liens(S.e, u)));
+    S.hud.infos.replaceChildren(FICHES.bulle(u, R.liens(S.e, u), R.flechee(S.e, u)));
   }
 
   function majBas() {
@@ -3371,6 +3372,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
     if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
     if (i.muet) flotter(i.uid, 'Sans techniques', VIOLET, 22);
+    if (i.fleche) flotter(i.uid, 'Porte une flèche', '#f4f0e4', 20);
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);
@@ -3617,7 +3619,8 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
     const l = Math.max(VUE_MIN, Math.min(L, d - g)), gauche = Math.max(0, Math.min(L - l, (g + d - l) / 2));
     return { gauche, haut: 40 * (L - l) / (L - VUE_MIN), l, pixel: l / ECRAN };
   }
-  const pousseDe = (t, x) => Math.min(t.pousse || 0, R.COLS - 1 - x.cible.x);
+  /** De combien de cases la cible bouge : vers le fond si l'attaque repousse, en moins si elle attire. */
+  const pousseDe = (t, x) => (t.attire && !t.pousse ? -Math.min(t.attire, x.cible.x - x.lanceur.x - 1) : Math.min(t.pousse || 0, R.COLS - 1 - x.cible.x));
 
   function calendrier(t, mise) { const frappe = ATTENTE + (t.forme === 'charge' ? APPROCHE : 0), depart = frappe + ELAN, impact = depart + mise.impact; return { frappe, depart, impact, fin: impact + SUITE }; }
 

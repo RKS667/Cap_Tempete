@@ -190,6 +190,12 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     texte(c, String(tours), x + 15.5, my + 0.5, 10.5, '#10181e', { epais: 0 });
   }
 
+  /** Jeton blanc de qui porte une fleche en demi-tour : son prochain coup reviendra vers les siens. */
+  function dessinerDemiTour(c, x, y) {
+    c.fillStyle = '#10181e'; c.fillRect(x, y, 22, 13); c.fillStyle = '#f4f0e4'; c.fillRect(x + 1.5, y + 1.5, 19, 10); c.strokeStyle = c.fillStyle = '#10181e'; c.lineWidth = 2; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(x + 6, y + 4); c.lineTo(x + 14, y + 4); c.lineTo(x + 16.5, y + 6.2); c.lineTo(x + 14, y + 8.5); c.lineTo(x + 9, y + 8.5); c.stroke(); c.beginPath(); c.moveTo(x + 4, y + 8.5); c.lineTo(x + 9.5, y + 5.6); c.lineTo(x + 9.5, y + 11.2); c.closePath(); c.fill();
+  }
+
   /** Couronne au-dessus de la barre du chef : lui seul decide de la fin du combat. */
   function dessinerCouronne(c, x, y) {
     c.beginPath(); [[-11, 0], [-13, -13], [-5, -7], [0, -16], [5, -7], [13, -13], [11, 0]].forEach(([dx, dy]) => c.lineTo(x + dx, y + dy)); c.closePath();
@@ -209,7 +215,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (R.prepare(u)) { c.fillStyle = '#10181e'; c.fillRect(x - 32, y - 6, 18, 19); c.fillStyle = VIOLET; c.fillRect(x - 30, y - 4, 14, 15); texte(c, '!', x - 23, y + 4, 14, '#10181e', { epais: 0 }); }
     const couronne = S.e.but && S.e.but.uid === u.uid; if (couronne && !ap) dessinerCouronne(c, q.x, y - 6);
     if (u.marques.length && !ap) { const m = DONS.lire(u.marques[0]); texte(c, m.nom, q.x, y - (couronne ? 34 : 13), 15, m.couleur, { epais: 4 }); }
-    Object.entries(u.etats).forEach(([k, tours], i) => dessinerJeton(c, B.ETATS[k], tours, x - 13 + (i % 4) * 23, y + 11 + Math.floor(i / 4) * 15));
+    const place = (i) => [x - 13 + (i % 4) * 23, y + 11 + Math.floor(i / 4) * 15], etats = Object.entries(u.etats); etats.forEach(([k, tours], i) => dessinerJeton(c, B.ETATS[k], tours, ...place(i))); if (R.flechee(S.e, u)) dessinerDemiTour(c, ...place(etats.length));
     c.globalAlpha = 1;
   }
 
