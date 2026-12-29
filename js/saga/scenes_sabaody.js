@@ -4,7 +4,7 @@ var SAGA_SABAODY = (function () {
   'use strict';
 
   const ROLES = {
-    camie: { nom: 'Camie', id: 'v_camie' }, shakky: { nom: 'Shakky', id: 'v_shakky' }, charlos: { nom: 'Saint Charlos', id: 'v_charlos' }, rosward: { nom: 'Saint Rosward', id: 'v_rosward' }, shalria: { nom: 'Sainte Shalria', id: 'v_shalria' }, passante: { nom: 'Une passante', id: 'v_promeneuse' }, disco: { nom: 'Disco', id: 'v_disco' }, homme: { nom: 'Un homme', id: 'v_rolling_bandana' },
+    camie: { nom: 'Camie', id: 'v_camie' }, shakky: { nom: 'Shakky', id: 'shakuyaku', perso: 'shakuyaku' }, charlos: { nom: 'Saint Charlos', id: 'v_charlos' }, rosward: { nom: 'Saint Rosward', id: 'v_rosward' }, shalria: { nom: 'Sainte Shalria', id: 'v_shalria' }, passante: { nom: 'Une passante', id: 'v_promeneuse' }, disco: { nom: 'Disco', id: 'v_disco' }, homme: { nom: 'Un homme', id: 'v_rolling_bandana' },
     law_assis: { nom: 'Trafalgar Law', id: 'law_supernova', perso: 'law' }, kizaru_ici: { nom: 'Kizaru, amiral', id: 'kizaru_amiral', perso: 'kizaru' }, kuma_vrai: { nom: 'Bartholomew Kuma', id: 'kuma_tyran', perso: 'kuma' }, sentomaru_ici: { nom: 'Sentomaru', id: 'sentomaru', perso: 'sentomaru' }, rayleigh_jeune: { nom: 'Rayleigh', id: 'rayleigh_second', perso: 'rayleigh' },
   };
   const bande = (x, y, t = 1, plus = {}) => [{ qui: 'equipe:2', x: x - 0.17, y: y - 0.012, t, ...plus }, { qui: 'equipe:1', x: x - 0.09, y: y + 0.012, t, ...plus }, { qui: 'capitaine', x, y, t: t * 1.04, ...plus }];

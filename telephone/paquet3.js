@@ -671,7 +671,7 @@ var SAGA_SABAODY = (function () {
   'use strict';
 
   const ROLES = {
-    camie: { nom: 'Camie', id: 'v_camie' }, shakky: { nom: 'Shakky', id: 'v_shakky' }, charlos: { nom: 'Saint Charlos', id: 'v_charlos' }, rosward: { nom: 'Saint Rosward', id: 'v_rosward' }, shalria: { nom: 'Sainte Shalria', id: 'v_shalria' }, passante: { nom: 'Une passante', id: 'v_promeneuse' }, disco: { nom: 'Disco', id: 'v_disco' }, homme: { nom: 'Un homme', id: 'v_rolling_bandana' },
+    camie: { nom: 'Camie', id: 'v_camie' }, shakky: { nom: 'Shakky', id: 'shakuyaku', perso: 'shakuyaku' }, charlos: { nom: 'Saint Charlos', id: 'v_charlos' }, rosward: { nom: 'Saint Rosward', id: 'v_rosward' }, shalria: { nom: 'Sainte Shalria', id: 'v_shalria' }, passante: { nom: 'Une passante', id: 'v_promeneuse' }, disco: { nom: 'Disco', id: 'v_disco' }, homme: { nom: 'Un homme', id: 'v_rolling_bandana' },
     law_assis: { nom: 'Trafalgar Law', id: 'law_supernova', perso: 'law' }, kizaru_ici: { nom: 'Kizaru, amiral', id: 'kizaru_amiral', perso: 'kizaru' }, kuma_vrai: { nom: 'Bartholomew Kuma', id: 'kuma_tyran', perso: 'kuma' }, sentomaru_ici: { nom: 'Sentomaru', id: 'sentomaru', perso: 'sentomaru' }, rayleigh_jeune: { nom: 'Rayleigh', id: 'rayleigh_second', perso: 'rayleigh' },
   };
   const bande = (x, y, t = 1, plus = {}) => [{ qui: 'equipe:2', x: x - 0.17, y: y - 0.012, t, ...plus }, { qui: 'equipe:1', x: x - 0.09, y: y + 0.012, t, ...plus }, { qui: 'capitaine', x, y, t: t * 1.04, ...plus }];
@@ -5660,7 +5660,7 @@ var BOURG_AMBRELUNE = (function (PLUME) {
     tons: { plancher: ['#5c3c2c', '#7c5438', '#a07450', '#c49c74'], tapis: ['#6c2434', '#943c48', '#b8646c', '#dca4a0'], murs: { haut: '#c49870', clair: '#dcb890', bas: ['#4c3024', '#6c4834', '#8c644c', '#b08c70'] } },
     plan: ['E..W..W..W..e.', '..............', '..............', '...c..........', '..............', '..............', '..............', '..............', '..............', 'p............1', '..............'], legende: { c: ['comptoir', 5, 1, {}], 1: { genre: 'coffre', cle: 'coffre_bar' } },
     choses: [
-      { cle: 'shakky', genre: 'pnj', x: 5, y: 2, sens: 1, gens: 'shakky' }, { cle: 'rayleigh_bar', genre: 'pnj', x: 10, y: 5, sens: -1, si: ['marines_battus', AVANT, '!' + RAY], gens: 'rayleigh_bar' },
+      { cle: 'shakky', genre: 'pnj', x: 5, y: 2, sens: 1, si: ['!recrue_shakuyaku'], gens: 'shakky' }, { cle: 'rayleigh_bar', genre: 'pnj', x: 10, y: 5, sens: -1, si: ['marines_battus', AVANT, '!' + RAY], gens: 'rayleigh_bar' },
       { cle: 'camie_bar', genre: 'pnj', x: 4, y: 6, sens: 1, si: ['charlos_frappe', '!depart'], gens: 'camie_bar' }, { cle: 'hatchan_bar', genre: 'pnj', x: 2, y: 7, sens: 1, si: ['charlos_frappe', '!depart', '!avec:hatchan'], gens: 'hatchan_bar' },
     ],
     meubles: [{ meuble: 'tabouret', x: 9, y: 4 }, { meuble: 'table', x: 11, y: 7 }, { meuble: 'tonneau', x: 13, y: 3 }],
@@ -5676,7 +5676,7 @@ var BOURG_AMBRELUNE = (function (PLUME) {
   };
 
   const gens = {
-    camie: { nom: 'Camie, sirène', id: 'v_camie' }, camie_parc: { nom: 'Camie', id: 'v_camie' }, camie_bar: { nom: 'Camie', id: 'v_camie' }, hatchan_stand: { nom: 'Hatchan, vendeur de takoyaki', id: 'hatchan' }, hatchan_bar: { nom: 'Hatchan', id: 'hatchan' }, shakky: { nom: 'Shakky, patronne', id: 'v_shakky' }, rayleigh_bar: { nom: 'Rayleigh, revêtisseur', id: 'rayleigh' },
+    camie: { nom: 'Camie, sirène', id: 'v_camie' }, camie_parc: { nom: 'Camie', id: 'v_camie' }, camie_bar: { nom: 'Camie', id: 'v_camie' }, hatchan_stand: { nom: 'Hatchan, vendeur de takoyaki', id: 'hatchan' }, hatchan_bar: { nom: 'Hatchan', id: 'hatchan' }, shakky: { nom: 'Shakky, patronne', id: 'shakuyaku' }, rayleigh_bar: { nom: 'Rayleigh, revêtisseur', id: 'rayleigh' },
     promeneuse: { nom: 'Une passante', id: 'v_promeneuse' }, client_bar: { nom: 'Un pirate sans portefeuille', id: 'v_rolling_bandana' }, bulleur: { nom: 'Marchand de bulles', id: 'v_bulleur' }, garde_encan: { nom: 'Garde de la salle', id: 'v_garde_encan' }, disco: { nom: 'Disco, commissaire-priseur', id: 'v_disco' }, charlos: { nom: 'Saint Charlos, Dragon Céleste', id: 'v_charlos' }, shalria: { nom: 'Sainte Shalria, Dragon Céleste', id: 'v_shalria' }, rosward: { nom: 'Saint Rosward, Dragon Céleste', id: 'v_rosward' },
     ravisseurs: { nom: 'Peterman, ravisseur', id: 'v_peterman' }, duval: { nom: 'Duval au masque de fer', id: 'hache' }, duval_beau: { nom: 'Duval', id: 'v_duval' }, marines: { nom: 'Officier du bosquet 66', id: 'marine_sabreur' }, px4: { nom: 'PX-4', id: 'kuma_corsaire' }, kuma_fin: { nom: 'Bartholomew Kuma', id: 'kuma_tyran' },
     bonney_table: { nom: 'Jewelry Bonney', id: 'bonney' }, bege_table: { nom: 'Capone Bege', id: 'bege' }, drake_ruelle: { nom: 'X Drake', id: 'drake' }, moine: { nom: 'Urouge, le moine fou', id: 'revolutionnaire_moine' }, hawkins_banc: { nom: 'Basil Hawkins', id: 'hawkins' }, apoo_banc: { nom: 'Scratchmen Apoo', id: 'apoo' }, kid_fond: { nom: 'Eustass Kid', id: 'kid' }, law_fond: { nom: 'Trafalgar Law', id: 'law_supernova' }, kid_parvis: { nom: 'Eustass Kid', id: 'kid' }, law_parvis: { nom: 'Trafalgar Law', id: 'law_supernova' },

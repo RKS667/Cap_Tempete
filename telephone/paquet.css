@@ -2569,8 +2569,6 @@ dialog.theatre:focus { outline: none; }
 /* --- aide par themes --- */
 dialog.aide:not(.journal) { width: 920px; height: 630px; padding: 32px 40px 28px; overflow: hidden; }
 dialog.aide:not(.journal)[open] { display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 13px; }
-.aide-themes { display: flex; gap: 5px; }
-.aide-themes button { flex: 1; padding: 7px 6px 9px; font-size: 16px; white-space: nowrap; }
 dialog.aide dl { display: block; columns: auto; margin: 0; padding-right: 10px; overflow-y: auto; }
 dialog.aide dl > div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 9px 0; border-bottom: 2px solid rgba(125, 85, 39, .25); }
 dialog.aide dt { line-height: 1.25; }
@@ -2891,6 +2889,35 @@ dialog > .pad-legende { position: fixed; }
 @keyframes bandeau-ligne { from { opacity: 0; transform: translateY(14px); } }
 [data-animations="calmes"] .bandeau * { animation: none !important; }
 
+/* La fenetre « Comment jouer » (js/aide.js) : les pages a gauche, une seule a la fois a droite. Les regles communes a toutes les feuilles d'aide sont dans matieres.css et bilan.css. */
+dialog.aide.savoir:not(.journal) { width: 1150px; height: 680px; padding: 28px 34px 26px; }
+dialog.aide.savoir[open]:not(.journal) { display: grid; grid-template: auto auto minmax(0, 1fr) auto / 236px minmax(0, 1fr); gap: 10px 26px; }
+.savoir h2 { grid-area: 1 / 1; margin: 0; }
+.savoir .chercher { grid-area: 2 / 1; width: auto; margin: 4px 5px 5px; }
+.savoir .aide-themes { grid-area: 3 / 1 / 5 / 2; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; padding-right: 4px; }
+.savoir .aide-themes button { flex: 1 0 auto; display: flex; align-items: center; gap: 9px; min-height: 30px; padding: 1px 10px 3px 8px; font-size: 16px; text-align: left; }
+.savoir .aide-themes img { flex: none; width: 23px; height: 23px; object-fit: contain; }
+.aide-tete { grid-area: 1 / 2 / 3 / 3; display: grid; grid-template-columns: 54px 1fr; column-gap: 16px; align-content: center; padding-bottom: 12px; border-bottom: 4px solid rgba(125, 85, 39, .45); }
+.aide-tete img { grid-row: 1 / 3; align-self: center; width: 54px; height: 54px; object-fit: contain; }
+.aide-tete h3 { margin: 0; font: 400 29px/1.1 var(--titre); color: var(--rouge2); }
+.aide-tete p { margin: 3px 0 0; font-size: 18px; line-height: 1.3; }
+.aide-corps { grid-area: 3 / 2; overflow-y: auto; padding-right: 14px; }
+.aide-corps h4 { margin: 16px 0 3px; font: 400 20px/1.2 var(--titre); color: var(--encre); }
+.aide-corps h4:first-child { margin-top: 2px; }
+.savoir .aide-corps dl { overflow: visible; padding: 0; }
+.savoir .aide-corps dl > div { grid-template-columns: 34px 178px 1fr; align-items: center; gap: 14px; padding: 8px 0; }
+.savoir .aide-corps dl > div.sans-ico { grid-template-columns: 226px 1fr; }
+.savoir .sans-ico dt { color: var(--encre); }
+.savoir .aide-plus dt { color: #2f7d32; }
+.savoir .aide-moins dt { color: #b3261e; }
+.savoir .aide-corps dl > div:last-child { border-bottom: 0; }
+.aide-corps dl img { width: 34px; height: 34px; object-fit: contain; }
+.savoir .aide-corps dd { font-size: 17.5px; line-height: 1.36; }
+.aide-touches { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 22px; margin: 6px 0 14px; padding: 0; font-size: 17px; }
+.aide-touches li { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 12px; }
+.aide-touches kbd { justify-self: end; min-width: 34px; padding: 2px 9px 4px; font: 400 16px/1.3 var(--titre); text-align: center; color: #fff3cf; background: #5b3a22; box-shadow: 0 0 0 2px #24130c, inset 0 -4px 0 #3d2415; }
+.savoir > .rangee { grid-area: 4 / 2; }
+
 /* La version telephone : tout ce qui change par rapport a la page web. Ces styles viennent apres ceux du jeu.
    base.css : la page, le grossissement et les menus. jeu.css : le combat, les iles et la carte.
    Mesures posees par telephone/cadre.js, en px du jeu : --bx, --by : la bande libre autour du cadre ; --z : de combien grossir ce qui se lit ; --fond : de combien agrandir le decor ; --e, --c, --x0, --y0, --m : la scene.
@@ -3112,7 +3139,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 /* --- les fenetres : des boutons a la taille d'un doigt --- */
 .petit .reglages { padding: 22px 30px 18px; } .petit .reglages[open] { gap: 10px; } .petit .reglages h2 { font-size: 30px; } .petit .reglage { min-height: 52px; } .petit .reglages .option { min-height: 40px; min-width: 46px; } .petit .interrupteur { min-height: 42px; } .petit .reglage-curseur input { height: 42px; }
 .petit .reglages[open] { grid-template: 40px auto / minmax(0, 1fr); } .petit .reglages > h2 { grid-area: 1 / 1 / 3 / 2; align-self: start; position: sticky; top: -22px; z-index: 1; margin-top: -22px; padding: 20px 0 9px; background: url(../assets/interface/papier.png); } .petit .reglages > .principal { grid-area: 1 / 1 / 3 / 2; place-self: start end; position: sticky; top: -6px; z-index: 2; min-width: 150px; min-height: 44px; margin-top: -6px; } .petit .reglages-themes { grid-area: 2 / 1; }
-.petit dialog.aide .aide-themes { flex-wrap: wrap; } .petit :is(.aide-themes button, .aide .rangee button, .journal button, .parties button) { min-height: 44px; }
+.mobile .aide-touches { display: none; } .petit :is(.aide-themes button, .aide .rangee button, .journal button, .parties button) { min-height: 44px; }
 .petit dialog.aide.lexique[open]:not(.journal) { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; row-gap: 7px; height: auto; padding: 18px 28px 20px; overflow: hidden auto; touch-action: pan-y; }
 .petit .lexique header { position: sticky; top: -18px; z-index: 2; margin: -18px -6px 0; padding: 14px 6px 8px; background: url(../assets/interface/papier.png); } .petit .lexique header button { min-height: 44px; }
 .petit .lexique-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .petit .lexique-mots { gap: 16px; }

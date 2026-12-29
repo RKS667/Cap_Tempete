@@ -9596,91 +9596,377 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
 })(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN);
 
 ;
-// Aide « Comment jouer » : les regles rangees par themes, un theme a la fois. Les conseils de combat (conseils.js) font le reste.
-var AIDE = (function (MEMENTO) {
+// Tout ce qu'il faut savoir pour jouer, range par pages : ce que montre la fenetre « Comment jouer » (aide.js). Fonctions pures.
+// Une regle : [titre, texte, icone]. Des phrases courtes, un seul sujet par regle. Les nombres sont ceux des regles du jeu : tests/aide.test.js les compare.
+var SAVOIR = (function (MEMENTO) {
   'use strict';
 
-  /** Themes et regles. annonces : les coups annonces sont actives. notes : le mode notes marche ici (pas en ligne). */
-  const themes = (annonces, notes = true) => [
-    { nom: 'Les bases', regles: [
-      ['Déplace-toi', 'Clique une case bleue. Tu peux annuler tant que tu n\'as pas agi.'], ['Attaque', 'Clique un ennemi : ton combattant s\'approche tout seul s\'il peut l\'atteindre.'],
-      ...(typeof PAD !== 'undefined' && PAD.possible() ? [['Clavier ou manette', 'Une manette PS5, PS4 ou Xbox marche aussi. Branche-la, puis choisis « Manette » dans les Réglages.']] : []), // jamais sur un telephone
-      ['Bon moment', 'Clique ou appuie sur Espace quand le cercle entre dans la bande dorée de l\'anneau, pour frapper plus fort ou pour parer.'], ['Auto', 'L\'équipage se débrouille seul, et ça suffit contre une bande de la première mer. Face à un chef, un amiral ou une bête, et partout dans le Nouveau Monde, il se bat beaucoup moins bien sans tes ordres.'], ['Élan', 'Toute l\'équipe partage la même jauge. Elle paie les techniques. Attaques simples, garde et coups parfaits la remplissent.'],
-      ['Styles', 'Poigne bat Lame, Lame bat Ruse, Ruse bat Poigne.'], ['Ta formation', 'Écran Équipage, bouton « Préparer les combats » : pose chacun où tu veux sur tes trois premières colonnes. Ça vaut pour tous les combats.'], ['Place-toi bien', 'Dans le dos : +30 %. En hauteur : +20 %. Derrière un abri : 25 % de dégâts en moins. Les braises blessent.'],
-    ] },
-    { nom: 'Ruser', regles: [
-      ...(annonces ? [
-        ['Coups annoncés', 'Un ennemi marqué « ! » prépare une grosse attaque : elle tombera sur la zone violette au début de son tour. Sors-en, ou touche-le avec l\'attaque simple : il recule s\'il a la place, et sa zone aussi.'],
-        ['Discorde', 'Un coup annoncé blesse aussi son propre camp. L\'ennemi touché par les siens encaisse 25 % de dégâts en plus jusqu\'à la fin du combat, et tu gagnes 1 élan.'],
-      ] : []),
-      ['Bonus, malus', '▲ aide, ▼ gêne, avec le nombre de tours restants. Un bonus et son contraire s\'usent tour pour tour : 3 tours contre 2, il en reste 1. En combat, le petit bouton aux deux flèches, en haut à droite, les explique tous.'], ['Force et faiblesse', 'Chacun en a une de chaque. Survole un combattant pour les lire avant de frapper.'],
-      ['Soigneurs', 'Seize personnages soignent les leurs : une croix blanche à côté de leurs PV, une trousse sur leur tuile, et un filtre dans l\'écran Équipage. Un « Grand soigneur » ne frappe qu\'avec son attaque simple : toutes ses techniques soignent, dont une en zone. L\'attaque simple de Law soigne aussi deux alliés, où qu\'ils soient, mais ne rapporte pas d\'élan.'],
-      ['Trois phases', 'Les grands chefs se battent seuls, deux fois par manche. À chaque tiers de leur barre, ils évoluent, perdent leurs malus et frappent plus fort. Garde de l\'élan pour la fin.'],
-      ['Divins', 'Imu et Joy Boy sont des Souverains à part : un soleil d\'or sur leur tuile, et 2 élan au lieu d\'un à chacun de leurs tours. Un seul par équipe. À la taverne, ils sont trois fois plus rares que les autres Souverains.'],
-      ['Liens', 'Deux membres d\'un même groupe au combat se renforcent. Deux ennemis jurés dans ton équipe se gênent.'],
-    ] },
-    { nom: 'Bonus et malus', regles: MEMENTO.regles(annonces) },
-    { nom: 'Le terrain', regles: [
-      ['Bousculer', 'Pousse d\'une case un ennemi collé à toi. Contre un obstacle ou quelqu\'un, il se cogne. Les colosses ne bougent pas.'], ['L\'eau', 'Qui tombe à l\'eau boit la tasse et remonte de son côté, ralenti. Ceux qui ont mangé un fruit du démon y perdent bien plus de PV.'],
-      ['Canons', 'Frappe un canon chargé depuis la case d\'à côté : le boulet traverse sa rangée vers l\'autre camp. Un seul tir chacun.'], ['Barils', 'Un baril frappé explose et blesse tout le monde autour, amis compris.'],
-      ['Glace', 'Poussé dessus, on glisse jusqu\'au premier obstacle.'], ['Drapeaux', 'Ces cases comptent en fin de manche. Selon l\'objectif, il faut les tenir, en barrer l\'accès, ou y amener tous les siens.'], ['Marée', 'Les cases rayées seront noyées à la prochaine manche. Ne finis pas ton tour dans l\'eau.'],
-    ] },
-    { nom: 'La campagne', regles: [
-      ['Débarquer', 'Explore l\'île à pied : ZQSD, flèches ou clic pour marcher, E pour agir. Coffres, croix et bandes donnent berrys, planches et expérience. Un coffre vidé se remplit au bout d\'une heure, même jeu fermé. Touche une bande dans le dos pour gagner de l\'élan.'], ['L\'histoire', 'Chaque île a la sienne, et la flèche te guide. Le gardien ne se bat que lorsque l\'histoire mène à lui, et la mer ne s\'ouvre qu\'à la fin. Le veille-cap montre ensuite les trésors oubliés.'], ['Tes parties', 'Le jeu enregistre tout seul. Dans le menu, « Mes parties » garde quatre parties côte à côte, à copier ou à effacer. Pour changer de navigateur, « Exporter » fait un fichier, et « Importer un fichier » le relit là-bas.'],
-      ['Épreuves', 'Chaque île a la sienne, et un habitant l\'explique. La réussir rapporte une pièce pour ton navire. Le journal de bord, touche J, garde tes quêtes et ton sac.'], ['Île complète', 'Finis toutes les quêtes d\'une île : elle te paie une fois dans toutes les monnaies, berrys, planches, pièces d\'évolution, tournées et expérience. Son trophée reste sur la carte.'], ['Objectifs', 'Certaines îles ont un chef couronné : hors combat, les autres se rendent. Ailleurs, il faut tenir, battre le chef à temps, garder un village, prendre un port, ou s\'enfuir. L\'objectif s\'affiche avant chaque combat.'], ['Défis', 'Deux par île, facultatifs, payés une fois chacun. Une île gagnée change d\'adversaires à chaque retour, avec un champion.'],
-      ['Ton équipe', 'Quatre membres se battent, dont deux Souverains au plus. Les autres attendent en réserve, où ils apprennent moins vite. Dans l\'écran Équipage, prends quelqu\'un à la souris et pose-le sur la personne à remplacer. Échap te ramène en jeu.'],
-      ['Talents', 'Aux niveaux 5, 10, 17, 27, 40, 55 et 70, choisis un talent sur deux, et change quand tu veux. Ceux des niveaux 55 et 70 sont bien plus forts, surtout chez les plus rares.'],
-      ['Fruits du démon', 'Il y en a dix, un seul de chaque, cachés dans les coffres des îles. C\'est très rare : un coffre sur deux cents, et deux fois moins souvent dans un coffre qui s\'est rempli. Choisis qui le mange : son pouvoir grandit pour toujours, et rien ne l\'annule. Mais il ne sait plus nager, et on n\'en mange qu\'un dans sa vie.'],
-      ['Recruter', 'Les personnages de l\'histoire te rejoignent sur leur île, en leur parlant ou en duel. La carte montre qui, et où le trouver. Les Légendes et les Souverains se défient, mais ne montent pas à bord : seule la taverne les amène. Mihawk fait exception.'],
-      ['Le palier de chaque île', 'Chaque île a son niveau, le même pour tous, du niveau 3 à Shells Town jusqu\'au 67 à Elbaf. Il ne suit pas ton équipe : si elle est en retard, entraîne-la. Refais une île gagnée, aborde des navires, ou paie l\'entraînement.'], ['Les revanches', 'Sur une île gagnée, un grand nom du lieu t\'attend, seul et en trois phases. Battu, le suivant est là tout de suite. Chaque victoire l\'endurcit, chaque défaite le rassure : il paie selon son niveau. Il garde le niveau de l\'île ; au Nouveau Monde, et partout après Elbaf, il vient à celui de ton équipe.'], ['Les trois étoiles', 'Elbaf gagnée, chaque île a trois revanches, à la force de ton équipe, de plus en plus dures et mieux payées. Ensuite, la troisième se refait autant que tu veux, pour moins de berrys. Au bout de trois défaites, ils faiblissent.'],
-      ['Le Haki du Nouveau Monde', 'Là-bas, tout le monde le maîtrise : un coup raté fait 35 % de dégâts en moins, une parade ratée 35 % en plus, et des renforts arrivent. À partir de 4 niveaux d\'avance sur l\'île il faiblit, à 12 il se tait et l\'Auto suffit à nouveau. Les trois dernières îles se jouent toujours à la main.'],
-      ['Plus fort que soi', 'Le Haki grandit face à plus fort que soi. Quand quelqu\'un dépasse ce que la mer peut lui opposer, son expérience est divisée par deux à chaque niveau de trop, et son entraînement coûte d\'autant plus. L\'île suivante de l\'histoire repousse cette limite. Une fois l\'histoire finie, plus rien ne freine jusqu\'au niveau 70.'],
-      ['Taverne', 'Paie une tournée : des affiches de prime tombent sur le comptoir. Retourne-les pour voir qui embarque. Ses étoiles s\'allument une à une : tant que ça tremble, ça peut encore monter. Plus il est rare, moins il vient souvent ; les chances sont affichées. Il arrive au niveau du moins avancé de ta réserve. S\'il est déjà à bord, il s\'éveille et te laisse des pièces d\'évolution. Chaque île prise t\'en offre une.'], ['Évolutions', 'Les pièces font passer quelqu\'un au moment suivant de son histoire : nouvelle allure, attaque de plus (touche 7), et bien plus de force. Cette force s\'additionne : une évolution ne fait jamais rien baisser. Seul le petit pouvoir écrit « avec cette forme » change quand tu en portes une autre. La dernière forme demande le niveau 40, 55 ou 60 selon les personnages.'], ['Réputation', 'Chaque chef battu du premier coup fait parler de toi : les suivants se préparent, avec plus de PV et d\'attaque, et plus de berrys à prendre. Une défaite les rassure. En Brise, personne ne se prépare.'], ['Dragon, le deuxième Souverain', 'Avec Luffy, il est le seul à pouvoir le devenir en chemin. Il lui faut le niveau 60, et 7 étages du donjon d\'Impel Down pris en une descente. Il y gagne la force des plus grands, et son vent blesse et repousse deux ennemis à chaque manche.'], ['Luffy, le héros', 'Il peut devenir Souverain en chemin. Ses évolutions coûtent moitié moins. À partir du Gear Fifth, une fois Légende, sa carte d\'équipage propose le sacre : une cinquième étoile, un pouvoir unique et la force des plus grands.'], ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain en a un, que personne d\'autre n\'a. Il agit tout seul, dès le premier jour : son nom doré s\'affiche en plein combat.'], ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.'], ['Progresser', 'Aux niveaux 5, 10, 16, 23 et 30, chacun choisit un talent. Le renom ouvre des rangs, et chaque rang ouvre quelque chose. Une promotion monte quelqu\'un d\'un rang : Recrue, Vétéran, Élite, puis Légende. Pour passer Élite ou Légende, il faut aussi avoir évolué : un ruban marque la forme qui ouvre ce rang. Une attaque souvent réussie fait plus de dégâts. Perdre contre un gardien donne +8 % de PV contre lui, jusqu\'à +40 %.'],
-    ] },
-    { nom: 'En mer', regles: [
-      ['La carte', 'La mer fait plusieurs écrans. Tire-la à la souris, tourne la molette, ou garde les flèches enfoncées. Le trait du bas la montre en entier : clique dessus pour y aller. Un panneau doré, au bord, ramène à l\'île choisie. Clique une île pour la choisir, puis son nom en rouge pour y débarquer.'],
-      ['Chantier', 'Berrys et planches agrandissent les salles du navire. Confie chacune à quelqu\'un de la réserve : à sa place, il fait bien mieux. Les pièces gagnées sur les îles se montent ici. Chaque navire a ses salles, sa spécialité et sa rareté : plus il est rare, plus toutes ses salles rapportent.'],
-      ['Abordages', 'Des voiles croisent sur la carte. Clique-les pour les aborder : on se bat d\'un pont à l\'autre, avec de l\'eau entre les coques. Une jauge dit le danger : plus un navire est dur à battre, plus il rapporte de berrys, de planches et de pièces d\'évolution.'], ['Toutes les quinze prises', 'La mer se vide dix minutes, le temps de te préparer, puis quelqu\'un vient : un vaisseau de la Marine, ou un roi des mers, chacun son tour. Il est bien plus fort et rapporte bien plus. Battu, il laisse ressortir quinze navires. S\'il te bat trois fois, il commence à faiblir. Les amiraux ne comptent pas.'], ['Bêtes de mer', 'En route vers une île, une bête peut surgir. Certaines se laissent fuir, d\'autres barrent la route. Abats la plus grosse. Elle paie selon son danger, et la première victoire sur chacune double ses pièces.'], ['Navires amiraux', 'Six grands navires, trois par mer. Chacun garde un ordre de bord et un emblème pour tes voiles.'],
-      ['Le donjon d\'Impel Down', 'Il s\'ouvre quand l\'histoire de l\'île est finie. Huit étages : plus tu descends, plus c\'est dur et plus ton sac se remplit. Après chaque étage, remonte avec, ou continue. Une défaite, et il est perdu. Trois descentes, puis une heure d\'attente.'],
-      ['Les donjons des îles', 'Quatre îles en gardent un, une fois leur histoire finie : le tournoi du Colisée à Dressrosa, le tribunal d\'Enies Lobby, les ombres de Thriller Bark et les épreuves de Skypiea. Une défaite, et tout est à refaire, mais tu peux revenir autant que tu veux.'],
-      ['Le Haki éveillé', 'Enies Lobby éveille l\'Armement : +12 % d\'attaque et des éclairs noirs. Skypiea éveille l\'Observation : +20 % de défense et des éclairs jaunes. Tu choisis qui le reçoit, pour toujours et partout. Ses éclairs se règlent dans La maîtrise.'],
-      ['Le passif de Thriller Bark', 'Qui sort vainqueur gagne un passif de plus pendant 24 heures, dans tous les modes. Il change chaque semaine. Refais le donjon pour le remettre.'],
-      ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.'], ['Naufrage', 'Un abordage qui traîne finit mal : à la longue, l\'eau gagne les ponts.'],
-    ] },
-    { nom: 'Le Log Pose', regles: [
-      ['La route de Laugh Tale', 'Une fois Elbaf finie, quatre pierres rouges se lisent : les étoiles de revanche, le Log Pose fou, le fond d\'Impel Down et le boss de la semaine. Les quatre lues, la dernière île s\'ouvre. Au bout, un Souverain au choix.'],
-      ['Sur la plage', 'Les trois combats les plus durs du jeu, à la suite, avec trois équipes. Personne ne se bat deux fois, et une défaite fait tout recommencer. Essaie autant que tu veux. Ton équipe en revient avec le Haki des Rois autour d\'elle, au Classé aussi.'],
-      ['Le Log Pose fou', 'Dans l\'onglet Log Pose, une fois Elbaf finie. Le voyage : dix îles au hasard, un Souverain au bout. Emmène dix personnes. À chaque étape, suis une aiguille : plus elle s\'affole, plus l\'île est dure et plus elle rapporte.'],
-      ['Bonus et blessures', 'Chaque victoire donne un bonus à choisir, valable jusqu\'au retour. Entre deux îles, les PV ne reviennent qu\'un peu, et qui tombe K.O. ne se relève plus du voyage. Avant chaque combat, change d\'équipe en bas de l\'écran.'],
-      ['Le sac et les paliers', 'Au bout du voyage, le sac est à toi. Rentrer avant, ou perdre tout le monde, n\'en laisse que les trois quarts. Un palier gagné ouvre le suivant, plus dur, avec une contrainte de plus. Il n\'y a pas de dernier palier.'],
-      ['Le boss de la semaine', 'Un Souverain géant, dix manches, et tout le monde au niveau 40 sans le navire. Seuls les dégâts comptent. Essaie autant que tu veux : ton meilleur assaut entre au classement, remis à zéro chaque lundi.'],
-      ['Le voyage de la semaine', 'Un Log Pose fou où tout le monde a les mêmes îles, les mêmes ennemis et les mêmes bonus, au niveau 40. Un seul score, et un classement que tous les joueurs voient. Il change chaque lundi.'],
-      ['Les pavillons', 'Après Marineford. Gagne une revanche avec quatre membres d\'un même équipage : son drapeau est à toi, à hisser sur ton navire. L\'histoire finie, il faut une troisième étoile.'],
-      ['Les primes du jour', 'Dès le Nouveau Monde. Deux paris à tenir dans n\'importe quel combat de l\'aventure, et une tête à prendre en un nombre de manches. Trois nouvelles primes à minuit. Les trois dans la journée paient en plus.'],
-      ['La maîtrise', 'Dès le Nouveau Monde. Chaque personnage a trois défis : un titre pour ton affiche, une couleur de contour, une pose de combat. Rien de tout cela ne rend plus fort.'],
-    ] },
-    { nom: 'Les autres modes', regles: [
-      ['Traversée', 'Un voyage à part, sans fin. Deux routes à chaque étape, un butin à prendre, et des blessures qui restent. La marée noie les bords.'], ['Duel libre', 'Compose les deux équipes et choisis le lieu. Rien à gagner, rien à perdre.'], ['Entraînement', 'Dans l\'onglet PVP : tes vrais personnages contre un équipage qui les vaut, contre leur reflet, ou entre eux. Ton équipe de l\'histoire n\'en change pas.'], ['Classé', 'Dans l\'onglet PVP, une fois l\'histoire d\'Alabasta finie : un duel contre un vrai joueur. Tout le monde est au niveau 40, avec ses évolutions, son rang, ses talents et son fruit, sans le navire. Personne au bout de 32 secondes ? L\'ordinateur prend sa place.'],
-      ['Pile ou face', 'Avant un duel classé, on lance un berry. Chacun prend une face : le premier choisit, l\'autre a celle qui reste. Celui dont la face sort joue en premier, puis chacun joue selon sa vitesse.'], ['Un duel classé', '45 secondes par tour, puis c\'est la garde. Quand on t\'attaque, réussis l\'anneau pour parer. À la manche 6, l\'eau gagne le sable. Partir, c\'est perdre.'], ['Les rangs', 'Sept rangs, de Mousse à Roi des pirates. Plus tu montes, plus l\'ordinateur est fort, moins une victoire rapporte et plus une défaite coûte. Chaque nouveau rang paie une fois. Ton nom et tes points entrent au classement mondial.'], ['Ce que rapporte un duel', 'Berrys, planches, pièces, et de l\'expérience pour ceux qui se sont battus. Une défaite paie un tiers d\'une victoire. Un vrai joueur en face, un rang plus haut, une île plus loin : tout cela paie plus. Partir avant la fin ne paie rien.'], ['Ton avis de recherche', 'Ta prime monte à chaque victoire, plus vite contre un joueur mieux classé, en série ou en revanche. Elle ne baisse jamais. Dans Mon affiche, tu choisis ton visage, ton surnom et ta célébration.'], ['Les saisons', 'Une saison dure 15 jours. Joue 5 duels : à la fin, un coffre s\'ouvre, à la hauteur de ton rang. Puis tout le monde redescend d\'un rang. Le cadre de ton affiche garde ton meilleur rang de fin de saison.'], ['La règle de la semaine', 'Une nouvelle chaque lundi : Supernovas seulement, fruits interdits, marée haute… Certaines semaines se jouent sans règle. Le bouton « Compléter l\'équipe » trouve une équipe qui la respecte. L\'ordinateur la suit aussi.'], ['Les émotes', 'En duel, le petit visage en haut à droite, ou la touche E. Chaque rang en ouvre une de plus. Tu peux couper celles d\'en face.'],
-      ...(notes ? [['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit, écris ce qui ne va pas : la note part chez Claude avec l\'endroit exact, et sa réponse s\'affiche dans le jeu. Le mode s\'éteint dans les réglages du menu.']] : []),
-    ] },
+  /** [touche, ce qu'elle fait]. Sans clavier, cette liste ne s'affiche pas. */
+  const touches = (notes) => [
+    ['Espace', 'Frapper ou parer'], ['1', 'Attaque simple'], ['2 et 3', 'Techniques'], ['4', 'Garde'], ['5', 'Bousculer'], ['6', 'Ordre de bord'], ['7', 'Attaque de l\'évolution'], ['Z', 'Entrer dans la Zone'], ['A', 'Voir à travers les personnages'],
+    ['ZQSD', 'Marcher sur une île'], ['Maj', 'Courir'], ['E', 'Agir, ou les émotes en duel'], ['J', 'Journal de bord'], ['Échap', 'Annuler, revenir en jeu'], ['M', 'Couper le son'], ['F11', 'Plein écran'], ...(notes ? [['N', 'Poser une note']] : []),
   ];
 
-  /**
-   * Ouvre l'aide. options : { annonces, notes }. revoir() : remontre tous les conseils de combat. refaire() : relance le tutoriel, au menu seulement. Promesse tenue a la fermeture.
-   */
+  /** Les pages : [{ nom, ico, bref, parties: [{ nom, regles, touches? }], regles }]. annonces : les coups annonces sont actives. notes : le mode notes marche ici (pas en ligne). manette : ce navigateur sait en lire une. */
+  const themes = (annonces, notes = true, manette = false) => [
+    { nom: 'Premiers pas', ico: 'boussole', bref: 'Tu es capitaine. Va d\'île en île, forme ton équipage, et deviens assez fort pour l\'île d\'après.', parties: [
+      { nom: 'Ce qu\'on fait, dans l\'ordre', regles: [
+        ['1. Débarque', 'Sur la carte, choisis ton île, puis « Débarquer ». Une flèche dorée te montre où aller.', 'carte'],
+        ['2. Suis l\'histoire', 'Parle aux gens, rends-leur service, puis bats le gardien. L\'île suivante s\'ouvre.', 'quetes'],
+        ['3. Recrute', 'Avec tes berrys, paie une tournée à la Taverne : quelqu\'un te rejoint. D\'autres attendent sur leur île.', 'taverne'],
+        ['4. Deviens plus fort', 'Fais évoluer tes personnages, choisis leurs talents, agrandis ton navire. Puis reprends la mer.', 'etoile'],
+      ] },
+      { nom: 'Ce que tu gagnes', regles: [
+        ['Berrys', 'L\'argent. Il paie la taverne, l\'entraînement, les promotions et le navire. Tous les combats en donnent.', 'ecu'],
+        ['Planches', 'Elles agrandissent ton navire. On en trouve dans les coffres, sur les champions et sur les navires abordés.', 'planche'],
+        ['Pièces d\'évolution', 'Elles font évoluer tes personnages. Elles viennent surtout des doubles de la taverne, des navires abordés, des bêtes de mer et des îles gagnées.', 'piece'],
+        ['Expérience', 'Elle fait monter de niveau, jusqu\'au 70. La réserve en gagne aussi, mais moins que ceux qui se battent.', 'fleche'],
+        ['Renom', 'Tout ce que tu fais en rapporte. Il y a dix rangs : les suivants ouvrent le chantier et baissent le prix des tournées.', 'stats'],
+      ] },
+      { nom: 'Les pages du jeu, en haut de l\'écran', regles: [
+        ['Carte', 'Les îles, les navires à aborder, les donjons. En bas, tes trois buts les plus proches.', 'carte'],
+        ['Équipage', 'Qui se bat, qui attend, et tout ce qui rend quelqu\'un plus fort.', 'equipage'],
+        ['Taverne', 'Recruter, et trois petites missions payées, les contrats.', 'taverne'],
+        ['Chantier', 'Ton navire : ses salles, ses pièces, ses couleurs.', 'chantier'],
+        ['PVP', 'Le Classé contre de vrais joueurs, et l\'Entraînement.', 'pvp'],
+        ['Log Pose', 'Les défis de la fin du jeu. Certains s\'ouvrent dès le Nouveau Monde.', 'boussole'],
+      ] },
+    ] },
+    { nom: 'Questions', ico: 'aide', bref: 'Un souci ? La réponse est sûrement ici.', parties: [
+      { nom: 'Je suis bloqué', regles: [
+        ['Où dois-je aller ?', 'Suis la flèche dorée. Sinon, ouvre le journal de bord : il garde tes quêtes. Sur la carte, le panneau de l\'île dit où tu en es.', 'boussole'],
+        ['Ce boss est trop fort', 'Compare vos niveaux. Entraîne tes quatre combattants, fais-les évoluer, prends un soigneur. Et après trois défaites, il faiblit.', 'alerte'],
+        ['J\'ai perdu, c\'est grave ?', 'Non. Tu gardes tout, et tu gagnes même un peu d\'expérience. Seuls les donjons et les voyages se recommencent.', 'coeur'],
+        ['C\'est trop dur, ou trop facile', 'Dans les Réglages, choisis Brise, Houle ou Tempête. Ça se change quand tu veux.', 'reglages'],
+      ] },
+      { nom: 'Il me manque quelque chose', regles: [
+        ['Je n\'ai plus de berrys', 'Aborde des navires, refais des îles gagnées, vide les coffres : ils se remplissent en une heure. Les duels classés paient aussi.', 'ecu'],
+        ['Je n\'ai plus de pièces', 'Aborde les navires les plus dangereux, bats les bêtes de mer, finis toutes les quêtes d\'une île, paie des tournées.', 'piece'],
+        ['Il ne peut pas évoluer', 'Il faut assez de pièces, et le niveau écrit sur la forme. Les dernières demandent le niveau 40, 55 ou 60.', 'etoile'],
+        ['Je veux un Souverain', 'La Taverne en donne un au plus tard à la 150e tournée. Luffy, Dragon et Loki peuvent aussi le devenir. Et il y en a un au bout de Laugh Tale.', 'affiche'],
+        ['Il ne gagne presque plus d\'expérience', 'Il est trop fort pour cette mer. Gagne l\'île suivante de l\'histoire, et il recommencera à progresser.', 'fleche'],
+      ] },
+      { nom: 'En combat', regles: [
+        ['L\'Auto perd tout le temps', 'L\'Auto vise mal. Il suffit contre les petites bandes. Contre un boss, et au Nouveau Monde, joue toi-même.', 'foudre'],
+        ['Un personnage cache une case', 'Le bouton A, sur le côté, rend tout le monde transparent : tu ne vises plus que les cases.', 'portraits'],
+        ['C\'est quoi, cette icône ?', 'Le petit bouton aux deux flèches, en haut à droite, explique chaque bonus et chaque malus en cours.', 'effets'],
+      ] },
+      { nom: 'Mon jeu', regles: [
+        ['Changer d\'appareil', 'Menu, « Mes parties », « Exporter » : le jeu fait un fichier. Sur l\'autre appareil, « Importer un fichier » le relit.', 'contrat'],
+        ['Le jeu est lent', 'Dans les Réglages, coupe « Animations », puis « Graphismes HD » si ça ne suffit pas.', 'menu'],
+      ] },
+    ] },
+    { nom: 'Le combat', ico: 'epee', bref: 'Chacun joue à son tour, le plus rapide d\'abord. À ton tour : bouge, puis agis.', parties: [
+      { nom: 'Ton tour', regles: [
+        ['Déplace-toi', 'Clique une case bleue. Tu peux annuler tant que tu n\'as pas agi.', 'botte'],
+        ['Attaque', 'Clique un ennemi : ton combattant s\'approche tout seul s\'il peut l\'atteindre. Les dégâts s\'affichent avant que tu frappes.', 'epee'],
+        ['Bon moment', 'Clique ou appuie sur Espace quand le cercle entre dans la bande dorée de l\'anneau. Ton coup fait plus mal.', 'cible'],
+        ['Parer', 'Quand on t\'attaque, l\'anneau revient. Réussis-le : tu prends jusqu\'à moitié moins de dégâts.', 'bouclier'],
+      ] },
+      { nom: 'L\'élan, ta réserve de force', regles: [
+        ['À quoi il sert', 'Il paie les techniques. Toute l\'équipe partage la même jauge, en haut à gauche : 10 au plus.', 'foudre'],
+        ['Comment en gagner', 'L\'attaque simple, la garde, un anneau parfait et un ennemi mis K.O. en donnent.', 'fleche'],
+      ] },
+      { nom: 'Tes autres actions', regles: [
+        ['Techniques', 'Bien plus fortes que l\'attaque simple. Certaines touchent plusieurs cases, d\'autres soignent.', 'etoile'],
+        ['Garde', 'Elle finit ton tour. Tu prends 40\u00a0% de dégâts en moins jusqu\'au prochain, et tu gagnes 1 élan.', 'bouclier'],
+        ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, contre un mur, devant un canon. Les colosses ne bougent pas.', 'botte'],
+        ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.', 'menu'],
+        ['La Zone', 'Quinze très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
+      ] },
+      { nom: 'Gagner et perdre', regles: [
+        ['L\'objectif', 'Il est écrit en haut à gauche. Souvent, il faut battre tout le monde. La page « Le terrain » explique les autres.', 'drapeau'],
+        ['Auto et vitesse', 'Auto : ton équipe se bat seule. Vitesse : le combat va deux ou trois fois plus vite.', 'reglages'],
+        ['La tempête', 'À partir de la manche 25, elle blesse tout le monde, sauf un boss qui se bat seul. Ne traîne pas.', 'alerte'],
+      ] },
+    ] },
+    { nom: 'Bien se battre', ico: 'cible', bref: 'Se placer et choisir sa cible compte autant que le niveau.', parties: [
+      { nom: 'Frapper plus fort', regles: [
+        ['Les trois styles', 'Poigne bat Lame, Lame bat Ruse, Ruse bat Poigne. Dans le bon sens : +25\u00a0% de dégâts. Dans l\'autre : 18\u00a0% de moins.', 'pvp'],
+        ['Dans le dos', '+30\u00a0% de dégâts. Par le côté : +10\u00a0%.', 'epee'],
+        ['En hauteur', '+20\u00a0% de dégâts.', 'fleche'],
+        ['Derrière un abri', 'On encaisse 25\u00a0% de moins. Vaut pour toi comme pour eux.', 'bouclier'],
+        ['Force et faiblesse', 'Chaque personnage craint une sorte de coup et résiste à une autre : Choc, Lame, Feu, Foudre, Tir ou Souffle. Vise sa faiblesse.', 'cible'],
+      ] },
+      { nom: 'Déjouer leurs coups', regles: [
+        ...(annonces ? [['Coups annoncés', 'Un ennemi marqué « ! » prépare une grosse attaque sur la zone violette. Sors-en, ou touche-le avec l\'attaque simple : il recule, et sa zone aussi.', 'alerte']] : []),
+        ...(annonces ? [['Discorde', 'Un coup annoncé blesse aussi son propre camp. L\'ennemi touché par les siens prend 25\u00a0% de dégâts en plus jusqu\'à la fin, et tu gagnes 1 élan.', 'effets']] : []),
+        ['Bonus et malus', 'Ils s\'annulent tour pour tour. 3 tours de malus contre 2 de bonus : il reste 1 tour de malus.', 'effets'],
+      ] },
+      { nom: 'Reconnaître qui est en face', regles: [
+        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont seize. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
+        ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.', 'etoile'],
+        ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain a le sien. Il agit tout seul, et son nom doré s\'affiche.', 'foudre'],
+      ] },
+      { nom: 'Bien composer son équipe', regles: [
+        ['Liens', 'Deux membres d\'un même groupe se renforcent : Chapeaux de paille, Marine, Supernovas… Deux liens au plus par personnage.', 'equipage'],
+        ['Ennemis jurés', 'Deux ennemis jurés dans la même équipe font 10\u00a0% de dégâts en moins.', 'coeur'],
+      ] },
+    ] },
+    { nom: 'Bonus et malus', ico: 'effets', bref: '▲ t\'aide, ▼ te gêne. Le chiffre à côté, c\'est le nombre de tours restants.', parties: [
+      { nom: '', regles: MEMENTO.regles(annonces) },
+    ] },
+    { nom: 'Le terrain', ico: 'drapeau', bref: 'Sers-toi du décor : il fait parfois plus mal que tes attaques.', parties: [
+      { nom: 'Le décor', regles: [
+        ['L\'eau', 'Qui tombe à l\'eau perd des PV et remonte ralenti. Avec un fruit du démon, il en perd deux fois plus.', 'salle_coque'],
+        ['Canons', 'Frappe un canon chargé depuis la case d\'à côté : le boulet traverse sa rangée. Un seul tir chacun.', 'salle_canons'],
+        ['Barils', 'Un baril frappé explose et blesse tout le monde autour, amis compris.', 'fruit_magu'],
+        ['Glace', 'Poussé dessus, on glisse jusqu\'au premier obstacle.', 'fruit_hie'],
+        ['Braises', 'Elles blessent qui finit son tour dessus.', 'fruit_mera'],
+        ['Marée', 'Les cases rayées seront noyées à la prochaine manche. N\'y finis pas ton tour.', 'alerte'],
+      ] },
+      { nom: 'Les objectifs', regles: [
+        ['Chef couronné', 'Bats-le : tous les autres se rendent.', 'affiche'],
+        ['Tenir', 'Reste debout le nombre de manches demandé.', 'bouclier'],
+        ['Prendre des drapeaux', 'Finir une manche sur un drapeau rapporte un point. Le premier au compte gagne.', 'drapeau'],
+        ['Contre la montre', 'Bats le chef avant la dernière manche. Le compteur est en haut.', 'cible'],
+        ['Défendre un village', 'Les drapeaux sont derrière toi. Aucun ennemi ne doit s\'y installer.', 'carte'],
+        ['S\'échapper', 'Tiens jusqu\'à l\'arrivée du navire, puis amène tous les tiens sur les drapeaux du quai.', 'salle_vigie'],
+        ['Les vagues', 'D\'autres ennemis débarquent. Entre deux vagues, tes combattants debout récupèrent un quart de leurs PV.', 'pvp'],
+      ] },
+    ] },
+    { nom: 'Les îles', ico: 'carte', bref: 'Chaque île a son histoire, ses habitants et ses secrets. Suis la flèche, et fouille.', parties: [
+      { nom: 'Explorer', regles: [
+        ['Débarquer', 'Explore l\'île à pied : ZQSD, flèches ou clic pour marcher, E pour agir.', 'botte'],
+        ['L\'histoire', 'Le gardien ne se bat que lorsque l\'histoire mène à lui, et la mer ne s\'ouvre qu\'à la fin.', 'quetes'],
+        ['« ! » et « ? »', '« ! » : quelqu\'un a du nouveau pour toi. « ? » : il attend ce que tu rapportes.', 'alerte'],
+        ['Ton journal', 'Le journal de bord, touche J, garde tes quêtes, ton sac et les scènes déjà vues.', 'quetes'],
+      ] },
+      { nom: 'Ce qu\'on trouve', regles: [
+        ['Coffres', 'Berrys, planches et expérience. Un coffre vidé se remplit en une heure, même jeu fermé.', 'sac'],
+        ['Bandes', 'Des ennemis se promènent. Touche-les dans le dos : tu commences avec 2 élan de plus.', 'epee'],
+        ['Rendre service', 'Sur chaque île, un habitant te demande quelque chose. Il te donne une pièce pour ton navire.', 'coeur'],
+        ['Passages fermés', 'Poigne pousse les rochers, Lame coupe les ronces, Ruse ouvre les grilles. D\'autres ont Flair, Bond ou Flamme. Il suffit d\'avoir la bonne personne à bord.', 'verrou'],
+        ['Le veille-cap', 'Une fois l\'île bien fouillée, il montre les trésors oubliés.', 'salle_vigie'],
+      ] },
+      { nom: 'Tout finir', regles: [
+        ['Recruter sur place', 'Une fois l\'histoire finie, d\'autres personnages te rejoignent, en leur parlant ou en duel. La carte dit qui, et où.', 'affiche'],
+        ['Défis', 'Deux par île, facultatifs, payés une fois chacun.', 'cible'],
+        ['Île complète', 'Finis toutes les quêtes : l\'île te paie une fois dans toutes les monnaies, et son trophée reste sur la carte.', 'trophee'],
+      ] },
+    ] },
+    { nom: 'Boss et revanches', ico: 'alerte', bref: 'Chaque île a son niveau. Si tu es en dessous, entraîne-toi avant.', parties: [
+      { nom: 'Le niveau des îles', regles: [
+        ['Le niveau de l\'île', 'De 3 à Shells Town jusqu\'à 67 à Elbaf. Il est le même pour tous et ne suit pas ton équipe.', 'stats'],
+        ['Le Nouveau Monde', 'Là-bas, tous ont le Haki : rater l\'anneau coûte cher, et des renforts arrivent. Viens avec 3 ou 4 niveaux de plus que l\'île.', 'foudre'],
+        ['Réputation', 'Un chef battu du premier coup fait parler de toi : les suivants sont plus forts, et paient mieux. Une défaite les calme.', 'affiche'],
+        ['Ils finissent par faiblir', 'Après 3 combats perdus, puis 2, puis 1, puis à chaque fois. Face à un chef, tu gagnes aussi 8\u00a0% de PV par défaite, jusqu\'à 40\u00a0%.', 'coeur'],
+      ] },
+      { nom: 'Les grands boss', regles: [
+        ['Trois phases', 'Un grand boss se bat seul et joue deux fois par manche. À chaque tiers de sa barre, il change de forme, perd ses malus et frappe plus fort. Garde de l\'élan pour la fin.', 'divin'],
+        ['Imu', 'Le dernier combat d\'Elbaf, et le plus dur de l\'histoire. Il faut le repousser pour passer.', 'alerte'],
+      ] },
+      { nom: 'Se battre encore sur une île gagnée', regles: [
+        ['Revanches', 'Un grand nom du lieu t\'attend. Battu, le suivant prend sa place. Chaque victoire l\'endurcit, et il paie mieux.', 'pvp'],
+        ['Leur niveau', 'Sur la première mer, ils gardent le niveau de l\'île. Au Nouveau Monde, ils viennent au tien.', 'stats'],
+        ['Les trois étoiles', 'Après Elbaf, chaque île a trois revanches à ton niveau, de plus en plus dures et mieux payées. Ensuite, la dernière se refait pour moins de berrys.', 'etoile'],
+        ['Pas de pièces ici', 'Une revanche ne donne jamais de pièces d\'évolution.', 'piece'],
+      ] },
+    ] },
+    { nom: 'L\'équipage', ico: 'equipage', bref: 'Quatre se battent, les autres attendent en réserve.', parties: [
+      { nom: 'Former l\'équipe', regles: [
+        ['Changer l\'équipe', 'Dans l\'écran Équipage, prends quelqu\'un à la souris et pose-le sur la personne à remplacer. Échap te ramène en jeu.', 'equipage'],
+        ['Ta formation', '« Préparer les combats » : choisis la case de départ de chacun. Elle sert dans tous les combats.', 'formation'],
+        ['Les limites', 'Deux Souverains au plus, et un seul Divin.', 'alerte'],
+        ['La réserve', 'Elle apprend aussi, mais moins vite. Et chacun peut tenir une salle du navire.', 'salle_hamacs'],
+      ] },
+      { nom: 'Les raretés', regles: [
+        ['Cinq raretés', 'Recrue, Vétéran, Élite, Légende, Souverain. Plus on est rare, plus on est fort. Une promotion fait monter d\'un rang.', 'etoile'],
+        ['Légendes, Souverains', 'On peut les défier sur les îles, mais seule la Taverne les amène à bord. Mihawk fait exception.', 'affiche'],
+        ['Les Divins', 'Imu et Joy Boy sont des Souverains à part : leur équipe gagne 2 élan au lieu d\'un à chacun de leurs tours. À la taverne, ils sont trois fois plus rares.', 'divin'],
+      ] },
+      { nom: 'Connaître quelqu\'un', regles: [
+        ['Sa carte', 'Retourne-la : au dos, chaque attaque est expliquée et jouée en direct.', 'portraits'],
+        ['Soigneurs', 'Une trousse sur leur tuile, et un filtre pour les trouver. Un « Grand soigneur » ne fait mal qu\'avec son attaque simple : le reste soigne.', 'salle_infirmerie'],
+        ['Portraits', 'Dans l\'écran Équipage : qui ils sont, leur fruit, leur prime, leurs proches et leurs ennemis.', 'portraits'],
+      ] },
+    ] },
+    { nom: 'Devenir plus fort', ico: 'etoile', bref: 'Niveau, évolution, talents : ces trois-là comptent le plus.', parties: [
+      { nom: 'Le plus important', regles: [
+        ['Niveau', 'Il monte en se battant. « Entraîner », sur sa carte, l\'achète avec des berrys. Le plus haut est le 70.', 'fleche'],
+        ['Évolutions', 'Avec des pièces, il passe au moment suivant de son histoire : nouvelle allure, une attaque de plus (touche 7), et bien plus de force. Rien ne baisse jamais.', 'etoile'],
+        ['Talents', 'Aux niveaux 5, 10, 17, 27, 40, 55 et 70, choisis un talent sur deux. Tu peux changer quand tu veux, c\'est gratuit.', 'contrat'],
+        ['Promotions', 'Contre des berrys, il monte d\'un rang. Pour passer Élite ou Légende, il doit d\'abord avoir évolué : un ruban montre la bonne forme.', 'trophee'],
+      ] },
+      { nom: 'Les petits plus', regles: [
+        ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus.', 'taverne'],
+        ['Maîtrise d\'une attaque', 'Plus elle réussit, plus elle fait mal : +6\u00a0% après 15 fois, +12\u00a0% après 45, +20\u00a0% après 120.', 'epee'],
+        ['Fruits du démon', 'Dix en tout, très rares, cachés dans les coffres. Un pouvoir pour toujours, mais on ne sait plus nager. Un seul par personne.', 'fruit_gomu'],
+        ['Haki éveillé', 'Deux donjons le donnent, à qui tu veux, pour toujours. Voir la page « Les donjons ».', 'foudre'],
+        ['Plus fort que soi', 'Le Haki grandit face à plus fort que soi. Trop en avance sur l\'histoire, on n\'apprend presque plus. L\'île suivante débloque tout. Après Elbaf, plus de limite.', 'fleche'],
+      ] },
+      { nom: 'Devenir Souverain', regles: [
+        ['Luffy', 'Il lui faut le Gear Fifth, le rang de Légende, le niveau 50 et 6 000 berrys. Ses évolutions coûtent moitié moins.', 'fruit_gomu'],
+        ['Dragon', 'Niveau 60, 6 000 berrys et 7 étages d\'Impel Down en une descente. Son vent enlève les malus de l\'équipe et repousse deux ennemis à chaque manche.', 'menu'],
+        ['Loki', 'Niveau 60, 6 000 berrys et Elbaf gagnée. Sa foudre tombe tous les 2 coups et ralentit tous les ennemis.', 'fruit_goro'],
+      ] },
+    ] },
+    { nom: 'La taverne', ico: 'taverne', bref: 'Paie une tournée, retourne les affiches, et vois qui te rejoint.', parties: [
+      { nom: 'Tirer quelqu\'un', regles: [
+        ['Une tournée', 'Une tournée, un personnage. Tu peux en payer dix d\'un coup. Chaque île gagnée t\'en offre une.', 'rhum'],
+        ['Les affiches', 'Tant que l\'affiche tremble, la rareté peut encore monter.', 'affiche'],
+        ['Tes chances', 'Elles sont affichées sur place. Choisis une rareté pour voir la chance exacte de chacun.', 'stats'],
+        ['Les garanties', 'Une Élite au plus tard à la 10e tournée, une Légende à la 50e, un Souverain à la 150e.', 'bouclier'],
+      ] },
+      { nom: 'Bon à savoir', regles: [
+        ['Son niveau', 'Il arrive au niveau du moins avancé de ta réserve.', 'fleche'],
+        ['Un double', 'Il s\'éveille, et te laisse des pièces : 2 pour une Recrue, 4 pour un Vétéran, 8 pour une Élite, 25 pour une Légende, 60 pour un Souverain.', 'piece'],
+        ['Contrats', 'Trois petites missions à la fois. Une finie, une autre arrive.', 'contrat'],
+        ['Personnage de la semaine', 'Un nouveau venu sort plus souvent pendant sa semaine.', 'etoile'],
+        ['Le bouton « Raretés »', 'Il explique chaque rareté, et qui en fait partie.', 'aide'],
+      ] },
+    ] },
+    { nom: 'Navire et mer', ico: 'chantier', bref: 'Ton navire aide ton équipage dans tous les combats de l\'aventure.', parties: [
+      { nom: 'Sur la carte', regles: [
+        ['Se déplacer', 'Tire-la à la souris, tourne la molette, ou garde les flèches enfoncées. Le trait du bas montre toute la mer : clique dessus pour y aller.', 'carte'],
+        ['Choisir une île', 'Choisis-la une fois : son nom passe au rouge. Choisis-la encore pour y débarquer.', 'boussole'],
+      ] },
+      { nom: 'Se battre en mer', regles: [
+        ['Abordages', 'Des voiles croisent sur la carte : aborde-les. La jauge dit le danger. Plus c\'est dur, plus ça rapporte.', 'pvp'],
+        ['Toutes les quinze prises', 'La mer se vide dix minutes, puis un vaisseau de la Marine ou un roi des mers arrive. Il est bien plus fort et paie bien plus.', 'alerte'],
+        ['Bêtes de mer', 'Elles surgissent en route vers une île. Certaines se laissent fuir. La première victoire sur chacune donne deux fois plus de pièces.', 'salle_vigie'],
+        ['Navires amiraux', 'Six en tout, trois par mer. Chacun garde un ordre de bord et un emblème pour tes voiles.', 'drapeau'],
+        ['Naufrage', 'Un abordage qui traîne finit mal : l\'eau gagne peu à peu les ponts.', 'salle_coque'],
+      ] },
+      { nom: 'Au Chantier', regles: [
+        ['Les salles', 'Berrys et planches les agrandissent : plus de PV, plus d\'élan au départ, plus d\'expérience…', 'salle_forge'],
+        ['Les postes', 'Confie une salle à quelqu\'un de la réserve. Chacun a la sienne, où il fait bien mieux.', 'equipage'],
+        ['Les pièces de navire', 'Gagnées sur les îles. Monte celles que tu veux, puis renforce-les.', 'reglages'],
+        ['Changer de navire', 'Douze navires, chacun avec ses salles et sa spécialité. Plus il est rare, plus ses salles rapportent.', 'menu'],
+        ['Les couleurs', 'Ton pavillon et ton emblème se paient en planches. Ils flottent sur les îles gagnées.', 'drapeau'],
+      ] },
+    ] },
+    { nom: 'Les donjons', ico: 'verrou', bref: 'Des suites de combats sans repos. Ils s\'ouvrent quand l\'histoire de leur île est finie.', parties: [
+      { nom: 'Les règles', regles: [
+        ['Perdre', 'Une défaite, et tout est à refaire. Tu peux revenir autant que tu veux, sauf à Impel Down.', 'alerte'],
+        ['Les gains', 'Aucun donjon ne donne de pièces d\'évolution. Chacun a sa propre récompense.', 'piece'],
+      ] },
+      { nom: 'Les cinq donjons', regles: [
+        ['Impel Down', 'Huit étages, de plus en plus durs. Après chacun, remonte avec ton sac ou continue. Perdu, le sac aussi. Trois descentes, puis une heure d\'attente.', 'verrou'],
+        ['Le Colisée, à Dressrosa', 'Un tournoi de six combats. La première victoire donne un fruit du démon, les trois suivantes un coffre avec un personnage, ensuite des berrys.', 'trophee'],
+        ['Enies Lobby', 'Dix combats. Après chacun, tu choisis une amélioration. Au bout : l\'Éveil du Haki de l\'Armement.', 'pvp'],
+        ['Skypiea', 'Quatre salles qui changent les règles, puis Ener. Au bout : l\'Éveil du Haki de l\'Observation.', 'divin'],
+        ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],
+      ] },
+      { nom: 'Le Haki éveillé', regles: [
+        ['L\'Armement', '+12\u00a0% d\'attaque, et des éclairs noirs autour du personnage.', 'epee'],
+        ['L\'Observation', '+20\u00a0% de défense, et des éclairs jaunes.', 'bouclier'],
+        ['Pour qui, et où', 'Tu choisis qui le reçoit, pour toujours. Il compte dans tous les modes, au Classé aussi. Ses éclairs se règlent dans La maîtrise.', 'foudre'],
+      ] },
+    ] },
+    { nom: 'Le Log Pose', ico: 'boussole', bref: 'La suite de l\'aventure : de quoi jouer chaque jour, et les combats les plus durs.', parties: [
+      { nom: 'Dès le Nouveau Monde', regles: [
+        ['Les primes du jour', 'Trois petits défis, renouvelés à minuit. Les trois dans la journée paient en plus.', 'affiche'],
+        ['La maîtrise', 'Chaque personnage a trois défis. Ils donnent un titre, une couleur de contour et une pose. Rien de tout ça ne rend plus fort.', 'etoile'],
+        ['Les pavillons', 'Dès Marineford. Gagne une revanche avec quatre membres d\'un même équipage : son drapeau est à toi. Après Elbaf, il faut la troisième étoile.', 'drapeau'],
+      ] },
+      { nom: 'Après Elbaf', regles: [
+        ['Le Log Pose fou', 'Un voyage de dix îles au hasard, avec dix personnes. À chaque étape, choisis une aiguille : plus elle s\'affole, plus c\'est dur, et mieux c\'est payé.', 'boussole'],
+        ['Pendant le voyage', 'Chaque victoire donne un bonus. Les PV remontent très peu, et qui tombe K.O. ne revient plus du voyage.', 'coeur'],
+        ['Ton sac', 'Il est à toi à la dixième île. Si tu rentres avant, ou si tu perds, tu en gardes les trois quarts.', 'sac'],
+        ['Les paliers', 'Un voyage gagné ouvre le palier suivant, plus dur. Il n\'y a pas de dernier palier.', 'stats'],
+        ['Le boss de la semaine', 'Un Souverain géant et dix manches pour lui faire le plus de dégâts possible. Essaie autant que tu veux : seul ton meilleur essai compte.', 'alerte'],
+        ['Le voyage de la semaine', 'Les mêmes îles pour tous les joueurs, au niveau 40, et un classement. Il change chaque lundi.', 'trophee'],
+      ] },
+      { nom: 'Laugh Tale', regles: [
+        ['La route de Laugh Tale', 'Quatre pierres rouges à lire : 50 étoiles de revanche, 5 paliers du Log Pose fou, le fond d\'Impel Down, 3 paliers sur un boss de la semaine.', 'quetes'],
+        ['La dernière île', 'Les trois combats les plus durs du jeu, à la suite, avec trois équipes différentes. Une défaite, et on recommence tout.', 'pvp'],
+        ['Au bout', 'Un Souverain au choix, et le Haki des Rois autour de ton équipe.', 'divin'],
+      ] },
+    ] },
+    { nom: 'PVP et autres modes', ico: 'pvp', bref: 'Affronte de vrais joueurs, ou joue pour le plaisir.', parties: [
+      { nom: 'Le Classé', regles: [
+        ['Jouer en Classé', 'Après Alabasta. Tout le monde est au niveau 40, avec ses évolutions, ses talents et son fruit, mais sans son navire.', 'pvp'],
+        ['Personne en face ?', 'Au bout de 32 secondes, l\'ordinateur prend la place, à la force de ton rang.', 'aide'],
+        ['Qui commence ?', 'On lance un berry. Celui dont la face sort joue en premier.', 'ecu'],
+        ['Pendant le duel', '45 secondes par tour. À la manche 6, l\'eau gagne le sable. Partir, c\'est perdre.', 'alerte'],
+        ['Les rangs', 'Sept, de Mousse à Roi des pirates. Chaque nouveau rang paie une fois.', 'trophee'],
+        ['Ce que ça rapporte', 'Berrys, planches, pièces et expérience, même en perdant. Mais rien si tu pars avant la fin.', 'ecu'],
+        ['Les saisons', '15 jours. Joue 5 duels : à la fin, un coffre s\'ouvre, selon ton rang. Puis tout le monde descend d\'un rang.', 'sac'],
+        ['La règle de la semaine', 'Elle change chaque lundi. « Compléter l\'équipe » trouve une équipe qui la respecte.', 'contrat'],
+        ['Ton affiche', 'Ta prime monte à chaque victoire et ne baisse jamais. Choisis ton visage, ton surnom et ta célébration.', 'affiche'],
+        ['Les émotes', 'En duel, le petit visage en haut à droite, ou la touche E. Chaque rang en ouvre une de plus.', 'etoile'],
+      ] },
+      { nom: 'Jouer sans enjeu', regles: [
+        ['Entraînement', 'Dans l\'onglet PVP : tes personnages contre une équipe de ta force, contre leur reflet, ou entre eux.', 'cible'],
+        ['Duel libre', 'Choisis les deux équipes et le lieu, parmi tous les personnages.', 'epee'],
+        ['La Traversée', 'Un voyage à part, sans fin. Deux routes à chaque étape, et des blessures qui restent.', 'boussole'],
+      ] },
+    ] },
+    { nom: 'Réglages et touches', ico: 'reglages', bref: 'Pour jouer comme tu en as envie.', parties: [
+      { nom: 'Régler le jeu', regles: [
+        ['Difficulté', 'Brise : ennemis plus faibles. Houle : normal. Tempête : ennemis plus solides et bien plus forts.', 'alerte'],
+        ['Couper l\'anneau', '« Coups au bon moment » : sans lui, rien à viser, mais ni coup parfait ni parade. Garde-le pour le Classé.', 'cible'],
+        ['Couper les coups annoncés', '« Coups annoncés » : sans eux, plus de zones violettes.', 'foudre'],
+        ['Un jeu plus léger', 'Coupe « Animations » ou « Graphismes HD » si l\'image saute.', 'menu'],
+        ...(manette ? [['Manette', 'PS5, PS4 ou Xbox. Branche-la, puis choisis « Manette » dans les Réglages.', 'pvp']] : []),
+      ] },
+      { nom: 'Ta partie', regles: [
+        ['Sauvegarde', 'Le jeu enregistre tout seul. « Mes parties », dans le menu, garde quatre parties côte à côte.', 'contrat'],
+        ['La mettre à l\'abri', '« Exporter » en fait un fichier. « Importer un fichier » la reprend, ici ou sur un autre appareil.', 'sac'],
+        ...(notes ? [['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit et écris : la note part chez Claude, et sa réponse s\'affiche dans le jeu.', 'quetes']] : []),
+      ] },
+      { nom: 'Les commandes', regles: [], touches: touches(notes) },
+    ] },
+  ].map((t) => ({ ...t, regles: t.parties.flatMap((p) => p.regles) }));
+
+  const simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u00a0\u202f]/g, ' ').toLowerCase();
+  /** Ce qui parle de ces mots, page par page : [{ nom, regles, touches }]. Une page ou une partie dont le titre repond passe en entier. */
+  function chercher(liste, mots) {
+    const voulus = simple(mots).split(/\s+/).filter(Boolean); if (!voulus.length) return []; const dit = (...l) => { const t = simple(l.join(' ')); return voulus.every((m) => t.includes(m)); };
+    const trouver = (t) => {
+      const page = dit(t.nom), parties = t.parties.map((p) => { const tout = page || dit(p.nom); return { regles: p.regles.filter(([a, b]) => tout || dit(a, b)), touches: (p.touches || []).filter(([a, b]) => tout || dit(a, b)) }; });
+      return { nom: t.nom, regles: parties.flatMap((p) => p.regles), touches: parties.flatMap((p) => p.touches) };
+    };
+    return liste.map(trouver).filter((t) => t.regles.length || t.touches.length);
+  }
+
+  return { themes, chercher };
+})(typeof MEMENTO !== 'undefined' ? MEMENTO : require('./memento.js'));
+if (typeof module !== 'undefined') module.exports = SAVOIR;
+
+;
+// Fenetre « Comment jouer » : seize pages a gauche, une seule a la fois a droite, et une recherche qui les lit toutes. Les textes sont dans savoir.js, les conseils de combat dans conseils.js.
+var AIDE = (function (SAVOIR) {
+  'use strict';
+
+  const TEINTES = { '▲': ' aide-plus', '▼': ' aide-moins' }; // les bonus et les malus
+  const { themes } = SAVOIR, manette = () => typeof PAD !== 'undefined' && PAD.possible(); // jamais sur un telephone
+  /** Commence par « Clavier : flèches » : c'est a cela que les autres commandes, doigt ou manette, la reconnaissent et la remplacent en entier. */
+  const CLAVIER = 'Clavier : flèches et Entrée pour viser. Pendant le tour adverse, maintiens Espace pour accélérer : l\'anneau s\'arrête quand même, relâche puis appuie pour parer.';
+
+  /** Ouvre l'aide. options : { annonces, notes }. revoir() : remontre tous les conseils de combat. refaire() : relance le tutoriel, au menu seulement. Promesse tenue a la fermeture. */
   function ouvrir(el, options, revoir, refaire = null) {
-    const liste = themes(options.annonces, options.notes), regles = el('dl', {}), onglets = liste.map((t, k) => el('button', { 'aria-pressed': 'false', clic: () => montrer(k) }, t.nom));
-    const montrer = (k) => { onglets.forEach((b, n) => b.setAttribute('aria-pressed', String(n === k))); regles.setAttribute('aria-label', liste[k].nom); regles.replaceChildren(...liste[k].regles.map(([titre, texte]) => el('div', {}, el('dt', {}, titre), el('dd', {}, texte)))); regles.scrollTop = 0; };
+    const pages = themes(options.annonces, options.notes, manette()), image = (ico) => el('img', { src: `assets/interface/ico_${ico}.png`, alt: '', draggable: 'false' });
+    const regle = ([titre, texte, ico]) => el('div', { classe: ico ? '' : 'sans-ico' + (TEINTES[titre[0]] || '') }, ico ? image(ico) : null, el('dt', {}, titre), el('dd', {}, texte));
+    const clavier = (l) => el('ul', { classe: 'aide-touches' }, ...l.map(([touche, effet]) => el('li', {}, el('kbd', {}, touche), effet)));
+    const partie = ({ nom, regles = [], touches = [] }) => [nom ? el('h4', {}, nom) : null, regles.length ? el('dl', {}, ...regles.map(regle)) : null, touches.length ? clavier(touches) : null].filter(Boolean);
+
+    const tete = el('header', { classe: 'aide-tete' }), corps = el('div', { classe: 'aide-corps', tabindex: '0', role: 'region' });
+    const onglets = pages.map((t, k) => el('button', { 'aria-pressed': 'false', clic: () => { champ.value = ''; montrer(k); } }, image(t.ico), t.nom));
+    const champ = el('input', { type: 'search', classe: 'chercher', placeholder: 'Chercher un mot...', 'aria-label': 'Chercher un mot dans toute l\'aide', autocomplete: 'off', spellcheck: 'false' });
+    /** ouvert : la page a gauche qui reste enfoncee, -1 pour une recherche. */
+    function poser(ouvert, ico, titre, bref, contenu) {
+      onglets.forEach((b, n) => b.setAttribute('aria-pressed', String(n === ouvert))); corps.setAttribute('aria-label', titre);
+      tete.replaceChildren(image(ico), el('h3', {}, titre), el('p', { role: 'status' }, bref)); corps.replaceChildren(...contenu); corps.scrollTop = 0;
+    }
+    let derniere = 0;
+    function montrer(k) { const t = pages[k]; derniere = k; poser(k, t.ico, t.nom, t.bref, t.parties.flatMap((p) => [...partie(p), ...(p.touches ? [el('p', { classe: 'touches' }, CLAVIER)] : [])])); }
+    function chercher() {
+      if (!champ.value.trim()) { montrer(derniere); return; } const l = SAVOIR.chercher(pages, champ.value), n = l.reduce((s, t) => s + t.regles.length + t.touches.length, 0);
+      poser(-1, 'salle_vigie', `« ${champ.value.trim()} »`, n ? `${n} réponse${n > 1 ? 's' : ''} dans toute l'aide.` : 'Rien là-dessus. Essaie un mot plus court, ou un autre mot.', l.flatMap(partie));
+    }
+    champ.addEventListener('input', chercher); champ.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || champ.value) e.stopPropagation(); }); // les raccourcis du jeu ne lisent pas ce qu'on ecrit
+
     const etat = el('span', { role: 'status' }), encore = el('button', { clic: () => { revoir(); encore.disabled = true; etat.textContent = 'Ils reviendront pendant tes prochains combats.'; } }, 'Revoir les conseils de combat');
-    const d = el('dialog', { classe: 'aide', 'aria-labelledby': 'aide-titre' }, el('h2', { id: 'aide-titre' }, 'Comment jouer'), el('div', { classe: 'aide-themes', role: 'group', 'aria-label': 'Thèmes' }, ...onglets), regles,
-      el('p', { classe: 'touches' }, 'Clavier : flèches et Entrée pour viser, 1 à 7 pour les actions, A pour voir à travers les persos, Z pour entrer dans la Zone, Échap pour annuler ou revenir en jeu, M pour couper le son, F11 pour le plein écran' + (options.notes === false ? '' : ', N pour poser une note') + '. Maintiens Espace pendant le tour adverse pour accélérer : l\'anneau s\'arrête quand même, relâche puis appuie pour parer.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => d.close() }, 'Fermer'), refaire ? el('button', { clic: () => { d.close(); refaire(); } }, 'Refaire le tutoriel') : null, encore, etat));
+    const d = el('dialog', { classe: 'aide savoir', 'aria-labelledby': 'aide-titre' }, el('h2', { id: 'aide-titre' }, 'Comment jouer'), champ, el('div', { classe: 'aide-themes', role: 'group', 'aria-label': 'Pages de l\'aide' }, ...onglets), tete, corps,
+      el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => d.close() }, 'Fermer'), refaire ? el('button', { clic: () => { d.close(); refaire(); } }, 'Refaire le tutoriel') : null, encore, etat));
     montrer(0); document.getElementById('cadre').append(d);
     return new Promise((ok) => { d.addEventListener('close', () => { d.remove(); ok(); }); d.showModal(); onglets[0].focus(); });
   }
 
   return { themes, ouvrir };
-})(typeof MEMENTO !== 'undefined' ? MEMENTO : require('./memento.js'));
+})(typeof SAVOIR !== 'undefined' ? SAVOIR : require('./savoir.js'));
 if (typeof module !== 'undefined') module.exports = AIDE;
 
 ;
@@ -10365,7 +10651,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 00:12' };
+var EDITION = { version: '2026-12-30 00:39' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

@@ -132,7 +132,7 @@
 /* --- les fenetres : des boutons a la taille d'un doigt --- */
 .petit .reglages { padding: 22px 30px 18px; } .petit .reglages[open] { gap: 10px; } .petit .reglages h2 { font-size: 30px; } .petit .reglage { min-height: 52px; } .petit .reglages .option { min-height: 40px; min-width: 46px; } .petit .interrupteur { min-height: 42px; } .petit .reglage-curseur input { height: 42px; }
 .petit .reglages[open] { grid-template: 40px auto / minmax(0, 1fr); } .petit .reglages > h2 { grid-area: 1 / 1 / 3 / 2; align-self: start; position: sticky; top: -22px; z-index: 1; margin-top: -22px; padding: 20px 0 9px; background: url(../assets/interface/papier.png); } .petit .reglages > .principal { grid-area: 1 / 1 / 3 / 2; place-self: start end; position: sticky; top: -6px; z-index: 2; min-width: 150px; min-height: 44px; margin-top: -6px; } .petit .reglages-themes { grid-area: 2 / 1; }
-.petit dialog.aide .aide-themes { flex-wrap: wrap; } .petit :is(.aide-themes button, .aide .rangee button, .journal button, .parties button) { min-height: 44px; }
+.mobile .aide-touches { display: none; } .petit :is(.aide-themes button, .aide .rangee button, .journal button, .parties button) { min-height: 44px; }
 .petit dialog.aide.lexique[open]:not(.journal) { grid-template-rows: none; grid-auto-rows: max-content; align-content: start; row-gap: 7px; height: auto; padding: 18px 28px 20px; overflow: hidden auto; touch-action: pan-y; }
 .petit .lexique header { position: sticky; top: -18px; z-index: 2; margin: -18px -6px 0; padding: 14px 6px 8px; background: url(../assets/interface/papier.png); } .petit .lexique header button { min-height: 44px; }
 .petit .lexique-classes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .petit .lexique-mots { gap: 16px; }
