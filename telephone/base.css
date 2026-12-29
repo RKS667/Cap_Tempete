@@ -53,6 +53,15 @@ html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 
 .a-coucher { display: none; } .debout .a-coucher { position: fixed; z-index: 90; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px; color: #ffe9b8; background: radial-gradient(circle at 50% 42%, #5a3420, #1a0d07 72%); font: 400 26px/1.2 var(--titre); text-shadow: 0 2px 0 #170a05; }
 .a-coucher i { width: 62px; height: 108px; border: 6px solid #f5c04a; border-radius: 13px; box-shadow: 0 0 0 4px #24130c, inset 0 0 0 4px #24130c, inset 0 -15px 0 #24130c; animation: tourner 2.4s ease-in-out infinite; } @keyframes tourner { 0%, 18% { rotate: 0deg; } 55%, 100% { rotate: -90deg; } }
 
+/* --- les avis d'une ligne (« Plein ecran quitte ») : lisibles, et par-dessus tout le reste --- */
+.mobile #cadre > .avis { z-index: 40; bottom: calc(24px - var(--by)); scale: var(--z); transform-origin: 0 100%; }
+
+/* --- les bandeaux du jeu (« Nouvelle version », et le gardien du site quand un fichier manque) : au coin de l'ecran, a la taille du doigt --- */
+.mobile #cadre > .nouveaute { right: calc(var(--enc-d) / var(--k, 1) + 12px - var(--bx)); bottom: calc(10px - var(--by)); scale: var(--z); transform-origin: 100% 100%; }
+.mobile .nouveaute button { min-height: 46px; } .petit .nouveaute { width: 390px; } .petit .nouveaute b { font-size: 25px; text-wrap: balance; } .petit .nouveaute p { font-size: 18px; } .petit .nouveaute button { min-height: 56px; font-size: 20px; }
+#cadre:has(.nouveaute) > .poser-appli { visibility: hidden; } /* un seul panneau dans ce coin : l'astuce attend qu'on ait repondu au bandeau, dont elle cachait les boutons */
+.mobile body > .nouveaute { width: 330px; right: calc(var(--enc-d) + 12px); } .mobile body > .nouveaute button { min-height: 46px; font-size: 17px; }
+
 /* --- poser le jeu sur l'ecran d'accueil --- */
 .poser-appli:not([hidden]) { position: absolute; z-index: 30; right: calc(var(--enc-d) / var(--k, 1) + 12px - var(--bx)); bottom: calc(10px - var(--by)); scale: var(--z); transform-origin: 100% 100%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(.5 * var(--large) - 12px - var(--dr)); padding: 9px 14px 11px 20px; color: var(--craie); font: 700 16px/1.25 var(--texte); border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; }
 .poser-appli button { flex: none; min-height: 42px; white-space: nowrap; } .poser-appli span { text-wrap: balance; }

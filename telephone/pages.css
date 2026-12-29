@@ -139,6 +139,11 @@
   .petit .equipage .plaque { grid-template-columns: minmax(0, 1fr); padding: 7px 9px 10px; gap: 1px; } .petit .equipage .plaque small { font-size: 15px; }
 }
 
+/* --- « Actualiser » (telephone/actualiser.js) : un bouton rond de plus sur l'ecran-titre, a gauche des autres. Il tourne autour du milieu de sa fleche --- */
+.roue.actualiser { right: 202px; } .roue.plein ~ .roue.actualiser { right: 290px; }
+.roue.actualiser::before { background-image: url(ico_actualiser.png); transform-origin: 48.4% 53.1%; } .actualiser[aria-busy="true"]::before { animation: faire-le-tour .8s steps(8) infinite; } @keyframes faire-le-tour { to { rotate: 1turn; } } [data-animations="calmes"] .actualiser::before { animation: none; }
+.titre > .avis { left: auto; right: 26px; top: 114px; bottom: auto; transform: none; } /* « Le site ne repond pas », sous le bouton */
+
 /* --- l'ecran-titre : tout tient, meme quand le navigateur garde ses barres --- */
 @media (max-height: 400px) { .petit .titre h1 { font-size: 100px; } .petit .titre-menu { gap: 9px; } .petit .titre-menu > button { padding: 11px 20px 14px; } }
 @media (max-height: 362px) { .petit .titre h1 { font-size: 82px; } .petit .titre-menu { gap: 7px; } }

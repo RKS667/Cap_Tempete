@@ -31,10 +31,13 @@ var MOTS_MOBILE = (function () {
     ['ou glisse le nouveau dessus.', 'ou garde le doigt sur le nouveau, puis glisse-le dessus.'],
     ['Marche avec ZQSD, les flèches ou un clic. Majuscule pour courir, E pour agir.', 'Le rond en bas à gauche te fait marcher. Pousse-le à fond pour courir. Le bouton doré sert à agir.'],
     ['Touche N : montre à Claude', 'Montre à Claude'],
+    ['Recharge la page pour en profiter.', 'Touche « Recharger » pour en profiter.'],
+    ['du jeu. Recharge la page, puis réessaie.', 'du jeu. Touche la flèche ronde de l\'écran titre, puis réessaie.'],
+    ['ne s\'affichent pas. Recharge la page.', 'ne s\'affichent pas. Touche la flèche ronde pour actualiser le jeu.'],
   ];
   const SOUPLE = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s\\u00a0\\u202f]')); // js/typo soude certains mots avec des espaces qui ne se coupent pas
   const REGLES = [...PHRASES.map(([de, vers]) => [SOUPLE(de), vers]), [/,? ou appuie sur \S+?(?=\.)/, ''], [/\bClique sur\b/g, 'Touche'], [/\bclique sur\b/g, 'touche'], [/\bClique à l/g, 'Touche l'], [/\bClique\b/g, 'Touche'], [/\bclique\b/g, 'touche']];
-  const DOUTE = /cliqu|clic\.|souris et|souris,|Espace|\btouches? [A-Z0-9]\b|Touche [A-Z],? |Échap|ZQSD|F11|glisse le nouveau|téléchargements/i, CLAVIER = /^Clavier/;
+  const DOUTE = /cliqu|clic\.|souris et|souris,|Espace|\btouches? [A-Z0-9]\b|Touche [A-Z],? |Échap|ZQSD|F11|glisse le nouveau|téléchargements|recharge la page/i, CLAVIER = /^Clavier/;
   const AU_DOIGT = 'Au doigt : touche une case pour agir. Garde le doigt posé pour voir les dégâts sans frapper. Pendant le tour adverse, garde-le posé pour accélérer : l\'anneau s\'arrête quand même, lève le doigt puis touche pour parer.';
 
   /** Ce qu'on lit au telephone a la place de ce texte. */

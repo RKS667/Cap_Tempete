@@ -9908,6 +9908,46 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
 })(TEMOIN, CLICHE, NOTES, LIAISON, SONS);
 
 ;
+// « Actualiser » : recharge le jeu avec ce que le site a de plus neuf, comme le bouton d'un navigateur. Pose sur l'ecran d'accueil, un telephone n'a pas ce bouton-la : il fallait fermer l'appli et la rouvrir.
+// Il n'est que sur l'ecran-titre : en plein combat, recharger ferait perdre le combat. Se charge juste avant js/ecrans.js, qui met en route le bandeau « Nouvelle version ».
+var ACTUALISER = (function () {
+  'use strict';
+
+  const PATIENCE = 8000, LIRE = 4200; // en ms : ce qu'on laisse au site pour repondre ; le temps de lire l'avis
+  const TEXTES = { nom: 'Actualiser le jeu', absent: 'Le site du jeu ne répond pas. Vérifie ta connexion, puis réessaie.' };
+
+  /** Redemande la page au site, sans se contenter de la copie que garde le telephone, et remplace cette copie. Faux s'il ne repond pas : recharger laisserait alors une page d'erreur, sans bouton pour en sortir. */
+  async function joindre() {
+    if (!/^https?:$/.test(location.protocol)) return true; // le jeu ouvert depuis un dossier
+    const fin = new AbortController(), minuterie = setTimeout(() => fin.abort(), PATIENCE);
+    try { const r = await fetch(location.href, { cache: 'reload', signal: fin.signal }); await r.text(); return r.ok; } catch (err) { console.info('Site injoignable :', err.message); return false; } finally { clearTimeout(minuterie); }
+  }
+
+  let enCours = false, avis = null;
+  const marquer = () => document.querySelectorAll('.actualiser').forEach((b) => b.setAttribute('aria-busy', String(enCours)));
+  /** Sous le bouton ; ailleurs que sur l'ecran-titre, a la place habituelle des avis du jeu. */
+  function avertir() { const a = document.createElement('div'); a.className = 'avis'; a.setAttribute('role', 'alert'); a.textContent = TEXTES.absent; (document.querySelector('.titre') || document.getElementById('cadre')).append(a); avis = a; setTimeout(() => a.remove(), LIRE); }
+  /** Recharge si le site repond. Sinon le dit, et le jeu reste ouvert. */
+  async function recharger() {
+    if (enCours) return; enCours = true; marquer(); if (avis) avis.remove();
+    if (await joindre()) { location.reload(); return; } // le bouton tourne jusqu'a ce que la page neuve arrive
+    enCours = false; marquer(); avertir();
+  }
+
+  function bouton() { const b = document.createElement('button'); b.type = 'button'; b.className = 'roue actualiser'; b.title = TEXTES.nom; b.setAttribute('aria-label', TEXTES.nom); b.addEventListener('click', () => { SONS.jouer('clic'); recharger(); }); return b; }
+  /** A cote des autres boutons ronds de l'ecran-titre. Le jeu refait cet ecran a chaque retour : le bouton s'y remet a chaque fois. */
+  function installer(scene) {
+    const poser = () => { const titre = scene.querySelector('.titre'); if (titre && !titre.querySelector('.actualiser')) titre.append(bouton()); };
+    new MutationObserver(poser).observe(scene, { childList: true }); poser();
+  }
+
+  /** Le bandeau « Nouvelle version » du jeu recharge par le meme chemin. */
+  if (typeof NOUVEAUTE !== 'undefined') { const { veiller } = NOUVEAUTE; NOUVEAUTE.veiller = (o) => veiller({ ...o, recharger }); }
+  return { TEXTES, joindre, recharger, installer };
+})();
+if (typeof module !== 'undefined') module.exports = ACTUALISER;
+
+;
 // Version telephone : les programmes de la carte graphique, fabriques d'avance et par petits pas. Globale PROGRAMMES.
 // three.js fabrique un programme au moment ou il s'en sert, et l'image attend, figee : jusqu'a une demi-seconde au premier coup d'un combat. Ici, un decor prepare d'abord tout ce que sa premiere image demande, et un programme ne se fabrique qu'une fois par seance.
 var PROGRAMMES = (function (T) {
@@ -10437,10 +10477,13 @@ var MOTS_MOBILE = (function () {
     ['ou glisse le nouveau dessus.', 'ou garde le doigt sur le nouveau, puis glisse-le dessus.'],
     ['Marche avec ZQSD, les flèches ou un clic. Majuscule pour courir, E pour agir.', 'Le rond en bas à gauche te fait marcher. Pousse-le à fond pour courir. Le bouton doré sert à agir.'],
     ['Touche N : montre à Claude', 'Montre à Claude'],
+    ['Recharge la page pour en profiter.', 'Touche « Recharger » pour en profiter.'],
+    ['du jeu. Recharge la page, puis réessaie.', 'du jeu. Touche la flèche ronde de l\'écran titre, puis réessaie.'],
+    ['ne s\'affichent pas. Recharge la page.', 'ne s\'affichent pas. Touche la flèche ronde pour actualiser le jeu.'],
   ];
   const SOUPLE = (t) => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[\\s\\u00a0\\u202f]')); // js/typo soude certains mots avec des espaces qui ne se coupent pas
   const REGLES = [...PHRASES.map(([de, vers]) => [SOUPLE(de), vers]), [/,? ou appuie sur \S+?(?=\.)/, ''], [/\bClique sur\b/g, 'Touche'], [/\bclique sur\b/g, 'touche'], [/\bClique à l/g, 'Touche l'], [/\bClique\b/g, 'Touche'], [/\bclique\b/g, 'touche']];
-  const DOUTE = /cliqu|clic\.|souris et|souris,|Espace|\btouches? [A-Z0-9]\b|Touche [A-Z],? |Échap|ZQSD|F11|glisse le nouveau|téléchargements/i, CLAVIER = /^Clavier/;
+  const DOUTE = /cliqu|clic\.|souris et|souris,|Espace|\btouches? [A-Z0-9]\b|Touche [A-Z],? |Échap|ZQSD|F11|glisse le nouveau|téléchargements|recharge la page/i, CLAVIER = /^Clavier/;
   const AU_DOIGT = 'Au doigt : touche une case pour agir. Garde le doigt posé pour voir les dégâts sans frapper. Pendant le tour adverse, garde-le posé pour accélérer : l\'anneau s\'arrête quand même, lève le doigt puis touche pour parer.';
 
   /** Ce qu'on lit au telephone a la place de ce texte. */
@@ -10663,7 +10706,7 @@ if (typeof module !== 'undefined') module.exports = MANETTE;
   /** L'entree dans la Zone est peinte pour un ecran de 1280 x 720 : ici, elle va jusqu'aux bords. */
   function elargirZone() { const { monter } = TRANSE_SCENE; TRANSE_SCENE.monter = (o) => monter({ ...o, bords: CADRE_MOBILE.bords() }); }
 
-  const scene = document.getElementById('scene'); RESOLUTION.installer(scene); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); elargirZone(); proposerAppli(scene);
+  const scene = document.getElementById('scene'); RESOLUTION.installer(scene); ACTUALISER.installer(scene); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); elargirZone(); proposerAppli(scene);
   if (navigator.storage && navigator.storage.persist && !/Firefox/.test(userAgent)) navigator.storage.persist().catch((err) => console.info('Parties :', err.message)); // le navigateur efface moins vite les parties
 })();
 

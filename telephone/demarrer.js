@@ -77,6 +77,6 @@
   /** L'entree dans la Zone est peinte pour un ecran de 1280 x 720 : ici, elle va jusqu'aux bords. */
   function elargirZone() { const { monter } = TRANSE_SCENE; TRANSE_SCENE.monter = (o) => monter({ ...o, bords: CADRE_MOBILE.bords() }); }
 
-  const scene = document.getElementById('scene'); RESOLUTION.installer(scene); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); elargirZone(); proposerAppli(scene);
+  const scene = document.getElementById('scene'); RESOLUTION.installer(scene); ACTUALISER.installer(scene); suivreEcran(); coucher(); MOTS_MOBILE.veiller(document.body); MOTS_MOBILE.peindre(CanvasRenderingContext2D.prototype); DOIGT.suivre(); MANETTE.veiller(scene); ouvrirSon(); garderAllume(); tenirRetour(); partagerFichiers(); elargirZone(); proposerAppli(scene);
   if (navigator.storage && navigator.storage.persist && !/Firefox/.test(userAgent)) navigator.storage.persist().catch((err) => console.info('Parties :', err.message)); // le navigateur efface moins vite les parties
 })();
