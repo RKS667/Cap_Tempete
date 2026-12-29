@@ -185,7 +185,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     S.hud.ordre.disabled = !S.tour || !ORDRES.possible(S.e); if (!S.e.ordre && !S.hud.ordre.hidden) { S.hud.ordre.classList.add('donne'); S.hud.ordre.querySelector('small').textContent = 'ordre donné'; }
     const u = unite(S.e.actif), p = D.PERSOS[u.id], T = S.tour, fiche = el('div', 'fiche'), infos = el('div'), actions = el('div', 'actions');
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
-    infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', u.pvMax < 1000 ? `${u.pv} / ${u.pvMax} PV` : `${u.pv}/${u.pvMax}`));
+    infos.append(el('strong', '', nomDe(u)), ...(u.phase || u.stade ? [el('span', 'style forme', u.phase ? PHASES.lire(u).titre : EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', u.pvMax < 1000 ? `${u.pv} / ${u.pvMax} PV` : `${u.pv}/${u.pvMax}`));
     const signe = SOIGNEURS.insigne(u.id); if (signe) { const n = el('i', `insigne ${signe.classe}`); n.title = signe.nom; infos.firstChild.append(n); }
     infos.append(FICHES.resume(u, R.liens(S.e, u), R.flechee(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
@@ -598,12 +598,12 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
   /** De quoi jouer la scene d'un chef en trois phases, voir phase_scene.js. */
   const outilsDePhase = (uid) => { const u = unite(uid), x = PHASES.lire(u); return { v: S.vis[uid], haut: RENDU.hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1), couleur: x.ton || D.PERSOS[u.id].couleur, ombre: x.ombre, rang: x.rang, calme: S.calme, animer, eclats, effet, son: SONS.jouer, secouer: (n) => { S.secousse = Math.max(S.secousse || 0, n); } }; };
-  /** Un tiers de ses PV est parti : il tombe, sa bande revient, et il se releve autre. Un clic ou Espace passe la bande. */
+  /** Un tiers de ses PV est parti : il tombe, sa bande revient, et il mue avant de se relever autre. Un clic ou Espace passe la bande. */
   async function changerPhase(uid) {
     const o = outilsDePhase(uid), x = PHASES.lire(unite(uid)), nom = `Phase ${x.rang} sur ${PHASES.N}`; dire(''); await PHASE_SCENE.flechir(o); if (S.quitte) return;
-    S.e = R.revetir(S.e, uid); const u = unite(uid), chef = { id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: nom, sous: x.titre, ton: x.ton, aura: x.aura, lignes: [{ texte: x.dit, classe: 'annonce-objectif' }] }, bande = S.presenter ? S.presenter(chef, S.hud.racine.parentNode) : null;
+    const u = R.unite(R.revetir(S.e, uid), uid), chef = { id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: nom, sous: x.titre, ton: x.ton, aura: x.aura, lignes: [{ texte: x.dit, classe: 'annonce-objectif' }] }, bande = S.presenter ? S.presenter(chef, S.hud.racine.parentNode) : null;
     if (bande) { S.passer = false; await animer(bande.duree, () => S.passer || S.presse, true); S.passer = true; await bande.fermer(); if (S.quitte) return; }
-    flotter(uid, nom, '#ff7a5c', 32, 170); majHaut(); majInfos(); await PHASE_SCENE.dresser(o);
+    flotter(uid, nom, '#ff7a5c', 32, 170); await PHASE_SCENE.muer({ ...o, habiller: (neuf) => { S.e = R.revetir(S.e, uid, neuf ? x.rang : x.rang - 1); } }); majHaut(); majInfos(); if (S.quitte) return; await PHASE_SCENE.dresser(o);
   }
   /** Ceux de ces impacts qui changent de phase, l'un apres l'autre. */
   async function changerPhases(liste) { for (const uid of new Set(liste.filter((i) => i.dechaine && unite(i.uid).phase).map((i) => i.uid))) { if (S.quitte) return; await changerPhase(uid); } }

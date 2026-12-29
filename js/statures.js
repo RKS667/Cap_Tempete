@@ -48,8 +48,8 @@ var STATURES = (function (CORPS, CARRURES) {
     teach_empereur: 1.08, wapol: 1.1, hiriluk: 1.08, brook: 1.08, brook_gentleman: 1.08, brook_retour: 1.08, roger_reves: 1.08, buggy_corsaire: 1.08, absalom: 1.1, whitey_bay: 1.05, belo_betty: 1.05, uta: 1.05, rebecca: 1.05, zeff: 1.06,
   };
 
-  /** L'image d'origine : sans la marque d'une apogee, d'un sacre ou d'un costume de zombie. */
-  const sans = (id) => id.replace(/(_apogee)?(_sacre|_zombie)?$/, '');
+  /** L'image d'origine : sans la marque d'une apogee, d'un sacre ou d'un costume de zombie, et sans la mue d'un chef en trois phases (assets/mues.js). */
+  const sans = (id) => ((typeof MUES !== 'undefined' && MUES[id]) || id).replace(/(_apogee)?(_sacre|_zombie)?$/, '');
   const personne = (image) => (CM[image] || COMME[image] ? image : personneDe(image)), personneDe = (image) => { const k = image.lastIndexOf('_'); return k < 0 ? null : personne(image.slice(0, k)); };
   /** La taille de cette image dans l'histoire, en centimetres, ou rien si ce n'est pas un personnage. */
   function cm(image) { if (FORMES[image]) return FORMES[image]; const qui = personne(image); return qui ? CM[qui] || CM[COMME[qui]] : null; }

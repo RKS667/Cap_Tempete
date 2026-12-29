@@ -28,7 +28,7 @@ var POUVOIRS = (function () {
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
 
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
-  const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du dernier coup qu'elle a subi
+  const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du coup qu'il vient de lui porter
   const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
     // --- legendes
@@ -91,11 +91,10 @@ var POUVOIRS = (function () {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
-    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché prend le malus Flèche : un tiers de sa prochaine attaque va à son allié le plus proche. S\'il est seul, elle lui renvoie 30 % du dernier coup subi.',
-      touche: (e, u, { montant }, O) => retenir(e, u, { subi: montant }, O), // le dernier coup ennemi qu'elle a pris
+    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché prend le malus Flèche : un tiers de sa prochaine attaque va à son allié le plus proche. Seul, il reprend aussitôt 30 % de chaque coup qu\'il lui porte.',
+      touche: (e, u, { a, montant }, O) => (montant && enVie(e, a.uid, O) && !siens(e, a, O).length ? O.infliger(O.montrer(e, u), u, a.uid, RENVOI * montant) : e), // au moment meme ou il la frappe
       apres: (e, u, { touches }, O) => {
-        const vus = touches.map((uid) => enVie(e, uid, O)).filter(Boolean), seul = vus.find((c) => !siens(e, c, O).length); if (seul) return u.memo.subi ? O.infliger(O.montrer(e, u), u, seul.uid, RENVOI * u.memo.subi) : e;
-        const l = vus.filter((c) => !c.fleche).map((c) => c.uid); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
+        const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !c.fleche && siens(e, c, O).length).map((c) => c.uid); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
       riposte: (e, u, { a, total }, O) => { if (a.fleche !== u.uid) return e; const c = siens(e, a, O).sort(parDistance(a, O))[0]; return !c ? e : O.infliger(O.maj(O.montrer(e, u), a.uid, { fleche: null }), u, c.uid, total / 3); } }, // une attaque de zone compte en entier
 
     // --- souverains

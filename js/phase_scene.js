@@ -1,10 +1,11 @@
-// Un chef en trois phases qui passe a la suivante (phases.js) : il tombe, sa bande revient avec sa nouvelle allure (bandeau.js), et il se releve plus fort. Imu, lui, s'enfonce dans son ombre, un peu plus chaque fois ; battu, il y disparait en trois coups.
+// Un chef en trois phases qui passe a la suivante (phases.js) : il tombe, sa bande revient avec sa nouvelle allure (bandeau.js), il mue dans la lumiere, et il se releve plus fort. Imu, lui, s'enfonce dans son ombre, un peu plus chaque fois ; battu, il y disparait en trois coups.
 // Rien ici ne touche aux regles ni a l'etat du combat : seulement a ce qu'on voit de lui, `v`, voir apparence dans combat.js.
 var PHASE_SCENE = (function () {
   'use strict';
 
   // En ms. chute : il reste a terre ; leve : il se redresse ; coup : chacun des trois coups qui effacent une ombre ; repos : entre deux.
   const TEMPS = { chute: 620, leve: 460, coup: 430, repos: 190 }, COUPS = 3, PLONGE = 0.3; // PLONGE : de quelle part de sa taille une ombre s'enfonce, par phase
+  const MUE = [190, 160, 130, 105, 85, 70, 60, 50, 50]; // ms : son ancienne allure et la nouvelle se relaient, de plus en plus vite ; un nombre impair, pour finir sur la nouvelle
   const NOIR = '#1a0812', doux = (p) => 1 - (1 - p) ** 3;
 
   /**
@@ -15,6 +16,11 @@ var PHASE_SCENE = (function () {
     v.flash = 1; secouer(22); son('seisme'); eclats(v.x, v.y, couleur, 40); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 170, couleur, couleur2: '#ffffff', duree: 520 });
     if (!ombre) { v.anim = 'ko'; await animer(TEMPS.chute, () => {}); return; }
     v.anim = 'touche'; eclats(v.x, v.y, NOIR, 34); const fond = haut * PLONGE * (rang - 1); await animer(TEMPS.chute, (p) => { v.vol = -fond * doux(p); v.alpha = calme ? 1 : 1 - 0.5 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p); });
+  }
+  /** Il change d'allure : une silhouette de lumiere ou l'ancienne et la nouvelle se relaient. habiller(neuf) lui met l'une ou l'autre ; quoi qu'il arrive, il finit avec la nouvelle. */
+  async function muer({ v, couleur, calme, habiller, animer, eclats, effet, son }) {
+    if (calme) { habiller(true); return; } v.anim = 'attente'; son('cristal'); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 120, couleur: '#ffffff', couleur2: couleur, duree: 700 });
+    for (const [k, ms] of MUE.entries()) { habiller(k % 2 === 0); if (k % 3 === 0) eclats(v.x, v.y, couleur, 10); await animer(ms, () => { v.flash = 1; }); } habiller(true);
   }
   /** Il se releve, plus fort. */
   async function dresser({ v, couleur, ombre, rang, animer, eclats, effet, son, secouer }) {
@@ -30,6 +36,6 @@ var PHASE_SCENE = (function () {
     }
     v.alpha = 0;
   }
-  return { TEMPS, COUPS, flechir, dresser, effacer };
+  return { TEMPS, MUE, COUPS, flechir, muer, dresser, effacer };
 })();
 if (typeof module !== 'undefined') module.exports = PHASE_SCENE;

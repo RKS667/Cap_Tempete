@@ -17,7 +17,7 @@ var AIDE = (function (MEMENTO) {
       ] : []),
       ['Bonus, malus', '▲ aide, ▼ gêne, avec le nombre de tours restants. Un bonus et son contraire s\'usent tour pour tour : 3 tours contre 2, il en reste 1. En combat, le petit bouton aux deux flèches, en haut à droite, les explique tous.'], ['Force et faiblesse', 'Chacun en a une de chaque. Survole un combattant pour les lire avant de frapper.'],
       ['Soigneurs', 'Seize personnages soignent les leurs : une croix blanche à côté de leurs PV, une trousse sur leur tuile, et un filtre dans l\'écran Équipage. Un « Grand soigneur » ne frappe qu\'avec son attaque simple : toutes ses techniques soignent, dont une en zone. L\'attaque simple de Law soigne aussi deux alliés, où qu\'ils soient, mais ne rapporte pas d\'élan.'],
-      ['Trois phases', 'Akainu, Kaido et Imu se battent seuls, deux fois par manche. À chaque tiers de leur barre, ils changent d\'allure, perdent leurs malus et frappent plus fort. Garde de l\'élan pour la fin.'],
+      ['Trois phases', 'Les grands chefs se battent seuls, deux fois par manche. À chaque tiers de leur barre, ils évoluent, perdent leurs malus et frappent plus fort. Garde de l\'élan pour la fin.'],
       ['Divins', 'Imu et Joy Boy sont des Souverains à part : un soleil d\'or sur leur tuile, et 2 élan au lieu d\'un à chacun de leurs tours. Un seul par équipe. À la taverne, ils sont trois fois plus rares que les autres Souverains.'],
       ['Liens', 'Deux membres d\'un même groupe au combat se renforcent. Deux ennemis jurés dans ton équipe se gênent.'],
     ] },

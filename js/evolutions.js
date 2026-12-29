@@ -77,8 +77,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const depart = (id) => (de(id).length ? de(id)[0].cle : null);
   /** Des allures sans pouvoir, pour les combattants sans nom : « hache:zombie » dans une troupe. Leurs planches sont celles d'un autre, repeintes (recherche/outils/zombies.py, costumes.py et captif.py). */
   const COSTUMES = Object.freeze({ hache: ['zombie', 'blugori', 'poisson', 'gaz', 'famille', 'cent_betes', 'biscuit', 'cauchemar'], arbalete: ['zombie', 'poisson'], pirate_recrue: ['zombie', 'poisson', 'famille', 'cent_betes', 'biscuit', 'cauchemar', 'newkama'], pirate_tireur: ['gaz', 'famille', 'cent_betes', 'cauchemar', 'newkama'], hatchan: ['hyouzou'], marguerite: ['brune', 'rousse', 'pierre'], nola: ['anaconda', 'cobra'], marine_sabreur: ['geolier'], marine_recrue: ['geolier'], dorry: ['demon'], broggy: ['demon'], loki: ['captif'] }), costume = (m) => ((COSTUMES[m.id] || []).includes(m.forme) ? `${m.id}_${m.forme}` : null);
-  /** L'image d'un membre, d'un adversaire ou d'un combattant : celle de la forme qu'il porte, ou la sienne. Un sacre garde sa planche, marquee `sacre` : on le voit partout. */
-  const image = (m) => { const f = m.forme && trouver(m.id, m.forme), i = f ? f.image : costume(m) || m.id; return sacre(m) ? `${i}_${SACRE}` : i; };
+  /** L'image d'un membre, d'un adversaire ou d'un combattant : celle de la forme qu'il porte, ou la sienne. Un chef en trois phases a parfois une mue pour l'une d'elles, voir phases.js. Un sacre garde sa planche, marquee `sacre` : on le voit partout. */
+  const image = (m) => { if (m.mue) return m.mue; const f = m.forme && trouver(m.id, m.forme), i = f ? f.image : costume(m) || m.id; return sacre(m) ? `${i}_${SACRE}` : i; };
   /** L'attaque de la forme portee, ou null. */
   const attaqueDe = (m) => { const f = m.forme && trouver(m.id, m.forme); return f ? f.attaque : null; };
   /** La suivante, ou null s'il a tout atteint. */
