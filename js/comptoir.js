@@ -1,6 +1,6 @@
 // Ecran de la taverne : la grande salle et ceux qui pourraient se lever, leurs chances, les garanties, les contrats, et le comptoir ou l'on paie une tournee.
 // Regles du tirage : taverne.js. Mise en scene : tirage.js. Les trois devant le feu : vitrine.js.
-var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
+var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS, NOUVEAUTES) {
   'use strict';
 
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -49,7 +49,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
   /** Sous les trois : qui est au milieu, sa rarete, sa chance, et de quoi voir les autres. */
   function plaque(el, r, lui, { tourner, ouvrir }) {
     const nom = D.PERSOS[lui.id].nom, fleche = (pas, mot) => el('button', { classe: `vedette-fleche${pas > 0 ? ' droite' : ''}`, 'aria-label': mot, title: mot, 'data-tourner': pas, clic: () => tourner(pas) });
-    return [fleche(-1, 'Les précédents'), el('div', { classe: 'vedette-mots' }, el('b', {}, nom), el('span', {}, AFFICHE.etoiles(el, r.etoiles), el('em', {}, r.nom), el('strong', {}, lui.part ? pourcent(lui.part) : 'exclu'), lui.nouveau ? null : el('i', {}, 'à bord'))), fleche(1, 'Les suivants'), el('button', { classe: 'petit vedette-tous', clic: () => ouvrir(r.cle) }, `Voir ${r.qui.length} visages et leurs chances`)];
+    return [fleche(-1, 'Les précédents'), el('div', { classe: 'vedette-mots' }, el('b', {}, nom, NOUVEAUTES.duMoment() === lui.id ? el('em', { classe: 'bandeau-semaine', title: 'Il sort plus souvent cette semaine, et c\'est lui le boss de la semaine.' }, 'Cette semaine') : null), el('span', {}, AFFICHE.etoiles(el, r.etoiles), el('em', {}, r.nom), el('strong', {}, lui.part ? pourcent(lui.part) : 'exclu'), lui.nouveau ? null : el('i', {}, 'à bord'))), fleche(1, 'Les suivants'), el('button', { classe: 'petit vedette-tous', clic: () => ouvrir(r.cle) }, `Voir ${r.qui.length} visages et leurs chances`)];
   }
 
   /** @param {{ vignette: Function, planche: Function, calme: boolean, annonces: boolean, payer: (n: number) => void }} outils */
@@ -68,5 +68,5 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
   }
 
   return { pourcent, echeance, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof LEXIQUE !== 'undefined' ? LEXIQUE : require('./lexique.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof LEXIQUE !== 'undefined' ? LEXIQUE : require('./lexique.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = COMPTOIR;

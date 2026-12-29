@@ -1,243 +1,3 @@
-// Punk Hazard : le lac gele, la cour du laboratoire, la salle des biscuits, le salon du Maitre, les couloirs pleins de gaz et la salle des cuves.
-// Law, Smoker, Tashigi, le G-5, Barbe Brune, Kin'emon, Momonosuke, Mocha, Sind, Biyo, Caesar, Monet et Vergo viennent du manga ; les paroles et les petites quetes sont de nous.
-var BOURG_GOLFE = (function (PLUME) {
-  'use strict';
-  const { oui, chose, coffre, barre, adversaire, semer } = PLUME;
-
-  // Ceux qui se battent ici peuvent aussi tenir la barre : quelqu'un parle alors a leur place, et l'histoire le dit.
-  const AVANT = '!ile:golfe', APRES = 'ile:golfe', LAW = 'chef:law', SMOKER = 'chef:smoker', TASHIGI = 'chef:tashigi', CAESAR = 'chef:caesar', VERGO = 'chef:vergo', KINE = 'chef:kinemon', MONET = 'chef:monet';
-  const G5 = [SMOKER, TASHIGI], CIVIL = G5.map((c) => '!' + c), LAC_OUVERT = [['!cage_ouverte', APRES]];
-  const decor = (cle, modele, x, y, l, p, plus) => ({ cle, genre: 'chose', fige: true, decor: true, modele, x, y, l, p, invite: '', ...plus });
-  const nuages = (nom, l, si) => l.map(([x, y], i) => ({ cle: `${nom}_${i}`, genre: 'chose', modele: 'nuage_gaz', teinte: i, x, y, decor: true, plat: true, sansOmbre: true, invite: '', si }));
-
-  // --- la lumiere : la moitie de l'ile gele, l'autre moitie se voit au loin ---------------------------------------------
-  const NEIGE = { glace: ['glace', ['#7cb4d0', '#a0d0e4', '#c8e8f4', '#ecfaff', '#ffffff']], nu: ['neige', ['#98b0c4', '#bcd0dc', '#dce8ee', '#f8fcff']], herbe: ['neige', ['#8ca8bc', '#b0c8d8', '#d4e4ec', '#f4fafc']], terre: ['neige', ['#a4b8c8', '#c4d4de', '#e0eaee', '#fcfeff']], dalle: ['dalle', ['#747c88', '#9098a2', '#b0b8c0', '#d8dee2']], crete: ['roche', ['#4c5868', '#687686', '#8c9aa8', '#bcc8d2']] };
-  const FER = { nu: ['dalle', ['#54565e', '#6e727a', '#8c9096', '#b4b8ba']], herbe: ['dalle', ['#54565e', '#6e727a', '#8c9096', '#b4b8ba']], terre: ['dalle', ['#605c66', '#7c7882', '#9c98a0', '#c4c0c4']], dalle: ['dalle', ['#4c4e58', '#686c76', '#888c94', '#b0b4b8']], crete: ['dalle', ['#34303c', '#4a4654', '#666270', '#8c8896']] };
-  const EAU = { eau: ['#1c4c6c', '#3478a0', '#7cb8d0', '#f0fcff'], bord: '#ffffff', loin: '#8ca8bc', ferme: true };
-  const FROID = { ...EAU, soleil: ['#e4ecf8', 2.3, [-5, 9, 3]], ciel: ['#c4d8ec', '#6c7c94', 1.6], voute: ['#54708c', '#84a0b8', '#b8ccd8', '#ece4dc'], brume: ['#c4d4e0', 24, 56], air: ['#ffffff', 'neige', 90] };
-  const GAZ = { ...EAU, soleil: ['#d8b8ec', 1.9, [-5, 9, 3]], ciel: ['#b898cc', '#54406c', 1.5], voute: ['#3c2c54', '#6c5088', '#a484b8', '#d8c0dc'], brume: ['#b498cc', 16, 42], air: ['#e8d0fc', 'neige', 60], loin: '#80689c' };
-  const FETE = { ...EAU, soleil: ['#ffd4d8', 2.2, [-5, 7, 3]], ciel: ['#e8d4e8', '#80788c', 1.6], voute: ['#4c5c8c', '#8c84a8', '#e0a890', '#ffe0b0'], brume: ['#e4d4cc', 26, 60], air: ['#ffffff', 'neige', 50] };
-  const TUBES = { eau: ['#1c1a28', '#2c283c', '#443c58', '#7c6c94'], bord: '#7c6c94', loin: '#24202e', ferme: true, sols: { ...FER, crete: ['tole', ['#2a2834', '#363442', '#444252', '#565466']] }, cloison: { haut: '#5e5c70', clair: '#76748a', bas: ['#2a2836', '#424054', '#5c5a70', '#8482a0'], peau: 'metal' } };
-  const COULOIR = { ...TUBES, soleil: ['#e0c8f0', 1.9, [-4, 9, 4]], ciel: ['#b8a0d0', '#443854', 1.5], voute: ['#1c1828', '#2c2638', '#443a54', '#6c5c80'], brume: ['#8c74a4', 18, 44], air: ['#d8b8f4', 'poussiere', 60] };
-  const PROPRE = { ...TUBES, soleil: ['#ffe8c8', 2.4, [-4, 9, 4]], ciel: ['#c8d0dc', '#4c4c5c', 1.6], voute: ['#24242e', '#383a46', '#545866', '#808490'], brume: ['#98a0ac', 24, 56], air: ['#ffffff', 'poussiere', 30] };
-
-  // --- ce qu'on retrouve --------------------------------------------------------------------------------------------------
-  const DESSINS = semer('dessin', { modele: 'dessin_enfant', plat: true, invite: 'Ramasser le dessin', titre: 'Un dessin d\'enfant', son: 'affiche' }, [
-    { zone: 'cachot', x: 13, y: 9, si: ['liste_dessins'], plus: { teinte: 1 }, dit: 'Trois enfants qui se tiennent la main. Ils sont plus grands que la maison. Quelqu\'un a posé une tasse de café dessus.' },
-    { zone: 'couloirs', x: 7, y: 13, si: ['liste_dessins'], plus: { teinte: 2 }, dit: 'Un bateau, la mer, et une dame sur le quai. La dame a de très grands bras. Au dos : « Maman, elle est encore là, elle attend. »' },
-    { zone: 'prod', x: 9, y: 20, si: ['liste_dessins'], plus: { teinte: 3 }, dit: 'Un bonhomme avec des cornes et un grand sourire. « LE GENTIL MAÎTRE. » On a repassé sur le mot « gentil » avec un autre crayon. Beaucoup de fois.' },
-  ]);
-  const COEURS = semer('coeur', { modele: 'coeur_cube', invite: 'Prendre le cube', titre: 'Un cœur dans un cube', son: 'cristal' }, [
-    { zone: 'cachot', x: 2, y: 8, si: ['liste_coeurs'], plus: { teinte: 0 }, dit: 'Il servait de presse-papier. Il bat très vite, comme quelqu\'un qui court. Son propriétaire doit être en train de courir.' },
-    { zone: 'couloirs', x: 23, y: 16, si: ['liste_coeurs'], plus: { teinte: 1 }, dit: 'On l\'a rangé sur une étagère, entre deux boîtes de vis. Étiquette : « Marine, taille moyenne. » Il bat tout doucement. Il dort.' },
-    { zone: 'prod', x: 34, y: 20, si: ['liste_coeurs'], plus: { teinte: 2 }, dit: 'Celui-là saute dans tous les sens. Tu le tiens à deux mains. Quelque part dehors, quelqu\'un doit se demander pourquoi il a si chaud.' },
-  ]);
-
-  // --- les lieux ----------------------------------------------------------------------------------------------------------
-  const GLACONS = [[21, 10], [23, 10], [16, 11], [18, 13], [23, 9], [19, 12], [19, 7], [20, 10], [13, 7], [13, 12], [15, 12], [22, 13], [21, 14], [18, 10], [20, 11]];
-  const lac = {
-    nom: 'Le lac gelé', sous: 'Côté nord : ça gèle. À trente pas du feu', biome: 'neige', semis: 'grele', taille: [44, 28], graine: 61, teintes: { ...FROID, sols: NEIGE }, eclaircie: { si: ['rendus'], teintes: FETE }, fete: { si: ['depart'], genre: 'neige' },
-    traits: [['terre', 22, 14, 20, 12.4, 0.14], ['mont', 22, 2, 18, 2], ['glace', 12, 7, 12, 8], ['boite', 20, 17, 5, 11, '_'], ['sentier', 22, 18, 35, 12], ['sentier', 35, 12, 38, 6], ['enclos', 5, 16, 6, 5, 8], ['pre', 34, 21, 5, 3], ['bois', 15, 22, 4, 2, 0.2], ['bois', 32, 22, 5, 2, 0.2]],
-    epreuve: { fait: 'manteaux', si: ['jambes_vues'], genre: 'glace', nom: 'Des manteaux au milieu du lac', consigne: 'Attrape la caisse', but: 'caisse_lac', son: 'parfait', bravo: 'Tu arrives sur la caisse à plat ventre. Dedans : des manteaux, des bonnets, des moufles. Tout sent le mouton mouillé. Tu n\'as jamais rien senti d\'aussi bon.', puis: [{ paie: 1 }, { gain: { ecus: 230, xp: 210 } }] },
-    choses: [
-      { cle: 'caisse_lac', genre: 'chose', modele: 'caisse_manteaux', x: 19, y: 10, jeu: true, invite: 'Attraper les manteaux' }, ...GLACONS.map(([x, y], i) => ({ cle: 'glacon' + i, genre: 'chose', fige: true, decor: true, modele: i % 4 ? 'bloc_glace' : 'pic_glace', teinte: i, x, y, invite: '' })),
-      { cle: 'centaure', genre: 'pnj', x: 25, y: 20, sens: -1, gens: 'centaure' }, { cle: 'jambes_lac', genre: 'pnj', x: 30, y: 17, sens: 1, si: ['jambes_vues', '!jambes_suivies'], gens: 'jambes_lac' }, { cle: 'barbe_brune', genre: 'pnj', x: 33, y: 9, sens: -1, si: ['patrouille_battue'], gens: 'barbe_brune' },
-      adversaire('patrouille', 35, 11, { troupe: ['hache:gaz', 'pirate_tireur:gaz', 'hache:gaz'], noms: ['Homme en jaune', 'Tireur masqué', 'Homme en jaune'], gagne: ['patrouille_battue'], sens: -1, si: ['manteaux', '!patrouille_battue'] }),
-      coffre('coffre_lac', 7, 18), barre('rocher_lac', 'rocher', 8, 20), decor('pic_froid', 'pic_punk', 8, 1, 8, 2, { teinte: 1 }), decor('pic_froid_b', 'pic_punk', 25, 1, 8, 2, { teinte: 1 }),
-    ],
-    meubles: [{ meuble: 'pic_glace', x: 27, y: 9 }, { meuble: 'pic_glace', x: 9, y: 9, teinte: 1 }, { meuble: 'congere_drum', x: 28, y: 21, teinte: 2 }, { meuble: 'congere_drum', x: 17, y: 18 }, { meuble: 'panneau_danger', x: 18, y: 21 }],
-  };
-  const cour = {
-    nom: 'La cour du laboratoire', sous: 'PH-006. Quelqu\'un a effacé « désaffecté »', biome: 'neige', semis: 'grele', taille: [44, 28], graine: 62, teintes: { ...FROID, sols: NEIGE }, eclaircie: { si: ['cage_ouverte', AVANT], teintes: GAZ }, fete: { si: ['rendus'], genre: 'neige' },
-    traits: [['terre', 22, 14, 20, 12.4, 0.12], ['mont', 22, 1.6, 19, 1.8], ['boite', 3, 8, 38, 6, '_'], ['boite', 20, 12, 5, 16, '_'], ['boite', 38, 10, 4, 5, '_'], ['enclos', 32, 17, 6, 5, 35], ['pre', 9, 20, 5, 3], ['bois', 9, 23, 4, 1.6, 0.2]],
-    batiments: [
-      { cle: 'labo_ext', modele: 'labo_punk', x: 14, y: 4, l: 16, p: 4, porte: 8, dans: 'biscuits', si: ['echange'], ferme: 'La grande porte du laboratoire. Deux hommes se battent juste devant. Pour entrer, il faudrait passer entre une épée et une matraque.' },
-      { cle: 'aile_ext', modele: 'aile_punk', x: 4, y: 5, l: 6, p: 3, porte: 3, dans: 'cachot', si: ['alliance'], ferme: 'Une petite porte rouge. « SALON DU MAÎTRE. Frapper, essuyer ses pieds, admirer. » C\'est fermé. Il vaudrait mieux ne pas y aller sans plan.' },
-    ],
-    choses: [
-      { cle: 'law_cour', genre: 'pnj', x: 21, y: 11, sens: 1, si: ['!echange'], gens: 'law_cour' }, { cle: 'smoker_cour', genre: 'pnj', x: 25, y: 12, sens: -1, si: ['!echange'], gens: 'smoker_cour' }, { cle: 'smoker_corps', genre: 'pnj', x: 27, y: 12, sens: -1, si: ['echange', '!rendus'], gens: 'smoker_corps' }, { cle: 'tashigi_corps', genre: 'pnj', x: 29, y: 13, sens: -1, si: ['echange', '!rendus'], gens: 'tashigi_corps' },
-      { cle: 'g5_cour', genre: 'pnj', x: 31, y: 11, sens: -1, si: ['echange'], gens: 'g5_cour' }, { cle: 'jambes_cour', genre: 'pnj', x: 11, y: 14, sens: 1, si: ['jambes_suivies', '!jambes_rendues'], gens: 'jambes_cour' }, { cle: 'samourai', genre: 'pnj', x: 8, y: 14, sens: 1, gens: 'samourai' }, { cle: 'tas_samourai', genre: 'chose', fige: true, decor: true, modele: 'congere_drum', x: 8, y: 15, invite: '', si: ['!jambes_rendues'] },
-      { cle: 'momo', genre: 'pnj', x: 6, y: 13, sens: 1, si: [APRES, '!avec:kinemon'], gens: 'momo' }, { cle: 'law_fete', genre: 'pnj', x: 26, y: 16, sens: -1, si: [APRES, '!depart'], gens: 'law_fete' }, { cle: 'smoker_fete', genre: 'pnj', x: 28, y: 14, sens: -1, si: ['rendus'], gens: 'smoker_fete' },
-      { cle: 'biyo_cour', scene: 'biyo', genre: 'pnj', x: 14, y: 17, sens: 1, si: [APRES, ['!depart', '!dessins_payes']], gens: 'biyo' }, { cle: 'mocha_cour', genre: 'pnj', x: 16, y: 19, sens: 1, si: [APRES, '!depart'], gens: 'mocha_cour' }, { cle: 'sind_cour', genre: 'pnj', x: 30, y: 17, sens: -1, si: [APRES, '!depart'], gens: 'sind_cour' },
-      chose('marmite', 'marmite_g5', 19, 16, 'Sentir la marmite', { si: [APRES], fige: true }), { cle: 'trait', genre: 'chose', modele: 'trait_neige', x: 18, y: 19, l: 8, p: 1, plat: true, decor: true, sansOmbre: true, si: [APRES], invite: '' }, { cle: 'wagon', genre: 'chose', fige: true, modele: 'wagon_r66', x: 32, y: 14, l: 5, p: 2, si: [APRES], invite: 'Regarder le wagon' },
-      ...nuages('gaz_cour', [[17, 24], [21, 25], [24, 24], [28, 24], [13, 23], [32, 24]], ['cage_ouverte', AVANT]), { cle: 'statue_cour', genre: 'chose', modele: 'statue_gaz', x: 18, y: 22, si: ['cage_ouverte', AVANT], invite: 'Regarder la statue' },
-      coffre('coffre_cour', 34, 19), barre('grille_cour', 'grille', 35, 21),
-    ],
-    meubles: [{ meuble: 'fut_geant', x: 12, y: 9 }, { meuble: 'tas_ferraille', x: 32, y: 9 }, { meuble: 'panneau_danger', x: 18, y: 14 }, { meuble: 'congere_drum', x: 37, y: 15, teinte: 1 }, { meuble: 'pic_glace', x: 5, y: 18 }],
-  };
-  const couloirs = {
-    nom: 'Les couloirs', sous: 'Porte 1, porte 2, porte 3. Le gaz ne sait pas lire, il les prend toutes', biome: 'ruines', semis: 'usine', taille: [46, 26], graine: 63, teintes: COULOIR, eclaircie: { si: ['gaz_passe'], teintes: PROPRE },
-    traits: [['boite', 1, 4, 44, 21, '^'], ['boite', 3, 9, 40, 5, '_'], ['boite', 3, 7, 7, 8, '_'], ['boite', 5, 14, 5, 12, '_'], ['boite', 21, 14, 4, 4, '_'], ['boite', 30, 7, 13, 8, '_'], ['boite', 34, 5, 5, 3, '_']],
-    epreuve: { fait: 'gaz_passe', si: ['cage_ouverte', AVANT], genre: 'souffles', nom: 'Le gaz entre par les portes', but: 'vanne', abri: [8, 11], jet: 'gaz', periode: 3300, gronde: 900, jaillit: 1500, bouches: [[12, 9, 3, 5, 300], [18, 9, 3, 5, 1500], [26, 9, 3, 5, 2700]], chute: 'vent', son: 'porte', mot: 'Le nuage te frôle. Tes doigts deviennent blancs, puis durs, comme du plâtre. Tu recules, tu secoues la main. Elle craque. Elle revient.', consigne: 'Quand la grille siffle, recule', bravo: 'Tu tournes la roue. Une fois, deux fois. Au bout du couloir, les portes claquent, l\'une après l\'autre. Le gaz reste derrière. Il gratte.', puis: [{ paie: 1 }, { gain: { ecus: 250, xp: 230 } }] },
-    choses: [
-      { cle: 'vanne', genre: 'chose', modele: 'vanne_gaz', x: 32, y: 10, jeu: true, invite: 'Tourner la vanne' }, { cle: 'g5_couloir', genre: 'pnj', x: 5, y: 11, sens: 1, gens: 'g5_couloir' }, ...DESSINS.dans('couloirs'), ...COEURS.dans('couloirs'), coffre('coffre_couloirs', 41, 13), chose('statue_couloir', 'statue_gaz', 21, 15, 'Regarder la statue', { teinte: 1 }),
-      ...[4, 11, 15, 19, 23, 27].map((x, i) => decor('mur_' + i, 'mur_labo', x, i ? 8 : 6, 4, 1, { teinte: i })), decor('mur_e', 'mur_labo', 30, 6, 4, 1, { teinte: 1 }), decor('mur_f', 'mur_labo', 39, 6, 4, 1),
-    ],
-    meubles: [{ meuble: 'tuyaux_sad', x: 37, y: 13 }, { meuble: 'classeurs', x: 41, y: 8 }, { meuble: 'panneau_danger', x: 10, y: 14 }],
-  };
-  const prod = {
-    nom: 'La salle des cuves', sous: 'SAD. Trois lettres roses, et beaucoup de gardes', biome: 'ruines', semis: 'usine', taille: [46, 28], graine: 64, poses: { G: [23, 9], B: [30, 8] }, plus: { G1: { si: [['coeur_rendu', APRES]] } }, teintes: { ...TUBES, soleil: ['#ffc8f0', 2.2, [-4, 9, 4]], ciel: ['#d0a0d0', '#4c3858', 1.55], voute: ['#241828', '#3c2840', '#5c3c60', '#8c5c8c'], brume: ['#a070a4', 22, 52], air: ['#ffb8f4', 'poussiere', 60] }, eclaircie: { si: [APRES], teintes: PROPRE },
-    traits: [['boite', 2, 3, 42, 24, '^'], ['boite', 5, 6, 36, 16, '_'], ['boite', 21, 21, 5, 7, '_']],
-    choses: [
-      ...[[6, 6], [10, 6], [14, 6], [32, 6], [36, 6], [6, 11], [36, 11], [6, 16], [36, 16]].map(([x, y], i) => decor('cuve_' + i, 'cuve_sad', x, y, 2, 2, { teinte: i })), { cle: 'law_cuves', genre: 'pnj', x: 26, y: 20, sens: -1, si: ['!vergo_battu'], gens: 'law_cuves' }, { cle: 'law_lame', genre: 'pnj', x: 26, y: 17, sens: -1, si: ['vergo_battu', '!coeur_rendu'], gens: 'law_lame' },
-      adversaire('vergo_salle', 23, 16, { troupe: ['vergo', 'hache:gaz', 'pirate_tireur:gaz'], noms: ['Vergo', 'Homme en jaune', 'Tireur masqué'], gagne: ['vergo_battu'], sens: 1, si: ['gaz_passe', '!vergo_battu'] }), ...DESSINS.dans('prod'), ...COEURS.dans('prod'), coffre('coffre_prod', 39, 20), decor('tuyau_a', 'tuyaux_sad', 17, 6, 4, 1), decor('tuyau_b', 'tuyaux_sad', 26, 6, 4, 1, { teinte: 2 }),
-    ],
-    meubles: [{ meuble: 'creuset', x: 12, y: 13 }, { meuble: 'fioles_punk', x: 32, y: 19 }, { meuble: 'classeurs', x: 8, y: 19 }],
-  };
-  // --- les pieces -------------------------------------------------------------------------------------------------------------
-  const biscuits = {
-    nom: 'La salle des biscuits', sous: 'Des jouets, des lits, des bonbons. Et des enfants grands comme des maisons', biome: 'ruines', interieur: 'maison', tapis: [{ x: 5, y: 5, l: 6, p: 4, teinte: 0 }],
-    tons: { plancher: ['#a07c5c', '#c09c74', '#dcbc94', '#f4dcb8'], tapis: ['#4c7cb0', '#6c9ccc', '#94bce0', '#c8e0f4'], murs: { haut: '#f4d8a8', clair: '#fce8c4', bas: ['#c87c7c', '#dc9c94', '#ecbcac', '#f8d8c8'] } },
-    plan: ['E..W..W..W...E..', '................', '.l...l...l......', '................', '................', '................', '................', '..............b.', '................', '................', 'p..............1', '................'], legende: { l: ['lit_biscuit', 3, 2, {}], b: ['bol_bonbons', 1, 1, {}], 1: { genre: 'coffre', cle: 'coffre_biscuits' } },
-    choses: [
-      { cle: 'mocha', genre: 'pnj', x: 8, y: 5, sens: -1, si: [AVANT], gens: 'mocha' }, { cle: 'sind', genre: 'pnj', x: 4, y: 6, sens: 1, si: [AVANT], gens: 'sind' }, { cle: 'biyo', genre: 'pnj', x: 11, y: 6, sens: -1, si: [AVANT], gens: 'biyo' }, { cle: 'law_ombre', genre: 'pnj', x: 13, y: 4, sens: -1, si: ['enfants_vus', '!alliance'], gens: 'law_ombre' }, chose('bol', 'panneau', 13, 8, 'Lire l\'affichette'),
-    ],
-    meubles: [{ meuble: 'jouet_geant', x: 2, y: 8 }, { meuble: 'jouet_geant', x: 5, y: 10, teinte: 1 }, { meuble: 'jouet_geant', x: 14, y: 5, teinte: 2 }, { meuble: 'peluche', x: 1, y: 6 }],
-  };
-  const cachot = {
-    nom: 'Le salon du Maître', sous: 'Un canapé, un écran, une cage. Dans cet ordre', biome: 'ruines', interieur: 'maison', tapis: [{ x: 5, y: 5, l: 6, p: 3, teinte: 1 }],
-    tons: { plancher: ['#4c4854', '#666270', '#84808c', '#acaab0'], tapis: ['#4c2c6c', '#6c448c', '#9068b0', '#bc9cd4'], murs: { haut: '#8c8898', clair: '#a8a4b4', bas: ['#3c3648', '#544c64', '#706884', '#988fac'] } },
-    plan: ['.......W.....E..', '................', '.c........s.....', '................', '................', '................', '................', '................', '................', '................', 'p..............1', '................'], legende: { c: ['cage_labo', 4, 2, { teinte: 1 }], s: ['ecran_punk', 3, 1, {}], 1: { genre: 'coffre', cle: 'coffre_cachot' } },
-    choses: [
-      { cle: 'caesar_salon', genre: 'pnj', x: 8, y: 4, sens: -1, si: ['!cage_ouverte'], gens: 'caesar_salon' }, { cle: 'monet_bureau', genre: 'pnj', x: 13, y: 5, sens: -1, si: ['!cage_ouverte', '!' + MONET], gens: 'monet_bureau' }, { cle: 'law_salon', genre: 'pnj', x: 7, y: 7, sens: 1, si: ['cage_ouverte', '!gaz_passe', AVANT], gens: 'law_salon' }, chose('registre', 'pupitre', 14, 7, 'Lire le registre'), ...DESSINS.dans('cachot'), ...COEURS.dans('cachot'),
-    ],
-    meubles: [{ meuble: 'canape_punk', x: 6, y: 3 }, { meuble: 'fioles_punk', x: 13, y: 3 }, { meuble: 'fioles_punk', x: 1, y: 5, teinte: 2 }],
-  };
-
-  const medecin = { nom: 'Trafalgar Law', id: 'law', masque: { si: [LAW], nom: 'Penguin, ton second', id: 'v_penguin' } }, matelot = { nom: 'Une recrue du G-5', id: 'v_g5_transi' };
-  const gens = {
-    jambes: { nom: 'Des jambes', id: 'b_jambes' }, jambes_lac: { nom: 'Des jambes', id: 'b_jambes' }, jambes_cour: { nom: 'Des jambes', id: 'b_jambes' }, dragon: { nom: 'Dragon n° 13', id: 'dragonfeu' }, dragon_reveil: { nom: 'Dragon n° 13', id: 'dragonfeu' }, centaure: { nom: 'Un centaure enrhumé', id: 'v_centaure' }, barbe_brune: { nom: 'Barbe Brune', id: 'v_barbe_brune' }, patrouille: { nom: 'Un homme en jaune', id: 'v_homme_gaz' },
-    law_cour: medecin, law_ombre: medecin, law_salon: medecin, law_cuves: medecin, law_lame: medecin, law_fete: medecin, law_quai: medecin,
-    smoker_cour: { nom: 'Le vice-amiral Smoker', id: 'smoker', masque: { si: [G5], nom: 'Un colosse du G-5', id: 'v_g5' } }, smoker_corps: { nom: 'Smoker, mais dedans c\'est Tashigi', id: 'smoker', masque: { si: [G5], nom: 'Un colosse, mais dedans c\'est la recrue', id: 'v_g5' } }, tashigi_corps: { nom: 'Tashigi, mais dedans c\'est Smoker', id: 'tashigi', masque: { si: [G5], nom: 'Une recrue, mais dedans c\'est le colosse', id: 'v_g5_transi' } }, smoker_fete: { nom: 'Le vice-amiral Smoker', id: 'smoker', masque: { si: [G5], nom: 'Un colosse du G-5', id: 'v_g5' } },
-    g5_cour: matelot, g5_couloir: { nom: 'Un matelot du G-5', id: 'v_g5' }, samourai: { nom: 'Kin\'emon', id: 'kinemon', masque: { si: [KINE], nom: 'Un samouraï qui te ressemble', id: 'v_samourai' } }, momo: { nom: 'Momonosuke', id: 'b_momo' },
-    mocha: { nom: 'Mocha', id: 'v_mocha' }, mocha_cour: { nom: 'Mocha', id: 'v_mocha' }, sind: { nom: 'Sind', id: 'v_sind' }, sind_cour: { nom: 'Sind', id: 'v_sind' }, biyo: { nom: 'Biyo', id: 'v_biyo' }, caesar_salon: { nom: 'Caesar Clown', id: 'caesar' }, monet_bureau: { nom: 'Monet, la secrétaire', id: 'monet' }, vergo_salle: { nom: 'Vergo', id: 'vergo' },
-  };
-
-  // --- paroles --------------------------------------------------------------------------------------------------------------------
-  const histoire = {
-    dragon: [{ signe: '!', dit: ['(Un dragon. Un vrai. Rouge, avec des ailes grandes comme des voiles. Il garde la barrière du nord. Sur sa tête, entre les cornes, deux jambes GIGOTENT.)', '(Il baisse les yeux sur toi. Une lueur monte dans sa gorge. L\'air se met à trembler.)'], choix: [oui('Affronter le dragon', { puis: [{ combat: 'dragon' }] })] }],
-    dragon_reveil: [{ signe: '!', dit: ['(Le dragon ouvre un œil. Puis l\'autre. Il n\'était pas mort : il DORMAIT. Et quelqu\'un lui a tiré sur la tête.)', '(Il se lève. Il ne finit pas de se lever. Une lueur monte dans sa gorge.)'], choix: [oui('Affronter le dragon', { puis: [{ combat: 'dragon_reveil' }] })] }],
-    dragon_mort: [{ si: ['jambes_vues'], dit: ['Le dragon ne se relèvera pas. Il sent bon. C\'est très gênant : personne n\'ose le dire, mais tout le monde a faim.'] }, { dit: ['Le dragon est à terre, la langue dehors. Une pancarte pend à sa patte : « N° 13. PROPRIÉTÉ DU GOUVERNEMENT ». Sur sa tête, les jambes gigotent toujours.'] }],
-    jambes: [{ signe: '!', dit: ['(Une paire de jambes, plantée sur la tête du dragon, entre les cornes. Pas de ventre. Pas de tête. Elles donnent des coups de pied dans le vide. Elles portent des sandales.)', { si: [KINE], texte: '(Tu connais ces sandales. Tu baisses les yeux. Non : les tiennes sont là. Tu recomptes. Deux. Elles sont là. Tu recomptes encore.)' }, { choeur: 'punk_jambes', combien: 1 }], choix: [
-      oui('Tirer', { dit: ['POP. Elles tombent, elles se relèvent, elles s\'inclinent. Très poliment. Puis elles partent en courant vers le nord, là où il neige. La barrière était fermée : elles l\'ont ouverte à coups de pied.'], puis: [{ fait: 'jambes_vues' }, { son: 'refus' }] }),
-      oui('Leur dire bonjour', { dit: ['Elles s\'arrêtent. Elles réfléchissent, si c\'est possible. Elles font une révérence. Puis elles se dégagent d\'un coup, défoncent la barrière du nord, et disparaissent dans la neige.'], puis: [{ fait: 'jambes_vues' }, { son: 'refus' }] })] }],
-    jambes_lac: [{ signe: '!', dit: ['(Les jambes sautent d\'un pied sur l\'autre, au bord du lac. Elles ont froid. Dès qu\'elles te sentent approcher, elles se mettent au garde-à-vous.)'], choix: [oui('Les suivre des yeux', { dit: ['Elles montrent le nord-est, du bout de l\'orteil. Puis elles filent, tout droit, sans glisser une seule fois. Quelqu\'un, là-bas, doit les appeler très fort.'], puis: [{ fait: 'jambes_suivies' }] })] }],
-    jambes_cour: [{ dit: ['(Les jambes tournent en rond devant un tas de neige. Le tas de neige parle. Elles, elles n\'ont pas d\'oreilles. C\'est toute la difficulté.)'] }],
-    samourai: [
-      { si: ['depart', 'jambes_rendues'], dit: [{ si: ['!' + KINE], texte: 'Nous voguons vers Dressrosa. Un ami y est retenu, dans une usine. Le petit et moi, nous vous suivrons. De loin. Un samouraï ne demande pas de place à bord. Il attend qu\'on la lui propose.' }, { si: [KINE], texte: 'Vous et moi, nous cherchons le même ami, seigneur. À Dressrosa, dans une usine. J\'y serai avant vous. Ou après. J\'ai deux jambes, maintenant : tout est possible.' }] },
-      { si: ['jambes_rendues'], dit: ['Un samouraï n\'oublie pas. Ni un visage, ni une dette, ni la personne qui lui a rapporté ses JAMBES. Nous venons du pays de Wano. N\'en parlez à personne. Je viens de vous le dire ? ... Oubliez.'] },
-      { si: ['jambes_suivies'], signe: '?', dit: ['Vous LÀ ! Halte ! Je suis un samouraï du pays de Wano ! Je me tiens debout dans la neige, fier et droit ! (La neige lui arrive au ventre. Sous le ventre, en fait, il n\'y a rien.)', { si: [LAW], texte: 'Et VOUS ! Le bonnet tacheté ! C\'est VOUS qui m\'avez coupé en trois ! Je me vengerai ! ... Après. Ma tête, je l\'ai retrouvée. Mes jambes, je les SENS. Elles ont froid aux orteils. Où ? OÙ ?' }, { si: ['!' + LAW], texte: 'Un médecin au bonnet tacheté m\'a coupé en trois. Ma tête, je l\'ai retrouvée. Mes jambes, je les SENS. Elles ont froid aux orteils. Elles sont tout près. Où ? OÙ ?' }], choix: [
-        oui('« Derrière vous. »', { dit: ['Elles sautent sur lui. Clac. Il se lève, il tombe, il se relève. « MES JAMBES ! » Il les embrasse. C\'est difficile, d\'embrasser ses propres jambes. Il y arrive.'], puis: [{ fait: 'jambes_rendues' }, { son: 'soin' }, { paie: 3 }, { gain: { ecus: 240, xp: 220 } }] }),
-        oui('Porter les jambes jusqu\'à lui', { dit: ['Elles se débattent un peu. Clac. À l\'envers. Il marche vers toi en s\'éloignant. On recommence. Clac. « Un samouraï ne remercie pas », dit-il en pleurant. « Il s\'INCLINE. »'], puis: [{ fait: 'jambes_rendues' }, { son: 'soin' }, { paie: 3 }, { gain: { ecus: 240, xp: 220 } }] })] },
-      { dit: ['Passez votre chemin ! Un samouraï n\'a besoin de personne ! (Il dépasse d\'un tas de neige, à partir du ventre. Il grelotte.) ... Si vous croisez une paire de jambes, soyez aimables avec elles.'] },
-    ],
-    momo: [{ si: ['depart'], dit: ['(Le petit dragon rose dort dans la neige, roulé en boule. Dans son sommeil, il commande quelqu\'un. Il a l\'habitude, on dirait.)'] }, { dit: ['Je ne suis PAS un petit dragon ! Je suis Momonosuke ! J\'avais très faim, il y avait un fruit dans une vitrine, je l\'ai mangé. Voilà. (Son ventre gargouille.) Et je n\'accepte pas la soupe. ... Il en reste ?'] }],
-    centaure: [
-      { si: [APRES], dit: ['Le Maître m\'avait donné des pattes toutes neuves. J\'étais si content. ... Il ne connaissait même pas mon nom. Je lui ai demandé, quand on l\'a emmené. Il a dit : « Le tacheté ? »'] },
-      { si: ['manteaux'], dit: ['Tu as pris les manteaux ? Bah. On en a d\'autres. Le Maître pense à tout. Au nord-est, il y a la patrouille. Eux, ils ne sont pas enrhumés. Ils ont des masques.'] },
-      { dit: ['A... A... ATCHOUM. Pardon. Tu vas geler, en chemise. La caisse de manteaux a glissé au milieu du lac. Moi, j\'ai quatre pattes, alors je tombe quatre fois. Lance-toi tout droit, ça ne s\'arrête que contre un glaçon.'] },
-    ],
-    patrouille: [{ signe: '!', dit: ['Des intrus sur le lac ! Et ils ont pris NOS manteaux ! Le Maître a dit : personne ne sort, personne n\'entre. Et si quelqu\'un entre, il ne sort pas. ... C\'est clair, non ?'], choix: [oui('« Non. »', { puis: [{ combat: 'patrouille' }] }), oui('Leur rendre un bonnet', { dit: ['Il prend le bonnet. Il le met par-dessus son masque. « Merci. ATTAQUEZ-LES. »'], puis: [{ combat: 'patrouille' }] })] }],
-    barbe_brune: [
-      { si: [APRES], dit: ['Il nous a lancé le gaz dessus. À NOUS. Pour voir combien de temps on tiendrait. ... Le G-5 m\'arrête, il paraît. Ils m\'ont mis une couverture sur le dos. Et une autre sur la queue. C\'est la première fois qu\'on m\'arrête si gentiment.'] },
-      { si: ['cage_ouverte'], dit: ['C\'est quoi, ce nuage mauve ? Le Maître ne m\'en a pas parlé. Il me dit tout, pourtant. ... Il me dit tout, hein ?'] },
-      { dit: ['Je m\'appelle Barbe Brune. J\'étais capitaine, autrefois. Un homme m\'a pris mes jambes et mon nom. Le Maître m\'a ramassé dans la neige, et il m\'a donné celles-ci. Un crocodile. C\'est solide. C\'est un SAINT, cet homme.', { choeur: 'punk_barbe', combien: 1 }] },
-    ],
-
-    // --- la cour : deux hommes qui n'ont rien a faire la ---------------------------------------------------------------------------
-    law_cour: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: '(Un bonnet tacheté, des yeux cernés, une épée plus longue que lui.) Tiens. Vous étiez à Sabaody. ... Vous ne devriez pas être ici. (Une porte s\'ouvre derrière lui. Un enfant de quatre mètres passe la tête.) ... Et eux non plus.' }, { si: [LAW], texte: 'Capitaine ! Enfin ! (Penguin s\'accroche à une épée trop longue.) On a suivi votre plan ! Enfin, on l\'a écrit nous-mêmes, vous n\'étiez pas là. J\'ai dit que j\'étais vous. Le Maître m\'a cru. La Marine, moins.' }], choix: [
-      oui('« Baissez-vous ! »', { puis: [{ fait: 'echange' }, { scene: 'punk_echange' }] }), oui('« Qui sont ces enfants ? »', { dit: [{ si: ['!' + LAW], texte: 'Pose la question à l\'intérieur. (Une matraque siffle au-dessus de son bonnet. Il ne se retourne même pas.) Là, je suis occupé.' }, { si: [LAW], texte: 'J\'allais justement vous en PARLER ! (Une matraque siffle au-dessus de sa casquette. Il la perd. Il la rattrape.) C\'est quand vous voulez, capitaine, votre truc avec les mains !' }], puis: [{ fait: 'echange' }, { scene: 'punk_echange' }] })] }],
-    smoker_cour: [{ dit: [{ si: [TASHIGI], texte: 'COLONELLE ! On vous cherchait PARTOUT ! Le vice-amiral est au bateau, il a une rage de dents ! Alors j\'ai pris ses cigares, et j\'ai pris la suite ! (Il tousse.) Celui-là a volé des ENFANTS, colonelle !' }, { si: CIVIL, texte: 'Recule, pirate. Je m\'occuperai de toi après. (Il a trois cigares dans la bouche. C\'est une mauvaise journée.) Un navire de la Marine a disparu, avec des enfants dessus. On m\'a dit : « Accident. » Je n\'aime pas ce mot.' }, { si: [SMOKER], texte: 'VICE-AMIRAL ! On vous cherchait PARTOUT ! Alors j\'ai mis vos cigares, et j\'ai pris la suite ! (Il tousse. Il pleure. Il a allumé les trois du mauvais côté.) Celui-là a volé des ENFANTS, chef !' }] }],
-    smoker_corps: [{ dit: [{ si: CIVIL, texte: '(Le vice-amiral Smoker remonte des lunettes qu\'il n\'a pas.) C\'est moi. Tashigi. Ne RIEZ pas. J\'ai essayé de marcher, et j\'ai traversé un mur. Il fume tout seul, ce corps ! PARTOUT ! Comment fait-il ?' }, { si: [G5], texte: '(Le colosse se tient très droit, les mains derrière le dos.) C\'est moi, chef. La recrue. Je vois TOUT, d\'ici. Je vois par-dessus les gens. ... Je ne suis pas pressé de redescendre, chef.' }] }],
-    tashigi_corps: [{ dit: [{ si: CIVIL, texte: '(La colonelle Tashigi est assise en tailleur, un cigare aux lèvres, l\'air de vouloir mordre quelqu\'un.) Quoi. (Elle te souffle la fumée au nez.) Un mot. Un SEUL mot, et je t\'arrête.' }, { si: [G5], texte: '(La recrue a les poings sur les hanches et une voix de baleine.) JE SUIS TOUT PETIT, CHEF ! QUI A MIS LE MONDE SI HAUT ? ... Et j\'ai FROID. Il a tout le temps froid, ce gamin ? Pourquoi il ne l\'a jamais dit ?' }] }],
-    smoker_fete: [{ si: ['depart'], dit: [{ si: [...CIVIL, '!chef:aokiji'], texte: 'Je n\'ai rien vu. Je n\'ai vu ni pirates, ni wagon, ni soupe. (Il regarde vers le quai, longtemps.) Quelqu\'un m\'a sauvé la peau, ce soir. Quelqu\'un qui fait du froid. Lui non plus, je ne l\'ai pas vu.' }, { si: ['chef:aokiji'], texte: 'Je n\'ai rien vu. Ni pirates, ni wagon, ni soupe. (Il regarde un mur de glace, haut comme un phare, au milieu de la cour.) Quelqu\'un m\'a sauvé la peau, ce soir. Je ne demande pas qui. ... Merci, Kuzan.' }, { si: [TASHIGI], texte: 'Je n\'ai rien vu, colonelle. Ni pirates, ni wagon, ni soupe. (Il salue. Il renifle.) Le vice-amiral a gardé votre bureau. Il a mis une plante. Il l\'arrose avec ses cigares.' }, { si: [SMOKER], texte: 'Je n\'ai rien vu, chef. Ni pirates, ni wagon, ni soupe. Et vous, je vous ai vu partir avec eux, mais je n\'ai rien vu. (Il salue. Il renifle.) On garde votre bureau. On a mis une plante.' }] },
-      { dit: [{ si: CIVIL, texte: '(Il a son corps à lui. Il fume double, pour rattraper.) Les enfants rentrent chez eux. La Marine les ramène. On leur a promis. Et quand ma colonelle promet, elle trébuche, mais elle y arrive.' }, { si: [G5], texte: '(Il a son corps à lui. Il se tâte le ventre avec amitié.) Les enfants rentrent chez eux, chef. On les ramène, nous. On leur a promis. On a même fait des crêpes. C\'étaient les pires crêpes du monde. Ils en ont repris.' }] }],
-    g5_cour: [
-      { si: ['coeurs_payes'], dit: ['Chacun a repris le sien. On a comparé. Le mien fait un petit bruit, à la fin. Le médecin du bord dit que ce n\'est pas grave. Il dit que c\'est de la gentillesse.'] },
-      { si: ['liste_coeurs', ...COEURS.faits], signe: '?', dit: ['Les trois ! (Il en prend un. Il l\'essaie. Il secoue la tête. Il en prend un autre.) Non, celui-là, c\'est celui de Marcel, il est tout poilu. ... AH. Voilà. Oh. Ça fait du BIEN.', 'On s\'est cotisés. Les pires marines de la mer ont fait une quête, pour toi. Si tu le répètes, on dira que c\'est faux. On a une réputation de monstres.'], choix: [oui('Accepter', { puis: [{ fait: 'coeurs_payes' }, { paie: 3 }] })] },
-      { si: ['liste_coeurs'], dit: ['Il y en a trois. Les types en jaune les ont rangés dans leurs affaires : le salon du Maître, les couloirs, la salle du fond. Si tu entends « boum-boum » sans personne autour, c\'est ça.'] },
-      { signe: '?', dit: [{ si: ['!' + LAW], texte: 'Dis... L\'homme au bonnet, là. Il m\'a pris mon cœur. Pas comme dans les chansons. En VRAI. (Il a un trou carré dans la poitrine. On voit la neige au travers.) Ça ne fait pas mal. C\'est juste très VIDE.' }, { si: [LAW], texte: 'C\'est VOUS. Vous avez levé la main, tout à l\'heure, et mon cœur est parti. (Il a un trou carré dans la poitrine. On voit la neige au travers.) Vous ne l\'avez pas fait EXPRÈS ? ... C\'est presque pire.' }, 'On est trois comme ça. Et des hommes en jaune sont passés avec un balai, et ils ont ramassé nos cubes. Le vice-amiral dit que c\'est une perte de guerre. Moi, j\'y tenais. Il était à ma mère, un peu.'], choix: [oui('Promettre de les chercher', { puis: [{ fait: 'liste_coeurs' }] })] },
-    ],
-    statue_cour: [{ titre: 'Un homme en jaune', dit: ['Il courait vers la porte. Il a la main tendue. Il est blanc, et dur, et froid. Il respire encore, tout doucement, sous le plâtre. Son masque ne servait à rien. Le Maître le savait.'] }],
-    marmite: [{ titre: 'La marmite du G-5', dit: ['Mouton, dragon, patates, et une botte. On t\'explique que la botte donne du goût. Des marins et des pirates trempent leur pain dedans, côte à côte. Personne ne regarde personne. Tout le monde sourit.'] }],
-    wagon: [{ titre: 'Le wagon R-66', dit: ['Il a traversé toute l\'île, sous terre, avec des centaines de personnes dedans et la fumée derrière. Il n\'a plus de freins. Il n\'en a jamais eu. On vient de le lire sur la notice.'] }],
-
-    // --- la salle des biscuits ----------------------------------------------------------------------------------------------------------
-    mocha: [
-      { si: ['enfants_vus'], dit: ['Je n\'en ai plus mangé. Pas un seul. (Ses mains tremblent, si grandes, si petites.) J\'ai caché les autres. Si les petits en demandent, je leur dis qu\'il n\'y en a plus. C\'est moi la grande sœur, ici.'] },
-      { signe: '!', dit: ['Tu viens nous soigner ? (Elle s\'agenouille pour te parler. Elle est petite fille. Elle est haute comme deux hommes.) Le Maître dit qu\'on est malades. C\'est pour ça qu\'on grandit. On prend nos bonbons tous les jours. On est très sages.'], choix: [
-        oui('« Et vos parents ? »', { puis: [{ fait: 'enfants_vus' }, { scene: 'punk_enfants' }] }), oui('« Montre-moi un bonbon. »', { puis: [{ fait: 'enfants_vus' }, { scene: 'punk_enfants' }] })] },
-    ],
-    sind: [{ si: ['enfants_vus'], dit: ['J\'ai mal au ventre. J\'ai envie d\'un bonbon. J\'ai PAS envie d\'un bonbon. J\'ai envie d\'un bonbon. (Il serre une peluche. La peluche n\'a plus de coutures.) Mocha dit que ça va passer. Tu crois que ça va passer ?'] }, { dit: ['On joue à cache-cache ! C\'est toujours moi qui perds. Il n\'y a plus rien, ici, qui soit assez grand pour me cacher.'] }],
-    biyo: [
-      { si: ['dessins_payes'], dit: ['Je les donnerai à maman. Je lui dirai lequel est elle. (Il hésite.) Tu crois qu\'elle va me reconnaître ? J\'ai pris un peu de place, depuis.'] },
-      { si: ['liste_dessins', ...DESSINS.faits], signe: '?', dit: ['Mes DESSINS ! (Il les pose par terre, un par un, et il les lisse avec la paume. Sa paume est plus grande que les feuilles.) Il y a une tache sur celui-là. Ce n\'est pas grave. On dirait un soleil.', 'Tiens. C\'est ma boîte à trésors. Il y a des pièces dedans, je les trouve sous le canapé du Maître. Moi, je n\'en ai pas besoin. Je voulais juste qu\'on les REGARDE.'], choix: [oui('Accepter', { puis: [{ fait: 'dessins_payes' }, { paie: 3 }] })] },
-      { si: ['liste_dessins'], dit: ['Il y en a trois. Le Maître a dit qu\'il les accrochait dans son salon. Et dans le grand couloir. Et là où il travaille, avec les cuves roses. Il a dit qu\'il les AIMAIT.'] },
-      { si: ['enfants_vus'], signe: '?', dit: ['Dis... Tu te promènes partout, dans le laboratoire ? Nous, on n\'a jamais eu le droit. J\'ai fait des dessins pour le Maître. Trois. Il a dit : « Shurororo, je les garde précieusement. »', 'Je voudrais les revoir. Il y en a un pour maman. Je lui ai donné sans faire exprès.'], choix: [oui('« Je te les rapporte. »', { puis: [{ fait: 'liste_dessins' }] })] },
-      { dit: ['Regarde ! J\'ai dessiné un pirate ! Il est méchant, mais il a un beau chapeau. (Il te regarde. Il regarde sa feuille.) ... Je vais lui enlever un peu de méchant.'] },
-    ],
-    bol: [{ si: [APRES], titre: 'Une affichette', dit: ['« Bonbons : autant que vous voulez ! » Quelqu\'un a tout barré. Quelqu\'un de très grand, avec un crayon très gros. En dessous : « PLUS JAMAIS. »'] }, { titre: 'Une affichette', dit: ['« Un bonbon le matin, un bonbon le soir. Ne PAS en donner aux adultes. Signé : le Maître, qui vous aime. » En tout petit : « Lot 10. Noter les tremblements. »'] }],
-    law_ombre: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: '(Il était là depuis le début, contre le mur, l\'épée sur l\'épaule.) Tu as vu. Bien. Moi aussi, quand j\'avais leur âge, quelqu\'un m\'a sorti d\'un endroit comme celui-ci. ... J\'ai une proposition. Écoute avant de rire.' }, { si: [LAW], texte: '(Penguin était là depuis le début, contre le mur.) Vous avez vu, capitaine. (Il ne sourit plus.) Vous m\'avez raconté, une fois. Quand vous aviez leur âge. L\'homme qui vous a sorti de là. ... On fait quoi ? Dites-le tout haut.' }], choix: [
-      oui('« Je t\'écoute. »', { si: ['!' + LAW], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] }), oui('« D\'accord. »', { si: ['!' + LAW], dit: ['Il n\'a encore rien dit. Il te regarde. Il vérifie que tu as bien compris qu\'il n\'a encore rien dit.'], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] }),
-      oui('Le dire tout haut', { si: [LAW], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] })] }],
-
-    // --- le salon -----------------------------------------------------------------------------------------------------------------------------
-    monet_bureau: [{ dit: ['(Elle a des ailes de neige et des lunettes en spirale. Elle écrit sans lever les yeux.) Vous êtes en avance. Le Maître adore qu\'on soit en avance. ... Quelqu\'un d\'autre lira mon rapport, avant lui. Quelqu\'un qui sourit beaucoup.'] }],
-    caesar_salon: [{ signe: '!', dit: ['Shurororo ! De la VISITE ! Installez-vous ! (Il flotte. Il n\'a pas de pieds. Il a des gants, des cornes, et une très haute idée de lui.) Vous avez vu mes petits ? Ils sont BEAUX, hein ? Ils ne durent que cinq ans, mais quels progrès !', { si: [CAESAR], texte: '... (Il s\'arrête. Il tourne autour de toi. Il se recoiffe dans ton reflet.) Shurororo. C\'est MOI. En moins brillant. Une copie ratée, sans doute. On en fait, le lundi. Tu iras dans la cage avec les autres.' }, { choeur: 'punk_caesar', combien: 1 }], choix: [
-      oui('Lui sauter dessus', { puis: [{ fait: 'cage_ouverte' }, { scene: 'punk_cage' }] }), oui('« Leurs parents les cherchent. »', { dit: ['Je leur ai dit que leurs enfants étaient MORTS. Un accident. J\'ai même pleuré. J\'ai été EXCELLENT. ... Pourquoi est-ce que vous me regardez comme ça ?'], puis: [{ fait: 'cage_ouverte' }, { scene: 'punk_cage' }] })] }],
-    law_salon: [{ dit: [{ si: ['!' + LAW], texte: 'Le gaz avance. La grande porte tiendra une heure. Les couloirs, moins. À l\'est de la cour, il y a une entrée. Au bout, une vanne. Ferme-la. Moi, je vais voir les cuves. Il y a quelqu\'un, là-bas, que je connais trop bien.' }, { si: [LAW], texte: 'Le gaz avance, capitaine. L\'entrée des couloirs est à l\'est de la cour. Au bout, il y a une vanne. (Penguin pose la main sur ta poitrine. Il ne sent rien battre.) ... Je passe devant. Ne courez pas trop vite.' }] }],
-    registre: [{ si: [APRES], titre: 'Le registre', dit: ['La dernière page est arrachée. Il reste une ligne, dans la marge : « Livraison à Dressrosa. Le client s\'impatiente, là-bas, dans le Nouveau Monde. Dire au jeune maître que tout va bien. »'] }, { titre: 'Un registre', dit: ['« Enfants arrivés : beaucoup. Enfants rendus : 0. » La plume est posée juste à côté. L\'encre est encore humide. L\'écriture est très jolie.'] }],
-
-    // --- les couloirs et les cuves ---------------------------------------------------------------------------------------------------------------
-    g5_couloir: [{ si: [APRES], dit: ['On a compté les gars. Il n\'en manque pas un. « Compte encore », m\'a-t-on dit. J\'ai recompté. Pas un. Alors les huit cents se sont assis par terre, tous en même temps. Et puis plus rien, pendant un moment.'] }, { si: ['gaz_passe'], dit: ['Tu as fermé la vanne ! On te croyait en PLÂTRE ! On avait déjà commencé à ne pas pleurer ! ... Au fond, dans la salle des cuves, il y a le vice-amiral Vergo. NOTRE chef. Dis-lui qu\'on arrive !'] },
-      { si: ['cage_ouverte'], dit: ['N\'y va PAS ! Le gaz sort des grilles. Ça siffle, et puis ça sort. Marcel y est allé. Regarde Marcel. (Il est tout blanc, au milieu du couloir. Il a la main levée. Il avait l\'air d\'avoir une idée.)'] }, { dit: ['Je garde ce couloir. Personne ne m\'a dit contre quoi.'] }],
-    statue_couloir: [{ si: [APRES], titre: 'Marcel, du G-5', dit: ['Le médecin a gratté le plâtre du nez, pour qu\'il respire. Le reste viendra demain. Marcel a déjà pu dire son idée. Elle n\'était pas bonne.'] }, { titre: 'Marcel, du G-5', dit: ['Un marin changé en statue. Il est encore tiède. Quelqu\'un lui a mis une écharpe. Un papier est épinglé dessus : « ON REVIENT. BOUGE PAS. »'] }],
-    law_cuves: [{ dit: [{ si: ['!' + LAW, 'gaz_passe'], texte: '(Il est à genoux. Il se tient la poitrine. Il n\'y a rien dedans.) C\'est lui. Vergo. Il a mon cœur dans la main. Il SERRE. ... Il a fait la même chose, il y a treize ans. À un homme bon. Moi, je regardais par une fente.' }, { si: [LAW, 'gaz_passe'], texte: 'Capitaine ! (Penguin te rattrape. Tu ne te souviens pas d\'être par terre.) C\'est Vergo. Il a votre cœur dans la main. Il SERRE. Regardez-le. Regardez-le bien. Vous aviez treize ans de moins, la dernière fois.' }, { si: ['!gaz_passe'], texte: 'Les cuves bouillonnent. Le rose est très joli. C\'est ça, le pire.' }] }],
-    vergo_salle: [{ signe: '!', dit: [{ si: ['!' + VERGO], texte: 'Vergo, base G-5. (Il a un bambou noir, une veste blanche, et une moitié de hamburger collée à la joue.) Les hommes m\'adorent. C\'est moi qui signe les rapports : « Naufrage, aucun survivant. » Il faut bien que quelqu\'un le fasse.' }, { si: [VERGO], texte: '(Même veste, même bambou, même bout de hamburger sur la joue.) Je suis Vergo. ... Non. TU es Vergo. (Il réfléchit.) Je n\'ai pas de jumeau. Ah, si. J\'en avais oublié un. Peu importe. Un seul de nous a mangé ce midi.' }, { choeur: 'punk_vergo', combien: 1 }], choix: [
-      oui('« Rends-lui son cœur. »', { si: ['!' + LAW], dit: ['Lequel ? (Il ouvre la main. Un cube, un battement. Il referme la main.) Celui-ci ? C\'est « monsieur » Vergo, pour lui. Il l\'a oublié. Je le lui rappelle.'], puis: [{ combat: 'vergo_salle' }] }), oui('« Rends-moi mon cœur. »', { si: [LAW], dit: ['C\'est « monsieur » Vergo. (Il serre. Tes genoux touchent le sol.) Tu l\'as toujours oublié. Même petit. Tu te relèves quand même. C\'est nouveau, ça.'], puis: [{ combat: 'vergo_salle' }] }), oui('« Tu as quelque chose sur la joue. »', { dit: ['Je sais. (Il ne savait pas.) Ça ne change rien. (Il devient noir, des pieds à la tête, comme son bambou.)'], puis: [{ combat: 'vergo_salle' }] })] }],
-
-    law_lame: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: '(Vergo est par terre. Law tend la main, et le cube roule jusqu\'à lui, comme un chien qui revient.) ... Il bat. (Il a l\'air surpris.) Recule un peu. Encore. Je vais couper quelque chose. Je ne suis pas sûr de savoir où m\'arrêter.' }, { si: [LAW], texte: '(Vergo est par terre. Penguin ramasse le cube à deux mains, comme un œuf.) Votre cœur, capitaine. Il bat fort. (Il te tend aussi ton épée. Il recule. Il recule encore.) ... Allez-y. On n\'a rien de prévu derrière.' }], choix: [oui('Reculer', { si: ['!' + LAW], puis: [{ fait: 'coeur_rendu' }, { scene: 'punk_vergo' }] }), oui('Tirer l\'épée', { si: [LAW], puis: [{ fait: 'coeur_rendu' }, { scene: 'punk_vergo' }] })] }],
-
-    // --- apres --------------------------------------------------------------------------------------------------------------------------------------
-    law_fete: [
-      { si: ['rendus'], dit: [{ si: ['!' + LAW], texte: 'Je ne mange pas de pain. (On lui a mis du pain dans chaque main.) ... Finissez. Ensuite, on se retrouve au quai, côté feu. J\'ai un appel à passer. Il ne va pas plaire.' }, { si: [LAW], texte: 'J\'ai prévenu tout le monde : pas de pain pour le capitaine. (Il y a trois pains devant toi.) On se retrouve au quai, côté feu ? Il y a cet appel à passer. Celui que vous préparez depuis treize ans.' }] },
-      { signe: '!', dit: [{ si: ['!' + LAW], texte: 'Tout le monde est là ? Les enfants, les marins, ton équipage. Personne ne manque. ... Reste une chose. Des gens se promènent encore dans le corps des autres. Rassemble-les, avant qu\'ils s\'habituent.' }, { si: [LAW], texte: 'Tout le monde est là, capitaine. Les enfants, les marins, votre équipage. Personne ne manque. ... Reste une chose. Des gens se promènent encore dans le corps des autres. C\'est à vous. La main. Comme tout à l\'heure.' }], choix: [oui('Rassembler tout le monde', { puis: [{ fait: 'rendus' }, { scene: 'punk_banquet' }, { paie: 1 }, { gain: { ecus: 480, xp: 700 } }] })] },
-    ],
-    mocha_cour: [{ dit: ['J\'ai jeté tous les bonbons. Toute seule. On m\'a dit qu\'il faudra du temps, et que je vais rapetisser. Pas trop. Je voudrais rester assez grande pour porter les autres.'] }],
-    sind_cour: [{ dit: ['Je me suis caché derrière le wagon. Personne ne m\'a trouvé. J\'ai GAGNÉ ! ... On voyait un peu mes pieds. Ils ont fait semblant. Ils sont gentils, les méchants.'] }],
-    law_quai: [{ signe: '!', dit: [{ si: ['chef:doflamingo'], texte: 'Écoute bien. Quelqu\'un s\'est assis dans ton fauteuil, à Dressrosa. Même manteau, même sourire. Il vend des fruits à Kaido, un des quatre Empereurs. Sans Caesar, plus de fruits. Tu veux l\'appeler ? Tu connais le numéro.' }, { si: ['chef:kaido'], texte: 'Écoute bien. L\'homme qui commande à Caesar vend des fruits à quelqu\'un qui porte ton nom, sur une autre île. Sans Caesar, plus de fruits. Et il y aura un seul Kaido de trop, sur cette mer. Pas deux.' }, { si: ['!' + LAW, '!chef:doflamingo', '!chef:kaido'], texte: 'Écoute bien. L\'homme qui commande à Caesar règne sur une île entière. Il vend des fruits à Kaido, un des quatre Empereurs. Sans Caesar, plus de fruits. Sans fruits, Kaido se fâche. Et ce ne sera pas contre nous.' }, { si: [LAW], texte: 'C\'est prêt, capitaine. (Penguin te tend l\'escargophone. L\'escargot a déjà des lunettes en pointe, et un sourire.) Sans Caesar, il n\'a plus de fruits à vendre à Kaido. Il va vous parler doucement. Il fait toujours ça, avant.' }, { choeur: 'punk_depart', combien: 1 }], choix: [oui('Décrocher l\'escargophone', { puis: [{ fait: 'depart' }, { scene: 'punk_depart' }, { pieces: 'equipe' }] })] }],
-  };
-
-  const DRAGON = { genre: 'chose', fige: true, modele: 'dragonfeu', x: 27, y: 8, l: 8, p: 4 }, DUEL = { troupe: ['dragonfeu'], noms: ['Dragon n° 13'], gagne: ['dragon_battu'], invite: 'Approcher du dragon' }; // il garde la barriere qui mene a la neige. dragon_reveil : pour qui avait deja libere les jambes, quand on le croyait mort
-  return {
-    lieux: { lac, cour, couloirs, prod, biscuits, cachot }, gens, scenes: { ...DESSINS.scenes, ...COEURS.scenes, ...histoire }, objets: {},
-    acquis: ['dragon_battu', 'jambes_vues', 'manteaux', 'patrouille_battue', 'echange', 'enfants_vus', 'alliance', 'cage_ouverte', 'gaz_passe', 'vergo_battu', 'coeur_rendu'],
-    fete: { si: ['depart'], genre: 'neige' }, embleme: { genre: 'chose', modele: 'labo_punk', x: 15, y: 1, l: 16, p: 4 },
-    chemins: [
-      { de: 'ile', a: 'lac', porte: { x: 22, y: 6, modele: 'porte_punk', invite: 'Passer du feu à la neige', serrure: [['jambes_vues', APRES]], ferme: 'Une barrière de fer, soudée par la chaleur. De l\'autre côté, il neige. Il faudrait un sacré coup de pied pour l\'ouvrir. Près du dragon, quelque chose en donne justement.' }, sortie: { x: 20, y: 27, sens: 'sud', l: 5 } },
-      { de: 'lac', a: 'cour', porte: { x: 38, y: 6, modele: 'porte_punk', teinte: 1, invite: 'Monter au laboratoire', serrure: [['patrouille_battue', APRES]], ferme: 'Le chemin du laboratoire. Des hommes en jaune le gardent, masque sur le nez. Avant de leur parler, il faudrait des manteaux : tes dents claquent plus fort que ta voix.' }, sortie: { x: 20, y: 27, sens: 'sud', l: 5, si: LAC_OUVERT } },
-      { de: 'cour', a: 'couloirs', porte: { x: 40, y: 10, modele: 'porte_punk', teinte: 1, invite: 'Entrer dans les couloirs', serrure: [['cage_ouverte', APRES]], ferme: 'L\'entrée de service. Une porte d\'acier, et un voyant rouge. « OUVERTURE EN CAS D\'ALERTE SEULEMENT. » Tout est très calme, pour l\'instant.' }, sortie: { x: 5, y: 25, sens: 'sud', l: 5 } },
-      { de: 'couloirs', a: 'prod', porte: { x: 36, y: 5, modele: 'porte_punk', invite: 'Entrer dans la salle des cuves', serrure: [['gaz_passe', APRES]], ferme: 'La porte de la salle des cuves. Elle ne s\'ouvre pas tant que le gaz circule. C\'est la première bonne idée que tu vois dans ce laboratoire. La vanne est juste à côté.' }, sortie: { x: 21, y: 27, sens: 'sud', l: 5 } },
-    ],
-    choses: [{ ...DRAGON, ...DUEL, cle: 'dragon', si: ['!jambes_vues', '!dragon_battu'] }, { ...DRAGON, ...DUEL, cle: 'dragon_reveil', teinte: 2, si: ['jambes_vues', '!dragon_battu'] }, { ...DRAGON, cle: 'dragon_mort', teinte: 1, si: ['dragon_battu'], invite: 'Regarder le dragon' }, { cle: 'jambes', genre: 'pnj', x: 26, y: 12, sens: -1, leve: 0.95, si: ['dragon_battu', '!jambes_vues'], gens: 'jambes' }, { cle: 'law_quai', genre: 'pnj', x: 24, y: 24, sens: -1, si: ['rendus', '!depart'], gens: 'law_quai' }],
-    histoire: {
-      nom: 'Le feu, la glace et les bonbons', bilan: 'Les enfants rentrent chez eux. Et quelqu\'un, très loin, a cessé de sourire.', etapes: [
-        { fin: [['dragon_battu', 'jambes_vues']], texte: 'Un dragon garde la barrière du nord. Il n\'a pas l\'air de vouloir bouger.', ou: 'dragon' }, { fin: ['jambes_vues'], texte: 'Quelque chose gigote, sur la tête du dragon. Quelque chose qui n\'a pas de haut.', ou: 'jambes' }, { fin: ['manteaux'], texte: 'Au nord, il gèle. Une caisse de manteaux est prise au milieu du lac.', ou: 'caisse_lac' }, { fin: ['patrouille_battue'], texte: 'Des hommes en jaune gardent le chemin du laboratoire, au nord-est du lac.', ou: 'patrouille' },
-        { fin: ['echange'], texte: 'Deux hommes se battent, devant la grande porte du laboratoire.', ou: 'law_cour' }, { fin: ['enfants_vus'], texte: 'On entend rire, derrière la grande porte. Des enfants.', ou: 'mocha' }, { fin: ['alliance'], texte: 'Quelqu\'un écoutait, au fond de la salle des biscuits.', ou: 'law_ombre' },
-        { fin: ['cage_ouverte'], texte: 'La petite porte rouge, à l\'ouest de la cour. Le Maître reçoit.', ou: 'caesar_salon' }, { fin: ['gaz_passe'], texte: 'Le gaz entre dans les couloirs, à l\'est de la cour. Atteins la vanne.', ou: 'vanne' }, { fin: ['vergo_battu'], texte: 'Vergo t\'attend dans la salle des cuves, au bout des couloirs.', ou: 'vergo_salle' }, { fin: ['coeur_rendu'], texte: 'Vergo est à terre. Quelqu\'un veut ranger cette salle à sa façon.', ou: 'law_lame' },
-        { fin: [APRES], texte: 'Caesar est au fond de la salle, derrière ses cuves.', ou: 'G1' }, { fin: ['rendus'], texte: 'Tout le monde est sorti. On allume un feu, dans la cour du laboratoire.', ou: 'law_fete' }, { fin: ['depart'], texte: 'On t\'attend au quai, côté feu. Avec un escargophone.', ou: 'law_quai' },
-      ],
-    },
-    quetes: [
-      { cle: 'jambes', nom: 'Des jambes sans personne', si: ['jambes_vues'], etapes: [{ fin: ['jambes_suivies'], texte: 'Les jambes ont filé vers le lac gelé.', ou: 'jambes_lac' }, { fin: ['jambes_rendues'], texte: 'Elles tournent autour d\'un tas de neige, dans la cour du laboratoire. Le tas parle.', ou: 'samourai' }], bilan: 'Un samouraï entier. À l\'endroit, du deuxième coup.' },
-      { cle: 'dessins', nom: 'Trois dessins pour maman', si: ['liste_dessins'], etapes: [{ fin: DESSINS.faits, texte: 'Les dessins de Biyo : le salon, les couloirs, la salle des cuves. {n} sur 3.', ou: DESSINS.faits.map((f, i) => [f, 'dessin_' + (i + 1)]) }, { fin: ['dessins_payes'], texte: 'Rapporte ses dessins à Biyo.', ou: [[APRES, 'biyo'], ['dessins_payes', 'biyo_cour']] }], bilan: 'Trois dessins, et une dame aux très grands bras.' },
-      { cle: 'coeurs', nom: 'Boum-boum', si: ['liste_coeurs'], etapes: [{ fin: COEURS.faits, texte: 'Trois cœurs dans des cubes : le salon, les couloirs, la salle des cuves. {n} sur 3.', ou: COEURS.faits.map((f, i) => [f, 'coeur_' + (i + 1)]) }, { fin: ['coeurs_payes'], texte: 'Rapporte les cœurs à la recrue du G-5, dans la cour.', ou: 'g5_cour' }], bilan: 'Trois cœurs rendus. Dont un tout poilu.' },
-    ],
-  };
-})(typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
-if (typeof module !== 'undefined') module.exports = BOURG_GOLFE;
-
-;
 // Dressrosa : les rues d'Acacia, le Colisee Corrida, le port sous la ville et le plateau du roi. Le cafe, le vestiaire et le terrier des Tontatta.
 // Law, Rebecca, Kyros, Sabo, Koala, Leo, Wicca, Riku, Violet, Fujitora, Bartolomeo, Cavendish, Gatz, Sugar, Trebol, Diamante et Doflamingo viennent du manga ; les paroles et les petites quetes sont de nous.
 var BOURG_MARCHE = (function (PLUME) {
@@ -4350,6 +4110,33 @@ var CONTREES = (function (ANCRES, ILOT, RECRUES, TENUES, HEURES, FICHES) {
 if (typeof module !== 'undefined') module.exports = CONTREES;
 
 ;
+// Le lieu de la derniere ile, hors de la carte : une seule plage, vue a trois heures de la meme nuit. Personne n'a jamais montre Laugh Tale : tout ici est invente. Regles : rire.js.
+var LAUGH_TALE = (function (ILOT) {
+  'use strict';
+
+  const decor = (cle, modele, x, y, l, p, plus) => ({ cle, genre: 'chose', fige: true, decor: true, modele, x, y, l, p, invite: '', ...plus });
+  const FICHE = {
+    id: 'rire', nom: 'Laugh Tale', sous: '', biome: 'plage', semis: 'palmeraie', taille: [44, 36], graine: 12, texte: '',
+    traits: [['forme', '.', 22, 33, 13, 31, 7, 26, 4, 19, 6, 12, 12, 7, 21, 5, 31, 6, 38, 11, 41, 18, 38, 26, 32, 31], ['boite', 8, 6, 28, 3, '^'], ['pre', 9, 15, 4, 5], ['pre', 35, 15, 4, 5], ['fleurs', 11, 21, 3, 2.4], ['fleurs', 33, 21, 3, 2.4], ['bois', 7, 17, 2.6, 5, 0.4], ['bois', 37, 17, 2.6, 5, 0.4], ['terre', 22, 24, 6, 5, 0.4], ['quai', 21, 29, 3, 4]],
+    poses: { D: [22, 33] }, choses: [decor('visage', 'visage_rire', 16, 11, 12, 4, { fige: false }), decor('pierre_a', 'pierre_rire', 12, 12, 2, 2), decor('pierre_b', 'pierre_rire', 30, 12, 2, 2, { teinte: 1 }), decor('fete_a', 'fete_rire', 13, 15, 2, 1), decor('fete_b', 'fete_rire', 29, 15, 2, 1, { teinte: 1 }), decor('oro', 'oro_rire', 33, 32, 8, 3, { fige: false })],
+    hote: { cle: 'x', salut: [], rappel: [], merci: [], apres: [] }, quete: { nom: '', faire: '', retour: '', bilan: '' }, epreuve: { genre: 'fouilles', nom: '', tas: [], vrai: '', puis: [] }, titre: '', but: '', fin: '', mot: '', arrivee: [],
+  };
+  const SOLS = { nu: ['sable', ['#c49a64', '#dcb880', '#f0d4a0', '#fff0cc']], herbe: ['herbe', ['#2c6438', '#44843f', '#6cac50', '#a8d878']], terre: ['sable', ['#b08850', '#cca86c', '#e4c890', '#f8e8c0']], dalle: ['dalle', ['#8c7c6c', '#ac9c88', '#ccbca4', '#ece0c8']], crete: ['roche', ['#5a4a44', '#86705f', '#b39a7c', '#dcc8a0']] };
+  /** Trois heures de la meme nuit : le soir, la nuit, l'aube. */
+  const HEURES = [
+    { sols: SOLS, soleil: ['#ffb068', 3.1, [-6, 5, 4]], ciel: ['#ffb890', '#5c4460', 1.4], voute: ['#4c3470', '#a8507c', '#f08858', '#ffd890'], loin: '#8c5870', brume: ['#e09078', 26, 66], eau: ['#3c2c60', '#74487c', '#d07c74', '#ffe0a8'], bord: '#ffe8c0', air: ['#ffe0a0', 'poussiere', 60] },
+    { sols: SOLS, soleil: ['#9cc0ff', 2.2, [5, 8, 4]], ciel: ['#6c84c8', '#28304c', 1.5], voute: ['#080c24', '#141c44', '#283870', '#5468a4'], loin: '#18204c', brume: ['#243058', 24, 62], eau: ['#060c24', '#122048', '#24407c', '#90b8f0'], bord: '#c0dcff', air: ['#ffe890', 'lucioles', 60] },
+    { sols: SOLS, soleil: ['#fff0d0', 3.3, [-4, 7, 5]], ciel: ['#fff0e0', '#8c8078', 1.7], voute: ['#4c8cd0', '#8cc0e8', '#ffd8c0', '#fff4d8'], loin: '#b0c4d8', brume: ['#fce0c8', 30, 74], eau: ['#1c70a8', '#38a0c8', '#80d0d8', '#ffffff'], bord: '#ffffff', air: ['#fff4d0', 'petales', 60] },
+  ];
+  const OU = [22, 17]; // la case de l'adversaire
+  let plan = null;
+  /** Le lieu, pret pour ARENE3D. k : l'heure, de 0 a 2. */
+  function lieu(k) { plan = plan || ILOT.creer(FICHE).zones.ile; const choses = plan.choses.filter((o) => o.decor); return { ile: { ...plan, cle: `rire${k}`, planche: `rire${k}`, palette: `rire${k}`, teintes: HEURES[k] }, objets: choses, etats: Object.fromEntries(choses.map((o) => [o.cle, { visible: true, ouvert: false, allume: true, angle: 0 }])), x: OU[0], y: OU[1] }; }
+  return { lieu, HEURES };
+})(typeof ILOT !== 'undefined' ? ILOT : require('./iles/ilot.js'));
+if (typeof module !== 'undefined') module.exports = LAUGH_TALE;
+
+;
 // Une ile vue du large : son plan reduit a une petite grille, ses reperes, ses arbres et ses couleurs. Fonctions pures, pour les deux cartes marines.
 var SILHOUETTES = (function (CONTREES, PLANS) {
   'use strict';
@@ -6863,8 +6650,54 @@ var ANNEAU = (function () {
 if (typeof module !== 'undefined') module.exports = ANNEAU;
 
 ;
+// L'aura du Haki des Rois : des eclairs noirs cernes de rouge, qui claquent autour de qui est alle a Laugh Tale (rire.js). Une seule planche, faite une fois, pour les deux rendus : une rangee qui passe derriere lui, une devant.
+// Un combattant la porte quand son unite a `rois: true`. Ce n'est qu'un dessin : elle ne change rien au combat.
+var FOUDRES = (function () {
+  'use strict';
+
+  const L = 104, H = 120, N = 16, PAS = 82; // la taille d'une image, leur nombre, et le temps de chacune en ms
+  const PIEDS = 108, CORPS = { x: 52, y: 66, l: 19, h: 38 }; // ou sont ses pieds, et la place qu'il prend au milieu
+  const TETE = 74; // combien de pixels de la planche fait celui qui la porte, des pieds a la tete
+  const NOIR = '#12060c', ROUGE = '#d81f38', VIF = '#ff7a78', BRAISE = '#7c0f26';
+  const DERRIERE = 13, DEVANT = 5, VIE = 3; // combien d'eclairs dans la boucle, de chaque cote, et combien d'images dure chacun
+  const des = (g) => { let s = g >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+
+  /** Le trajet brise d'un eclair : il part du bord du corps, s'ecarte, et se dedouble parfois. [[x, y]...], et sa branche. */
+  function trajet(alea, devant) {
+    const cote = alea() < 0.5 ? -1 : 1, haut = alea() * 2 - 1, k = devant ? 0.72 : 0.9; let x = CORPS.x + cote * CORPS.l * k * Math.sqrt(1 - haut * haut * 0.7), y = CORPS.y + haut * CORPS.h, cap = Math.atan2(haut * 0.7 - 0.25, cote) + (alea() - 0.5) * 0.7;
+    const points = [[x, y]], n = devant ? 4 : 5 + Math.floor(alea() * 3);
+    for (let i = 0; i < n; i++) { const vire = (i % 2 ? 1 : -1) * (0.5 + alea() * 0.75), long = (devant ? 5 : 6) + alea() * 6; x += Math.cos(cap + vire) * long; y += Math.sin(cap + vire) * long; points.push([Math.max(4, Math.min(L - 5, x)), Math.max(4, Math.min(PIEDS, y))]); }
+    let branche = null; if (alea() < (devant ? 0.3 : 0.65)) { const [a, b] = points[2], s = cap + (alea() < 0.5 ? 1.15 : -1.15); branche = [[a, b], [a + Math.cos(s) * 8, b + Math.sin(s) * 8], [a + Math.cos(s - 0.7) * 15, b + Math.sin(s - 0.7) * 15]].map(([u, v]) => [Math.max(4, Math.min(L - 5, u)), Math.max(4, Math.min(PIEDS, v))]); }
+    return { points, branche };
+  }
+  /** Une ligne en gros pixels, d'epaisseur e. */
+  function trait(c, points, e, couleur) {
+    c.fillStyle = couleur; const d = Math.floor(e / 2);
+    for (let i = 1; i < points.length; i++) { const [a, b] = points[i - 1], [x, y] = points[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(x - a), Math.abs(y - b)))); for (let k = 0; k <= n; k++) c.fillRect(Math.round(a + (x - a) * k / n) - d, Math.round(b + (y - b) * k / n) - d, e, e); }
+  }
+  /** Un eclair a cet age : il claque, il tient, il s'effiloche. */
+  function eclair(c, { points, branche }, age) {
+    const l = [points, ...(branche ? [branche] : [])]; if (age === VIE - 1) { l.forEach((q) => trait(c, q.slice(1), 1, BRAISE)); points.slice(1).forEach(([x, y]) => { c.fillStyle = ROUGE; c.fillRect(Math.round(x), Math.round(y), 2, 2); }); return; }
+    l.forEach((q, i) => trait(c, q, i ? 3 : age ? 4 : 5, ROUGE)); if (!age) points.forEach(([x, y]) => { c.fillStyle = VIF; c.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); }); l.forEach((q, i) => trait(c, q, i ? 1 : age ? 2 : 3, NOIR));
+  }
+  let faite = null;
+  /** La planche : N images de large ; en haut, ce qui passe derriere lui ; en bas, ce qui passe devant. */
+  function planche() {
+    if (faite) return faite; faite = document.createElement('canvas'); faite.width = L * N; faite.height = H * 2; const c = faite.getContext('2d'), alea = des(20271);
+    [[DERRIERE, 0], [DEVANT, 1]].forEach(([combien, rang]) => { for (let k = 0; k < combien; k++) { const e = trajet(alea, rang === 1), debut = Math.floor((k + alea() * 0.6) * N / combien); for (let age = 0; age < VIE; age++) { c.save(); c.translate(((debut + age) % N) * L, rang * H); c.beginPath(); c.rect(0, 0, L, H); c.clip(); eclair(c, e, age); c.restore(); } } });
+    return faite;
+  }
+  /** Quelle image montrer. decalage : chacun la sienne. */
+  const image = (ms, decalage = 0, calme = false) => (calme ? 3 : Math.floor((ms + decalage * 3) / PAS) % N);
+  /** Pour le rendu classique : la pose sur la toile, autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. rang : 0 derriere lui, 1 devant. */
+  function dessiner(c, { x, y, haut, rang, n, alpha = 1 }) { const f = haut / TETE; c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false; c.drawImage(planche(), n * L, rang * H, L, H, x - CORPS.x * f, y - PIEDS * f, L * f, H * f); c.restore(); }
+  return { L, H, N, PAS, PIEDS, CORPS, TETE, planche, image, dessiner };
+})();
+if (typeof module !== 'undefined') module.exports = FOUDRES;
+
+;
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -7041,7 +6874,8 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
     if (v.transe) dessinerHalo(c, v, hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, S.calme ? 0 : t);
-    dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1));
+    const foudre = u.rois && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
+    dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1)); if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 1 });
   }
 
   /** Pied et hauteur d'une unite a l'ecran, en rendu classique. */
@@ -7245,7 +7079,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
   return { L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS);
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES);
 
 ;
 // Marques au sol et jets des epreuves, rendu classique. Les teintes servent aussi au rendu HD (js/hd/marques3d.js).
@@ -8633,4 +8467,263 @@ var AMBIANCES = (function (K) {
       props: { grand: [K.epave, K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 1.8)], moyen: [(g) => K.pileCaisses(g), K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.9)], petit: [() => K.tonneau(), (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.4)] } },
   };
 })(KIT);
+
+;
+// Le greement des abordages : deux ponts cote a cote, leurs mats, leurs voiles. Les navires de la carte : flottille3d.js.
+var NAVIRE3D = (function (T, X, K, N) {
+  'use strict';
+
+  const TOILE = ['#c3b186', '#ddcda6', '#efe4c6', '#fbf5e0'], NEUTRE = { teinte: '#8b6a45', embleme: 'aucun' };
+
+  // --- voiles -------------------------------------------------------------------
+  /** Embleme peint au centre d'une voile, `pas` pixels par case. */
+  function signer(c, cle, x, y, pas, teinte) {
+    const grille = N.EMBLEMES[cle]; if (!grille) return; c.fillStyle = teinte;
+    grille.split(' ').forEach((ligne, j) => [...ligne].forEach((v, i) => { if (v === '1') c.fillRect(Math.round(x + (i - 4.5) * pas), Math.round(y + (j - 4.5) * pas), pas, pas); }));
+  }
+  /** Voile carree gonflee par le vent : coutures, ourlet a la couleur du navire, embleme. */
+  function voile(l, h, { teinte, embleme, toile = TOILE } = NEUTRE, echelle = 1) {
+    return K.panneau(`voilure${l},${h}${teinte}${embleme}${toile[2]}`, l, h, (c) => {
+      for (let x = 1; x < l - 1; x++) {
+        const u = x / l, creux = Math.sin(u * 3.14), bas = h - 3 - Math.round((1 - creux) * h * 0.08), haut = 1 + Math.round(creux * h * 0.03), k = u < 0.12 ? 1 : u < 0.55 ? 3 : u < 0.82 ? 2 : 1;
+        for (let y = haut; y < bas; y++) { const v = (y - haut) / (bas - haut); c.fillStyle = v > 0.9 ? teinte : v > 0.86 || x % 16 === 0 ? toile[Math.max(0, k - 1)] : v < 0.07 ? toile[0] : toile[k]; c.fillRect(x, y, 1, 1); }
+      }
+      signer(c, embleme, l / 2, h * 0.48, Math.max(2, Math.floor(h / 16)), teinte);
+    }, echelle);
+  }
+  /** Foc : un triangle de toile, du haut du mat vers la proue. sens : 1 vers la droite. */
+  function foc(l, h, teinte, sens, toile = TOILE) {
+    return K.panneau(`foc${l},${h}${teinte}${sens}${toile[2]}`, l, h, (c) => {
+      for (let y = 2; y < h - 1; y++) { const t = y / h, w = t * t * 0.25 * l + t * 0.72 * l; for (let x = 0; x < w; x++) { c.fillStyle = y > h - 8 ? teinte : x > w - 2 ? toile[0] : x % 14 === 0 ? toile[1] : t < 0.4 ? toile[2] : toile[3]; c.fillRect(sens > 0 ? x : l - 1 - x, y, 1, 1); } }
+    });
+  }
+
+  /** Cordage tendu entre deux points. */
+  function cordage([x1, y1, z1], [x2, y2, z2], e = 0.025) {
+    const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), m = new T.Mesh(K.geo('cube', () => new T.BoxGeometry(1, 1, 1)), K.couleur('#3a2c22')); m.scale.set(e, a.distanceTo(b), e); m.position.lerpVectors(a, b, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); return m;
+  }
+
+  // --- pont d'un abordage ---------------------------------------------------------
+  const MAT = 5.35, BOUT = 1, FLANC = 2, SABORDS = [1.7, 2.9, 4.1, 5.3];
+  /** Tout ce qui fait d'une coque un navire : lisses, sabords, mat, voiles, charge. cote : -1 le tien, a gauche ; 1 celui d'en face. */
+  function bord(cote, livree) {
+    const g = new T.Group(), b = K.bois(), fonce = livree.mat ? K.couleur(livree.mat) : K.boisSombre(), liston = K.couleur(livree.teinte), poser = (...o) => g.add(...o), x = (v) => cote * v, milieu = x(BOUT + 6);
+    poser(K.bloc(12, 0.13, 0.07, liston, milieu, -0.34, FLANC + 0.03), K.bloc(12, 0.06, 0.09, b, milieu, -0.13, FLANC + 0.03), K.bloc(12, 0.09, 0.08, b, milieu, 0, FLANC - 0.02), K.bloc(12, 0.09, 0.08, b, milieu, 0.36, -FLANC + 0.02));
+    for (let i = 0; i < 6; i++) poser(K.bloc(0.09, 0.4, 0.09, fonce, x(BOUT + 0.12 + i), 0, -FLANC + 0.02));
+    [-FLANC + 0.08, FLANC - 0.08].forEach((z) => poser(K.bloc(0.17, 0.46, 0.17, fonce, x(BOUT + 0.05), 0, z), K.bloc(0.22, 0.06, 0.22, liston, x(BOUT + 0.05), 0.46, z)));
+    SABORDS.forEach((v) => poser(K.bloc(0.36, 0.3, 0.04, K.couleur('#1b1210'), x(v), -0.86, FLANC + 0.01), K.bloc(0.4, 0.05, 0.2, liston, x(v), -0.54, FLANC + 0.1), K.bloc(0.13, 0.13, 0.26, K.couleur('#343a42'), x(v), -0.79, FLANC + 0.08)));
+    const mat = K.bloc(0.24, 7, 0.24, fonce, x(MAT), 0, -1.2), toile = voile(150, 96, livree), pointe = foc(108, 116, livree.teinte, -cote, livree.toile); toile.position.set(x(MAT + 0.35), 1.95, -1.02); pointe.position.set(x(MAT - 1.62), 1.5, -1.62);
+    poser(mat, K.bloc(4.1, 0.12, 0.12, fonce, x(MAT + 0.35), 4.32, -1.08), K.bloc(3.4, 0.1, 0.1, fonce, x(MAT + 0.35), 1.92, -1.1), toile, pointe, cordage([x(MAT), 4.6, -1.3], [x(BOUT + 0.1), 0.5, -FLANC + 0.1]), cordage([x(MAT), 4.4, -1.2], [x(MAT - 1.1), 0.38, -FLANC + 0.02]), cordage([x(MAT), 4.4, -1.2], [x(MAT + 0.9), 0.38, -FLANC + 0.02]));
+    const caisses = K.pileCaisses(1), tonneau = K.tonneau(), boulets = K.groupe(...[[-0.13, 0.11, 0.08], [0.13, 0.11, 0.08], [0, 0.11, -0.14], [0, 0.31, 0]].map(([bx, by, bz]) => { const q = new T.Mesh(K.geo('boulet', () => new T.IcosahedronGeometry(0.13, 1)), K.couleur('#3a4048')); q.position.set(bx, by, bz); q.castShadow = q.receiveShadow = true; return q; })); caisses.position.set(x(5.1), 0, 0.2); tonneau.position.set(x(5.5), 0, 1.15); boulets.position.set(x(4.75), 0, 1.6); poser(caisses, tonneau, boulets); return g;
+  }
+  const greer = (livrees) => { const g = new T.Group(); [-1, 1].forEach((cote, i) => g.add(bord(cote, (livrees && livrees[i]) || NEUTRE))); return g; };
+
+  return { voile, foc, cordage, greer, signer, NEUTRE };
+})(THREE, TEXTURES, KIT, NAVIRE);
+
+;
+// Construit une ile en relief : blocs textures, mer, ciel peint, accessoires et lumieres.
+var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
+  'use strict';
+
+  const ZONE = { x0: -15, x1: 15, z0: -8, z1: 7 }, MARCHE = 0.5, MER = -1.35, MARE = -0.17, FOND = -11.8, ROULIS = 0.011; // MARE : surface de l'eau dans un trou de l'arene
+  const COULEUR = (hex) => new T.Color(hex), plat = () => K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; });
+
+  // --- relief ----------------------------------------------------------------
+  /** Cases d'eau de l'arene, en blocs : celles ou l'on tombe, et celles que des planches enjambent. */
+  const trousDe = (terrain) => new Set(Object.keys(terrain).filter((c) => terrain[c] === 'mer' || terrain[c] === 'passerelle').map((c) => { const [x, y] = c.split(',').map(Number); return (x - 4) + ',' + (y - 2); }));
+  const ENTRE_COQUES = new Set([-1, 0].flatMap((i) => [-2, -1, 0, 1].map((j) => i + ',' + j)));
+  /** Deux ponts bord a bord, la mer tout autour et entre les deux. */
+  const reliefNavires = (trous) => { const vides = trous.size ? trous : ENTRE_COQUES; return (i, j) => (j < -2 || j > 1 || vides.has(i + ',' + j) ? null : 0); };
+  /** Hauteur du bloc (i, j), ou null dans la mer. L'arene occupe i de -4 a 3 et j de -2 a 1. */
+  function carteRelief(graine, trous) {
+    const n = X.bruit(graine + 3, 7), m = X.bruit(graine + 9, 5);
+    return (i, j) => {
+      const dx = Math.max(0, i > 0 ? i - 3 : -4 - i), dz = j < -2 ? -2 - j : j > 1 ? j - 1 : 0, u = ((i + 40) % 28) / 28, v = ((j + 40) % 28) / 28;
+      if (!dx && !dz) return trous.has(i + ',' + j) ? null : 0;
+      const cote = 7.6 + n(u, 0.3) * 3.4 - (j < -4 ? (-4 - j) * 1.1 : 0); if (dx > cote || j < -5 - m(u, 0.6) * 2.6 || j > 5) return null;
+      if (j >= 2) return dx < 2 && j === 2 ? 0 : -MARCHE * Math.min(2, Math.floor((j - 1) / 2 + n(u, v) * 0.7));
+      if (dx <= 1 && dz <= 1) return 0;
+      const pente = dx * 0.34 + dz * 0.12 + (n(u, v) - 0.45) * 1.3 - (dx < 3 ? 0.55 : 0);
+      return MARCHE * Math.max(0, Math.min(4, Math.round(pente)));
+    };
+  }
+
+  /** Taches de couleur continues d'un bloc a l'autre, calees sur les pixels du sol. */
+  function tacher(m) {
+    if (m.userData.tache) return m; m.userData.tache = true; m.customProgramCacheKey = () => 'sol';
+    m.onBeforeCompile = (s) => {
+      s.vertexShader = 'varying vec3 vSol;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vSol = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;\n#else\n vSol = (modelMatrix * vec4(position, 1.)).xyz;\n#endif');
+      s.fragmentShader = 'varying vec3 vSol; float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 qs = floor(vSol.xz*16.)/16.; float ts = floor((ns(qs*.55+9.)*.65 + ns(qs*1.7)*.35)*6.)/6.; diffuseColor.rgb *= mix(vec3(.80,.82,.90), vec3(1.10,1.08,1.02), ts);');
+    }; return m;
+  }
+
+  function materiauxBloc(a, biome) {
+    const cote = (coiffe) => K.matiere(`${biome}cote${coiffe}`, () => (a.coque ? X.bordage(a.cote, 11) : X.flanc(a.cote, 11, coiffe ? a.dessus : null, a.brique))), dessous = K.couleur(a.cote[0]);
+    const pile = (dessus, bord) => [bord, bord, dessus, dessous, bord, bord];
+    return {
+      dessus: [0, 1, 2].map((v) => pile(tacher(K.matiere(`${biome}dessus${v}`, () => X.MOTIFS[a.sol](a.dessus, 100, 40 + v * 7))), cote(!a.brique))),
+      dalle: [0, 1, 2].map((v) => pile(K.matiere(`${biome}dalle${v}`, () => X.dalle(a.dalle, 200 + v * 5, a.bois)), cote(false))), profond: pile(dessous, cote(false)),
+    };
+  }
+
+  /** Regroupe les blocs identiques pour les dessiner d'un coup. */
+  function instancier(liste, materiaux, alea, ecart = 0.03) {
+    const g = K.geo('blocsol', () => new T.BoxGeometry(1, MARCHE, 1)), im = new T.InstancedMesh(g, materiaux, liste.length), m = new T.Matrix4(), c = new T.Color();
+    liste.forEach((b, k) => { im.setMatrixAt(k, m.makeTranslation(b.x, b.y, b.z)); const ton = b.ton * (1 - ecart + alea() * ecart * 2); im.setColorAt(k, c.setRGB(ton, ton, ton)); });
+    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; return im;
+  }
+
+  function construireSol(a, biome, h, alea) {
+    const lots = { dessus: [[], [], []], dalle: [[], [], []], profond: [] }, g = new T.Group(), M = materiauxBloc(a, biome);
+    for (let i = ZONE.x0; i < ZONE.x1; i++) for (let j = ZONE.z0; j < ZONE.z1; j++) {
+      const y = h(i, j); if (y === null) continue;
+      const arene = i >= -4 && i <= 3 && j >= -2 && j <= 1, voisins = [h(i - 1, j), h(i + 1, j), h(i, j - 1), h(i, j + 1)], creux = voisins.filter((v) => v !== null && v > y).length, bas = Math.min(...voisins.map((v) => (v === null ? -2.5 : v)), h(i, j + 1) === null ? -2.5 : y);
+      const b = { x: i + 0.5, z: j + 0.5, ton: 1 - creux * 0.09 }, v = Math.floor(alea() * 3);
+      (arene ? lots.dalle : lots.dessus)[v].push({ ...b, y: y - MARCHE / 2 });
+      for (let p = y - MARCHE; p > bas - 0.01; p -= MARCHE) lots.profond.push({ ...b, y: p - MARCHE / 2, ton: Math.max(0.55, 0.95 - (y - p) * 0.12) });
+    }
+    ['dessus', 'dalle'].forEach((k) => lots[k].forEach((l, v) => { if (l.length) g.add(instancier(l, M[k][v], alea, k === 'dalle' ? 0.05 : 0.012)); })); if (lots.profond.length) g.add(instancier(lots.profond, M.profond, alea));
+    return g;
+  }
+
+  // --- mer -------------------------------------------------------------------
+  /** Image du rivage : blanc pres de la terre, noir au large. */
+  const distanceBlocs = (h) => {
+    const vues = new Map(), pleine = (i, j) => { const cle = i * 512 + j; let v = vues.get(cle); if (v === undefined) { v = h(i, j) !== null; vues.set(cle, v); } return v; }; // chaque case sert a des centaines de points
+    return (wx, wz) => { const i0 = Math.floor(wx), j0 = Math.floor(wz); let d = 2; for (let i = i0 - 2; i <= i0 + 2; i++) { const a = Math.max(i - wx, 0, wx - i - 1); if (a >= d) continue; for (let j = j0 - 2; j <= j0 + 2; j++) { const b = Math.max(j - wz, 0, wz - j - 1); if (b < d && pleine(i, j)) d = Math.min(d, Math.hypot(a, b)); } } return d; };
+  };
+  /** cadre : { x, z, l, p } en blocs, e : pixels par bloc. */
+  function rivage(distance, cadre, e) {
+    const l = cadre.l * e, p = cadre.p * e, toile = X.creerToile(l, p), c = toile.getContext('2d'), im = c.createImageData(l, p);
+    for (let y = 0; y < p; y++) for (let x = 0; x < l; x++) {
+      const d = Math.min(2, distance(x / e + cadre.x, y / e + cadre.z)), k = (y * l + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round(255 * (1 - d / 2)); im.data[k + 3] = 255;
+    }
+    c.putImageData(im, 0, 0); const t = new T.CanvasTexture(toile); t.flipY = false; return t;
+  }
+
+  const EAU_V = 'varying vec3 vM; varying float vP; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; vec4 v = viewMatrix * m; vP = -v.z; gl_Position = projectionMatrix * v; }';
+  // Un pixel de mer vaut un pixel de sol, 1/32 de case, et davantage au loin. Du dessous au dessus : la houle, les rides, le haut-fond, les vagues qui vont au bord, l'ecume, les eclats.
+  const EAU_F = `uniform float temps, lave, soleilX, grain; uniform vec3 c0, c1, c2, c3, brume; uniform vec2 brumeZ; uniform vec4 cadre; uniform sampler2D rive; uniform vec3 astre, dore; uniform float reflet; varying vec3 vM; varying float vP;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float trame(vec2 q){ vec2 a = mod(q, 4.), b = floor(a * .5); a = mod(a, 2.); return (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.)) / 16. - .47; }
+    void main(){
+      vec2 fin = fwidth(vM.xz); float pas = exp2(clamp(ceil(log2(max(fin.x, fin.y) * .8)), -5., -1.)); vec2 q = floor(vM.xz / pas), p = (q + .5) * pas; float t = temps * mix(1., .45, lave), g = trame(q); vec2 o = p * grain;
+      float houle = n(o*vec2(.34, .9) + vec2(t*.16, t*.09)) * .62 + n(o*vec2(1.1, 2.9) + vec2(-t*.24, t*.15)) * .38, k = houle + g * .13;
+      vec3 c = mix(c0, c1, k < .34 ? 0. : k < .47 ? .4 : k < .6 ? .75 : 1.); if (k > .71) c = mix(c1, c2, .4);
+      vec2 w = o*vec2(1.15, 2.7) + vec2(t*.2, -t*.12); w += (n(o*1.6 + t*.17) - .5) * 1.1; float ride = abs(n(w) - .5), force = n(o*vec2(.5, .8) - t*.1);
+      c = mix(c, c2, step(ride, .05) * step(.42, force) * .7); c = mix(c, c3, step(ride, .018) * step(.64, force) * .75);
+      float d = texture2D(rive, (p - cadre.xy) / cadre.zw).r, bord = d + sin(t*.8 + n(o*.6) * 5.) * .045 + (n(o*3.6 + vec2(t*.3, -t*.2)) - .5) * .16;
+      c = mix(c, c2, smoothstep(.2, .95, d + g*.12) * .5); c = mix(c, c3, step(fract((d + (n(o*2.1 - t*.15) - .5) * .16)*2.4 - t*.2), .1) * step(.4, d) * step(.45, n(o*2.3 + 7.)) * .8); c = mix(c, c3, step(.93, bord));
+      vec2 e = floor(p * 18.); float eclat = step(.972, h(e + floor(t * 3.))) * smoothstep(5.5, 0., abs(p.x - soleilX)) * step(.45, k); c += c3 * eclat * 2.2;
+      if (reflet > 0.) { vec2 r = vec2(n(o*vec2(2.6, 8.) + t*.5), n(o*vec2(3.1, 7.2) + vec2(19., 7.) - t*.43)) - .5; vec3 v = reflect(normalize(vec3(p.x, vM.y, p.y) - cameraPosition), normalize(vec3(r.x*.36, 1., r.y*.5))); float s = pow(max(dot(v, astre), 0.), 90.) * reflet * (.55 + houle) + g*.12; c = mix(c, dore, step(.34, s)*.38); c = mix(c, dore*1.25, step(.72, s)*.9); }
+      c *= mix(1., 1.1 + houle * 1.5, lave);
+      gl_FragColor = vec4(mix(c, brume, smoothstep(brumeZ.x, brumeZ.y, vP) * .85), 1.); }`;
+  const AUTOUR = { x: -20, z: -13, l: 40, p: 26 }, ARENE = { x: -4, z: -2, l: 8, p: 4 };
+  const HAUTEUR = 0.3; // le soleil se brise la ou l'oeil le retrouve : ici, vers le haut de l'image, au loin
+  /** D'ou vient le reflet du soleil. astre : { x } : sa place dans le tableau du lointain, de 0 a 1. */
+  const versAstre = (astre) => new T.Vector3(((astre && astre.x !== undefined ? astre.x : 0.7) - 0.5) * 1.5, HAUTEUR, -1).normalize();
+  function matiereEau(a, distance, cadre, e, grain = 1, astre = null) { // sans grain, tout le calcul des vagues serait vide, et l'eau brillerait en blanc
+    const u = { grain: { value: grain }, cadre: { value: new T.Vector4(cadre.x, cadre.z, cadre.l, cadre.p) }, temps: { value: 0 }, lave: { value: a.lave ? 1 : 0 }, soleilX: { value: (a.astre[1] - 0.5) * 30 }, brume: { value: COULEUR(a.brume[0]) }, brumeZ: { value: new T.Vector2(a.brume[1], a.brume[2]) }, rive: { value: rivage(distance, cadre, e) }, astre: { value: versAstre(astre) }, dore: { value: COULEUR((astre && astre.route) || a.soleil[0]) }, reflet: { value: astre && !a.lave ? (astre.reflet === undefined ? 1 : astre.reflet) : 0 } };
+    a.eau.forEach((c, i) => { u['c' + i] = { value: COULEUR(c) }; });
+    return new T.ShaderMaterial({ uniforms: u, vertexShader: EAU_V, fragmentShader: EAU_F });
+  }
+  /** cadre : la zone ou l'on dessine le rivage, a e points par unite ; grain : plus il est grand, plus les vagues sont petites ; taille : celle de l'eau, centree en z. Par defaut, celles d'une arene. */
+  function construireMer(a, distance, { cadre = AUTOUR, l = 60, p = 36, z = FOND + 18, niveau = MER, e = 4, grain = 1, astre = null } = {}) {
+    const m = new T.Mesh(new T.PlaneGeometry(l, p), matiereEau(a, distance, cadre, e, grain, astre)); m.rotation.x = -Math.PI / 2; m.position.set(0, niveau, z); return m;
+  }
+  /** Une mer de nuages, vue par un trou d'une case, ne serait qu'une tache blanche qui brille : on lui rend sa profondeur. */
+  const PALE = 0.7, CREUX = [[0, 0.62], [0, 0.8], [1, 0.9], [2, 0.95]]; // clarte a partir de laquelle l'eau est faite de nuages ; pour chaque ton : lequel reprendre, et ce qu'on en garde
+  const enCreux = (eau) => { const [r, v, b] = X.rvb(eau[0]); return (r * 0.3 + v * 0.59 + b * 0.11) / 255 < PALE ? eau : CREUX.map(([i, k]) => '#' + X.rvb(eau[i]).map((n) => Math.round(n * k).toString(16).padStart(2, '0')).join('')); };
+  /** Eau qui affleure dans les trous de l'arene. Une seule matiere pour toutes les cases, ou null s'il n'y en a pas. */
+  function construireMares(a, h, trous) {
+    if (!trous.size || a.navire) return null; const g = new T.Group(), loin = distanceBlocs(h), m = matiereEau({ ...a, eau: enCreux(a.eau) }, (x, z) => loin(x, z) * 5, ARENE, 16);
+    trous.forEach((c) => { const [i, j] = c.split(',').map(Number), q = new T.Mesh(plat(), m); q.position.set(i + 0.5, MARE, j + 0.5); g.add(q); }); g.userData = { matiere: m }; return g;
+  }
+
+  // --- ciel ------------------------------------------------------------------
+  function nuage(c, d, x, y, l, teintes) {
+    const boules = Array.from({ length: 7 }, (_, i) => [x + (i / 6 - 0.5) * l, y - Math.sin(i / 6 * 3.14) * l * 0.13 * (0.6 + d() * 0.8), l * (0.07 + d() * 0.075)]);
+    [2, 1, 0].forEach((k) => boules.forEach(([bx, by, r]) => { c.fillStyle = teintes[k]; for (let yy = -r; yy < r * 0.55; yy++) { const w = Math.sqrt(Math.max(0, r * r - yy * yy)) * (1 - k * 0.02), dec = (2 - k) * r * 0.2; if (yy - dec > r * 0.5 - (2 - k) * r * 0.42) continue; c.fillRect(Math.round(bx - w - dec * 0.4), Math.round(by + yy - dec), Math.round(w * 2 * (1 - (2 - k) * 0.12)), 1); } }));
+  }
+  function peindreCiel(a, graine) {
+    const l = 512, h = 150, d = X.des(graine + 77), lisse = X.peindre(l, h, a.voute.flatMap((c, i) => { const s = a.voute[i + 1]; if (!s) return [c]; const A = X.rvb(c), B = X.rvb(s); return [0, 1, 2, 3].map((k) => '#' + A.map((v, q) => Math.round(v + (B[q] - v) * k / 4).toString(16).padStart(2, '0')).join('')); }), (u, v) => v, 1), c = lisse.getContext('2d');
+    if (a.etoiles) for (let i = 0; i < 90; i++) { c.fillStyle = d() > 0.8 ? '#ffffff' : '#aab4e0'; c.fillRect(Math.floor(d() * l), Math.floor(d() * h * 0.55), 1, 1); }
+    if (a.spirale) for (let b = 0; b < 3; b++) for (let i = 0; i < 520; i++) { const t = i / 520, ang = t * 7.5 + b * 2.09, r = 14 + t * 210, x = l * a.astre[1] + Math.cos(ang) * r, y = h * a.astre[2] + Math.sin(ang) * r * 0.24; c.fillStyle = a.nuages[i % 3 ? 1 : 0]; c.globalAlpha = 0.65 * (1 - t * 0.6); c.fillRect(Math.round(x), Math.round(y), 5 + Math.round(t * 16), 1 + Math.round(t * 3)); }
+    c.globalAlpha = 1; for (let i = 0; i < 11; i++) nuage(c, d, d() * l, h * (0.3 + d() * 0.52), 40 + d() * 74, a.nuages); return lisse;
+  }
+  function peindreLointain(a, graine) {
+    const n = X.bruit(graine + 21, 9), m = X.bruit(graine + 22, 31), f = X.rvb(a.loin), clair = '#' + f.map((v) => Math.min(255, v + 22).toString(16).padStart(2, '0')).join('');
+    return X.sprite(512, 60, (c) => { for (let x = 0; x < 512; x++) { const u = x / 512, k = n(u, 0.4), y = Math.max(0, k - 0.42) * 74 + (k > 0.42 ? m(u, 0.2) * 7 : 0); if (y < 1) continue; c.fillStyle = a.loin; c.fillRect(x, 60 - Math.round(y), 1, 60); c.fillStyle = clair; c.fillRect(x, 60 - Math.round(y), 1, m(u, 0.8) > 0.5 ? 3 : 1); } });
+  }
+  function construireCiel(a, graine) {
+    const g = new T.Group(), plan = (l, h, map, z, y, plus) => { const m = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ map, fog: false, ...plus })); m.position.set(0, y + h / 2, z); g.add(m); return m; };
+    const pixel = (toile) => { const t = new T.CanvasTexture(toile); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; };
+    plan(44, 12.9, pixel(peindreCiel(a, graine)), FOND - 0.6, MER - 0.4);
+    const r = a.astre[3] * 0.09, astre = new T.Mesh(new T.CircleGeometry(r, 14), new T.MeshBasicMaterial({ color: COULEUR(a.astre[0]).multiplyScalar(2.6), fog: false })); astre.position.set((a.astre[1] - 0.5) * 30, MER + 1.4 + (1 - a.astre[2]) * 6, FOND - 0.5); g.add(astre);
+    const loin = plan(44, 3.3, pixel(peindreLointain(a, graine)), FOND - 0.1, MER - 0.05, { alphaTest: 0.5 }); g.userData = { loin }; return g;
+  }
+
+  // --- accessoires -----------------------------------------------------------
+  function garnir(a, h, alea) {
+    const g = new T.Group(), lampes = [], poser = (o, x, y, z, tourne) => { o.position.x += x; o.position.y += y; o.position.z += z; if (tourne) o.rotation.y += tourne; g.add(o); return o; }, derniers = new Map(), tirer = (l) => { let k = Math.floor(alea() * l.length); if (derniers.get(l) === k) k = (k + 1) % l.length; derniers.set(l, k); return l[k](Math.floor(alea() * 6)); };
+    const pris = new Set(), libre = (i, j, r) => { for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (pris.has(i + x + ',' + (j + z))) return false; return true; };
+    for (let j = ZONE.z0; j < ZONE.z1; j++) for (let i = ZONE.x0; i < ZONE.x1; i++) {
+      const y = h(i, j), dx = Math.max(0, i > 0 ? i - 3 : -4 - i); if (y === null || (dx <= 1 && j >= -3 && j <= 2) || (j > 2 && dx < 3)) continue;
+      const x = i + 0.5, z = j + 0.5, t = alea(), arriere = j <= -4 || (dx >= 4 && j < 1), gene = j <= -3 && dx < 1;
+      if (arriere && !gene && t < 0.36 && libre(i, j, 1)) { pris.add(i + ',' + j); poser(tirer(a.props.grand), x, y, z); }
+      else if (t < 0.13 && libre(i, j, 1) && j < 3) { pris.add(i + ',' + j); poser(tirer(a.props.moyen), x, y, z); }
+      else if (t > 0.72 && libre(i, j, 0)) poser(tirer(a.props.petit), x + (alea() - 0.5) * 0.5, y, z + (alea() - 0.5) * 0.5);
+    }
+    [[-5.5, -2.5], [4.6, -2.5], [-5.5, 2.4]].slice(0, a.lampes || 0).forEach(([x, z]) => { const l = K.lanterne(), y = h(Math.floor(x), Math.floor(z)) || 0; poser(l, x, y, z); const [lx, ly, lz] = l.userData.lampe; lampes.push([x + lx, y + ly, z + lz]); });
+    return { groupe: g, lampes };
+  }
+
+  /** Rayons de soleil : de grands voiles lumineux, tres doux. */
+  function rayons(a) {
+    const g = new T.Group(); if (!a.rayons) return g;
+    const f = 'varying vec2 vU; uniform vec3 c; uniform float f, temps, k; void main(){ float b = smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x)*smoothstep(0.,.5,vU.y); gl_FragColor = vec4(c, b*f*(.7+.3*sin(temps*.6+k))); }';
+    [[-5, -3.4, 1.5], [-1.4, -4.2, 1], [2.6, -3.7, 1.9], [6, -4.4, 1.2]].forEach(([x, z, l], k) => { const m = new T.Mesh(new T.PlaneGeometry(l, 9), new T.ShaderMaterial({ uniforms: { c: { value: COULEUR(a.soleil[0]) }, f: { value: a.rayons * 0.3 }, temps: { value: 0 }, k: { value: k * 2 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: f, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.position.set(x, 3, z); m.rotation.z = -0.5; g.add(m); }); return g;
+  }
+
+  /** Objets de terrain poses sur l'arene. */
+  function construireTerrain(terrain, a, biome) {
+    const g = new T.Group(), M = materiauxBloc(a, biome); g.userData.lampes = []; g.userData.bornes = [];
+    Object.entries(terrain).forEach(([cle, type], n) => {
+      const [x, y] = cle.split(',').map(Number), wx = x - 3.5, wz = y - 1.5; let o = null;
+      if (type === 'bloc') o = K.pileCaisses(n);
+      if (type === 'baril') o = K.baril();
+      if (type === 'borne') { o = K.borne(); g.userData.bornes.push({ x, y, drapeau: o.userData.drapeau }); o.position.set(-0.36, 0, -0.34); }
+      if (type === 'abri') { o = K.barricade(); o.position.z = 0.42; }
+      if (type === 'hauteur') { o = new T.Mesh(K.geo('estrade', () => new T.BoxGeometry(0.96, 0.32, 0.96)), M.dalle[n % 3]); o.position.y = 0.16; o.castShadow = o.receiveShadow = true; o = K.groupe(o); const c = new T.Mesh(plat(), K.materiau('chevron', () => new T.MeshBasicMaterial({ map: X.texture('chevron', X.chevron, { repete: false }), transparent: true, opacity: 0.55, depthWrite: false }))); c.position.y = 0.33; o.add(c); }
+      if (type === 'piege') { o = new T.Mesh(plat(), K.materiau('braises', () => new T.MeshLambertMaterial({ map: X.texture('braises', () => X.braises(false)), emissiveMap: X.texture('braisesL', () => X.braises(true)), emissive: '#ffffff', emissiveIntensity: 1.35 }))); o.position.y = 0.012; o = K.groupe(o); g.userData.lampes.push([wx, 0.45, wz]); }
+      if (type === 'eau') { o = new T.Mesh(plat(), K.materiau('flots', () => new T.MeshLambertMaterial({ map: X.texture('flots', () => X.flots(false)), emissiveMap: X.texture('flotsL', () => X.flots(true)), emissive: '#ffffff', emissiveIntensity: 1 }))); o.position.y = 0.014; o = K.groupe(o); }
+      if (type === 'glace') { o = new T.Mesh(plat(), K.materiau('glace', () => new T.MeshLambertMaterial({ map: X.texture('glace', X.glace), emissive: '#9fdcf5', emissiveIntensity: 0.16 }))); o.position.y = 0.013; o.scale.setScalar(0.97); o.receiveShadow = true; o = K.groupe(o); }
+      if (type === 'canon' || type === 'affut') { o = K.canon(type === 'affut'); if (x > 3) o.rotation.y = Math.PI; }
+      if (type === 'passerelle') o = K.passerelle();
+      if (o) { o.position.x += wx; o.position.z += wz; g.add(o); }
+    }); return g;
+  }
+
+  function lumieres(a) {
+    const [c, f, p] = a.soleil, s = new T.DirectionalLight(c, f), g = new T.Group(); s.position.set(...p).multiplyScalar(1.6); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03; s.shadow.radius = 2.2;
+    Object.assign(s.shadow.camera, { left: -13, right: 13, top: 10, bottom: -9, near: 1, far: 32 }); g.add(s, s.target, new T.HemisphereLight(a.ciel[0], a.ciel[1], a.ciel[2])); return { groupe: g, soleil: s };
+  }
+
+  /** Monte le decor complet. terrain : celui du combat, pour creuser les cases de mer. livrees : couleurs des deux navires. Renvoie la scene et `animer(secondes)`. */
+  function construire(biome, graine, { terrain = {}, livrees = null } = {}) {
+    const a = AMBIANCES[biome], alea = X.des(graine), trous = trousDe(terrain), h = a.navire ? reliefNavires(trous) : carteRelief(graine, trous), scene = new T.Scene(), loin = distanceBlocs(h), mer = construireMer(a, a.navire ? (x, z) => loin(x, z) * 2.6 : loin), // pres des coques, un mince filet d'ecume
+      mares = construireMares(a, h, trous), ciel = construireCiel(a, graine), { groupe, lampes } = a.navire ? { groupe: NAVIRE3D.greer(livrees), lampes: [] } : garnir(a, h, alea), voiles = rayons(a), jour = lumieres(a), horizon = K.groupe(mer, ciel);
+    scene.fog = new T.Fog(a.brume[0], a.brume[1], a.brume[2]); scene.background = COULEUR(a.voute[0]); scene.add(jour.groupe, construireSol(a, biome, h, alea), horizon, groupe, voiles); if (mares) scene.add(mares);
+    const plantes = groupe.children.filter((m) => m.isMesh && m.geometry.type === 'PlaneGeometry');
+    const eaux = mares ? [mer.material, mares.userData.matiere] : [mer.material];
+    const animer = (t, calme) => { const tt = calme ? 0 : t; eaux.forEach((m) => { m.uniforms.temps.value = tt; }); if (a.navire) { horizon.rotation.z = Math.sin(tt * 0.62) * ROULIS; horizon.position.y = Math.sin(tt * 0.83) * 0.07; } // le pont ne bouge pas : c'est la mer qui penche
+      voiles.children.forEach((m) => { m.material.uniforms.temps.value = tt; }); if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.022; }); ciel.userData.loin.position.x = Math.sin(tt * 0.02) * 0.4; };
+    const liberer = () => { scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); [mer, ...ciel.children, ...voiles.children].forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); eaux.forEach((m) => { m.uniforms.rive.value.dispose(); m.dispose(); }); };
+    return { scene, ambiance: a, lampes, hauteur: h, soleil: jour.soleil, animer, liberer };
+  }
+
+  return { construire, trousDe, construireTerrain, construireMer, construireMares, construireCiel, lumieres, materiauxBloc, instancier, tacher, FOND, MER, MARE, MARCHE };
+})(THREE, TEXTURES, KIT, AMBIANCES, NAVIRE3D);
 

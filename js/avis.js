@@ -9,7 +9,7 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   /** L'affiche. qui : { nom, pts, carte }. carte : { prime, surnom, cadre, image }. clic : si on peut l'ouvrir. */
   function affiche(el, vignette, { nom, pts, carte }, { taille = 'moyenne', clic = null, titre = '' } = {}) {
     const [l, h] = TAILLES[taille], s = C.situer(pts), surnom = RENOMMEE.surnom(carte.surnom), dit = `${nom}, ${s.titre}, ${PRIME.ecrire(carte.prime)} berrys`;
-    return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
+    return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(carte.rire ? { 'data-or': true } : {}), ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
       el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps')) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
       el('b', { classe: `avis-nom${nom.length > 10 ? ' long' : ''}` }, nom), el('span', { classe: 'avis-surnom' }, surnom ? surnom.nom : s.titre), el('span', { classe: 'avis-prime' }, el('b', {}, PRIME.ecrire(carte.prime)), el('small', {}, 'berrys')));
   }

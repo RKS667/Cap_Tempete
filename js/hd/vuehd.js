@@ -1,5 +1,5 @@
 // Vue HD-2D : place les personnages en pixel art dans l'ile en relief, gere camera, clics et fonds de menu.
-var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES) {
+var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES) {
   'use strict';
 
   const L = 1280, H = 720, UNITE = 70, PENTE = 27 * Math.PI / 180, ETIRE = 1 / Math.cos(PENTE); // UNITE : pixels de perso par case
@@ -212,6 +212,16 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(qui, tons), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
   }
 
+  /** L'aura du Haki des Rois (foudres.js) : une image derriere lui, une devant, qui claquent. */
+  function porterFoudres(mesh, haut) {
+    const f = haut / UNITE / FOUDRES.TETE, map = X.texture('foudres', FOUDRES.planche, { repete: false });
+    return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
+  }
+  function claquer(o, v, ms, presence) {
+    const debout = v.anim !== 'ko', n = FOUDRES.image(ms, v.decalage, document.documentElement.dataset.animations === 'calmes');
+    o.foudres.forEach((m) => { m.visible = debout; m.material.opacity = v.alpha * presence; if (!debout || m.userData.n === n) return; m.userData.n = n; const { uv } = m.geometry.attributes, a = n / FOUDRES.N, b = (n + 1) / FOUDRES.N, haut = 1 - m.userData.rang / 2; [[a, haut], [b, haut], [a, haut - 0.5], [b, haut - 0.5]].forEach(([x, y], i) => uv.setXY(i, x, y)); uv.needsUpdate = true; });
+  }
+
   /** Perso pixel : eclaire par le decor, lisere de lumiere cote soleil, disparition en pixels. */
   function creerPerso(id, { bord: couleurBord, soleil: [, , [, sy, sz]] }, versSoleil, carrure = 1, contour = null) {
     const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, presence: { value: 1 }, aura: { value: p.aura || contour ? 1 : 0 }, lueur: { value: contour ? new T.Color(contour).multiplyScalar(1.35) : new T.Color(...OR_APOGEE) } };
@@ -299,7 +309,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
+    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.rois) persos[u.uid].foudres = porterFoudres(persos[u.uid].mesh, PIXELS[persos[u.uid].id].haut); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
     const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };
@@ -319,7 +329,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const cible = () => { if (!S.devant || S.calme) return REPOS; const p = persos[S.devant].mesh.position; return { x: p.x * 0.16, y: 0.56, z: REPOS.z + (p.z + 0.3) * 0.1, d: 12.4 }; }; // un leger rapprochement : la scene doit rester lisible
 
     function dessiner(ms, dt) {
-      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
+      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
@@ -332,7 +342,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       for (const h of [0.32, 0]) { sol.constant = -h; if (!rayon.ray.intersectPlane(sol, impact)) continue; const x = Math.round(impact.x + 3.5), y = Math.round(impact.z + 1.5); if (x >= 0 && x < R.COLS && y >= 0 && y < R.LIGNES && hauteurCase(x, y) === h) return { x, y }; } return null;
     }
     const uniteSous = (S2, px, py, pres) => RENDU.designer(R.vivants(S.e), px, py, (u) => ({ ...tete(u.uid), carrure: persos[u.uid].carrure }), pres);
-    const liberer = () => { rangerDrapeaux(); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
+    const liberer = () => { rangerDrapeaux(); Object.values(persos).flatMap((o) => o.foudres || []).forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
     return { dessiner, caseSous, uniteSous, liberer, tete, sol: solEcran, prete };
   }
 
@@ -514,4 +524,4 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const planche = (id) => ({ anims: PIXELS[id].anims, get image() { return images.prendre(id).im; }, pixel: true });
 
   return { adapter, jauger, disponible, enPanne: () => perdue, rame: () => tropLente, planche, charger, appreter, prechauffer, creerVue, explorer, fond, paysage, cap, carte, arreterFond, vignette, versMonde };
-})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES);
+})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES);

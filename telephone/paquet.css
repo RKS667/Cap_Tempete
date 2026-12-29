@@ -1473,6 +1473,8 @@ dialog.aide.lexique[open]:not(.journal) { display: grid; grid-template-rows: aut
 .entree.montre .entree-suite { visibility: visible; animation: paraitre .3s 1s both; }
 
 [data-animations="calmes"] :is(.taverne, .tirage, .sacre), .tirage.calme { & *, & *::before, & *::after { transition: none !important; animation: none !important; } }
+/* le nouveau personnage, pendant sa semaine (nouveautes.js) */
+.vedette-mots .bandeau-semaine { margin-left: 10px; padding: 2px 11px 4px; font: 400 16px/1 var(--titre); vertical-align: 4px; color: #fff4d8; background: var(--rouge, #b8352c); text-shadow: none; }
 
 /* L'onglet PVP : deux grandes cases au milieu de l'arene, chacune barree d'une banniere tant qu'elle n'est pas ouverte. */
 [data-ico="pvp"]::before { background-image: url(../assets/interface/ico_pvp.png) !important; }
@@ -2074,6 +2076,9 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .lp-vents h3 { font-size: 20px; color: var(--craie); }
 .lp-vents ul { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; align-content: start; overflow-y: auto; }
 .lp-vents li { display: grid; line-height: 1.24; font-size: 14px; } .lp-vents li b { font: 400 16px/1.15 var(--titre); color: var(--ecume); } .lp-vents li span, .lp-vents > p { font-size: 14px; color: var(--papier2); }
+/* pendant le voyage, les annonces se posent au bas de cette colonne : au milieu, elles cachaient les aiguilles et les bonus */
+#cadre:has(.lp-mer) .notes { left: auto; right: 14px; top: auto; bottom: 150px; width: 236px; transform: none; }
+#cadre:has(.lp-mer) .note-vol { padding: 22px 12px 11px; font-size: 14px; } #cadre:has(.lp-mer) .note-vol b { font-size: 18px; }
 .lp-bord { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 116px); justify-content: center; gap: 7px; padding: 10px 12px; }
 .lp-homme { position: relative; display: grid; grid-template: 62px auto 10px / 1fr; justify-items: center; gap: 3px; min-height: 0; padding: 5px 6px 6px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--craie); }
 .lp-homme canvas { background: #1d3040; box-shadow: 0 0 0 2px var(--cadre, #7c6a55); }
@@ -2120,17 +2125,26 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .lp-reponses { display: grid; gap: 9px; }
 .lp-garde { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 12px; padding: 9px 12px; background: rgba(125, 85, 39, .14); }
 
-/* L'onglet Log Pose : ses quatre cases, les primes du jour, le boss de la semaine et la maitrise des personnages. */
+/* --- le voyage de la semaine --- */
+.page.lp-hebdo { grid-template-columns: 404px minmax(0, 1fr) 248px; }
+.lp-hebdo .ass-feuille { padding: 22px 22px 18px; }
+.lp-loi { padding: 6px 10px 8px; background: rgba(154, 52, 40, .13); box-shadow: inset 4px 0 0 var(--rouge2); } .lp-loi b { display: block; font: 400 18px/1.15 var(--titre); color: var(--rouge2); }
+.lp-hebdo .ass-paliers li { grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 7px; } .lp-hebdo .ass-paliers .lieu-butin { padding: 0; border: 0; flex-wrap: nowrap; gap: 7px; } .lp-hebdo .ass-paliers .lieu-butin > * { font-size: 14.5px; gap: 2px; white-space: nowrap; }
+.lp-points { font: 400 18px/1 var(--titre); color: #2f6b3c; }
+
+/* L'onglet Log Pose : la route de Laugh Tale et ses six cases, les primes du jour, le boss de la semaine et la maitrise des personnages. */
 [data-ico="horizon"]::before { background-image: url(../assets/interface/ico_boussole.png) !important; }
 .page.horizon { overflow: hidden; padding: 94px 26px 22px; isolation: isolate; background: #1d1210; }
 .page.horizon[style]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(20, 10, 8, .3), rgba(20, 10, 8, .5)), var(--vue) center / cover no-repeat; image-rendering: auto; }
-.hor-cases { height: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 16px; }
+.hor-cases { height: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template: 148px 1fr 1fr / repeat(3, 1fr); gap: 11px 13px; }
 .hor-case { position: relative; overflow: hidden; display: grid; align-items: end; padding: 14px; border: 0 solid transparent; border-image: url(../assets/interface/cadre_laiton.png) 12 / 14px; isolation: isolate; }
 .hor-case::before { content: ''; position: absolute; inset: 8px; z-index: -2; background: linear-gradient(90deg, rgba(18, 9, 7, .84) 20%, rgba(18, 9, 7, .12) 78%), var(--vue) center / cover no-repeat; }
-.hor-qui { position: absolute; right: 26px; bottom: 12px; z-index: -1; filter: drop-shadow(0 0 3px rgba(20, 8, 4, .9)) drop-shadow(0 5px 6px rgba(0, 0, 0, .5)); }
-.hor-mots { align-self: center; width: 370px; padding: 0 0 0 18px; display: grid; gap: 9px; color: var(--craie); }
-.hor-mots h2 { font-size: 34px; line-height: 1.02; text-shadow: var(--relief); } .hor-mots p { font-size: 17px; line-height: 1.34; text-shadow: 0 1px 3px #000; }
-.hor-bas { display: flex; align-items: center; gap: 14px; margin-top: 3px; } .hor-bas small { font: 400 17px/1.15 var(--titre); color: #ffe08a; text-shadow: var(--relief); } .hor-bas button { flex: none; }
+.hor-qui { position: absolute; right: 14px; bottom: 11px; z-index: -1; filter: drop-shadow(0 0 3px rgba(20, 8, 4, .9)) drop-shadow(0 5px 6px rgba(0, 0, 0, .5)); }
+.hor-mots { align-self: center; width: 268px; padding: 0 0 0 9px; display: grid; gap: 7px; color: var(--craie); }
+.hor-mots h2 { font-size: 27px; line-height: 1.02; text-shadow: var(--relief); } .hor-mots p { font-size: 16px; line-height: 1.28; text-shadow: 0 1px 3px #000; }
+.hor-bas { display: flex; align-items: center; gap: 11px; margin-top: 3px; } .hor-bas small { font: 400 16.5px/1.12 var(--titre); color: #ffe08a; text-shadow: var(--relief); } .hor-bas button { flex: none; }
+/* la derniere ile tient toute la largeur : c'est le but du reste */
+.hor-case.rire { grid-column: 1 / -1; padding: 12px 20px; } .hor-case.rire::before { background: linear-gradient(90deg, rgba(10, 8, 24, .82) 26%, rgba(10, 8, 24, .1) 70%), var(--vue) center 22% / cover no-repeat; } .hor-case.rire .hor-mots { width: 640px; gap: 6px; } .hor-case.rire h2 { font-size: 36px; color: #ffe7a8; }
 .hor-case.fermee::before { filter: grayscale(.7) brightness(.6); } .hor-case.fermee .hor-qui { filter: brightness(0) opacity(.6); }
 .hor-ferme { justify-self: start; padding: 5px 14px 7px 40px; font: 400 19px/1.1 var(--titre); color: #ffe9c0; background: rgba(120, 26, 32, .9) url(../assets/interface/ico_verrou.png) 10px center / 22px no-repeat; }
 
@@ -2176,6 +2190,62 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .comp-feuille ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; } .comp-feuille li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 10px; padding: 9px 11px 10px; background: rgba(125, 85, 39, .14); } .comp-feuille li.reussi { background: rgba(70, 140, 70, .22); } .comp-feuille li > div { grid-column: 1 / -1; display: grid; gap: 1px; } .comp-feuille li b { font: 400 19px/1.1 var(--titre); } .comp-feuille li div span { font-size: 15.5px; line-height: 1.28; } .comp-feuille li strong { font: 400 16.5px/1 var(--titre); } .comp-feuille li em { grid-column: 1 / -1; font: 700 14.5px/1.2 var(--texte); color: #a0561a; }
 .comp-tenue { display: grid; gap: 7px; justify-items: start; } .comp-tenue h3 { font-size: 20px; } .comp-tenue > div { display: flex; gap: 11px; } .comp-tenue p { font-size: 14.5px; }
 .comp-teinte { width: 36px; height: 36px; border-radius: 50%; background: var(--teinte); box-shadow: 0 0 0 3px #5a3a10; } .comp-teinte.mise { box-shadow: 0 0 0 3px #5a3a10, 0 0 0 7px var(--laiton); } .comp-teinte:disabled { opacity: .35; }
+
+/* Laugh Tale : la route et ses pierres rouges, les trois equipes sur la plage, le Souverain au choix. Et les pavillons gagnes a trois etoiles. Matieres et boutons : matieres.css. */
+
+/* --- la route --- */
+.page.horizon.rire-route { display: grid; grid-template-columns: minmax(0, 1fr) 262px; gap: 16px; background-color: #0a0c1c; } .page.horizon.rire-route::before { background: linear-gradient(rgba(8, 8, 26, .62), rgba(8, 8, 26, .8)), var(--vue) center / cover no-repeat; } .page.horizon.rire-route.atteinte::before { background: linear-gradient(rgba(8, 8, 26, .2), rgba(8, 8, 26, .62)), var(--vue) center / cover no-repeat; }
+.rire-route > * { min-height: 0; }
+.rire-corps { display: grid; grid-template-rows: auto 1fr auto auto; gap: 13px; min-width: 0; color: var(--craie); }
+.rire-corps header { display: flex; align-items: baseline; gap: 20px; padding-left: 6px; } .rire-corps h2, .rire-choix h2 { font-size: 46px; line-height: 1; color: #ffe7a8; text-shadow: var(--relief), 0 0 26px rgba(255, 190, 90, .45); } .rire-corps header p { font: 400 21px/1.15 var(--titre); text-shadow: var(--relief); }
+.rire-pierres { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; min-height: 0; }
+.rire-pierre { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: 5px; min-height: 0; padding: 14px 12px 15px; text-align: center; background: rgba(12, 8, 20, .66); box-shadow: inset 0 0 0 2px rgba(255, 170, 120, .22); }
+.rire-pierre canvas { width: 156px; height: 168px; image-rendering: pixelated; filter: brightness(.74) drop-shadow(0 9px 8px rgba(0, 0, 0, .55)); }
+.rire-pierre h3 { font-size: 21px; line-height: 1.05; } .rire-pierre p { min-height: 2.5em; font-size: 16px; line-height: 1.25; } .rire-pierre p b { display: block; font: 400 22px/1.1 var(--titre); color: #ffd98c; }
+.rire-pierre.lue { box-shadow: inset 0 0 0 2px #ffcf7a, 0 0 26px rgba(255, 120, 60, .38); } .rire-pierre.lue canvas { filter: drop-shadow(0 0 16px rgba(255, 140, 70, .75)); }
+.rire-prix { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 18px; padding: 9px 20px 11px 12px; } .rire-prix ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 7px 22px; } .rire-prix li { font-size: 16.5px; line-height: 1.2; } .rire-prix li b { font: 400 18.5px/1.1 var(--titre); color: #ffe08a; } .rire-prix h3 { font-size: 24px; color: #ffe08a; } .rire-prix > div { display: grid; gap: 7px; justify-items: start; font-size: 17px; }
+.rire-corps .rangee { gap: 12px; }
+
+/* quelqu'un et ses foudres : la planche defile, une image a la fois */
+.rire-aura { position: relative; display: grid; place-items: end center; justify-self: center; } .rire-aura canvas { position: relative; z-index: 1; }
+.foudre { position: absolute; left: 50%; bottom: -10%; width: 138%; aspect-ratio: 104 / 120; transform: translateX(-50%); background: var(--foudres) 0 0 / calc(var(--images) * 100%) 200% no-repeat; image-rendering: pixelated; animation: foudre 1.31s steps(16, jump-none) infinite; } .foudre.r1 { z-index: 2; background-position-y: 100%; }
+@keyframes foudre { from { background-position-x: 0; } to { background-position-x: 100%; } }
+[data-animations="calmes"] .foudre { animation: none; background-position-x: 20%; }
+
+/* --- la plage --- */
+.rire-plage { position: absolute; inset: 0; }
+.rire-camp { position: absolute; left: 14px; top: 14px; bottom: 14px; width: 326px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; padding: 16px 16px 15px; color: var(--craie); }
+.rire-regle { font-size: 15.5px; line-height: 1.28; } .rire-camp ol { margin: 0; padding: 0; list-style: none; display: grid; grid-template-rows: repeat(3, 1fr); gap: 9px; min-height: 0; }
+.rire-camp li { display: grid; align-content: center; gap: 6px; min-height: 0; padding: 5px 10px 7px; background: rgba(10, 6, 5, .5); box-shadow: inset 0 0 0 2px rgba(255, 243, 210, .14); } .rire-camp li.choisie { box-shadow: inset 0 0 0 3px var(--laiton), 0 0 16px rgba(245, 192, 74, .3); } .rire-camp li.gagne { background: rgba(48, 92, 44, .5); }
+.rire-heure { display: grid; gap: 1px; width: 100%; min-height: 0; padding: 0; justify-items: start; text-align: left; color: var(--craie); } .rire-heure small { font: 400 15px/1 var(--titre); color: #ffe08a; } .rire-heure b { font: 400 19px/1.05 var(--titre); }
+.rire-eux, .rire-nous { display: flex; gap: 6px; } .rire-eux > span { background: #4a1a20; box-shadow: 0 0 0 2px #a83a34; } .rire-eux canvas { display: block; }
+.rire-place { display: grid; place-items: center; width: 50px; height: 50px; min-width: 0; min-height: 0; padding: 0; color: var(--craie); background: #1d3040; border: 0; box-shadow: 0 0 0 2px #7c6a55; } .rire-place.vide { font: 400 28px/1 var(--titre); color: rgba(255, 243, 210, .45); background: rgba(10, 6, 5, .5); box-shadow: 0 0 0 2px rgba(255, 243, 210, .26); } .rire-place:not(:disabled):hover { box-shadow: 0 0 0 3px var(--laiton); }
+.rire-bord { position: absolute; right: 14px; top: 14px; bottom: 14px; width: 334px; display: grid; grid-template-rows: auto 1fr; gap: 9px; padding: 15px 12px 13px 15px; color: var(--craie); } .rire-bord h3 { font-size: 23px; }
+.rire-gens { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 86px; align-content: start; gap: 6px; overflow-y: auto; padding: 3px; }
+.rire-gars { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; padding: 4px 2px 5px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; } .rire-gars.choisi { border-image-source: url(../assets/interface/petit_or.png); } .rire-gars.ailleurs { filter: brightness(.55); } .rire-gars canvas { background: #1d3040; box-shadow: 0 0 0 2px var(--cadre, #7c6a55); } .rire-gars.rang2 { --cadre: #9ab6d6; } .rire-gars.rang3 { --cadre: #e8b64a; } .rire-gars small { font: 400 15px/1 var(--titre); }
+.rire-gars > b { position: absolute; right: 3px; top: 2px; width: 21px; height: 21px; display: grid; place-items: center; font: 400 15px/1 var(--titre); color: #2a160c; background: var(--laiton); box-shadow: 0 0 0 2px #24130c; }
+.rire-chef { position: absolute; left: 352px; right: 360px; bottom: 18px; display: grid; justify-items: center; gap: 5px; text-align: center; color: var(--craie); text-shadow: var(--relief); } .rire-chef h2 { font-size: 37px; line-height: 1.02; } .rire-chef small { font: 400 18px/1 var(--titre); color: #ffe0a0; } .rire-mot { padding: 9px 16px 11px; margin-bottom: 6px; font-size: 17px; line-height: 1.3; background: rgba(14, 8, 10, .72); text-shadow: 0 1px 2px #000; } .rire-chef .rangee { margin-top: 6px; }
+
+/* a l'arrivee, les annonces descendent en bas a droite : au milieu, elles cachaient les mots de la fin */
+#cadre:has(.rire-arrivee) .notes { left: auto; right: 26px; top: auto; bottom: 22px; transform: none; }
+
+/* --- le Souverain au choix --- */
+.page.horizon.rire-choix { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; justify-items: center; } .page.horizon.rire-choix::before { background: linear-gradient(rgba(8, 8, 26, .3), rgba(8, 8, 26, .72)), var(--vue) center / cover no-repeat; }
+.rire-choix header { text-align: center; color: var(--craie); } .rire-choix header p { font: 400 20px/1.2 var(--titre); text-shadow: var(--relief); } .rire-choix ul { width: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template: 1fr 1fr / repeat(6, 1fr); gap: 11px; min-height: 0; } .rire-choix li { min-height: 0; display: grid; }
+.rire-roi { display: grid; grid-template-rows: 1fr auto auto; justify-items: center; align-items: end; gap: 2px; min-height: 0; padding: 6px 6px 10px; color: var(--craie); background: linear-gradient(rgba(70, 28, 86, .72), rgba(22, 10, 30, .86)); border: 0; box-shadow: inset 0 0 0 2px rgba(255, 214, 130, .34); overflow: hidden; } .rire-roi b { font: 400 21px/1.05 var(--titre); } .rire-roi small { font-size: 14.5px; color: #e6cda0; } .rire-roi:hover { box-shadow: inset 0 0 0 3px rgba(255, 214, 130, .8); } .rire-roi.choisi { background: linear-gradient(#a8641c, #4a2410); box-shadow: inset 0 0 0 4px var(--laiton), 0 0 24px rgba(255, 190, 80, .6); }
+
+/* --- l'avis de recherche en or : seulement pour qui est alle au bout --- */
+.wanted[data-or] { color: #3a1f06; background: linear-gradient(112deg, #8a5a10 0 12%, #ffdf7e 26%, #fff6cf 34%, #e8a92c 46%, #b87414 60%, #ffe58c 74%, #fff9dc 80%, #c98a1e 92%) 0 0 / 260% 100%; animation: avis-or 6.5s linear infinite alternate; } @keyframes avis-or { to { background-position-x: 100%; } } .wanted[data-or] .avis-surnom { color: #5a1a0a; } [data-animations="calmes"] .wanted[data-or] { animation: none; background-position-x: 40%; }
+
+/* --- les pavillons --- */
+.page.horizon.pavillons { display: grid; grid-template-columns: minmax(0, 1fr) 404px; gap: 16px; } .pavillons > * { min-height: 0; }
+.pav-mur { display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 14px 14px 13px 18px; } .pav-mur header { display: flex; align-items: baseline; justify-content: space-between; color: var(--craie); } .pav-mur h2 { font-size: 30px; } .pav-mur header b { font: 400 21px/1 var(--titre); color: #ffe08a; }
+.pav-tous { display: grid; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 118px; align-content: start; gap: 8px; overflow-y: auto; padding: 3px; }
+.pav-un { display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; gap: 4px; min-width: 0; min-height: 0; padding: 8px 4px 9px; color: #cdb99a; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; } .pav-un canvas { width: 78px; height: 54px; image-rendering: pixelated; } .pav-un span { font: 400 14.5px/1.05 var(--titre); } .pav-un.gagne { color: var(--craie); } .pav-un.gagne canvas { filter: drop-shadow(0 4px 4px rgba(0, 0, 0, .5)); } .pav-un.choisi { border-image-source: url(../assets/interface/petit_or.png); color: var(--craie); }
+.pav-feuille { display: grid; align-content: space-between; justify-items: center; gap: 9px; padding: 28px 28px 26px; text-align: center; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; } .pav-feuille h2 { font-size: 30px; line-height: 1.05; color: var(--encre); text-shadow: none; } .pav-feuille h3 { font-size: 19px; } .pav-feuille p { font-size: 16.5px; line-height: 1.3; }
+.pav-grand canvas { display: block; width: 234px; height: 162px; image-rendering: pixelated; box-shadow: 0 0 0 4px #5a3a1c, 0 9px 14px rgba(40, 20, 6, .45); }
+.pav-gens { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; } .pav-gens canvas { display: block; background: #1d3040; box-shadow: 0 0 0 2px #7c6a55; } .pav-gens .absent { filter: grayscale(1) brightness(.5); }
+.pav-pris canvas { width: 104px; height: 72px; image-rendering: pixelated; box-shadow: 0 0 0 3px #5a3a1c; }
 
 /* Marche sur les iles : ce qui se pose par-dessus le decor, dialogue, panneau de lieu, fleche de quete, passage au noir. */
 .lecteur { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -2835,6 +2905,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .petit .lp-echelle small, .petit .lp-gars span { font-size: 14px; } .petit .lp-gens { grid-auto-rows: 100px; } .petit :is(.lp-gens, .lp-echelle ol, .lp-vents ul, .ass-paliers, .ass-monde ol, .comp-gens) { touch-action: pan-y; }
 .petit .lp-port .lp-feuille { grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; padding: 20px 24px 18px; } .petit .lp-regles { grid-auto-rows: max-content; overflow-y: auto; touch-action: pan-y; }
 .petit .page.lp-mer { grid-template: 52px minmax(312px, 1fr) 90px / minmax(0, 1fr) 218px; gap: 8px; overflow: hidden auto; padding: 9px calc(12px + var(--dr)) calc(8px + .4 * var(--ba)) calc(12px + var(--ga)); }
+.petit .page.lp-port.lp-hebdo { grid-template-columns: 384px minmax(0, 1fr) 218px; } .petit .lp-hebdo .ass-feuille { grid-template-rows: auto auto auto auto minmax(0, 1fr) auto; gap: 5px; padding: 16px 20px 14px; } .petit .lp-hebdo .ass-feuille p { font-size: 15px; line-height: 1.2; }
 .petit .lp-haut button { min-height: 42px; } .petit .lp-milieu { gap: 6px; } .petit .lp-mot { padding: 3px 18px 5px; font-size: 18px; }
 .petit .lp-cap { grid-template-rows: auto minmax(50px, 1fr) auto auto auto auto; gap: 5px; padding: 13px 15px 12px; } .petit .lp-cap header { grid-template-columns: 42px 1fr; } .petit .lp-bulle { scale: .76; margin: -6px; } .petit .lp-cap header b { font-size: 19px; }
 .petit .lp-vue h3 { padding: 8px 9px 5px; font-size: 18px; } .petit .lp-cap .adversaires { zoom: .82; } .petit .lp-cap .adversaires small, .petit .lp-cap .adversaires span { font-size: 15px; } .petit .lp-cap > .principal { min-height: 44px; padding: 6px 12px 10px; }
@@ -2846,6 +2917,15 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .petit .assaut { grid-template: calc(var(--haut) - 98px) / minmax(0, 1fr) 456px 218px; gap: 10px; } .petit .ass-corps { bottom: 84px; scale: .84; transform-origin: 50% 100%; } .petit .ass-nom h2 { font-size: 32px; }
 .petit .ass-feuille { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; gap: 6px; padding: 18px 22px 16px; } .petit .ass-paliers { grid-auto-rows: max-content; overflow-y: auto; } .petit .ass-feuille .rangee button { min-height: 44px; }
 .petit .compagnons { grid-template: calc(var(--haut) - 98px) / 322px minmax(0, 1fr) 384px; gap: 10px; } .petit .comp-gens { grid-template-columns: repeat(4, 1fr); } .petit .comp-feuille { align-content: start; overflow-y: auto; padding: 20px 22px; touch-action: pan-y; } .petit .comp-lui h2 { font-size: 32px; } .petit .comp-teinte { width: 42px; height: 42px; }
+
+/* --- l'onglet, Laugh Tale et les pavillons --- */
+.petit .hor-cases { grid-template-rows: 128px 1fr 1fr; gap: 9px 11px; } .petit .hor-case.rire { padding: 4px 20px 8px; } .petit .hor-case.rire .hor-mots { gap: 3px; } .petit .hor-case.rire h2 { font-size: 30px; } .petit .hor-case:not(.rire) .hor-mots { gap: 4px; } .petit .hor-case:not(.rire) h2 { font-size: 23px; } .petit .hor-case:not(.rire) p { font-size: 15px; line-height: 1.2; } .petit .hor-case button { min-height: 42px; } .petit .hor-case.voyage p { width: 230px; }
+.petit .page.horizon.rire-route { grid-template: calc(var(--haut) - 114px) / minmax(0, 1fr) 232px; gap: 11px; } .petit .rire-corps { gap: 8px; } .petit .rire-corps h2 { font-size: 34px; } .petit .rire-corps header p { font-size: 18px; } .petit .rire-pierres { gap: 9px; }
+.petit .rire-pierre { gap: 1px; padding: 8px 8px 9px; } .petit .rire-pierre canvas { width: 78px; height: 84px; } .petit .rire-pierre h3 { font-size: 17px; white-space: nowrap; } .petit .rire-pierre p { min-height: 0; font-size: 14.5px; line-height: 1.15; } .petit .rire-pierre p b { font-size: 18px; }
+.petit .rire-prix { grid-template-columns: 96px 1fr; gap: 10px; padding: 4px 14px 6px 8px; } .petit .rire-prix canvas { width: 64px !important; height: 80px !important; } .petit .rire-prix ul { gap: 4px 14px; } .petit .rire-prix li { font-size: 15px; } .petit .rire-prix li b { font-size: 16.5px; } .petit .rire-corps .rangee button { min-height: 44px; }
+.petit .rire-gens { grid-auto-rows: 92px; touch-action: pan-y; } .petit .pav-tous { touch-action: pan-y; } .petit .rire-camp button.petit, .petit .rire-chef button { min-height: 44px; }
+.petit .page.horizon.rire-choix { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); height: 100%; gap: 7px; overflow: hidden; } .petit .rire-choix h2 { font-size: 32px; } .petit .rire-choix header p { font-size: 17px; } .petit .rire-choix ul { gap: 8px; } .petit .rire-roi { grid-template-rows: minmax(0, 1fr) auto auto; padding: 3px 4px 6px; gap: 0; } .petit .rire-roi canvas { width: 88px !important; height: 96px !important; } .petit .rire-roi b { font-size: 17px; } .petit .rire-roi small { font-size: 13px; }
+.petit .page.horizon.pavillons { grid-template: calc(var(--haut) - 114px) / minmax(0, 1fr) 372px; gap: 11px; } .petit .pav-feuille { gap: 5px; padding: 20px 22px 18px; } .petit .pav-grand canvas { width: 156px; height: 108px; } .petit .pav-feuille h2 { font-size: 26px; } .petit .pav-feuille button { min-height: 44px; }
 
 /* --- les portraits --- */
 .petit .page.portraits { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 338px; gap: 12px; overflow: hidden; background-size: cover; }

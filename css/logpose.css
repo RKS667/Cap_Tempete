@@ -69,6 +69,9 @@
 .lp-vents h3 { font-size: 20px; color: var(--craie); }
 .lp-vents ul { list-style: none; margin: 0; padding: 0 4px 0 0; display: grid; gap: 8px; align-content: start; overflow-y: auto; }
 .lp-vents li { display: grid; line-height: 1.24; font-size: 14px; } .lp-vents li b { font: 400 16px/1.15 var(--titre); color: var(--ecume); } .lp-vents li span, .lp-vents > p { font-size: 14px; color: var(--papier2); }
+/* pendant le voyage, les annonces se posent au bas de cette colonne : au milieu, elles cachaient les aiguilles et les bonus */
+#cadre:has(.lp-mer) .notes { left: auto; right: 14px; top: auto; bottom: 150px; width: 236px; transform: none; }
+#cadre:has(.lp-mer) .note-vol { padding: 22px 12px 11px; font-size: 14px; } #cadre:has(.lp-mer) .note-vol b { font-size: 18px; }
 .lp-bord { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 116px); justify-content: center; gap: 7px; padding: 10px 12px; }
 .lp-homme { position: relative; display: grid; grid-template: 62px auto 10px / 1fr; justify-items: center; gap: 3px; min-height: 0; padding: 5px 6px 6px; border-image: url(../assets/interface/petit_sombre.png) 10 fill / 10px stretch; color: var(--craie); }
 .lp-homme canvas { background: #1d3040; box-shadow: 0 0 0 2px var(--cadre, #7c6a55); }
@@ -114,3 +117,10 @@
 .lp-recit .lp-feuille { width: 620px; display: grid; gap: 14px; padding: 34px 38px 30px; } .lp-recit .lp-feuille h2 { font-size: 32px; color: var(--rouge2); } .lp-recit .lp-feuille p { font-size: 18px; line-height: 1.42; }
 .lp-reponses { display: grid; gap: 9px; }
 .lp-garde { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 12px; padding: 9px 12px; background: rgba(125, 85, 39, .14); }
+
+/* --- le voyage de la semaine --- */
+.page.lp-hebdo { grid-template-columns: 404px minmax(0, 1fr) 248px; }
+.lp-hebdo .ass-feuille { padding: 22px 22px 18px; }
+.lp-loi { padding: 6px 10px 8px; background: rgba(154, 52, 40, .13); box-shadow: inset 4px 0 0 var(--rouge2); } .lp-loi b { display: block; font: 400 18px/1.15 var(--titre); color: var(--rouge2); }
+.lp-hebdo .ass-paliers li { grid-template-columns: 44px minmax(0, 1fr) 20px; gap: 7px; } .lp-hebdo .ass-paliers .lieu-butin { padding: 0; border: 0; flex-wrap: nowrap; gap: 7px; } .lp-hebdo .ass-paliers .lieu-butin > * { font-size: 14.5px; gap: 2px; white-space: nowrap; }
+.lp-points { font: 400 18px/1 var(--titre); color: #2f6b3c; }

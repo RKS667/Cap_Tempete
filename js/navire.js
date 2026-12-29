@@ -1,5 +1,5 @@
 // Renom de l'equipage et navire : la progression longue de la campagne. Fonctions pures.
-var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
+var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
   'use strict';
 
   // Chaque rang ouvre quelque chose de concret.
@@ -58,6 +58,8 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
     poisson: '......... ...111..1 ..11111.1 .11.11111 111111111 .11111111 ..11111.1 ...111..1 .........', coeur: '......... .11...11. 1111.1111 111111111 111111111 .1111111. ..11111.. ...111... ....1....', astre: '....1.... .1..1..1. ..11111.. ..11111.. 111111111 ..11111.. ..11111.. .1..1..1. ....1....', trident: '1...1...1 1...1...1 1...1...1 11..1..11 .1111111. ...111... ....1.... ....1.... ....1....',
     comete: '.....1..1 ....1..1. ...1..1.. ..1..1..1 .111...1. 11111.1.. .111..... .1.1..... .........', barre: '....1.... .1.111.1. ..1.1.1.. .1..1..1. 111111111 .1..1..1. ..1.1.1.. .1.111.1. ....1....', ailes: '1.......1 11.....11 111.1.111 .1111111. .1111111. ..11111.. ...111... ...1.1... .........', laurier: '.1.....1. 11.....11 1.1...1.1 .1.....1. 1.1...1.1 .11...11. ..11.11.. ...111... ....1....', couronne: '......... 1...1...1 1..111..1 11.111.11 111111111 111111111 .1111111. ......... .1111111.',
   };
+  // Les drapeaux des grands equipages, gagnes un par un : voir drapeaux.js.
+  DRAPEAUX.LISTE.forEach(({ cle, lien, grille }) => { LIVREES.embleme[cle] = { nom: lien, drapeau: true }; EMBLEMES[cle] = grille; });
   const LIVREE_DEPART = { couleur: 'lagon', embleme: 'aucun' };
   const NEUF = Object.freeze({ coque: 0, canons: 0, cuisine: 0, proue: 0, cale: 0, hamacs: 0 }); // les salles d'origine ; les autres sont rangees dans p.bord
   const GREEMENTS = [0, 4, 11, 20, 32]; // niveaux de salle, en tout, a partir desquels le navire porte une piece de plus
@@ -111,10 +113,10 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   /** Le meilleur rang tenu a la fin d'une saison du classe, voir classe.js. -1 : aucun. */
   const souvenir = (p) => (p.classe && Array.isArray(p.classe.souvenirs) ? p.classe.souvenirs : []).reduce((m, s) => (s && Number.isInteger(s.rang) ? Math.max(m, s.rang) : m), -1);
   /** Vrai si le joueur a deja ce choix : gratuit, paye, pris a un amiral, ou gagne au classe. */
-  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
+  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; if (o.drapeau) return DRAPEAUX.eus(p).includes(cle); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
   /** Choisit une couleur, un embleme ou un sillage. Le premier choix se paie, les suivants sont libres. */
   function peindre(p, genre, cle) {
-    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || (p.planches || 0) < o.planches)) return p;
+    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || o.drapeau || (p.planches || 0) < o.planches)) return p;
     return { ...p, planches: (p.planches || 0) - (neuf ? o.planches : 0), livree: { ...livree(p), prises: neuf ? [...prises, cle] : prises, [genre]: cle } };
   }
   const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && (l.sillage === undefined || Object.hasOwn(LIVREES.sillage, l.sillage)) && Array.isArray(l.prises));
@@ -135,5 +137,5 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE) {
   const valide = (n) => n === undefined || (!!n && typeof n === 'object' && Object.entries(n).every(([k, v]) => Object.hasOwn(NEUF, k) && Number.isInteger(v) && v >= 0 && v <= niveaux(k)));
 
   return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, vaut, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
 if (typeof module !== 'undefined') module.exports = NAVIRE;

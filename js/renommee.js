@@ -34,6 +34,7 @@ var RENOMMEE = (function (EXPLOITS) {
     { cle: 'milliard', nom: 'Tête à un Milliard', texte: 'Une prime d\'un milliard de berrys', but: 1e9, de: (c) => c.prime },
     { cle: 'empereur', nom: 'Empereur des Mers', texte: 'Finir une saison Empereur', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 5).length },
     { cle: 'roi', nom: 'Roi des Pirates', texte: 'Finir une saison au dernier rang', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 6).length },
+    { cle: 'rire', nom: 'Le Dernier Rire', texte: 'Atteindre Laugh Tale', but: 1, de: (c) => (c.rire ? 1 : 0) },
     { cle: 'aiguille', nom: 'L\'Aiguille Folle', texte: 'Finir un Log Pose fou', but: 1, de: (c) => c.voyage || 0 },
     { cle: 'tempetes', nom: 'Le Dompteur de Tempêtes', texte: 'Gagner le palier 5 du Log Pose fou', but: 5, de: (c) => c.voyage || 0 },
     { cle: 'nouveau_monde', nom: 'Le Fléau du Nouveau Monde', texte: 'Gagner le palier 10 du Log Pose fou', but: 10, de: (c) => c.voyage || 0 },
@@ -57,7 +58,7 @@ var RENOMMEE = (function (EXPLOITS) {
   /** Une affiche recue d'un autre joueur, relue champ par champ. victoires : celles qu'il annonce ; sa prime ne peut pas les depasser. Ce qui cloche est efface. */
   function relire(r, victoires = 1e5) {
     const x = r && typeof r === 'object' ? r : {};
-    return { prime: entier(x.prime, Math.min(1e12, victoires * PLAFOND)) ? x.prime : 0, surnom: surnom(x.surnom) ? x.surnom : null, cadre: entier(x.cadre, PAR_RANG.length - 1) ? x.cadre : -1, fete: typeof x.fete === 'string' ? x.fete.slice(0, 20) : null, visage: x.visage && typeof x.visage === 'object' ? x.visage : null, assaut: x.assaut && entier(x.assaut.n, 1e5) && entier(x.assaut.d, 1e9) ? { n: x.assaut.n, d: x.assaut.d } : null };
+    return { prime: entier(x.prime, Math.min(1e12, victoires * PLAFOND)) ? x.prime : 0, surnom: surnom(x.surnom) ? x.surnom : null, cadre: entier(x.cadre, PAR_RANG.length - 1) ? x.cadre : -1, fete: typeof x.fete === 'string' ? x.fete.slice(0, 20) : null, visage: x.visage && typeof x.visage === 'object' ? x.visage : null, assaut: x.assaut && entier(x.assaut.n, 1e5) && entier(x.assaut.d, 1e9) ? { n: x.assaut.n, d: x.assaut.d } : null, voyage: x.voyage && entier(x.voyage.n, 1e5) && entier(x.voyage.s, 1e6) ? { n: x.voyage.n, s: x.voyage.s } : null, rire: entier(x.rire, 1e6) ? x.rire : 0 };
   }
 
   return { PAR_RANG, PLUS, PLAFOND, SURNOMS, RIVAL, gain, estimer, surnom, gagne, gagnes, rival, enRevanche, cadre, relire };

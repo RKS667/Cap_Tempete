@@ -274,3 +274,5 @@ dialog.aide.lexique[open]:not(.journal) { display: grid; grid-template-rows: aut
 .entree.montre .entree-suite { visibility: visible; animation: paraitre .3s 1s both; }
 
 [data-animations="calmes"] :is(.taverne, .tirage, .sacre), .tirage.calme { & *, & *::before, & *::after { transition: none !important; animation: none !important; } }
+/* le nouveau personnage, pendant sa semaine (nouveautes.js) */
+.vedette-mots .bandeau-semaine { margin-left: 10px; padding: 2px 11px 4px; font: 400 16px/1 var(--titre); vertical-align: 4px; color: #fff4d8; background: var(--rouge, #b8352c); text-shadow: none; }

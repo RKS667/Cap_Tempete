@@ -1,262 +1,3 @@
-// Le greement des abordages : deux ponts cote a cote, leurs mats, leurs voiles. Les navires de la carte : flottille3d.js.
-var NAVIRE3D = (function (T, X, K, N) {
-  'use strict';
-
-  const TOILE = ['#c3b186', '#ddcda6', '#efe4c6', '#fbf5e0'], NEUTRE = { teinte: '#8b6a45', embleme: 'aucun' };
-
-  // --- voiles -------------------------------------------------------------------
-  /** Embleme peint au centre d'une voile, `pas` pixels par case. */
-  function signer(c, cle, x, y, pas, teinte) {
-    const grille = N.EMBLEMES[cle]; if (!grille) return; c.fillStyle = teinte;
-    grille.split(' ').forEach((ligne, j) => [...ligne].forEach((v, i) => { if (v === '1') c.fillRect(Math.round(x + (i - 4.5) * pas), Math.round(y + (j - 4.5) * pas), pas, pas); }));
-  }
-  /** Voile carree gonflee par le vent : coutures, ourlet a la couleur du navire, embleme. */
-  function voile(l, h, { teinte, embleme, toile = TOILE } = NEUTRE, echelle = 1) {
-    return K.panneau(`voilure${l},${h}${teinte}${embleme}${toile[2]}`, l, h, (c) => {
-      for (let x = 1; x < l - 1; x++) {
-        const u = x / l, creux = Math.sin(u * 3.14), bas = h - 3 - Math.round((1 - creux) * h * 0.08), haut = 1 + Math.round(creux * h * 0.03), k = u < 0.12 ? 1 : u < 0.55 ? 3 : u < 0.82 ? 2 : 1;
-        for (let y = haut; y < bas; y++) { const v = (y - haut) / (bas - haut); c.fillStyle = v > 0.9 ? teinte : v > 0.86 || x % 16 === 0 ? toile[Math.max(0, k - 1)] : v < 0.07 ? toile[0] : toile[k]; c.fillRect(x, y, 1, 1); }
-      }
-      signer(c, embleme, l / 2, h * 0.48, Math.max(2, Math.floor(h / 16)), teinte);
-    }, echelle);
-  }
-  /** Foc : un triangle de toile, du haut du mat vers la proue. sens : 1 vers la droite. */
-  function foc(l, h, teinte, sens, toile = TOILE) {
-    return K.panneau(`foc${l},${h}${teinte}${sens}${toile[2]}`, l, h, (c) => {
-      for (let y = 2; y < h - 1; y++) { const t = y / h, w = t * t * 0.25 * l + t * 0.72 * l; for (let x = 0; x < w; x++) { c.fillStyle = y > h - 8 ? teinte : x > w - 2 ? toile[0] : x % 14 === 0 ? toile[1] : t < 0.4 ? toile[2] : toile[3]; c.fillRect(sens > 0 ? x : l - 1 - x, y, 1, 1); } }
-    });
-  }
-
-  /** Cordage tendu entre deux points. */
-  function cordage([x1, y1, z1], [x2, y2, z2], e = 0.025) {
-    const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), m = new T.Mesh(K.geo('cube', () => new T.BoxGeometry(1, 1, 1)), K.couleur('#3a2c22')); m.scale.set(e, a.distanceTo(b), e); m.position.lerpVectors(a, b, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); return m;
-  }
-
-  // --- pont d'un abordage ---------------------------------------------------------
-  const MAT = 5.35, BOUT = 1, FLANC = 2, SABORDS = [1.7, 2.9, 4.1, 5.3];
-  /** Tout ce qui fait d'une coque un navire : lisses, sabords, mat, voiles, charge. cote : -1 le tien, a gauche ; 1 celui d'en face. */
-  function bord(cote, livree) {
-    const g = new T.Group(), b = K.bois(), fonce = livree.mat ? K.couleur(livree.mat) : K.boisSombre(), liston = K.couleur(livree.teinte), poser = (...o) => g.add(...o), x = (v) => cote * v, milieu = x(BOUT + 6);
-    poser(K.bloc(12, 0.13, 0.07, liston, milieu, -0.34, FLANC + 0.03), K.bloc(12, 0.06, 0.09, b, milieu, -0.13, FLANC + 0.03), K.bloc(12, 0.09, 0.08, b, milieu, 0, FLANC - 0.02), K.bloc(12, 0.09, 0.08, b, milieu, 0.36, -FLANC + 0.02));
-    for (let i = 0; i < 6; i++) poser(K.bloc(0.09, 0.4, 0.09, fonce, x(BOUT + 0.12 + i), 0, -FLANC + 0.02));
-    [-FLANC + 0.08, FLANC - 0.08].forEach((z) => poser(K.bloc(0.17, 0.46, 0.17, fonce, x(BOUT + 0.05), 0, z), K.bloc(0.22, 0.06, 0.22, liston, x(BOUT + 0.05), 0.46, z)));
-    SABORDS.forEach((v) => poser(K.bloc(0.36, 0.3, 0.04, K.couleur('#1b1210'), x(v), -0.86, FLANC + 0.01), K.bloc(0.4, 0.05, 0.2, liston, x(v), -0.54, FLANC + 0.1), K.bloc(0.13, 0.13, 0.26, K.couleur('#343a42'), x(v), -0.79, FLANC + 0.08)));
-    const mat = K.bloc(0.24, 7, 0.24, fonce, x(MAT), 0, -1.2), toile = voile(150, 96, livree), pointe = foc(108, 116, livree.teinte, -cote, livree.toile); toile.position.set(x(MAT + 0.35), 1.95, -1.02); pointe.position.set(x(MAT - 1.62), 1.5, -1.62);
-    poser(mat, K.bloc(4.1, 0.12, 0.12, fonce, x(MAT + 0.35), 4.32, -1.08), K.bloc(3.4, 0.1, 0.1, fonce, x(MAT + 0.35), 1.92, -1.1), toile, pointe, cordage([x(MAT), 4.6, -1.3], [x(BOUT + 0.1), 0.5, -FLANC + 0.1]), cordage([x(MAT), 4.4, -1.2], [x(MAT - 1.1), 0.38, -FLANC + 0.02]), cordage([x(MAT), 4.4, -1.2], [x(MAT + 0.9), 0.38, -FLANC + 0.02]));
-    const caisses = K.pileCaisses(1), tonneau = K.tonneau(), boulets = K.groupe(...[[-0.13, 0.11, 0.08], [0.13, 0.11, 0.08], [0, 0.11, -0.14], [0, 0.31, 0]].map(([bx, by, bz]) => { const q = new T.Mesh(K.geo('boulet', () => new T.IcosahedronGeometry(0.13, 1)), K.couleur('#3a4048')); q.position.set(bx, by, bz); q.castShadow = q.receiveShadow = true; return q; })); caisses.position.set(x(5.1), 0, 0.2); tonneau.position.set(x(5.5), 0, 1.15); boulets.position.set(x(4.75), 0, 1.6); poser(caisses, tonneau, boulets); return g;
-  }
-  const greer = (livrees) => { const g = new T.Group(); [-1, 1].forEach((cote, i) => g.add(bord(cote, (livrees && livrees[i]) || NEUTRE))); return g; };
-
-  return { voile, foc, cordage, greer, signer, NEUTRE };
-})(THREE, TEXTURES, KIT, NAVIRE);
-
-;
-// Construit une ile en relief : blocs textures, mer, ciel peint, accessoires et lumieres.
-var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
-  'use strict';
-
-  const ZONE = { x0: -15, x1: 15, z0: -8, z1: 7 }, MARCHE = 0.5, MER = -1.35, MARE = -0.17, FOND = -11.8, ROULIS = 0.011; // MARE : surface de l'eau dans un trou de l'arene
-  const COULEUR = (hex) => new T.Color(hex), plat = () => K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; });
-
-  // --- relief ----------------------------------------------------------------
-  /** Cases d'eau de l'arene, en blocs : celles ou l'on tombe, et celles que des planches enjambent. */
-  const trousDe = (terrain) => new Set(Object.keys(terrain).filter((c) => terrain[c] === 'mer' || terrain[c] === 'passerelle').map((c) => { const [x, y] = c.split(',').map(Number); return (x - 4) + ',' + (y - 2); }));
-  const ENTRE_COQUES = new Set([-1, 0].flatMap((i) => [-2, -1, 0, 1].map((j) => i + ',' + j)));
-  /** Deux ponts bord a bord, la mer tout autour et entre les deux. */
-  const reliefNavires = (trous) => { const vides = trous.size ? trous : ENTRE_COQUES; return (i, j) => (j < -2 || j > 1 || vides.has(i + ',' + j) ? null : 0); };
-  /** Hauteur du bloc (i, j), ou null dans la mer. L'arene occupe i de -4 a 3 et j de -2 a 1. */
-  function carteRelief(graine, trous) {
-    const n = X.bruit(graine + 3, 7), m = X.bruit(graine + 9, 5);
-    return (i, j) => {
-      const dx = Math.max(0, i > 0 ? i - 3 : -4 - i), dz = j < -2 ? -2 - j : j > 1 ? j - 1 : 0, u = ((i + 40) % 28) / 28, v = ((j + 40) % 28) / 28;
-      if (!dx && !dz) return trous.has(i + ',' + j) ? null : 0;
-      const cote = 7.6 + n(u, 0.3) * 3.4 - (j < -4 ? (-4 - j) * 1.1 : 0); if (dx > cote || j < -5 - m(u, 0.6) * 2.6 || j > 5) return null;
-      if (j >= 2) return dx < 2 && j === 2 ? 0 : -MARCHE * Math.min(2, Math.floor((j - 1) / 2 + n(u, v) * 0.7));
-      if (dx <= 1 && dz <= 1) return 0;
-      const pente = dx * 0.34 + dz * 0.12 + (n(u, v) - 0.45) * 1.3 - (dx < 3 ? 0.55 : 0);
-      return MARCHE * Math.max(0, Math.min(4, Math.round(pente)));
-    };
-  }
-
-  /** Taches de couleur continues d'un bloc a l'autre, calees sur les pixels du sol. */
-  function tacher(m) {
-    if (m.userData.tache) return m; m.userData.tache = true; m.customProgramCacheKey = () => 'sol';
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = 'varying vec3 vSol;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vSol = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;\n#else\n vSol = (modelMatrix * vec4(position, 1.)).xyz;\n#endif');
-      s.fragmentShader = 'varying vec3 vSol; float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 qs = floor(vSol.xz*16.)/16.; float ts = floor((ns(qs*.55+9.)*.65 + ns(qs*1.7)*.35)*6.)/6.; diffuseColor.rgb *= mix(vec3(.80,.82,.90), vec3(1.10,1.08,1.02), ts);');
-    }; return m;
-  }
-
-  function materiauxBloc(a, biome) {
-    const cote = (coiffe) => K.matiere(`${biome}cote${coiffe}`, () => (a.coque ? X.bordage(a.cote, 11) : X.flanc(a.cote, 11, coiffe ? a.dessus : null, a.brique))), dessous = K.couleur(a.cote[0]);
-    const pile = (dessus, bord) => [bord, bord, dessus, dessous, bord, bord];
-    return {
-      dessus: [0, 1, 2].map((v) => pile(tacher(K.matiere(`${biome}dessus${v}`, () => X.MOTIFS[a.sol](a.dessus, 100, 40 + v * 7))), cote(!a.brique))),
-      dalle: [0, 1, 2].map((v) => pile(K.matiere(`${biome}dalle${v}`, () => X.dalle(a.dalle, 200 + v * 5, a.bois)), cote(false))), profond: pile(dessous, cote(false)),
-    };
-  }
-
-  /** Regroupe les blocs identiques pour les dessiner d'un coup. */
-  function instancier(liste, materiaux, alea, ecart = 0.03) {
-    const g = K.geo('blocsol', () => new T.BoxGeometry(1, MARCHE, 1)), im = new T.InstancedMesh(g, materiaux, liste.length), m = new T.Matrix4(), c = new T.Color();
-    liste.forEach((b, k) => { im.setMatrixAt(k, m.makeTranslation(b.x, b.y, b.z)); const ton = b.ton * (1 - ecart + alea() * ecart * 2); im.setColorAt(k, c.setRGB(ton, ton, ton)); });
-    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; return im;
-  }
-
-  function construireSol(a, biome, h, alea) {
-    const lots = { dessus: [[], [], []], dalle: [[], [], []], profond: [] }, g = new T.Group(), M = materiauxBloc(a, biome);
-    for (let i = ZONE.x0; i < ZONE.x1; i++) for (let j = ZONE.z0; j < ZONE.z1; j++) {
-      const y = h(i, j); if (y === null) continue;
-      const arene = i >= -4 && i <= 3 && j >= -2 && j <= 1, voisins = [h(i - 1, j), h(i + 1, j), h(i, j - 1), h(i, j + 1)], creux = voisins.filter((v) => v !== null && v > y).length, bas = Math.min(...voisins.map((v) => (v === null ? -2.5 : v)), h(i, j + 1) === null ? -2.5 : y);
-      const b = { x: i + 0.5, z: j + 0.5, ton: 1 - creux * 0.09 }, v = Math.floor(alea() * 3);
-      (arene ? lots.dalle : lots.dessus)[v].push({ ...b, y: y - MARCHE / 2 });
-      for (let p = y - MARCHE; p > bas - 0.01; p -= MARCHE) lots.profond.push({ ...b, y: p - MARCHE / 2, ton: Math.max(0.55, 0.95 - (y - p) * 0.12) });
-    }
-    ['dessus', 'dalle'].forEach((k) => lots[k].forEach((l, v) => { if (l.length) g.add(instancier(l, M[k][v], alea, k === 'dalle' ? 0.05 : 0.012)); })); if (lots.profond.length) g.add(instancier(lots.profond, M.profond, alea));
-    return g;
-  }
-
-  // --- mer -------------------------------------------------------------------
-  /** Image du rivage : blanc pres de la terre, noir au large. */
-  const distanceBlocs = (h) => {
-    const vues = new Map(), pleine = (i, j) => { const cle = i * 512 + j; let v = vues.get(cle); if (v === undefined) { v = h(i, j) !== null; vues.set(cle, v); } return v; }; // chaque case sert a des centaines de points
-    return (wx, wz) => { const i0 = Math.floor(wx), j0 = Math.floor(wz); let d = 2; for (let i = i0 - 2; i <= i0 + 2; i++) { const a = Math.max(i - wx, 0, wx - i - 1); if (a >= d) continue; for (let j = j0 - 2; j <= j0 + 2; j++) { const b = Math.max(j - wz, 0, wz - j - 1); if (b < d && pleine(i, j)) d = Math.min(d, Math.hypot(a, b)); } } return d; };
-  };
-  /** cadre : { x, z, l, p } en blocs, e : pixels par bloc. */
-  function rivage(distance, cadre, e) {
-    const l = cadre.l * e, p = cadre.p * e, toile = X.creerToile(l, p), c = toile.getContext('2d'), im = c.createImageData(l, p);
-    for (let y = 0; y < p; y++) for (let x = 0; x < l; x++) {
-      const d = Math.min(2, distance(x / e + cadre.x, y / e + cadre.z)), k = (y * l + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round(255 * (1 - d / 2)); im.data[k + 3] = 255;
-    }
-    c.putImageData(im, 0, 0); const t = new T.CanvasTexture(toile); t.flipY = false; return t;
-  }
-
-  const EAU_V = 'varying vec3 vM; varying float vP; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; vec4 v = viewMatrix * m; vP = -v.z; gl_Position = projectionMatrix * v; }';
-  // Un pixel de mer vaut un pixel de sol, 1/32 de case, et davantage au loin. Du dessous au dessus : la houle, les rides, le haut-fond, les vagues qui vont au bord, l'ecume, les eclats.
-  const EAU_F = `uniform float temps, lave, soleilX, grain; uniform vec3 c0, c1, c2, c3, brume; uniform vec2 brumeZ; uniform vec4 cadre; uniform sampler2D rive; uniform vec3 astre, dore; uniform float reflet; varying vec3 vM; varying float vP;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-    float trame(vec2 q){ vec2 a = mod(q, 4.), b = floor(a * .5); a = mod(a, 2.); return (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.)) / 16. - .47; }
-    void main(){
-      vec2 fin = fwidth(vM.xz); float pas = exp2(clamp(ceil(log2(max(fin.x, fin.y) * .8)), -5., -1.)); vec2 q = floor(vM.xz / pas), p = (q + .5) * pas; float t = temps * mix(1., .45, lave), g = trame(q); vec2 o = p * grain;
-      float houle = n(o*vec2(.34, .9) + vec2(t*.16, t*.09)) * .62 + n(o*vec2(1.1, 2.9) + vec2(-t*.24, t*.15)) * .38, k = houle + g * .13;
-      vec3 c = mix(c0, c1, k < .34 ? 0. : k < .47 ? .4 : k < .6 ? .75 : 1.); if (k > .71) c = mix(c1, c2, .4);
-      vec2 w = o*vec2(1.15, 2.7) + vec2(t*.2, -t*.12); w += (n(o*1.6 + t*.17) - .5) * 1.1; float ride = abs(n(w) - .5), force = n(o*vec2(.5, .8) - t*.1);
-      c = mix(c, c2, step(ride, .05) * step(.42, force) * .7); c = mix(c, c3, step(ride, .018) * step(.64, force) * .75);
-      float d = texture2D(rive, (p - cadre.xy) / cadre.zw).r, bord = d + sin(t*.8 + n(o*.6) * 5.) * .045 + (n(o*3.6 + vec2(t*.3, -t*.2)) - .5) * .16;
-      c = mix(c, c2, smoothstep(.2, .95, d + g*.12) * .5); c = mix(c, c3, step(fract((d + (n(o*2.1 - t*.15) - .5) * .16)*2.4 - t*.2), .1) * step(.4, d) * step(.45, n(o*2.3 + 7.)) * .8); c = mix(c, c3, step(.93, bord));
-      vec2 e = floor(p * 18.); float eclat = step(.972, h(e + floor(t * 3.))) * smoothstep(5.5, 0., abs(p.x - soleilX)) * step(.45, k); c += c3 * eclat * 2.2;
-      if (reflet > 0.) { vec2 r = vec2(n(o*vec2(2.6, 8.) + t*.5), n(o*vec2(3.1, 7.2) + vec2(19., 7.) - t*.43)) - .5; vec3 v = reflect(normalize(vec3(p.x, vM.y, p.y) - cameraPosition), normalize(vec3(r.x*.36, 1., r.y*.5))); float s = pow(max(dot(v, astre), 0.), 90.) * reflet * (.55 + houle) + g*.12; c = mix(c, dore, step(.34, s)*.38); c = mix(c, dore*1.25, step(.72, s)*.9); }
-      c *= mix(1., 1.1 + houle * 1.5, lave);
-      gl_FragColor = vec4(mix(c, brume, smoothstep(brumeZ.x, brumeZ.y, vP) * .85), 1.); }`;
-  const AUTOUR = { x: -20, z: -13, l: 40, p: 26 }, ARENE = { x: -4, z: -2, l: 8, p: 4 };
-  const HAUTEUR = 0.3; // le soleil se brise la ou l'oeil le retrouve : ici, vers le haut de l'image, au loin
-  /** D'ou vient le reflet du soleil. astre : { x } : sa place dans le tableau du lointain, de 0 a 1. */
-  const versAstre = (astre) => new T.Vector3(((astre && astre.x !== undefined ? astre.x : 0.7) - 0.5) * 1.5, HAUTEUR, -1).normalize();
-  function matiereEau(a, distance, cadre, e, grain = 1, astre = null) { // sans grain, tout le calcul des vagues serait vide, et l'eau brillerait en blanc
-    const u = { grain: { value: grain }, cadre: { value: new T.Vector4(cadre.x, cadre.z, cadre.l, cadre.p) }, temps: { value: 0 }, lave: { value: a.lave ? 1 : 0 }, soleilX: { value: (a.astre[1] - 0.5) * 30 }, brume: { value: COULEUR(a.brume[0]) }, brumeZ: { value: new T.Vector2(a.brume[1], a.brume[2]) }, rive: { value: rivage(distance, cadre, e) }, astre: { value: versAstre(astre) }, dore: { value: COULEUR((astre && astre.route) || a.soleil[0]) }, reflet: { value: astre && !a.lave ? (astre.reflet === undefined ? 1 : astre.reflet) : 0 } };
-    a.eau.forEach((c, i) => { u['c' + i] = { value: COULEUR(c) }; });
-    return new T.ShaderMaterial({ uniforms: u, vertexShader: EAU_V, fragmentShader: EAU_F });
-  }
-  /** cadre : la zone ou l'on dessine le rivage, a e points par unite ; grain : plus il est grand, plus les vagues sont petites ; taille : celle de l'eau, centree en z. Par defaut, celles d'une arene. */
-  function construireMer(a, distance, { cadre = AUTOUR, l = 60, p = 36, z = FOND + 18, niveau = MER, e = 4, grain = 1, astre = null } = {}) {
-    const m = new T.Mesh(new T.PlaneGeometry(l, p), matiereEau(a, distance, cadre, e, grain, astre)); m.rotation.x = -Math.PI / 2; m.position.set(0, niveau, z); return m;
-  }
-  /** Une mer de nuages, vue par un trou d'une case, ne serait qu'une tache blanche qui brille : on lui rend sa profondeur. */
-  const PALE = 0.7, CREUX = [[0, 0.62], [0, 0.8], [1, 0.9], [2, 0.95]]; // clarte a partir de laquelle l'eau est faite de nuages ; pour chaque ton : lequel reprendre, et ce qu'on en garde
-  const enCreux = (eau) => { const [r, v, b] = X.rvb(eau[0]); return (r * 0.3 + v * 0.59 + b * 0.11) / 255 < PALE ? eau : CREUX.map(([i, k]) => '#' + X.rvb(eau[i]).map((n) => Math.round(n * k).toString(16).padStart(2, '0')).join('')); };
-  /** Eau qui affleure dans les trous de l'arene. Une seule matiere pour toutes les cases, ou null s'il n'y en a pas. */
-  function construireMares(a, h, trous) {
-    if (!trous.size || a.navire) return null; const g = new T.Group(), loin = distanceBlocs(h), m = matiereEau({ ...a, eau: enCreux(a.eau) }, (x, z) => loin(x, z) * 5, ARENE, 16);
-    trous.forEach((c) => { const [i, j] = c.split(',').map(Number), q = new T.Mesh(plat(), m); q.position.set(i + 0.5, MARE, j + 0.5); g.add(q); }); g.userData = { matiere: m }; return g;
-  }
-
-  // --- ciel ------------------------------------------------------------------
-  function nuage(c, d, x, y, l, teintes) {
-    const boules = Array.from({ length: 7 }, (_, i) => [x + (i / 6 - 0.5) * l, y - Math.sin(i / 6 * 3.14) * l * 0.13 * (0.6 + d() * 0.8), l * (0.07 + d() * 0.075)]);
-    [2, 1, 0].forEach((k) => boules.forEach(([bx, by, r]) => { c.fillStyle = teintes[k]; for (let yy = -r; yy < r * 0.55; yy++) { const w = Math.sqrt(Math.max(0, r * r - yy * yy)) * (1 - k * 0.02), dec = (2 - k) * r * 0.2; if (yy - dec > r * 0.5 - (2 - k) * r * 0.42) continue; c.fillRect(Math.round(bx - w - dec * 0.4), Math.round(by + yy - dec), Math.round(w * 2 * (1 - (2 - k) * 0.12)), 1); } }));
-  }
-  function peindreCiel(a, graine) {
-    const l = 512, h = 150, d = X.des(graine + 77), lisse = X.peindre(l, h, a.voute.flatMap((c, i) => { const s = a.voute[i + 1]; if (!s) return [c]; const A = X.rvb(c), B = X.rvb(s); return [0, 1, 2, 3].map((k) => '#' + A.map((v, q) => Math.round(v + (B[q] - v) * k / 4).toString(16).padStart(2, '0')).join('')); }), (u, v) => v, 1), c = lisse.getContext('2d');
-    if (a.etoiles) for (let i = 0; i < 90; i++) { c.fillStyle = d() > 0.8 ? '#ffffff' : '#aab4e0'; c.fillRect(Math.floor(d() * l), Math.floor(d() * h * 0.55), 1, 1); }
-    if (a.spirale) for (let b = 0; b < 3; b++) for (let i = 0; i < 520; i++) { const t = i / 520, ang = t * 7.5 + b * 2.09, r = 14 + t * 210, x = l * a.astre[1] + Math.cos(ang) * r, y = h * a.astre[2] + Math.sin(ang) * r * 0.24; c.fillStyle = a.nuages[i % 3 ? 1 : 0]; c.globalAlpha = 0.65 * (1 - t * 0.6); c.fillRect(Math.round(x), Math.round(y), 5 + Math.round(t * 16), 1 + Math.round(t * 3)); }
-    c.globalAlpha = 1; for (let i = 0; i < 11; i++) nuage(c, d, d() * l, h * (0.3 + d() * 0.52), 40 + d() * 74, a.nuages); return lisse;
-  }
-  function peindreLointain(a, graine) {
-    const n = X.bruit(graine + 21, 9), m = X.bruit(graine + 22, 31), f = X.rvb(a.loin), clair = '#' + f.map((v) => Math.min(255, v + 22).toString(16).padStart(2, '0')).join('');
-    return X.sprite(512, 60, (c) => { for (let x = 0; x < 512; x++) { const u = x / 512, k = n(u, 0.4), y = Math.max(0, k - 0.42) * 74 + (k > 0.42 ? m(u, 0.2) * 7 : 0); if (y < 1) continue; c.fillStyle = a.loin; c.fillRect(x, 60 - Math.round(y), 1, 60); c.fillStyle = clair; c.fillRect(x, 60 - Math.round(y), 1, m(u, 0.8) > 0.5 ? 3 : 1); } });
-  }
-  function construireCiel(a, graine) {
-    const g = new T.Group(), plan = (l, h, map, z, y, plus) => { const m = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ map, fog: false, ...plus })); m.position.set(0, y + h / 2, z); g.add(m); return m; };
-    const pixel = (toile) => { const t = new T.CanvasTexture(toile); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; };
-    plan(44, 12.9, pixel(peindreCiel(a, graine)), FOND - 0.6, MER - 0.4);
-    const r = a.astre[3] * 0.09, astre = new T.Mesh(new T.CircleGeometry(r, 14), new T.MeshBasicMaterial({ color: COULEUR(a.astre[0]).multiplyScalar(2.6), fog: false })); astre.position.set((a.astre[1] - 0.5) * 30, MER + 1.4 + (1 - a.astre[2]) * 6, FOND - 0.5); g.add(astre);
-    const loin = plan(44, 3.3, pixel(peindreLointain(a, graine)), FOND - 0.1, MER - 0.05, { alphaTest: 0.5 }); g.userData = { loin }; return g;
-  }
-
-  // --- accessoires -----------------------------------------------------------
-  function garnir(a, h, alea) {
-    const g = new T.Group(), lampes = [], poser = (o, x, y, z, tourne) => { o.position.x += x; o.position.y += y; o.position.z += z; if (tourne) o.rotation.y += tourne; g.add(o); return o; }, derniers = new Map(), tirer = (l) => { let k = Math.floor(alea() * l.length); if (derniers.get(l) === k) k = (k + 1) % l.length; derniers.set(l, k); return l[k](Math.floor(alea() * 6)); };
-    const pris = new Set(), libre = (i, j, r) => { for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (pris.has(i + x + ',' + (j + z))) return false; return true; };
-    for (let j = ZONE.z0; j < ZONE.z1; j++) for (let i = ZONE.x0; i < ZONE.x1; i++) {
-      const y = h(i, j), dx = Math.max(0, i > 0 ? i - 3 : -4 - i); if (y === null || (dx <= 1 && j >= -3 && j <= 2) || (j > 2 && dx < 3)) continue;
-      const x = i + 0.5, z = j + 0.5, t = alea(), arriere = j <= -4 || (dx >= 4 && j < 1), gene = j <= -3 && dx < 1;
-      if (arriere && !gene && t < 0.36 && libre(i, j, 1)) { pris.add(i + ',' + j); poser(tirer(a.props.grand), x, y, z); }
-      else if (t < 0.13 && libre(i, j, 1) && j < 3) { pris.add(i + ',' + j); poser(tirer(a.props.moyen), x, y, z); }
-      else if (t > 0.72 && libre(i, j, 0)) poser(tirer(a.props.petit), x + (alea() - 0.5) * 0.5, y, z + (alea() - 0.5) * 0.5);
-    }
-    [[-5.5, -2.5], [4.6, -2.5], [-5.5, 2.4]].slice(0, a.lampes || 0).forEach(([x, z]) => { const l = K.lanterne(), y = h(Math.floor(x), Math.floor(z)) || 0; poser(l, x, y, z); const [lx, ly, lz] = l.userData.lampe; lampes.push([x + lx, y + ly, z + lz]); });
-    return { groupe: g, lampes };
-  }
-
-  /** Rayons de soleil : de grands voiles lumineux, tres doux. */
-  function rayons(a) {
-    const g = new T.Group(); if (!a.rayons) return g;
-    const f = 'varying vec2 vU; uniform vec3 c; uniform float f, temps, k; void main(){ float b = smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x)*smoothstep(0.,.5,vU.y); gl_FragColor = vec4(c, b*f*(.7+.3*sin(temps*.6+k))); }';
-    [[-5, -3.4, 1.5], [-1.4, -4.2, 1], [2.6, -3.7, 1.9], [6, -4.4, 1.2]].forEach(([x, z, l], k) => { const m = new T.Mesh(new T.PlaneGeometry(l, 9), new T.ShaderMaterial({ uniforms: { c: { value: COULEUR(a.soleil[0]) }, f: { value: a.rayons * 0.3 }, temps: { value: 0 }, k: { value: k * 2 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: f, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.position.set(x, 3, z); m.rotation.z = -0.5; g.add(m); }); return g;
-  }
-
-  /** Objets de terrain poses sur l'arene. */
-  function construireTerrain(terrain, a, biome) {
-    const g = new T.Group(), M = materiauxBloc(a, biome); g.userData.lampes = []; g.userData.bornes = [];
-    Object.entries(terrain).forEach(([cle, type], n) => {
-      const [x, y] = cle.split(',').map(Number), wx = x - 3.5, wz = y - 1.5; let o = null;
-      if (type === 'bloc') o = K.pileCaisses(n);
-      if (type === 'baril') o = K.baril();
-      if (type === 'borne') { o = K.borne(); g.userData.bornes.push({ x, y, drapeau: o.userData.drapeau }); o.position.set(-0.36, 0, -0.34); }
-      if (type === 'abri') { o = K.barricade(); o.position.z = 0.42; }
-      if (type === 'hauteur') { o = new T.Mesh(K.geo('estrade', () => new T.BoxGeometry(0.96, 0.32, 0.96)), M.dalle[n % 3]); o.position.y = 0.16; o.castShadow = o.receiveShadow = true; o = K.groupe(o); const c = new T.Mesh(plat(), K.materiau('chevron', () => new T.MeshBasicMaterial({ map: X.texture('chevron', X.chevron, { repete: false }), transparent: true, opacity: 0.55, depthWrite: false }))); c.position.y = 0.33; o.add(c); }
-      if (type === 'piege') { o = new T.Mesh(plat(), K.materiau('braises', () => new T.MeshLambertMaterial({ map: X.texture('braises', () => X.braises(false)), emissiveMap: X.texture('braisesL', () => X.braises(true)), emissive: '#ffffff', emissiveIntensity: 1.35 }))); o.position.y = 0.012; o = K.groupe(o); g.userData.lampes.push([wx, 0.45, wz]); }
-      if (type === 'eau') { o = new T.Mesh(plat(), K.materiau('flots', () => new T.MeshLambertMaterial({ map: X.texture('flots', () => X.flots(false)), emissiveMap: X.texture('flotsL', () => X.flots(true)), emissive: '#ffffff', emissiveIntensity: 1 }))); o.position.y = 0.014; o = K.groupe(o); }
-      if (type === 'glace') { o = new T.Mesh(plat(), K.materiau('glace', () => new T.MeshLambertMaterial({ map: X.texture('glace', X.glace), emissive: '#9fdcf5', emissiveIntensity: 0.16 }))); o.position.y = 0.013; o.scale.setScalar(0.97); o.receiveShadow = true; o = K.groupe(o); }
-      if (type === 'canon' || type === 'affut') { o = K.canon(type === 'affut'); if (x > 3) o.rotation.y = Math.PI; }
-      if (type === 'passerelle') o = K.passerelle();
-      if (o) { o.position.x += wx; o.position.z += wz; g.add(o); }
-    }); return g;
-  }
-
-  function lumieres(a) {
-    const [c, f, p] = a.soleil, s = new T.DirectionalLight(c, f), g = new T.Group(); s.position.set(...p).multiplyScalar(1.6); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03; s.shadow.radius = 2.2;
-    Object.assign(s.shadow.camera, { left: -13, right: 13, top: 10, bottom: -9, near: 1, far: 32 }); g.add(s, s.target, new T.HemisphereLight(a.ciel[0], a.ciel[1], a.ciel[2])); return { groupe: g, soleil: s };
-  }
-
-  /** Monte le decor complet. terrain : celui du combat, pour creuser les cases de mer. livrees : couleurs des deux navires. Renvoie la scene et `animer(secondes)`. */
-  function construire(biome, graine, { terrain = {}, livrees = null } = {}) {
-    const a = AMBIANCES[biome], alea = X.des(graine), trous = trousDe(terrain), h = a.navire ? reliefNavires(trous) : carteRelief(graine, trous), scene = new T.Scene(), loin = distanceBlocs(h), mer = construireMer(a, a.navire ? (x, z) => loin(x, z) * 2.6 : loin), // pres des coques, un mince filet d'ecume
-      mares = construireMares(a, h, trous), ciel = construireCiel(a, graine), { groupe, lampes } = a.navire ? { groupe: NAVIRE3D.greer(livrees), lampes: [] } : garnir(a, h, alea), voiles = rayons(a), jour = lumieres(a), horizon = K.groupe(mer, ciel);
-    scene.fog = new T.Fog(a.brume[0], a.brume[1], a.brume[2]); scene.background = COULEUR(a.voute[0]); scene.add(jour.groupe, construireSol(a, biome, h, alea), horizon, groupe, voiles); if (mares) scene.add(mares);
-    const plantes = groupe.children.filter((m) => m.isMesh && m.geometry.type === 'PlaneGeometry');
-    const eaux = mares ? [mer.material, mares.userData.matiere] : [mer.material];
-    const animer = (t, calme) => { const tt = calme ? 0 : t; eaux.forEach((m) => { m.uniforms.temps.value = tt; }); if (a.navire) { horizon.rotation.z = Math.sin(tt * 0.62) * ROULIS; horizon.position.y = Math.sin(tt * 0.83) * 0.07; } // le pont ne bouge pas : c'est la mer qui penche
-      voiles.children.forEach((m) => { m.material.uniforms.temps.value = tt; }); if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.022; }); ciel.userData.loin.position.x = Math.sin(tt * 0.02) * 0.4; };
-    const liberer = () => { scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); [mer, ...ciel.children, ...voiles.children].forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); eaux.forEach((m) => { m.uniforms.rive.value.dispose(); m.dispose(); }); };
-    return { scene, ambiance: a, lampes, hauteur: h, soleil: jour.soleil, animer, liberer };
-  }
-
-  return { construire, trousDe, construireTerrain, construireMer, construireMares, construireCiel, lumieres, materiauxBloc, instancier, tacher, FOND, MER, MARE, MARCHE };
-})(THREE, TEXTURES, KIT, AMBIANCES, NAVIRE3D);
-
-;
 // Ile a explorer, en relief : meme matiere que les arenes, mais dessinee d'apres un plan.
 var ILE3D = (function (T, X, K, DECOR3D, AMBIANCES) {
   'use strict';
@@ -7091,6 +6832,50 @@ var REPERES_BOURGS33 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);
 
 ;
+// Les reperes de Laugh Tale : une falaise taillee en visage qui rit aux larmes, l'Oro Jackson au mouillage, la pierre rouge. L'ile n'a jamais ete montree dans l'histoire : ce decor est invente, et il ne dit rien du tresor.
+var REPERES_RIRE = (function (T, X, K, B, LOGIS, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { maille, rond, boule, boyau } = B, { surface } = LOGIS, { oeuf } = DECOUPE3D;
+  const repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i)), tube = (cle, points, r, m, cotes = 8) => maille(`tuberire${cle}`, () => boyau(points, r, cotes), m), vivre = (g, f) => { g.userData = { ...g.userData, tourner: f }; return g; };
+  const ROCHE = ['#5a4a44', '#86705f', '#b39a7c', '#dcc8a0'], pierre = () => surface('moellon', ROCHE, 610), usee = () => surface('crepi', ['#8c7560', '#b0977a', '#d2bc98', '#efe0bc'], 611), creux = () => couleur('#241a1e'), dent = () => surface('crepi', ['#c8b48c', '#e4d4ac', '#f6ead0', '#fffaf0'], 612), rouge = () => surface('moellon', ['#5c1418', '#8c2024', '#b83430', '#e0604c'], 613), HERBE = ['#24502c', '#3c7638', '#62a044', '#a4d068'], paille = () => surface('roseaux', ['#94702c', '#bc9440', '#dcb860', '#f8e098'], 614);
+  /** Un pan de falaise. n : lequel des tailles ; tour : son tour. */
+  const pan = (x, y, z, l, h, p, n, tour = 0) => { const q = PIERRES3D.bloc(ROCHE, n, [l, h, p]); q.position.set(x, y, z); q.rotation.y = tour; return q; };
+  const touffe = (x, y, z, k) => { const q = AMAS3D.touffu(HERBE, [k, k * 0.5, k * 0.7]); q.position.set(x, y, z); return q; };
+  const courbe = (n, f) => repeter(n + 1, (i) => f(i / n));
+
+  /** Le visage : un front sous un chapeau d'herbe, deux yeux plisses, une bouche grande ouverte ou il fait chaud, et les larmes qui tombent jusqu'a la mare. Douze cases sur quatre. */
+  function visage_rire() {
+    const COEUR = 4.6, TAILLE = 0.43, flancs = [-1, 1].flatMap((s) => [pan(s * 4.3, 1.5, -0.9, 3.8, 5.4, 2.8, s > 0 ? 1 : 4, s * 0.25), pan(s * 6.8, 0.9, -0.3, 3.2, 3.6, 2.8, s > 0 ? 3 : 0, s * -0.3), pan(s * 4.6, 0.4, 0.8, 1.9, 1.7, 1.5, s > 0 ? 5 : 2, 0.7), touffe(s * 4.3, 4.1, -0.1, 1.2), touffe(s * 6.7, 2.6, 0.4, 1), touffe(s * 4.6, 1.2, 1.1, 0.6)]);
+    // la tete : lisse au milieu, pour que le rire se lise de loin
+    const tete = [oeuf(4.4, usee(), [1, 1.14, 0.5], 0, COEUR, -0.9), oeuf(1.25, usee(), [1.1, 0.8, 0.7], -2.7, 3.7, 1), oeuf(1.25, usee(), [1.1, 0.8, 0.7], 2.7, 3.7, 1), oeuf(0.72, usee(), [0.95, 1, 1], 0, 4.55, 1.35), oeuf(1.5, usee(), [1.5, 0.5, 0.6], 0, 0.75, 1)];
+    const yeux = [-1, 1].flatMap((s) => [tube(`oeil${s}`, courbe(10, (t) => { const a = Math.PI * t; return [s * 1.85 + Math.cos(a) * 1.02, 5.35 + Math.sin(a) * 0.72, 1.12 - Math.abs(Math.cos(a)) * 0.2]; }), [0.06, 0.13, 0.18, 0.2, 0.21, 0.21, 0.21, 0.2, 0.18, 0.13, 0.06], creux(), 8), tube(`sourcil${s}`, courbe(8, (t) => [s * (0.85 + t * 2.1), 6.55 + Math.sin(t * Math.PI) * 0.42 - t * 0.16, 1.18 - t * 0.3]), [0.16, 0.26, 0.31, 0.33, 0.33, 0.31, 0.26, 0.18, 0.09], pierre(), 8), tube(`ride${s}`, courbe(6, (t) => [s * (3.05 + t * 0.62), 5.2 - t * 0.5 + (t - 0.5) ** 2, 0.72 - t * 0.3]), 0.07, creux(), 6)]);
+    // la bouche : un croissant plein de noir, deux rangees de dents, et la lueur du feu qu'on a laisse la
+    const levre = (t, k) => [(-1 + 2 * t) * 2.55 * k, 3.45 + ((-1 + 2 * t) ** 2) * 0.55, 1.36], bas = (t, k) => [(-1 + 2 * t) * 2.55 * k, 3.45 + ((-1 + 2 * t) ** 2) * 0.55 - Math.sqrt(Math.max(0, 1 - (-1 + 2 * t) ** 2)) * 2.15 * k, 1.36];
+    const gouffre = maille('gouffrerire', () => { const N = 18, p = [], u = [], i = []; for (let n = 0; n <= N; n++) { const t = n / N, a = levre(t, 1), b = bas(t, 1); p.push(...a, ...b); u.push(t, 1, t, 0); if (n) i.push(2 * n - 2, 2 * n - 1, 2 * n, 2 * n, 2 * n - 1, 2 * n + 1); } return B.enveloppe(p, null, u, i); }, creux());
+    const dents = repeter(7, (i) => { const t = (i + 1.5) / 9.5 + 0.02, [x, y] = levre(t, 1); return bloc(0.46, 0.5, 0.22, dent(), x, y - 0.52, 1.34); }), dentsBas = repeter(4, (i) => { const x = -0.72 + i * 0.48; return bloc(0.4, 0.34, 0.2, dent(), x, 1.42 + Math.abs(i - 1.5) * 0.07, 1.36); });
+    const bord = [tube('levre', courbe(14, (t) => levre(t, 1.04)), 0.17, pierre(), 8), tube('menton', courbe(16, (t) => bas(t, 1.05)), 0.2, pierre(), 8)], langue = oeuf(1.15, surface('crepi', ['#7c2430', '#a83c44', '#d0605c', '#f09080'], 617), [1.15, 0.52, 0.2], 0, 1.86, 1.3), halo = K.halo(1.5, '#ff9c40', 0.42); halo.position.set(0, 2.7, 1.66);
+    // le chapeau : un bord d'herbe jaunie, une calotte, et son ruban rouge en fleurs
+    const chapeau = [oeuf(5.7, paille(), [1, 0.11, 0.56], 0, 7.9, -0.7), oeuf(3.3, paille(), [1, 0.62, 0.62], 0, 8.3, -1), tube('ruban', courbe(16, (t) => { const a = Math.PI * t; return [Math.cos(a) * 3.32, 8.42, -1 + Math.sin(a) * 2.06]; }), 0.3, surface('feuilles', ['#7c1820', '#b02c30', '#dc5044', '#ff9c80'], 615), 8), ...repeter(7, (i) => touffe(-4.6 + i * 1.53, 7.95, 1.2 - Math.abs(i - 3) * 0.42, 0.5 + (i % 2) * 0.14))];
+    const larmes = [-1, 1].flatMap((s) => { const eau = EAUX3D.chute(0.8, 5.15, { graine: 4 + s, levre: 0.95 }); eau.position.set(s * 2.55, 0.05, 1.95); return [eau, EAUX3D.remous(0.5, s * 2.55, 0.06, 2.7), AMAS3D.nuage(repeter(4, (i) => [0.3 + (i % 2) * 0.08, s * 2.55 - 0.5 + i * 0.34, 0.06, 2.5, 0.66, 1]))]; }), mare = EAUX3D.bassin(2.7, 0.8, { forme: 'flaque' }); mare.position.set(0, 0.05, 1.6);
+    const visage = groupe(...tete, ...yeux, gouffre, ...dents, ...dentsBas, ...bord, langue, halo, ...chapeau, ...larmes); visage.scale.setScalar(TAILLE); visage.position.set(0, 0, 0.5); // l'oeil du combat ne voit pas plus haut que cinq cases
+    const g = groupe(pan(0, 1.4, -2, 9, 6.4, 2.4, 7), ...flancs, visage, mare);
+    return vivre(g, (t) => { halo.scale.setScalar(1.5 + Math.sin(t * 2.3) * 0.12 + Math.sin(t * 5.1) * 0.05); });
+  }
+  /** La pierre rouge : un cube plus haut qu'un homme, couvert d'une ecriture qui luit. Deux cases sur deux. */
+  function pierre_rire({ teinte = 0 } = {}) {
+    const signe = lueur('#ffd0a0', 1), cotes = [[0, 1.02], [1.02, 0]], d = X.des(77 + teinte), traits = cotes.flatMap(([x, z]) => repeter(20, (i) => { const u = -0.72 + (i % 5) * 0.36, y = 0.35 + Math.floor(i / 5) * 0.42, haut = d() > 0.5, l = haut ? 0.06 : 0.2, h = haut ? 0.26 : 0.06; return z ? bloc(l, h, 0.03, signe, u, y, z) : bloc(0.03, h, l, signe, x, y, u); }));
+    return groupe(bloc(2, 2.05, 2, rouge(), 0, 0, 0), ...traits, touffe(-0.9, 0.05, 1.1, 0.4), touffe(1, 0.05, 0.9, 0.34));
+  }
+  /** Le navire de Roger, au mouillage pour toujours. Huit cases sur trois. */
+  const oro_rire = () => RADE3D.mouiller('oro_rire', { houle: 0.7, phase: 1 });
+  /** Ce qu'il reste d'une fete : des tonneaux perces, une chope, une table basse. Deux cases sur une. */
+  const fete_rire = ({ teinte = 0 } = {}) => { const bois = surface('douves', ['#5a3820', '#80542f', '#a87a48', '#d0a870'], 616), fer = couleur('#4a4a54'), fut = (x, z, r = 0.34) => groupe(rond(r * 0.86, r * 0.86, 0.12, bois, x, 0, z), rond(r, r * 0.88, 0.32, bois, x, 0.1, z), rond(r * 0.86, r, 0.32, bois, x, 0.42, z), rond(r * 1.02, r * 1.02, 0.06, fer, x, 0.38, z)); return groupe(fut(-0.5, 0), fut(0.28, -0.2, 0.3), ...repeter(3, (i) => groupe(rond(0.09, 0.08, 0.2, bois, 0.7 + (i % 2) * 0.24, 0, 0.1 + i * 0.16), boule(0.08, couleur('#fff6dc'), 0.7 + (i % 2) * 0.24, 0.22, 0.1 + i * 0.16))), teinte % 2 ? touffe(-0.9, 0.04, 0.3, 0.3) : fut(-0.1, 0.42, 0.26)); };
+
+  return { visage_rire, pierre_rire, oro_rire, fete_rire };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, DECOUPE3D);
+
+;
 // Modeles des cachettes (originaux) : les enclos batis rangee par rangee, dans neuf familles, et le petit decor pose autour de chaque coffre. Qui va ou : js/cachettes.js.
 var CACHETTES3D = (function (T, X, K, BATI, ILE3D) {
   'use strict';
@@ -8020,10 +7805,10 @@ var HORIZONS3D = (function (T, X, AMERS) {
 
 ;
 // Monte une zone ecrite a la main : relief, mer, vegetation, maisons ou piece, meubles, objets et lumieres. Meme interface que ILE3D.
-var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
+var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
   'use strict';
 
-  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
+  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
   /** Un modele du jeu, avec des images aussi fines que le sol, quelle que soit sa taille. */
   const batir = (nom, o) => FINESSE3D.affiner(MODELES[nom](o));
   const VENT = { value: 0 }, teintees = new WeakMap(), VARIANTES = 6;
@@ -8195,5 +7980,168 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   /** Pour le rendu classique : un meuble, une maison ou un objet, seul, sans rien autour. */
   const modele = (a, o) => (o.meuble ? batir(o.meuble, o) : o.genre ? modeler(a, o) : batir(o.modele, o));
   return { construire, dresser, preparer, brille, fondre, modele, FEUILLAGES, teindre, semer, varianteEn, parcourirCollines, VARIANTES };
-})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
+})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
+
+;
+// L'arene d'un combat dans le vrai lieu ou il se passe : la zone ou l'on marchait, une place degagee au milieu. Meme interface que DECOR3D.construire.
+var ARENE3D = (function (T, K, X, PLANS, PLACETTES, DECOR3D, ZONE3D) {
+  'use strict';
+
+  const CENTRE = { x: -3.5, z: -1.5 }, DERRIERE = 3, LAMPES = 3, PORTEE = 9; // CENTRE : ou tombe la premiere case de l'arene ; DERRIERE : ecart entre le fond du decor et le ciel ; PORTEE : une lampe plus loin n'eclaire pas le combat
+  const BORD_SUD = 2, VUE = 9, PENTE_REGARD = 0.62, COTE = 8; // un decor place entre la camera et l'arene s'efface s'il depasse cette pente
+  const QUADRILLAGE = 0.2, LEVEE = 0.014;
+
+  const creuxDe = (terrain) => Object.entries(terrain).filter(([, type]) => ['mer', 'passerelle'].includes(type)).map(([c]) => c);
+
+  /** Les cases, a peine tracees : sur un sol peint, on ne les verrait pas. */
+  function quadriller(terrain) {
+    const g = new T.Group(), dessus = K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), m = K.materiau('quadrillage', () => new T.MeshBasicMaterial({ map: X.texture('cadre', X.cadre, { repete: false }), transparent: true, depthWrite: false, opacity: QUADRILLAGE, color: '#fff4d6' }));
+    for (let y = 0; y < PLACETTES.H; y++) for (let x = 0; x < PLACETTES.L; x++) { if (terrain[`${x},${y}`] === 'mer') continue; const q = new T.Mesh(dessus, m); q.position.set(CENTRE.x + x, LEVEE, CENTRE.z + y); q.scale.setScalar(0.98); g.add(q); } return g;
+  }
+  /** Un grand decor devant l'arene cacherait le combat. */
+  function degagerVue(grands, d) {
+    grands.forEach((v) => { const p = v.g.position, x = (v.x === undefined ? p.x : v.x) + d.x, z = (v.z === undefined ? p.z : v.z) + d.z, haut = p.y + d.y + (v.h || 3); if (z > BORD_SUD - 0.4 && z < BORD_SUD + VUE && Math.abs(x) < COTE && haut > (z - BORD_SUD) * PENTE_REGARD) v.g.visible = false; });
+  }
+
+  /** lieu : { ile, objets, etats, x, y } ; x, y : la case de l'adversaire. cases : dessiner le quadrillage du combat. Batie morceau par morceau. Renvoie null si le lieu est trop petit. */
+  function* dresser({ ile, objets, etats = {}, x, y }, graine, { terrain = {}, cases = true } = {}) {
+    const lue = PLANS.lire(ile), place = PLACETTES.choisir(lue, { x, y }); if (!place) return null;
+    const { lue: degagee, garde } = PLACETTES.degager(lue, place, creuxDe(terrain)), scenette = { ...ile }; PLANS.retenir(scenette, degagee);
+    const vus = objets.filter((o) => etats[o.cle] && etats[o.cle].visible && garde(o)), monde = yield* ZONE3D.dresser(scenette, vus, graine), d = { x: CENTRE.x - monde.versX(place.x), y: -monde.hauteur(place.x + 3, place.y + (degagee.plan[place.y + 1][place.x + 3] === '~' ? 0 : 1)), z: CENTRE.z - monde.versZ(place.y) };
+    vus.forEach((o) => { const q = monde.poses.get(o.cle), e = etats[o.cle], u = q && q.userData; if (!u) return; if (u.ouvrir) u.ouvrir(e.ouvert); if (u.allumer) u.allumer(e.allume); if (u.orienter) u.orienter(e.angle); });
+    const trous = DECOR3D.trousDe(terrain), mares = DECOR3D.construireMares(monde.ambiance, (i, j) => (trous.has(`${i},${j}`) ? null : 0), trous), scene = new T.Scene(), dedans = Boolean(monde.ambiance.dedans || monde.ambiance.ferme), ciel = dedans || monde.horizon ? null : DECOR3D.construireCiel(monde.ambiance, graine); scene.fog = monde.scene.fog; scene.background = monde.scene.background; monde.scene.fog = null; monde.scene.background = null;
+    monde.scene.position.set(d.x, d.y, d.z); monde.suivre(-d.x, -d.z); scene.add(monde.scene); if (cases) scene.add(quadriller(terrain)); if (ciel) { ciel.position.z = monde.fond + d.z - DERRIERE - DECOR3D.FOND; ciel.position.y = d.y; scene.add(ciel); } if (mares) scene.add(mares); // l'eau d'un trou affleure, meme quand la mer est bien plus bas
+    monde.scene.traverse((m) => { const u = m.material && m.material.uniforms; if (u && u.cadre && u.rive) { u.cadre.value.x += d.x; u.cadre.value.y += d.z; } }); degagerVue(monde.grands, d); // l'ecume se calcule dans le monde, pas dans le lieu
+    const feux = monde.lampes.filter((l) => ZONE3D.brille(l, etats)).map((l) => ({ ou: [l.lieu[0] + d.x, l.lieu[1] + d.y, l.lieu[2] + d.z], teinte: l.teinte, force: l.force })).sort((a, b) => Math.hypot(a.ou[0], a.ou[2]) - Math.hypot(b.ou[0], b.ou[2])).filter((l) => Math.hypot(l.ou[0], l.ou[2]) < PORTEE).slice(0, LAMPES).map((l) => [l.ou, l.teinte, l.force]);
+    const liberer = () => { monde.liberer(); if (ciel) ciel.children.forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (mares) { mares.userData.matiere.uniforms.rive.value.dispose(); mares.userData.matiere.dispose(); } };
+    const animer = (t, calme) => { monde.animer(t, calme); if (mares) mares.userData.matiere.uniforms.temps.value = calme ? 0 : t; };
+    const suivre = ({ position }) => { if (monde.horizon) monde.horizon.suivre({ position: { x: position.x - d.x } }); };
+    return { scene, suivre, eclat: monde.eclat, ambiance: monde.ambiance, nom: ZONE3D.teindre(ile).nom, feux, mare: DECOR3D.MARE, animer, liberer };
+  }
+
+  const construire = (...x) => X.finir(dresser(...x));
+  return { construire, dresser };
+})(THREE, KIT, TEXTURES, PLANS, PLACETTES, DECOR3D, ZONE3D);
+
+;
+// Les navires, modelises : une coque de planches courbes, un greement, une figure de proue. Un seul modele sert a la carte, et aux photos du chantier et des scenes (assets/navires).
+// x va de la poupe a la proue, y monte, l'eau passe a s.eau. La recette de chaque navire est dans flotte_recettes.js.
+var FLOTTE3D = (function (T, X, K, B, PAVILLONS, fondre) {
+  'use strict';
+
+  const { bloc, couleur, lueur, geo, materiau } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { maille } = B, V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, borne = (v) => Math.max(0, Math.min(1, v)), mix = (a, b, p) => a + (b - a) * p;
+  const BOIS = [['#6e3f22', '#94592f', '#a96a39', '#b87a45'], ['#653a20', '#8a512b', '#9c6034', '#ad703f'], ['#5c341d', '#7d4927', '#90582f', '#a06538']], CLAIR = ['#a87440', '#d09a58', '#e0b070', '#ecc588'];
+
+  // --- matieres ------------------------------------------------------------------------------
+  const peinte = (cle, l, h, dessin, plus = {}) => materiau('fl' + cle, () => new T.MeshLambertMaterial({ map: X.texture('fl' + cle, () => X.sprite(l, h, dessin)), side: T.DoubleSide, ...plus }));
+  /** Du bois en long : des fils, et trois joints. */
+  const planche = (tons, l = 150, h = 9) => peinte(`planche${tons.join('')}${l},${h}`, l, h, (c) => {
+    const d = X.des(l + h + parseInt(tons[1].slice(1), 16) % 997); c.fillStyle = tons[1]; c.fillRect(0, 0, l, h); for (let k = 0; k < l * h / 19; k++) { c.fillStyle = tons[Math.floor(d() * tons.length)]; c.fillRect(Math.floor(d() * l), Math.floor(d() * h), 4 + Math.floor(d() * 22), 1); }
+    c.fillStyle = tons[0]; [0.27, 0.61, 0.86].forEach((x) => c.fillRect(Math.floor((x + d() * 0.06) * l), 0, 1, h));
+  });
+  /** Un mur de planches debout, avec ses fenetres : [[place, largeur], ...] de 0 a 1. */
+  const mur = (tons, l, h, vitres = [], cadre = '#6e4a2a') => peinte(`mur${tons.join('')}${l},${h}${vitres}${cadre}`, l, h, (c) => {
+    const d = X.des(l * 3 + h); for (let x = 0; x < l; x++) for (let y = 0; y < h; y++) { c.fillStyle = tons[x % 7 === 0 ? 0 : y < 2 ? 3 : d() < 0.12 ? 1 : 2]; c.fillRect(x, y, 1, 1); }
+    vitres.forEach(([u, e]) => { const vx = Math.round(u * l - e / 2), vy = Math.round(h * 0.26), vh = Math.round(h * 0.42); c.fillStyle = cadre; c.fillRect(vx - 1, vy - 1, e + 2, vh + 2); c.fillStyle = '#ffd98a'; c.fillRect(vx, vy, e, vh); c.fillStyle = '#fff2c4'; c.fillRect(vx, vy, e, Math.ceil(vh / 3)); c.fillStyle = cadre; c.fillRect(vx + (e >> 1), vy, 1, vh); c.fillRect(vx, vy + (vh >> 1), e, 1); });
+  });
+  /** Une toile a voile. s : { tons: [couture, ombre, toile, clair], raies, signe }. L'ourlet est a la couleur de l'equipage. */
+  function toileDe(l, h, { tons = ['#b59f74', '#e6d8b6', '#efe3c6', '#f6edd6'], raies = null, signe = null, haut = 0.5, noir, blanc }, livree) {
+    return peinte(`toile${l},${h}${tons.join('')}${raies || ''}${signe || ''}${haut}${signe ? livree.teinte + livree.embleme : ''}${noir || ''}`, l, h, (c) => {
+      const d = X.des(l + h * 3); c.fillStyle = tons[2]; c.fillRect(0, 0, l, h); if (raies) for (let x = 0; x < l; x += 22) { c.fillStyle = raies; c.fillRect(x, 0, 11, h); }
+      for (let k = 0; k < l * h / 34; k++) { c.fillStyle = [tons[1], tons[3]][k % 2]; c.globalAlpha = raies ? 0.35 : 1; c.fillRect(Math.floor(d() * l), Math.floor(d() * h), 2 + Math.floor(d() * 7), 1); } c.globalAlpha = 1;
+      for (let x = 0; x <= l; x += 22) { c.fillStyle = tons[0]; c.globalAlpha = 0.55; c.fillRect(x, 0, 1, h); } c.globalAlpha = 1; c.fillStyle = tons[0]; c.fillRect(0, 0, l, 3); c.fillRect(0, 0, 2, h); c.fillRect(l - 2, 0, 2, h);
+      if (typeof signe === 'function') signe(c, l, h); else if (signe) PAVILLONS.signer(c, livree.embleme, l / 2, h * haut, h * 0.56, livree.teinte, noir, blanc);
+    });
+  }
+  const deLivree = (teinte) => { const m = materiau('fl-livree' + teinte, () => new T.MeshLambertMaterial({ color: teinte, side: T.DoubleSide })); m.userData.livree = true; return m; };
+
+  // --- formes --------------------------------------------------------------------------------
+  /** Une peau tendue sur f(u, v), u et v de 0 a 1. */
+  const nappe = (cle, n, m, f, matiere) => maille('fl' + cle, () => {
+    const p = [], uv = [], id = []; for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) { const q = f(i / n, k / m); p.push(q.x, q.y, q.z); uv.push(i / n, k / m); } for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const a = i * (m + 1) + k, b = a + m + 1; id.push(a, b, a + 1, b, b + 1, a + 1); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(id); g.computeVertexNormals(); return g;
+  }, matiere);
+  /** Un tube autour de la courbe c(u) ; r : son rayon, ou une fonction de u. */
+  const pente = (c, u) => c(Math.min(1, u + 0.01)).clone().sub(c(Math.max(0, u - 0.01))).normalize(), REPERES = [V(0, 1, 0), V(1, 0, 0), V(0, 0, 1)];
+  /** L'axe que la ligne ne longe jamais : un seul repere d'un bout a l'autre, sinon le tube se pince la ou il devient vertical. */
+  const travers = (c) => { const l = [0, 0.12, 0.25, 0.37, 0.5, 0.63, 0.75, 0.88, 1].map((u) => pente(c, u)), pire = (h) => Math.max(...l.map((d) => Math.abs(d.dot(h)))); return REPERES.reduce((a, b) => (pire(b) < pire(a) - 0.05 ? b : a)); };
+  const tube = (cle, c, r, m, n = 40) => { let axe = null; return nappe('tube' + cle, n, 7, (u, v) => { const d = pente(c, u), h = axe || (axe = travers(c)), n1 = V(0, 0, 0).crossVectors(d, h).normalize(), n2 = V(0, 0, 0).crossVectors(d, n1), w = v * PI * 2, e = typeof r === 'function' ? r(u) : r; return c(u).clone().addScaledVector(n1, Math.cos(w) * e).addScaledVector(n2, Math.sin(w) * e); }, m); };
+  const tendre = (cle, a, b, m = couleur('#8c7650'), r = 0.013) => tube(`c${cle}${a.map((v) => v.toFixed(2))}${b.map((v) => v.toFixed(2))}`, (u) => V(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)), r, m, 2);
+  /** Suit une ligne brisee, arrondie (Catmull-Rom). */
+  const suivre = (pts) => { const l = pts.map((p) => V(...p)), n = l.length - 1; return (u) => { const x = borne(u) * n, i = Math.min(n - 1, Math.floor(x)), t = x - i, [a, b, c, d] = [l[Math.max(0, i - 1)], l[i], l[i + 1], l[Math.min(n, i + 2)]], f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); return V(f('x'), f('y'), f('z')); }; };
+  const debout = (o, x, y, z, [rx, ry, rz] = [0, 0, 0]) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
+
+  // --- la coque ------------------------------------------------------------------------------
+  /** Les courbes de la coque. s : { l, w, h, avant, arriere, poupe, nez, rentre, elan, quille }. u : 0 a la poupe, 1 a la proue ; v : 0 a la quille, 1 a la lisse. */
+  function galbe(s) {
+    const { l, w, h, avant = 0.5, arriere = 0.2, poupe = 0.66, nez = 0.6, rentre = 0.1, elan = 0.34, quille = 0.5 } = s;
+    const large = (u) => w * (u < 0.42 ? poupe + (1 - poupe) * Math.sin(PI / 2 * u / 0.42) : Math.pow(Math.max(0, Math.cos(PI / 2 * (u - 0.42) / 0.58)), nez)), lisse = (u) => h + (u < 0.42 ? arriere * Math.pow(1 - u / 0.42, 2) : avant * Math.pow((u - 0.42) / 0.58, 2.1)), fond = (u) => 0.02 + quille * Math.pow(Math.max(0, (u - 0.72) / 0.28), 2.4);
+    const flanc = (u, v) => large(u) * (v < 0.6 ? Math.pow(Math.max(v, 0.001) / 0.6, 0.4) : 1 - rentre * Math.pow((v - 0.6) / 0.4, 2));
+    const point = (u, v, cote, dehors = 0) => V(-l / 2 + l * u + (u > 0.6 ? elan * v * (u - 0.6) / 0.4 : -0.12 * v * (0.6 - u) / 0.6), fond(u) + (lisse(u) - fond(u)) * v, cote * (flanc(u, v) + dehors)); return { large, lisse, point };
+  }
+  function coque(cle, s, g) {
+    const q = groupe(), N = s.virures || 8, tons = s.bois || BOIS, bandes = s.bandes || {}, clair = planche(s.lisse || CLAIR, 80, 8), pont = s.pont || 0.84;
+    [-1, 1].forEach((cote) => { for (let i = 0; i < N; i++) q.add(nappe(`${cle}v${cote}${i}`, 34, 1, (u, v) => g.point(u, (i + v) / N, cote, 0.045 * (1 - v)), planche(bandes[i] || tons[(i + (cote > 0 ? 0 : 1)) % tons.length]))); const bord = (u) => { const p = g.point(u, 1, cote, 0.02); p.y += 0.02; return p; }; q.add(tube(`${cle}lisse${cote}`, bord, 0.05, clair, 50)); if (s.ceinture) q.add(tube(`${cle}ceinture${cote}`, (u) => g.point(u, s.ceinture[0], cote, 0.05), 0.045, planche(s.ceinture[1], 80, 8), 50)); });
+    q.add(nappe(cle + 'pont', 24, 2, (u, v) => { const p = g.point(0.01 + u * 0.97, pont, 1); return V(p.x, p.y, p.z * (v * 2 - 1)); }, planche(s.plancher || BOIS[1], 90, 14)), nappe(cle + 'tableau', 1, 6, (u, v) => { const p = g.point(0, v, 1); return V(p.x, p.y, p.z * (u * 2 - 1)); }, planche(tons[0], 40, 30)));
+    q.add(tube(cle + 'etrave', (u) => { const p = g.point(1, Math.min(1, u * 1.1), 1); return V(p.x + 0.03, p.y + Math.max(0, u * 1.1 - 1), 0); }, 0.07, clair, 20)); return q;
+  }
+  /** Des mantelets de sabord et leurs canons, le long des deux flancs. */
+  function sabords(g, places, v, { cadre, tube: tubeC = '#2c2a34', volet = null, r = 0.075 }) {
+    const q = groupe(); [-1, 1].forEach((cote) => places.forEach((u) => { const p = g.point(u, v, cote, 0.05), t = debout(maille(`canonfl${r}`, () => { const c = new T.CylinderGeometry(r * 0.72, r, 0.34, 9); c.rotateX(PI / 2); return c; }, couleur(tubeC)), p.x, p.y, p.z + cote * 0.1), bouche = debout(maille(`bouchefl${r}`, () => { const c = new T.CylinderGeometry(r * 0.95, r * 0.95, 0.06, 9); c.rotateX(PI / 2); return c; }, couleur('#4a4854')), p.x, p.y, p.z + cote * 0.26); q.add(bloc(r * 4.2, r * 4, 0.05, couleur(cadre), p.x, p.y - r * 2, p.z), bloc(r * 3.2, r * 3, 0.06, couleur('#17121a'), p.x, p.y - r * 1.5, p.z + cote * 0.01), t, bouche); if (volet) q.add(debout(bloc(r * 4.2, 0.03, r * 3.2, couleur(volet)), p.x, p.y + r * 2.1, p.z + cote * r * 1.6, [cote * 0.35, 0, 0])); })); return q;
+  }
+  /** Un chateau pose sur le pont, qui suit la coque de u = de a u = a. { de, a, base, h, tons, vitres, toit, garde, retrait } */
+  function chateau(cle, s, g, { de, a, base = 0.9, h, tons, vitres = [], toit, garde = null, retrait = 0.06, cadre }) {
+    const y0 = Math.min(g.point(de, base, 1).y, g.point(a, base, 1).y), y1 = y0 + h, bord = (u, cote, plus = 0) => { const k = mix(de, a, u), p = g.point(k, 1, cote); return V(p.x, 0, cote * Math.max(0.05, Math.abs(p.z) - retrait + plus)); }, l = Math.round((a - de) * s.l * 40), H = Math.round(h * 40), q = groupe(), m = mur(tons, l, H, vitres, cadre), nu = mur(tons, 40, H, [[0.5, 9]], cadre);
+    [-1, 1].forEach((cote) => q.add(nappe(`${cle}mur${cote}`, 10, 1, (u, v) => { const p = bord(u, cote); p.y = mix(y0 - 0.12, y1, v); return p; }, m)));
+    [0, 1].forEach((u) => q.add(nappe(`${cle}face${u}`, 1, 1, (z, v) => { const p = bord(u, 1); return V(p.x, mix(y0 - 0.12, y1, v), p.z * (z * 2 - 1)); }, nu)));
+    q.add(nappe(cle + 'toit', 10, 2, (u, v) => { const p = bord(mix(-0.02, 1.03, u), 1, 0.07); return V(p.x, y1 + 0.03, p.z * (v * 2 - 1)); }, planche(toit, 70, 12)));
+    [-1, 1].forEach((cote) => q.add(tube(`${cle}corniche${cote}`, (u) => { const p = bord(u, cote, 0.07); p.y = y1 + 0.02; return p; }, 0.045, planche(toit, 60, 8), 14)));
+    if (garde) { const haut = y1 + 0.32; [-1, 1].forEach((cote) => { q.add(tube(`${cle}garde${cote}`, (u) => { const p = bord(u, cote, 0.05); p.y = haut; return p; }, 0.03, couleur(garde), 14)); for (let k = 0; k <= 6; k++) { const p = bord(k / 6, cote, 0.05); q.add(bloc(0.045, 0.3, 0.045, couleur(garde), p.x, y1 + 0.03, p.z)); } }); const p = bord(1, 1, 0.05); q.add(bloc(0.05, 0.05, p.z * 2, couleur(garde), p.x, haut - 0.03, 0)); }
+    q.userData.haut = y1; return q;
+  }
+
+  // --- le greement ---------------------------------------------------------------------------
+  /** Une voile gonflee. bas et haut : [demi-largeur, hauteur]. */
+  function voile(cle, x, z, [lb, yb], [lh, yh], matiere, ourlet, ventre = 0.4) {
+    const f = (u, v) => { const l = mix(lb, lh, v), b = Math.pow(Math.sin(PI * u), 0.8) * Math.pow(Math.sin(PI * Math.min(1, v * 0.92 + 0.03)), 0.8); return V(x + (u * 2 - 1) * l + b * 0.06, mix(yb, yh, v), z + b * ventre); };
+    return groupe(nappe(cle + 'toile', 18, 12, (u, v) => f(u, mix(0.075, 1, v)), matiere), nappe(cle + 'ourlet', 18, 1, (u, v) => f(u, v * 0.08), ourlet));
+  }
+  /** Un mat, ses vergues et ses voiles. m : { x, z, y, h, r, voiles: [{ y, h, l, l2, ...toile }], nid, ton } */
+  function mat(cle, m, livree, tour) {
+    const { x, z = -0.1, y, h, r = 0.075, voiles = [], nid = null, ton = BOIS[0], ventre = 0.42 } = m, bois = planche(ton, 12, 60), q = groupe(), v = groupe(); q.add(debout(maille(`mat${r}`, () => { const c = new T.CylinderGeometry(r * 0.62, r, 1, 10); c.translate(0, 0.5, 0); return c; }, bois), x, y, z)); q.children[0].scale.y = h;
+    voiles.forEach((s, k) => {
+      const lb = s.l / 2, lh = (s.l2 || s.l * 0.86) / 2, PIX = 38, toile = toileDe(Math.round(s.l * PIX), Math.round(s.h * PIX), s, livree), vergue = (l, yv) => debout(maille(`vergue${l.toFixed(2)}`, () => { const c = new T.CylinderGeometry(0.036, 0.036, l * 2 + 0.24, 8); c.rotateZ(PI / 2); return c; }, bois), x, yv, z + 0.1);
+      v.add(voile(`${cle}${k}`, x, z + 0.14, [lb, y + s.y], [lh, y + s.y + s.h], toile, deLivree(livree.teinte), s.ventre || ventre * Math.min(1, s.h / 1.5)), vergue(lh, y + s.y + s.h + 0.02)); if (!k) v.add(vergue(lb, y + s.y - 0.01));
+    });
+    if (nid) q.add(debout(maille(`nid${nid}`, () => { const c = new T.CylinderGeometry(nid, nid * 0.74, nid * 1.1, 11); c.translate(0, nid * 0.55, 0); return c; }, planche(BOIS[0], 40, 14)), x, y + h * 0.9, z), debout(maille(`nidb${nid}`, () => new T.CylinderGeometry(nid * 1.08, nid * 1.08, 0.05, 11), planche(CLAIR, 40, 6)), x, y + h * 0.9 + nid * 1.1, z));
+    tour.push(v); return q;
+  }
+  /** Les cordages : du haut du mat aux deux bords, en echelle. */
+  function haubans(cle, g, x, haut, z, us, m = couleur('#3f3028')) { const q = groupe(); [-1, 1].forEach((cote) => { const pieds = us.map((u) => { const p = g.point(u, 1, cote, 0.04); return [p.x, p.y + 0.03, p.z]; }); pieds.forEach((p, i) => q.add(tendre(cle + cote + i, [x, haut, z], p, m))); for (let k = 1; k <= 5; k++) { const e = k / 6, a = pieds[0].map((v, i) => mix([x, haut, z][i], v, e)), b = pieds[pieds.length - 1].map((v, i) => mix([x, haut, z][i], v, e)); q.add(tendre(`${cle}e${cote}${k}`, a, b, m, 0.009)); } }); return q; }
+  /** Le pavillon, a la couleur de l'equipage, au bout du mat. */
+  function flamme(x, y, z, teinte, l = 0.74, h = 0.44) { const q = groupe(), f = nappe(`pavillon${l},${h}`, 12, 2, (u, v) => V(u * l, (v - 0.5) * h - 0.09 * u + 0.05 * Math.sin(u * 5.5), 0.1 * Math.sin(u * 5.6)), deLivree(teinte)); q.add(f); q.position.set(x, y, z); return q; }
+  const lanterne = (x, y, z, k = 1, cage = '#3a2a26') => debout(groupe(bloc(0.05 * k, 0.3 * k, 0.05 * k, couleur(cage)), bloc(0.2 * k, 0.04 * k, 0.2 * k, couleur(cage), 0, 0.28 * k), bloc(0.14 * k, 0.2 * k, 0.14 * k, lueur('#ffd878', 1.25), 0, 0.32 * k), bloc(0.2 * k, 0.05 * k, 0.2 * k, couleur(cage), 0, 0.52 * k)), x, y, z);
+
+  // --- le navire entier ----------------------------------------------------------------------
+  const RECETTES = {}, NEUTRE = { teinte: '#1d1a24', embleme: 'aucun' };
+  /** Ajoute un navire : faire({ livree, tour, outils }) rend un groupe ; tour recoit les voiles, qui restent tournees vers nous. */
+  const ajouter = (cle, s) => { RECETTES[cle] = s; };
+  /** Le navire, en pieces detachees : { corps, voiles: [groupes], pavillon, s }. */
+  function monter(cle, livree = NEUTRE) {
+    const s = RECETTES[cle]; if (!s) throw new Error('Navire sans modele : ' + cle);
+    const tour = [], g = s.coque ? galbe(s.coque) : null, corps = groupe(...(s.coque ? [coque(cle, s.coque, g)] : [])); (s.mats || []).forEach((m, i) => { corps.add(mat(`${cle}m${i}`, m, livree, tour)); if (g && m.haubans) corps.add(haubans(`${cle}h${i}`, g, m.x, m.y + m.h * 0.86, m.z || -0.1, m.haubans)); });
+    if (s.garnir) s.garnir({ g, corps, cle, livree, tour }); const [px, py, pz = -0.1] = s.pavillon, pavillon = flamme(px, py, pz, livree.teinte, ...(s.drapeau || [])); return { corps, voiles: tour, pavillon, s };
+  }
+
+  /** Le navire en miniature, pour la carte : une figure par matiere. Les formes sont gardees d'une fois sur l'autre, rien n'est a rendre. */
+  const cousus = new Map();
+  function coudre(cle, faire) { if (!cousus.has(cle)) cousus.set(cle, fondre(faire()).children.map((m) => [m.geometry, m.material])); return groupe(...cousus.get(cle).map(([ge, ma]) => { const m = new T.Mesh(ge, ma); m.castShadow = m.receiveShadow = true; return m; })); }
+  function miniature(cle, livree) {
+    const signe = cle + livree.teinte + livree.embleme, s = RECETTES[cle]; let pieces = null; const lire = () => (pieces = pieces || monter(cle, livree)); const corps = groupe(coudre(signe, () => { const { corps: c } = lire(); return c; }));
+    const vergues = (s.pivots || (s.mats || []).filter((m) => (m.voiles || []).length).map((m) => [m.x, m.z || -0.1])).map(([x, z], i) => { const v = groupe(coudre(`${signe}v${i}`, () => { const q = groupe(lire().voiles[i]); q.children[0].position.set(-x, 0, -z); return q; })); v.position.set(x, 0, z); return v; });
+    const pavillon = flamme(...s.pavillon.concat(-0.1).slice(0, 3), livree.teinte, ...(s.drapeau || [])); corps.add(...vergues, pavillon); corps.position.y = -(s.coque ? s.coque.eau : s.eau); return { corps, vergues, flamme: pavillon, l: s.long };
+  }
+
+  return { V, BOIS, CLAIR, RECETTES, NEUTRE, ajouter, monter, miniature, galbe, chateau, sabords, haubans, lanterne, planche, mur, peinte, nappe, tube, tendre, suivre, debout, deLivree, mix, borne };
+})(THREE, TEXTURES, KIT, BATI, PAVILLONS, ZONE3D.fondre);
 

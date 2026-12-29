@@ -64,7 +64,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     const c = p.classe || {}, pts = compte(c.pts), e = c.enCours, haut = Math.max(pts, compte(c.haut)), gagnes = compte(c.gagnes), s = c.saison;
     return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut, gagnes, perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null, souverain: e.souverain === true } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats),
       prime: c.prime === undefined ? RENOMMEE.estimer(gagnes, indexDe(haut)) : compte(c.prime, 1e12), surnom: RENOMMEE.surnom(c.surnom) ? c.surnom : null, fetiche: typeof c.fetiche === 'string' && Object.hasOwn(D.PERSOS, c.fetiche) ? c.fetiche : null, fete: typeof c.fete === 'string' ? c.fete : null,
-      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), // ce que les autres modes ont fait gagner : des titres pour l'affiche
+      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), // ce que les autres modes ont fait gagner : des titres pour l'affiche
       saison: s && Number.isInteger(s.n) && s.n > 0 ? { n: s.n, duels: compte(s.duels) } : null, souvenirs: liste(c.souvenirs).map(lireFin).filter(Boolean).slice(-SOUVENIRS_MAX), coffres: liste(c.coffres).map(lireFin).filter(Boolean).slice(0, 12) };
   }
   const ranger = (p, plus) => ({ ...p, classe: { ...lire(p), ...plus } });
@@ -94,8 +94,9 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const visage = (p) => { const l = [lire(p).fetiche, ...favoris(p).map((x) => x.id), ...X.lire(p).equipe]; return P.membre(p, l.find((id) => id && P.possede(p, id))); };
   const CHAMPS_VISAGE = ['id', 'stade', 'forme', 'gardees', 'grade'];
   const tenueDe = (p, id) => { const t = EXPLOITS.tenue(p, id); return { ...(t.couleur ? { couleur: t.couleur } : {}), ...(t.pose ? { pose: true } : {}) }; };
-  /** Ce qu'on montre de soi aux autres joueurs. assaut : ses degats au boss de la semaine, voir colosse.js. */
-  function carte(p, assaut = null) { const c = lire(p), m = visage(p); return { ...(assaut ? { assaut } : {}), prime: c.prime, surnom: c.surnom, cadre: RENOMMEE.cadre(c), fete: c.fete, visage: { ...Object.fromEntries(CHAMPS_VISAGE.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...tenueDe(p, m.id) } }; }
+  /** Ce qu'on montre de soi aux autres joueurs. assaut : ses degats au boss de la semaine (colosse.js) ; voyage : son score au voyage de la semaine (logpose.js) ; rire : le jour ou il a atteint Laugh Tale (rire.js). Toujours les trois : la derniere fiche laissee chez les relais remplace la precedente. */
+  const semainier = (x, quoi, cle) => (x && compte(x.n, 1e5) === x.n && compte(x[quoi], 1e9) ? { n: x.n, [cle]: x[quoi] } : null);
+  function carte(p, assaut = semainier(p.colosse, 'record', 'd')) { const c = lire(p), m = visage(p), voyage = semainier((p.logpose || {}).hebdo, 'record', 's'), rire = compte((p.rire || {}).jour, 1e6); return { ...(assaut ? { assaut } : {}), ...(voyage ? { voyage } : {}), ...(rire ? { rire } : {}), prime: c.prime, surnom: c.surnom, cadre: RENOMMEE.cadre(c), fete: c.fete, visage: { ...Object.fromEntries(CHAMPS_VISAGE.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...tenueDe(p, m.id) } }; }
   /** Celle d'un autre, relue : { prime, surnom, cadre, fete, image }. image : son personnage, ou null. */
   function lireCarte(recue, victoires) { const { visage: v, ...reste } = RENOMMEE.relire(recue, victoires), m = v && relire(v); return { ...reste, image: m ? EVOLUTIONS.image(m) : null, teinte: m ? EXPLOITS.teinte(v.couleur) : null, pose: Boolean(m && v.pose === true) }; }
   /** Change son affiche : { surnom, fetiche, fete }. Un surnom doit etre gagne, un personnage a bord. */
@@ -145,13 +146,13 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Ce qu'on envoie de son equipe : le strict necessaire pour la refaire chez l'autre. Ni niveau, ni navire. */
   function emballer(p, loi = LOI.du()) {
     const { equipe } = X.lire(p), places = p.formation ? P.placesDe({ ...p, equipe }) : {};
-    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}) }; });
+    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}), ...(P.rayonne(p) ? { rois: true } : {}) }; });
   }
   /** Un membre recu, refait a partir des donnees du jeu : ses talents et ses chiffres sont recalcules, jamais crus. null si quoi que ce soit cloche. */
   function relire(recu) {
     if (!recu || typeof recu !== 'object' || typeof recu.id !== 'string' || !Object.hasOwn(D.PERSOS, recu.id) || !D.jouable(recu.id)) return null; const { maitrise } = recu, m = { ...Object.fromEntries(CHAMPS.filter((k) => recu[k] !== undefined).map((k) => [k, recu[k]])), niveau: NIVEAU, xp: 0 };
     if (!P.membreValide(m) || (maitrise && Object.keys(maitrise).length > 12)) return null; if (m.fruit !== undefined && (typeof m.fruit !== 'string' || !FRUITIER.lire(m.fruit) || !FRUITIER.libre(m.id))) return null;
-    return { ...m, dons: DONS.actifs(m), ...(P.placeValide(recu.place) ? { place: recu.place } : {}) };
+    return { ...m, dons: DONS.actifs(m), ...(P.placeValide(recu.place) ? { place: recu.place } : {}), ...(recu.rois === true ? { rois: true } : {}) };
   }
   /** Toute l'equipe recue, ou null : une a quatre personnes, chacune une fois, deux Souverains au plus. loi : la regle qu'elle doit suivre, si on en veut une. */
   function deballer(recue, loi = null) {

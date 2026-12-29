@@ -202,14 +202,18 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
   const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
-  const SEUL = { part: 1.3, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
+  const SEUL = { part: 1.3, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 1.8, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
   const sUse = (p, o) => estSeul(o) || (o.genre !== 'gardien' && P.auNouveauMonde(p.escale.ile) && !conquise(p));
   /** Ce qu'il leur reste de forces, de 1 a 0,4. */
   const fraicheur = (p, o) => 1 - SEUL.usure * Math.min(SEUL.max, P.faiblesse((p.revanches || {})[cleSeul(p, o)] || 0));
+  /** Ce qu'une equipe de ce niveau, la notre ramenee au sien, peut encaisser : jusqu'ou montent ses PV et son attaque, en multiples de ce qu'il est. Au-dela, il mettrait K.O. d'un seul coup, et tout se jouerait en deux manches. Mesures : recherche/77-laugh-tale.md. */
+  function plafonds(q, m) {
+    const l = q.equipe.map((id) => { const x = P.combattant(q, id); return R.statsAuNiveau(x.id, x.niveau, x.dons, x.grade || 0).pvMax; }), solide = Math.max(...l) * N.faveurs(q).pv, v = P.vigueurDe('houle', m.niveau), s = R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0); return { coriace: SEUL.tenue * solide / (s.pvMax * v.pv), hargne: SEUL.frappe * solide / (s.atk * v.atk) };
+  }
   function tremper(p, o, m) {
-    const vise = TREMPES.de(m.id) * SEUL.part * (1 + P.LA_BAS[o.cle.startsWith('recrue_') || o.genre === 'rencontre' ? 'recrue' : 'duel'] * P.hakiDe(p, p.escale.ile)), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(P.auPalier(p, m.niveau), [m]).mesure)) * fraicheur(p, o);
-    const coriace = Math.min(SEUL.endurance, t ** SEUL.pv); return { ...m, seul: true, coriace, hargne: t * t / coriace * SEUL.coups }; // au bout de son endurance, le reste passe dans ses coups
+    const q = P.auPalier(p, m.niveau), frais = fraicheur(p, o), haut = plafonds(q, m), vise = TREMPES.de(m.id) * SEUL.part * (1 + P.LA_BAS[o.cle.startsWith('recrue_') || o.genre === 'rencontre' ? 'recrue' : 'duel'] * P.hakiDe(p, p.escale.ile)), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(q, [m]).mesure)) * frais;
+    const pv = Math.min(SEUL.endurance, t ** SEUL.pv), coups = t * t / pv * SEUL.coups, hargne = Math.min(haut.hargne * Math.sqrt(frais), coups); return { ...m, seul: true, coriace: hargne < coups ? Math.max(pv, Math.min(haut.coriace, t * t * SEUL.coups / hargne)) : pv, hargne }; // au bout de son endurance, le reste passe dans ses coups
   }
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.

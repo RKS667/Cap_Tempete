@@ -1,14 +1,16 @@
-/* L'onglet Log Pose : ses quatre cases, les primes du jour, le boss de la semaine et la maitrise des personnages. */
+/* L'onglet Log Pose : la route de Laugh Tale et ses six cases, les primes du jour, le boss de la semaine et la maitrise des personnages. */
 [data-ico="horizon"]::before { background-image: url(../assets/interface/ico_boussole.png) !important; }
 .page.horizon { overflow: hidden; padding: 94px 26px 22px; isolation: isolate; background: #1d1210; }
 .page.horizon[style]::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(20, 10, 8, .3), rgba(20, 10, 8, .5)), var(--vue) center / cover no-repeat; image-rendering: auto; }
-.hor-cases { height: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 16px; }
+.hor-cases { height: 100%; margin: 0; padding: 0; list-style: none; display: grid; grid-template: 148px 1fr 1fr / repeat(3, 1fr); gap: 11px 13px; }
 .hor-case { position: relative; overflow: hidden; display: grid; align-items: end; padding: 14px; border: 0 solid transparent; border-image: url(../assets/interface/cadre_laiton.png) 12 / 14px; isolation: isolate; }
 .hor-case::before { content: ''; position: absolute; inset: 8px; z-index: -2; background: linear-gradient(90deg, rgba(18, 9, 7, .84) 20%, rgba(18, 9, 7, .12) 78%), var(--vue) center / cover no-repeat; }
-.hor-qui { position: absolute; right: 26px; bottom: 12px; z-index: -1; filter: drop-shadow(0 0 3px rgba(20, 8, 4, .9)) drop-shadow(0 5px 6px rgba(0, 0, 0, .5)); }
-.hor-mots { align-self: center; width: 370px; padding: 0 0 0 18px; display: grid; gap: 9px; color: var(--craie); }
-.hor-mots h2 { font-size: 34px; line-height: 1.02; text-shadow: var(--relief); } .hor-mots p { font-size: 17px; line-height: 1.34; text-shadow: 0 1px 3px #000; }
-.hor-bas { display: flex; align-items: center; gap: 14px; margin-top: 3px; } .hor-bas small { font: 400 17px/1.15 var(--titre); color: #ffe08a; text-shadow: var(--relief); } .hor-bas button { flex: none; }
+.hor-qui { position: absolute; right: 14px; bottom: 11px; z-index: -1; filter: drop-shadow(0 0 3px rgba(20, 8, 4, .9)) drop-shadow(0 5px 6px rgba(0, 0, 0, .5)); }
+.hor-mots { align-self: center; width: 268px; padding: 0 0 0 9px; display: grid; gap: 7px; color: var(--craie); }
+.hor-mots h2 { font-size: 27px; line-height: 1.02; text-shadow: var(--relief); } .hor-mots p { font-size: 16px; line-height: 1.28; text-shadow: 0 1px 3px #000; }
+.hor-bas { display: flex; align-items: center; gap: 11px; margin-top: 3px; } .hor-bas small { font: 400 16.5px/1.12 var(--titre); color: #ffe08a; text-shadow: var(--relief); } .hor-bas button { flex: none; }
+/* la derniere ile tient toute la largeur : c'est le but du reste */
+.hor-case.rire { grid-column: 1 / -1; padding: 12px 20px; } .hor-case.rire::before { background: linear-gradient(90deg, rgba(10, 8, 24, .82) 26%, rgba(10, 8, 24, .1) 70%), var(--vue) center 22% / cover no-repeat; } .hor-case.rire .hor-mots { width: 640px; gap: 6px; } .hor-case.rire h2 { font-size: 36px; color: #ffe7a8; }
 .hor-case.fermee::before { filter: grayscale(.7) brightness(.6); } .hor-case.fermee .hor-qui { filter: brightness(0) opacity(.6); }
 .hor-ferme { justify-self: start; padding: 5px 14px 7px 40px; font: 400 19px/1.1 var(--titre); color: #ffe9c0; background: rgba(120, 26, 32, .9) url(../assets/interface/ico_verrou.png) 10px center / 22px no-repeat; }
 

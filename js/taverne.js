@@ -1,7 +1,7 @@
 // La taverne : on paie une tournee, quelqu'un se leve pour embarquer. Tirage au sort, taux affiches, trois garanties. Fonctions pures.
 // Seuls les ecus gagnes en jouant y servent : rien ne s'achete avec de l'argent reel.
 // Qui se leve ne depend que de la partie (sa graine) et du numero de la tournee : ni l'equipe, ni les recrues, ni le navire n'y changent rien. Copier sa partie montre la suite, sans jamais permettre de la choisir (sa demande du 27/12/2026, tests/tirage_fixe.test.js).
-var TAVERNE = (function (D, R, N, P, FRUITIER, DIVINS) {
+var TAVERNE = (function (D, R, N, P, FRUITIER, DIVINS, NOUVEAUTES) {
   'use strict';
 
   const RARETES = {
@@ -24,7 +24,7 @@ var TAVERNE = (function (D, R, N, P, FRUITIER, DIVINS) {
   function pourcent(part) { const v = part * 100, n = v >= 1 ? 1 : v >= 0.01 ? 2 : 3; return `${String(Number(v.toFixed(n))).replace('.', ',')}\u00a0%`; }
 
   /** Poids d'un personnage parmi ceux de sa rarete : { poids, sorti, nouveau }. nouveau : pas encore a bord, pour l'affichage seulement. */
-  function poidsDe(p, id) { const sorti = comptoirDe(p).sortis.includes(id); return { sorti, nouveau: !P.possede(p, id), poids: (sorti ? 1 : POIDS.jamais) * DIVINS.poids(id) }; }
+  function poidsDe(p, id) { const sorti = comptoirDe(p).sortis.includes(id); return { sorti, nouveau: !P.possede(p, id), poids: (sorti ? 1 : POIDS.jamais) * DIVINS.poids(id) * NOUVEAUTES.poids(id) }; }
 
   /** Part de chaque rarete a la prochaine tournee. minimum : rarete la plus basse encore possible. */
   function parts(minimum = 'recrue') {
@@ -85,5 +85,5 @@ var TAVERNE = (function (D, R, N, P, FRUITIER, DIVINS) {
   }
 
   return { RARETES, ORDRE, GARANTIES, pourcent, POIDS, DIX, PRIX, niveauDe, rareteDe, poidsDe, parts, plancher, avantGarantie, taux, tournee, devis, tirer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = TAVERNE;

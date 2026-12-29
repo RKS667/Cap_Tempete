@@ -1,166 +1,3 @@
-// L'arene d'un combat dans le vrai lieu ou il se passe : la zone ou l'on marchait, une place degagee au milieu. Meme interface que DECOR3D.construire.
-var ARENE3D = (function (T, K, X, PLANS, PLACETTES, DECOR3D, ZONE3D) {
-  'use strict';
-
-  const CENTRE = { x: -3.5, z: -1.5 }, DERRIERE = 3, LAMPES = 3, PORTEE = 9; // CENTRE : ou tombe la premiere case de l'arene ; DERRIERE : ecart entre le fond du decor et le ciel ; PORTEE : une lampe plus loin n'eclaire pas le combat
-  const BORD_SUD = 2, VUE = 9, PENTE_REGARD = 0.62, COTE = 8; // un decor place entre la camera et l'arene s'efface s'il depasse cette pente
-  const QUADRILLAGE = 0.2, LEVEE = 0.014;
-
-  const creuxDe = (terrain) => Object.entries(terrain).filter(([, type]) => ['mer', 'passerelle'].includes(type)).map(([c]) => c);
-
-  /** Les cases, a peine tracees : sur un sol peint, on ne les verrait pas. */
-  function quadriller(terrain) {
-    const g = new T.Group(), dessus = K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), m = K.materiau('quadrillage', () => new T.MeshBasicMaterial({ map: X.texture('cadre', X.cadre, { repete: false }), transparent: true, depthWrite: false, opacity: QUADRILLAGE, color: '#fff4d6' }));
-    for (let y = 0; y < PLACETTES.H; y++) for (let x = 0; x < PLACETTES.L; x++) { if (terrain[`${x},${y}`] === 'mer') continue; const q = new T.Mesh(dessus, m); q.position.set(CENTRE.x + x, LEVEE, CENTRE.z + y); q.scale.setScalar(0.98); g.add(q); } return g;
-  }
-  /** Un grand decor devant l'arene cacherait le combat. */
-  function degagerVue(grands, d) {
-    grands.forEach((v) => { const p = v.g.position, x = (v.x === undefined ? p.x : v.x) + d.x, z = (v.z === undefined ? p.z : v.z) + d.z, haut = p.y + d.y + (v.h || 3); if (z > BORD_SUD - 0.4 && z < BORD_SUD + VUE && Math.abs(x) < COTE && haut > (z - BORD_SUD) * PENTE_REGARD) v.g.visible = false; });
-  }
-
-  /** lieu : { ile, objets, etats, x, y } ; x, y : la case de l'adversaire. cases : dessiner le quadrillage du combat. Batie morceau par morceau. Renvoie null si le lieu est trop petit. */
-  function* dresser({ ile, objets, etats = {}, x, y }, graine, { terrain = {}, cases = true } = {}) {
-    const lue = PLANS.lire(ile), place = PLACETTES.choisir(lue, { x, y }); if (!place) return null;
-    const { lue: degagee, garde } = PLACETTES.degager(lue, place, creuxDe(terrain)), scenette = { ...ile }; PLANS.retenir(scenette, degagee);
-    const vus = objets.filter((o) => etats[o.cle] && etats[o.cle].visible && garde(o)), monde = yield* ZONE3D.dresser(scenette, vus, graine), d = { x: CENTRE.x - monde.versX(place.x), y: -monde.hauteur(place.x + 3, place.y + (degagee.plan[place.y + 1][place.x + 3] === '~' ? 0 : 1)), z: CENTRE.z - monde.versZ(place.y) };
-    vus.forEach((o) => { const q = monde.poses.get(o.cle), e = etats[o.cle], u = q && q.userData; if (!u) return; if (u.ouvrir) u.ouvrir(e.ouvert); if (u.allumer) u.allumer(e.allume); if (u.orienter) u.orienter(e.angle); });
-    const trous = DECOR3D.trousDe(terrain), mares = DECOR3D.construireMares(monde.ambiance, (i, j) => (trous.has(`${i},${j}`) ? null : 0), trous), scene = new T.Scene(), dedans = Boolean(monde.ambiance.dedans || monde.ambiance.ferme), ciel = dedans || monde.horizon ? null : DECOR3D.construireCiel(monde.ambiance, graine); scene.fog = monde.scene.fog; scene.background = monde.scene.background; monde.scene.fog = null; monde.scene.background = null;
-    monde.scene.position.set(d.x, d.y, d.z); monde.suivre(-d.x, -d.z); scene.add(monde.scene); if (cases) scene.add(quadriller(terrain)); if (ciel) { ciel.position.z = monde.fond + d.z - DERRIERE - DECOR3D.FOND; ciel.position.y = d.y; scene.add(ciel); } if (mares) scene.add(mares); // l'eau d'un trou affleure, meme quand la mer est bien plus bas
-    monde.scene.traverse((m) => { const u = m.material && m.material.uniforms; if (u && u.cadre && u.rive) { u.cadre.value.x += d.x; u.cadre.value.y += d.z; } }); degagerVue(monde.grands, d); // l'ecume se calcule dans le monde, pas dans le lieu
-    const feux = monde.lampes.filter((l) => ZONE3D.brille(l, etats)).map((l) => ({ ou: [l.lieu[0] + d.x, l.lieu[1] + d.y, l.lieu[2] + d.z], teinte: l.teinte, force: l.force })).sort((a, b) => Math.hypot(a.ou[0], a.ou[2]) - Math.hypot(b.ou[0], b.ou[2])).filter((l) => Math.hypot(l.ou[0], l.ou[2]) < PORTEE).slice(0, LAMPES).map((l) => [l.ou, l.teinte, l.force]);
-    const liberer = () => { monde.liberer(); if (ciel) ciel.children.forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); if (mares) { mares.userData.matiere.uniforms.rive.value.dispose(); mares.userData.matiere.dispose(); } };
-    const animer = (t, calme) => { monde.animer(t, calme); if (mares) mares.userData.matiere.uniforms.temps.value = calme ? 0 : t; };
-    const suivre = ({ position }) => { if (monde.horizon) monde.horizon.suivre({ position: { x: position.x - d.x } }); };
-    return { scene, suivre, eclat: monde.eclat, ambiance: monde.ambiance, nom: ZONE3D.teindre(ile).nom, feux, mare: DECOR3D.MARE, animer, liberer };
-  }
-
-  const construire = (...x) => X.finir(dresser(...x));
-  return { construire, dresser };
-})(THREE, KIT, TEXTURES, PLANS, PLACETTES, DECOR3D, ZONE3D);
-
-;
-// Les navires, modelises : une coque de planches courbes, un greement, une figure de proue. Un seul modele sert a la carte, et aux photos du chantier et des scenes (assets/navires).
-// x va de la poupe a la proue, y monte, l'eau passe a s.eau. La recette de chaque navire est dans flotte_recettes.js.
-var FLOTTE3D = (function (T, X, K, B, PAVILLONS, fondre) {
-  'use strict';
-
-  const { bloc, couleur, lueur, geo, materiau } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { maille } = B, V = (x, y, z) => new T.Vector3(x, y, z), PI = Math.PI, borne = (v) => Math.max(0, Math.min(1, v)), mix = (a, b, p) => a + (b - a) * p;
-  const BOIS = [['#6e3f22', '#94592f', '#a96a39', '#b87a45'], ['#653a20', '#8a512b', '#9c6034', '#ad703f'], ['#5c341d', '#7d4927', '#90582f', '#a06538']], CLAIR = ['#a87440', '#d09a58', '#e0b070', '#ecc588'];
-
-  // --- matieres ------------------------------------------------------------------------------
-  const peinte = (cle, l, h, dessin, plus = {}) => materiau('fl' + cle, () => new T.MeshLambertMaterial({ map: X.texture('fl' + cle, () => X.sprite(l, h, dessin)), side: T.DoubleSide, ...plus }));
-  /** Du bois en long : des fils, et trois joints. */
-  const planche = (tons, l = 150, h = 9) => peinte(`planche${tons.join('')}${l},${h}`, l, h, (c) => {
-    const d = X.des(l + h + parseInt(tons[1].slice(1), 16) % 997); c.fillStyle = tons[1]; c.fillRect(0, 0, l, h); for (let k = 0; k < l * h / 19; k++) { c.fillStyle = tons[Math.floor(d() * tons.length)]; c.fillRect(Math.floor(d() * l), Math.floor(d() * h), 4 + Math.floor(d() * 22), 1); }
-    c.fillStyle = tons[0]; [0.27, 0.61, 0.86].forEach((x) => c.fillRect(Math.floor((x + d() * 0.06) * l), 0, 1, h));
-  });
-  /** Un mur de planches debout, avec ses fenetres : [[place, largeur], ...] de 0 a 1. */
-  const mur = (tons, l, h, vitres = [], cadre = '#6e4a2a') => peinte(`mur${tons.join('')}${l},${h}${vitres}${cadre}`, l, h, (c) => {
-    const d = X.des(l * 3 + h); for (let x = 0; x < l; x++) for (let y = 0; y < h; y++) { c.fillStyle = tons[x % 7 === 0 ? 0 : y < 2 ? 3 : d() < 0.12 ? 1 : 2]; c.fillRect(x, y, 1, 1); }
-    vitres.forEach(([u, e]) => { const vx = Math.round(u * l - e / 2), vy = Math.round(h * 0.26), vh = Math.round(h * 0.42); c.fillStyle = cadre; c.fillRect(vx - 1, vy - 1, e + 2, vh + 2); c.fillStyle = '#ffd98a'; c.fillRect(vx, vy, e, vh); c.fillStyle = '#fff2c4'; c.fillRect(vx, vy, e, Math.ceil(vh / 3)); c.fillStyle = cadre; c.fillRect(vx + (e >> 1), vy, 1, vh); c.fillRect(vx, vy + (vh >> 1), e, 1); });
-  });
-  /** Une toile a voile. s : { tons: [couture, ombre, toile, clair], raies, signe }. L'ourlet est a la couleur de l'equipage. */
-  function toileDe(l, h, { tons = ['#b59f74', '#e6d8b6', '#efe3c6', '#f6edd6'], raies = null, signe = null, haut = 0.5, noir, blanc }, livree) {
-    return peinte(`toile${l},${h}${tons.join('')}${raies || ''}${signe || ''}${haut}${signe ? livree.teinte + livree.embleme : ''}${noir || ''}`, l, h, (c) => {
-      const d = X.des(l + h * 3); c.fillStyle = tons[2]; c.fillRect(0, 0, l, h); if (raies) for (let x = 0; x < l; x += 22) { c.fillStyle = raies; c.fillRect(x, 0, 11, h); }
-      for (let k = 0; k < l * h / 34; k++) { c.fillStyle = [tons[1], tons[3]][k % 2]; c.globalAlpha = raies ? 0.35 : 1; c.fillRect(Math.floor(d() * l), Math.floor(d() * h), 2 + Math.floor(d() * 7), 1); } c.globalAlpha = 1;
-      for (let x = 0; x <= l; x += 22) { c.fillStyle = tons[0]; c.globalAlpha = 0.55; c.fillRect(x, 0, 1, h); } c.globalAlpha = 1; c.fillStyle = tons[0]; c.fillRect(0, 0, l, 3); c.fillRect(0, 0, 2, h); c.fillRect(l - 2, 0, 2, h);
-      if (typeof signe === 'function') signe(c, l, h); else if (signe) PAVILLONS.signer(c, livree.embleme, l / 2, h * haut, h * 0.56, livree.teinte, noir, blanc);
-    });
-  }
-  const deLivree = (teinte) => { const m = materiau('fl-livree' + teinte, () => new T.MeshLambertMaterial({ color: teinte, side: T.DoubleSide })); m.userData.livree = true; return m; };
-
-  // --- formes --------------------------------------------------------------------------------
-  /** Une peau tendue sur f(u, v), u et v de 0 a 1. */
-  const nappe = (cle, n, m, f, matiere) => maille('fl' + cle, () => {
-    const p = [], uv = [], id = []; for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) { const q = f(i / n, k / m); p.push(q.x, q.y, q.z); uv.push(i / n, k / m); } for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const a = i * (m + 1) + k, b = a + m + 1; id.push(a, b, a + 1, b, b + 1, a + 1); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(id); g.computeVertexNormals(); return g;
-  }, matiere);
-  /** Un tube autour de la courbe c(u) ; r : son rayon, ou une fonction de u. */
-  const pente = (c, u) => c(Math.min(1, u + 0.01)).clone().sub(c(Math.max(0, u - 0.01))).normalize(), REPERES = [V(0, 1, 0), V(1, 0, 0), V(0, 0, 1)];
-  /** L'axe que la ligne ne longe jamais : un seul repere d'un bout a l'autre, sinon le tube se pince la ou il devient vertical. */
-  const travers = (c) => { const l = [0, 0.12, 0.25, 0.37, 0.5, 0.63, 0.75, 0.88, 1].map((u) => pente(c, u)), pire = (h) => Math.max(...l.map((d) => Math.abs(d.dot(h)))); return REPERES.reduce((a, b) => (pire(b) < pire(a) - 0.05 ? b : a)); };
-  const tube = (cle, c, r, m, n = 40) => { let axe = null; return nappe('tube' + cle, n, 7, (u, v) => { const d = pente(c, u), h = axe || (axe = travers(c)), n1 = V(0, 0, 0).crossVectors(d, h).normalize(), n2 = V(0, 0, 0).crossVectors(d, n1), w = v * PI * 2, e = typeof r === 'function' ? r(u) : r; return c(u).clone().addScaledVector(n1, Math.cos(w) * e).addScaledVector(n2, Math.sin(w) * e); }, m); };
-  const tendre = (cle, a, b, m = couleur('#8c7650'), r = 0.013) => tube(`c${cle}${a.map((v) => v.toFixed(2))}${b.map((v) => v.toFixed(2))}`, (u) => V(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u)), r, m, 2);
-  /** Suit une ligne brisee, arrondie (Catmull-Rom). */
-  const suivre = (pts) => { const l = pts.map((p) => V(...p)), n = l.length - 1; return (u) => { const x = borne(u) * n, i = Math.min(n - 1, Math.floor(x)), t = x - i, [a, b, c, d] = [l[Math.max(0, i - 1)], l[i], l[i + 1], l[Math.min(n, i + 2)]], f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t); return V(f('x'), f('y'), f('z')); }; };
-  const debout = (o, x, y, z, [rx, ry, rz] = [0, 0, 0]) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
-
-  // --- la coque ------------------------------------------------------------------------------
-  /** Les courbes de la coque. s : { l, w, h, avant, arriere, poupe, nez, rentre, elan, quille }. u : 0 a la poupe, 1 a la proue ; v : 0 a la quille, 1 a la lisse. */
-  function galbe(s) {
-    const { l, w, h, avant = 0.5, arriere = 0.2, poupe = 0.66, nez = 0.6, rentre = 0.1, elan = 0.34, quille = 0.5 } = s;
-    const large = (u) => w * (u < 0.42 ? poupe + (1 - poupe) * Math.sin(PI / 2 * u / 0.42) : Math.pow(Math.max(0, Math.cos(PI / 2 * (u - 0.42) / 0.58)), nez)), lisse = (u) => h + (u < 0.42 ? arriere * Math.pow(1 - u / 0.42, 2) : avant * Math.pow((u - 0.42) / 0.58, 2.1)), fond = (u) => 0.02 + quille * Math.pow(Math.max(0, (u - 0.72) / 0.28), 2.4);
-    const flanc = (u, v) => large(u) * (v < 0.6 ? Math.pow(Math.max(v, 0.001) / 0.6, 0.4) : 1 - rentre * Math.pow((v - 0.6) / 0.4, 2));
-    const point = (u, v, cote, dehors = 0) => V(-l / 2 + l * u + (u > 0.6 ? elan * v * (u - 0.6) / 0.4 : -0.12 * v * (0.6 - u) / 0.6), fond(u) + (lisse(u) - fond(u)) * v, cote * (flanc(u, v) + dehors)); return { large, lisse, point };
-  }
-  function coque(cle, s, g) {
-    const q = groupe(), N = s.virures || 8, tons = s.bois || BOIS, bandes = s.bandes || {}, clair = planche(s.lisse || CLAIR, 80, 8), pont = s.pont || 0.84;
-    [-1, 1].forEach((cote) => { for (let i = 0; i < N; i++) q.add(nappe(`${cle}v${cote}${i}`, 34, 1, (u, v) => g.point(u, (i + v) / N, cote, 0.045 * (1 - v)), planche(bandes[i] || tons[(i + (cote > 0 ? 0 : 1)) % tons.length]))); const bord = (u) => { const p = g.point(u, 1, cote, 0.02); p.y += 0.02; return p; }; q.add(tube(`${cle}lisse${cote}`, bord, 0.05, clair, 50)); if (s.ceinture) q.add(tube(`${cle}ceinture${cote}`, (u) => g.point(u, s.ceinture[0], cote, 0.05), 0.045, planche(s.ceinture[1], 80, 8), 50)); });
-    q.add(nappe(cle + 'pont', 24, 2, (u, v) => { const p = g.point(0.01 + u * 0.97, pont, 1); return V(p.x, p.y, p.z * (v * 2 - 1)); }, planche(s.plancher || BOIS[1], 90, 14)), nappe(cle + 'tableau', 1, 6, (u, v) => { const p = g.point(0, v, 1); return V(p.x, p.y, p.z * (u * 2 - 1)); }, planche(tons[0], 40, 30)));
-    q.add(tube(cle + 'etrave', (u) => { const p = g.point(1, Math.min(1, u * 1.1), 1); return V(p.x + 0.03, p.y + Math.max(0, u * 1.1 - 1), 0); }, 0.07, clair, 20)); return q;
-  }
-  /** Des mantelets de sabord et leurs canons, le long des deux flancs. */
-  function sabords(g, places, v, { cadre, tube: tubeC = '#2c2a34', volet = null, r = 0.075 }) {
-    const q = groupe(); [-1, 1].forEach((cote) => places.forEach((u) => { const p = g.point(u, v, cote, 0.05), t = debout(maille(`canonfl${r}`, () => { const c = new T.CylinderGeometry(r * 0.72, r, 0.34, 9); c.rotateX(PI / 2); return c; }, couleur(tubeC)), p.x, p.y, p.z + cote * 0.1), bouche = debout(maille(`bouchefl${r}`, () => { const c = new T.CylinderGeometry(r * 0.95, r * 0.95, 0.06, 9); c.rotateX(PI / 2); return c; }, couleur('#4a4854')), p.x, p.y, p.z + cote * 0.26); q.add(bloc(r * 4.2, r * 4, 0.05, couleur(cadre), p.x, p.y - r * 2, p.z), bloc(r * 3.2, r * 3, 0.06, couleur('#17121a'), p.x, p.y - r * 1.5, p.z + cote * 0.01), t, bouche); if (volet) q.add(debout(bloc(r * 4.2, 0.03, r * 3.2, couleur(volet)), p.x, p.y + r * 2.1, p.z + cote * r * 1.6, [cote * 0.35, 0, 0])); })); return q;
-  }
-  /** Un chateau pose sur le pont, qui suit la coque de u = de a u = a. { de, a, base, h, tons, vitres, toit, garde, retrait } */
-  function chateau(cle, s, g, { de, a, base = 0.9, h, tons, vitres = [], toit, garde = null, retrait = 0.06, cadre }) {
-    const y0 = Math.min(g.point(de, base, 1).y, g.point(a, base, 1).y), y1 = y0 + h, bord = (u, cote, plus = 0) => { const k = mix(de, a, u), p = g.point(k, 1, cote); return V(p.x, 0, cote * Math.max(0.05, Math.abs(p.z) - retrait + plus)); }, l = Math.round((a - de) * s.l * 40), H = Math.round(h * 40), q = groupe(), m = mur(tons, l, H, vitres, cadre), nu = mur(tons, 40, H, [[0.5, 9]], cadre);
-    [-1, 1].forEach((cote) => q.add(nappe(`${cle}mur${cote}`, 10, 1, (u, v) => { const p = bord(u, cote); p.y = mix(y0 - 0.12, y1, v); return p; }, m)));
-    [0, 1].forEach((u) => q.add(nappe(`${cle}face${u}`, 1, 1, (z, v) => { const p = bord(u, 1); return V(p.x, mix(y0 - 0.12, y1, v), p.z * (z * 2 - 1)); }, nu)));
-    q.add(nappe(cle + 'toit', 10, 2, (u, v) => { const p = bord(mix(-0.02, 1.03, u), 1, 0.07); return V(p.x, y1 + 0.03, p.z * (v * 2 - 1)); }, planche(toit, 70, 12)));
-    [-1, 1].forEach((cote) => q.add(tube(`${cle}corniche${cote}`, (u) => { const p = bord(u, cote, 0.07); p.y = y1 + 0.02; return p; }, 0.045, planche(toit, 60, 8), 14)));
-    if (garde) { const haut = y1 + 0.32; [-1, 1].forEach((cote) => { q.add(tube(`${cle}garde${cote}`, (u) => { const p = bord(u, cote, 0.05); p.y = haut; return p; }, 0.03, couleur(garde), 14)); for (let k = 0; k <= 6; k++) { const p = bord(k / 6, cote, 0.05); q.add(bloc(0.045, 0.3, 0.045, couleur(garde), p.x, y1 + 0.03, p.z)); } }); const p = bord(1, 1, 0.05); q.add(bloc(0.05, 0.05, p.z * 2, couleur(garde), p.x, haut - 0.03, 0)); }
-    q.userData.haut = y1; return q;
-  }
-
-  // --- le greement ---------------------------------------------------------------------------
-  /** Une voile gonflee. bas et haut : [demi-largeur, hauteur]. */
-  function voile(cle, x, z, [lb, yb], [lh, yh], matiere, ourlet, ventre = 0.4) {
-    const f = (u, v) => { const l = mix(lb, lh, v), b = Math.pow(Math.sin(PI * u), 0.8) * Math.pow(Math.sin(PI * Math.min(1, v * 0.92 + 0.03)), 0.8); return V(x + (u * 2 - 1) * l + b * 0.06, mix(yb, yh, v), z + b * ventre); };
-    return groupe(nappe(cle + 'toile', 18, 12, (u, v) => f(u, mix(0.075, 1, v)), matiere), nappe(cle + 'ourlet', 18, 1, (u, v) => f(u, v * 0.08), ourlet));
-  }
-  /** Un mat, ses vergues et ses voiles. m : { x, z, y, h, r, voiles: [{ y, h, l, l2, ...toile }], nid, ton } */
-  function mat(cle, m, livree, tour) {
-    const { x, z = -0.1, y, h, r = 0.075, voiles = [], nid = null, ton = BOIS[0], ventre = 0.42 } = m, bois = planche(ton, 12, 60), q = groupe(), v = groupe(); q.add(debout(maille(`mat${r}`, () => { const c = new T.CylinderGeometry(r * 0.62, r, 1, 10); c.translate(0, 0.5, 0); return c; }, bois), x, y, z)); q.children[0].scale.y = h;
-    voiles.forEach((s, k) => {
-      const lb = s.l / 2, lh = (s.l2 || s.l * 0.86) / 2, PIX = 38, toile = toileDe(Math.round(s.l * PIX), Math.round(s.h * PIX), s, livree), vergue = (l, yv) => debout(maille(`vergue${l.toFixed(2)}`, () => { const c = new T.CylinderGeometry(0.036, 0.036, l * 2 + 0.24, 8); c.rotateZ(PI / 2); return c; }, bois), x, yv, z + 0.1);
-      v.add(voile(`${cle}${k}`, x, z + 0.14, [lb, y + s.y], [lh, y + s.y + s.h], toile, deLivree(livree.teinte), s.ventre || ventre * Math.min(1, s.h / 1.5)), vergue(lh, y + s.y + s.h + 0.02)); if (!k) v.add(vergue(lb, y + s.y - 0.01));
-    });
-    if (nid) q.add(debout(maille(`nid${nid}`, () => { const c = new T.CylinderGeometry(nid, nid * 0.74, nid * 1.1, 11); c.translate(0, nid * 0.55, 0); return c; }, planche(BOIS[0], 40, 14)), x, y + h * 0.9, z), debout(maille(`nidb${nid}`, () => new T.CylinderGeometry(nid * 1.08, nid * 1.08, 0.05, 11), planche(CLAIR, 40, 6)), x, y + h * 0.9 + nid * 1.1, z));
-    tour.push(v); return q;
-  }
-  /** Les cordages : du haut du mat aux deux bords, en echelle. */
-  function haubans(cle, g, x, haut, z, us, m = couleur('#3f3028')) { const q = groupe(); [-1, 1].forEach((cote) => { const pieds = us.map((u) => { const p = g.point(u, 1, cote, 0.04); return [p.x, p.y + 0.03, p.z]; }); pieds.forEach((p, i) => q.add(tendre(cle + cote + i, [x, haut, z], p, m))); for (let k = 1; k <= 5; k++) { const e = k / 6, a = pieds[0].map((v, i) => mix([x, haut, z][i], v, e)), b = pieds[pieds.length - 1].map((v, i) => mix([x, haut, z][i], v, e)); q.add(tendre(`${cle}e${cote}${k}`, a, b, m, 0.009)); } }); return q; }
-  /** Le pavillon, a la couleur de l'equipage, au bout du mat. */
-  function flamme(x, y, z, teinte, l = 0.74, h = 0.44) { const q = groupe(), f = nappe(`pavillon${l},${h}`, 12, 2, (u, v) => V(u * l, (v - 0.5) * h - 0.09 * u + 0.05 * Math.sin(u * 5.5), 0.1 * Math.sin(u * 5.6)), deLivree(teinte)); q.add(f); q.position.set(x, y, z); return q; }
-  const lanterne = (x, y, z, k = 1, cage = '#3a2a26') => debout(groupe(bloc(0.05 * k, 0.3 * k, 0.05 * k, couleur(cage)), bloc(0.2 * k, 0.04 * k, 0.2 * k, couleur(cage), 0, 0.28 * k), bloc(0.14 * k, 0.2 * k, 0.14 * k, lueur('#ffd878', 1.25), 0, 0.32 * k), bloc(0.2 * k, 0.05 * k, 0.2 * k, couleur(cage), 0, 0.52 * k)), x, y, z);
-
-  // --- le navire entier ----------------------------------------------------------------------
-  const RECETTES = {}, NEUTRE = { teinte: '#1d1a24', embleme: 'aucun' };
-  /** Ajoute un navire : faire({ livree, tour, outils }) rend un groupe ; tour recoit les voiles, qui restent tournees vers nous. */
-  const ajouter = (cle, s) => { RECETTES[cle] = s; };
-  /** Le navire, en pieces detachees : { corps, voiles: [groupes], pavillon, s }. */
-  function monter(cle, livree = NEUTRE) {
-    const s = RECETTES[cle]; if (!s) throw new Error('Navire sans modele : ' + cle);
-    const tour = [], g = s.coque ? galbe(s.coque) : null, corps = groupe(...(s.coque ? [coque(cle, s.coque, g)] : [])); (s.mats || []).forEach((m, i) => { corps.add(mat(`${cle}m${i}`, m, livree, tour)); if (g && m.haubans) corps.add(haubans(`${cle}h${i}`, g, m.x, m.y + m.h * 0.86, m.z || -0.1, m.haubans)); });
-    if (s.garnir) s.garnir({ g, corps, cle, livree, tour }); const [px, py, pz = -0.1] = s.pavillon, pavillon = flamme(px, py, pz, livree.teinte, ...(s.drapeau || [])); return { corps, voiles: tour, pavillon, s };
-  }
-
-  /** Le navire en miniature, pour la carte : une figure par matiere. Les formes sont gardees d'une fois sur l'autre, rien n'est a rendre. */
-  const cousus = new Map();
-  function coudre(cle, faire) { if (!cousus.has(cle)) cousus.set(cle, fondre(faire()).children.map((m) => [m.geometry, m.material])); return groupe(...cousus.get(cle).map(([ge, ma]) => { const m = new T.Mesh(ge, ma); m.castShadow = m.receiveShadow = true; return m; })); }
-  function miniature(cle, livree) {
-    const signe = cle + livree.teinte + livree.embleme, s = RECETTES[cle]; let pieces = null; const lire = () => (pieces = pieces || monter(cle, livree)); const corps = groupe(coudre(signe, () => { const { corps: c } = lire(); return c; }));
-    const vergues = (s.pivots || (s.mats || []).filter((m) => (m.voiles || []).length).map((m) => [m.x, m.z || -0.1])).map(([x, z], i) => { const v = groupe(coudre(`${signe}v${i}`, () => { const q = groupe(lire().voiles[i]); q.children[0].position.set(-x, 0, -z); return q; })); v.position.set(x, 0, z); return v; });
-    const pavillon = flamme(...s.pavillon.concat(-0.1).slice(0, 3), livree.teinte, ...(s.drapeau || [])); corps.add(...vergues, pavillon); corps.position.y = -(s.coque ? s.coque.eau : s.eau); return { corps, vergues, flamme: pavillon, l: s.long };
-  }
-
-  return { V, BOIS, CLAIR, RECETTES, NEUTRE, ajouter, monter, miniature, galbe, chateau, sabords, haubans, lanterne, planche, mur, peinte, nappe, tube, tendre, suivre, debout, deLivree, mix, borne };
-})(THREE, TEXTURES, KIT, BATI, PAVILLONS, ZONE3D.fondre);
-
-;
 // Les recettes des navires : douze que l'on peut mener, d'apres One Piece, et neuf que l'on croise. Voir flotte3d.js pour les outils.
 (function (T, F, K, B, DECOUPE3D) {
   'use strict';
@@ -493,7 +330,7 @@ var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
   // --- a l'ancre -----------------------------------------------------------------------------------------------
   const SOBRE = F.NEUTRE, ROSEE = { teinte: '#e0487c', embleme: 'aucun' }, MARINE_L = { teinte: '#2c5890', embleme: 'aucun' }, GEANTS = { teinte: '#a8342c', embleme: 'aucun' };
   /** Le modele d'un lieu, et le navire qui s'y trouve : sa recette, sa longueur en cases, sa livree. */
-  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE] };
+  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE], oro_rire: ['oro_jackson', 7.6, SOBRE] };
   const regard = (cap) => { const e = -PI / 2 - cap; return Math.atan2(Math.sin(e), Math.cos(e)) * 0.64; }; // une figure de proue tourne la tete vers nous
   const face = (cap) => Math.atan2(Math.cos(cap) * 0.3, 0.85 - 0.3 * Math.sin(cap)) - cap; // les voiles restent tournees vers nous, quel que soit le cap
   /** Un navire, sa flottaison a la hauteur 0. cap : ou regarde sa proue, en radians, 0 pour la droite ; gite et assiette : sa pente s'il est pris ; fixe : plus rien ne bouge que son pavillon. */
@@ -1506,7 +1343,7 @@ if (typeof module !== 'undefined') module.exports = VOILES3D;
 
 ;
 // Vue HD-2D : place les personnages en pixel art dans l'ile en relief, gere camera, clics et fonds de menu.
-var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES) {
+var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES) {
   'use strict';
 
   const L = 1280, H = 720, UNITE = 70, PENTE = 27 * Math.PI / 180, ETIRE = 1 / Math.cos(PENTE); // UNITE : pixels de perso par case
@@ -1719,6 +1556,16 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(qui, tons), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
   }
 
+  /** L'aura du Haki des Rois (foudres.js) : une image derriere lui, une devant, qui claquent. */
+  function porterFoudres(mesh, haut) {
+    const f = haut / UNITE / FOUDRES.TETE, map = X.texture('foudres', FOUDRES.planche, { repete: false });
+    return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
+  }
+  function claquer(o, v, ms, presence) {
+    const debout = v.anim !== 'ko', n = FOUDRES.image(ms, v.decalage, document.documentElement.dataset.animations === 'calmes');
+    o.foudres.forEach((m) => { m.visible = debout; m.material.opacity = v.alpha * presence; if (!debout || m.userData.n === n) return; m.userData.n = n; const { uv } = m.geometry.attributes, a = n / FOUDRES.N, b = (n + 1) / FOUDRES.N, haut = 1 - m.userData.rang / 2; [[a, haut], [b, haut], [a, haut - 0.5], [b, haut - 0.5]].forEach(([x, y], i) => uv.setXY(i, x, y)); uv.needsUpdate = true; });
+  }
+
   /** Perso pixel : eclaire par le decor, lisere de lumiere cote soleil, disparition en pixels. */
   function creerPerso(id, { bord: couleurBord, soleil: [, , [, sy, sz]] }, versSoleil, carrure = 1, contour = null) {
     const p = PIXELS[id], g = new T.PlaneGeometry(1, 1), u = { texel: { value: new T.Vector2(1 / p.l, 1 / p.h) }, jour: { value: new T.Vector2(versSoleil, 1) }, bordure: { value: new T.Color(couleurBord) }, fondu: { value: 1 }, eclat: { value: 0 }, vif: { value: 1 }, presence: { value: 1 }, aura: { value: p.aura || contour ? 1 : 0 }, lueur: { value: contour ? new T.Color(contour).multiplyScalar(1.35) : new T.Color(...OR_APOGEE) } };
@@ -1806,7 +1653,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
+    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.rois) persos[u.uid].foudres = porterFoudres(persos[u.uid].mesh, PIXELS[persos[u.uid].id].haut); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
     const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };
@@ -1826,7 +1673,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const cible = () => { if (!S.devant || S.calme) return REPOS; const p = persos[S.devant].mesh.position; return { x: p.x * 0.16, y: 0.56, z: REPOS.z + (p.z + 0.3) * 0.1, d: 12.4 }; }; // un leger rapprochement : la scene doit rester lisible
 
     function dessiner(ms, dt) {
-      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
+      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
@@ -1839,7 +1686,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       for (const h of [0.32, 0]) { sol.constant = -h; if (!rayon.ray.intersectPlane(sol, impact)) continue; const x = Math.round(impact.x + 3.5), y = Math.round(impact.z + 1.5); if (x >= 0 && x < R.COLS && y >= 0 && y < R.LIGNES && hauteurCase(x, y) === h) return { x, y }; } return null;
     }
     const uniteSous = (S2, px, py, pres) => RENDU.designer(R.vivants(S.e), px, py, (u) => ({ ...tete(u.uid), carrure: persos[u.uid].carrure }), pres);
-    const liberer = () => { rangerDrapeaux(); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
+    const liberer = () => { rangerDrapeaux(); Object.values(persos).flatMap((o) => o.foudres || []).forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
     return { dessiner, caseSous, uniteSous, liberer, tete, sol: solEcran, prete };
   }
 
@@ -2021,7 +1868,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const planche = (id) => ({ anims: PIXELS[id].anims, get image() { return images.prendre(id).im; }, pixel: true });
 
   return { adapter, jauger, disponible, enPanne: () => perdue, rame: () => tropLente, planche, charger, appreter, prechauffer, creerVue, explorer, fond, paysage, cap, carte, arreterFond, vignette, versMonde };
-})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES);
+})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES);
 
 ;
 // Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
@@ -4078,14 +3925,18 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
   const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
-  const SEUL = { part: 1.3, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
+  const SEUL = { part: 1.3, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 1.8, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
   const sUse = (p, o) => estSeul(o) || (o.genre !== 'gardien' && P.auNouveauMonde(p.escale.ile) && !conquise(p));
   /** Ce qu'il leur reste de forces, de 1 a 0,4. */
   const fraicheur = (p, o) => 1 - SEUL.usure * Math.min(SEUL.max, P.faiblesse((p.revanches || {})[cleSeul(p, o)] || 0));
+  /** Ce qu'une equipe de ce niveau, la notre ramenee au sien, peut encaisser : jusqu'ou montent ses PV et son attaque, en multiples de ce qu'il est. Au-dela, il mettrait K.O. d'un seul coup, et tout se jouerait en deux manches. Mesures : recherche/77-laugh-tale.md. */
+  function plafonds(q, m) {
+    const l = q.equipe.map((id) => { const x = P.combattant(q, id); return R.statsAuNiveau(x.id, x.niveau, x.dons, x.grade || 0).pvMax; }), solide = Math.max(...l) * N.faveurs(q).pv, v = P.vigueurDe('houle', m.niveau), s = R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0); return { coriace: SEUL.tenue * solide / (s.pvMax * v.pv), hargne: SEUL.frappe * solide / (s.atk * v.atk) };
+  }
   function tremper(p, o, m) {
-    const vise = TREMPES.de(m.id) * SEUL.part * (1 + P.LA_BAS[o.cle.startsWith('recrue_') || o.genre === 'rencontre' ? 'recrue' : 'duel'] * P.hakiDe(p, p.escale.ile)), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(P.auPalier(p, m.niveau), [m]).mesure)) * fraicheur(p, o);
-    const coriace = Math.min(SEUL.endurance, t ** SEUL.pv); return { ...m, seul: true, coriace, hargne: t * t / coriace * SEUL.coups }; // au bout de son endurance, le reste passe dans ses coups
+    const q = P.auPalier(p, m.niveau), frais = fraicheur(p, o), haut = plafonds(q, m), vise = TREMPES.de(m.id) * SEUL.part * (1 + P.LA_BAS[o.cle.startsWith('recrue_') || o.genre === 'rencontre' ? 'recrue' : 'duel'] * P.hakiDe(p, p.escale.ile)), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(q, [m]).mesure)) * frais;
+    const pv = Math.min(SEUL.endurance, t ** SEUL.pv), coups = t * t / pv * SEUL.coups, hargne = Math.min(haut.hargne * Math.sqrt(frais), coups); return { ...m, seul: true, coriace: hargne < coups ? Math.max(pv, Math.min(haut.coriace, t * t * SEUL.coups / hargne)) : pv, hargne }; // au bout de son endurance, le reste passe dans ses coups
   }
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
@@ -6504,8 +6355,9 @@ if (typeof module !== 'undefined') module.exports = ESCALES_FOLLES;
 ;
 // Le Log Pose fou : un voyage de dix iles tirees au hasard, avec dix personnes a bord. Au Nouveau Monde, le Log Pose a trois aiguilles, et plus une aiguille s'affole, plus l'ile est dangereuse : c'est le choix a chaque etape.
 // p.logpose : { haut, gagnes, faits, cours }. haut : le palier le plus dur ouvert ; gagnes : le plus dur gagne ; faits : les voyages partis. Fonctions pures ; les escales sont dans escales_folles.js, l'ecran dans aiguilles.js.
+// Le voyage de la semaine : le meme pour tous les joueurs, au niveau 40, avec une contrainte qui change chaque lundi. Son cours a en plus { semaine, score }, et p.logpose.hebdo : { n (la semaine), record, pris (les seuils payes) }.
 // cours : { palier, graine, etape, phase, niveau, force, cale, equipe, vies, venus, vents, caps, cap, choix, prises, etal, sac, plus, vus, engage, coupee }. vies : { id: part de PV }, 0 pour quelqu'un de K.O. jusqu'au retour ; venus : ceux qui se sont deja battus ; plus : ce qu'une escale change au prochain combat.
-var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX, FRUITIER, ESCALES, EXPLOITS, DIVINS) {
+var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX, FRUITIER, ESCALES, EXPLOITS, DIVINS, SAISON) {
   'use strict';
 
   const ILES = 10, PLACES = 10, CHEFS = [4], PART_PRET = 0.5, EGAL = { pv: 1, atk: 1 }; // CHEFS : les etapes ou un gardien barre toutes les routes ; PART_PRET : a bord, chacun a au moins la moitie de ses evolutions et de ses talents
@@ -6528,8 +6380,18 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
     { nom: 'Un seul grand nom', texte: 'Une Légende ou un Souverain au combat, pas deux.', regle: { grands: 1 } },
     { nom: 'Deux trônes', texte: 'Sur la dernière île, deux Souverains t\'attendent.', regle: { trones: 2 } },
   ];
+  /** Le voyage de la semaine. force : l'equipe a laquelle on mesure les ennemis, la meme pour tous (quatre personnes de fin de jeu, au niveau 40) ; palier : le danger, celui de ce palier-la. Mesures : recherche/77-laugh-tale.md */
+  const HEBDO = { niveau: 40, force: 4000, palier: 3, type: ['luffy', 'rayleigh', 'king', 'marco'] };
+  // Ce que vaut une ile gagnee, plus un dixieme par etape ; VITE : par manche sous la dixieme ; DEBOUT : au bout du voyage, pour quelqu'un qui a tous ses PV.
+  const POINTS = { calme: 100, folle: 170, gardien: 260, boss: 600 }, VITE = 8, LENT = 10, DEBOUT = 45;
+  /** Les seuils : le score a atteindre, et ce que cela paie, une fois par semaine. ecus : en navires, comme pour le boss. */
+  const SEUILS = [{ score: 250, nom: 'Bon vent', gain: { ecus: 4, pieces: 12, offertes: 1 } }, { score: 600, nom: 'Le cap est bon', gain: { ecus: 5, pieces: 16, offertes: 1 } }, { score: 1200, nom: 'Loin des côtes', gain: { ecus: 7, pieces: 22, offertes: 2 } }, { score: 2000, nom: 'La dernière île en vue', gain: { ecus: 9, pieces: 30, offertes: 3 } }, { score: 3000, nom: 'Au bout de la semaine', gain: { ecus: 12, pieces: 40, offertes: 4 } }];
   const DEPART = { soins: 1, maree: 0, places: PLACES, elan: 0, aiguilles: 3, prix: 1, chefs: CHEFS, grands: R.TAILLE_EQUIPE, trones: 1 };
   const reglesDe = (palier) => PALIERS.slice(0, palier).reduce((r, x) => ({ ...r, ...(x.regle || {}) }), DEPART);
+  /** La contrainte de cette semaine-la : une des neuf du Log Pose fou, seule. */
+  const loiDe = (n) => PALIERS[1 + n % (PALIERS.length - 1)], reglesHebdo = (n) => ({ ...DEPART, ...loiDe(n).regle }), estHebdo = (c) => Boolean(c) && c.semaine !== undefined;
+  /** Les regles du voyage en cours. */
+  const reglesDu = (c) => (estHebdo(c) ? reglesHebdo(c.semaine) : reglesDe(c.palier));
   const nomDe = (palier) => (PALIERS[palier - 1] || { nom: 'Mer inconnue' }).nom, texteDe = (palier) => (PALIERS[palier - 1] || { texte: 'Toutes les contraintes, et des ennemis encore plus forts.' }).texte;
 
   // --- les bonus du voyage -------------------------------------------------------------------------
@@ -6568,10 +6430,10 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   function coursValide(p, c) {
     return Boolean(c && entier(c.palier, 999) && c.palier > 0 && Number.isInteger(c.graine) && entier(c.etape, ILES - 1) && PHASES.includes(c.phase) && entier(c.niveau, 99) && c.niveau > 0 && c.force > 0 && liste(c.cale) && c.cale.length > 0 && c.cale.length <= PLACES && c.cale.every((id) => P.possede(p, id))
       && liste(c.equipe) && c.equipe.length > 0 && c.equipe.length <= R.TAILLE_EQUIPE && c.vies && c.cale.every((id) => c.vies[id] === undefined || (c.vies[id] >= 0 && c.vies[id] <= 1)) && c.equipe.every((id) => c.cale.includes(id) && c.vies[id] !== 0) && liste(c.venus) && liste(c.vus) && liste(c.vents) && c.vents.every((v) => Object.hasOwn(VENTS, v))
-      && liste(c.caps) && c.caps.length > 0 && c.caps.every(capValide) && entier(c.cap, c.caps.length - 1) && liste(c.choix) && c.choix.every((v) => Object.hasOwn(VENTS, v)) && (c.phase !== 'butin' || c.choix.length > 0) && entier(c.prises, 3) && (c.phase !== 'marche' || (liste(c.etal) && c.etal.every((a) => a && ESCALES.ETAL[a.genre] && entier(a.prix) && (a.genre !== 'vent' || Object.hasOwn(VENTS, a.cle))))) && c.sac && ['ecus', 'pieces', 'offertes'].every((k) => entier(c.sac[k])));
+      && liste(c.caps) && c.caps.length > 0 && c.caps.every(capValide) && entier(c.cap, c.caps.length - 1) && liste(c.choix) && c.choix.every((v) => Object.hasOwn(VENTS, v)) && (c.phase !== 'butin' || c.choix.length > 0) && entier(c.prises, 3) && (c.phase !== 'marche' || (liste(c.etal) && c.etal.every((a) => a && ESCALES.ETAL[a.genre] && entier(a.prix) && (a.genre !== 'vent' || Object.hasOwn(VENTS, a.cle))))) && c.sac && ['ecus', 'pieces', 'offertes'].every((k) => entier(c.sac[k])) && (!estHebdo(c) || (entier(c.semaine, 1e5) && entier(c.score, SCORE_MAX))));
   }
   /** Ce qu'en dit la partie, remis d'aplomb. Un voyage abime est oublie, le reste est garde. */
-  function lire(p) { const l = p.logpose || {}, bon = (k) => (entier(l[k], 998) ? l[k] : 0), gagnes = bon('gagnes'); return { haut: Math.max(1, gagnes + 1), gagnes, faits: bon('faits'), cours: coursValide(p, l.cours) ? l.cours : null }; }
+  function lire(p) { const l = p.logpose || {}, bon = (k) => (entier(l[k], 998) ? l[k] : 0), gagnes = bon('gagnes'), h = l.hebdo || {}, hebdo = { n: entier(h.n, 1e5) ? h.n : 0, record: entier(h.record, SCORE_MAX) ? h.record : 0, pris: entier(h.pris, SEUILS.length) ? h.pris : 0 }; return { haut: Math.max(1, gagnes + 1), gagnes, faits: bon('faits'), hebdo, cours: coursValide(p, l.cours) ? l.cours : null }; }
   const ranger = (p, plus) => { const { haut, ...l } = lire(p); return { ...p, logpose: { ...l, ...plus } }; }, suivre = (p, plus) => ranger(p, { cours: { ...lire(p).cours, ...plus } });
 
   // --- a bord --------------------------------------------------------------------------------------------
@@ -6586,8 +6448,9 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   const composer = (l, regles) => [...l].sort((a, b) => peser([b]) - peser([a])).reduce((e, m) => (e.length < R.TAILLE_EQUIPE && permise([...e, m], regles) ? [...e, m] : e), []);
   const niveauDe = (p) => P.niveauRevanche(p);
   /** Ceux qu'on emmenerait sans y penser : les plus forts, sans oublier un style. Si un seul grand nom peut se battre, deux suffisent a bord. */
-  function conseiller(p, palier) {
-    const { places, grands } = reglesDe(palier), niveau = niveauDe(p), l = p.equipage.map((m) => matelot(p, m.id, niveau)).map((m) => ({ m, v: peser([m]) })).sort((a, b) => b.v - a.v).map((x) => x.m).filter((m, i, t) => grands > 1 || !grand(m) || compter(t.slice(0, i), grand) < 2 * grands), base = Object.keys(D.STYLES).flatMap((s) => l.filter((m) => styleDe(m) === s).slice(0, 2)); return [...new Set([...base, ...l].map((m) => m.id))].slice(0, places);
+  const conseiller = (p, palier) => choisir(p, reglesDe(palier), niveauDe(p)), conseillerHebdo = (p, ms) => choisir(p, reglesHebdo(SAISON.semaine(ms)), HEBDO.niveau);
+  function choisir(p, { places, grands }, niveau) {
+    const l = p.equipage.map((m) => matelot(p, m.id, niveau)).map((m) => ({ m, v: peser([m]) })).sort((a, b) => b.v - a.v).map((x) => x.m).filter((m, i, t) => grands > 1 || !grand(m) || compter(t.slice(0, i), grand) < 2 * grands), base = Object.keys(D.STYLES).flatMap((s) => l.filter((m) => styleDe(m) === s).slice(0, 2)); return [...new Set([...base, ...l].map((m) => m.id))].slice(0, places);
   }
 
   // --- les iles -------------------------------------------------------------------------------------------
@@ -6598,23 +6461,27 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   /** De 0, une recrue, a 4, un Souverain : D.PERSOS[id].rang, lui, met Legendes et Souverains ensemble. */
   const ORDRE = Object.keys(D.RANGS), cranDe = (id) => ORDRE.indexOf(D.PERSOS[id].rarete);
   const RANG_MAX = (etape) => (etape < 3 ? 2 : 3); // aucun Souverain avant la derniere ile
+  /** Le hasard d'une etape de la semaine : le meme pour tous, quoi qu'on ait fait avant. */
+  const graineHebdo = (c, quoi) => FRUITIER.melanger(`semaine|${c.semaine}|${c.etape}|${quoi}`) % 1e9, graineDe = (c, quoi, plus = 0) => (estHebdo(c) ? graineHebdo(c, quoi) : c.graine + plus);
+  /** Ceux qu'on ne croise pas : les notres. Pendant le voyage de la semaine, personne n'est ecarte, sinon chacun aurait d'autres ennemis. */
+  const aNous = (c, id) => !estHebdo(c) && c.cale.includes(id);
   /** Un equipage du manga, sans personne de chez nous. */
   function bande(p, c, d, etape) {
-    const nous = composer(c.cale.map((id) => matelot(p, id, c.niveau)), DEPART), quatre = [...nous, ...nous, ...nous, ...nous].slice(0, etape < 2 ? 3 : 4), libre = (m) => !c.cale.includes(m.id) && cranDe(m.id) <= RANG_MAX(etape), l = X.bandesAu(quatre, c.niveau, Math.floor(d.tirer() * 1e9), libre).filter((x) => !c.vus.includes(x.nom)), choisie = d.parmi(l.slice(0, 16));
+    const nous = estHebdo(c) ? HEBDO.type.map((id, k) => X.monter(id, c.niveau, 1, k)) : composer(c.cale.map((id) => matelot(p, id, c.niveau)), DEPART), quatre = [...nous, ...nous, ...nous, ...nous].slice(0, etape < 2 ? 3 : 4), libre = (m) => !aNous(c, m.id) && cranDe(m.id) <= RANG_MAX(etape), l = X.bandesAu(quatre, c.niveau, Math.floor(d.tirer() * 1e9), libre).filter((x) => !c.vus.includes(x.nom)), choisie = d.parmi(l.slice(0, 16));
     return choisie || { nom: 'Équipage de passage', gens: d.melanger(D.JOUABLES.filter((id) => libre({ id }))).slice(0, 3).map((id, k) => X.monter(id, c.niveau, PART_PRET, k)) };
   }
   /** Un grand chef et les siens. rang : 3 pour une Legende, 4 pour un Souverain. */
   function cour(p, c, d, rang, trones) {
-    const libres = D.JOUABLES.filter((id) => !c.cale.includes(id)), au = (r) => libres.filter((id) => cranDe(id) === r && !c.vus.includes(id)), chefs = d.melanger(au(rang).length >= trones ? au(rang) : [...au(rang), ...libres.filter((id) => cranDe(id) >= 2 && !au(rang).includes(id))]).filter((id, k, l) => !DIVINS.rival(l.slice(0, k), id)).slice(0, trones), siens = X.BANDES.filter((b) => b.ids.includes(chefs[0])).flatMap((b) => b.ids).filter((id) => libres.includes(id) && !chefs.includes(id) && cranDe(id) < rang);
+    const libres = D.JOUABLES.filter((id) => !aNous(c, id)), au = (r) => libres.filter((id) => cranDe(id) === r && !c.vus.includes(id)), chefs = d.melanger(au(rang).length >= trones ? au(rang) : [...au(rang), ...libres.filter((id) => cranDe(id) >= 2 && !au(rang).includes(id))]).filter((id, k, l) => !DIVINS.rival(l.slice(0, k), id)).slice(0, trones), siens = X.BANDES.filter((b) => b.ids.includes(chefs[0])).flatMap((b) => b.ids).filter((id) => libres.includes(id) && !chefs.includes(id) && cranDe(id) < rang);
     const suite = [...new Set([...d.melanger(siens), ...d.melanger(libres.filter((id) => cranDe(id) === 2 && !chefs.includes(id)))])].slice(0, rang === 4 ? 4 - trones : 2); return { nom: D.PERSOS[chefs[0]].nom, gens: [...chefs, ...suite].map((id, k) => X.monter(id, c.niveau, 1, k)) };
   }
   const viser = (c, genre) => VISE[c.etape] * (genre === 'folle' ? FOLLE : 1) * (1 + PAR_PALIER * (c.palier - 1)) * ((c.plus || {}).danger || 1);
   /** Les aiguilles de cette etape : une calme, une folle, et une qui tourne a vide ; un gardien ou le grand chef les remplace toutes. */
   function tracer(p, c0) {
-    const c = { ...c0, vus: c0.vus.slice(-40) }, d = des(c.graine), regles = reglesDe(c.palier), dernier = c.etape === ILES - 1, gardien = regles.chefs.includes(c.etape), biomes = d.melanger(D.BIOMES), noms = [];
+    const c = { ...c0, vus: c0.vus.slice(-40) }, d = des(graineDe(c, 'iles')), regles = reglesDu(c), dernier = c.etape === ILES - 1, gardien = regles.chefs.includes(c.etape), biomes = d.melanger(D.BIOMES), noms = [];
     const poser = (genre, x, k) => { const biome = biomes[k], lieu = d.parmi(LIEUX.noms(biome)); if (x.nom) noms.push(x.nom); return { genre, biome, lieu, ...(x.gens ? { nom: x.nom, gens: dresser(c, x.gens, viser(c, genre)).map(alleger) } : {}), ...(x.cle ? { cle: x.cle } : {}) }; };
     const combat = (genre, k) => { const x = bande(p, { ...c, vus: [...c.vus, ...noms] }, d, c.etape); return poser(genre, x, k); };
-    const avant = c.passee || 'calme', vide = () => { if (['escale', 'marche'].includes(avant) || d.tirer() < 0.3) return combat('calme', 2); const marche = c.etape === 5 || c.etape === 8 || d.tirer() < 0.3, cle = marche ? null : d.parmi(ESCALES.CLES.filter((x) => !c.vus.includes(x))); return poser(cle ? 'escale' : 'marche', { cle }, 2); };
+    const avant = (!estHebdo(c) && c.passee) || 'calme', vide = () => { if (['escale', 'marche'].includes(avant) || d.tirer() < 0.3) return combat('calme', 2); const marche = c.etape === 5 || c.etape === 8 || d.tirer() < 0.3, cle = marche ? null : d.parmi(ESCALES.CLES.filter((x) => !c.vus.includes(x))); return poser(cle ? 'escale' : 'marche', { cle }, 2); };
     const caps = dernier ? [poser('boss', cour(p, c, d, 4, regles.trones), 0)] : gardien ? [poser('gardien', cour(p, c, d, 3, 1), 0)] : [combat('calme', 0), combat('folle', 1), vide()].slice(0, c.etape ? 3 : 2);
     const garde = regles.aiguilles < caps.length ? [caps[0], caps[c.etape % 2 ? 1 : 2]] : caps;
     return { ...c, caps: garde, cap: 0, choix: [], prises: 0, etal: [], phase: 'cap', graine: d.graine(), vus: [...c.vus, ...noms, ...garde.map((x) => x.cle).filter(Boolean)] };
@@ -6624,17 +6491,25 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   /** On part. ids : ceux qu'on emmene. La meme partie si quelque chose cloche. */
   function partir(p, ids, palier) {
     const l = lire(p), regles = reglesDe(palier), cale = [...new Set(ids)].filter((id) => P.possede(p, id)); if (!P.auBout(p) || l.cours || !entier(palier, l.haut) || !palier || !cale.length || cale.length > regles.places) return p;
-    const niveau = niveauDe(p), gens = cale.map((id) => matelot(p, id, niveau)), equipe = composer(gens, regles), graine = FRUITIER.melanger(`${p.graine}|logpose|${l.faits}`) % 1e9, c = { palier, graine, etape: 0, phase: 'cap', niveau, force: peser(equipe), cale, equipe: equipe.map((m) => m.id), vies: {}, venus: [], vents: [], caps: [], cap: 0, choix: [], prises: 0, etal: [], sac: { ecus: 0, pieces: 0, offertes: 0 }, plus: {}, vus: [], passee: null, engage: false, coupee: false };
-    return ranger(p, { faits: l.faits + 1, cours: tracer(p, c) });
+    return ranger(p, { faits: l.faits + 1, cours: appareiller(p, cale, regles, { palier, niveau: niveauDe(p) }, l.faits) });
+  }
+  /** On part pour le voyage de la semaine. Autant de fois qu'on veut : seul le meilleur score compte. */
+  function partirHebdo(p, ids, ms) {
+    const l = lire(p), n = SAISON.semaine(ms), regles = reglesHebdo(n), cale = [...new Set(ids)].filter((id) => P.possede(p, id)); if (!P.auBout(p) || l.cours || !cale.length || cale.length > regles.places) return p;
+    return ranger(p, { cours: appareiller(p, cale, regles, { palier: HEBDO.palier, niveau: HEBDO.niveau, force: HEBDO.force, semaine: n, score: 0 }, l.faits) });
+  }
+  function appareiller(p, cale, regles, plus, faits) {
+    const gens = cale.map((id) => matelot(p, id, plus.niveau)), equipe = composer(gens, regles), graine = FRUITIER.melanger(`${p.graine}|logpose|${faits}`) % 1e9, c = { graine, etape: 0, phase: 'cap', force: peser(equipe), ...plus, cale, equipe: equipe.map((m) => m.id), vies: {}, venus: [], vents: [], caps: [], cap: 0, choix: [], prises: 0, etal: [], sac: { ecus: 0, pieces: 0, offertes: 0 }, plus: {}, vus: [], passee: null, engage: false, coupee: false };
+    return tracer(p, c);
   }
   const vieDe = (c, id) => c.vies[id] ?? 1, debout = (c) => c.cale.filter((id) => vieDe(c, id) > 0);
   const gensDe = (p, c = lire(p).cours) => c.equipe.map((id) => matelot(p, id, c.niveau));
   /** Fait entrer ou sortir quelqu'un de l'equipe qui se battra. */
   function basculer(p, id) {
     const { cours: c } = lire(p); if (!c || c.engage || !c.cale.includes(id) || !vieDe(c, id)) return p; if (c.equipe.includes(id)) return c.equipe.length > 1 ? suivre(p, { equipe: c.equipe.filter((x) => x !== id) }) : p;
-    const l = [...gensDe(p, c), matelot(p, id, c.niveau)]; return l.length <= R.TAILLE_EQUIPE && permise(l, reglesDe(c.palier)) ? suivre(p, { equipe: l.map((m) => m.id) }) : p;
+    const l = [...gensDe(p, c), matelot(p, id, c.niveau)]; return l.length <= R.TAILLE_EQUIPE && permise(l, reglesDu(c)) ? suivre(p, { equipe: l.map((m) => m.id) }) : p;
   }
-  const reprendrePlace = (p, c) => { const reste = c.equipe.filter((id) => vieDe(c, id) > 0); return reste.length ? reste : composer(debout(c).map((id) => matelot(p, id, c.niveau)), reglesDe(c.palier)).slice(0, R.TAILLE_EQUIPE).map((m) => m.id); };
+  const reprendrePlace = (p, c) => { const reste = c.equipe.filter((id) => vieDe(c, id) > 0); return reste.length ? reste : composer(debout(c).map((id) => matelot(p, id, c.niveau)), reglesDu(c)).slice(0, R.TAILLE_EQUIPE).map((m) => m.id); };
   /** Ce que rapporte ce cap : { ecus, pieces, offertes }. */
   function gain(c, genre) { const part = (PARTS[genre] || 0) * sacDe(c.palier) * (1 + bordDe(c, 'butin')) * ((c.plus || {}).butin || 1); return { ecus: Math.round(NAVIRE.ecus(c.niveau) * part / 10) * 10, pieces: Math.round(NAVIRE.pieces * part), offertes: OFFERTES[genre] || 0 }; }
   /** Par combien ce palier multiplie le sac. */
@@ -6643,7 +6518,7 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
 
   /** De quoi lancer le combat de ce cap. La force des ennemis ne depend pas de la difficulte choisie dans les reglages : ici, ce sont les paliers qui la reglent. */
   function combat(p, k = lire(p).cours.cap) {
-    const { cours: c } = lire(p), cap = c.caps[k], regles = reglesDe(c.palier), l = gensDe(p, c), { faveurs, chacun } = effets(c, l), grandChef = ['gardien', 'boss'].includes(cap.genre);
+    const { cours: c } = lire(p), cap = c.caps[k], regles = reglesDu(c), l = gensDe(p, c), { faveurs, chacun } = effets(c, l), grandChef = ['gardien', 'boss'].includes(cap.genre);
     return { joueurs: l.map((m) => ({ ...m, vie: vieDe(c, m.id), coriace: chacun[m.id].pv, hargne: chacun[m.id].atk })), ennemis: ennemisDe(cap), boss: grandChef, vagues: [], but: grandChef ? 'chef' : null, barils: cap.genre === 'calme' ? 1 : 0, maree: regles.maree, faveurs: { ...faveurs, elanEnnemi: faveurs.elanEnnemi + regles.elan }, ordre: null, biome: cap.biome, vigueur: P.vigueurDe('houle', c.niveau) };
   }
   const ennemisDe = (cap) => cap.gens.map((m) => ({ ...m, dons: DONS.actifs(m) }));
@@ -6663,21 +6538,33 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   const soigner = (c, vies, part, qui = () => true) => Object.fromEntries(c.cale.map((id) => { const v = vies[id] ?? 1; return [id, v > 0 && qui(id) ? Math.max(0.01, Math.min(1, v + part)) : v]; }));
   /** Les PV apres un combat : les blessures restent, qui est tombe ne se releve plus, et la reserve se repose. */
   function panser(c, etat) {
-    const regles = reglesDe(c.palier), plus = bordDe(c, 'soins'), apres = Object.fromEntries(c.cale.map((id) => { const u = etat && etat.unites.find((x) => x.camp === 'joueur' && x.id === id), v = vieDe(c, id); if (!v) return [id, 0]; if (!c.equipe.includes(id)) return [id, Math.min(1, v + (SOINS.reserve + bordDe(c, 'reserve') + plus) * regles.soins)]; return [id, !u || u.pv <= 0 ? 0 : Math.min(1, u.pv / u.pvMax + (SOINS.combat + plus) * regles.soins)]; })); return apres;
+    const regles = reglesDu(c), plus = bordDe(c, 'soins'), apres = Object.fromEntries(c.cale.map((id) => { const u = etat && etat.unites.find((x) => x.camp === 'joueur' && x.id === id), v = vieDe(c, id); if (!v) return [id, 0]; if (!c.equipe.includes(id)) return [id, Math.min(1, v + (SOINS.reserve + bordDe(c, 'reserve') + plus) * regles.soins)]; return [id, !u || u.pv <= 0 ? 0 : Math.min(1, u.pv / u.pvMax + (SOINS.combat + plus) * regles.soins)]; })); return apres;
   }
-  const tirerVents = (c, d, n) => d.melanger(Object.keys(VENTS).filter((v) => !c.vents.includes(v))).slice(0, n);
-  const offrirVents = (c, prises) => { const d = des(c.graine), choix = tirerVents(c, d, 3 + bordDe(c, 'choix')); return { choix, prises, phase: 'butin', graine: d.graine() }; };
+  const tirerVents = (c, d, n) => d.melanger(Object.keys(VENTS)).filter((v) => !c.vents.includes(v)).slice(0, n); // melanger d'abord : ce qu'on a deja ne change pas ce qui suit
+  const offrirVents = (c, prises) => { const d = des(graineDe(c, 'bonus')), choix = tirerVents(c, d, 3 + bordDe(c, 'choix')); return { choix, prises, phase: 'butin', graine: d.graine() }; };
   const avancer = (p, c) => ({ ...tracer(p, { ...c, etape: c.etape + 1, plus: c.suite || {}, suite: undefined }) });
 
   /** Verse le sac. part : ce qu'on en garde. */
   function verser(p, sac, part) { const g = { ecus: Math.round(sac.ecus * part), pieces: Math.round(sac.pieces * part), offertes: Math.floor(sac.offertes * part) }, r = P.trouver(p, { ecus: g.ecus, planches: 0 }); return { p: P.gagnerPieces(P.offrir(r.partie, g.offertes), g.pieces), sac: g, payes: r.payes }; }
   const bilanDe = (c, plus) => ({ equipe: c.equipe, palier: c.palier, etape: c.etape, vents: c.vents, tombes: c.cale.filter((id) => !vieDe(c, id)), debout: debout(c).length, ...plus });
-  function finir(p, c, { reussi, part, premiere = false }) { const cadeau = premiere ? PREMIERE : { offertes: 0, pieces: 0 }, l = lire(p), v = verser(ranger(p, { cours: null, gagnes: reussi ? Math.max(l.gagnes, c.palier) : l.gagnes }), c.sac, part), q = P.gagnerPieces(P.offrir(v.p, cadeau.offertes), cadeau.pieces); return { p: q, payes: v.payes, fin: bilanDe(c, { reussi, sac: ajouter(v.sac, cadeau), premiere }) }; }
+  function finir(p, c, { reussi, part, premiere = false }) { if (estHebdo(c)) return finirHebdo(p, c, reussi); const cadeau = premiere ? PREMIERE : { offertes: 0, pieces: 0 }, l = lire(p), v = verser(ranger(p, { cours: null, gagnes: reussi ? Math.max(l.gagnes, c.palier) : l.gagnes }), c.sac, part), q = P.gagnerPieces(P.offrir(v.p, cadeau.offertes), cadeau.pieces); return { p: q, payes: v.payes, fin: bilanDe(c, { reussi, sac: ajouter(v.sac, cadeau), premiere }) }; }
+
+  // --- le voyage de la semaine ------------------------------------------------------------------------------
+  /** Ce que vaut cette ile, sans compter la vitesse. */
+  const pointsDe = (c, genre) => Math.round((POINTS[genre] || 0) * (1 + 0.1 * c.etape)), vitesse = (manche) => VITE * Math.max(0, LENT - (manche || LENT));
+  const SCORE_MAX = Array.from({ length: ILES }, (_, etape) => pointsDe({ etape }, etape === ILES - 1 ? 'boss' : 'gardien') + VITE * LENT).reduce((s, x) => s + x, 0) + DEBOUT * PLACES;
+  /** Ce qu'en dit la partie, a la semaine d'aujourd'hui. */
+  const lireHebdo = (p, ms) => { const n = SAISON.semaine(ms), { hebdo } = lire(p); return hebdo.n === n ? hebdo : { n, record: 0, pris: 0 }; }, seuilDe = (score) => SEUILS.filter((s) => score >= s.score).length;
+  /** Le voyage de la semaine est fini, au bout ou non : le score compte, et chaque seuil atteint se paie une fois. Le sac, lui, reste a bord. tard : la semaine a change en route, il ne compte plus. */
+  function finirHebdo(p, c, reussi, ms) {
+    const l = lireHebdo(p, ms), tard = c.semaine !== l.n, score = Math.min(SCORE_MAX, c.score + (reussi ? Math.round(c.cale.reduce((s, id) => s + DEBOUT * vieDe(c, id), 0)) : 0)), pris = tard ? l.pris : Math.max(l.pris, seuilDe(score)), neufs = SEUILS.slice(l.pris, pris), gain = neufs.reduce((s, x) => ({ ecus: s.ecus + NAVIRE.ecus(P.niveauRevanche(p)) * x.gain.ecus, pieces: s.pieces + x.gain.pieces, offertes: s.offertes + x.gain.offertes }), { ecus: 0, pieces: 0, offertes: 0 });
+    const v = verser(ranger(p, { cours: null, hebdo: tard ? l : { ...l, record: Math.max(l.record, score), pris } }), gain, 1); return { p: v.p, payes: v.payes, fin: bilanDe(c, { reussi, hebdo: true, tard, score, avant: l.record, record: !tard && score > l.record, neufs, pris, sac: v.sac }) };
+  }
 
   /** Le combat est gagne. Renvoie { p, gain, montees, maitrises, payes, fin } ; fin : le bilan, si c'etait la derniere ile. */
   function gagner(p0, { etat }) {
     const { cours: c, gagnes } = lire(p0), cap = c.caps[c.cap], g = gain(c, cap.genre), { partie, bilan } = P.escarmouche({ ...p0, equipe: c.equipe }, ennemisDe(cap), { etat, ecus: 0, part: XP });
-    const p = { ...partie, equipe: p0.equipe }, suite = { ...c, vies: panser(c, etat), venus: [...new Set([...c.venus, ...c.equipe])], sac: ajouter(c.sac, g), engage: false, coupee: false, passee: cap.genre, plus: {} }, commun = { gain: g, montees: bilan.montees, maitrises: bilan.maitrises, payes: bilan.payes };
+    const p = { ...partie, equipe: p0.equipe }, suite = { ...c, vies: panser(c, etat), venus: [...new Set([...c.venus, ...c.equipe])], sac: ajouter(c.sac, g), engage: false, coupee: false, passee: cap.genre, plus: {}, ...(estHebdo(c) ? { score: c.score + pointsDe(c, cap.genre) + vitesse(etat.manche) } : {}) }, commun = { gain: g, montees: bilan.montees, maitrises: bilan.maitrises, payes: bilan.payes };
     if (cap.genre === 'boss') { const f = finir(p, suite, { reussi: true, part: 1, premiere: c.palier > gagnes }); return { ...commun, p: f.p, payes: [...bilan.payes, ...f.payes], fin: f.fin }; }
     const c2 = { ...suite, equipe: reprendrePlace(p, suite) }; return { ...commun, fin: null, p: ranger(p, { cours: { ...c2, ...offrirVents(c2, cap.genre === 'folle' || cap.genre === 'gardien' ? 2 : 1) } }) };
   }
@@ -6699,26 +6586,26 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   /** Repond a l'evenement. Renvoie { p, texte, reussi }. */
   function repondre(p, k) {
     const { cours: c } = lire(p), e = c && c.phase === 'escale' && ESCALES.lire(c.caps[c.cap].cle), o = e && e.choix[k]; if (!o || (o.prix && c.sac.ecus < NAV(c, o.prix))) return { p, texte: '', reussi: false };
-    const d = des(c.graine), oui = o.chance === undefined || d.tirer() < o.chance, x = oui ? o.oui : o.non, vies = x.vie ? soigner(c, c.vies, x.vie) : x.soin ? soignerUn(c) : c.vies;
+    const d = des(graineDe(c, 'reponse')), oui = o.chance === undefined || d.tirer() < o.chance, x = oui ? o.oui : o.non, vies = x.vie ? soigner(c, c.vies, x.vie) : x.soin ? soignerUn(c) : c.vies;
     const c2 = { ...c, vies, sac: ajouter(c.sac, { ecus: NAV(c, x.ecus || 0) - NAV(c, o.prix || 0), pieces: x.pieces || 0 }), graine: d.graine(), passee: 'escale', suite: x.suite || {} }; return { p: ranger(p, { cours: x.vent ? { ...c2, ...offrirVents(c2, x.vent) } : avancer(p, c2) }), texte: x.texte, reussi: oui };
   }
   /** Le plus blesse de ceux qui tiennent debout retrouve tous ses PV. */
   function soignerUn(c) { const [id] = debout(c).sort((a, b) => vieDe(c, a) - vieDe(c, b)); return { ...c.vies, [id]: 1 }; }
-  function garnir(c) { const d = des(c.graine + 7), fois = reglesDe(c.palier).prix * Math.max(0.5, 1 - bordDe(c, 'prix')), prix = (n) => NAV(c, n * fois); return [...['repas', 'banquet'].map((genre) => ({ genre, prix: prix(ESCALES.ETAL[genre].prix) })), ...tirerVents(c, d, 3).map((cle) => ({ genre: 'vent', cle, prix: prix(ESCALES.ETAL.vent.prix) }))]; }
+  function garnir(c) { const d = des(graineDe(c, 'etal', 7)), fois = reglesDu(c).prix * Math.max(0.5, 1 - bordDe(c, 'prix')), prix = (n) => NAV(c, n * fois); return [...['repas', 'banquet'].map((genre) => ({ genre, prix: prix(ESCALES.ETAL[genre].prix) })), ...tirerVents(c, d, 3).map((cle) => ({ genre: 'vent', cle, prix: prix(ESCALES.ETAL.vent.prix) }))]; }
   function acheter(p, k) {
     const { cours: c } = lire(p), a = c && c.phase === 'marche' && c.etal[k]; if (!a || c.sac.ecus < a.prix) return p; const x = ESCALES.ETAL[a.genre];
     return suivre(p, { sac: { ...c.sac, ecus: c.sac.ecus - a.prix }, etal: c.etal.filter((_, i) => i !== k), ...(a.genre === 'vent' ? { vents: [...c.vents, a.cle] } : { vies: soigner(c, c.vies, x.vie) }) });
   }
   const lever = (p) => { const { cours: c } = lire(p); return c && c.phase === 'marche' ? ranger(p, { cours: avancer(p, { ...c, graine: (c.graine + 13) | 0, passee: 'marche' }) }) : p; };
 
-  return { cranDe, ILES, PLACES, PALIERS, PREMIERE, sacDe, VENTS, VISE, SOINS, PARTS, PERDU, FUITE, reglesDe, nomDe, texteDe, lire, niveauDe, matelot, conseiller, partir, gensDe, effets, vieDe, debout, basculer, gain, combat, ennemisDe, jauge, HUMEURS, estCombat, mettreCap, reprendre, gagner, perdre, rompre, rentrer, prendre, repondre, prixDe: NAV, acheter, lever };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof TRAVERSEE !== 'undefined' ? TRAVERSEE : require('./traversee.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+  return { cranDe, ILES, PLACES, PALIERS, PREMIERE, HEBDO, SEUILS, SCORE_MAX, estHebdo, loiDe, reglesHebdo, reglesDu, lireHebdo, seuilDe, pointsDe, conseillerHebdo, partirHebdo, sacDe, VENTS, VISE, SOINS, PARTS, PERDU, FUITE, reglesDe, nomDe, texteDe, lire, niveauDe, matelot, conseiller, partir, gensDe, effets, vieDe, debout, basculer, gain, combat, ennemisDe, jauge, HUMEURS, estCombat, mettreCap, reprendre, gagner, perdre, rompre, rentrer, prendre, repondre, prixDe: NAV, acheter, lever };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof TRAVERSEE !== 'undefined' ? TRAVERSEE : require('./traversee.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'));
 if (typeof module !== 'undefined') module.exports = LOGPOSE;
 
 ;
 // Le boss de la semaine : un Souverain geant, le meme pour tous les joueurs, qu'on ne bat presque jamais. On se bat dix manches, et l'on compte les degats. Regles pures ; l'ecran est dans assaut.js.
 // L'equipe est celle du classe, au niveau 40, sans le navire : seuls les choix comptent, et les potes se comparent a armes egales. p.colosse : { n (la semaine), record, pris (les paliers payes cette semaine), sommet (le plus de paliers jamais pris en une semaine) }.
-var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
+var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
   'use strict';
 
   const MANCHES = 10, TAILLE = 2.1, CORIACE = 12, HARGNE = 1.55; // ce qui multiplie ses PV et ses coups ; mesures : recherche/52-log-pose.md
@@ -6742,7 +6629,8 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
     { part: 0.05, nom: 'Une égratignure', gain: { ecus: 4, pieces: 12, offertes: 1 } }, { part: 0.12, nom: 'Il t\'a remarqué', gain: { ecus: 6, pieces: 18, offertes: 1 } }, { part: 0.25, nom: 'Il recule', gain: { ecus: 8, pieces: 26, offertes: 2 } }, { part: 0.42, nom: 'Il pose un genou', gain: { ecus: 10, pieces: 36, offertes: 3 } }, { part: 0.65, nom: 'La mer s\'en souviendra', gain: { ecus: 14, pieces: 50, offertes: 4 } },
   ];
   const semaine = (ms) => SAISON.semaine(ms), entier = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max;
-  const duJour = (ms) => LISTE[semaine(ms) % LISTE.length];
+  /** Un nouveau personnage prend la place pendant sa semaine (nouveautes.js) ; sinon, chacun son tour. */
+  const duJour = (ms) => { const neuf = NOUVEAUTES.duMoment(ms); return LISTE.find((x) => x.id === neuf) || LISTE[semaine(ms) % LISTE.length]; };
   /** Le monstre lui-meme : au niveau de tous, toutes ses evolutions, tous ses talents, et deux tours par manche (seul). */
   const monstre = (ms) => ({ ...X.monter(duJour(ms).id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE, masse: CORIACE, hargne: HARGNE, carrure: TAILLE, seul: true });
   let retenu = null; // ses PV ne changent pas de la semaine : on ne les calcule qu'une fois
@@ -6763,7 +6651,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
     const l = lire(p0, ms), degats = degatsDe(etat), pris = Math.max(l.pris, palierDe(degats, ms)), neufs = PALIERS.slice(l.pris, pris), niveau = P.niveauRevanche(p0), gain = neufs.reduce((s, x) => ({ ecus: s.ecus + Math.round((40 + 13 * niveau) * x.gain.ecus / 10) * 10, pieces: s.pieces + x.gain.pieces, offertes: s.offertes + x.gain.offertes }), { ecus: 0, pieces: 0, offertes: 0 });
     const p1 = ranger(p0, { record: Math.max(l.record, degats), pris, sommet: Math.max(l.sommet, pris) }, ms), v = gain.ecus ? P.trouver(p1, { ecus: gain.ecus, planches: 0 }) : { partie: p1, payes: [] }; return { p: P.gagnerPieces(P.offrir(v.partie, gain.offertes), gain.pieces), degats, record: degats > l.record, avant: l.record, pris, neufs, gain, payes: v.payes };
   }
-  /** Ce qu'on montre aux autres : { n, d }, ou rien. */
+  /** Ce qu'on montre aux autres : { n, d }, ou rien. CLASSE.carte le lit aussi, directement dans la partie. */
   const annonce = (p, ms) => { const l = lire(p, ms); return l.record ? { n: l.n, d: l.record } : null; };
   /** L'annonce d'un autre joueur, relue : ses degats de cette semaine, ou 0. Personne ne peut annoncer plus que les PV du monstre. */
   const relire = (a, ms) => (a && typeof a === 'object' && a.n === semaine(ms) && entier(a.d, pvMax(ms)) ? a.d : 0);
@@ -6771,12 +6659,48 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
   return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = COLOSSE;
 
 ;
-// Les ecrans du Log Pose fou : le depart (palier et cale), les trois aiguilles, les bonus, les escales, le marchand, le retour. Regles : logpose.js ; textes des escales : escales_folles.js.
-var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE, EVOLUTIONS, PARTANCE, LIEUX, SONS, AIRS, DIVINS) {
+// Un classement entre joueurs, sur une page : le boss de la semaine, le voyage de la semaine, et ceux de Laugh Tale. Les lignes viennent des relais du classe (mondial.js) ; la sienne vient de la partie. Rien n'est cherche tant que la page n'est pas ouverte.
+var TABLEAU = (function (CLASSE, MESSAGER, MONDIAL) {
+  'use strict';
+
+  const MONTRES = 50, SANS_RELAIS = 9000, TIC = 1000, milliers = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  /**
+   * ctx : outils des menus. jeu : { partie(), nommer() }. page : { titre, lignes(p, monde), vide, sansNom, seul, accompagne }.
+   * lignes : [{ id, nom, moi, carte, note }], deja classees ; note : ce qu'on lit a droite. seul, accompagne : le mot du bas, selon qu'un autre joueur est la ou non.
+   */
+  function creer(ctx, jeu, { titre, lignes, vide, sansNom, seul, accompagne }) {
+    const { el } = ctx; let courrier = null, monde = [], veille = 0, ouverture = 0;
+    const annoncer = () => { const p = jeu.partie(); if (courrier) MONDIAL.annoncer(courrier, CLASSE.lire(p), CLASSE.carte(p)); };
+    function fermer() { clearInterval(veille); if (courrier) courrier.fermer(); courrier = null; }
+    /** A appeler une fois la page affichee. Tout s'arrete des qu'on la quitte. */
+    function rejoindre() {
+      ouverture = Date.now(); if (!courrier) { courrier = MESSAGER.ouvrir(); MONDIAL.suivre(courrier, (l) => { monde = l; rafraichir(); }); } annoncer();
+      clearInterval(veille); veille = setInterval(() => { if (ctx.scene.querySelector('.ass-monde')) rafraichir(); else fermer(); }, TIC);
+    }
+    function rafraichir() { const avant = ctx.scene.querySelector('.ass-monde'); if (!avant) return; const neuf = liste(); if (!neuf.isEqualNode(avant)) avant.replaceWith(neuf); }
+    const motDe = (l, signe) => { if (!signe) return sansNom; if (courrier && courrier.ouverts()) return l.some((x) => !x.moi) ? accompagne : seul; return Date.now() - ouverture < SANS_RELAIS ? 'On va chercher les autres…' : 'Hors ligne : les autres sauront plus tard.'; };
+    function liste() {
+      const p = jeu.partie(), l = lignes(p, monde).slice(0, MONTRES), signe = CLASSE.lire(p).nom, visage = (x) => (x.carte && x.carte.image ? ctx.moteur().vignette(x.carte.image, 38, 38, 'tete') : null);
+      return el('div', { classe: 'ass-monde ardoise' }, el('h3', {}, titre), l.length ? el('ol', {}, ...l.map((x, k) => el('li', { classe: x.moi ? 'moi' : '' }, el('b', { classe: `pal-place p${k + 1}` }, String(k + 1)), el('span', { classe: 'ass-visage' }, visage(x)), el('span', { classe: 'nom' }, x.nom), el('b', {}, typeof x.note === 'number' ? milliers(x.note) : x.note)))) : el('p', { classe: 'vide' }, vide), el('p', { classe: 'pal-mot', role: 'status' }, motDe(l, signe)), signe ? null : el('button', { classe: 'petit', clic: jeu.nommer }, 'Choisir mon nom'));
+    }
+    return { liste, rejoindre };
+  }
+  /** Classe tout le monde sur une valeur tiree de la fiche de chacun : [{ id, nom, note, moi, carte }]. valeur(carte) : 0 pour qui n'a rien. ordre : -1 si le plus petit passe devant. */
+  function ranger(p, monde, valeur, ordre = 1) {
+    const c = CLASSE.lire(p), brute = CLASSE.carte(p), l = [...monde.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, nom: x.nom, moi: false, carte: CLASSE.lireCarte(x.carte, x.gagnes) })), { id: c.id, nom: c.nom || 'Toi', moi: true, carte: CLASSE.lireCarte(brute, Infinity) }];
+    return l.map((x) => ({ ...x, note: valeur(x.carte) })).filter((x) => x.note).sort((a, b) => (b.note - a.note) * ordre);
+  }
+  return { creer, ranger, milliers };
+})(typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'));
+if (typeof module !== 'undefined') module.exports = TABLEAU;
+
+;
+// Les ecrans du Log Pose fou et du voyage de la semaine : le depart (palier et cale), les trois aiguilles, les bonus, les escales, le marchand, le retour. Regles : logpose.js ; textes des escales : escales_folles.js.
+var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE, EVOLUTIONS, PARTANCE, LIEUX, SONS, AIRS, DIVINS, SAISON, TABLEAU) {
   'use strict';
 
   const L = LOGPOSE, GRAINE = 5, FIN_CALME = 4, nomDe = (id) => D.PERSOS[id].nom, pct = (v) => Math.max(1, Math.round(v * 100)), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -6789,7 +6713,8 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, noter: { niveaux, maitrises, contrats }, prix: { ecus, pieces, tournees }, fiche(id), sortir, quitter }. */
   function creer(ctx, jeu) {
     const { el } = ctx, bouton = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom), lire = () => L.lire(jeu.partie()), tete = (image, t = 50) => ctx.moteur().vignette(image, t, t, 'tete');
-    let palier = null, cale = null, avant = null; // ce qu'on prepare au port ; avant : la partie telle qu'elle etait au depart, pour montrer les niveaux gagnes
+    let palier = null, cale = null, avant = null, hebdo = false; // ce qu'on prepare au port ; avant : la partie telle qu'elle etait au depart, pour montrer les niveaux gagnes ; hebdo : on prepare le voyage de la semaine
+    const points = (n) => `${TABLEAU.milliers(n)} points`;
     const butin = (g) => [['ecus', 'ecus'], ['pieces', 'pieces'], ['offertes', 'tournees']].filter(([k]) => g[k]).map(([k, prix]) => jeu.prix[prix](g[k])), vide = (g) => !g.ecus && !g.pieces && !g.offertes;
     const fond = (cap, images = [], pose = 'palier') => ctx.fondDecor(cap.biome, GRAINE, images, pose, lieuDe(cap));
     const viser = () => { const b = ctx.scene.querySelector('.lp .principal:not(:disabled)'); if (b) b.focus({ preventScroll: true }); };
@@ -6800,33 +6725,60 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
       const n = Math.max(L.PALIERS.length, l.haut), marche = (_, k) => { const x = k + 1, ouvert = x <= l.haut, gagne = x <= l.gagnes; return el('li', {}, el('button', { classe: `${x === palier ? 'choisi ' : ''}${gagne ? 'gagne' : ouvert ? 'ouvert' : 'ferme'}`, disabled: !ouvert, 'aria-pressed': String(x === palier), 'data-palier': x, clic: () => { palier = x; cale = null; port(); } }, el('b', {}, String(x)), el('span', {}, el('strong', {}, L.nomDe(x)), el('small', {}, L.texteDe(x))), el('i', { 'aria-hidden': 'true' }))); };
       return el('nav', { classe: 'lp-echelle', 'aria-label': 'Paliers' }, el('h2', {}, 'Paliers'), el('p', {}, 'Chaque palier garde les contraintes d\'avant.'), el('ol', {}, ...Array.from({ length: n }, marche)));
     }
-    function embarquer(id) { const { places } = L.reglesDe(palier); cale = cale.includes(id) ? cale.filter((x) => x !== id) : cale.length < places ? [...cale, id] : cale; port(id); }
-    function port(change = null) {
-      preparer(); const p = jeu.partie(), l = lire(), { places } = L.reglesDe(palier), niveau = L.niveauDe(p), ancienne = ctx.scene.querySelector('.lp-gens'), haut = ancienne ? ancienne.scrollTop : 0;
-      const gens = [...p.equipage].sort((a, b) => L.cranDe(b.id) - L.cranDe(a.id) || b.niveau - a.niveau), carte = (m) => { const dedans = cale.includes(m.id); return el('button', { classe: `lp-gars rang${L.cranDe(m.id)}${dedans ? ' dedans' : ''}`, 'aria-pressed': String(dedans), 'data-gars': m.id, disabled: !dedans && cale.length >= places, title: `${nomDe(m.id)}. ${dedans ? 'À bord' : 'Reste à terre'}`, clic: () => embarquer(m.id) }, tete(P.imageDe(p, m.id), 58), el('span', {}, nomDe(m.id)), el('i', { classe: `style-${D.PERSOS[m.id].style}`, 'aria-hidden': 'true' })); };
-      ctx.afficher(ctx.fondPaysage('route', 0), jeu.barre(), el('section', { classe: 'page lp lp-port' }, echelle(l),
-        el('div', { classe: 'lp-cale ardoise' }, el('header', {}, el('h2', {}, 'Qui monte à bord ?'), el('b', { classe: cale.length < places ? 'reste' : '' }, `${cale.length} sur ${places}`), bouton('Les meilleurs', () => { cale = L.conseiller(p, palier); port(); }, 'petit'), bouton('Vider', () => { cale = []; port(); }, 'petit')), el('div', { classe: 'lp-gens' }, ...gens.map(carte)), el('p', { classe: 'lp-pret' }, `Tout le monde part au niveau ${niveau}, avec au moins la moitié de ses évolutions et de ses talents, même les nouveaux. Le navire n'aide pas.`)),
-        el('aside', { classe: 'lp-feuille' }, el('h2', {}, 'Le Log Pose fou'), el('ul', { classe: 'lp-regles' }, ...REGLES.map(([ico, t]) => el('li', { 'data-ico': ico }, t))), el('p', { classe: 'lp-prime' }, el('b', {}, palier > l.gagnes ? 'Première victoire : ' : 'Palier déjà gagné. '), ...(palier > l.gagnes ? [...butin(L.PREMIERE), ...cadeaux(palier)] : [palier > 1 ? `Le sac se remplit ${Math.round((L.sacDe(palier) - 1) * 100)} % plus vite qu'au palier 1.` : 'Le sac se remplit toujours.'])),
-          el('div', { classe: 'rangee' }, bouton('Prendre la mer', partir, 'principal', { disabled: !cale.length }), bouton('Retour', jeu.sortir)))));
+    const reglesPort = () => (hebdo ? L.reglesHebdo(SAISON.semaine()) : L.reglesDe(palier)), conseil = () => (hebdo ? L.conseillerHebdo(jeu.partie()) : L.conseiller(jeu.partie(), palier)), revoir = (change) => (hebdo ? portHebdo(change) : port(change));
+    function embarquer(id) { const { places } = reglesPort(); cale = cale.includes(id) ? cale.filter((x) => x !== id) : cale.length < places ? [...cale, id] : cale; revoir(id); }
+    /** Le choix de ceux qui montent a bord, le meme pour les deux voyages. */
+    function quai(niveau) {
+      const p = jeu.partie(), { places } = reglesPort(), gens = [...p.equipage].sort((a, b) => L.cranDe(b.id) - L.cranDe(a.id) || b.niveau - a.niveau), carte = (m) => { const dedans = cale.includes(m.id); return el('button', { classe: `lp-gars rang${L.cranDe(m.id)}${dedans ? ' dedans' : ''}`, 'aria-pressed': String(dedans), 'data-gars': m.id, disabled: !dedans && cale.length >= places, title: `${nomDe(m.id)}. ${dedans ? 'À bord' : 'Reste à terre'}`, clic: () => embarquer(m.id) }, tete(P.imageDe(p, m.id), 58), el('span', {}, nomDe(m.id)), el('i', { classe: `style-${D.PERSOS[m.id].style}`, 'aria-hidden': 'true' })); };
+      return el('div', { classe: 'lp-cale ardoise' }, el('header', {}, el('h2', {}, 'Qui monte à bord ?'), el('b', { classe: cale.length < places ? 'reste' : '' }, `${cale.length} sur ${places}`), bouton('Les meilleurs', () => { cale = conseil(); revoir(); }, 'petit'), bouton('Vider', () => { cale = []; revoir(); }, 'petit')), el('div', { classe: 'lp-gens' }, ...gens.map(carte)), el('p', { classe: 'lp-pret' }, `Tout le monde part au niveau ${niveau}, avec au moins la moitié de ses évolutions et de ses talents, même les nouveaux. Le navire n'aide pas.`));
+    }
+    /** Affiche le port, sans faire sauter la liste, et rend la main la ou elle etait. */
+    function amarrer(page, change) {
+      const ancienne = ctx.scene.querySelector('.lp-gens'), haut = ancienne ? ancienne.scrollTop : 0; ctx.afficher(ctx.fondPaysage('route', 0), jeu.barre(), page);
       const g = ctx.scene.querySelector('.lp-gens'); if (g) g.scrollTop = haut; const f = change && ctx.scene.querySelector(`[data-gars="${change}"]`); if (f) f.focus({ preventScroll: true }); else viser(); if (!change) { const e = ctx.scene.querySelector('.lp-echelle .choisi'); if (e) e.scrollIntoView({ block: 'nearest' }); } SONS.musique('mer');
+    }
+    function port(change = null) {
+      hebdo = false; preparer(); const l = lire(), niveau = L.niveauDe(jeu.partie());
+      amarrer(el('section', { classe: 'page lp lp-port' }, echelle(l), quai(niveau),
+        el('aside', { classe: 'lp-feuille' }, el('h2', {}, 'Le Log Pose fou'), el('ul', { classe: 'lp-regles' }, ...REGLES.map(([ico, t]) => el('li', { 'data-ico': ico }, t))), el('p', { classe: 'lp-prime' }, el('b', {}, palier > l.gagnes ? 'Première victoire : ' : 'Palier déjà gagné. '), ...(palier > l.gagnes ? [...butin(L.PREMIERE), ...cadeaux(palier)] : [palier > 1 ? `Le sac se remplit ${Math.round((L.sacDe(palier) - 1) * 100)} % plus vite qu'au palier 1.` : 'Le sac se remplit toujours.'])),
+          el('div', { classe: 'rangee' }, bouton('Prendre la mer', partir, 'principal', { disabled: !cale.length }), bouton('Retour', jeu.sortir)))), change);
+    }
+
+    // --- le voyage de la semaine : le meme pour tous, et un classement ----------------------------------
+    const tableau = TABLEAU.creer(ctx, jeu, { titre: 'Scores de la semaine', lignes: (p, monde) => TABLEAU.ranger(p, monde, (c) => (c.voyage && c.voyage.n === SAISON.semaine() ? c.voyage.s : 0)), vide: 'Personne n\'est encore parti.', sansNom: 'Choisis ton nom au Classé pour que les autres voient ton score.', seul: 'Personne d\'autre cette semaine, pour l\'instant.', accompagne: 'Remis à zéro chaque lundi.' });
+    const payeDe = (g) => butin({ ...g, ecus: Math.round(L.prixDe({ niveau: P.niveauRevanche(jeu.partie()) }, g.ecus)) });
+    function portHebdo(change = null) {
+      if (!hebdo) cale = null; hebdo = true; const p = jeu.partie(), n = SAISON.semaine(), loi = L.loiDe(n), { record, pris } = L.lireHebdo(p); cale = (cale || conseil()).filter((id) => P.possede(p, id)).slice(0, reglesPort().places);
+      const seuil = (x, k) => el('li', { classe: k < pris ? 'pris' : k === pris ? 'ici' : '' }, el('b', {}, TABLEAU.milliers(x.score)), el('span', {}, el('strong', {}, x.nom), el('span', { classe: 'lieu-butin' }, ...payeDe(x.gain))), el('i', { 'aria-hidden': 'true' }));
+      amarrer(el('section', { classe: 'page lp lp-port lp-hebdo' },
+        el('div', { classe: 'ass-feuille' }, el('h3', {}, 'Le voyage de la semaine'), el('p', {}, `Les mêmes îles, les mêmes ennemis et les mêmes bonus pour tous. Encore ${SAISON.resteSemaine()}.`), el('p', { classe: 'lp-loi' }, el('b', {}, loi.nom), loi.texte), el('p', { classe: 'ass-record' }, el('b', {}, 'Ton record : '), record ? points(record) : 'aucun départ'), el('ol', { classe: 'ass-paliers' }, ...L.SEUILS.map(seuil)), el('div', { classe: 'rangee' }, bouton('Prendre la mer', partirHebdo, 'principal', { disabled: !cale.length }), bouton('Retour', jeu.sortir))),
+        quai(L.HEBDO.niveau), tableau.liste()), change); tableau.rejoindre();
+    }
+    function partirHebdo() { const p = jeu.partie(), q = L.partirHebdo(p, cale); if (q === p) { portHebdo(); return; } avant = null; jeu.avancer(q, true); SONS.jouer('cloche'); carte(); }
+    /** Ce que le voyage a valu : le score, le record, et les seuils payes. */
+    function bilanHebdo(f) {
+      const suivant = L.SEUILS[f.pris]; cale = null; SONS.musique(f.record ? 'victoire' : 'mer'); SONS.jouer(f.record ? 'victoire' : 'parfait');
+      const mot = f.tard ? 'La semaine a changé pendant ton voyage : ce score ne compte plus.' : f.record ? (f.avant ? `Ton ancien record : ${points(f.avant)}.` : 'Ton premier score de la semaine.') : `Ton record reste à ${points(f.avant)}.`;
+      ctx.afficher(ctx.fondPaysage('route', 0), jeu.barre(), el('section', { classe: 'page lp ass-fin' }, el('div', { classe: 'panneau resultat' }, el('h2', {}, f.record ? 'Nouveau record !' : f.reussi ? 'Au bout de la semaine' : 'Retour au port'), el('p', { classe: 'ass-total' }, el('b', {}, TABLEAU.milliers(f.score)), ' points'), el('p', {}, f.reussi ? `Dix îles, et ${pluriel(f.debout, 'pirate')} debout. ${mot}` : `Île ${f.etape + 1} sur ${L.ILES}. ${mot}`),
+        f.neufs.length ? el('div', { classe: 'ass-gagne' }, el('b', {}, f.neufs.length > 1 ? `${pluriel(f.neufs.length, 'seuil')} : ` : `${f.neufs[0].nom} : `), ...butin(f.sac)) : null, suivant ? el('p', { classe: 'vide' }, `Seuil suivant à ${points(suivant.score)}.`) : el('p', { classe: 'defi-gagne' }, 'Tous les seuils de la semaine sont à toi.'), el('div', { classe: 'rangee' }, bouton('Repartir', () => portHebdo(), 'principal'), bouton('Retour', jeu.sortir))))); const b = ctx.scene.querySelector('.ass-fin .principal'); if (b) b.focus({ preventScroll: true });
     }
     const cadeaux = (n) => jeu.cadeaux(n).map((x) => el('span', { classe: 'lp-cadeau' }, x));
     function partir() { const p = jeu.partie(), q = L.partir(p, cale, palier); if (q === p) { port(); return; } avant = p; jeu.avancer(q, true); SONS.jouer('cloche'); carte(); }
 
     // --- a bord : ce qui reste a l'ecran pendant tout le voyage --------------------------------------------
     function route(c) {
-      const chefs = L.reglesDe(c.palier).chefs; return el('ol', { classe: 'lp-route', 'aria-label': `Île ${c.etape + 1} sur ${L.ILES}` }, ...Array.from({ length: L.ILES }, (_, k) => el('li', { classe: `${k < c.etape ? 'fait' : k === c.etape ? 'ici' : ''}${chefs.includes(k) ? ' chef' : k === L.ILES - 1 ? ' boss' : ''}`, title: k === L.ILES - 1 ? 'Le grand boss' : chefs.includes(k) ? 'Un gardien' : `Île ${k + 1}`, 'aria-current': k === c.etape ? 'step' : false }, k === L.ILES - 1 || chefs.includes(k) ? '' : String(k + 1))));
+      const chefs = L.reglesDu(c).chefs; return el('ol', { classe: 'lp-route', 'aria-label': `Île ${c.etape + 1} sur ${L.ILES}` }, ...Array.from({ length: L.ILES }, (_, k) => el('li', { classe: `${k < c.etape ? 'fait' : k === c.etape ? 'ici' : ''}${chefs.includes(k) ? ' chef' : k === L.ILES - 1 ? ' boss' : ''}`, title: k === L.ILES - 1 ? 'Le grand boss' : chefs.includes(k) ? 'Un gardien' : `Île ${k + 1}`, 'aria-current': k === c.etape ? 'step' : false }, k === L.ILES - 1 || chefs.includes(k) ? '' : String(k + 1))));
     }
     const sac = (c) => el('div', { classe: 'lp-sac' + (vide(c.sac) ? ' vide' : ''), title: 'Le sac du voyage' }, ...(vide(c.sac) ? ['Sac vide'] : butin(c.sac)));
     /** Rentrer se confirme : la moitie du sac reste en mer. */
-    function rentrer() { const b = bouton('Rentrer', () => { if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = 'Sûr ? Un quart du sac perdu'; return; } const r = L.rentrer(jeu.partie()); if (!r.fin) return; jeu.avancer(r.p); jeu.noter.contrats(r.payes); bilan(r.fin, null); }, 'petit'); return b; }
-    const entete = (c) => el('header', { classe: 'lp-haut' }, el('div', { classe: 'lp-titre' }, el('b', {}, `Palier ${c.palier}`), el('small', {}, L.nomDe(c.palier))), route(c), sac(c), rentrer(), bouton('Menu', jeu.quitter, 'petit', { title: 'Revenir au menu. Ton voyage t\'attendra.' }));
+    function rentrer() { const b = bouton('Rentrer', () => { if (!b.dataset.sur) { b.dataset.sur = '1'; b.textContent = L.estHebdo(lire().cours) ? 'Sûr ? Ton score s\'arrête là' : 'Sûr ? Un quart du sac perdu'; return; } const r = L.rentrer(jeu.partie()); if (!r.fin) return; jeu.avancer(r.p); jeu.noter.contrats(r.payes); bilan(r.fin, null); }, 'petit'); return b; }
+    const entete = (c) => el('header', { classe: 'lp-haut' }, L.estHebdo(c) ? el('div', { classe: 'lp-titre' }, el('b', {}, points(c.score)), el('small', { title: L.loiDe(c.semaine).texte }, L.loiDe(c.semaine).nom)) : el('div', { classe: 'lp-titre' }, el('b', {}, `Palier ${c.palier}`), el('small', {}, L.nomDe(c.palier))), route(c), sac(c), rentrer(), bouton('Menu', jeu.quitter, 'petit', { title: 'Revenir au menu. Ton voyage t\'attendra.' }));
     function matelot(c, id) {
       const v = L.vieDe(c, id), dedans = c.equipe.includes(id), ko = v <= 0, n = v > 0 ? pct(v) : 0; return el('button', { classe: `lp-homme rang${L.cranDe(id)}${ko ? ' ko' : dedans ? ' dedans' : ''}`, 'aria-pressed': String(dedans), disabled: ko, 'data-homme': id, title: ko ? `${nomDe(id)} : K.O. jusqu'au retour` : `${nomDe(id)}, ${n} % de PV. ${dedans ? 'Se bat' : 'Se repose'}`, clic: () => basculer(id) }, tete(P.imageDe(jeu.partie(), id), 62), el('span', { classe: 'nom' }, nomDe(id)), el('span', { classe: 'vie' + (v < 0.4 ? ' basse' : '') }, el('i', { style: `width:${n}%` })), el('small', {}, ko ? 'K.O.' : dedans ? 'Se bat' : 'Se repose'));
     }
     let redessiner = () => {};
     function basculer(id) {
-      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDe(c.palier).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.'); return; }
+      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDu(c).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.'); return; }
       jeu.avancer(q, true); redessiner(); const b = ctx.scene.querySelector(`[data-homme="${id}"]`); if (b) b.focus({ preventScroll: true });
     }
     const bord = (c) => el('div', { classe: 'lp-bord ardoise', role: 'group', 'aria-label': 'À bord' }, ...c.cale.map((id) => matelot(c, id)));
@@ -6846,7 +6798,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
       return el('article', { classe: `lp-cap ${cap.genre}`, 'data-cap': k }, el('header', {}, bulle(d ? d.cran : 0), el('div', {}, el('b', {}, genre), el('small', {}, sous))), el('div', { classe: 'lp-vue', style: `--vue: url(../assets/scenes/${imageDe(cap)})` }, el('h3', {}, cap.lieu)),
         combat ? CARTOUCHE.troupe(el, ctx.moteur().vignette, [L.ennemisDe(cap)]) : el('p', { classe: 'lp-calme' }, cap.genre === 'marche' ? 'Une voile rayée, des caisses jusqu\'au mât, et quelqu\'un qui agite un prix. On y soigne aussi.' : 'Pas une voile, pas un canon. Mais il se passe quelque chose, là-bas.'),
         combat ? el('p', { classe: 'lp-danger' }, el('b', {}, d.nom), el('span', { 'aria-hidden': 'true' }, ...L.HUMEURS.map((_, i) => el('i', { classe: i < d.cran ? 'plein' : '' })))) : null,
-        combat ? el('div', { classe: 'lieu-butin' }, ...butin(g), cap.genre === 'boss' ? null : el('span', { classe: 'lp-bonus' }, `${prises} bonus`)) : null, bouton(cap.genre === 'boss' ? 'L\'affronter' : 'Mettre le cap', () => mettreCap(k), 'principal'));
+        combat ? el('div', { classe: 'lieu-butin' }, L.estHebdo(c) ? el('b', { classe: 'lp-points' }, `+${points(L.pointsDe(c, cap.genre))}`) : null, ...butin(L.estHebdo(c) ? { ecus: g.ecus } : g), cap.genre === 'boss' ? null : el('span', { classe: 'lp-bonus' }, `${prises} bonus`)) : null, bouton(cap.genre === 'boss' ? 'L\'affronter' : 'Mettre le cap', () => mettreCap(k), 'principal'));
     }
     function carte(avis = '') {
       const { cours: c } = lire(), grand = ['gardien', 'boss'].includes(c.caps[0].genre), dernier = c.caps[0].genre === 'boss'; SONS.musique(grand ? 'gardien' : 'mer');
@@ -6855,7 +6807,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     function mettreCap(k) { const p = L.mettreCap(jeu.partie(), k); if (p === jeu.partie()) return; jeu.avancer(p, true); if (L.lire(p).cours.engage) combattre(); else ouvrir(); }
     async function combattre() {
       const p = jeu.partie(), { cours: c } = L.lire(p), cap = c.caps[c.cap], chef = ['gardien', 'boss'].includes(cap.genre), titre = cap.genre === 'boss' ? `La dernière île : ${cap.nom}` : `Île ${c.etape + 1} : ${cap.lieu}`;
-      const r = await jeu.livrer({ id: null, biome: cap.biome }, L.combat(p), { titre, note: c.equipe.length === L.debout(c).length ? 'Si tu perds ici, le voyage s\'arrête.' : 'Qui tombe ici ne se relève plus du voyage.', air: chef ? 'gardien' : 'combat', lieu: lieuDe(cap), fiche: { genre: 'logpose', lieu: `palier${c.palier}ile${c.etape + 1}` } });
+      const r = await jeu.livrer({ id: null, biome: cap.biome }, L.combat(p), { titre, note: c.equipe.length === L.debout(c).length ? 'Si tu perds ici, le voyage s\'arrête.' : 'Qui tombe ici ne se relève plus du voyage.', air: chef ? 'gardien' : 'combat', lieu: lieuDe(cap), fiche: { genre: 'logpose', lieu: `${L.estHebdo(c) ? 'semaine' : `palier${c.palier}`}ile${c.etape + 1}` } });
       if (r.issue === 'abandon') { jeu.avancer(L.rompre(p), true); carte('Tu romps le combat : ton équipe y laisse un quart de ses PV. Les mêmes aiguilles t\'attendent.'); return; }
       if (r.issue === 'defaite') { const x = L.perdre(p, r.etat); jeu.avancer(x.p, true); if (x.fin) { jeu.noter.contrats(x.payes); bilan(x.fin, cap); return; } SONS.jouer('defaite'); carte(`${c.equipe.map(nomDe).join(', ')} : K.O. jusqu'au retour. Les autres reprennent la barre.`); return; }
       const g = L.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes); if (g.fin) { bilan(g.fin, cap); return; } jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('victoire'); bonus(g.gain);
@@ -6883,6 +6835,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
 
     // --- le retour ------------------------------------------------------------------------------------------------
     function bilan(f, cap) {
+      if (f.hebdo) { bilanHebdo(f); return; }
       const p = jeu.partie(), la = cap || { biome: 'port', lieu: 'Loguetown' }, neuf = f.premiere ? cadeaux(f.palier) : [], suivant = L.lire(p).haut; cale = null; palier = f.reussi ? Math.min(suivant, f.palier + 1) : f.palier;
       const gains = [{ classe: 'ecus', valeur: f.sac.ecus, ecrire: (n) => `+${n} berrys` }, { classe: 'gemmes', valeur: f.sac.pieces, ecrire: (n) => '+' + pluriel(n, 'pièce') }, ...(f.sac.offertes ? [{ classe: 'tournees', valeur: f.sac.offertes, ecrire: (n) => '+' + pluriel(n, 'tournée') + (n > 1 ? ' offertes' : ' offerte') }] : [])];
       const blocs = [f.premiere ? el('p', { classe: 'defi-gagne' }, el('b', {}, `Palier ${f.palier} gagné. `), `Le palier ${f.palier + 1} s'ouvre : ${L.nomDe(f.palier + 1)}.`) : null, neuf.length ? el('p', {}, el('b', {}, 'Au Chantier et sur ton avis : '), ...neuf) : null, el('p', {}, `${f.vents.length} bonus, ${pluriel(f.debout, 'pirate')} debout${f.tombes.length ? `, ${f.tombes.length} K.O. Au port, tout le monde se relève.` : '.'}`)], boutons = [bouton('Repartir', () => port(), 'principal'), bouton('Retour', jeu.sortir)];
@@ -6893,35 +6846,27 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     const PHASES = { cap: () => carte(), butin: () => bonus(), escale, marche };
     /** Ouvre le voyage en cours, ou le port. */
     function ouvrir() {
-      const { p, issue, fin } = L.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p, true); if (fin) { bilan(fin, null); return; } const { cours } = L.lire(p); if (!cours) { port(); return; }
+      const { p, issue, fin } = L.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p, true); if (fin) { bilan(fin, null); return; } const { cours } = L.lire(p); if (!cours) { if (hebdo) portHebdo(); else port(); return; }
       if (issue) carte(issue === 'reprise' ? 'Le combat s\'était coupé. Tu peux le refaire, une seule fois.' : 'Le combat s\'est coupé deux fois : il est perdu.'); else PHASES[cours.phase]();
     }
-    return { ouvrir };
+    /** semaine : vrai pour le voyage de la semaine. Un voyage deja en mer passe devant, quel qu'il soit. */
+    return { ouvrir: (semaine = false) => { if (semaine !== hebdo) cale = null; hebdo = semaine; ouvrir(); } };
   }
   return { creer, GENRES, imageDe };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : null, typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof ESCALES_FOLLES !== 'undefined' ? ESCALES_FOLLES : require('./escales_folles.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : null, typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'));
 if (typeof module !== 'undefined') module.exports = AIGUILLES;
 
 ;
-// L'ecran du boss de la semaine : lui, ce que paient les degats, et le classement entre joueurs. Regles : colosse.js. Le classement passe par les relais du classe (mondial.js).
-var ASSAUT = (function (D, P, C, CLASSE, SAISON, EVOLUTIONS, MESSAGER, MONDIAL, PARTANCE, SONS) {
+// L'ecran du boss de la semaine : lui, ce que paient les degats, et le classement entre joueurs. Regles : colosse.js. Le classement : tableau.js.
+var ASSAUT = (function (D, P, C, CLASSE, SAISON, EVOLUTIONS, TABLEAU, PARTANCE, SONS) {
   'use strict';
 
-  const MONTRES = 50, SANS_RELAIS = 9000, milliers = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const { milliers } = TABLEAU, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, noter: { contrats }, prix, barre(), equipe(), nommer(), retour() }. */
   function creer(ctx, jeu) {
-    const { el } = ctx; let courrier = null, monde = [], veille = 0, ouverture = 0;
+    const { el } = ctx;
     const boss = () => C.duJour(), nom = () => D.PERSOS[boss().id].nom, butin = (g) => [g.ecus ? jeu.prix.ecus(g.ecus) : null, g.pieces ? jeu.prix.pieces(g.pieces) : null, g.offertes ? jeu.prix.tournees(g.offertes) : null];
-    const annoncer = () => { const p = jeu.partie(); if (courrier) MONDIAL.annoncer(courrier, CLASSE.lire(p), CLASSE.carte(p, C.annonce(p))); };
-    function rejoindre() {
-      ouverture = Date.now(); if (!courrier) { courrier = MESSAGER.ouvrir(); MONDIAL.suivre(courrier, (l) => { monde = l; rafraichir(); }); } annoncer();
-      clearInterval(veille); veille = setInterval(() => { if (ctx.scene.querySelector('.ass-monde')) { rafraichir(); return; } clearInterval(veille); if (courrier) courrier.fermer(); courrier = null; }, 1000);
-    }
-    function rafraichir() { const avant = ctx.scene.querySelector('.ass-monde'); if (!avant) return; const neuf = liste(); if (!neuf.isEqualNode(avant)) avant.replaceWith(neuf); }
-    function liste() {
-      const p = jeu.partie(), l = C.classement(p, monde).slice(0, MONTRES), enLigne = Boolean(courrier && courrier.ouverts()), signe = CLASSE.lire(p).nom, mot = !signe ? 'Choisis ton nom au Classé pour que les autres voient tes dégâts.' : enLigne ? (l.some((x) => !x.moi) ? 'Remis à zéro chaque lundi.' : 'Personne d\'autre cette semaine, pour l\'instant.') : Date.now() - ouverture < SANS_RELAIS ? 'On va chercher les autres…' : 'Hors ligne : tes dégâts partiront plus tard.';
-      return el('div', { classe: 'ass-monde ardoise' }, el('h3', {}, 'Dégâts de la semaine'), l.length ? el('ol', {}, ...l.map((x, k) => el('li', { classe: x.moi ? 'moi' : '' }, el('b', { classe: `pal-place p${k + 1}` }, String(k + 1)), el('span', { classe: 'ass-visage' }, x.carte && x.carte.image ? ctx.moteur().vignette(x.carte.image, 38, 38, 'tete') : null), el('span', { classe: 'nom' }, x.nom), el('b', {}, milliers(x.degats))))) : el('p', { classe: 'vide' }, 'Aucun assaut pour l\'instant.'), el('p', { classe: 'pal-mot', role: 'status' }, mot), signe ? null : el('button', { classe: 'petit', clic: jeu.nommer }, 'Choisir mon nom'));
-    }
+    const tableau = TABLEAU.creer(ctx, jeu, { titre: 'Dégâts de la semaine', lignes: (p, monde) => C.classement(p, monde).map((x) => ({ ...x, note: x.degats })), vide: 'Aucun assaut pour l\'instant.', sansNom: 'Choisis ton nom au Classé pour que les autres voient tes dégâts.', seul: 'Personne d\'autre cette semaine, pour l\'instant.', accompagne: 'Remis à zéro chaque lundi.' });
     function ouvrir(avis = '') {
       const p = jeu.partie(), b = boss(), l = C.lire(p), max = C.pvMax(), gens = C.equipe(p), absent = CLASSE.equipe(p, {}).length > gens.length, part = l.record / max; SONS.musique('gardien');
       const niveau = P.niveauRevanche(p), palier = (x, k) => el('li', { classe: k < l.pris ? 'pris' : k === l.pris ? 'ici' : '' }, el('b', {}, milliers(Math.ceil(x.part * max))), el('span', {}, el('strong', {}, x.nom), el('span', { classe: 'lieu-butin' }, ...butin({ ...x.gain, ecus: Math.round((40 + 13 * niveau) * x.gain.ecus / 10) * 10 }))), el('i', { 'aria-hidden': 'true' }));
@@ -6929,8 +6874,8 @@ var ASSAUT = (function (D, P, C, CLASSE, SAISON, EVOLUTIONS, MESSAGER, MONDIAL, 
         el('div', { classe: 'ass-lui' }, el('span', { classe: 'ass-corps', 'aria-hidden': 'true' }, ctx.moteur().vignette(EVOLUTIONS.image(C.monstre()), 430, 430, 'pose')), el('div', { classe: 'ass-nom' }, el('small', {}, `${b.lieu}. Encore ${SAISON.resteSemaine()}`), el('h2', {}, nom()), el('p', {}, avis || b.texte))),
         el('div', { classe: 'ass-feuille' }, el('h3', {}, `${C.MANCHES} manches de dégâts`), el('p', {}, `Tout le monde au niveau ${CLASSE.NIVEAU}, avec ton équipe du PVP, sans le navire. Autant d'essais que tu veux : seul le meilleur compte.`), el('p', { classe: 'ass-record' }, el('b', {}, 'Ton record : '), l.record ? `${milliers(l.record)} dégâts` : 'aucun assaut', el('span', { classe: 'xp' }, el('i', { style: `width:${Math.round(100 * part)}%` }))), el('ol', { classe: 'ass-paliers' }, ...C.PALIERS.map(palier)),
           el('div', { classe: 'ass-equipe' }, ...gens.map((m) => el('span', { title: D.PERSOS[m.id].nom }, ctx.moteur().vignette(EVOLUTIONS.image(m), 46, 46, 'tete'))), el('button', { classe: 'petit', clic: jeu.equipe }, 'Changer')), absent ? el('p', { classe: 'attention' }, `${nom()} est déjà en face : ton équipe se bat sans.`) : null,
-          el('div', { classe: 'rangee' }, el('button', { classe: 'principal', disabled: !gens.length, clic: combattre }, 'À l\'assaut'), el('button', { clic: jeu.retour }, 'Retour'))), liste()));
-      const q = ctx.scene.querySelector('.assaut .principal'); if (q) q.focus({ preventScroll: true }); rejoindre();
+          el('div', { classe: 'rangee' }, el('button', { classe: 'principal', disabled: !gens.length, clic: combattre }, 'À l\'assaut'), el('button', { clic: jeu.retour }, 'Retour'))), tableau.liste()));
+      const q = ctx.scene.querySelector('.assaut .principal'); if (q) q.focus({ preventScroll: true }); tableau.rejoindre();
     }
     async function combattre() {
       const p = jeu.partie(), b = boss(), c = C.combat(p), i = P.ile(b.ile), r = await jeu.livrer({ id: null, biome: i.biome }, c, { titre: `${nom()}, ${b.lieu}`, air: 'gardien', lieu: jeu.lieu(b.ile), fiche: { genre: 'colosse', lieu: b.id } });
@@ -6945,7 +6890,7 @@ var ASSAUT = (function (D, P, C, CLASSE, SAISON, EVOLUTIONS, MESSAGER, MONDIAL, 
     return { ouvrir };
   }
   return { creer, milliers };
-})(DONNEES, PARTIE, COLOSSE, CLASSE, SAISON, EVOLUTIONS, MESSAGER, MONDIAL, PARTANCE, SONS);
+})(DONNEES, PARTIE, COLOSSE, CLASSE, SAISON, EVOLUTIONS, TABLEAU, PARTANCE, SONS);
 
 ;
 // La page « Maitrise » : tout l'equipage a gauche, et a droite les trois defis de celui qu'on regarde, sa couleur et sa pose. Regles : exploits.js.
@@ -6968,8 +6913,236 @@ var COMPAGNONS = (function (D, P, EXPLOITS, LOGPOSE) {
 })(DONNEES, PARTIE, EXPLOITS, LOGPOSE);
 
 ;
-// L'onglet « Log Pose » : ce qu'il y a a faire en plus de l'histoire. Quatre cases : le Log Pose fou (aiguilles.js), le boss de la semaine (assaut.js), les primes du jour (ici) et la maitrise des personnages (compagnons.js).
-var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, COLOSSE, CHASSES, EXPLOITS, PARTANCE, LIEUX, SOIGNEURS) {
+// La page « Pavillons » : tous les drapeaux a gauche, et a droite celui qu'on regarde, avec ceux de cet equipage qu'on a a bord. Regles : drapeaux.js.
+var PANNEAUX = (function (D, P, N, DRAPEAUX) {
+  'use strict';
+
+  let vu = null; // celui qu'on regarde, garde tant que le jeu est ouvert
+  const TOILE = { l: 26, h: 18, bord: 3 }, OMBRE = '#4a3d31', CREUX = '#6d5b48';
+  /** Le drapeau, dessine case par case : tissu, ombre du mat, signe. gagne : faux, il reste en toile brute. */
+  function dessiner({ fond, ton, grille }, gagne = true) {
+    const t = document.createElement('canvas'); t.width = TOILE.l; t.height = TOILE.h; t.className = 'pixel'; const c = t.getContext('2d'); c.fillStyle = gagne ? fond : OMBRE; c.fillRect(0, 0, TOILE.l, TOILE.h);
+    c.fillStyle = 'rgba(10, 6, 14, .28)'; c.fillRect(0, 0, TOILE.bord, TOILE.h); c.fillRect(0, TOILE.h - 1, TOILE.l, 1); c.fillStyle = 'rgba(255, 255, 255, .16)'; c.fillRect(TOILE.bord, 0, TOILE.l - TOILE.bord, 1); [9, 17].forEach((x) => { c.fillStyle = 'rgba(255, 255, 255, .06)'; c.fillRect(x, 0, 3, TOILE.h); c.fillStyle = 'rgba(0, 0, 0, .09)'; c.fillRect(x + 3, 0, 2, TOILE.h); });
+    c.fillStyle = gagne ? ton : CREUX; grille.split(' ').forEach((ligne, y) => [...ligne].forEach((v, x) => { if (v === '1') c.fillRect(9 + x, 5 + y - 1, 1, 1); })); return t;
+  }
+  /** Quatre des siens a mettre dans l'equipe : les plus haut niveau, tant que l'equipe reste permise. null si l'on n'en a pas assez. */
+  function composer(p, cle) {
+    const l = DRAPEAUX.membres(cle).filter((id) => P.possede(p, id)).map((id) => P.membre(p, id)).sort((a, b) => b.niveau - a.niveau).map((m) => m.id);
+    const ids = l.reduce((pris, id) => (pris.length < DRAPEAUX.MEMBRES && P.permise(p, [...pris, id]) ? [...pris, id] : pris), []); return ids.length < DRAPEAUX.MEMBRES ? null : ids;
+  }
+  /** outils : { vignette, retour, changer(partie), choisir() }. choisir : redessine la page. */
+  function page(el, p, { vignette, retour, changer, choisir }) {
+    const eus = DRAPEAUX.eus(p); if (!DRAPEAUX.lire(vu)) vu = eus[0] || DRAPEAUX.LISTE[0].cle; const x = DRAPEAUX.lire(vu), gagne = eus.includes(vu), hisse = N.livree(p).embleme === vu, equipe = composer(p, vu), gens = DRAPEAUX.membres(vu), abord = gens.filter((id) => P.possede(p, id)).length;
+    const memes = equipe && equipe.every((id) => p.equipe.includes(id)) && p.equipe.length === equipe.length;
+    const tuile = (d) => el('button', { classe: `pav-un${eus.includes(d.cle) ? ' gagne' : ''}${d.cle === vu ? ' choisi' : ''}`, 'aria-pressed': String(d.cle === vu), 'data-pav': d.cle, 'aria-label': `${d.lien}, ${eus.includes(d.cle) ? 'gagné' : 'à gagner'}`, clic: () => { vu = d.cle; choisir(); } }, dessiner(d, eus.includes(d.cle)), el('span', {}, d.lien));
+    const tete = (id) => { const la = P.possede(p, id); return el('li', { classe: la ? '' : 'absent', title: la ? D.PERSOS[id].nom : `${D.PERSOS[id].nom} n'est pas à bord` }, vignette(la ? P.imageDe(p, id) : id, 54, 54, 'tete')); };
+    return el('section', { classe: 'page horizon pavillons', style: '--vue: url(../assets/scenes/logue_place.jpg)' },
+      el('div', { classe: 'pav-mur ardoise' }, el('header', {}, el('h2', {}, 'Les pavillons'), el('b', {}, `${eus.length} sur ${DRAPEAUX.LISTE.length}`)), el('div', { classe: 'pav-tous' }, ...DRAPEAUX.LISTE.map(tuile))),
+      el('div', { classe: 'pav-feuille' }, el('div', { classe: `pav-grand${gagne ? ' gagne' : ''}` }, dessiner(x, gagne)), el('h2', {}, x.lien), el('p', {}, gagne ? 'Ce drapeau est à toi.' : 'Gagne la troisième étoile d\'une île avec quatre des leurs dans ton équipe.'), el('h3', {}, `À bord : ${abord} sur ${gens.length}`), el('ul', { classe: 'pav-gens' }, ...gens.map(tete)),
+        el('div', { classe: 'rangee' }, gagne ? el('button', { classe: 'principal', disabled: hisse, clic: () => changer(N.peindre(p, 'embleme', vu)) }, hisse ? 'Hissé sur ta voile' : 'Le hisser') : el('button', { classe: 'principal', disabled: !equipe || memes, clic: () => changer({ ...p, equipe }) }, memes ? 'Équipe prête' : equipe ? 'Former l\'équipe' : `Il en faut ${DRAPEAUX.MEMBRES} à bord`), el('button', { clic: retour }, 'Retour'))));
+  }
+  return { page, dessiner, composer };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
+if (typeof module !== 'undefined') module.exports = PANNEAUX;
+
+;
+// Laugh Tale, la derniere ile. Quatre Road Poneglyphes, un par grand mode de la fin de jeu, montrent la route ; au bout, trois combats a la suite contre les echos de l'equipage de Roger, avec trois equipes ou personne ne se bat deux fois.
+// p.rire : { jour, choisi, eteint, equipes, fait, engage, coupee }. jour : quand on y est arrive, en jours depuis 1970 (les autres joueurs le voient) ; choisi : le Souverain recu ; eteint : l'aura est cachee ; equipes, fait : la traversee en cours. Fonctions pures ; l'ecran est dans derniere_ile.js, le lieu dans laugh_tale.js. Mesures : recherche/77-laugh-tale.md.
+var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, ARENES, SOIGNEURS) {
+  'use strict';
+
+  const JOUR = 864e5, NIVEAU = 67, UNE = { pv: 1, atk: 1 };
+  const PIERRES = [
+    { cle: 'etoiles', nom: 'La pierre des étoiles', faire: 'étoiles de revanche', but: 50, de: (p) => ETOILES.compter(p) },
+    { cle: 'voyage', nom: 'La pierre du Log Pose', faire: 'paliers du Log Pose fou', but: 5, de: (p) => LOGPOSE.lire(p).gagnes },
+    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fonds d\'Impel Down', but: 3, de: (p) => DONJON.lire(p).reussies },
+    { cle: 'geant', nom: 'La pierre du géant', faire: 'paliers sur un boss de la semaine', but: 3, de: (p) => COLOSSE.lire(p).sommet },
+  ];
+  /**
+   * Les trois combats. gens : les echos, le chef d'abord. trempe : ce qui multiplie leurs PV et leurs coups. Elle ne suit pas le joueur : c'est un mur, et c'est a lui de trouver ses trois equipes.
+   * Shanks et Buggy etaient de l'equipage, mais ils ne sont pas alles jusque-la : l'un avait de la fievre, l'autre l'a veille. Bullet etait parti avant. Oden, lui, a lu la pierre.
+   */
+  const COMBATS = [
+    { heure: 'Le soir', nom: 'Ceux qui sont restés au port', gens: ['shanks', 'buggy', 'bullet'], trempe: 0.9, xp: 1.2, plan: ['....n...', '..x...#.', '.#...x..', '...n....'], texte: 'Un mousse a eu de la fièvre, l\'autre l\'a veillé. Un troisième était déjà parti. L\'île leur devait bien une soirée.' },
+    { heure: 'La nuit', nom: 'Ceux qui ont lu la pierre', gens: ['oden', 'gaban'], trempe: 1.05, xp: 1.4, plan: ['..n..#..', '....x...', '...x....', '..#..n..'], texte: 'Il a lu tout haut. Les autres se sont tus. Puis quelqu\'un a commencé à rire.' },
+    { heure: 'L\'aube', nom: 'Le Roi et son second', gens: ['roger', 'rayleigh'], trempe: 1.05, xp: 2, plan: ['...n....', '.#....#.', '.x....x.', '....n...'], texte: 'Roger rit encore. Il te regarde, il essuie une larme, et il tire son sabre. « Alors, toi aussi, tu as vu ? »' },
+  ];
+  const TOTAL = COMBATS.length, PLACES = R.TAILLE_EQUIPE;
+  /** La premiere fois. Une 3e etoile de la derniere ile paie 3 720 berrys : 50 000, c'est un peu plus de treize d'entre elles. Y retourner paie peu : la gloire est deja prise. */
+  const PRIX = { ecus: 50000, pieces: 150, offertes: 10 }, RETOUR = { ecus: 3000, pieces: 0, offertes: 2 };
+  const SOUVERAINS = D.JOUABLES.filter((id) => D.PERSOS[id].rarete === 'souverain');
+
+  // --- l'etat ---------------------------------------------------------------------------------
+  const entier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max, vides = () => COMBATS.map(() => []);
+  /** Trois equipes possibles : des gens du bord, chacun une fois, deux Souverains au plus dans chacune. */
+  function equipesValides(p, l) { return Array.isArray(l) && l.length === TOTAL && l.every((q) => Array.isArray(q) && q.length <= PLACES && q.every((id) => P.possede(p, id)) && (!q.length || P.permise(p, q))) && new Set(l.flat()).size === l.flat().length; }
+  function lire(p) {
+    const r = p.rire || {}, bonnes = equipesValides(p, r.equipes), fait = bonnes && entier(r.fait, TOTAL - 1) ? r.fait : 0, jour = entier(r.jour, 1e6) ? r.jour : 0;
+    return { jour, choisi: jour && SOUVERAINS.includes(r.choisi) ? r.choisi : null, eteint: r.eteint === true, equipes: bonnes ? r.equipes : vides(), fait, engage: bonnes && r.engage === true, coupee: bonnes && r.coupee === true };
+  }
+  const garder = (p, plus) => ({ ...p, rire: { ...lire(p), ...plus } });
+  /** Les quatre pierres : [{ cle, nom, faire, but, la, prise }]. Tout se lit dans la partie : ce qu'on a deja fait compte. */
+  const pierres = (p) => PIERRES.map(({ de, ...x }) => { const la = Math.min(x.but, de(p)); return { ...x, la, prise: la >= x.but }; });
+  /** La route est ouverte : l'histoire est finie et les quatre pierres sont lues. Qui y est deja alle y retourne quand il veut. */
+  const ouverte = (p) => Boolean(lire(p).jour) || (P.auBout(p) && pierres(p).every((x) => x.prise));
+  /** Son aura se voit : il est arrive au bout, et il ne l'a pas cachee. */
+  const { rayonne } = P;
+  const eteindre = (p, eteint) => garder(p, { eteint });
+
+  // --- trois equipes --------------------------------------------------------------------------------
+  const vaut = (p, id) => DANGER.force([P.combattant(p, id)], UNE);
+  /** Tout le bord, les plus forts d'abord. */
+  const ranges = (p) => p.equipage.map((m) => [m, vaut(p, m.id)]).sort((a, b) => b[1] - a[1]).map(([m]) => m);
+  /** Met quelqu'un dans l'equipe k, ou l'en sort. S'il etait dans une autre qui n'a pas encore combattu, il en change. La meme partie si c'est impossible. */
+  function basculer(p, k, id) {
+    const { equipes, fait } = lire(p); if (k < fait || !equipes[k] || !P.possede(p, id) || equipes.some((q, i) => i < fait && q.includes(id))) return p;
+    const sans = equipes.map((q, i) => (i < fait ? q : q.filter((x) => x !== id))); if (equipes[k].includes(id)) return garder(p, { equipes: sans });
+    if (sans[k].length >= PLACES || !P.permise(p, [...sans[k], id])) return p; return garder(p, { equipes: sans.map((q, i) => (i === k ? [...q, id] : q)) });
+  }
+  /** Les meilleurs du bord, en trois equipes de force egale, avec un soigneur chacune si l'on peut ; celles qui ont deja combattu ne bougent pas. */
+  function conseiller(p) {
+    const { equipes, fait } = lire(p), pris = new Set(equipes.slice(0, fait).flat()), l = p.equipage.map((m) => m.id).filter((id) => !pris.has(id)).map((id) => [id, vaut(p, id)]).sort((a, b) => b[1] - a[1]), soins = l.filter(([id]) => SOIGNEURS.de(id)).slice(0, TOTAL - fait);
+    let neuves = equipes.map((q, i) => (i < fait ? q : [])); const poids = neuves.map(() => 0);
+    for (const [id, v] of [...soins, ...l.filter((x) => !soins.includes(x))]) { const soigne = SOIGNEURS.de(id), k = neuves.map((q, i) => i).filter((i) => i >= fait && neuves[i].length < PLACES && !(soigne && neuves[i].some((x) => SOIGNEURS.de(x))) && P.permise(p, [...neuves[i], id])).sort((a, b) => poids[a] - poids[b] || b - a)[0]; if (k === undefined) continue; neuves = neuves.map((q, i) => (i === k ? [...q, id] : q)); poids[k] += v; }
+    return garder(p, { equipes: neuves });
+  }
+  /** Chaque equipe qui doit encore se battre a au moins quelqu'un. */
+  const prete = (p) => { const { equipes, fait } = lire(p); return equipes.every((q, i) => i < fait || q.length > 0); };
+
+  // --- les combats -----------------------------------------------------------------------------------
+  const avec = (p, k) => ({ ...p, equipe: lire(p).equipes[k] });
+  const echos = (k) => COMBATS[k].gens.map((id, i) => ({ ...X.monter(id, NIVEAU, 1, i), rois: true }));
+  /** Ceux qui attendent au combat k. */
+  const troupe = (k) => echos(k).map((m) => ({ ...m, coriace: COMBATS[k].trempe, hargne: COMBATS[k].trempe }));
+  function combat(p) {
+    const { fait } = lire(p), q = avec(p, fait); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: troupe(fait), boss: true, vagues: [], but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, biome: 'plage', terrain: ARENES.lire(COMBATS[fait].plan), vigueur: P.vigueurDe('houle', NIVEAU) };
+  }
+  /** Le combat commence : si le jeu se ferme maintenant, on le saura. */
+  const engager = (p) => garder(p, { engage: true });
+  /** Une defaite : tout est a refaire, avec les memes equipes sous la main. */
+  const perdre = (p) => garder(p, { fait: 0, engage: false, coupee: false });
+  /** Le jeu s'etait ferme en plein combat. La premiere fois, on le reprend ; la seconde, c'est une defaite. Renvoie { p, issue } : null, « reprise » ou « perdue ». */
+  function reprendre(p) { const { engage, coupee } = lire(p); if (!engage) return { p, issue: null }; return coupee ? { p: perdre(p), issue: 'perdue' } : { p: garder(p, { engage: false, coupee: true }), issue: 'reprise' }; }
+  /** Un combat gagne. Au troisieme, on est au bout : { p, fini, premiere, gain, montees, maitrises, payes }. */
+  function gagner(p0, { etat }, ms = Date.now()) {
+    const { fait, jour } = lire(p0), k = fait, q = avec(p0, k), { partie, bilan } = P.escarmouche(q, echos(k), { etat, ecus: 0, part: COMBATS[k].xp }), p = { ...partie, equipe: p0.equipe }, commun = { montees: bilan.montees, maitrises: bilan.maitrises, payes: bilan.payes };
+    if (k + 1 < TOTAL) return { ...commun, p: garder(p, { fait: k + 1, engage: false, coupee: false }), fini: false, premiere: false, gain: null };
+    const premiere = !jour, gain = premiere ? PRIX : RETOUR, v = P.trouver(garder(p, { fait: 0, engage: false, coupee: false, jour: jour || Math.floor(ms / JOUR) }), { ecus: gain.ecus, planches: 0 });
+    return { ...commun, p: P.gagnerPieces(P.offrir(v.partie, gain.offertes), gain.pieces), fini: true, premiere, gain, payes: [...bilan.payes, ...v.payes] };
+  }
+  /** Le Souverain promis attend encore qu'on le choisisse. */
+  const promis = (p) => { const { jour, choisi } = lire(p); return Boolean(jour && !choisi); };
+  /** On choisit son Souverain, une fois pour toutes. Il monte a bord au niveau de l'equipe ; s'il y est deja, il s'eveille et donne ses pieces. Renvoie ce que dit P.accueillir. */
+  function choisir(p, id) { if (!promis(p) || !SOUVERAINS.includes(id)) return { p, neuf: false, eveil: 0, pieces: 0 }; const r = P.accueillir(p, id, P.niveauMoyen(p)); return { ...r, p: garder(r.p, { choisi: id }) }; }
+  /** « 3 janvier 2027 ». */
+  const dater = (jour) => new Date(jour * JOUR).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+  return { PIERRES, COMBATS, TOTAL, PLACES, PRIX, RETOUR, SOUVERAINS, NIVEAU, lire, pierres, ouverte, rayonne, eteindre, ranges, basculer, conseiller, prete, troupe, combat, engager, perdre, reprendre, gagner, promis, choisir, dater };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof COLOSSE !== 'undefined' ? COLOSSE : require('./colosse.js'), typeof DONJON !== 'undefined' ? DONJON : require('./donjon.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
+if (typeof module !== 'undefined') module.exports = RIRE;
+
+;
+// L'ecran de Laugh Tale : la route et ses quatre pierres rouges, les trois equipes a former sur la plage, le Souverain a choisir, et le mur des noms. Regles : rire.js. Lieu : laugh_tale.js. Mur : tableau.js.
+var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS, FOUDRES, SONS, AIRS) {
+  'use strict';
+
+  const GRAINE = 5, VUE = 'assets/scenes/rire_nuit.jpg', SIGNES = { colonnes: 5, lignes: 4 }, REGLE = 'Trois combats à la suite. Personne ne se bat deux fois. Une défaite, et tout recommence.';
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`, bouton = (el) => (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom);
+
+  /** Une pierre rouge, dessinee case par case : ses signes s'allument a mesure qu'on avance. part : de 0 a 1. */
+  function pierre(part, graine) {
+    const t = document.createElement('canvas'); t.width = 52; t.height = 56; t.className = 'pixel'; const c = t.getContext('2d'); let s = graine * 7919 + 13; const de = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let y = 0; y < 8; y++) { c.fillStyle = y ? '#c8463a' : '#e87258'; c.fillRect(8 - y, y, 44, 1); } for (let x = 0; x < 7; x++) { c.fillStyle = '#5c1418'; c.fillRect(45 + x, 8 - x, 1, 47); }
+    c.fillStyle = '#8c2024'; c.fillRect(1, 8, 44, 47); for (let i = 0; i < 210; i++) { c.fillStyle = de() < 0.5 ? '#a42c2a' : '#741a20'; c.fillRect(1 + Math.floor(de() * 43), 8 + Math.floor(de() * 46), 1 + Math.floor(de() * 3), 1); } c.fillStyle = '#b83c34'; c.fillRect(1, 8, 44, 1); c.fillRect(1, 8, 1, 47); c.fillStyle = '#4a1014'; c.fillRect(1, 54, 44, 1);
+    const n = SIGNES.colonnes * SIGNES.lignes, allumes = Math.floor(part * n + 1e-6);
+    for (let i = 0; i < n; i++) { const x = 5 + (i % SIGNES.colonnes) * 8, y = 13 + Math.floor(i / SIGNES.colonnes) * 10, traits = Array.from({ length: 4 }, () => (de() < 0.5 ? [Math.floor(de() * 4), Math.floor(de() * 5), 3, 1] : [Math.floor(de() * 5), Math.floor(de() * 4), 1, 3])); if (i < allumes) { c.fillStyle = 'rgba(255, 150, 80, .28)'; c.fillRect(x - 1, y - 1, 8, 8); } c.fillStyle = i < allumes ? '#ffe6b0' : '#52131a'; traits.forEach((q) => c.fillRect(x + q[0], y + q[1], q[2], q[3])); }
+    return t;
+  }
+  let planche = null;
+  /** Quelqu'un, avec l'aura du Haki des Rois autour de lui. */
+  function aureole(el, image, vignette, haut = 150) {
+    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `foudre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
+  }
+
+  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix, barre(), nommer(), embarquer(id), retour() }. */
+  function creer(ctx, jeu) {
+    const { el } = ctx, b = bouton(el), image = (id) => P.imageDe(jeu.partie(), id), butin = (g) => [g.ecus ? jeu.prix.ecus(g.ecus) : null, g.pieces ? jeu.prix.pieces(g.pieces) : null, g.offertes ? jeu.prix.tournees(g.offertes) : null];
+    const vignette = (...a) => ctx.moteur().vignette(...a), viser = (ou) => { const q = ctx.scene.querySelector(ou); if (q) q.focus({ preventScroll: true }); };
+    const court = (jour) => new Date(jour * 864e5).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'UTC' });
+    const mur = TABLEAU.creer(ctx, jeu, { titre: 'Le mur des noms', lignes: (p, monde) => TABLEAU.ranger(p, monde, (c) => c.rire, -1).map((x) => ({ ...x, note: court(x.note) })), vide: 'Personne n\'a encore gravé son nom.', sansNom: 'Choisis ton nom au Classé pour le graver ici.', seul: 'Personne d\'autre, pour l\'instant.', accompagne: 'Les premiers arrivés sont en haut.' });
+    let choisie = 0, avant = null; // choisie : l'equipe qu'on remplit ; avant : la partie en debarquant, pour montrer les niveaux gagnes
+
+    // --- la route ---------------------------------------------------------------------------------------
+    function route(avis = '') {
+      const p = jeu.partie(), { jour, eteint } = RIRE.lire(p), pierres = RIRE.pierres(p), prises = pierres.filter((x) => x.prise).length, ouverte = RIRE.ouverte(p); avant = null; SONS.musique('mer');
+      const dire = avis || (jour ? `Atteinte le ${RIRE.dater(jour)}.` : ouverte ? 'Les quatre lignes se croisent. L\'île est là.' : `Quatre pierres rouges montrent la dernière île. ${prises ? `Tu en as lu ${prises}.` : 'Lis-les toutes.'}`);
+      const carte = (x, i) => el('li', { classe: `rire-pierre${x.prise ? ' lue' : ''}` }, pierre(x.la / x.but, i + 1), el('h3', {}, x.nom), el('p', {}, el('b', {}, `${x.la} / ${x.but}`), ` ${x.faire}`));
+      const prix = el('div', { classe: 'rire-prix ardoise' }, aureole(el, image(p.equipe[0]), vignette, 118), jour
+        ? el('div', {}, el('h3', {}, 'Le Haki des Rois'), el('p', {}, 'Toute ton équipe le porte, et tes adversaires du Classé le voient.'), b(eteint ? 'Le montrer' : 'Le cacher', () => { SONS.jouer('affiche'); jeu.avancer(RIRE.eteindre(p, !eteint), true); route(); }, 'petit'))
+        : el('ul', {}, el('li', {}, el('b', {}, 'Un Souverain au choix'), ' parmi les douze'), el('li', {}, el('b', {}, 'Le Haki des Rois'), ' autour de ton équipe, même au Classé'), el('li', {}, el('b', {}, 'Un avis de recherche en or'), ', que personne d\'autre n\'a'), el('li', { classe: 'lieu-butin' }, ...butin(RIRE.PRIX))));
+      ctx.afficher(jeu.barre(), el('section', { classe: `page horizon rire-route${jour ? ' atteinte' : ''}`, style: `--vue: url(../${VUE})` },
+        el('div', { classe: 'rire-corps' }, el('header', {}, el('h2', {}, 'Laugh Tale'), el('p', { role: avis ? 'status' : false }, dire)), el('ul', { classe: 'rire-pierres' }, ...pierres.map(carte)), prix,
+          el('div', { classe: 'rangee' }, RIRE.promis(p) ? b('Choisir mon Souverain', () => choix(), 'principal') : b(jour ? 'Y retourner' : ouverte ? 'Mettre le cap' : 'La route est encore cachée', debarquer, 'principal', { disabled: !ouverte }), b('Retour', jeu.retour))), mur.liste()));
+      viser('.rire-route .principal:not(:disabled)'); mur.rejoindre();
+    }
+    function debarquer() { const p = jeu.partie(), vides = RIRE.lire(p).equipes.every((q) => !q.length); if (vides) jeu.avancer(RIRE.conseiller(p), true); avant = jeu.partie(); SONS.jouer('cloche'); plage(); }
+
+    // --- la plage : trois combats, trois equipes -------------------------------------------------------------
+    function colonnes() {
+      const p = jeu.partie(), { equipes, fait } = RIRE.lire(p); if (choisie < fait) choisie = fait;
+      const changer = (q) => { if (q === p) { SONS.jouer('refus'); return; } SONS.jouer('clic'); jeu.avancer(q, true); refaire(); };
+      const place = (k, id) => (id ? el('button', { classe: 'rire-place', disabled: k < fait, title: D.PERSOS[id].nom, 'aria-label': `Retirer ${D.PERSOS[id].nom}`, clic: () => { choisie = k; changer(RIRE.basculer(p, k, id)); } }, vignette(image(id), 46, 46, 'tete')) : el('button', { classe: 'rire-place vide', disabled: k < fait, 'aria-label': 'Place libre', clic: () => { choisie = k; refaire(); } }, '+'));
+      const rang = (c, k) => el('li', { classe: k < fait ? 'gagne' : k === choisie ? 'choisie' : '', 'aria-current': k === fait ? 'step' : false }, el('button', { classe: 'nu rire-heure', disabled: k < fait, 'aria-pressed': String(k === choisie), clic: () => { choisie = k; refaire(); } }, el('small', {}, c.heure), el('b', {}, c.nom)), el('span', { classe: 'rire-eux' }, ...RIRE.troupe(k).map((m) => el('span', { title: D.PERSOS[m.id].nom }, vignette(EVOLUTIONS.image(m), 38, 38, 'tete')))), el('span', { classe: 'rire-nous' }, ...Array.from({ length: RIRE.PLACES }, (_, i) => place(k, equipes[k][i]))));
+      const prises = new Map(equipes.flatMap((q, k) => q.map((id) => [id, k]))), gars = ({ id, niveau }) => { const k = prises.has(id) ? prises.get(id) : -1; return el('button', { classe: `rire-gars rang${D.PERSOS[id].rang}${k === choisie ? ' choisi' : k >= 0 ? ' ailleurs' : ''}`, disabled: k >= 0 && k < fait, title: D.PERSOS[id].nom, 'aria-label': `${D.PERSOS[id].nom}, niveau ${niveau}`, 'aria-pressed': String(k === choisie), clic: () => changer(RIRE.basculer(p, choisie, id)) }, vignette(image(id), 58, 58, 'tete'), el('small', {}, String(niveau)), k >= 0 ? el('b', {}, String(k + 1)) : null); };
+      return [el('aside', { classe: 'rire-camp ardoise' }, el('p', { classe: 'rire-regle' }, REGLE), el('ol', {}, ...RIRE.COMBATS.map(rang)), b('Composer pour moi', () => changer(RIRE.conseiller(p)), 'petit')),
+        el('aside', { classe: 'rire-bord ardoise' }, el('h3', {}, `Équipe ${choisie + 1} : ${RIRE.COMBATS[choisie].heure.toLowerCase()}`), el('div', { classe: 'rire-gens' }, ...RIRE.ranges(p).map(gars)))];
+    }
+    /** Ne redessine que les deux panneaux : la plage, derriere, ne bouge pas. */
+    function refaire() { const vieux = [...ctx.scene.querySelectorAll('.rire-camp, .rire-bord')], haut = ctx.scene.querySelector('.rire-gens').scrollTop, neufs = colonnes(); vieux.forEach((n, i) => n.replaceWith(neufs[i])); ctx.scene.querySelector('.rire-gens').scrollTop = haut; ctx.scene.querySelector('.rire-chef .principal').disabled = !RIRE.prete(jeu.partie()); }
+    function plage(avis = '') {
+      const p = jeu.partie(), { fait } = RIRE.lire(p), c = RIRE.COMBATS[fait], eux = RIRE.troupe(fait), relief = Boolean(ctx.moteur().fond), images = eux.map((m) => EVOLUTIONS.image(m)); choisie = fait; if (!avant) avant = p;
+      ctx.afficher(ctx.fondDecor('plage', GRAINE, images, 'palier', LAUGH_TALE.lieu(fait)), el('section', { classe: 'rire-plage' }, relief ? null : el('div', { classe: 'descente-debout', 'aria-hidden': 'true' }, ...images.map((i) => vignette(i, 150, 190))), ...colonnes(),
+        el('div', { classe: 'rire-chef' }, el('p', { classe: 'rire-mot', role: 'status' }, avis || c.texte), el('small', {}, `${c.heure}. Combat ${fait + 1} sur ${RIRE.TOTAL}, niveau ${RIRE.NIVEAU}`), el('h2', {}, c.nom), el('div', { classe: 'rangee' }, b('Combattre', combattre, 'principal', { disabled: !RIRE.prete(p) }), b('Repartir', () => route())))));
+      viser('.rire-chef .principal'); SONS.musique(AIRS.pourLieu({ ile: 'rire', zone: 'ile', biome: 'plage' }));
+    }
+    async function combattre() {
+      const p = RIRE.engager(jeu.partie()), { fait } = RIRE.lire(p), c = RIRE.COMBATS[fait]; jeu.avancer(p, true);
+      const r = await jeu.livrer({ id: null, biome: 'plage' }, RIRE.combat(p), { titre: `${c.heure} : ${c.nom}`, note: 'Si tu perds ou si tu abandonnes, tout recommence au soir.', air: 'gardien', lieu: LAUGH_TALE.lieu(fait), fiche: { genre: 'rire', lieu: `heure${fait + 1}` }, chef: true });
+      if (r.issue !== 'victoire') { const q = RIRE.perdre(p); jeu.avancer(r.issue === 'defaite' ? jeu.lecon(q, RIRE.NIVEAU) : q); ctx.ecranDefaite(() => plage(), () => route(), fait ? 'L\'île rit encore. Le soleil se recouche : tout recommence au soir.' : 'L\'île rit encore. Reviens avec une autre équipe.'); return; }
+      const g = RIRE.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes); if (g.fini) { aube(g); return; }
+      jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); plage(`${c.nom} : c'est fait. Ces quatre-là se reposent.`);
+    }
+
+    // --- au bout --------------------------------------------------------------------------------------------
+    function aube(g) {
+      const p = jeu.partie(), depuis = avant || p; avant = null; SONS.musique('victoire'); SONS.jouer('victoire');
+      BILAN.montrer(ctx, { biome: 'plage', lieu: LAUGH_TALE.lieu(RIRE.TOTAL - 1), titre: g.premiere ? 'Laugh Tale !' : 'Encore une aube à Laugh Tale', mots: g.premiere ? 'Vous avez vu. Vous ne le direz à personne. Mais cette nuit-là, des marins ont entendu tout un équipage rire aux larmes, loin après la fin des cartes.' : 'Le visage de pierre pleure toujours de rire. Vous aussi.', avant: { ...depuis, equipe: p.equipe }, apres: p, recrues: [], gagner: () => SONS.jouer('parfait'),
+        blocs: g.premiere ? [el('p', { classe: 'defi-gagne rire-arrivee' }, el('b', {}, 'Le Haki des Rois '), 'entoure ton équipe.'), el('p', { classe: 'defi-gagne' }, el('b', {}, 'Ton avis de recherche '), 'est en or, et ton nom est sur le mur.')] : [],
+        gains: [{ classe: 'ecus', valeur: g.gain.ecus, ecrire: (n) => `+${TABLEAU.milliers(n)} berrys` }, ...(g.gain.pieces ? [{ classe: 'gemmes', valeur: g.gain.pieces, ecrire: (n) => `+${pluriel(n, 'pièce')}` }] : []), { classe: 'tournees', valeur: g.gain.offertes, ecrire: (n) => `+${pluriel(n, 'tournée')} ${n > 1 ? 'offertes' : 'offerte'}` }],
+        boutons: [b(RIRE.promis(p) ? 'Choisir mon Souverain' : 'Revenir', () => (RIRE.promis(jeu.partie()) ? choix() : route()), 'principal')] });
+    }
+    /** Le Souverain au choix. qui : celui qu'on regarde. */
+    function choix(qui = null) {
+      const p = jeu.partie(), carte = (id) => el('li', {}, el('button', { classe: `rire-roi${id === qui ? ' choisi' : ''}`, 'data-roi': id, 'aria-pressed': String(id === qui), clic: () => { SONS.jouer('clic'); choix(id); } }, vignette(P.possede(p, id) ? image(id) : EVOLUTIONS.image({ id }), 150, 164, 'corps'), el('b', {}, D.PERSOS[id].nom), el('small', {}, P.possede(p, id) ? 'Déjà à bord' : 'Rejoint l\'équipage')));
+      ctx.afficher(jeu.barre(), el('section', { classe: 'page horizon rire-choix', style: `--vue: url(../${VUE})` }, el('header', {}, el('h2', {}, 'Un Souverain, un seul'), el('p', {}, qui && P.possede(p, qui) ? `${D.PERSOS[qui].nom} est déjà à bord : ce serait un éveil et ${P.PIECES.souverain} pièces.` : 'Il montera à bord au niveau de ton équipe. Prends ton temps.')), el('ul', {}, ...RIRE.SOUVERAINS.map(carte)), b(qui ? `Choisir ${D.PERSOS[qui].nom}` : 'Choisis un nom', () => prendre(qui), 'principal', { disabled: !qui })));
+      viser(qui ? '.rire-choix > .principal' : '.rire-roi');
+    }
+    async function prendre(id) { const r = RIRE.choisir(jeu.partie(), id); if (r.p === jeu.partie()) return; jeu.avancer(r.p, true); if (r.neuf) { await jeu.embarquer(id); route(); return; } SONS.jouer('recrue'); route(`${D.PERSOS[id].nom} était déjà à bord : ${r.eveil ? 'un éveil et ' : ''}${pluriel(r.pieces, 'pièce')}.`); }
+
+    /** Ouvre Laugh Tale : la traversee en cours, le Souverain promis, ou la route. */
+    function ouvrir() {
+      const { p, issue } = RIRE.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p, true); if (RIRE.promis(p)) { choix(); return; }
+      if (issue === 'reprise') { plage('Le combat s\'était coupé. Tu peux le refaire, une seule fois.'); return; } if (RIRE.lire(p).fait) { plage(); return; } route(issue === 'perdue' ? 'Le combat s\'est coupé deux fois : tout recommence au soir.' : '');
+    }
+    return { ouvrir };
+  }
+  return { creer, pierre, aureole };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof RIRE !== 'undefined' ? RIRE : require('./rire.js'), typeof LAUGH_TALE !== 'undefined' ? LAUGH_TALE : require('./laugh_tale.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'), typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FOUDRES !== 'undefined' ? FOUDRES : require('./foudres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
+if (typeof module !== 'undefined') module.exports = DERNIERE_ILE;
+
+;
+// L'onglet « Log Pose » : ce qu'il y a a faire en plus de l'histoire. En haut, la route de Laugh Tale (derniere_ile.js) ; dessous, six cases : le Log Pose fou et le voyage de la semaine (aiguilles.js), le boss de la semaine (assaut.js), les primes du jour (ici), la maitrise des personnages (compagnons.js) et les pavillons (panneaux.js).
+var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, COLOSSE, CHASSES, EXPLOITS, PARTANCE, LIEUX, SOIGNEURS, RIRE, DRAPEAUX) {
   'use strict';
 
   const VISE = 0.5, FOND = (nom) => `--vue: url(../assets/scenes/${nom})`, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -6979,17 +7152,20 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   const eveiller = (p) => (!NOUVEAU_MONDE.ouvert(p) || (p.chasses && p.exploits) ? p : { ...p, chasses: p.chasses || {}, exploits: p.exploits || {} });
 
   const CASES = [
-    { cle: 'voyage', quand: FIN, nom: 'Le Log Pose fou', texte: 'Dix îles au hasard, un bonus à choisir après chaque combat, un Souverain au bout.', vue: () => 'elb_large.jpg', entrer: 'Partir', dire: (p) => { const { cours, haut } = LOGPOSE.lire(p); return cours ? `En mer : île ${cours.etape + 1} sur ${LOGPOSE.ILES}, palier ${cours.palier}` : `Palier ${haut} : ${LOGPOSE.nomDe(haut)}`; }, reprendre: (p) => Boolean(LOGPOSE.lire(p).cours) },
-    { cle: 'colosse', quand: FIN, nom: 'Le boss de la semaine', texte: 'Un Souverain géant, dix manches, et le plus de dégâts possible. Compare-toi à tes potes.', vue: () => PARTANCE.VUES[COLOSSE.duJour().ile] || 'logue_orage', entrer: 'À l\'assaut', dire: () => `${D.PERSOS[COLOSSE.duJour().id].nom}, encore ${SAISON.resteSemaine()}`, qui: () => COLOSSE.duJour().id },
-    { cle: 'chasses', quand: NOUVEAU_MONDE, nom: 'Les primes du jour', texte: 'Deux paris à tenir dans l\'aventure, et une tête à prendre. Trois nouvelles chaque jour.', vue: () => 'logue_place.jpg', entrer: 'Voir les primes', dire: (p) => { const n = CHASSES.lire(p).prises.length; return n > 2 ? 'Les trois sont prises. À demain !' : `${n} sur 3 aujourd'hui`; } },
+    { cle: 'rire', quand: FIN, nom: 'La route de Laugh Tale', texte: 'Quatre pierres rouges à lire. Au bout, la dernière île, et un Souverain au choix.', vue: () => 'rire_nuit.jpg', entrer: 'Voir la route', dire: (p) => { const { jour, fait } = RIRE.lire(p), n = RIRE.pierres(p).filter((x) => x.prise).length; return fait ? `Sur la plage : combat ${fait + 1} sur ${RIRE.TOTAL}` : RIRE.promis(p) ? 'Ton Souverain t\'attend' : jour ? 'Ton nom est sur le mur' : RIRE.ouverte(p) ? 'La route est ouverte !' : `${pluriel(n, 'pierre')} sur ${RIRE.PIERRES.length}`; } },
+    { cle: 'voyage', quand: FIN, nom: 'Le Log Pose fou', texte: 'Dix îles au hasard, un bonus après chaque combat, un Souverain au bout.', vue: () => 'elb_large.jpg', entrer: 'Partir', dire: (p) => { const { cours, haut } = LOGPOSE.lire(p); return LOGPOSE.estHebdo(cours) ? 'Finis d\'abord le voyage de la semaine' : cours ? `En mer : île ${cours.etape + 1} sur ${LOGPOSE.ILES}, palier ${cours.palier}` : `Palier ${haut} : ${LOGPOSE.nomDe(haut)}`; }, reprendre: (p) => Boolean(LOGPOSE.lire(p).cours) },
+    { cle: 'semaine', quand: FIN, nom: 'Le voyage de la semaine', texte: 'Le même voyage pour tous les joueurs, et un seul score.', vue: () => 'baratie_large.jpg', entrer: 'Partir', dire: (p) => { const { cours } = LOGPOSE.lire(p), { record } = LOGPOSE.lireHebdo(p); return LOGPOSE.estHebdo(cours) ? `En mer : île ${cours.etape + 1} sur ${LOGPOSE.ILES}` : cours ? 'Finis d\'abord ton Log Pose fou' : record ? `Ton record : ${record} points` : `Encore ${SAISON.resteSemaine()}`; }, reprendre: (p) => Boolean(LOGPOSE.lire(p).cours) },
+    { cle: 'colosse', quand: FIN, nom: 'Le boss de la semaine', texte: 'Un Souverain géant, dix manches, et le plus de dégâts possible.', vue: () => PARTANCE.VUES[COLOSSE.duJour().ile] || 'logue_orage', entrer: 'À l\'assaut', dire: () => `${D.PERSOS[COLOSSE.duJour().id].nom}, encore ${SAISON.resteSemaine()}`, qui: () => COLOSSE.duJour().id },
+    { cle: 'chasses', quand: NOUVEAU_MONDE, nom: 'Les primes du jour', texte: 'Deux paris à tenir, une tête à prendre. Trois nouvelles chaque jour.', vue: () => 'logue_place.jpg', entrer: 'Voir les primes', dire: (p) => { const n = CHASSES.lire(p).prises.length; return n > 2 ? 'Les trois sont prises. À demain !' : `${n} sur 3 aujourd'hui`; } },
     { cle: 'exploits', quand: NOUVEAU_MONDE, nom: 'La maîtrise', texte: 'Trois défis par personnage : un titre, une couleur, une pose.', vue: () => 'baratie_pont.jpg', entrer: 'Voir l\'équipage', dire: (p) => { const { faits, total } = EXPLOITS.bilan(p); return `${pluriel(faits, 'défi')} sur ${total}`; }, qui: (p) => p.equipe[0] },
+    { cle: 'pavillons', quand: FIN, nom: 'Les pavillons', texte: 'Une troisième étoile gagnée avec quatre membres d\'un équipage, et son drapeau est à toi.', vue: () => 'logue_place.jpg', entrer: 'Voir les drapeaux', dire: (p) => `${DRAPEAUX.eus(p).length} sur ${DRAPEAUX.LISTE.length}` },
   ];
   const image = (nom) => (nom.includes('.') ? nom : `${nom}.jpg`);
 
   /** ouvrir(cle) : entrer dans une case. */
   function creer(el, p, { vignette, ouvrir }) {
     const tuile = (c) => {
-      const ferme = !c.quand.ouvert(p), qui = c.qui && c.qui(p); return el('li', { classe: `hor-case ${c.cle}${ferme ? ' fermee' : ''}`, 'data-case': c.cle, style: FOND(image(c.vue(p))) }, qui ? el('span', { classe: 'hor-qui', 'aria-hidden': 'true' }, vignette(c.cle === 'colosse' ? EVOLUTIONS.image(COLOSSE.monstre()) : P.imageDe(p, qui), 200, 220)) : null,
+      const ferme = !c.quand.ouvert(p), qui = c.qui && c.qui(p); return el('li', { classe: `hor-case ${c.cle}${ferme ? ' fermee' : ''}`, 'data-case': c.cle, style: FOND(image(c.vue(p))) }, qui ? el('span', { classe: 'hor-qui', 'aria-hidden': 'true' }, vignette(c.cle === 'colosse' ? EVOLUTIONS.image(COLOSSE.monstre()) : P.imageDe(p, qui), 150, 170)) : null,
         el('div', { classe: 'hor-mots' }, el('h2', {}, c.nom), el('p', {}, c.texte), ferme ? el('strong', { classe: 'hor-ferme' }, c.quand.annonce) : el('div', { classe: 'hor-bas' }, el('button', { classe: 'principal', 'data-ouvre': c.cle, clic: () => ouvrir(c.cle) }, c.reprendre && c.reprendre(p) ? 'Reprendre' : c.entrer), el('small', {}, c.dire(p)))));
     };
     return el('section', { classe: 'page horizon', 'aria-label': 'Log Pose' }, el('ul', { classe: 'hor-cases' }, ...CASES.map(tuile)));
@@ -7011,7 +7187,7 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   }
 
   return { CASES, FIN, NOUVEAU_MONDE, eveiller, creer, battue, page };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof COLOSSE !== 'undefined' ? COLOSSE : require('./colosse.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOGPOSE !== 'undefined' ? LOGPOSE : require('./logpose.js'), typeof COLOSSE !== 'undefined' ? COLOSSE : require('./colosse.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof PARTANCE !== 'undefined' ? PARTANCE : require('./partance.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof RIRE !== 'undefined' ? RIRE : require('./rire.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
 if (typeof module !== 'undefined') module.exports = HORIZON;
 
 ;
@@ -7186,7 +7362,7 @@ var CHANTIER = (function (N, B, A, O, D, PIECES2D, P, FLOTTE, BATEAUX, MARINE, L
       const pris = N.acquis(p, genre, cle), choisie = mise[genre] === cle, garde = o.amiral && D.AMIRAUX.find((a) => a.id === o.amiral), duRang = !pris && o.rang ? `Finis une saison du classé ${CLASSE.RANGS.find((r) => r.cle === o.rang).nom}, ou mieux` : !pris && o.voyage ? `Gagne le palier ${o.voyage} du Log Pose fou` : '', dessin = el('i', { classe: `teinte${genre === 'sillage' ? ' trace' : ''}` }); if (genre === 'couleur') dessin.style.background = o.teinte; else if (genre === 'sillage') dessin.append(...o.tons.map((ton, k) => { const g = el('i', {}); g.style.background = ton; g.style.width = `${34 - k * 22 / o.tons.length}px`; return g; })); else dessin.append(sceau(cle, N.teinte(p)));
       return el('button', { classe: `nu livree${choisie ? ' choisie' : ''}`, 'aria-pressed': String(choisie), 'aria-label': o.nom + (pris ? '' : garde ? `, à prendre au navire amiral ${garde.nom}` : duRang ? `. ${duRang}` : `, ${o.planches} planches`), title: garde && !pris ? `À prendre au navire amiral ${garde.nom}` : duRang || o.nom, disabled: !pris && (Boolean(garde || duRang) || (p.planches || 0) < o.planches), 'data-livree': cle, clic: () => gestes.choisir(genre, cle) }, dessin, el('b', {}, o.nom), pris ? null : garde ? el('small', {}, 'trophée') : duRang ? el('small', { classe: 'du-rang' }, o.voyage ? null : el('i', { classe: 'rang-emb', 'data-rang': o.rang }), o.voyage ? 'Log Pose' : 'saison') : el('small', { classe: 'planches' }, String(o.planches)));
     };
-    return [el('h2', {}, 'Couleurs du pavillon'), el('p', {}, 'Elles se voient sur la carte et en mer.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.couleur).map(pastille('couleur'))), el('h3', {}, 'Emblème de la grand-voile'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.embleme).map(pastille('embleme'))), el('h3', {}, 'Sillage'), el('p', {}, 'Ce que ton navire laisse derrière lui sur la carte, en rendu HD.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.sillage).map(pastille('sillage')))];
+    return [el('h2', {}, 'Couleurs du pavillon'), el('p', {}, 'Elles se voient sur la carte et en mer.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.couleur).map(pastille('couleur'))), el('h3', {}, 'Emblème de la grand-voile'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.embleme).filter(([cle, o]) => !o.drapeau || N.acquis(p, 'embleme', cle)).map(pastille('embleme'))), el('h3', {}, 'Sillage'), el('p', {}, 'Ce que ton navire laisse derrière lui sur la carte, en rendu HD.'), el('div', { classe: 'teintes' }, ...Object.entries(N.LIVREES.sillage).map(pastille('sillage')))];
   }
 
   // --- volets des ordres et du renom --------------------------------------------------------------------
@@ -7838,7 +8014,7 @@ if (typeof module !== 'undefined') module.exports = LEXIQUE;
 ;
 // Ecran de la taverne : la grande salle et ceux qui pourraient se lever, leurs chances, les garanties, les contrats, et le comptoir ou l'on paie une tournee.
 // Regles du tirage : taverne.js. Mise en scene : tirage.js. Les trois devant le feu : vitrine.js.
-var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
+var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS, NOUVEAUTES) {
   'use strict';
 
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -7887,7 +8063,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
   /** Sous les trois : qui est au milieu, sa rarete, sa chance, et de quoi voir les autres. */
   function plaque(el, r, lui, { tourner, ouvrir }) {
     const nom = D.PERSOS[lui.id].nom, fleche = (pas, mot) => el('button', { classe: `vedette-fleche${pas > 0 ? ' droite' : ''}`, 'aria-label': mot, title: mot, 'data-tourner': pas, clic: () => tourner(pas) });
-    return [fleche(-1, 'Les précédents'), el('div', { classe: 'vedette-mots' }, el('b', {}, nom), el('span', {}, AFFICHE.etoiles(el, r.etoiles), el('em', {}, r.nom), el('strong', {}, lui.part ? pourcent(lui.part) : 'exclu'), lui.nouveau ? null : el('i', {}, 'à bord'))), fleche(1, 'Les suivants'), el('button', { classe: 'petit vedette-tous', clic: () => ouvrir(r.cle) }, `Voir ${r.qui.length} visages et leurs chances`)];
+    return [fleche(-1, 'Les précédents'), el('div', { classe: 'vedette-mots' }, el('b', {}, nom, NOUVEAUTES.duMoment() === lui.id ? el('em', { classe: 'bandeau-semaine', title: 'Il sort plus souvent cette semaine, et c\'est lui le boss de la semaine.' }, 'Cette semaine') : null), el('span', {}, AFFICHE.etoiles(el, r.etoiles), el('em', {}, r.nom), el('strong', {}, lui.part ? pourcent(lui.part) : 'exclu'), lui.nouveau ? null : el('i', {}, 'à bord'))), fleche(1, 'Les suivants'), el('button', { classe: 'petit vedette-tous', clic: () => ouvrir(r.cle) }, `Voir ${r.qui.length} visages et leurs chances`)];
   }
 
   /** @param {{ vignette: Function, planche: Function, calme: boolean, annonces: boolean, payer: (n: number) => void }} outils */
@@ -7906,7 +8082,7 @@ var COMPTOIR = (function (D, T, C, AFFICHE, VITRINE, N, LEXIQUE, DIVINS) {
   }
 
   return { pourcent, echeance, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof LEXIQUE !== 'undefined' ? LEXIQUE : require('./lexique.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof VITRINE !== 'undefined' ? VITRINE : require('./vitrine.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof LEXIQUE !== 'undefined' ? LEXIQUE : require('./lexique.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = COMPTOIR;
 
 ;
@@ -8250,7 +8426,7 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   /** L'affiche. qui : { nom, pts, carte }. carte : { prime, surnom, cadre, image }. clic : si on peut l'ouvrir. */
   function affiche(el, vignette, { nom, pts, carte }, { taille = 'moyenne', clic = null, titre = '' } = {}) {
     const [l, h] = TAILLES[taille], s = C.situer(pts), surnom = RENOMMEE.surnom(carte.surnom), dit = `${nom}, ${s.titre}, ${PRIME.ecrire(carte.prime)} berrys`;
-    return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
+    return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(carte.rire ? { 'data-or': true } : {}), ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
       el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps')) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
       el('b', { classe: `avis-nom${nom.length > 10 ? ' long' : ''}` }, nom), el('span', { classe: 'avis-surnom' }, surnom ? surnom.nom : s.titre), el('span', { classe: 'avis-prime' }, el('b', {}, PRIME.ecrire(carte.prime)), el('small', {}, 'berrys')));
   }
@@ -8686,7 +8862,7 @@ if (typeof module !== 'undefined') module.exports = EVOLUER;
 
 ;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -8876,7 +9052,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function blocsVictoire(i, b, finale) {
       const ligne = (classe, titre, texte) => el('p', { classe }, el('b', {}, titre), texte), iles = b.nouvelles.map((id) => P.ile(id).nom), recrues = b.recrues.map((id) => ctx.cartemembre(P.membre(partie, id))), ordre = b.ordre && ORDRES.lire(b.ordre);
       return [
-        finale ? el('blockquote', { classe: 'epilogue' }, i.id === FIN_RONDE ? `${H.EPILOGUE} ${H.PROLOGUE_HAUT}` : H.EPILOGUE_HAUT) : null, b.etoile && b.etoile.neuve ? blocEtoile(i, b.etoile) : null, blocRenom(b.renom),
+        finale ? el('blockquote', { classe: 'epilogue' }, i.id === FIN_RONDE ? `${H.EPILOGUE} ${H.PROLOGUE_HAUT}` : H.EPILOGUE_HAUT) : null, b.etoile && b.etoile.neuve ? blocEtoile(i, b.etoile) : null, (b.drapeaux || []).length ? el('div', { classe: 'trophee pav-pris' }, el('div', {}, ...b.drapeaux.map((cle) => PANNEAUX.dessiner(DRAPEAUX.lire(cle)))), el('h3', {}, b.drapeaux.length > 1 ? 'Nouveaux pavillons !' : 'Nouveau pavillon !'), el('p', {}, `${b.drapeaux.map(DRAPEAUX.nomDe).join(', ')}. À hisser depuis l'onglet Log Pose.`)) : null, blocRenom(b.renom),
         ordre ? el('div', { classe: 'trophee' }, el('h3', {}, 'Pris à son bord'), ligne('', `Ordre « ${ordre.nom} ». `, ordre.texte), el('p', {}, 'Ton ordre et ton emblème se choisissent au Chantier.')) : null,
         recrues.length ? el('div', { classe: 'recrues' }, el('h3', {}, recrues.length > 1 ? 'Ils rejoignent l\'équipage' : 'Rejoint l\'équipage'), el('div', { classe: 'grille auto' }, ...recrues)) : null,
         iles.length ? ligne('nouvelles-iles', iles.length > 1 ? 'Nouvelles îles : ' : 'Nouvelle île : ', iles.join(', ')) : null, b.foudre ? ligne('defi-gagne', '⚡ Gagnée en Tempête. ', 'La foudre brille sur ta carte.') : null,
@@ -9070,12 +9246,14 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     const prixDe = { ecus, planches, pieces, tournees }, notes = { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats };
     /** Ce que la premiere victoire a ce palier ouvre d'autre : les decors du navire, et les surnoms. */
     const cadeauxDe = (n) => [...Object.entries(N.LIVREES).flatMap(([genre, l]) => Object.values(l).filter((o) => o.voyage === n).map((o) => `${{ couleur: 'Couleur', embleme: 'Emblème', sillage: 'Sillage' }[genre]} « ${o.nom} »`)), ...(({ 1: ['Surnom « L\'Aiguille Folle »'], 5: ['Surnom « Le Dompteur de Tempêtes »'], 10: ['Surnom « Le Fléau du Nouveau Monde »'] })[n] || [])];
-    const voyageFou = AIGUILLES.creer(ctx, { partie: () => partie, avancer, livrer, noter: notes, prix: prixDe, cadeaux: cadeauxDe, barre: () => barre('horizon'), sortir: () => ecranHorizon(), quitter: ctx.quitter });
+    const voyageFou = AIGUILLES.creer(ctx, { partie: () => partie, avancer, livrer, noter: notes, prix: prixDe, cadeaux: cadeauxDe, barre: () => barre('horizon'), sortir: () => ecranHorizon(), nommer: () => colisee.ouvrir(), quitter: ctx.quitter });
     const assaut = ASSAUT.creer(ctx, { partie: () => partie, avancer, livrer, noter: notes, prix: prixDe, barre: () => barre('horizon'), lieu: (id) => E.theatreDuGardien(partie, id), equipe: () => entrainer.ouvrir(), nommer: () => colisee.ouvrir(), retour: () => ecranHorizon() });
-    const CASES_HORIZON = { voyage: () => voyageFou.ouvrir(), colosse: () => assaut.ouvrir(), chasses: () => ecranChasses(), exploits: () => ecranExploits() };
+    const derniereIle = DERNIERE_ILE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, noter: notes, prix: prixDe, barre: () => barre('horizon'), nommer: () => colisee.ouvrir(), embarquer: accueillirABord, retour: () => ecranHorizon() });
+    const CASES_HORIZON = { voyage: () => voyageFou.ouvrir(), semaine: () => voyageFou.ouvrir(true), colosse: () => assaut.ouvrir(), chasses: () => ecranChasses(), exploits: () => ecranExploits(), pavillons: () => ecranPavillons(), rire: () => derniereIle.ouvrir() };
     function ecranHorizon() { SONS.musique('mer'); afficher(barre('horizon'), HORIZON.creer(el, partie, { vignette: ctx.moteur().vignette, ouvrir: (cle) => CASES_HORIZON[cle]() })); }
     function ecranChasses() { afficher(barre('horizon'), HORIZON.page(el, partie, { vignette: ctx.moteur().vignette, prix: prixDe, chasser, retour: ecranHorizon })); }
     function ecranExploits() { const l = scene.querySelector('.comp-gens'), haut = l ? l.scrollTop : 0; afficher(barre('horizon'), COMPAGNONS.page(el, partie, { vignette: ctx.moteur().vignette, retour: ecranHorizon, choisir: ecranExploits, changer: (q) => { SONS.jouer('affiche'); avancer(q, true); ecranExploits(); } })); scene.querySelector('.comp-gens').scrollTop = haut; }
+    function ecranPavillons() { const l = scene.querySelector('.pav-tous'), haut = l ? l.scrollTop : 0; afficher(barre('horizon'), PANNEAUX.page(el, partie, { vignette: ctx.moteur().vignette, retour: ecranHorizon, choisir: ecranPavillons, changer: (q) => { SONS.jouer('affiche'); avancer(q, true); ecranPavillons(); } })); scene.querySelector('.pav-tous').scrollTop = haut; }
     /** La chasse du jour : la prime ne tombe que si l'on a tenu le nombre de manches. */
     async function chasser() {
       const p = partie, b = HORIZON.battue(p), r = await livrer({ id: null, biome: b.biome }, b.combat, { titre: `La prime de ${nomDe(b.id)}`, air: 'gardien', lieu: b.lieu, fiche: { genre: 'chasse', lieu: b.id } }); if (r.issue === 'abandon') { ecranChasses(); return; }
@@ -9124,7 +9302,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE);
 
 ;
 // Aide « Comment jouer » : les regles rangees par themes, un theme a la fois. Les conseils de combat (conseils.js) font le reste.
@@ -9175,10 +9353,14 @@ var AIDE = (function (MEMENTO) {
       ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.'], ['Naufrage', 'Un abordage qui traîne finit mal : à la longue, l\'eau gagne les ponts.'],
     ] },
     { nom: 'Le Log Pose', regles: [
+      ['La route de Laugh Tale', 'Une fois Elbaf finie, quatre pierres rouges se lisent : les étoiles de revanche, le Log Pose fou, Impel Down et le boss de la semaine. Les quatre lues, la dernière île s\'ouvre. Au bout, un Souverain au choix.'],
+      ['Sur la plage', 'Trois combats à la suite, avec trois équipes. Personne ne se bat deux fois, et une défaite fait tout recommencer. Essaie autant que tu veux. Ton équipe en revient avec le Haki des Rois autour d\'elle, au Classé aussi.'],
       ['Le Log Pose fou', 'Dans l\'onglet Log Pose, une fois Elbaf finie. Le voyage : dix îles au hasard, un Souverain au bout. Emmène dix personnes. À chaque étape, suis une aiguille : plus elle s\'affole, plus l\'île est dure et plus elle rapporte.'],
       ['Bonus et blessures', 'Chaque victoire donne un bonus à choisir, valable jusqu\'au retour. Entre deux îles, les PV ne reviennent qu\'un peu, et qui tombe K.O. ne se relève plus du voyage. Avant chaque combat, change d\'équipe en bas de l\'écran.'],
       ['Le sac et les paliers', 'Au bout du voyage, le sac est à toi. Rentrer avant, ou perdre tout le monde, n\'en laisse que les trois quarts. Un palier gagné ouvre le suivant, plus dur, avec une contrainte de plus. Il n\'y a pas de dernier palier.'],
       ['Le boss de la semaine', 'Un Souverain géant, dix manches, et tout le monde au niveau 40 sans le navire. Seuls les dégâts comptent. Essaie autant que tu veux : ton meilleur assaut entre au classement, remis à zéro chaque lundi.'],
+      ['Le voyage de la semaine', 'Un Log Pose fou où tout le monde a les mêmes îles, les mêmes ennemis et les mêmes bonus, au niveau 40. Un seul score, et un classement que tous les joueurs voient. Il change chaque lundi.'],
+      ['Les pavillons', 'Gagne une troisième étoile avec quatre membres d\'un même équipage : son drapeau est à toi, et tu peux le hisser sur ton navire.'],
       ['Les primes du jour', 'Dès le Nouveau Monde. Deux paris à tenir dans n\'importe quel combat de l\'aventure, et une tête à prendre en un nombre de manches. Trois nouvelles primes à minuit. Les trois dans la journée paient en plus.'],
       ['La maîtrise', 'Dès le Nouveau Monde. Chaque personnage a trois défis : un titre pour ton affiche, une couleur de contour, une pose de combat. Rien de tout cela ne rend plus fort.'],
     ] },
