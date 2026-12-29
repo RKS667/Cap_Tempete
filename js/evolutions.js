@@ -11,7 +11,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     allonge: { portee: 1 }, feu: { pose: ['brule'] }, froid: { pose: ['ralenti'] }, malaise: { pose: ['affaibli'] }, tranchant: { pose: ['saigne'] },
     soin: { soigne: 0.04 }, meneur: { elan: 1, vit: 2 }, vengeur: { inflige: si('vengeance', 1.2) }, ombre: { depart: ['esquive'], dos: 0.2 },
     geant: { eclat: 0.35, pv: 1.08 }, aile: { vole: true, vit: 2 }, roi: { rois: true }, seul: { inflige: si('seul', 1.18) }, equipe: { inflige: si('entoure', 1.14) },
-    epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) },
+    epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) }, rival: { inflige: si('grand', 1.15) }, // rival : pour qui n'a personne au-dessus de lui
     tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
     brasier: { pose: ['brule'], inflige: si('cibleMalade', 1.1) }, visee: { portee: 1, inflige: si('loin', 1.15) }, pavois: { depart: ['bouclier'], def: 1.08 }, duo: { eclat: 0.4, depart: ['elan'] },
     gantelet: { def: 1.08, inflige: si('contact', 1.2) },

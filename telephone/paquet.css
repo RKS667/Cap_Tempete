@@ -294,14 +294,14 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .hud-defis { list-style: none; padding: 0; display: grid; justify-items: start; gap: 2px; }
 /* Des bandes courtes, qui laissent voir le combat : le nom du defi seul. En posant le curseur dessus, tout se lit. */
 .hud-defis li { position: relative; max-width: 236px; padding: 1px 8px 3px 22px; font-size: 12.5px; line-height: 1.25; }
-.hud-defis li::before { content: ''; position: absolute; left: 5px; top: 3px; width: 14px; height: 14px; background: url(../assets/interface/ico_vide.png) center / 14px no-repeat; image-rendering: auto; }
+.hud-defis li::before { content: ''; position: absolute; left: 5px; top: 3px; width: 14px; height: 14px; background: url(../assets/interface/ico_cible.png) center / 14px no-repeat; image-rendering: auto; filter: grayscale(1) brightness(.55); }
 .hud-defis b { font: 400 12.5px/1.2 var(--titre); color: #ffe08a; margin-right: 3px; }
 .hud-defis span { display: none; }
 .hud-defis .manche, .hud-defis .objectif { padding-left: 8px; font: 400 13.5px/1.2 var(--titre); color: var(--craie); }
 .hud-defis .objectif { font: 600 12.5px/1.22 var(--texte); color: #ffe08a; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .hud-defis .manche::before, .hud-defis .objectif::before { display: none; }
 .hud-defis:hover li { max-width: 330px; } .hud-defis:hover span { display: inline; } .hud-defis:hover .objectif { -webkit-line-clamp: none; }
-.hud-defis .tenu::before { background-image: url(../assets/interface/ico_etoile.png); }
+.hud-defis .tenu::before { filter: none; }
 .hud-defis .perdu { color: #a98f78; }
 .hud-defis .perdu b { color: #ff9f88; text-decoration: line-through; }
 .hud-ordre { display: flex; align-items: center; gap: 7px; padding: 3px 10px 5px 6px !important; text-align: left; border-image: url(../assets/interface/bouton_or.png) 18 fill / 9px repeat stretch !important; color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }
@@ -477,6 +477,7 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .fenetre-mer { position: absolute; top: -3px; bottom: -3px; background: rgba(255, 224, 138, .16); box-shadow: inset 0 0 0 2px #ffe08a; pointer-events: none; }
 .marques { display: inline-flex; gap: 1px; margin-left: 5px; vertical-align: -3px; }
 .marques i { width: 18px; height: 18px; background: url(../assets/interface/ico_etoile.png) center / 18px no-repeat; image-rendering: auto; }
+.marques [data-marque="cible"] { background-image: url(../assets/interface/ico_cible.png); }
 .marques [data-marque="drapeau"] { background-image: url(../assets/interface/ico_drapeau.png); }
 .marques [data-marque="trophee"] { background-image: url(../assets/interface/ico_trophee.png); }
 .marques [data-marque="foudre"] { background-image: url(../assets/interface/ico_foudre.png); }
@@ -574,8 +575,8 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .defis small { font: 700 14px var(--texte); color: var(--encre2); }
 .defis ul { list-style: none; padding: 0; display: grid; gap: 6px; }
 .defis li { position: relative; display: grid; padding-left: 27px; line-height: 1.25; }
-.defis li::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: url(../assets/interface/ico_vide.png) center / 20px no-repeat; image-rendering: auto; opacity: .6; }
-.defis li.tenu::before { background-image: url(../assets/interface/ico_etoile.png); opacity: 1; }
+.defis li::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 20px; background: url(../assets/interface/ico_cible.png) center / 20px no-repeat; image-rendering: auto; opacity: .4; filter: grayscale(1); }
+.defis li.tenu::before { opacity: 1; filter: none; }
 .defis li b { font: 400 17px/1.15 var(--titre); }
 .defi-gagne { color: #8a5406; }
 .panneau-ile .reputation, .foudre { font-size: 15px; color: var(--encre2); }
@@ -623,6 +624,38 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .accalmie.marine { box-shadow: inset 6px 0 0 #4b86d6; } .accalmie.roi { box-shadow: inset 6px 0 0 #57b7a0; }
 .accalmie b { white-space: nowrap; color: #ffe08a; }
 .panneau-ile .accalmie-avant { font-size: 15px; font-weight: 700; color: var(--rouge2); }
+
+/* Les trois etoiles d'une revanche : sous le nom de l'ile sur la carte, dans son panneau, et a la victoire. Regles : js/etoiles.js. */
+.trois-etoiles { display: inline-flex; gap: 1px; }
+.trois-etoiles i { width: 17px; height: 17px; background: url(../assets/interface/ico_vide.png) center / contain no-repeat; image-rendering: auto; }
+.trois-etoiles i.prise { background-image: url(../assets/interface/ico_etoile.png); }
+.ile > .trois-etoiles { position: absolute; left: 50%; top: calc(100% - 6px); transform: translateX(-50%); padding: 1px 5px 2px; background: #24130c; box-shadow: 0 0 0 1px #c98f35; pointer-events: none; }
+
+.revanches { display: grid; gap: 8px; }
+.revanches h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; }
+.revanches small { font: 700 14px var(--texte); color: var(--encre2); }
+.revanches ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.revanches li { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 3px 8px; background: rgba(60, 34, 14, .1); box-shadow: inset 0 0 0 2px rgba(125, 85, 39, .4); }
+.revanches li > i { width: 31px; height: 31px; background: url(../assets/interface/ico_vide.png) center / contain no-repeat; image-rendering: auto; }
+.revanches li b { font: 400 15.5px/1.15 var(--titre); white-space: nowrap; }
+.revanches li span { display: inline-flex; align-items: center; gap: 4px; font: 400 15.5px/1.1 var(--titre); color: #8a5406; }
+.revanches li span::before { content: ''; width: 17px; height: 17px; background: url(../assets/interface/ico_ecu.png) center / contain no-repeat; image-rendering: auto; }
+.revanches [data-gain="offertes"] { color: #2c6b3c; } .revanches [data-gain="offertes"]::before { background-image: url(../assets/interface/ico_rhum.png); }
+.revanches li.prise > i { background-image: url(../assets/interface/ico_etoile.png); }
+.revanches li.prise > :not(i) { opacity: .5; }
+.revanches li.en-jeu { background: #fff3cf; box-shadow: inset 0 0 0 2px #a5690f, 0 0 0 2px #ffd36a; }
+.revanches li.en-jeu > i { background-image: url(../assets/interface/ico_etoile.png); opacity: .55; }
+.revanches p { font-weight: 700; line-height: 1.25; color: var(--vert); }
+
+.etoile-prise { justify-items: center; text-align: center; }
+.etoile-prise .trois-etoiles { gap: 6px; }
+.etoile-prise .trois-etoiles i { width: 44px; height: 44px; }
+.etoile-prise .trois-etoiles i.prise { animation: etoile-prise .5s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.etoile-prise .trois-etoiles i:nth-child(2) { animation-delay: .16s; }
+.etoile-prise .trois-etoiles i:nth-child(3) { animation-delay: .32s; }
+.etoile-prise h3 { font-size: 22px; }
+@keyframes etoile-prise { from { transform: scale(2.4); opacity: 0; } }
+[data-animations="calmes"] .etoile-prise .trois-etoiles i.prise { animation: none; }
 
 /* Ecrans de la partie : equipage, talents, chantier, portraits. La taverne : taverne.css. Matieres et boutons : matieres.css. */
 

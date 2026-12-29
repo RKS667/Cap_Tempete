@@ -51,14 +51,14 @@
 .hud-defis { list-style: none; padding: 0; display: grid; justify-items: start; gap: 2px; }
 /* Des bandes courtes, qui laissent voir le combat : le nom du defi seul. En posant le curseur dessus, tout se lit. */
 .hud-defis li { position: relative; max-width: 236px; padding: 1px 8px 3px 22px; font-size: 12.5px; line-height: 1.25; }
-.hud-defis li::before { content: ''; position: absolute; left: 5px; top: 3px; width: 14px; height: 14px; background: url(../assets/interface/ico_vide.png) center / 14px no-repeat; image-rendering: auto; }
+.hud-defis li::before { content: ''; position: absolute; left: 5px; top: 3px; width: 14px; height: 14px; background: url(../assets/interface/ico_cible.png) center / 14px no-repeat; image-rendering: auto; filter: grayscale(1) brightness(.55); }
 .hud-defis b { font: 400 12.5px/1.2 var(--titre); color: #ffe08a; margin-right: 3px; }
 .hud-defis span { display: none; }
 .hud-defis .manche, .hud-defis .objectif { padding-left: 8px; font: 400 13.5px/1.2 var(--titre); color: var(--craie); }
 .hud-defis .objectif { font: 600 12.5px/1.22 var(--texte); color: #ffe08a; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .hud-defis .manche::before, .hud-defis .objectif::before { display: none; }
 .hud-defis:hover li { max-width: 330px; } .hud-defis:hover span { display: inline; } .hud-defis:hover .objectif { -webkit-line-clamp: none; }
-.hud-defis .tenu::before { background-image: url(../assets/interface/ico_etoile.png); }
+.hud-defis .tenu::before { filter: none; }
 .hud-defis .perdu { color: #a98f78; }
 .hud-defis .perdu b { color: #ff9f88; text-decoration: line-through; }
 .hud-ordre { display: flex; align-items: center; gap: 7px; padding: 3px 10px 5px 6px !important; text-align: left; border-image: url(../assets/interface/bouton_or.png) 18 fill / 9px repeat stretch !important; color: var(--encre); text-shadow: 0 1px 0 #ffeda8; }

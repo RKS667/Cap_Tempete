@@ -1,5 +1,5 @@
 // « A portee de main » : les prochains buts du joueur, du plus proche au plus lointain. Fonctions pures.
-var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
+var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA, ETOILES) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, nomAttaque = (id, cle) => (cle === 'attaque' ? D.ATTAQUES[id] : D.TECHNIQUES[cle]).nom;
@@ -33,6 +33,9 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   const iles = (p) => D.ILES.filter((i) => p.ouvertes.includes(i.id) && (p.lieux || {})[i.id]).map((i) => ({ i, f: E.fouille(p, i.id) })).filter(({ f }) => f.faits && f.faits < f.total)
     .map(({ i, f }) => ({ genre: 'ile', ou: 'ile', id: i.id, texte: `${i.nom} fouillée`, detail: `${f.faits}/${f.total}`, part: f.faits / f.total }));
 
+  /** Les etoiles de revanche qui restent a prendre, une fois l'histoire finie. */
+  const etoiles = (p) => D.ILES.map((i) => ({ i, e: P.etoile(p, i.id) })).filter(({ e }) => e && !e.refaite).map(({ i, e }) => ({ genre: 'etoiles', ou: 'ile', id: i.id, texte: `${i.nom} : ${ETOILES.nom(e.rang)}`, detail: `niv. ${e.niveau}`, part: e.prises / ETOILES.TOTAL }));
+
   /** Le navire amiral a venir, puis celui qui attend au large. */
   function amiral(p) {
     const s = ABORDAGE.prochain(p); if (!s) return []; const { amiral: a, iles: n, present } = s, base = { genre: 'amiral', ou: 'mer', id: a.id, mer: a.mer }, moyen = P.niveauMoyen(p), force = P.palierA(a.niveau);
@@ -47,7 +50,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
 
   /** Tous les buts en cours : { genre, texte, detail, part de 0 a 1, ou, id, note }. */
-  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...amiral(p), ...chasse(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
+  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...etoiles(p), ...amiral(p), ...chasse(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
   /** Les plus proches, un seul par genre pour varier. */
   function proches(p, max = 3) { return tous(p).sort((a, b) => b.part - a.part).filter((b, k, l) => l.findIndex((x) => x.genre === b.genre) === k).slice(0, max); }
 
@@ -72,5 +75,5 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
 
   return { tous, proches, pistes };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ABORDAGE !== 'undefined' ? ABORDAGE : require('./abordage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ABORDAGE !== 'undefined' ? ABORDAGE : require('./abordage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
 if (typeof module !== 'undefined') module.exports = BUTS;

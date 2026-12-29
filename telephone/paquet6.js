@@ -2115,7 +2115,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
     const zone = !u.enTranse && !u.seul && TRANSE.lire(u); if (zone) { const l = noeud('p', 'zone', typo(`${FLECHES.transe} ${zone.nom} : il peut y entrer s'il reste seul debout.`)); l.style.color = zone.couleur; n.append(l); }
     if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
-    if (fleche) n.append(noeud('p', 'prepare', 'Porte une flèche : son prochain coup blessera aussi l\'un des siens, au tiers.'));
+    if (fleche) n.append(noeud('p', 'prepare', 'Porte une flèche : à sa prochaine attaque, son allié le plus proche prend aussi un tiers des dégâts.'));
     if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
     if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
     if (u.discorde) n.append(noeud('p', 'prepare', typo(`Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)));
@@ -3875,7 +3875,7 @@ if (typeof module !== 'undefined') module.exports = TREMPES;
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -4088,9 +4088,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
   const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * (1 + P.partAlerte(p)), dresser = (p, l, part) => DANGER.dresser(p, l, viser(p) * part);
+  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. */
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle); return e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure) : dresser(p, l, 1); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
-  const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresser(p, c.ennemis, 1) } : c; };
-  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresser(p, l, 1) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
+  const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
+  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
   // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
@@ -4113,7 +4115,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
 
   /** Reglages du combat contre l'objet `cle`, a donner a REGLES.creerCombat. perdu : l'histoire veut qu'on le perde. */
   function combat(p, cle, deDos = false) {
-    const o = objetDe(p, cle), i = P.ile(p.escale.ile), base = P.combatDe(p, p.escale.ile), plus = (deDos ? ELAN_SURPRISE : 0) + (p.escale.entrain ? ELAN_VEILLEE : 0), faveurs = { ...base.faveurs, elan: base.faveurs.elan + plus };
+    const o = objetDe(p, cle), i = P.ile(p.escale.ile), base = maitre(p, p.escale.ile), plus = (deDos ? ELAN_SURPRISE : 0) + (p.escale.entrain ? ELAN_VEILLEE : 0), faveurs = { ...base.faveurs, elan: base.faveurs.elan + plus };
     if (o.genre === 'gardien') return sansEspoir(p, p.escale.ile) ? { ...base, faveurs, ennemis: accabler(p, base.ennemis), but: PERDUS[p.escale.ile].but, enjeu: PERDUS[p.escale.ile].enjeu, orage: PERDUS[p.escale.ile].orage, defaites: 0, crans: 0, perdu: true } : { ...base, faveurs };
     return { joueurs: base.joueurs, ennemis: adversaires(p, o), haki: base.haki, boss: estSeul(o), vagues: renforts(p, o), but: o.but, barils: o.genre === 'bande' && i.niveau > 1 ? grainePour(p, o) % 3 : 0, maree: 0, ...ARENES.nature(i.biome), ordre: base.ordre, faveurs: { ...faveurs, pv: faveurs.pv / (1 + P.revanche(p, p.escale.ile)) } }; // la revanche ne vaut que contre le gardien
   }
@@ -4225,11 +4227,12 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const { ile } = p.escale, c = CONTREES.lire(ile), e = ecarter(c && zoneOu(ile, 'G1') !== zoneDe(p) ? RECIT.noter(p, ile, c.acquis) : p, 'G1'); return degager({ ...e, escale: { ...e.escale, combat: null } });
   }
 
+  const etoileEnJeu = (p) => { const e = P.etoile(p, p.escale.ile); return e && !e.refaite ? ` pour la ${ETOILES.nom(e.rang)}` : ''; };
   /** Prochaine chose a faire, en une phrase. */
   function objectif(p) {
     const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (q) return q.texte;
     const { faits, total } = fouille(p, p.escale.ile), g = objetDe(p, 'G1');
-    if (actif(p, g)) { const [chef] = P.ennemisDe(p, p.escale.ile); return conquise(p) ? `${chef.surnom || D.PERSOS[chef.id].nom} attend sa revanche. Tu peux aussi fouiller l'île.` : 'Trouve le gardien et prends l\'île.'; }
+    if (actif(p, g)) { const [chef] = P.ennemisDe(p, p.escale.ile); return conquise(p) ? `${chef.surnom || D.PERSOS[chef.id].nom} attend sa revanche${etoileEnJeu(p)}. Tu peux aussi fouiller l'île.` : 'Trouve le gardien et prends l\'île.'; }
     return faits < total ? 'L\'île est à toi. Il reste des choses à trouver.' : 'L\'île est à toi, et fouillée de fond en comble.';
   }
 
@@ -4258,7 +4261,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
   return { preparer, silhouettes, debout, SEUL, REVANCHES, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;
 
 ;
@@ -4415,7 +4418,7 @@ if (typeof module !== 'undefined') module.exports = DONJON;
 
 ;
 // « A portee de main » : les prochains buts du joueur, du plus proche au plus lointain. Fonctions pures.
-var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
+var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA, ETOILES) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, nomAttaque = (id, cle) => (cle === 'attaque' ? D.ATTAQUES[id] : D.TECHNIQUES[cle]).nom;
@@ -4449,6 +4452,9 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   const iles = (p) => D.ILES.filter((i) => p.ouvertes.includes(i.id) && (p.lieux || {})[i.id]).map((i) => ({ i, f: E.fouille(p, i.id) })).filter(({ f }) => f.faits && f.faits < f.total)
     .map(({ i, f }) => ({ genre: 'ile', ou: 'ile', id: i.id, texte: `${i.nom} fouillée`, detail: `${f.faits}/${f.total}`, part: f.faits / f.total }));
 
+  /** Les etoiles de revanche qui restent a prendre, une fois l'histoire finie. */
+  const etoiles = (p) => D.ILES.map((i) => ({ i, e: P.etoile(p, i.id) })).filter(({ e }) => e && !e.refaite).map(({ i, e }) => ({ genre: 'etoiles', ou: 'ile', id: i.id, texte: `${i.nom} : ${ETOILES.nom(e.rang)}`, detail: `niv. ${e.niveau}`, part: e.prises / ETOILES.TOTAL }));
+
   /** Le navire amiral a venir, puis celui qui attend au large. */
   function amiral(p) {
     const s = ABORDAGE.prochain(p); if (!s) return []; const { amiral: a, iles: n, present } = s, base = { genre: 'amiral', ou: 'mer', id: a.id, mer: a.mer }, moyen = P.niveauMoyen(p), force = P.palierA(a.niveau);
@@ -4463,7 +4469,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
 
   /** Tous les buts en cours : { genre, texte, detail, part de 0 a 1, ou, id, note }. */
-  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...amiral(p), ...chasse(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
+  function tous(p) { const equipe = p.equipe.map((id) => P.membre(p, id)); return [...renom(p), ...navire(p), ...iles(p), ...etoiles(p), ...amiral(p), ...chasse(p), ...equipe.flatMap((m) => [...talent(p, m), ...promotion(p, m), ...evolution(p, m), ...maitrises(m)])].filter((b) => b.part < 1); }
   /** Les plus proches, un seul par genre pour varier. */
   function proches(p, max = 3) { return tous(p).sort((a, b) => b.part - a.part).filter((b, k, l) => l.findIndex((x) => x.genre === b.genre) === k).slice(0, max); }
 
@@ -4488,7 +4494,7 @@ var BUTS = (function (D, P, N, E, DONS, MAITRISE, ABORDAGE, EVOLUTIONS, SAGA) {
   }
 
   return { tous, proches, pistes };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ABORDAGE !== 'undefined' ? ABORDAGE : require('./abordage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ABORDAGE !== 'undefined' ? ABORDAGE : require('./abordage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
 if (typeof module !== 'undefined') module.exports = BUTS;
 
 ;
@@ -5946,14 +5952,17 @@ if (typeof module !== 'undefined') module.exports = COMPLETE;
 
 ;
 // Autour de la carte marine : le ratelier du bas (mers, buts, contrats, quetes) et le panneau du lieu choisi. De l'affichage seulement : les calculs sont dans partie.js, escale.js, contrats.js et buts.js.
-var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE) {
+var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE, ETOILES) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, pour = (part) => Math.round(Math.max(0, Math.min(1, part)) * 100), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const jauge = (el, part, nom) => el('span', { classe: 'xp', role: 'img', 'aria-label': nom }, el('i', { style: `width:${pour(part)}%` }));
-  /** Petites marques d'une ile : un signe par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete, le trophee si toutes ses quetes sont finies. */
+  /** Les trois etoiles d'une ile, `n` allumees. null tant que ses revanches n'en ont pas. */
+  const rangee = (el, n) => el('span', { classe: 'trois-etoiles', 'aria-hidden': 'true' }, ...ETOILES.RANGS.map((_, k) => el('i', { classe: k < n ? 'prise' : '' })));
+  const etoiles = (el, p, idIle) => { const e = P.etoile(p, idIle); return e && rangee(el, e.prises); };
+  /** Petites marques d'une ile : une cible par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete, le trophee si toutes ses quetes sont finies. */
   function marques(el, p, i) {
-    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('etoile'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : []), ...(COMPLETE.payee(p, i.id) ? ['trophee'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
+    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('cible'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : []), ...(COMPLETE.payee(p, i.id) ? ['trophee'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
   }
 
   // --- ratelier du bas ------------------------------------------------------------------
@@ -6002,6 +6011,13 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     const n = Math.round(Math.abs(part) * 100), debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${n} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
   }
 
+  /** Les trois revanches de l'ile, cote a cote : leur niveau, ce qu'elles rapportent, celles qui sont prises et celle qui se joue. */
+  function revanches(el, p, i, e) {
+    const gain = (genre, n, mot) => (n ? el('span', { 'data-gain': genre, title: pluriel(n, mot) }, String(n)) : null), usure = Math.round((1 - e.usure) * 100);
+    const une = (x, k) => { const etat = k < e.prises ? 'prise' : k === e.rang ? 'en-jeu' : ''; return el('li', { classe: etat, 'aria-label': [`${ETOILES.nom(k)}${{ prise: ', prise', 'en-jeu': ', à prendre' }[etat] || ''} : niveau ${x.niveau}`, `${x.ecus} berrys`, x.offertes && pluriel(x.offertes, 'tournée')].filter(Boolean).join(', ') }, el('i'), el('b', {}, `Niv. ${x.niveau}`), gain('ecus', x.ecus, 'berry'), gain('offertes', x.offertes, 'tournée')); };
+    return el('section', { classe: 'revanches' }, el('h3', {}, 'Revanches', el('small', {}, `${e.prises}/${ETOILES.TOTAL}`)), el('ol', {}, ...P.baremeEtoiles(p).map(une)), e.refaite ? el('p', {}, `Tout est pris ! Refais la dernière quand tu veux, pour ${e.ecus} berrys.`) : null, usure ? el('p', {}, `Tes défaites les ont usés : ${usure} % de force en moins.`) : null);
+  }
+
   /** Panneau d'une ile. o : { vignette, ecus, cap: noeud ou null, revanche: texte, prepare: texte sur le chef que la reputation du joueur a renforce, part: de combien, donjon: noeud ou null, annonces, accoster, combattre }. */
   /** Ou en est l'histoire de l'ile, tant qu'elle n'est pas finie. */
   function fil(el, p, i) {
@@ -6020,16 +6036,16 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     return el('p', { classe: 'coffres-ligne' + (c.pleins ? ' pleins' : '') }, c.pleins ? `${pluriel(c.pleins, 'coffre')} à rouvrir ici.` : `Coffres vides : ils se remplissent dans ${minutes} min.`);
   }
   function ile(el, p, i, o) {
-    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
-    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
-      niveau > moyen + 1 ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee ? el('p', { classe: 'revanche' }, direAlerte(P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
-      el('div', { classe: 'lieu-butin' }, el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0)))), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
+    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), jeu = P.etoile(p, i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
+    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
+      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
+      el('div', { classe: 'lieu-butin' }, ...(jeu ? [] : [el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0))))]), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite le chef qui attend sa revanche', clic: o.combattre }, 'Combat direct') : null));
   }
 
-  return { VUES, marques, ratelier, entete, troupe, ile, pluriel };
+  return { VUES, marques, etoiles, rangee, revanches, ratelier, entete, troupe, ile, pluriel };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DEFIS !== 'undefined' ? DEFIS : require('./defis.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'),
-  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'));
+  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
 if (typeof module !== 'undefined') module.exports = CARTOUCHE;
 
 ;
@@ -8668,7 +8684,7 @@ if (typeof module !== 'undefined') module.exports = EVOLUER;
 
 ;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -8778,8 +8794,8 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const conseillee = (iles) => iles.filter((i) => ouverte(i) && !E.contee(partie, i.id)).sort((a, b) => a.niveau - b.niveau)[0] || iles.filter(ouverte).sort((a, b) => resteA(b) - resteA(a) || b.niveau - a.niveau)[0];
     /** Le nom d'une ile sur la mer. Un clic la choisit ; elle passe au rouge, et un second clic y debarque. */
     function repere(i, choisie, but) {
-      const oui = ouverte(i), ici = Boolean(choisie) && i.id === choisie.id, f = E.fouille(partie, i.id), etat = [gagnee(i) ? 'gagnée' : oui ? '' : 'fermée', P.defisDe(partie, i.id).length && `défis tenus : ${P.defisDe(partie, i.id).length} sur ${i.defis.length}`, f.faits && `fouillée ${f.faits} sur ${f.total}`].filter(Boolean).join(', ');
-      return el('button', { classe: 'ile' + (gagnee(i) ? ' gagnee' : '') + (ici ? ' choisie' : '') + (i.id === but.id && !E.contee(partie, i.id) ? ' conseil' : ''), disabled: !oui, 'data-ile': i.id, 'aria-label': i.nom + (etat ? ', ' + etat : '') + (ici ? ', débarquer' : ''), title: ici ? `Débarquer : ${i.nom}` : false, clic: () => { if (ici) { accoster(P.ile(i.id)); return; } ileChoisie = i.id; large.viser(null); ecranCarte(); scene.querySelector(`[data-ile="${i.id}"]`).focus({ preventScroll: true }); } }, el('span', {}, oui ? i.nom : '?'), CARTOUCHE.marques(el, partie, i));
+      const oui = ouverte(i), ici = Boolean(choisie) && i.id === choisie.id, f = E.fouille(partie, i.id), etat = [gagnee(i) ? 'gagnée' : oui ? '' : 'fermée', P.defisDe(partie, i.id).length && `défis tenus : ${P.defisDe(partie, i.id).length} sur ${i.defis.length}`, P.etoile(partie, i.id) && `étoiles : ${ETOILES.prises(partie, i.id)} sur ${ETOILES.TOTAL}`, f.faits && `fouillée ${f.faits} sur ${f.total}`].filter(Boolean).join(', ');
+      return el('button', { classe: 'ile' + (gagnee(i) ? ' gagnee' : '') + (ici ? ' choisie' : '') + (i.id === but.id && !E.contee(partie, i.id) ? ' conseil' : ''), disabled: !oui, 'data-ile': i.id, 'aria-label': i.nom + (etat ? ', ' + etat : '') + (ici ? ', débarquer' : ''), title: ici ? `Débarquer : ${i.nom}` : false, clic: () => { if (ici) { accoster(P.ile(i.id)); return; } ileChoisie = i.id; large.viser(null); ecranCarte(); scene.querySelector(`[data-ile="${i.id}"]`).focus({ preventScroll: true }); } }, el('span', {}, oui ? i.nom : '?'), CARTOUCHE.marques(el, partie, i), CARTOUCHE.etoiles(el, partie, i.id));
     }
     const hublot = HUBLOT.creer({ el, animees: () => ctx.animees() });
     function ecranCarte() {
@@ -8816,6 +8832,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const annoncerChef = (chef, dans) => BANDEAU.poser(chef, { el, dans, planche: ctx.moteur().planche, jouer: SONS.jouer, calme: calmes() });
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV, et tu connais ses coups : ce gardien est moins solide.` : ''; }; // une ile deja gagnee a son alerte, voir ALERTE, partie.js
+    /** Une revanche a etoiles : ce qui s'affiche en tete du combat, et ce qu'une defaite laisse a savoir. Rien avant la fin de l'histoire. */
+    const titreDe = (p, i) => { const e = P.etoile(p, i.id); return e && !e.refaite ? `${i.nom}, ${ETOILES.nom(e.rang)}` : i.nom; };
+    const direUsure = (p, id) => { const e = P.etoile(p, id); return !e ? '' : e.usure < 1 ? `Tes défaites les usent : ${Math.round((1 - e.usure) * 100)} % de force en moins la prochaine fois.` : 'Ils tiennent bon. Au bout de trois défaites, ils commenceront à faiblir.'; };
     /** De quoi le dire sur la carte : rien pour une ile prise, ni pour un combat que l'histoire veut perdu. */
     const prepare = (id) => { const crans = partie.gagnees.includes(id) || E.sansEspoir(partie, id) ? 0 : P.cransContre(partie, id); return { prepare: direPrepare(crans), part: P.partReputation(ctx.options().difficulte, crans) }; };
     /** Ce que la reputation du joueur ajoute a un gardien. court : pour l'ecran du combat. */
@@ -8825,13 +8844,13 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
 
     async function combattreIle(i) {
-      const p = partie, c = E.maitre(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: i.nom, tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
-      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${partie.gagnees.includes(i.id) ? 'Ta défaite les rassure : la prochaine fois, ils seront un peu moins forts.' : direRevanche(partie, i.id)}${r.seuls && !partie.gagnees.includes(i.id) ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
+      const p = partie, c = E.maitre(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: titreDe(p, i), tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direUsure(partie, i.id) || (partie.gagnees.includes(i.id) ? 'Ta défaite les rassure : la prochaine fois, ils seront un peu moins forts.' : direRevanche(partie, i.id))}${r.seuls && (P.etoile(partie, i.id) || !partie.gagnees.includes(i.id)) ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
     /** Applique la victoire sur une ile et la fete. ranger : derniere retouche a la partie. suite : ecran d'apres. */
     function gagner(i, p, r, tentes, ranger, suite) {
-      const v = P.victoire(p, i.id, F.reussis(tentes, r.etat), r.etat, ctx.options().difficulte), finale = v.bilan.premiere && [FIN_RONDE, FIN_HAUTE].includes(i.id); const s = E.ouvrirSuites(ranger(v.partie)); avancer(s.p, true); ileChoisie = null; if (s.nouvelles.length) merVue = null; jouerMoment(i.id + ':victoire').then(() => ecranVictoire(i, { ...v.bilan, nouvelles: s.nouvelles }, finale, suite, p));
+      const v = P.victoire(p, i.id, F.reussis(tentes, r.etat), r.etat, ctx.options().difficulte), finale = v.bilan.premiere && [FIN_RONDE, FIN_HAUTE].includes(i.id); const s = E.ouvrirSuites(ranger(v.partie)); avancer(s.p, true); ileChoisie = null; if (s.nouvelles.length) merVue = null; jouerMoment(i.id + ':victoire').then(() => { ecranVictoire(i, { ...v.bilan, nouvelles: s.nouvelles }, finale, suite, p); if (finale && i.id === FIN_HAUTE) noter('Trois étoiles par île', 'Chaque île gagnée a maintenant trois revanches, de plus en plus dures et mieux payées.', 'or'); });
     }
 
     // --- au large ----------------------------------------------------------------------------------
@@ -8847,11 +8866,15 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
     /** Une ligne sur le but le plus proche, pour donner envie de la suite. */
     const bientot = () => { const b = BUTS.proches(partie, 1)[0]; return b && b.part >= 0.5 ? el('p', { classe: 'bientot' }, el('b', {}, 'Tout près : '), `${b.texte} (${b.detail})`) : null; };
+    /** L'etoile qu'on vient de prendre, et ce qu'on peut faire ensuite. */
+    function blocEtoile(i, { prises }) {
+      const suite = P.etoile(partie, i.id); return el('div', { classe: 'trophee etoile-prise' }, CARTOUCHE.rangee(el, prises), el('h3', {}, `${ETOILES.nom(prises - 1)} !`), el('p', {}, suite.refaite ? `Les trois sont à toi. Tu peux refaire la dernière, pour ${suite.ecus} berrys.` : `La suivante t'attend au niveau ${suite.niveau}, pour ${suite.ecus} berrys.`));
+    }
     /** Ce que la victoire laisse, du plus rare au plus courant. */
     function blocsVictoire(i, b, finale) {
       const ligne = (classe, titre, texte) => el('p', { classe }, el('b', {}, titre), texte), iles = b.nouvelles.map((id) => P.ile(id).nom), recrues = b.recrues.map((id) => ctx.cartemembre(P.membre(partie, id))), ordre = b.ordre && ORDRES.lire(b.ordre);
       return [
-        finale ? el('blockquote', { classe: 'epilogue' }, i.id === FIN_RONDE ? `${H.EPILOGUE} ${H.PROLOGUE_HAUT}` : H.EPILOGUE_HAUT) : null, blocRenom(b.renom),
+        finale ? el('blockquote', { classe: 'epilogue' }, i.id === FIN_RONDE ? `${H.EPILOGUE} ${H.PROLOGUE_HAUT}` : H.EPILOGUE_HAUT) : null, b.etoile && b.etoile.neuve ? blocEtoile(i, b.etoile) : null, blocRenom(b.renom),
         ordre ? el('div', { classe: 'trophee' }, el('h3', {}, 'Pris à son bord'), ligne('', `Ordre « ${ordre.nom} ». `, ordre.texte), el('p', {}, 'Ton ordre et ton emblème se choisissent au Chantier.')) : null,
         recrues.length ? el('div', { classe: 'recrues' }, el('h3', {}, recrues.length > 1 ? 'Ils rejoignent l\'équipage' : 'Rejoint l\'équipage'), el('div', { classe: 'grille auto' }, ...recrues)) : null,
         iles.length ? ligne('nouvelles-iles', iles.length > 1 ? 'Nouvelles îles : ' : 'Nouvelle île : ', iles.join(', ')) : null, b.foudre ? ligne('defi-gagne', '⚡ Gagnée en Tempête. ', 'La foudre brille sur ta carte.') : null,
@@ -8861,7 +8884,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
     /** Fete une victoire. avant : la partie telle qu'elle etait avant le combat. */
     function ecranVictoire(i, b, finale, suite, avant) {
-      const reste = aPlacer(partie), mots = b.mots ? b.mots : b.bete ? `${i.nom} replonge en grondant. La route est libre.` : b.ordre ? `${i.nom} baisse pavillon. Son capitaine te salue.` : i.nom + ' est à toi.', bouton = (nom, clic, classe = '') => el('button', { classe, clic }, nom); SONS.musique('victoire'); SONS.jouer('victoire');
+      const reste = aPlacer(partie), mots = b.mots ? b.mots : b.bete ? `${i.nom} replonge en grondant. La route est libre.` : b.ordre ? `${i.nom} baisse pavillon. Son capitaine te salue.` : b.etoile ? `${i.nom} : la revanche est gagnée.` : i.nom + ' est à toi.', bouton = (nom, clic, classe = '') => el('button', { classe, clic }, nom); SONS.musique('victoire'); SONS.jouer('victoire');
       BILAN.montrer(ctx, { biome: i.biome, lieu: i.lieu, titre: finale ? (i.id === FIN_RONDE ? 'La tempête se lève' : 'Le soleil se lève sur Elbaf') : 'Victoire !', mots, avant, apres: partie, recrues: b.recrues, gagner: () => SONS.jouer('parfait'), blocs: blocsVictoire(i, b, finale),
         gains: [{ classe: 'ecus', valeur: b.ecus, ecrire: (n) => `+${n} berrys` }, { classe: 'planches', valeur: b.planches, ecrire: (n) => '+' + pluriel(n, 'planche') }, { classe: 'xp-gagnee', valeur: b.xp, ecrire: (n) => `+${n} XP` }, ...(b.pieces ? [{ classe: 'gemmes', valeur: b.pieces, ecrire: (n) => '+' + pluriel(n, 'pièce') }] : []), ...(b.offertes ? [{ classe: 'tournees', valeur: b.offertes, ecrire: (n) => '+' + pluriel(n, 'tournée') + (n > 1 ? ' offertes' : ' offerte') }] : [])],
         boutons: b.suite ? [bouton(b.suite, suite, 'principal')] : [bouton(partie.escale ? 'Retourner sur l\'île' : 'Reprendre la mer', suite, 'principal'), partie.comptoir.offertes ? bouton('Aller à la taverne', () => ecranTaverne()) : null, reste ? bouton(`Choisir ${pluriel(reste, 'talent')}`, ecranEquipage) : null, N.disponible(partie) ? bouton('Améliorer le navire', ecranChantier) : null] });
@@ -8930,11 +8953,11 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     const resumer = (b) => ['Victoire !', `+${b.ecus} berrys, +${b.xp} XP${b.planches ? `, +${pluriel(b.planches, 'planche')}` : ''}.`, b.recrues.length ? `À bord : ${b.recrues.map(nomDe).join(', ')}.` : ''].filter(Boolean).join(' ');
     async function combattreEscale(cle, deDos = false) {
       const avant = partie, decor = sol().biome, o = E.objetDe(avant, cle), lieu = E.theatre(avant, o), i = { ...icon(), biome: decor, lieu }, gardien = o.genre === 'gardien', seul = !gardien && E.estSeul(o), c = E.combat(avant, cle, deDos), tentes = gardien ? defisRestants(avant, i) : []; marche.fermer(); avancer(E.engager(avant, cle));
-      const r = await livrer(i, c, { titre: gardien ? i.nom : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
+      const r = await livrer(i, c, { titre: gardien ? titreDe(avant, i) : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
       if (r.issue === 'defaite' && c.perdu) { tomber(i, avant); return; }
       if (r.issue === 'victoire' && gardien) { gagner(i, c.perdu ? E.recompenserExploit(avant) : avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle('Ton drapeau flotte sur l\'île.'); }); return; }
       if (r.issue === 'victoire') { const v = E.vaincre(avant, cle, r); avancer(v.p); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); for (const suite of SCENES.enAttente(partie)) await jouerScene(suite); suivreIle(); ecranIle(resumer(v.bilan)); return; }
-      if (r.issue === 'defaite') { SONS.jouer('defaite'); { const appris = lecon(avant, c.ennemis[0].niveau, gardien ? i.id : null, r.seuls); avancer(E.auBateau(r.seuls ? appris : E.ceder(appris, cle))); } ecranIle('Vous vous réveillez à l\'abri, un peu plus aguerris. ' + (gardien ? (direRevanche(partie, i.id) || 'Rien n\'est perdu.') + (r.seuls ? SEULS : '') : E.fraicheur(partie, o) >= E.fraicheur(avant, o) ? 'Rien n\'est perdu.' : seul ? 'Tu connais mieux ses coups : la prochaine fois, ce sera un peu moins dur.' : 'Ils y ont laissé des forces : la prochaine fois, ce sera un peu moins dur.')); const [x] = BUTS.pistes(partie); if (x) noter('Pour revenir plus fort', `${x.texte} (${x.detail}).`); return; }
+      if (r.issue === 'defaite') { SONS.jouer('defaite'); { const appris = lecon(avant, c.ennemis[0].niveau, gardien ? i.id : null, r.seuls); avancer(E.auBateau(r.seuls ? appris : E.ceder(appris, cle))); } ecranIle('Vous vous réveillez à l\'abri, un peu plus aguerris. ' + (gardien ? (direUsure(partie, i.id) || direRevanche(partie, i.id) || 'Rien n\'est perdu.') + (r.seuls ? SEULS : '') : E.fraicheur(partie, o) >= E.fraicheur(avant, o) ? 'Rien n\'est perdu.' : seul ? 'Tu connais mieux ses coups : la prochaine fois, ce sera un peu moins dur.' : 'Ils y ont laissé des forces : la prochaine fois, ce sera un peu moins dur.')); const [x] = BUTS.pistes(partie); if (x) noter('Pour revenir plus fort', `${x.texte} (${x.detail}).`); return; }
       avancer(E.auBateau(avant)); ecranIle('Vous vous repliez à l\'abri.');
     }
 
@@ -9099,7 +9122,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES);
 
 ;
 // Aide « Comment jouer » : les regles rangees par themes, un theme a la fois. Les conseils de combat (conseils.js) font le reste.
@@ -9137,7 +9160,7 @@ var AIDE = (function (MEMENTO) {
       ['Talents', 'Aux niveaux 5, 10, 17, 27, 40, 55 et 70, choisis un talent sur deux, et change quand tu veux. Ceux des niveaux 55 et 70 sont bien plus forts, surtout chez les plus rares.'],
       ['Fruits du démon', 'Il y en a dix, un seul de chaque, cachés dans les coffres des îles. C\'est très rare : un coffre sur deux cents, et deux fois moins souvent dans un coffre qui s\'est rempli. Choisis qui le mange : son pouvoir grandit pour toujours, et rien ne l\'annule. Mais il ne sait plus nager, et on n\'en mange qu\'un dans sa vie.'],
       ['Recruter', 'Les personnages de l\'histoire te rejoignent sur leur île, en leur parlant ou en duel. La carte montre qui, et où le trouver. Les Légendes et les Souverains se défient, mais ne montent pas à bord : seule la taverne les amène. Mihawk fait exception.'],
-      ['Le palier de chaque île', 'Chaque île a son niveau, le même pour tous, du niveau 3 à Shells Town jusqu\'au 67 à Elbaf. Il ne suit pas ton équipe : si elle est en retard, entraîne-la. Refais une île gagnée, aborde des navires, ou paie l\'entraînement.'], ['Les revanches', 'Sur une île gagnée, un grand nom du lieu t\'attend avec les siens, à la force de ton équipe : compte deux victoires sur trois. Chaque victoire prépare les suivants, chaque défaite les rassure. Berrys et expérience suivent leur niveau.'],
+      ['Le palier de chaque île', 'Chaque île a son niveau, le même pour tous, du niveau 3 à Shells Town jusqu\'au 67 à Elbaf. Il ne suit pas ton équipe : si elle est en retard, entraîne-la. Refais une île gagnée, aborde des navires, ou paie l\'entraînement.'], ['Les revanches', 'Sur une île gagnée, un grand nom du lieu t\'attend avec les siens, à la force de ton équipe : compte deux victoires sur trois. Chaque victoire prépare les suivants, chaque défaite les rassure. Berrys et expérience suivent leur niveau.'], ['Les trois étoiles', 'Elbaf gagnée, chaque île a trois revanches, de plus en plus dures et mieux payées. Ensuite, la troisième se refait autant que tu veux, pour moins de berrys. Au bout de trois défaites, ils faiblissent.'],
       ['Le Haki du Nouveau Monde', 'Là-bas, tout le monde le maîtrise : un coup raté fait 35 % de dégâts en moins, une parade ratée 35 % en plus, et des renforts arrivent. À partir de 4 niveaux d\'avance sur l\'île il faiblit, à 12 il se tait et l\'Auto suffit à nouveau. Les trois dernières îles se jouent toujours à la main.'],
       ['Plus fort que soi', 'Le Haki grandit face à plus fort que soi. Quand quelqu\'un dépasse ce que la mer peut lui opposer, son expérience est divisée par deux à chaque niveau de trop, et son entraînement coûte d\'autant plus. L\'île suivante de l\'histoire repousse cette limite. Une fois l\'histoire finie, plus rien ne freine jusqu\'au niveau 70.'],
       ['Taverne', 'Paie une tournée : des affiches de prime tombent sur le comptoir. Retourne-les pour voir qui embarque. Ses étoiles s\'allument une à une : tant que ça tremble, ça peut encore monter. Plus il est rare, moins il vient souvent ; les chances sont affichées. Il arrive au niveau du moins avancé de ta réserve. S\'il est déjà à bord, il s\'éveille et te laisse des pièces d\'évolution. Chaque île prise t\'en offre une.'], ['Évolutions', 'Les pièces font passer quelqu\'un au moment suivant de son histoire : nouvelle allure, attaque de plus (touche 7), et bien plus de force. Cette force s\'additionne : une évolution ne fait jamais rien baisser. Seul le petit pouvoir écrit « avec cette forme » change quand tu en portes une autre. La dernière forme demande le niveau 40, 55 ou 60 selon les personnages.'], ['Réputation', 'Chaque chef battu du premier coup fait parler de toi : les suivants se préparent, avec plus de PV et d\'attaque, et plus de berrys à prendre. Une défaite les rassure. En Brise, personne ne se prépare.'], ['Dragon, le deuxième Souverain', 'Avec Luffy, il est le seul à pouvoir le devenir en chemin. Il lui faut le niveau 60, et 7 étages du donjon d\'Impel Down pris en une descente. Il y gagne la force des plus grands, et son vent blesse et repousse deux ennemis à chaque manche.'], ['Luffy, le héros', 'Il peut devenir Souverain en chemin. Ses évolutions coûtent moitié moins. À partir du Gear Fifth, une fois Légende, sa carte d\'équipage propose le sacre : une cinquième étoile, un pouvoir unique et la force des plus grands.'], ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain en a un, que personne d\'autre n\'a. Il agit tout seul, dès le premier jour : son nom doré s\'affiche en plein combat.'], ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.'], ['Progresser', 'Aux niveaux 5, 10, 16, 23 et 30, chacun choisit un talent. Le renom ouvre des rangs, et chaque rang ouvre quelque chose. Une promotion monte quelqu\'un d\'un rang : Recrue, Vétéran, Élite, puis Légende. Pour passer Élite ou Légende, il faut aussi avoir évolué : un ruban marque la forme qui ouvre ce rang. Une attaque souvent réussie fait plus de dégâts. Perdre contre un gardien donne +8 % de PV contre lui, jusqu\'à +40 %.'],

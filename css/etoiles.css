@@ -1,0 +1,31 @@
+/* Les trois etoiles d'une revanche : sous le nom de l'ile sur la carte, dans son panneau, et a la victoire. Regles : js/etoiles.js. */
+.trois-etoiles { display: inline-flex; gap: 1px; }
+.trois-etoiles i { width: 17px; height: 17px; background: url(../assets/interface/ico_vide.png) center / contain no-repeat; image-rendering: auto; }
+.trois-etoiles i.prise { background-image: url(../assets/interface/ico_etoile.png); }
+.ile > .trois-etoiles { position: absolute; left: 50%; top: calc(100% - 6px); transform: translateX(-50%); padding: 1px 5px 2px; background: #24130c; box-shadow: 0 0 0 1px #c98f35; pointer-events: none; }
+
+.revanches { display: grid; gap: 8px; }
+.revanches h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; }
+.revanches small { font: 700 14px var(--texte); color: var(--encre2); }
+.revanches ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.revanches li { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 7px 3px 8px; background: rgba(60, 34, 14, .1); box-shadow: inset 0 0 0 2px rgba(125, 85, 39, .4); }
+.revanches li > i { width: 31px; height: 31px; background: url(../assets/interface/ico_vide.png) center / contain no-repeat; image-rendering: auto; }
+.revanches li b { font: 400 15.5px/1.15 var(--titre); white-space: nowrap; }
+.revanches li span { display: inline-flex; align-items: center; gap: 4px; font: 400 15.5px/1.1 var(--titre); color: #8a5406; }
+.revanches li span::before { content: ''; width: 17px; height: 17px; background: url(../assets/interface/ico_ecu.png) center / contain no-repeat; image-rendering: auto; }
+.revanches [data-gain="offertes"] { color: #2c6b3c; } .revanches [data-gain="offertes"]::before { background-image: url(../assets/interface/ico_rhum.png); }
+.revanches li.prise > i { background-image: url(../assets/interface/ico_etoile.png); }
+.revanches li.prise > :not(i) { opacity: .5; }
+.revanches li.en-jeu { background: #fff3cf; box-shadow: inset 0 0 0 2px #a5690f, 0 0 0 2px #ffd36a; }
+.revanches li.en-jeu > i { background-image: url(../assets/interface/ico_etoile.png); opacity: .55; }
+.revanches p { font-weight: 700; line-height: 1.25; color: var(--vert); }
+
+.etoile-prise { justify-items: center; text-align: center; }
+.etoile-prise .trois-etoiles { gap: 6px; }
+.etoile-prise .trois-etoiles i { width: 44px; height: 44px; }
+.etoile-prise .trois-etoiles i.prise { animation: etoile-prise .5s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+.etoile-prise .trois-etoiles i:nth-child(2) { animation-delay: .16s; }
+.etoile-prise .trois-etoiles i:nth-child(3) { animation-delay: .32s; }
+.etoile-prise h3 { font-size: 22px; }
+@keyframes etoile-prise { from { transform: scale(2.4); opacity: 0; } }
+[data-animations="calmes"] .etoile-prise .trois-etoiles i.prise { animation: none; }

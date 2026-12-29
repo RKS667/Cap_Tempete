@@ -1,12 +1,15 @@
 // Autour de la carte marine : le ratelier du bas (mers, buts, contrats, quetes) et le panneau du lieu choisi. De l'affichage seulement : les calculs sont dans partie.js, escale.js, contrats.js et buts.js.
-var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE) {
+var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE, ETOILES) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, pour = (part) => Math.round(Math.max(0, Math.min(1, part)) * 100), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
   const jauge = (el, part, nom) => el('span', { classe: 'xp', role: 'img', 'aria-label': nom }, el('i', { style: `width:${pour(part)}%` }));
-  /** Petites marques d'une ile : un signe par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete, le trophee si toutes ses quetes sont finies. */
+  /** Les trois etoiles d'une ile, `n` allumees. null tant que ses revanches n'en ont pas. */
+  const rangee = (el, n) => el('span', { classe: 'trois-etoiles', 'aria-hidden': 'true' }, ...ETOILES.RANGS.map((_, k) => el('i', { classe: k < n ? 'prise' : '' })));
+  const etoiles = (el, p, idIle) => { const e = P.etoile(p, idIle); return e && rangee(el, e.prises); };
+  /** Petites marques d'une ile : une cible par defi tenu, un drapeau si tout est fouille, la foudre si elle est gagnee en Tempete, le trophee si toutes ses quetes sont finies. */
   function marques(el, p, i) {
-    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('etoile'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : []), ...(COMPLETE.payee(p, i.id) ? ['trophee'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
+    const n = P.defisDe(p, i.id).length, f = E.fouille(p, i.id), l = [...Array(n).fill('cible'), ...(f.faits === f.total ? ['drapeau'] : []), ...((p.foudres || []).includes(i.id) ? ['foudre'] : []), ...(COMPLETE.payee(p, i.id) ? ['trophee'] : [])]; return l.length ? el('span', { classe: 'marques', 'aria-hidden': 'true' }, ...l.map((m) => el('i', { 'data-marque': m }))) : null;
   }
 
   // --- ratelier du bas ------------------------------------------------------------------
@@ -55,6 +58,13 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     const n = Math.round(Math.abs(part) * 100), debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${n} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
   }
 
+  /** Les trois revanches de l'ile, cote a cote : leur niveau, ce qu'elles rapportent, celles qui sont prises et celle qui se joue. */
+  function revanches(el, p, i, e) {
+    const gain = (genre, n, mot) => (n ? el('span', { 'data-gain': genre, title: pluriel(n, mot) }, String(n)) : null), usure = Math.round((1 - e.usure) * 100);
+    const une = (x, k) => { const etat = k < e.prises ? 'prise' : k === e.rang ? 'en-jeu' : ''; return el('li', { classe: etat, 'aria-label': [`${ETOILES.nom(k)}${{ prise: ', prise', 'en-jeu': ', à prendre' }[etat] || ''} : niveau ${x.niveau}`, `${x.ecus} berrys`, x.offertes && pluriel(x.offertes, 'tournée')].filter(Boolean).join(', ') }, el('i'), el('b', {}, `Niv. ${x.niveau}`), gain('ecus', x.ecus, 'berry'), gain('offertes', x.offertes, 'tournée')); };
+    return el('section', { classe: 'revanches' }, el('h3', {}, 'Revanches', el('small', {}, `${e.prises}/${ETOILES.TOTAL}`)), el('ol', {}, ...P.baremeEtoiles(p).map(une)), e.refaite ? el('p', {}, `Tout est pris ! Refais la dernière quand tu veux, pour ${e.ecus} berrys.`) : null, usure ? el('p', {}, `Tes défaites les ont usés : ${usure} % de force en moins.`) : null);
+  }
+
   /** Panneau d'une ile. o : { vignette, ecus, cap: noeud ou null, revanche: texte, prepare: texte sur le chef que la reputation du joueur a renforce, part: de combien, donjon: noeud ou null, annonces, accoster, combattre }. */
   /** Ou en est l'histoire de l'ile, tant qu'elle n'est pas finie. */
   function fil(el, p, i) {
@@ -73,14 +83,14 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     return el('p', { classe: 'coffres-ligne' + (c.pleins ? ' pleins' : '') }, c.pleins ? `${pluriel(c.pleins, 'coffre')} à rouvrir ici.` : `Coffres vides : ils se remplissent dans ${minutes} min.`);
   }
   function ile(el, p, i, o) {
-    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
-    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
-      niveau > moyen + 1 ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee ? el('p', { classe: 'revanche' }, direAlerte(P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
-      el('div', { classe: 'lieu-butin' }, el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0)))), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
+    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), jeu = P.etoile(p, i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
+    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
+      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
+      el('div', { classe: 'lieu-butin' }, ...(jeu ? [] : [el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0))))]), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite le chef qui attend sa revanche', clic: o.combattre }, 'Combat direct') : null));
   }
 
-  return { VUES, marques, ratelier, entete, troupe, ile, pluriel };
+  return { VUES, marques, etoiles, rangee, revanches, ratelier, entete, troupe, ile, pluriel };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DEFIS !== 'undefined' ? DEFIS : require('./defis.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'),
-  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'));
+  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
 if (typeof module !== 'undefined') module.exports = CARTOUCHE;
