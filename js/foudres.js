@@ -1,5 +1,5 @@
-// L'aura du Haki des Rois : des eclairs noirs cernes de rouge, qui claquent autour de qui est alle a Laugh Tale (rire.js). Une seule planche, faite une fois, pour les deux rendus : une rangee qui passe derriere lui, une devant.
-// Un combattant la porte quand son unite a `rois: true`. Ce n'est qu'un dessin : elle ne change rien au combat.
+// L'aura du Haki des Rois : des eclairs noirs cernes de rouge, qui claquent autour de qui est alle a Laugh Tale (rire.js), et de certains chefs (phases.js). Une planche par force, faite une fois, pour les deux rendus : une rangee qui passe derriere lui, une devant.
+// Un combattant la porte quand son unite a `rois` : true, comme au retour de Laugh Tale, ou une force de 1 a 3. Ce n'est qu'un dessin : elle ne change rien au combat.
 var FOUDRES = (function () {
   'use strict';
 
@@ -7,7 +7,9 @@ var FOUDRES = (function () {
   const PIEDS = 108, CORPS = { x: 52, y: 66, l: 19, h: 38 }; // ou sont ses pieds, et la place qu'il prend au milieu
   const TETE = 74; // combien de pixels de la planche fait celui qui la porte, des pieds a la tete
   const NOIR = '#12060c', ROUGE = '#d81f38', VIF = '#ff7a78', BRAISE = '#7c0f26';
-  const DERRIERE = 13, DEVANT = 5, VIE = 3; // combien d'eclairs dans la boucle, de chaque cote, et combien d'images dure chacun
+  const VIE = 3, FORCES = { 1: { derriere: 7, devant: 2, taille: 0.95 }, 2: { derriere: 13, devant: 5, taille: 1 }, 3: { derriere: 26, devant: 12, taille: 1.24 } }; // VIE : combien d'images dure un eclair ; derriere, devant : combien il y en a dans la boucle ; taille : celle de l'aura entiere
+  /** La force d'une aura : celle que porte `rois`. */
+  const forceDe = (rois) => (FORCES[rois] ? rois : 2);
   const des = (g) => { let s = g >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
   /** Le trajet brise d'un eclair : il part du bord du corps, s'ecarte, et se dedouble parfois. [[x, y]...], et sa branche. */
@@ -28,17 +30,17 @@ var FOUDRES = (function () {
     const l = [points, ...(branche ? [branche] : [])]; if (age === VIE - 1) { l.forEach((q) => trait(c, q.slice(1), 1, BRAISE)); points.slice(1).forEach(([x, y]) => { c.fillStyle = ROUGE; c.fillRect(Math.round(x), Math.round(y), 2, 2); }); return; }
     l.forEach((q, i) => trait(c, q, i ? 3 : age ? 4 : 5, ROUGE)); if (!age) points.forEach(([x, y]) => { c.fillStyle = VIF; c.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); }); l.forEach((q, i) => trait(c, q, i ? 1 : age ? 2 : 3, NOIR));
   }
-  let faite = null;
+  const faites = {};
   /** La planche : N images de large ; en haut, ce qui passe derriere lui ; en bas, ce qui passe devant. */
-  function planche() {
-    if (faite) return faite; faite = document.createElement('canvas'); faite.width = L * N; faite.height = H * 2; const c = faite.getContext('2d'), alea = des(20271);
-    [[DERRIERE, 0], [DEVANT, 1]].forEach(([combien, rang]) => { for (let k = 0; k < combien; k++) { const e = trajet(alea, rang === 1), debut = Math.floor((k + alea() * 0.6) * N / combien); for (let age = 0; age < VIE; age++) { c.save(); c.translate(((debut + age) % N) * L, rang * H); c.beginPath(); c.rect(0, 0, L, H); c.clip(); eclair(c, e, age); c.restore(); } } });
+  function planche(force = 2) {
+    if (faites[force]) return faites[force]; const faite = document.createElement('canvas'), { derriere, devant } = FORCES[force]; faites[force] = faite; faite.width = L * N; faite.height = H * 2; const c = faite.getContext('2d'), alea = des(20271);
+    [[derriere, 0], [devant, 1]].forEach(([combien, rang]) => { for (let k = 0; k < combien; k++) { const e = trajet(alea, rang === 1), debut = Math.floor((k + alea() * 0.6) * N / combien); for (let age = 0; age < VIE; age++) { c.save(); c.translate(((debut + age) % N) * L, rang * H); c.beginPath(); c.rect(0, 0, L, H); c.clip(); eclair(c, e, age); c.restore(); } } });
     return faite;
   }
   /** Quelle image montrer. decalage : chacun la sienne. */
   const image = (ms, decalage = 0, calme = false) => (calme ? 3 : Math.floor((ms + decalage * 3) / PAS) % N);
   /** Pour le rendu classique : la pose sur la toile, autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. rang : 0 derriere lui, 1 devant. */
-  function dessiner(c, { x, y, haut, rang, n, alpha = 1 }) { const f = haut / TETE; c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false; c.drawImage(planche(), n * L, rang * H, L, H, x - CORPS.x * f, y - PIEDS * f, L * f, H * f); c.restore(); }
-  return { L, H, N, PAS, PIEDS, CORPS, TETE, planche, image, dessiner };
+  function dessiner(c, { x, y, haut, rang, n, alpha = 1, force = 2 }) { const f = haut / TETE * FORCES[force].taille; c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false; c.drawImage(planche(force), n * L, rang * H, L, H, x - CORPS.x * f, y - PIEDS * f, L * f, H * f); c.restore(); }
+  return { L, H, N, PAS, PIEDS, CORPS, TETE, FORCES, forceDe, planche, image, dessiner };
 })();
 if (typeof module !== 'undefined') module.exports = FOUDRES;

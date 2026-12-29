@@ -2171,7 +2171,7 @@ var POUVOIRS = (function () {
 
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
   const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du dernier coup qu'elle a subi
-  const TEMPETE = 0.2; // ce que la tempete de Dragon fait a chacun, en part d'une attaque simple : a 0,4 il depasse tout le monde de dix niveaux
+  const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
     // --- legendes
     katakuri: { nom: 'L\'avenir d\'avance', texte: 'Quand un ennemi prépare un coup, il devient Insaisissable. +40 % de dégâts sur un ennemi qui prépare un coup.',
@@ -2271,8 +2271,8 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
     // --- ceux qui le deviennent
-    dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur inflige 20 % d\'une attaque simple.', plus: 'le vent efface tous les malus, repousse deux ennemis et les blesse.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous
-      manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.purger(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2); return proches.reduce((s, c) => { const q = O.pousser(s, u, c.uid, 1), la = enVie(q, c.uid, O); return la ? O.infliger(q, u, c.uid, O.estimer(q, O.unite(q, u.uid), la, 'attaque').montant * TEMPETE) : q; }, O.montrer(libere, u)); } },
+    dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur enlève 5 % de leurs PV.', plus: 'le vent efface tous les malus, repousse deux ennemis et leur enlève 5 % de leurs PV.', // a tous les ennemis, il passait devant les deux Divins ; mesures : recherche/53-dragon-souverain.md
+      manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.purger(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2), souffle = proches.reduce((s, c) => O.pousser(s, u, c.uid, 1), O.montrer(libere, u)); return proches.reduce((s, c) => (enVie(s, c.uid, O) ? O.infliger(s, u, c.uid, assise(c) * TEMPETE) : s), souffle); } },
     loki_sacre: { sacre: true, nom: 'La colère de Nidhogg', texte: 'Tous les 2 coups portés, la foudre glacée tombe sur tous les ennemis : 30 % des dégâts du dernier coup, et ils sont Ralentis.', plus: 'la foudre tombe tous les 2 coups au lieu de 3, et ralentit tous les ennemis.', compte: { nom: 'Orage', sur: 2 },
       apres: (e, u, x, O) => foudroyer(e, u, x, O, { tous: COLERE.tous, part: COLERE.part, gel: true }) },
     luffy: { sacre: true, nom: 'Tout devient caoutchouc', texte: 'Une fois par manche, le coup qu\'il reçoit rebondit : il n\'en sent que la moitié, l\'attaquant prend l\'autre. Chaque rebond : +8 % de dégâts, cinq fois au plus.',
@@ -2316,7 +2316,7 @@ var ARCHIPEL = (function () {
     { id: 'miroirs', nom: 'Île des hommes-poissons', surnoms: ['Hody Jones', 'Hyouzou', 'Pirate de Hody'], biome: 'plage', mer: 2, niveau: 20, prime: 1050, ennemis: ['hody', 'hatchan', 'hache'], formes: { hatchan: 'hyouzou', hache: 'poisson', arbalete: 'poisson', pirate_recrue: 'poisson' }, vagues: [['hody:c_vorace', 'pirate_recrue', 'arbalete']], defis: ['intact', 'lien'], suite: ['golfe'], texte: 'Dix mille mètres sous la mer, une île où il fait jour. On y attend le soleil depuis des siècles, et on n\'est pas d\'accord sur la façon de l\'avoir.' },
     { id: 'treille', nom: 'Amazon Lily', surnoms: ['Boa Hancock', 'Archère Kuja', 'Archère Kuja'], biome: 'jungle', mer: 1, niveau: 17, prime: 700, ennemis: ['hancock', 'marguerite', 'marguerite'], but: 'tenir:5', formes: { marguerite: 'brune' }, defis: ['trio', 'intact'], suite: ['gueule'], texte: 'Une île que nul étranger ne quitte. Un peuple de guerrières, une impératrice, et un secret sur trois dos.' },
     { id: 'fonderie', nom: 'Whole Cake', surnoms: ['Katakuri', 'Soldat de biscuit', 'Petit biscuit'], biome: 'plage', mer: 2, niveau: 24, prime: 1800, ennemis: ['katakuri', 'hache', 'pirate_recrue'], formes: { katakuri: 'mochi', hache: 'biscuit', pirate_recrue: 'biscuit' }, marques: ['c_grand'], but: 'chef', maree: 3, defis: ['choc', 'trio'], suite: ['quilles'], texte: 'Le pays de Big Mom. La mer y est sucrée, et les murs écoutent.' },
-    { id: 'col', nom: 'Elbaf', biome: 'neige', mer: 2, niveau: 31, prime: 3100, ennemis: ['imu'], marques: ['c_grand'], seul: true, but: 'chef', orage: { des: 7, part: 0.08, camp: 'joueur', cause: 'Ombre', dit: 'Son ombre ronge ton équipe' }, formes: { hache: 'cauchemar', pirate_recrue: 'cauchemar', pirate_tireur: 'cauchemar', gunko: 'possedee' }, defis: ['intact', 'trio'], suite: [], texte: 'Un arbre qui tient un pays. Des géants qui mangent, qui chantent et qui crient. Et sous la racine, un prince dont on ne doit surtout pas te parler.' },
+    { id: 'col', nom: 'Elbaf', biome: 'neige', mer: 2, niveau: 31, prime: 3100, ennemis: ['imu'], marques: ['c_trois'], seul: true, but: 'chef', orage: { des: 7, part: 0.08, camp: 'joueur', cause: 'Ombre', dit: 'Son ombre ronge ton équipe' }, formes: { hache: 'cauchemar', pirate_recrue: 'cauchemar', pirate_tireur: 'cauchemar', gunko: 'possedee' }, defis: ['intact', 'trio'], suite: [], texte: 'Un arbre qui tient un pays. Des géants qui mangent, qui chantent et qui crient. Et sous la racine, un prince dont on ne doit surtout pas te parler.' },
     { id: 'marche', nom: 'Dressrosa', surnoms: ['Doflamingo', 'Trebol', 'Tireur de la Famille'], biome: 'port', mer: 2, niveau: 22, prime: 1250, ennemis: ['doflamingo', 'trebol', 'pirate_tireur'], formes: { pirate_tireur: 'famille', hache: 'famille' }, marques: ['c_grand'], but: 'chrono:9', enjeu: 'Après, la cage écrase la ville.', defis: ['trio', 'intact'], suite: ['plateau'], texte: 'Le pays de l\'amour, de la passion et des jouets. Les jouets marchent dans la rue, et ils ont l\'air de vouloir dire quelque chose.' },
     { id: 'quilles', nom: 'Wano', surnoms: ['King', 'Queen', 'Garde aux Cent Bêtes'], biome: 'jungle', mer: 2, niveau: 25, prime: 1900, ennemis: ['king', 'queen', 'hache'], formes: { hache: 'cent_betes', pirate_recrue: 'cent_betes', pirate_tireur: 'cent_betes' }, but: 'prise:6', defis: ['choc', 'intact'], suite: ['forge'], texte: 'Un pays sans porte, en haut d\'une cascade. On y attend l\'aube depuis vingt ans.' },
     { id: 'plateau', nom: 'Zou', surnoms: ['Jack', 'Traînard de Jack', 'Tireur de Jack'], biome: 'jungle', mer: 2, niveau: 23, prime: 1600, ennemis: ['jack', 'hache', 'pirate_tireur'], formes: { hache: 'cent_betes', pirate_tireur: 'cent_betes', pirate_recrue: 'cent_betes' }, marques: ['c_increvable'], but: 'prise:4', defis: ['retour', 'intact'], suite: ['fonderie'], texte: 'Une île qu\'aucune boussole ne trouve. C\'est normal : elle marche.' },
@@ -2347,7 +2347,7 @@ var ARCHIPEL = (function () {
 
   /** Ce que les detours changent aux premieres iles. */
   const RETOUCHES = {
-    sablier: { suite: ['coques', 'marmites'] }, voliere: { marques: ['c_vif'] }, forge: { mer: 2, barils: 2, marques: ['c_grand'] }, duel: { marques: ['c_grand'] }, golfe: { mer: 2 }, oeil: { marques: ['c_grand'], suite: ['passe'] },
+    sablier: { suite: ['coques', 'marmites'] }, voliere: { marques: ['c_vif'] }, forge: { mer: 2, barils: 2, marques: ['c_trois'], seul: true }, duel: { marques: ['c_grand'] }, golfe: { mer: 2 }, oeil: { marques: ['c_grand'], suite: ['passe'] },
   };
 
   /** Ou chaque ile est posee, dans l'ordre du voyage : [x, y], en % d'ecran. Une mer fait plusieurs ecrans de long (js/hublot.js) ; y va de 28 a 80. La route monte et descend : deux iles de suite ne sont jamais sur la meme ligne. */
@@ -2457,7 +2457,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     { id: 'sablier', nom: 'Royaume d\'Alabasta', surnoms: ['Sir Crocodile', 'Billion au sabre', 'Billion à l\'arbalète'], biome: 'desert', niveau: 9, prime: 280, ennemis: ['crocodile', 'hache', 'arbalete'], but: 'chrono:8', enjeu: 'Une fois sec, tu ne peux plus le toucher.', defis: ['choc', 'lien'], suite: ['coques'], texte: 'Un royaume de sable où il n\'a pas plu depuis trois ans. Et un héros que tout le monde remercie.' },
     { id: 'voliere', nom: 'Skypiea', surnoms: ['Eneru', 'Soldat divin', 'Archer divin'], biome: 'neige', niveau: 11, prime: 330, ennemis: ['eneru', 'hache', 'arbalete'], but: 'chef', defis: ['retour', 'intact'], suite: ['serre'], texte: 'Un pays posé sur les nuages. On y vit bien, on y parle bas, et quelqu\'un écoute.' },
     { id: 'forge', nom: 'Onigashima', surnoms: ['Kaido', 'Garde aux Cent Bêtes', 'Tireur aux Cent Bêtes'], biome: 'volcan', niveau: 27, prime: 2300, ennemis: ['kaido', 'hache', 'pirate_tireur'], but: 'chef', formes: { hache: 'cent_betes', pirate_recrue: 'cent_betes', pirate_tireur: 'cent_betes' }, defis: ['rapide:6', 'choc'], suite: ['balise'], texte: 'Un crâne à deux cornes, posé sur la mer. Trente mille pirates y font la fête. Cette nuit seulement.' },
-    { id: 'bastion', nom: 'Marineford', surnoms: ['Amiral Akainu', 'Amiral Aokiji', 'Amiral Kizaru'], biome: 'port', niveau: 19, prime: 900, ennemis: ['akainu', 'aokiji', 'kizaru'], formes: { akainu: 'amiral', aokiji: 'glace', kizaru: 'amiral' }, but: 'tenir:5', defis: ['trio', 'retour'], suite: ['miroirs', 'duel'], texte: 'Le quartier général de la Marine. Un échafaud, cent mille soldats, et une heure écrite dans le journal.' },
+    { id: 'bastion', nom: 'Marineford', surnoms: ['Amiral Akainu', 'Amiral Aokiji', 'Amiral Kizaru'], biome: 'port', niveau: 19, prime: 900, ennemis: ['akainu', 'aokiji', 'kizaru'], formes: { akainu: 'amiral', aokiji: 'glace', kizaru: 'amiral' }, marques: ['c_trois'], seul: true, but: 'chef', defis: ['trio', 'retour'], suite: ['miroirs', 'duel'], texte: 'Le quartier général de la Marine. Un échafaud, cent mille soldats, et une heure écrite dans le journal.' },
     { id: 'brumes', nom: 'Thriller Bark', surnoms: ['Gecko Moria', 'Oars, numéro 900', 'Général zombie', 'Archer zombie'], biome: 'jungle', niveau: 15, prime: 540, ennemis: ['moria', 'oars', 'hache', 'arbalete'], but: 'chrono:7', enjeu: 'Au lever du soleil, qui a perdu son ombre part en fumée.', formes: { moria: 'ombre', oars: 'demon', hache: 'zombie', arbalete: 'zombie' }, defis: ['intact', 'retour'], suite: ['ambrelune'], texte: 'Une île sur un bateau, dans un brouillard qui ne se lève pas. Ceux qui en sortent n\'ont plus d\'ombre.' },
     { id: 'duel', nom: 'Falaise du Duel', biome: 'plage', niveau: 20, prime: 1000, ennemis: ['mihawk', 'shanks', 'rayleigh'], defis: ['retour', 'rapide:5'], suite: ['oeil'], texte: 'Trois lames plantées au sommet. Leurs propriétaires attendent.' },
     { id: 'golfe', nom: 'Punk Hazard', surnoms: ['Caesar Clown', 'Homme en jaune', 'Tireur masqué'], biome: 'volcan', niveau: 21, prime: 1100, ennemis: ['caesar', 'hache', 'pirate_tireur'], but: 'chef', formes: { hache: 'gaz', pirate_tireur: 'gaz' }, marques: ['c_vif'], barils: 3, defis: ['poudre', 'trio'], suite: ['marche'], texte: 'Une moitié d\'île qui brûle, une moitié qui gèle. Au milieu, un laboratoire interdit, et des rires d\'enfants.' },
@@ -4310,7 +4310,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     vit: n((v) => `+${v} en vitesse`), mouvement: n((v) => `+${plusieurs(v, 'case')} de déplacement`), portee: n((v) => `+${v} de portée pour son attaque simple`), dos: n((v) => `Encore ${pct(v)} de dégâts en plus dans le dos`),
     epines: n((v) => `Renvoie ${pct(v)} des dégâts reçus au contact`), vol: n((v) => `Récupère ${pct(v)} des dégâts infligés`), regen: n((v) => `Récupère ${String(Math.round(v * 1000) / 10).replace('.', ',')} % de ses PV à chaque tour`), soinKo: n((v) => `Récupère ${pct(v)} de ses PV à chaque K.O.`),
     elan: n((v) => `+${v} élan pour l'équipe au début du combat`), elanKo: n((v) => `+${v} élan de plus à chaque K.O.`), sursaut: haut((v) => `Une fois par combat, se relève avec ${pct(v)} de ses PV`), soigne: n((v) => `Rend ${pct(v)} de leurs PV à ses voisins à chaque tour`),
-    eclat: n((v) => `Son attaque simple touche aussi les voisins de la cible, à ${pct(v)}`), poussee: n((v) => `Son attaque simple repousse de ${plusieurs(v, 'case')}`), seconde: n((v) => `Sous ${pct(v)} de ses PV, il se déchaîne`),
+    eclat: n((v) => `Son attaque simple touche aussi les voisins de la cible, à ${pct(v)}`), poussee: n((v) => `Son attaque simple repousse de ${plusieurs(v, 'case')}`), seconde: n((v) => `Sous ${pct(v)} de ses PV, il se déchaîne`), phases: haut((v) => `Se bat en ${v} phases, une par tiers de ses PV`),
     vole: oui('Passe par-dessus les obstacles, l\'eau et les gens'), nage: oui('Ne perd rien en tombant à l\'eau'), sol: oui('Ne craint ni les braises ni la marée'), enchaine: oui('Une fois par combat, rejoue juste après un K.O.'), rois: oui('Au début du combat, plie les rangs inférieurs : Affaiblis, ou Sonnés s\'ils sont bien plus faibles'),
     depart: l((v) => `Commence chaque combat ${noms(v)}`), retour: l((v) => `Redevient ${noms(v)} toutes les 3 manches`), pose: l((v) => `Son attaque simple ${v.map((k) => POSER[k]).join(' et ')}`),
     inflige: regle(direInflige), subit: regle(direSubit), immunise: regle((v) => `Jamais ${noms(v)}`), vigilant: regle(() => 'Le frapper de dos ou de flanc ne donne aucun bonus'), inebranlable: regle(() => 'Impossible à repousser'),
@@ -4335,7 +4335,9 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     c_vorace: { nom: 'Vorace', texte: 'Récupère 30 % des dégâts qu\'il inflige.', effet: { vol: 0.3 }, couleur: '#ff7f9b' },
     c_grand: { nom: 'Grand chef', texte: 'Sous la moitié de ses PV, il se déchaîne : Galvanisé, Protégé et +2 élan pour son camp.', effet: { seconde: 0.5 }, couleur: '#ff5c4a' },
     c_increvable: { nom: 'Increvable', texte: 'Se relève une fois, avec la moitié de ses PV et en colère.', effet: { sursaut: 0.5 }, couleur: '#ffd76a' },
+    c_trois: { nom: 'Trois phases', texte: 'À chaque tiers de ses PV, il change d\'allure, perd ses malus et frappe plus fort. Aucun coup ne saute une phase.', effet: { phases: 3 }, couleur: '#ff5c4a' }, // seulement pour ceux de phases.js
   };
+  const AU_HASARD = Object.keys(MARQUES).filter((m) => m !== 'c_trois'); // celles qu'on peut donner a n'importe qui
 
   // --- betes de mer : des mini-boss, voir monstres.js ---------------------------------------------
   const FAUVES = { b_geante: { nom: 'Géante', texte: 'Plus du double de PV, impossible à repousser, chez elle dans l\'eau. Se déchaîne sous la moitié de ses PV.', effet: { pv: 2.3, atk: 1.12, nage: true, inebranlable: true, seconde: 0.5 }, couleur: '#6fd6ff' } };
@@ -4394,7 +4396,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = DONS;
 
@@ -4708,8 +4710,61 @@ var PUISSANCE = (function () {
 if (typeof module !== 'undefined') module.exports = PUISSANCE;
 
 ;
+// Les grands chefs seuls sur le terrain : trois phases, une par tiers de leur barre de vie. A chaque passage, il change d'allure, se debarrasse de ses malus et frappe plus fort.
+// Un ennemi les a quand il porte la marque c_trois (dons.js) et qu'il est ecrit ici. Aucune regle de combat : regles.js les applique, combat.js les montre. Mesures : recherche/79-boss-en-trois-phases.md.
+var PHASES = (function () {
+  'use strict';
+
+  const N = 3, MARQUE = 'c_trois', OMBRES = ['imu']; // OMBRES : ceux qui s'enfoncent dans leur ombre au lieu de tomber
+  // forme, stade : l'evolution qu'il montre, voir evolutions.js ; son attaque s'ajoute aux siennes. coups : ce qui multiplie son attaque de depart. etats : ceux qu'il prend en passant. vit, mouvement, portee, elan : ce qu'il gagne en passant.
+  // Kaido garde pour la fin sa forme la plus terrible, mi-homme mi-dragon, comme sur le toit d'Onigashima : l'ordre n'est pas celui de ses evolutions.
+  // aura : la force de ses eclairs de Haki, de 0 a 3, voir foudres.js. halo : la couleur de son contour. attaque : une attaque de plus, quand l'evolution qu'il montre n'en donne pas. ton : la couleur de sa bande. titre, dit : ce que la bande annonce.
+  const GENS = Object.freeze({
+    kaido: [
+      { forme: 'soi', stade: 1, coups: 0.8, titre: 'La créature la plus forte' },
+      { forme: 'chef', stade: 3, coups: 1, etats: ['bouclier'], elan: 1, aura: 1, ton: '#ff6a2a', titre: 'Le roi des bêtes', dit: 'Worororo ! Enfin quelqu\'un qui me réveille !' },
+      { forme: 'kanabo', stade: 2, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, aura: 3, ton: '#7a5cf0', titre: 'Mi-homme, mi-dragon', dit: 'On verra lequel des deux est encore debout !' },
+    ],
+    akainu: [
+      { forme: 'amiral', stade: 1, coups: 0.8, titre: 'Le Chien rouge' },
+      { forme: 'justice', stade: 2, coups: 1, etats: ['bouclier'], elan: 1, ton: '#e04a24', titre: 'Justice sans compromis', dit: 'Un pirate reste un pirate. On n\'en laisse aucun partir.' },
+      { forme: 'magma', stade: 3, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, ton: '#ff8a1c', titre: 'Magma en éruption', dit: 'Assez. Je vais faire fondre toute la place.' },
+    ],
+    imu: [
+      { forme: 'soi', stade: 0, coups: 0.8, aura: 1, titre: 'Le trône vide' },
+      { forme: 'soi', stade: 0, coups: 1, attaque: 'imu_apogee', etats: ['bouclier'], elan: 1, aura: 2, ton: '#b01c40', titre: 'L\'ombre se lève', dit: 'Tu as osé me faire plier un genou.' },
+      { forme: 'soi', stade: 0, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, portee: 1, aura: 3, halo: '#ff2a4c', ton: '#ff1c40', titre: 'Le roi du monde', dit: 'Alors que le monde entier s\'éteigne avec toi.' },
+    ],
+  });
+
+  // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regle pour qu'un bon joueur gagne deux fois sur trois a la premiere etoile.
+  const REVANCHES = { kaido: { part: 0.55, corps: 1.3 }, akainu: { part: 0.55, corps: 2.4 }, imu: { part: 0.4, corps: 1.8 } }, TROUPE = { part: 1, corps: 1 };
+
+  const de = (id) => (Object.hasOwn(GENS, id) ? GENS[id] : null);
+  /** Vrai pour un ennemi qui se bat en trois phases. m : { id, dons }. */
+  const siennes = (m) => Boolean(de(m.id) && (m.dons || []).includes(MARQUE));
+  /** L'allure d'une phase : ce qui ne sert qu'au dessin. */
+  const allure = ({ forme, stade, aura = 0, halo = null }) => ({ forme, stade, rois: aura, halo });
+  /** Avant le combat : il entre dans sa premiere phase. m : un membre, comme pour REGLES.creerUnite. */
+  function entamer(m, camp) { if (camp !== 'ennemi' || !siennes(m)) return m; const x = de(m.id)[0]; return { ...m, ...allure(x), hargne: (m.hargne || 1) * x.coups, phase: 1 }; }
+  /** Les PV sous lesquels ce combattant passe a la phase suivante, ou null s'il est a la derniere. */
+  const seuil = (u) => (u.phase && u.phase < N ? Math.ceil(u.pvMax * (N - u.phase) / N) : null);
+  /** La phase ou il vient de tomber : { rang, seuil, coups, ... }, ou null. coups : ce qui multiplie son attaque d'avant. */
+  function suivante(u) { const s = seuil(u); if (s === null || u.pv > s) return null; const l = de(u.id), x = l[u.phase]; return { vit: 0, mouvement: 0, portee: 0, elan: 0, etats: [], ...x, rang: u.phase + 1, seuil: s, coups: x.coups / l[u.phase - 1].coups }; }
+  /** Le reglage d'une revanche contre ces ennemis : { part, corps }. */
+  const justeRevanche = (l) => (l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]) || TROUPE;
+  /** Ce que l'ecran dit d'une phase : { rang, titre, dit, ton, aura, ombre }, ou null. */
+  const lire = (u) => { const x = u.phase ? de(u.id)[u.phase - 1] : null; return x && { rang: u.phase, titre: x.titre, dit: x.dit || '', ton: x.ton || null, aura: x.aura || 0, ombre: OMBRES.includes(u.id) }; };
+  /** Toutes les allures qu'il prendra, pour preparer ses images : [{ id, forme }]. */
+  const allures = (m) => (siennes(m) ? de(m.id).map(({ forme, stade }) => ({ ...m, forme, stade })) : [m]);
+
+  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, justeRevanche };
+})();
+if (typeof module !== 'undefined') module.exports = PHASES;
+
+;
 // Regles du combat. Fonctions pures : elles renvoient un nouvel etat, sans jamais modifier l'ancien.
-var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, DIVINS) {
+var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, DIVINS, PHASES) {
   'use strict';
 
   const COLS = 8, LIGNES = 4, RETOUR = 3;
@@ -4787,11 +4842,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. masse : pour un colosse aux PV demesures, ce par quoi on les divise avant d'en prendre un pourcentage, voir POUVOIRS.assise. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. hargne : la meme chose pour son attaque. seul : il affronte toute une equipe a lui seul, et joue deux fois par manche. */
-  function creerUnite(uid, m, camp, x, y) {
-    const { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
+  function creerUnite(uid, brute, camp, x, y) {
+    const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: true } : {}), ...(m.seul ? { seul: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -5282,7 +5337,15 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: maj(e, uid, { pv: Math.max(1, Math.round(POUVOIRS.assise(u) * u.dons.sursaut)), releve: true, annonce: null, etats: { ...B.transe(u), elan: B.ETATS.elan.duree } }), releve: true };
   }
 
-  /** Seconde phase d'un grand chef : une fois par combat, quand il passe sous le seuil. */
+  /** Un chef en trois phases (phases.js) : au tiers de ses PV il s'arrete la, quel que soit le coup, perd ses malus et repart plus fort. avant : ses PV d'avant le coup. Renvoie { etat, dechaine }. */
+  function franchir(e, uid, avant = Infinity) {
+    const u = unite(e, uid), x = PHASES.suivante(u); if (!x) return { etat: e, dechaine: false }; const cles = [...u.marques, ...u.talents, `${u.id}@${x.forme}`], gagnee = x.attaque || EVOLUTIONS.attaqueDe({ id: u.id, forme: x.forme });
+    const neuf = { pv: Math.min(x.seuil, avant), phase: x.rang, atk: Math.round(u.atk * x.coups), vit: u.vit + x.vit, mouvement: u.mouvement + x.mouvement, portee: u.portee + x.portee, techniques: [...new Set([...u.techniques, gagnee].filter(Boolean))], dons: DONS.reunir(cles), arts: ouvrir(DONS.armer(u.id, cles)), regles: DONS.regles(cles), etats: { ...B.transe(u), ...Object.fromEntries(x.etats.map((k) => [k, B.ETATS[k].duree])) } };
+    return { etat: gagnerElan(maj(e, uid, neuf), u.camp, x.elan), dechaine: true };
+  }
+  /** Il prend l'allure de sa phase. A part, pour que l'ecran le montre tomber avant de se relever autre. */
+  const revetir = (e, uid) => { const u = unite(e, uid); return u.phase ? maj(e, uid, PHASES.allure(PHASES.de(u.id)[u.phase - 1])) : e; };
+  /** La seconde phase d'un grand chef ordinaire, une fois sous la moitie de ses PV. */
   function dechainer(e, uid) {
     const u = unite(e, uid); if (!u.dons.seconde || u.dechaine || u.camp !== 'ennemi' || u.pv <= 0 || u.pv > u.pvMax * u.dons.seconde) return { etat: e, dechaine: false };
     return { etat: gagnerElan(maj(e, uid, { dechaine: true, etats: { ...B.transe(u), elan: B.ETATS.elan.duree, bouclier: B.ETATS.bouclier.duree } }), u.camp, ELAN_SECONDE), dechaine: true };
@@ -5317,6 +5380,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
   function retenir(e0, c) {
+    const passe = franchir(e0, c.uid, c.pv); if (passe.dechaine) return { ...passe, sauve: false };
     const { etat: e1, releve } = relever(e0, c.uid); if (releve) return { etat: e1, sauve: false, releve };
     const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid);
     if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
@@ -5482,7 +5546,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     if (!u || !vivant(u)) return { etat: e, evenements: [] };
     const portion = joueDouble(u) ? 0.5 : 1; // deux tours par manche : chacun ne compte que pour moitie dans ce qui ronge et ce qui soigne
     const pertes = pertesDe(e, u).map(([part, cause]) => ({ uid: u.uid, montant: Math.max(1, Math.round(POUVOIRS.assise(u) * part * portion)), cause }));
-    const debout = relever(maj(e, u.uid, { pv: Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)) }), u.uid);
+    const ronge = maj(e, u.uid, { pv: Math.max(0, u.pv - pertes.reduce((s, v) => s + v.montant, 0)) }), passe = pertes.length ? franchir(ronge, u.uid, u.pv) : { dechaine: false }; if (passe.dechaine) return { etat: passe.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
+    const debout = relever(ronge, u.uid);
     if (debout.releve) return { etat: debout.etat, evenements: [...pertes, { uid: u.uid, releve: true }] };
     const tenu = denouer(tenirBon(debout.etat, u.uid), u.uid), reste = unite(tenu, u.uid).pv, colere = pertes.length ? dechainer(tenu, u.uid) : { dechaine: false }; if (colere.dechaine) return { etat: colere.etat, evenements: [...pertes, { uid: u.uid, dechaine: true }] };
     const apres = reste, soin = apres > 0 ? soinDe({ soin: (B.regenDe(u, liens(e, u)) + u.dons.regen + Math.max(0, ...voisins(e, u).map((v) => v.dons.soigne)) + (u.camp === 'joueur' ? e.faveurs.regen : 0)) * portion }, { ...u, pv: apres }) : 0;
@@ -5578,9 +5643,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
-    arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
+    arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, franchir, revetir, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = REGLES;
 
 ;
@@ -6137,7 +6202,7 @@ var FLOTTE = (function (D, BORD, SAGA) {
 if (typeof module !== 'undefined') module.exports = FLOTTE;
 
 ;
-// Les drapeaux des grands equipages. Une fois l'histoire finie, qui gagne la troisieme etoile d'une ile avec quatre personnes du meme equipage y plante leur drapeau, et le garde. Rien qui change un combat : de quoi pavoiser son navire. Donnees et calculs purs.
+// Les drapeaux des grands equipages. Apres Marineford, qui gagne une revanche avec quatre personnes du meme equipage y plante leur drapeau, et le garde ; une fois l'histoire finie, il faut que ce soit la troisieme etoile. Rien qui change un combat : de quoi pavoiser son navire. Donnees et calculs purs.
 // Dans l'histoire, un drapeau suffit a proteger une ile : celui de Barbe Blanche l'a fait pendant des annees. p.drapeaux : [cle], dans l'ordre ou on les a gagnes.
 var DRAPEAUX = (function (B) {
   'use strict';
@@ -6175,9 +6240,12 @@ var DRAPEAUX = (function (B) {
   const eus = (p) => (Array.isArray(p.drapeaux) ? p.drapeaux.filter((cle, k, l) => lire(cle) && l.indexOf(cle) === k) : []);
   /** Ceux que cette equipe planterait, sans ceux qu'on a deja. */
   const neufs = (p, equipe = p.equipe) => LISTE.filter((d) => !eus(p).includes(d.cle) && equipe.length >= MEMBRES && equipe.filter((id) => membres(d.cle).includes(id)).length >= MEMBRES).map((d) => d.cle);
+  const ILE = 'bastion', ouverts = (p) => p.gagnees.includes(ILE); // Marineford : c'est la que le drapeau de Barbe Blanche a cesse de proteger ses iles
+  /** Ce qu'il faut gagner pour en planter un. etoiles : l'histoire est finie. */
+  const direComment = (etoiles) => (etoiles ? 'Gagne la troisième étoile d\'une île' : 'Gagne une revanche');
   /** La partie, avec ces drapeaux en plus. */
   const planter = (p, cles) => (cles.length ? { ...p, drapeaux: [...eus(p), ...cles] } : p);
-  return { MEMBRES, PRIME, LISTE, lire, nomDe, membres, eus, neufs, planter };
+  return { MEMBRES, PRIME, LISTE, lire, nomDe, membres, eus, neufs, planter, ouverts, direComment };
 })(typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'));
 if (typeof module !== 'undefined') module.exports = DRAPEAUX;
 
@@ -7217,7 +7285,7 @@ var RIVAUX = (function (D, DOSSIERS, RECRUES) {
     ],
     gueule: [{ qui: ['magellan', 'hannyabal', 'sadie', 'domino'], mot: 'Magellan recompte ses détenus. Il en manque deux cent quarante et un. Tu feras l\'affaire.' }],
     bastion: [
-      { qui: ['akainu', 'aokiji', 'kizaru'], mot: 'Akainu tient encore la place, et il n\'est pas seul. Ici, personne n\'a oublié ton nom.' },
+      { qui: ['akainu', 'aokiji', 'kizaru'], mot: 'Akainu tient encore la place, et il a renvoyé tout le monde. Ici, personne n\'a oublié ton nom.' },
       { qui: ['sengoku:amiral', 'garp', 'hina', 'smoker'], mot: 'Sengoku a donné ses biscuits à sa chèvre. Il lui reste toute une matinée à occuper.' },
       { qui: ['teach:corsaire', 'shiryu', 'burgess', 'lafitte', 'van_augur', 'doc_q'], mot: 'Barbe Noire est revenu sur la place de la guerre. Il trouve que la fin manquait de bruit.' },
     ],
@@ -7244,7 +7312,7 @@ var RIVAUX = (function (D, DOSSIERS, RECRUES) {
       { qui: ['lucci:eveil', 'kaku:eveil', 'stussy'], mot: 'Le CP0 cherche encore un dossier dans les décombres. Lucci a décidé que le dossier, c\'était toi.' },
     ],
     col: [
-      { qui: ['imu', 'sommers', 'killingham', 'gunko'], mot: 'Imu revient au pied de l\'arbre, et ses Chevaliers marchent devant. Cette fois encore, personne ne s\'agenouille.' },
+      { qui: ['imu', 'sommers', 'killingham', 'gunko'], mot: 'Imu revient au pied de l\'arbre, sans un seul Chevalier. Cette fois encore, personne ne s\'agenouille.' },
       { qui: ['sommers', 'killingham', 'gunko'], mot: 'Les Chevaliers divins sont revenus au pied de l\'arbre. Ils n\'aiment pas qu\'une île fasse de beaux rêves.' },
       { qui: ['shamrock:elbaf', 'gunko:elbaf', 'sommers', 'killingham'], mot: 'Shamrock descend sur la plage sans se presser. Cerbère, lui, n\'a rien mangé depuis hier.' },
     ],
@@ -7469,7 +7537,7 @@ if (typeof module !== 'undefined') module.exports = ETOILES;
 
 ;
 // Partie en cours : equipage, ecus, iles ouvertes, recrutement, sauvegarde. Fonctions pures sauf la sauvegarde.
-var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX) {
+var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES) {
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
@@ -7512,7 +7580,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], col: [2.3, 1.27] },
+    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], bastion: [0.7, 0.6], forge: [0.68, 0.82], col: [1.9, 1] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -7577,7 +7645,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function marquer(m, cle, rang = 0) {
     const talents = DONS.arbre(m.id, m.niveau).filter((x) => x.ouvert).map((x, i) => `${m.id}:${x.choix[(rang + i) % x.choix.length]}`), dons = cle ? [cle, ...talents] : talents; return dons.length ? { ...m, dons } : m;
   }
-  const MARQUES = Object.keys(DONS.MARQUES), UN_SUR = 3;
+  const MARQUES = DONS.AU_HASARD, UN_SUR = 3;
   /** Combien d'evolutions a l'equipe de combat, en moyenne. */
   const stadeMoyen = (p) => Math.floor(p.equipe.reduce((s, id) => s + (membre(p, id).stade || 0), 0) / p.equipe.length);
   /** Un adversaire de retour sur trois a evolue, jamais plus que l'equipe : tant qu'elle n'a pas evolue, eux non plus. Seulement vers son apogee : ses autres tenues racontent une autre epoque. */
@@ -7586,7 +7654,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return { ...m, stade: rang, forme: cle, dons: [...(m.dons || []), ...EVOLUTIONS.dons({ id: m.id, stade: rang, forme: cle })] };
   }
   /** Champions d'un combat, pour les recompenses. */
-  const champions = (ennemis) => ennemis.filter((m) => (m.dons || []).some((d) => MARQUES.includes(d))).length;
+  const champions = (ennemis) => ennemis.filter((m) => (m.dons || []).some((d) => Object.hasOwn(DONS.MARQUES, d))).length;
 
   /** Equipes qui debarquent apres la premiere, au palier de l'ile. Une ile gagnee n'a plus de vagues : ses retours restent courts. */
   function vaguesDe(p, idIle) {
@@ -7684,8 +7752,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const habiller = (i, m) => ((i.formes || {})[m.id] ? { ...m, forme: i.formes[m.id] } : m);
   const RETOUR_DE_SEUL = 4; // la ou l'histoire met quelqu'un seul contre tous, Imu a Elbaf, sa revanche se joue avec les siens, comme elle l'annonce
   function ennemisDe(p, idIle) {
-    const i = ile(idIle), max = nombreEnnemis(i);
-    if (p.gagnees.includes(idIle)) return ennemisDeRetour(p, i, i.seul ? RETOUR_DE_SEUL : max);
+    const i = ile(idIle), max = i.seul ? 1 : nombreEnnemis(i);
+    if (p.gagnees.includes(idIle)) return ennemisDeRetour(p, i, i.ennemis.length > 1 ? nombreEnnemis(i) : i.seul ? RETOUR_DE_SEUL : max);
     const inconnus = i.ennemis.filter((id) => i.ennemis.length <= max || !possede(p, id));
     const liste = inconnus.length >= max || i.ennemis.length <= max ? inconnus : i.ennemis.filter((id) => id !== p.capitaine);
     return niveaux(liste.slice(0, max), palier(i)).map((m, n) => habiller(i, marquer({ ...m, ...(nomSurPlace(i, n) ? { surnom: nomSurPlace(i, n) } : {}), ...(i.seul ? { seul: true } : {}) }, (i.marques || [])[n], n))); // chef : le nom du premier adversaire, quand il en a un a lui
@@ -7694,7 +7762,10 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Sur une ile gagnee, un grand nom du lieu attend sa revanche avec les siens (voir rivaux.js), au niveau de l'equipe. Il peut etre a bord ; mais personne de l'equipe de combat n'est en face. */
   const enFace = (p) => (id) => !p.equipe.includes(id), afficheDe = (p, i) => RIVAUX.affiche(i, Math.max(0, ((p.retours || {})[i.id] || 0) - 1), enFace(p));
   const motDeRevanche = (p, i) => RIVAUX.mot(afficheDe(p, i), enFace(p));
+  /** La ou l'histoire met un chef en trois phases seul contre tous, sa revanche se joue comme ca aussi, quand c'est son tour. */
+  const seulAuRetour = (p, i) => { const [chef] = afficheDe(p, i).qui[0].split(':'); return Boolean(i.seul && chef === i.ennemis[0] && PHASES.de(chef) && enFace(p)(chef)); };
   function ennemisDeRetour(p, i, max) {
+    if (seulAuRetour(p, i)) { const surnom = nomSurPlace(i, 0), forme = (i.formes || {})[i.ennemis[0]]; return niveaux([i.ennemis[0]], (etoile(p, i.id) || { niveau: niveauRevanche(p) }).niveau).map((m) => ({ ...marquer(m, PHASES.MARQUE), ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), seul: true, grade: gradeAttendu(m.id, m.niveau) })); }
     const graine = D.ILES.indexOf(i) * 7919 + ((p.retours || {})[i.id] || 0) * 104729 + 17; let g = graine;
     const tirer = () => { const t = R.tirage(g); g = t.graine; return t.valeur; }, choisis = RIVAUX.equipe(i, max, afficheDe(p, i), enFace(p), tirer), noms = choisis.map(({ id, surnom = nomSurPlace(i, i.ennemis.indexOf(id)), forme = (i.formes || {})[id] }) => ({ ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}) })); // un costume reste un costume : il n'evolue pas
     return niveaux(choisis.map((x) => x.id), (etoile(p, i.id) || { niveau: niveauRevanche(p) }).niveau).map((m, n) => ({ ...(noms[n].forme ? (_, rival) => rival : evoluerRival)(p, marquer(m, n === 0 ? MARQUES[graine % MARQUES.length] : null, n + graine), n + graine), ...noms[n], grade: gradeAttendu(m.id, m.niveau) })); // un champion attend a chaque retour
@@ -7887,7 +7958,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       defis: { ...p0.defis, [idIle]: [...defisDe(p0, idIle), ...defis] }, retours: { ...p0.retours, [idIle]: ((p0.retours || {})[idIle] || 0) + 1 }, revanches: { ...p0.revanches, [idIle]: 0 }, reputation: Math.min(REPUTATION.max, reputation(p0) + (premiere && !repousse(p0, idIle) ? 1 : 0)), ...(jouee ? { etoiles: ETOILES.prendre(p0, idIle) } : premiere ? {} : { alerte: Math.min(ALERTE.max, alerte(p0) + 1) }),
     };
     const { partie, payes } = etat ? suivreContrats(avant, { ...faitsDe(etat, ennemis), avant: p0.equipage }) : { partie: avant, payes: [] };
-    const drapeaux = jouee && jouee.rang === ETOILES.TOTAL - 1 ? DRAPEAUX.neufs(p0) : [], offertes = (premiere ? OFFERTES.ile : jouee ? jouee.offertes : 0) + drapeaux.length * DRAPEAUX.PRIME.offertes, pieces = premiere ? PIECES_ILE : 0; // jamais de pieces d'evolution dans une revanche
+    const drapeaux = !premiere && DRAPEAUX.ouverts(p0) && (!jouee || jouee.rang === ETOILES.TOTAL - 1) ? DRAPEAUX.neufs(p0) : [], offertes = (premiere ? OFFERTES.ile : jouee ? jouee.offertes : 0) + drapeaux.length * DRAPEAUX.PRIME.offertes, pieces = premiere ? PIECES_ILE : 0; // jamais de pieces d'evolution dans une revanche
     return { partie: DRAPEAUX.planter(gagnerPieces(offrir(partie, offertes), pieces), drapeaux), bilan: { ecus, xp, offertes, pieces, drapeaux, ...(jouee ? { etoile: { neuve: !jouee.refaite, prises: ETOILES.prises(partie, idIle) } } : {}), planches, montees, maitrises, recrues: [], premiere, defis, foudre, payes, nouvelles: [], renom: [N.renom(p0), N.renom(partie)] } };
   }
 
@@ -7957,7 +8028,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;
 
 ;

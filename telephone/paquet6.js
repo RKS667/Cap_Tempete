@@ -1557,8 +1557,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   }
 
   /** L'aura du Haki des Rois (foudres.js) : une image derriere lui, une devant, qui claquent. */
-  function porterFoudres(mesh, haut) {
-    const f = haut / UNITE / FOUDRES.TETE, map = X.texture('foudres', FOUDRES.planche, { repete: false });
+  function porterFoudres(mesh, haut, rois) {
+    const force = FOUDRES.forceDe(rois), f = haut / UNITE / FOUDRES.TETE * FOUDRES.FORCES[force].taille, map = X.texture(`foudres${force}`, () => FOUDRES.planche(force), { repete: false });
     return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
   }
   function claquer(o, v, ms, presence) {
@@ -1653,7 +1653,10 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.rois) persos[u.uid].foudres = porterFoudres(persos[u.uid].mesh, PIXELS[persos[u.uid].id].haut); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
+    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
+    /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
     const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };
@@ -2461,8 +2464,45 @@ var TRANSE_SCENE = (function (LUEURS) {
 if (typeof module !== 'undefined') module.exports = TRANSE_SCENE;
 
 ;
+// Un chef en trois phases qui passe a la suivante (phases.js) : il tombe, sa bande revient avec sa nouvelle allure (bandeau.js), et il se releve plus fort. Imu, lui, s'enfonce dans son ombre, un peu plus chaque fois ; battu, il y disparait en trois coups.
+// Rien ici ne touche aux regles ni a l'etat du combat : seulement a ce qu'on voit de lui, `v`, voir apparence dans combat.js.
+var PHASE_SCENE = (function () {
+  'use strict';
+
+  // En ms. chute : il reste a terre ; leve : il se redresse ; coup : chacun des trois coups qui effacent une ombre ; repos : entre deux.
+  const TEMPS = { chute: 620, leve: 460, coup: 430, repos: 190 }, COUPS = 3, PLONGE = 0.3; // PLONGE : de quelle part de sa taille une ombre s'enfonce, par phase
+  const NOIR = '#1a0812', doux = (p) => 1 - (1 - p) ** 3;
+
+  /**
+   * Il vient de perdre un tiers de ses PV.
+   * o : { v, haut, couleur, ombre, rang, calme, animer, eclats, effet, son, secouer }. haut : sa taille a l'ecran ; rang : la phase ou il entre, 2 ou 3.
+   */
+  async function flechir({ v, haut, couleur, ombre, rang, calme, animer, eclats, effet, son, secouer }) {
+    v.flash = 1; secouer(22); son('seisme'); eclats(v.x, v.y, couleur, 40); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 170, couleur, couleur2: '#ffffff', duree: 520 });
+    if (!ombre) { v.anim = 'ko'; await animer(TEMPS.chute, () => {}); return; }
+    v.anim = 'touche'; eclats(v.x, v.y, NOIR, 34); const fond = haut * PLONGE * (rang - 1); await animer(TEMPS.chute, (p) => { v.vol = -fond * doux(p); v.alpha = calme ? 1 : 1 - 0.5 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p); });
+  }
+  /** Il se releve, plus fort. */
+  async function dresser({ v, couleur, ombre, rang, animer, eclats, effet, son, secouer }) {
+    v.flash = 1; v.anim = 'attente'; secouer(12 + 6 * rang); son('colere'); const creux = v.vol; for (let k = 0; k < rang; k++) effet('onde', { x: v.x, sol: v.y, y: v.y, r: 170 + 70 * k, couleur, couleur2: '#ffffff', duree: 620, p: -0.22 * k });
+    eclats(v.x, v.y, couleur, 30 * rang); await animer(TEMPS.leve, (p) => { v.alpha = 1; if (ombre) v.vol = creux * (1 - doux(p)); }); v.vol = 0; v.alpha = 1;
+  }
+  /** Une ombre battue : trois coups, et a chacun elle s'enfonce d'un tiers. Personne ne l'a vue mourir. */
+  async function effacer({ v, haut, couleur, animer, eclats, effet, son, secouer }) {
+    v.anim = 'touche';
+    for (let k = 0; k < COUPS; k++) {
+      v.flash = 1; secouer(14 + 6 * k); son(k < COUPS - 1 ? 'coupFort' : 'seisme'); eclats(v.x, v.y, k % 2 ? NOIR : couleur, 30 + 14 * k); effet('onde', { x: v.x, sol: v.y, y: v.y, r: 120 + 60 * k, couleur, couleur2: NOIR, duree: 560 });
+      await animer(TEMPS.coup, (p) => { const la = (k + doux(p)) / COUPS; v.vol = -haut * 0.9 * la; v.alpha = 1 - la * la; }); if (k < COUPS - 1) await animer(TEMPS.repos, () => {});
+    }
+    v.alpha = 0;
+  }
+  return { TEMPS, COUPS, flechir, dresser, effacer };
+})();
+if (typeof module !== 'undefined') module.exports = PHASE_SCENE;
+
+;
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE) {
   'use strict';
 
   let S = null; // scene en cours
@@ -3050,7 +3090,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);
-    if (i.dechaine) seDechainer(i.uid);
+    if (i.dechaine && !unite(i.uid).phase) seDechainer(i.uid);
   }
 
   const DUREE_COLERE = 1500, HAUTEUR_VOL = 46;
@@ -3059,6 +3099,17 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const u = unite(uid), v = S.vis[uid], n = el('div', 'annonce colere', `${nomDe(u)} se déchaîne !`); n.setAttribute('role', 'status'); n.append(el('p', '', 'Galvanisé, Protégé, et +2 élan pour son camp.')); S.hud.racine.parentNode.append(n); setTimeout(() => n.remove(), DUREE_COLERE);
     flotter(uid, 'Seconde phase !', '#ff7a5c', 32, 170); eclats(v.x, v.y, '#ff5c4a', 44); S.secousse = Math.max(S.secousse || 0, 14); SONS.jouer('colere');
   }
+  /** De quoi jouer la scene d'un chef en trois phases, voir phase_scene.js. */
+  const outilsDePhase = (uid) => { const u = unite(uid), x = PHASES.lire(u); return { v: S.vis[uid], haut: RENDU.hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1), couleur: x.ton || D.PERSOS[u.id].couleur, ombre: x.ombre, rang: x.rang, calme: S.calme, animer, eclats, effet, son: SONS.jouer, secouer: (n) => { S.secousse = Math.max(S.secousse || 0, n); } }; };
+  /** Un tiers de ses PV est parti : il tombe, sa bande revient, et il se releve autre. Un clic ou Espace passe la bande. */
+  async function changerPhase(uid) {
+    const o = outilsDePhase(uid), x = PHASES.lire(unite(uid)), nom = `Phase ${x.rang} sur ${PHASES.N}`; dire(''); await PHASE_SCENE.flechir(o); if (S.quitte) return;
+    S.e = R.revetir(S.e, uid); const u = unite(uid), chef = { id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: nom, sous: x.titre, ton: x.ton, aura: x.aura, lignes: [{ texte: x.dit, classe: 'annonce-objectif' }] }, bande = S.presenter ? S.presenter(chef, S.hud.racine.parentNode) : null;
+    if (bande) { S.passer = false; await animer(bande.duree, () => S.passer || S.presse, true); S.passer = true; await bande.fermer(); if (S.quitte) return; }
+    flotter(uid, nom, '#ff7a5c', 32, 170); majHaut(); majInfos(); await PHASE_SCENE.dresser(o);
+  }
+  /** Ceux de ces impacts qui changent de phase, l'un apres l'autre. */
+  async function changerPhases(liste) { for (const uid of new Set(liste.filter((i) => i.dechaine && unite(i.uid).phase).map((i) => i.uid))) { if (S.quitte) return; await changerPhase(uid); } }
   const seRelever = (uid) => { flotter(uid, 'Se relève !', '#ffd76a', 30, 150); eclats(S.vis[uid].x, S.vis[uid].y, '#ffd76a', 26); SONS.jouer('cri'); };
   /** Vie volee par l'attaquant, et piquants qu'il s'est pris. */
   function rendreCompte(uid, impacts) {
@@ -3074,11 +3125,12 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
       else if (i.choc !== undefined) { v.anim = 'touche'; if (i.choc) { v.flash = 0.8; flotter(i.uid, String(i.choc), '#fff', 28); flotter(i.uid, 'Choc !', '#ffb36b', 20); eclats(v.x, v.y, '#ffd9a8', 12); S.secousse = Math.max(S.secousse, 9); SONS.jouer('coup'); } }
       annoncerEtat(i);
     });
-    if (auteur) rendreCompte(auteur, impacts); majHaut(); majInfos(); await attendre(impacts.length ? TEMPO.apresCoup : 80); await Promise.all(impacts.filter((i) => i.plouf).map(culbuter)); await tomber(impacts.filter((i) => i.ko).map((i) => i.uid));
+    if (auteur) rendreCompte(auteur, impacts); majHaut(); majInfos(); await attendre(impacts.length ? TEMPO.apresCoup : 80); await Promise.all(impacts.filter((i) => i.plouf).map(culbuter)); await changerPhases(impacts); await tomber(impacts.filter((i) => i.ko).map((i) => i.uid));
   }
 
-  async function tomber(uids) {
-    if (!uids.length) return; uids.forEach((uid) => { S.vis[uid].anim = 'ko'; flotter(uid, 'K.O.', '#ff8d76', 34); }); SONS.jouer('ko'); await attendre(TEMPO.chute);
+  async function tomber(tous) {
+    for (const uid of tous.filter((id) => (PHASES.lire(unite(id)) || {}).ombre)) { flotter(uid, 'Repoussé !', '#ff8d76', 36); await PHASE_SCENE.effacer(outilsDePhase(uid)); }
+    const uids = tous.filter((id) => S.vis[id].alpha > 0); if (!uids.length) return; uids.forEach((uid) => { S.vis[uid].anim = 'ko'; flotter(uid, 'K.O.', '#ff8d76', 34); }); SONS.jouer('ko'); await attendre(TEMPO.chute);
     await animer(TEMPO.disparition, (p) => uids.forEach((uid) => { S.vis[uid].alpha = 1 - p; }));
   }
 
@@ -3089,8 +3141,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   async function finDeTour() {
-    const f = R.finirTour(S.e); S.e = f.etat; f.evenements.forEach((x) => { if (x.releve) { seRelever(x.uid); return; } if (x.dechaine) { seDechainer(x.uid); return; } if (x.soin) { flotter(x.uid, x.cause + ' +' + x.soin, '#9ff0bd', 20); return; } flotter(x.uid, x.cause + ' −' + x.montant, '#ffb36b', 22); S.vis[x.uid].flash = 0.7; });
-    if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); }
+    const f = R.finirTour(S.e); S.e = f.etat; f.evenements.forEach((x) => { if (x.releve) { seRelever(x.uid); return; } if (x.dechaine) { if (!unite(x.uid).phase) seDechainer(x.uid); return; } if (x.soin) { flotter(x.uid, x.cause + ' +' + x.soin, '#9ff0bd', 20); return; } flotter(x.uid, x.cause + ' −' + x.montant, '#ffb36b', 22); S.vis[x.uid].flash = 0.7; });
+    if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); } await changerPhases(f.evenements);
     if (S.e.fini || S.quitte) return;
     const s = R.tourSuivant(S.e), avant = S.e; s.sonnes.forEach((uid) => flotter(uid, 'Sonné : passe son tour', '#ffe06b', 20)); const monte = s.etat.terrain !== S.e.terrain, neufs = s.etat.unites.filter((u) => !S.vis[u.uid]); neufs.forEach((u, i) => { S.vis[u.uid] = apparence(u, i); }); S.e = s.etat;
     const lui = unite(S.e.actif), gain = S.e.elan[lui.camp] - avant.elan[lui.camp]; if (gain > 1 && B.elanDuTour(lui)) flotter(lui.uid, `Divin : +${gain} élan`, '#ffe06b', 20);
@@ -3221,9 +3273,9 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   async function lancer(racine, config) {
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
-    (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
+    (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].flatMap(PHASES.allures).map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)])); TRANSE_SCENE.appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].filter(TRANSE.etatDe).map((m) => m.id));
-    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
+    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, presenter: config.presenter || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, rendreAnneau: null, echo: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, cases: false, presence: 1, reviser: () => {}, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
@@ -3244,7 +3296,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE);
 
 ;
 // Dos des cartes de l'equipage : les trois attaques decrites, et jouees en boucle sur une mini-grille.
@@ -3724,7 +3776,7 @@ if (typeof module !== 'undefined') module.exports = TREMPES;
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -3903,7 +3955,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
 
   // --- adversaires ---------------------------------------------------------------------
   const grainePour = (p, o) => rangIle(P.ile(p.escale.ile)) * 97 + o.x * 31 + o.y * 7 + ((p.retours || {})[p.escale.ile] || 0) * 13;
-  const MARQUES_BANDE = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
+  const MARQUES_BANDE = DONS.AU_HASARD.filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
   /** Les bandes sont un peu sous le gardien de leur ile : voir PALIERS, partie.js. */
   // Une bande est au palier de l'ile, moins un peu. Si l'on a debarque sur une ile deja gagnee, elle suit l'equipe, comme le chef qui a pris la place. Les duels et les troupes d'une quete ne se jouent qu'une fois : eux restent au palier.
   const sousPalier = (p) => Math.max(1, P.palier(P.ile(p.escale.ile)) - P.PALIERS.bande), niveauBande = (p) => (p.escale.revanche ? Math.max(1, P.niveauRevanche(p) - P.PALIERS.bande) : sousPalier(p));
@@ -3925,7 +3977,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
   const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
-  const SEUL = { part: 1.3, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 1.8, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
+  const SEUL = { part: 1.36, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 2.2, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
   const sUse = (p, o) => estSeul(o) || (o.genre !== 'gardien' && P.auNouveauMonde(p.escale.ile) && !conquise(p));
   /** Ce qu'il leur reste de forces, de 1 a 0,4. */
@@ -3942,7 +3994,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
   const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * (1 + P.partAlerte(p)), dresser = (p, l, part) => DANGER.dresser(p, l, viser(p) * part);
   /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. */
-  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle); return e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure) : dresser(p, l, 1); };
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part) : dresser(p, l, part); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
   const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
@@ -4114,7 +4166,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
   return { preparer, silhouettes, debout, SEUL, REVANCHES, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;
 
 ;
@@ -6938,7 +6990,7 @@ var PANNEAUX = (function (D, P, N, DRAPEAUX) {
     const tete = (id) => { const la = P.possede(p, id); return el('li', { classe: la ? '' : 'absent', title: la ? D.PERSOS[id].nom : `${D.PERSOS[id].nom} n'est pas à bord` }, vignette(la ? P.imageDe(p, id) : id, 54, 54, 'tete')); };
     return el('section', { classe: 'page horizon pavillons', style: '--vue: url(../assets/scenes/logue_place.jpg)' },
       el('div', { classe: 'pav-mur ardoise' }, el('header', {}, el('h2', {}, 'Les pavillons'), el('b', {}, `${eus.length} sur ${DRAPEAUX.LISTE.length}`)), el('div', { classe: 'pav-tous' }, ...DRAPEAUX.LISTE.map(tuile))),
-      el('div', { classe: 'pav-feuille' }, el('div', { classe: `pav-grand${gagne ? ' gagne' : ''}` }, dessiner(x, gagne)), el('h2', {}, x.lien), el('p', {}, gagne ? 'Ce drapeau est à toi.' : 'Gagne la troisième étoile d\'une île avec quatre des leurs dans ton équipe.'), el('h3', {}, `À bord : ${abord} sur ${gens.length}`), el('ul', { classe: 'pav-gens' }, ...gens.map(tete)),
+      el('div', { classe: 'pav-feuille' }, el('div', { classe: `pav-grand${gagne ? ' gagne' : ''}` }, dessiner(x, gagne)), el('h2', {}, x.lien), el('p', {}, gagne ? 'Ce drapeau est à toi.' : `${DRAPEAUX.direComment(P.etoile(p, 'bastion'))} avec quatre des leurs dans ton équipe.`), el('h3', {}, `À bord : ${abord} sur ${gens.length}`), el('ul', { classe: 'pav-gens' }, ...gens.map(tete)),
         el('div', { classe: 'rangee' }, gagne ? el('button', { classe: 'principal', disabled: hisse, clic: () => changer(N.peindre(p, 'embleme', vu)) }, hisse ? 'Hissé sur ta voile' : 'Le hisser') : el('button', { classe: 'principal', disabled: !equipe || memes, clic: () => changer({ ...p, equipe }) }, memes ? 'Équipe prête' : equipe ? 'Former l\'équipe' : `Il en faut ${DRAPEAUX.MEMBRES} à bord`), el('button', { clic: retour }, 'Retour'))));
   }
   return { page, dessiner, composer };
@@ -6955,17 +7007,19 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   const PIERRES = [
     { cle: 'etoiles', nom: 'La pierre des étoiles', faire: 'étoiles de revanche', but: 50, de: (p) => ETOILES.compter(p) },
     { cle: 'voyage', nom: 'La pierre du Log Pose', faire: 'paliers du Log Pose fou', but: 5, de: (p) => LOGPOSE.lire(p).gagnes },
-    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fonds d\'Impel Down', but: 3, de: (p) => DONJON.lire(p).reussies },
+    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fond d\'Impel Down', but: 1, de: (p) => DONJON.lire(p).reussies },
     { cle: 'geant', nom: 'La pierre du géant', faire: 'paliers sur un boss de la semaine', but: 3, de: (p) => COLOSSE.lire(p).sommet },
   ];
   /**
    * Les trois combats. gens : les echos, le chef d'abord. trempe : ce qui multiplie leurs PV et leurs coups. Elle ne suit pas le joueur : c'est un mur, et c'est a lui de trouver ses trois equipes.
+   * Le combat le plus dur du jeu, a la demande du joueur : une traversee sur dix au plus, avec les meilleures equipes possibles, tout au maximum ; environ 3 % mesures. Ce qui se compte en pourcentage (poison, chute a l'eau, pieges) se prend sur leurs PV d'avant la trempe (`masse`) : sans cela, quatre inconnus bien choisis les noyaient. Mesures : recherche/77-laugh-tale.md.
    * Shanks et Buggy etaient de l'equipage, mais ils ne sont pas alles jusque-la : l'un avait de la fievre, l'autre l'a veille. Bullet etait parti avant. Oden, lui, a lu la pierre.
    */
+  const HAKI = { des: 7, part: 0.1, camp: 'joueur', cause: 'Haki des Rois', dit: 'Leur Haki écrase ton équipe' }; // passe cette manche, il use toute l'equipe, de plus en plus : on ne gagne pas en se soignant sans fin
   const COMBATS = [
-    { heure: 'Le soir', nom: 'Ceux qui sont restés au port', gens: ['shanks', 'buggy', 'bullet'], trempe: 0.9, xp: 1.2, plan: ['....n...', '..x...#.', '.#...x..', '...n....'], texte: 'Un mousse a eu de la fièvre, l\'autre l\'a veillé. Un troisième était déjà parti. L\'île leur devait bien une soirée.' },
-    { heure: 'La nuit', nom: 'Ceux qui ont lu la pierre', gens: ['oden', 'gaban'], trempe: 1.05, xp: 1.4, plan: ['..n..#..', '....x...', '...x....', '..#..n..'], texte: 'Il a lu tout haut. Les autres se sont tus. Puis quelqu\'un a commencé à rire.' },
-    { heure: 'L\'aube', nom: 'Le Roi et son second', gens: ['roger', 'rayleigh'], trempe: 1.05, xp: 2, plan: ['...n....', '.#....#.', '.x....x.', '....n...'], texte: 'Roger rit encore. Il te regarde, il essuie une larme, et il tire son sabre. « Alors, toi aussi, tu as vu ? »' },
+    { heure: 'Le soir', nom: 'Ceux qui sont restés au port', gens: ['shanks', 'buggy', 'bullet'], trempe: 2.4, xp: 1.2, plan: ['....n...', '..x...#.', '.#...x..', '...n....'], texte: 'Un mousse a eu de la fièvre, l\'autre l\'a veillé. Un troisième était déjà parti. L\'île leur devait bien une soirée.' },
+    { heure: 'La nuit', nom: 'Ceux qui ont lu la pierre', gens: ['oden', 'gaban'], trempe: 2.7, xp: 1.4, plan: ['..n..#..', '....x...', '...x....', '..#..n..'], texte: 'Il a lu tout haut. Les autres se sont tus. Puis quelqu\'un a commencé à rire.' },
+    { heure: 'L\'aube', nom: 'Le Roi et son second', gens: ['roger', 'rayleigh'], trempe: 1.95, xp: 2, plan: ['...n....', '.#....#.', '.x....x.', '....n...'], texte: 'Roger rit encore. Il te regarde, il essuie une larme, et il tire son sabre. « Alors, toi aussi, tu as vu ? »' },
   ];
   const TOTAL = COMBATS.length, PLACES = R.TAILLE_EQUIPE;
   /** La premiere fois. Une 3e etoile de la derniere ile paie 3 720 berrys : 50 000, c'est un peu plus de treize d'entre elles. Y retourner paie peu : la gloire est deja prise. */
@@ -7013,9 +7067,9 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   const avec = (p, k) => ({ ...p, equipe: lire(p).equipes[k] });
   const echos = (k) => COMBATS[k].gens.map((id, i) => ({ ...X.monter(id, NIVEAU, 1, i), rois: true }));
   /** Ceux qui attendent au combat k. */
-  const troupe = (k) => echos(k).map((m) => ({ ...m, coriace: COMBATS[k].trempe, hargne: COMBATS[k].trempe }));
+  const troupe = (k) => echos(k).map((m) => ({ ...m, coriace: COMBATS[k].trempe, masse: COMBATS[k].trempe, hargne: COMBATS[k].trempe }));
   function combat(p) {
-    const { fait } = lire(p), q = avec(p, fait); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: troupe(fait), boss: true, vagues: [], but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, biome: 'plage', terrain: ARENES.lire(COMBATS[fait].plan), vigueur: P.vigueurDe('houle', NIVEAU) };
+    const { fait } = lire(p), q = avec(p, fait); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: troupe(fait), boss: true, vagues: [], orage: HAKI, but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, biome: 'plage', terrain: ARENES.lire(COMBATS[fait].plan), vigueur: P.vigueurDe('houle', NIVEAU) };
   }
   /** Le combat commence : si le jeu se ferme maintenant, on le saura. */
   const engager = (p) => garder(p, { engage: true });
@@ -7061,7 +7115,7 @@ var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS
   let planche = null;
   /** Quelqu'un, avec l'aura du Haki des Rois autour de lui. */
   function aureole(el, image, vignette, haut = 150) {
-    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `foudre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
+    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `eclair-rois r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
   }
 
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix, barre(), nommer(), embarquer(id), retour() }. */
@@ -7146,8 +7200,8 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   'use strict';
 
   const VISE = 0.5, FOND = (nom) => `--vue: url(../assets/scenes/${nom})`, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  /** On voit l'onglet des le debut. Ses cases s'ouvrent en deux fois : `ouvert` dit quand, `annonce` ce qu'on lit en attendant. */
-  const FIN = { ouvert: P.auBout, annonce: 'Disponible après Elbaf' }, NOUVEAU_MONDE = { ouvert: P.passeAuNouveauMonde, annonce: 'Disponible au Nouveau Monde' };
+  /** On voit l'onglet des le debut. Ses cases s'ouvrent en trois fois : `ouvert` dit quand, `annonce` ce qu'on lit en attendant. */
+  const FIN = { ouvert: P.auBout, annonce: 'Disponible après Elbaf' }, NOUVEAU_MONDE = { ouvert: P.passeAuNouveauMonde, annonce: 'Disponible au Nouveau Monde' }, GUERRE = { ouvert: DRAPEAUX.ouverts, annonce: 'Disponible après Marineford' };
   /** Des que les primes et la maitrise s'ouvrent, les combats se mettent a compter pour elles. */
   const eveiller = (p) => (!NOUVEAU_MONDE.ouvert(p) || (p.chasses && p.exploits) ? p : { ...p, chasses: p.chasses || {}, exploits: p.exploits || {} });
 
@@ -7158,7 +7212,7 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
     { cle: 'colosse', quand: FIN, nom: 'Le boss de la semaine', texte: 'Un Souverain géant, dix manches, et le plus de dégâts possible.', vue: () => PARTANCE.VUES[COLOSSE.duJour().ile] || 'logue_orage', entrer: 'À l\'assaut', dire: () => `${D.PERSOS[COLOSSE.duJour().id].nom}, encore ${SAISON.resteSemaine()}`, qui: () => COLOSSE.duJour().id },
     { cle: 'chasses', quand: NOUVEAU_MONDE, nom: 'Les primes du jour', texte: 'Deux paris à tenir, une tête à prendre. Trois nouvelles chaque jour.', vue: () => 'logue_place.jpg', entrer: 'Voir les primes', dire: (p) => { const n = CHASSES.lire(p).prises.length; return n > 2 ? 'Les trois sont prises. À demain !' : `${n} sur 3 aujourd'hui`; } },
     { cle: 'exploits', quand: NOUVEAU_MONDE, nom: 'La maîtrise', texte: 'Trois défis par personnage : un titre, une couleur, une pose.', vue: () => 'baratie_pont.jpg', entrer: 'Voir l\'équipage', dire: (p) => { const { faits, total } = EXPLOITS.bilan(p); return `${pluriel(faits, 'défi')} sur ${total}`; }, qui: (p) => p.equipe[0] },
-    { cle: 'pavillons', quand: FIN, nom: 'Les pavillons', texte: 'Une troisième étoile gagnée avec quatre membres d\'un équipage, et son drapeau est à toi.', vue: () => 'logue_place.jpg', entrer: 'Voir les drapeaux', dire: (p) => `${DRAPEAUX.eus(p).length} sur ${DRAPEAUX.LISTE.length}` },
+    { cle: 'pavillons', quand: GUERRE, nom: 'Les pavillons', texte: 'Une revanche gagnée avec quatre membres d\'un équipage, et son drapeau est à toi.', vue: () => 'logue_place.jpg', entrer: 'Voir les drapeaux', dire: (p) => `${DRAPEAUX.eus(p).length} sur ${DRAPEAUX.LISTE.length}` },
   ];
   const image = (nom) => (nom.includes('.') ? nom : `${nom}.jpg`);
 
@@ -7498,7 +7552,7 @@ if (typeof module !== 'undefined') module.exports = ENTREE;
 
 ;
 // L'annonce d'un chef : une bande de travers fonce depuis la droite, et lui par-dessus, en grand, anime par sa planche. Rien ici ne touche aux regles.
-var BANDEAU = (function (D, T, DOSSIERS, PANTIN, LUEURS) {
+var BANDEAU = (function (D, T, DOSSIERS, PANTIN, LUEURS, FOUDRES) {
   'use strict';
 
   // En ms. lame : la bande arrive ; ombre : lui, encore noir, la rattrape ; eclat : on le reconnait ; rayons : le choc qui suit ; geste : il frappe dans le vide. tenue, ligne : ce qui reste a l'ecran si l'on ne passe pas.
@@ -7522,31 +7576,32 @@ var BANDEAU = (function (D, T, DOSSIERS, PANTIN, LUEURS) {
   }
   /** Tout ce que la toile montre a l'instant ms. */
   function peindre(c, ms, o) {
-    const { planche, ton, clair, calme, marge } = o, fait = calme ? 1 : sortieDouce((ms - TEMPS.ombre) / (TEMPS.eclat - TEMPS.ombre)), apres = ms - TEMPS.eclat, la = calme || apres >= 0;
+    const { planche, ton, clair, calme, marge, aura } = o, fait = calme ? 1 : sortieDouce((ms - TEMPS.ombre) / (TEMPS.eclat - TEMPS.ombre)), apres = ms - TEMPS.eclat, la = calme || apres >= 0;
     c.fillStyle = `rgba(10,4,6,${0.62 * (calme ? 1 : borne(ms / 200))})`; c.fillRect(0, 0, LUEURS.L, LUEURS.H); c.save(); if (la && !calme && apres < 380) { const f = 13 * (1 - apres / 380); c.translate(Math.sin(ms * 0.09) * f, Math.cos(ms * 0.11) * f * 0.7); }
     lame(c, ms, o); const x = LUI.x + (1 - fait) * 900 - (calme ? 0 : Math.min(26, Math.max(0, apres) * 0.011)), taille = la && !calme ? 1 + 0.09 * Math.max(0, 1 - apres / 200) : 1;
     if (la) { LUEURS.halo(c, x, CENTRE, 430, ton, 0.5); if (!calme && apres < TEMPS.rayons) LUEURS.peindre(c, { x: LUI.x, y: CENTRE, ton, clair, ms, vitesse: 0.75 * (1 - apres / TEMPS.rayons), portee: 620, onde: apres / TEMPS.rayons }); }
-    const corps = { x, y: LUI.pied, haut: (PANTIN.prete(planche) ? hauteur(planche, marge) : LUI.haut) * taille, large: LUI.large * taille, ms, sens: -1 }; if (la) PANTIN.dessiner(c, planche, { ...corps, geste: !calme && ms > TEMPS.geste ? ms - TEMPS.geste : null, contour: '#fff3d6', bord: 3 }); else if (ms > TEMPS.ombre) PANTIN.dessiner(c, planche, { ...corps, ton: '#0a0304', contour: ton, bord: 3 });
+    const corps = { x, y: LUI.pied, haut: (PANTIN.prete(planche) ? hauteur(planche, marge) : LUI.haut) * taille, large: LUI.large * taille, ms, sens: -1 }, eclairs = (rang) => { if (aura) FOUDRES.dessiner(c, { x, y: LUI.pied, haut: LUI.haut * 0.8, rang, n: FOUDRES.image(ms, 0, calme), force: aura }); }; if (la) { eclairs(0); PANTIN.dessiner(c, planche, { ...corps, geste: !calme && ms > TEMPS.geste ? ms - TEMPS.geste : null, contour: '#fff3d6', bord: 3 }); eclairs(1); } else if (ms > TEMPS.ombre) PANTIN.dessiner(c, planche, { ...corps, ton: '#0a0304', contour: ton, bord: 3 });
     if (la && !calme) LUEURS.gerbe(c, { x: LUI.x, y: CENTRE + 40, n: 70, force: 520, tons: [ton, clair, '#ffffff', '#ffd36b'] }, apres / 1100); c.restore();
     if (la && !calme && apres < 170) { c.fillStyle = `rgba(255,248,228,${(1 - apres / 170) * 0.8})`; c.fillRect(0, 0, LUEURS.L, LUEURS.H); }
   }
 
   /**
    * Pose la bande sur l'ecran. nom : celui qu'il porte ici ; lieu : le titre du combat ; lignes : ce qu'il dit, puis ce qu'il faut faire.
+   * sous : ce qui remplace son surnom ; ton : la couleur de la bande, a la place de celle de sa rarete ; aura : la force de ses eclairs de Haki, voir foudres.js. Pour un chef qui change de phase, voir phases.js.
    * @param {{ id: string, image: string, nom: string, niveau: number, lieu: string, lignes: { classe: string, texte: string }[] }} chef
    * @param {{ el: Function, dans: HTMLElement, planche: Function, jouer: (nom: string) => void, calme: boolean }} o
    * @returns {{ duree: number, fermer: () => Promise<void> }}
    */
   function poser(chef, { el, dans, planche, jouer, calme }) {
-    const p = D.PERSOS[chef.id], r = T.RARETES[p.rarete] || T.RARETES.elite, surnom = chef.nom === p.nom ? DOSSIERS.surnom(chef.id) : null, police = getComputedStyle(document.documentElement).getPropertyValue('--titre') || 'sans-serif', o = { planche: planche(chef.image), ton: r.couleur, clair: LUEURS.eclaircir(r.couleur, 0.55), nom: chef.nom.toUpperCase(), police, calme }; let eclate = false;
+    const p = D.PERSOS[chef.id], r = T.RARETES[p.rarete] || T.RARETES.elite, surnom = chef.sous || (chef.nom === p.nom ? DOSSIERS.surnom(chef.id) : null), ton = chef.ton || r.couleur, police = getComputedStyle(document.documentElement).getPropertyValue('--titre') || 'sans-serif', o = { planche: planche(chef.image), ton, clair: LUEURS.eclaircir(ton, 0.55), aura: chef.aura || 0, nom: chef.nom.toUpperCase(), police, calme }; let eclate = false;
     const scene = LUEURS.animer(el, 'bandeau-toile', (c, ms) => { peindre(c, ms, { ...o, marge: coupe(scene.toile) }); if (!eclate && (calme || ms >= TEMPS.eclat)) { eclate = true; n.classList.add('montre'); jouer('colere'); } });
-    const n = el('div', { classe: 'bandeau', role: 'status', style: `--halo:${r.couleur}` }, scene.toile, el('div', { classe: 'bandeau-mots' }, el('p', { classe: 'bandeau-lieu' }, chef.lieu, el('b', {}, `Niv. ${chef.niveau}`)), el('h2', { classe: chef.nom.length > 20 ? 'tres-long' : chef.nom.length > 11 ? 'long' : '' }, chef.nom), surnom ? el('p', { classe: 'bandeau-surnom' }, surnom) : null), el('div', { classe: 'bandeau-lignes' }, ...chef.lignes.map((l) => el('p', { classe: l.classe }, l.texte))));
+    const n = el('div', { classe: 'bandeau', role: 'status', style: `--halo:${ton}` }, scene.toile, el('div', { classe: 'bandeau-mots' }, el('p', { classe: 'bandeau-lieu' }, chef.lieu, el('b', {}, `Niv. ${chef.niveau}`)), el('h2', { classe: chef.nom.length > 20 ? 'tres-long' : chef.nom.length > 11 ? 'long' : '' }, chef.nom), surnom ? el('p', { classe: 'bandeau-surnom' }, surnom) : null), el('div', { classe: 'bandeau-lignes' }, ...chef.lignes.map((l) => el('p', { classe: l.classe }, l.texte))));
     if (!calme) jouer('vent'); dans.append(n);
     return { duree: duree(chef.lignes.length), fermer: () => new Promise((ok) => { n.classList.add('sort'); setTimeout(() => { scene.arreter(); n.remove(); ok(); }, calme ? 0 : TEMPS.sortie); }) };
   }
 
   return { TEMPS, LUI, duree, coupe, hauteur, poser };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof DOSSIERS !== 'undefined' ? DOSSIERS : require('./dossiers.js'), typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof DOSSIERS !== 'undefined' ? DOSSIERS : require('./dossiers.js'), typeof PANTIN !== 'undefined' ? PANTIN : require('./pantin.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'), typeof FOUDRES !== 'undefined' ? FOUDRES : require('./foudres.js'));
 if (typeof module !== 'undefined') module.exports = BANDEAU;
 
 ;
@@ -9324,6 +9379,7 @@ var AIDE = (function (MEMENTO) {
       ] : []),
       ['Bonus, malus', '▲ aide, ▼ gêne, avec le nombre de tours restants. Un bonus et son contraire s\'usent tour pour tour : 3 tours contre 2, il en reste 1. En combat, le petit bouton aux deux flèches, en haut à droite, les explique tous.'], ['Force et faiblesse', 'Chacun en a une de chaque. Survole un combattant pour les lire avant de frapper.'],
       ['Soigneurs', 'Seize personnages soignent les leurs : une croix blanche à côté de leurs PV, une trousse sur leur tuile, et un filtre dans l\'écran Équipage. Un « Grand soigneur » ne frappe qu\'avec son attaque simple : toutes ses techniques soignent, dont une en zone. L\'attaque simple de Law soigne aussi deux alliés, où qu\'ils soient, mais ne rapporte pas d\'élan.'],
+      ['Trois phases', 'Akainu, Kaido et Imu se battent seuls, deux fois par manche. À chaque tiers de leur barre, ils changent d\'allure, perdent leurs malus et frappent plus fort. Garde de l\'élan pour la fin.'],
       ['Divins', 'Imu et Joy Boy sont des Souverains à part : un soleil d\'or sur leur tuile, et 2 élan au lieu d\'un à chacun de leurs tours. Un seul par équipe. À la taverne, ils sont trois fois plus rares que les autres Souverains.'],
       ['Liens', 'Deux membres d\'un même groupe au combat se renforcent. Deux ennemis jurés dans ton équipe se gênent.'],
     ] },
@@ -9353,14 +9409,14 @@ var AIDE = (function (MEMENTO) {
       ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.'], ['Naufrage', 'Un abordage qui traîne finit mal : à la longue, l\'eau gagne les ponts.'],
     ] },
     { nom: 'Le Log Pose', regles: [
-      ['La route de Laugh Tale', 'Une fois Elbaf finie, quatre pierres rouges se lisent : les étoiles de revanche, le Log Pose fou, Impel Down et le boss de la semaine. Les quatre lues, la dernière île s\'ouvre. Au bout, un Souverain au choix.'],
-      ['Sur la plage', 'Trois combats à la suite, avec trois équipes. Personne ne se bat deux fois, et une défaite fait tout recommencer. Essaie autant que tu veux. Ton équipe en revient avec le Haki des Rois autour d\'elle, au Classé aussi.'],
+      ['La route de Laugh Tale', 'Une fois Elbaf finie, quatre pierres rouges se lisent : les étoiles de revanche, le Log Pose fou, le fond d\'Impel Down et le boss de la semaine. Les quatre lues, la dernière île s\'ouvre. Au bout, un Souverain au choix.'],
+      ['Sur la plage', 'Les trois combats les plus durs du jeu, à la suite, avec trois équipes. Personne ne se bat deux fois, et une défaite fait tout recommencer. Essaie autant que tu veux. Ton équipe en revient avec le Haki des Rois autour d\'elle, au Classé aussi.'],
       ['Le Log Pose fou', 'Dans l\'onglet Log Pose, une fois Elbaf finie. Le voyage : dix îles au hasard, un Souverain au bout. Emmène dix personnes. À chaque étape, suis une aiguille : plus elle s\'affole, plus l\'île est dure et plus elle rapporte.'],
       ['Bonus et blessures', 'Chaque victoire donne un bonus à choisir, valable jusqu\'au retour. Entre deux îles, les PV ne reviennent qu\'un peu, et qui tombe K.O. ne se relève plus du voyage. Avant chaque combat, change d\'équipe en bas de l\'écran.'],
       ['Le sac et les paliers', 'Au bout du voyage, le sac est à toi. Rentrer avant, ou perdre tout le monde, n\'en laisse que les trois quarts. Un palier gagné ouvre le suivant, plus dur, avec une contrainte de plus. Il n\'y a pas de dernier palier.'],
       ['Le boss de la semaine', 'Un Souverain géant, dix manches, et tout le monde au niveau 40 sans le navire. Seuls les dégâts comptent. Essaie autant que tu veux : ton meilleur assaut entre au classement, remis à zéro chaque lundi.'],
       ['Le voyage de la semaine', 'Un Log Pose fou où tout le monde a les mêmes îles, les mêmes ennemis et les mêmes bonus, au niveau 40. Un seul score, et un classement que tous les joueurs voient. Il change chaque lundi.'],
-      ['Les pavillons', 'Gagne une troisième étoile avec quatre membres d\'un même équipage : son drapeau est à toi, et tu peux le hisser sur ton navire.'],
+      ['Les pavillons', 'Après Marineford. Gagne une revanche avec quatre membres d\'un même équipage : son drapeau est à toi, à hisser sur ton navire. L\'histoire finie, il faut une troisième étoile.'],
       ['Les primes du jour', 'Dès le Nouveau Monde. Deux paris à tenir dans n\'importe quel combat de l\'aventure, et une tête à prendre en un nombre de manches. Trois nouvelles primes à minuit. Les trois dans la journée paient en plus.'],
       ['La maîtrise', 'Dès le Nouveau Monde. Chaque personnage a trois défis : un titre pour ton affiche, une couleur de contour, une pose de combat. Rien de tout cela ne rend plus fort.'],
     ] },
@@ -10460,6 +10516,8 @@ if (typeof module !== 'undefined') module.exports = LEGER;
     Object.entries(attributs).forEach(([k, v]) => { if (k === 'clic') n.addEventListener('click', () => { SONS.jouer('clic'); v(); }); else if (k === 'classe') n.className = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v !== undefined) n.setAttribute(k, v); });
     n.append(...enfants.filter((x) => x !== null && x !== undefined && x !== false)); if (balise === 'button') n.type = 'button'; return n;
   }
+  // La molette sur le bord ou les boutons d'un panneau de la carte fait defiler son texte, comme sur le texte lui-meme.
+  scene.addEventListener('wheel', (ev) => { const panneau = ev.target.closest('.panneau-ile'), texte = panneau && panneau.querySelector('.lieu-page'); if (texte && !texte.contains(ev.target)) texte.scrollTop += ev.deltaY * (ev.deltaMode ? 33 : 1); }, { passive: true });
   /** Change d'ecran. Les bruits du lieu d'avant se taisent ; l'ecran qui en a les remet juste apres. */
   const afficher = (...noeuds) => { conseillerClassique(); SONS.rumeur([]); scene.replaceChildren(...noeuds.filter(Boolean)); const h = scene.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
   function avertir(texte) { const a = el('div', { classe: 'avis', role: 'alert' }, texte); document.getElementById('cadre').append(a); setTimeout(() => a.remove(), 4200); }

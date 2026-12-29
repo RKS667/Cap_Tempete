@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE) {
   'use strict';
 
   let S = null; // scene en cours
@@ -587,7 +587,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);
-    if (i.dechaine) seDechainer(i.uid);
+    if (i.dechaine && !unite(i.uid).phase) seDechainer(i.uid);
   }
 
   const DUREE_COLERE = 1500, HAUTEUR_VOL = 46;
@@ -596,6 +596,17 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const u = unite(uid), v = S.vis[uid], n = el('div', 'annonce colere', `${nomDe(u)} se déchaîne !`); n.setAttribute('role', 'status'); n.append(el('p', '', 'Galvanisé, Protégé, et +2 élan pour son camp.')); S.hud.racine.parentNode.append(n); setTimeout(() => n.remove(), DUREE_COLERE);
     flotter(uid, 'Seconde phase !', '#ff7a5c', 32, 170); eclats(v.x, v.y, '#ff5c4a', 44); S.secousse = Math.max(S.secousse || 0, 14); SONS.jouer('colere');
   }
+  /** De quoi jouer la scene d'un chef en trois phases, voir phase_scene.js. */
+  const outilsDePhase = (uid) => { const u = unite(uid), x = PHASES.lire(u); return { v: S.vis[uid], haut: RENDU.hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1), couleur: x.ton || D.PERSOS[u.id].couleur, ombre: x.ombre, rang: x.rang, calme: S.calme, animer, eclats, effet, son: SONS.jouer, secouer: (n) => { S.secousse = Math.max(S.secousse || 0, n); } }; };
+  /** Un tiers de ses PV est parti : il tombe, sa bande revient, et il se releve autre. Un clic ou Espace passe la bande. */
+  async function changerPhase(uid) {
+    const o = outilsDePhase(uid), x = PHASES.lire(unite(uid)), nom = `Phase ${x.rang} sur ${PHASES.N}`; dire(''); await PHASE_SCENE.flechir(o); if (S.quitte) return;
+    S.e = R.revetir(S.e, uid); const u = unite(uid), chef = { id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: nom, sous: x.titre, ton: x.ton, aura: x.aura, lignes: [{ texte: x.dit, classe: 'annonce-objectif' }] }, bande = S.presenter ? S.presenter(chef, S.hud.racine.parentNode) : null;
+    if (bande) { S.passer = false; await animer(bande.duree, () => S.passer || S.presse, true); S.passer = true; await bande.fermer(); if (S.quitte) return; }
+    flotter(uid, nom, '#ff7a5c', 32, 170); majHaut(); majInfos(); await PHASE_SCENE.dresser(o);
+  }
+  /** Ceux de ces impacts qui changent de phase, l'un apres l'autre. */
+  async function changerPhases(liste) { for (const uid of new Set(liste.filter((i) => i.dechaine && unite(i.uid).phase).map((i) => i.uid))) { if (S.quitte) return; await changerPhase(uid); } }
   const seRelever = (uid) => { flotter(uid, 'Se relève !', '#ffd76a', 30, 150); eclats(S.vis[uid].x, S.vis[uid].y, '#ffd76a', 26); SONS.jouer('cri'); };
   /** Vie volee par l'attaquant, et piquants qu'il s'est pris. */
   function rendreCompte(uid, impacts) {
@@ -611,11 +622,12 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
       else if (i.choc !== undefined) { v.anim = 'touche'; if (i.choc) { v.flash = 0.8; flotter(i.uid, String(i.choc), '#fff', 28); flotter(i.uid, 'Choc !', '#ffb36b', 20); eclats(v.x, v.y, '#ffd9a8', 12); S.secousse = Math.max(S.secousse, 9); SONS.jouer('coup'); } }
       annoncerEtat(i);
     });
-    if (auteur) rendreCompte(auteur, impacts); majHaut(); majInfos(); await attendre(impacts.length ? TEMPO.apresCoup : 80); await Promise.all(impacts.filter((i) => i.plouf).map(culbuter)); await tomber(impacts.filter((i) => i.ko).map((i) => i.uid));
+    if (auteur) rendreCompte(auteur, impacts); majHaut(); majInfos(); await attendre(impacts.length ? TEMPO.apresCoup : 80); await Promise.all(impacts.filter((i) => i.plouf).map(culbuter)); await changerPhases(impacts); await tomber(impacts.filter((i) => i.ko).map((i) => i.uid));
   }
 
-  async function tomber(uids) {
-    if (!uids.length) return; uids.forEach((uid) => { S.vis[uid].anim = 'ko'; flotter(uid, 'K.O.', '#ff8d76', 34); }); SONS.jouer('ko'); await attendre(TEMPO.chute);
+  async function tomber(tous) {
+    for (const uid of tous.filter((id) => (PHASES.lire(unite(id)) || {}).ombre)) { flotter(uid, 'Repoussé !', '#ff8d76', 36); await PHASE_SCENE.effacer(outilsDePhase(uid)); }
+    const uids = tous.filter((id) => S.vis[id].alpha > 0); if (!uids.length) return; uids.forEach((uid) => { S.vis[uid].anim = 'ko'; flotter(uid, 'K.O.', '#ff8d76', 34); }); SONS.jouer('ko'); await attendre(TEMPO.chute);
     await animer(TEMPO.disparition, (p) => uids.forEach((uid) => { S.vis[uid].alpha = 1 - p; }));
   }
 
@@ -626,8 +638,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   async function finDeTour() {
-    const f = R.finirTour(S.e); S.e = f.etat; f.evenements.forEach((x) => { if (x.releve) { seRelever(x.uid); return; } if (x.dechaine) { seDechainer(x.uid); return; } if (x.soin) { flotter(x.uid, x.cause + ' +' + x.soin, '#9ff0bd', 20); return; } flotter(x.uid, x.cause + ' −' + x.montant, '#ffb36b', 22); S.vis[x.uid].flash = 0.7; });
-    if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); }
+    const f = R.finirTour(S.e); S.e = f.etat; f.evenements.forEach((x) => { if (x.releve) { seRelever(x.uid); return; } if (x.dechaine) { if (!unite(x.uid).phase) seDechainer(x.uid); return; } if (x.soin) { flotter(x.uid, x.cause + ' +' + x.soin, '#9ff0bd', 20); return; } flotter(x.uid, x.cause + ' −' + x.montant, '#ffb36b', 22); S.vis[x.uid].flash = 0.7; });
+    if (f.evenements.length) { await attendre(420); const uid = f.evenements[0].uid; if (unite(uid).pv <= 0) await tomber([uid]); } await changerPhases(f.evenements);
     if (S.e.fini || S.quitte) return;
     const s = R.tourSuivant(S.e), avant = S.e; s.sonnes.forEach((uid) => flotter(uid, 'Sonné : passe son tour', '#ffe06b', 20)); const monte = s.etat.terrain !== S.e.terrain, neufs = s.etat.unites.filter((u) => !S.vis[u.uid]); neufs.forEach((u, i) => { S.vis[u.uid] = apparence(u, i); }); S.e = s.etat;
     const lui = unite(S.e.actif), gain = S.e.elan[lui.camp] - avant.elan[lui.camp]; if (gain > 1 && B.elanDuTour(lui)) flotter(lui.uid, `Divin : +${gain} élan`, '#ffe06b', 20);
@@ -758,9 +770,9 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   async function lancer(racine, config) {
     document.querySelectorAll('.note-vol').forEach((n) => n.remove()); // une annonce de la carte ne cache pas le debut d'un combat
-    (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
+    (config.moteur || RENDU).appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].flatMap(PHASES.allures).map(EVOLUTIONS.image)); const e = R.creerCombat(config), controle = new AbortController();
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)])); TRANSE_SCENE.appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].filter(TRANSE.etatDe).map((m) => m.id));
-    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
+    S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, presenter: config.presenter || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, rendreAnneau: null, echo: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, cases: false, presence: 1, reviser: () => {}, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
@@ -781,4 +793,4 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE);

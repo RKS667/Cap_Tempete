@@ -213,8 +213,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   }
 
   /** L'aura du Haki des Rois (foudres.js) : une image derriere lui, une devant, qui claquent. */
-  function porterFoudres(mesh, haut) {
-    const f = haut / UNITE / FOUDRES.TETE, map = X.texture('foudres', FOUDRES.planche, { repete: false });
+  function porterFoudres(mesh, haut, rois) {
+    const force = FOUDRES.forceDe(rois), f = haut / UNITE / FOUDRES.TETE * FOUDRES.FORCES[force].taille, map = X.texture(`foudres${force}`, () => FOUDRES.planche(force), { repete: false });
     return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
   }
   function claquer(o, v, ms, presence) {
@@ -309,7 +309,10 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const incarner = () => S.e.unites.filter((u) => !persos[u.uid]).forEach((u) => { persos[u.uid] = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.rois) persos[u.uid].foudres = porterFoudres(persos[u.uid].mesh, PIXELS[persos[u.uid].id].haut); decor.scene.add(persos[u.uid].mesh); bulles[u.uid] = creerBulle(decor.scene); }); incarner();
+    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
+    /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
     const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };

@@ -3,8 +3,8 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
   'use strict';
 
   const VISE = 0.5, FOND = (nom) => `--vue: url(../assets/scenes/${nom})`, pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  /** On voit l'onglet des le debut. Ses cases s'ouvrent en deux fois : `ouvert` dit quand, `annonce` ce qu'on lit en attendant. */
-  const FIN = { ouvert: P.auBout, annonce: 'Disponible après Elbaf' }, NOUVEAU_MONDE = { ouvert: P.passeAuNouveauMonde, annonce: 'Disponible au Nouveau Monde' };
+  /** On voit l'onglet des le debut. Ses cases s'ouvrent en trois fois : `ouvert` dit quand, `annonce` ce qu'on lit en attendant. */
+  const FIN = { ouvert: P.auBout, annonce: 'Disponible après Elbaf' }, NOUVEAU_MONDE = { ouvert: P.passeAuNouveauMonde, annonce: 'Disponible au Nouveau Monde' }, GUERRE = { ouvert: DRAPEAUX.ouverts, annonce: 'Disponible après Marineford' };
   /** Des que les primes et la maitrise s'ouvrent, les combats se mettent a compter pour elles. */
   const eveiller = (p) => (!NOUVEAU_MONDE.ouvert(p) || (p.chasses && p.exploits) ? p : { ...p, chasses: p.chasses || {}, exploits: p.exploits || {} });
 
@@ -15,7 +15,7 @@ var HORIZON = (function (D, P, N, X, DANGER, DONS, EVOLUTIONS, SAISON, LOGPOSE, 
     { cle: 'colosse', quand: FIN, nom: 'Le boss de la semaine', texte: 'Un Souverain géant, dix manches, et le plus de dégâts possible.', vue: () => PARTANCE.VUES[COLOSSE.duJour().ile] || 'logue_orage', entrer: 'À l\'assaut', dire: () => `${D.PERSOS[COLOSSE.duJour().id].nom}, encore ${SAISON.resteSemaine()}`, qui: () => COLOSSE.duJour().id },
     { cle: 'chasses', quand: NOUVEAU_MONDE, nom: 'Les primes du jour', texte: 'Deux paris à tenir, une tête à prendre. Trois nouvelles chaque jour.', vue: () => 'logue_place.jpg', entrer: 'Voir les primes', dire: (p) => { const n = CHASSES.lire(p).prises.length; return n > 2 ? 'Les trois sont prises. À demain !' : `${n} sur 3 aujourd'hui`; } },
     { cle: 'exploits', quand: NOUVEAU_MONDE, nom: 'La maîtrise', texte: 'Trois défis par personnage : un titre, une couleur, une pose.', vue: () => 'baratie_pont.jpg', entrer: 'Voir l\'équipage', dire: (p) => { const { faits, total } = EXPLOITS.bilan(p); return `${pluriel(faits, 'défi')} sur ${total}`; }, qui: (p) => p.equipe[0] },
-    { cle: 'pavillons', quand: FIN, nom: 'Les pavillons', texte: 'Une troisième étoile gagnée avec quatre membres d\'un équipage, et son drapeau est à toi.', vue: () => 'logue_place.jpg', entrer: 'Voir les drapeaux', dire: (p) => `${DRAPEAUX.eus(p).length} sur ${DRAPEAUX.LISTE.length}` },
+    { cle: 'pavillons', quand: GUERRE, nom: 'Les pavillons', texte: 'Une revanche gagnée avec quatre membres d\'un équipage, et son drapeau est à toi.', vue: () => 'logue_place.jpg', entrer: 'Voir les drapeaux', dire: (p) => `${DRAPEAUX.eus(p).length} sur ${DRAPEAUX.LISTE.length}` },
   ];
   const image = (nom) => (nom.includes('.') ? nom : `${nom}.jpg`);
 

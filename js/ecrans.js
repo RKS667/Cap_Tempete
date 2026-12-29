@@ -36,6 +36,8 @@
     Object.entries(attributs).forEach(([k, v]) => { if (k === 'clic') n.addEventListener('click', () => { SONS.jouer('clic'); v(); }); else if (k === 'classe') n.className = v; else if (v === true) n.setAttribute(k, ''); else if (v !== false && v !== undefined) n.setAttribute(k, v); });
     n.append(...enfants.filter((x) => x !== null && x !== undefined && x !== false)); if (balise === 'button') n.type = 'button'; return n;
   }
+  // La molette sur le bord ou les boutons d'un panneau de la carte fait defiler son texte, comme sur le texte lui-meme.
+  scene.addEventListener('wheel', (ev) => { const panneau = ev.target.closest('.panneau-ile'), texte = panneau && panneau.querySelector('.lieu-page'); if (texte && !texte.contains(ev.target)) texte.scrollTop += ev.deltaY * (ev.deltaMode ? 33 : 1); }, { passive: true });
   /** Change d'ecran. Les bruits du lieu d'avant se taisent ; l'ecran qui en a les remet juste apres. */
   const afficher = (...noeuds) => { conseillerClassique(); SONS.rumeur([]); scene.replaceChildren(...noeuds.filter(Boolean)); const h = scene.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
   function avertir(texte) { const a = el('div', { classe: 'avis', role: 'alert' }, texte); document.getElementById('cadre').append(a); setTimeout(() => a.remove(), 4200); }

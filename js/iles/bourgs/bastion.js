@@ -132,7 +132,7 @@ var BOURG_BASTION = (function (PLUME) {
     histoire: {
       nom: 'La guerre au sommet', bilan: 'Tu étais là à temps. Et ça n\'a pas suffi. Et on t\'a dit merci.', etapes: [
         { fin: ['pere_vu'], texte: 'Tu tombes du ciel en pleine bataille. Va parler, à la proue du Moby Dick.', ou: 'pere' }, { fin: ['fumee_battue'], texte: 'Cours vers l\'échafaud. Une vieille connaissance barre la glace.', ou: 'fumee' }, { fin: ['clef_prise'], texte: 'L\'Impératrice a quelque chose pour toi, au nord de la baie.', ou: 'hancock_glace' }, { fin: ['squard_vu'], texte: 'On crie, du côté du Moby Dick.', ou: 'squard' },
-        { fin: ['mur_passe'], texte: 'Passe la brèche, puis traverse la pluie de lave jusqu\'au mur.', ou: 'breche' }, { fin: ['garp_battu'], texte: 'La place. Un vieil homme barre le dernier pont.', ou: 'garp_pont' }, { fin: ['ace_libre'], texte: 'L\'échafaud. Monte.', ou: 'ace_echafaud' }, { fin: [APRES], texte: 'Tout le monde recule. Les trois amiraux, non.', ou: 'G1' },
+        { fin: ['mur_passe'], texte: 'Passe la brèche, puis traverse la pluie de lave jusqu\'au mur.', ou: 'breche' }, { fin: ['garp_battu'], texte: 'La place. Un vieil homme barre le dernier pont.', ou: 'garp_pont' }, { fin: ['ace_libre'], texte: 'L\'échafaud. Monte.', ou: 'ace_echafaud' }, { fin: [APRES], texte: 'Tout le monde recule. Akainu, non.', ou: 'G1' },
         { fin: ['pere_salue'], texte: 'Quelqu\'un reste debout sur la place, dos au palais. Va le voir.', ou: 'pere_debout' }, { fin: ['depart'], texte: 'Le sous-marin jaune est sorti de la glace, au sud-ouest. Quelqu\'un tient la trappe ouverte.', ou: 'chirurgien' },
       ],
     },

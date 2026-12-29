@@ -2876,7 +2876,7 @@ var BOURG_BASTION = (function (PLUME) {
     histoire: {
       nom: 'La guerre au sommet', bilan: 'Tu étais là à temps. Et ça n\'a pas suffi. Et on t\'a dit merci.', etapes: [
         { fin: ['pere_vu'], texte: 'Tu tombes du ciel en pleine bataille. Va parler, à la proue du Moby Dick.', ou: 'pere' }, { fin: ['fumee_battue'], texte: 'Cours vers l\'échafaud. Une vieille connaissance barre la glace.', ou: 'fumee' }, { fin: ['clef_prise'], texte: 'L\'Impératrice a quelque chose pour toi, au nord de la baie.', ou: 'hancock_glace' }, { fin: ['squard_vu'], texte: 'On crie, du côté du Moby Dick.', ou: 'squard' },
-        { fin: ['mur_passe'], texte: 'Passe la brèche, puis traverse la pluie de lave jusqu\'au mur.', ou: 'breche' }, { fin: ['garp_battu'], texte: 'La place. Un vieil homme barre le dernier pont.', ou: 'garp_pont' }, { fin: ['ace_libre'], texte: 'L\'échafaud. Monte.', ou: 'ace_echafaud' }, { fin: [APRES], texte: 'Tout le monde recule. Les trois amiraux, non.', ou: 'G1' },
+        { fin: ['mur_passe'], texte: 'Passe la brèche, puis traverse la pluie de lave jusqu\'au mur.', ou: 'breche' }, { fin: ['garp_battu'], texte: 'La place. Un vieil homme barre le dernier pont.', ou: 'garp_pont' }, { fin: ['ace_libre'], texte: 'L\'échafaud. Monte.', ou: 'ace_echafaud' }, { fin: [APRES], texte: 'Tout le monde recule. Akainu, non.', ou: 'G1' },
         { fin: ['pere_salue'], texte: 'Quelqu\'un reste debout sur la place, dos au palais. Va le voir.', ou: 'pere_debout' }, { fin: ['depart'], texte: 'Le sous-marin jaune est sorti de la glace, au sud-ouest. Quelqu\'un tient la trappe ouverte.', ou: 'chirurgien' },
       ],
     },
@@ -4566,7 +4566,7 @@ if (typeof module !== 'undefined') module.exports = CHASSE;
 var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   'use strict';
 
-  const VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = Object.keys(DONS.MARQUES).filter((m) => m !== 'c_grand');
+  const VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = DONS.AU_HASARD.filter((m) => m !== 'c_grand');
   // ecus, planches, pieces et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
   const PRIME_AMIRAL = { planches: 12, pieces: 15 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine
   const GENRES = {
@@ -6650,8 +6650,8 @@ var ANNEAU = (function () {
 if (typeof module !== 'undefined') module.exports = ANNEAU;
 
 ;
-// L'aura du Haki des Rois : des eclairs noirs cernes de rouge, qui claquent autour de qui est alle a Laugh Tale (rire.js). Une seule planche, faite une fois, pour les deux rendus : une rangee qui passe derriere lui, une devant.
-// Un combattant la porte quand son unite a `rois: true`. Ce n'est qu'un dessin : elle ne change rien au combat.
+// L'aura du Haki des Rois : des eclairs noirs cernes de rouge, qui claquent autour de qui est alle a Laugh Tale (rire.js), et de certains chefs (phases.js). Une planche par force, faite une fois, pour les deux rendus : une rangee qui passe derriere lui, une devant.
+// Un combattant la porte quand son unite a `rois` : true, comme au retour de Laugh Tale, ou une force de 1 a 3. Ce n'est qu'un dessin : elle ne change rien au combat.
 var FOUDRES = (function () {
   'use strict';
 
@@ -6659,7 +6659,9 @@ var FOUDRES = (function () {
   const PIEDS = 108, CORPS = { x: 52, y: 66, l: 19, h: 38 }; // ou sont ses pieds, et la place qu'il prend au milieu
   const TETE = 74; // combien de pixels de la planche fait celui qui la porte, des pieds a la tete
   const NOIR = '#12060c', ROUGE = '#d81f38', VIF = '#ff7a78', BRAISE = '#7c0f26';
-  const DERRIERE = 13, DEVANT = 5, VIE = 3; // combien d'eclairs dans la boucle, de chaque cote, et combien d'images dure chacun
+  const VIE = 3, FORCES = { 1: { derriere: 7, devant: 2, taille: 0.95 }, 2: { derriere: 13, devant: 5, taille: 1 }, 3: { derriere: 26, devant: 12, taille: 1.24 } }; // VIE : combien d'images dure un eclair ; derriere, devant : combien il y en a dans la boucle ; taille : celle de l'aura entiere
+  /** La force d'une aura : celle que porte `rois`. */
+  const forceDe = (rois) => (FORCES[rois] ? rois : 2);
   const des = (g) => { let s = g >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
   /** Le trajet brise d'un eclair : il part du bord du corps, s'ecarte, et se dedouble parfois. [[x, y]...], et sa branche. */
@@ -6680,24 +6682,24 @@ var FOUDRES = (function () {
     const l = [points, ...(branche ? [branche] : [])]; if (age === VIE - 1) { l.forEach((q) => trait(c, q.slice(1), 1, BRAISE)); points.slice(1).forEach(([x, y]) => { c.fillStyle = ROUGE; c.fillRect(Math.round(x), Math.round(y), 2, 2); }); return; }
     l.forEach((q, i) => trait(c, q, i ? 3 : age ? 4 : 5, ROUGE)); if (!age) points.forEach(([x, y]) => { c.fillStyle = VIF; c.fillRect(Math.round(x) - 3, Math.round(y) - 3, 6, 6); }); l.forEach((q, i) => trait(c, q, i ? 1 : age ? 2 : 3, NOIR));
   }
-  let faite = null;
+  const faites = {};
   /** La planche : N images de large ; en haut, ce qui passe derriere lui ; en bas, ce qui passe devant. */
-  function planche() {
-    if (faite) return faite; faite = document.createElement('canvas'); faite.width = L * N; faite.height = H * 2; const c = faite.getContext('2d'), alea = des(20271);
-    [[DERRIERE, 0], [DEVANT, 1]].forEach(([combien, rang]) => { for (let k = 0; k < combien; k++) { const e = trajet(alea, rang === 1), debut = Math.floor((k + alea() * 0.6) * N / combien); for (let age = 0; age < VIE; age++) { c.save(); c.translate(((debut + age) % N) * L, rang * H); c.beginPath(); c.rect(0, 0, L, H); c.clip(); eclair(c, e, age); c.restore(); } } });
+  function planche(force = 2) {
+    if (faites[force]) return faites[force]; const faite = document.createElement('canvas'), { derriere, devant } = FORCES[force]; faites[force] = faite; faite.width = L * N; faite.height = H * 2; const c = faite.getContext('2d'), alea = des(20271);
+    [[derriere, 0], [devant, 1]].forEach(([combien, rang]) => { for (let k = 0; k < combien; k++) { const e = trajet(alea, rang === 1), debut = Math.floor((k + alea() * 0.6) * N / combien); for (let age = 0; age < VIE; age++) { c.save(); c.translate(((debut + age) % N) * L, rang * H); c.beginPath(); c.rect(0, 0, L, H); c.clip(); eclair(c, e, age); c.restore(); } } });
     return faite;
   }
   /** Quelle image montrer. decalage : chacun la sienne. */
   const image = (ms, decalage = 0, calme = false) => (calme ? 3 : Math.floor((ms + decalage * 3) / PAS) % N);
   /** Pour le rendu classique : la pose sur la toile, autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. rang : 0 derriere lui, 1 devant. */
-  function dessiner(c, { x, y, haut, rang, n, alpha = 1 }) { const f = haut / TETE; c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false; c.drawImage(planche(), n * L, rang * H, L, H, x - CORPS.x * f, y - PIEDS * f, L * f, H * f); c.restore(); }
-  return { L, H, N, PAS, PIEDS, CORPS, TETE, planche, image, dessiner };
+  function dessiner(c, { x, y, haut, rang, n, alpha = 1, force = 2 }) { const f = haut / TETE * FORCES[force].taille; c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false; c.drawImage(planche(force), n * L, rang * H, L, H, x - CORPS.x * f, y - PIEDS * f, L * f, H * f); c.restore(); }
+  return { L, H, N, PAS, PIEDS, CORPS, TETE, FORCES, forceDe, planche, image, dessiner };
 })();
 if (typeof module !== 'undefined') module.exports = FOUDRES;
 
 ;
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -6874,7 +6876,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
     if (v.transe) dessinerHalo(c, v, hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, S.calme ? 0 : t);
-    const foudre = u.rois && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
+    const foudre = u.rois && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence, force: FOUDRES.forceDe(u.rois) } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
     dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1)); if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 1 });
   }
 
@@ -6910,10 +6912,11 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (SOIGNEURS.de(u.id)) { c.fillStyle = '#ffffff'; c.fillRect(x - 8, y, 3, 7); c.fillRect(x - 10, y + 2, 7, 3); } // une croix blanche : il soigne
     if (DIVINS.est(u.id)) { c.fillStyle = '#2a1408'; c.fillRect(x - 12, y - 2, 11, 11); c.fillStyle = '#ffd23f'; [[-7, -2, 1, 11], [-12, 3, 11, 1], [-10, 0, 7, 7]].forEach(([a, b, l, h]) => c.fillRect(x + a, y + b, l, h)); c.fillStyle = '#fffbe0'; c.fillRect(x - 8, y + 2, 3, 3); } // un soleil d'or : c'est un divin
     const part = Math.max(0, v.pv / u.pvMax); c.fillStyle = '#3b2a2a'; c.fillRect(x, y, 72, 7); c.fillStyle = u.camp === S.moi ? '#63c98d' : '#e8674f'; c.fillRect(x, y, 72 * part, 7);
+    if (u.phase) { c.fillStyle = '#10181e'; for (let k = 1; k < PHASES.N; k++) c.fillRect(x + 72 * k / PHASES.N - 1.5, y - 1, 3, 9); } // un cran par tiers : la, il change de phase
     if (ap && ap.montant) { const reste = Math.max(0, u.pv - ap.montant) / u.pvMax; c.fillStyle = '#fff3c9'; c.fillRect(x + 72 * reste, y, 72 * (part - reste), 7); }
     if (R.prepare(u)) { c.fillStyle = '#10181e'; c.fillRect(x - 32, y - 6, 18, 19); c.fillStyle = VIOLET; c.fillRect(x - 30, y - 4, 14, 15); texte(c, '!', x - 23, y + 4, 14, '#10181e', { epais: 0 }); }
     const couronne = S.e.but && S.e.but.uid === u.uid; if (couronne && !ap) dessinerCouronne(c, q.x, y - 6);
-    if (u.marques.length && !ap) { const m = DONS.lire(u.marques[0]); texte(c, m.nom, q.x, y - (couronne ? 34 : 13), 15, m.couleur, { epais: 4 }); }
+    if (u.marques.length && !ap) { const m = DONS.lire(u.marques[0]); texte(c, u.phase ? `Phase ${u.phase} sur ${PHASES.N}` : m.nom, q.x, y - (couronne ? 34 : 13), 15, m.couleur, { epais: 4 }); }
     const place = (i) => [x - 13 + (i % 4) * 23, y + 11 + Math.floor(i / 4) * 15], etats = Object.entries(u.etats); etats.forEach(([k, tours], i) => dessinerJeton(c, B.ETATS[k], tours, ...place(i))); if (R.flechee(S.e, u)) dessinerDemiTour(c, ...place(etats.length));
     c.globalAlpha = 1;
   }
@@ -7079,7 +7082,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
   return { L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES);
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES);
 
 ;
 // Marques au sol et jets des epreuves, rendu classique. Les teintes servent aussi au rendu HD (js/hd/marques3d.js).

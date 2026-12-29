@@ -32,7 +32,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     vit: n((v) => `+${v} en vitesse`), mouvement: n((v) => `+${plusieurs(v, 'case')} de déplacement`), portee: n((v) => `+${v} de portée pour son attaque simple`), dos: n((v) => `Encore ${pct(v)} de dégâts en plus dans le dos`),
     epines: n((v) => `Renvoie ${pct(v)} des dégâts reçus au contact`), vol: n((v) => `Récupère ${pct(v)} des dégâts infligés`), regen: n((v) => `Récupère ${String(Math.round(v * 1000) / 10).replace('.', ',')} % de ses PV à chaque tour`), soinKo: n((v) => `Récupère ${pct(v)} de ses PV à chaque K.O.`),
     elan: n((v) => `+${v} élan pour l'équipe au début du combat`), elanKo: n((v) => `+${v} élan de plus à chaque K.O.`), sursaut: haut((v) => `Une fois par combat, se relève avec ${pct(v)} de ses PV`), soigne: n((v) => `Rend ${pct(v)} de leurs PV à ses voisins à chaque tour`),
-    eclat: n((v) => `Son attaque simple touche aussi les voisins de la cible, à ${pct(v)}`), poussee: n((v) => `Son attaque simple repousse de ${plusieurs(v, 'case')}`), seconde: n((v) => `Sous ${pct(v)} de ses PV, il se déchaîne`),
+    eclat: n((v) => `Son attaque simple touche aussi les voisins de la cible, à ${pct(v)}`), poussee: n((v) => `Son attaque simple repousse de ${plusieurs(v, 'case')}`), seconde: n((v) => `Sous ${pct(v)} de ses PV, il se déchaîne`), phases: haut((v) => `Se bat en ${v} phases, une par tiers de ses PV`),
     vole: oui('Passe par-dessus les obstacles, l\'eau et les gens'), nage: oui('Ne perd rien en tombant à l\'eau'), sol: oui('Ne craint ni les braises ni la marée'), enchaine: oui('Une fois par combat, rejoue juste après un K.O.'), rois: oui('Au début du combat, plie les rangs inférieurs : Affaiblis, ou Sonnés s\'ils sont bien plus faibles'),
     depart: l((v) => `Commence chaque combat ${noms(v)}`), retour: l((v) => `Redevient ${noms(v)} toutes les 3 manches`), pose: l((v) => `Son attaque simple ${v.map((k) => POSER[k]).join(' et ')}`),
     inflige: regle(direInflige), subit: regle(direSubit), immunise: regle((v) => `Jamais ${noms(v)}`), vigilant: regle(() => 'Le frapper de dos ou de flanc ne donne aucun bonus'), inebranlable: regle(() => 'Impossible à repousser'),
@@ -57,7 +57,9 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     c_vorace: { nom: 'Vorace', texte: 'Récupère 30 % des dégâts qu\'il inflige.', effet: { vol: 0.3 }, couleur: '#ff7f9b' },
     c_grand: { nom: 'Grand chef', texte: 'Sous la moitié de ses PV, il se déchaîne : Galvanisé, Protégé et +2 élan pour son camp.', effet: { seconde: 0.5 }, couleur: '#ff5c4a' },
     c_increvable: { nom: 'Increvable', texte: 'Se relève une fois, avec la moitié de ses PV et en colère.', effet: { sursaut: 0.5 }, couleur: '#ffd76a' },
+    c_trois: { nom: 'Trois phases', texte: 'À chaque tiers de ses PV, il change d\'allure, perd ses malus et frappe plus fort. Aucun coup ne saute une phase.', effet: { phases: 3 }, couleur: '#ff5c4a' }, // seulement pour ceux de phases.js
   };
+  const AU_HASARD = Object.keys(MARQUES).filter((m) => m !== 'c_trois'); // celles qu'on peut donner a n'importe qui
 
   // --- betes de mer : des mini-boss, voir monstres.js ---------------------------------------------
   const FAUVES = { b_geante: { nom: 'Géante', texte: 'Plus du double de PV, impossible à repousser, chez elle dans l\'eau. Se déchaîne sous la moitié de ses PV.', effet: { pv: 2.3, atk: 1.12, nage: true, inebranlable: true, seconde: 0.5 }, couleur: '#6fd6ff' } };
@@ -116,6 +118,6 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

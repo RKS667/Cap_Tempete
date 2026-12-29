@@ -1,4 +1,4 @@
-// Les drapeaux des grands equipages. Une fois l'histoire finie, qui gagne la troisieme etoile d'une ile avec quatre personnes du meme equipage y plante leur drapeau, et le garde. Rien qui change un combat : de quoi pavoiser son navire. Donnees et calculs purs.
+// Les drapeaux des grands equipages. Apres Marineford, qui gagne une revanche avec quatre personnes du meme equipage y plante leur drapeau, et le garde ; une fois l'histoire finie, il faut que ce soit la troisieme etoile. Rien qui change un combat : de quoi pavoiser son navire. Donnees et calculs purs.
 // Dans l'histoire, un drapeau suffit a proteger une ile : celui de Barbe Blanche l'a fait pendant des annees. p.drapeaux : [cle], dans l'ordre ou on les a gagnes.
 var DRAPEAUX = (function (B) {
   'use strict';
@@ -36,8 +36,11 @@ var DRAPEAUX = (function (B) {
   const eus = (p) => (Array.isArray(p.drapeaux) ? p.drapeaux.filter((cle, k, l) => lire(cle) && l.indexOf(cle) === k) : []);
   /** Ceux que cette equipe planterait, sans ceux qu'on a deja. */
   const neufs = (p, equipe = p.equipe) => LISTE.filter((d) => !eus(p).includes(d.cle) && equipe.length >= MEMBRES && equipe.filter((id) => membres(d.cle).includes(id)).length >= MEMBRES).map((d) => d.cle);
+  const ILE = 'bastion', ouverts = (p) => p.gagnees.includes(ILE); // Marineford : c'est la que le drapeau de Barbe Blanche a cesse de proteger ses iles
+  /** Ce qu'il faut gagner pour en planter un. etoiles : l'histoire est finie. */
+  const direComment = (etoiles) => (etoiles ? 'Gagne la troisième étoile d\'une île' : 'Gagne une revanche');
   /** La partie, avec ces drapeaux en plus. */
   const planter = (p, cles) => (cles.length ? { ...p, drapeaux: [...eus(p), ...cles] } : p);
-  return { MEMBRES, PRIME, LISTE, lire, nomDe, membres, eus, neufs, planter };
+  return { MEMBRES, PRIME, LISTE, lire, nomDe, membres, eus, neufs, planter, ouverts, direComment };
 })(typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'));
 if (typeof module !== 'undefined') module.exports = DRAPEAUX;

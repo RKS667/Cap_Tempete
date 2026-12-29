@@ -28,7 +28,7 @@ var POUVOIRS = (function () {
 
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
   const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du dernier coup qu'elle a subi
-  const TEMPETE = 0.2; // ce que la tempete de Dragon fait a chacun, en part d'une attaque simple : a 0,4 il depasse tout le monde de dix niveaux
+  const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
     // --- legendes
     katakuri: { nom: 'L\'avenir d\'avance', texte: 'Quand un ennemi prépare un coup, il devient Insaisissable. +40 % de dégâts sur un ennemi qui prépare un coup.',
@@ -128,8 +128,8 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
     // --- ceux qui le deviennent
-    dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur inflige 20 % d\'une attaque simple.', plus: 'le vent efface tous les malus, repousse deux ennemis et les blesse.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous
-      manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.purger(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2); return proches.reduce((s, c) => { const q = O.pousser(s, u, c.uid, 1), la = enVie(q, c.uid, O); return la ? O.infliger(q, u, c.uid, O.estimer(q, O.unite(q, u.uid), la, 'attaque').montant * TEMPETE) : q; }, O.montrer(libere, u)); } },
+    dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur enlève 5 % de leurs PV.', plus: 'le vent efface tous les malus, repousse deux ennemis et leur enlève 5 % de leurs PV.', // a tous les ennemis, il passait devant les deux Divins ; mesures : recherche/53-dragon-souverain.md
+      manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.purger(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2), souffle = proches.reduce((s, c) => O.pousser(s, u, c.uid, 1), O.montrer(libere, u)); return proches.reduce((s, c) => (enVie(s, c.uid, O) ? O.infliger(s, u, c.uid, assise(c) * TEMPETE) : s), souffle); } },
     loki_sacre: { sacre: true, nom: 'La colère de Nidhogg', texte: 'Tous les 2 coups portés, la foudre glacée tombe sur tous les ennemis : 30 % des dégâts du dernier coup, et ils sont Ralentis.', plus: 'la foudre tombe tous les 2 coups au lieu de 3, et ralentit tous les ennemis.', compte: { nom: 'Orage', sur: 2 },
       apres: (e, u, x, O) => foudroyer(e, u, x, O, { tous: COLERE.tous, part: COLERE.part, gel: true }) },
     luffy: { sacre: true, nom: 'Tout devient caoutchouc', texte: 'Une fois par manche, le coup qu\'il reçoit rebondit : il n\'en sent que la moitié, l\'attaquant prend l\'autre. Chaque rebond : +8 % de dégâts, cinq fois au plus.',

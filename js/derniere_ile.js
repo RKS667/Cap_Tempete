@@ -17,7 +17,7 @@ var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS
   let planche = null;
   /** Quelqu'un, avec l'aura du Haki des Rois autour de lui. */
   function aureole(el, image, vignette, haut = 150) {
-    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `foudre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
+    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `eclair-rois r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
   }
 
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix, barre(), nommer(), embarquer(id), retour() }. */

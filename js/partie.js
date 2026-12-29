@@ -1,5 +1,5 @@
 // Partie en cours : equipage, ecus, iles ouvertes, recrutement, sauvegarde. Fonctions pures sauf la sauvegarde.
-var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX) {
+var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES) {
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
@@ -42,7 +42,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], col: [2.3, 1.27] },
+    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], bastion: [0.7, 0.6], forge: [0.68, 0.82], col: [1.9, 1] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -107,7 +107,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function marquer(m, cle, rang = 0) {
     const talents = DONS.arbre(m.id, m.niveau).filter((x) => x.ouvert).map((x, i) => `${m.id}:${x.choix[(rang + i) % x.choix.length]}`), dons = cle ? [cle, ...talents] : talents; return dons.length ? { ...m, dons } : m;
   }
-  const MARQUES = Object.keys(DONS.MARQUES), UN_SUR = 3;
+  const MARQUES = DONS.AU_HASARD, UN_SUR = 3;
   /** Combien d'evolutions a l'equipe de combat, en moyenne. */
   const stadeMoyen = (p) => Math.floor(p.equipe.reduce((s, id) => s + (membre(p, id).stade || 0), 0) / p.equipe.length);
   /** Un adversaire de retour sur trois a evolue, jamais plus que l'equipe : tant qu'elle n'a pas evolue, eux non plus. Seulement vers son apogee : ses autres tenues racontent une autre epoque. */
@@ -116,7 +116,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     return { ...m, stade: rang, forme: cle, dons: [...(m.dons || []), ...EVOLUTIONS.dons({ id: m.id, stade: rang, forme: cle })] };
   }
   /** Champions d'un combat, pour les recompenses. */
-  const champions = (ennemis) => ennemis.filter((m) => (m.dons || []).some((d) => MARQUES.includes(d))).length;
+  const champions = (ennemis) => ennemis.filter((m) => (m.dons || []).some((d) => Object.hasOwn(DONS.MARQUES, d))).length;
 
   /** Equipes qui debarquent apres la premiere, au palier de l'ile. Une ile gagnee n'a plus de vagues : ses retours restent courts. */
   function vaguesDe(p, idIle) {
@@ -214,8 +214,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const habiller = (i, m) => ((i.formes || {})[m.id] ? { ...m, forme: i.formes[m.id] } : m);
   const RETOUR_DE_SEUL = 4; // la ou l'histoire met quelqu'un seul contre tous, Imu a Elbaf, sa revanche se joue avec les siens, comme elle l'annonce
   function ennemisDe(p, idIle) {
-    const i = ile(idIle), max = nombreEnnemis(i);
-    if (p.gagnees.includes(idIle)) return ennemisDeRetour(p, i, i.seul ? RETOUR_DE_SEUL : max);
+    const i = ile(idIle), max = i.seul ? 1 : nombreEnnemis(i);
+    if (p.gagnees.includes(idIle)) return ennemisDeRetour(p, i, i.ennemis.length > 1 ? nombreEnnemis(i) : i.seul ? RETOUR_DE_SEUL : max);
     const inconnus = i.ennemis.filter((id) => i.ennemis.length <= max || !possede(p, id));
     const liste = inconnus.length >= max || i.ennemis.length <= max ? inconnus : i.ennemis.filter((id) => id !== p.capitaine);
     return niveaux(liste.slice(0, max), palier(i)).map((m, n) => habiller(i, marquer({ ...m, ...(nomSurPlace(i, n) ? { surnom: nomSurPlace(i, n) } : {}), ...(i.seul ? { seul: true } : {}) }, (i.marques || [])[n], n))); // chef : le nom du premier adversaire, quand il en a un a lui
@@ -224,7 +224,10 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Sur une ile gagnee, un grand nom du lieu attend sa revanche avec les siens (voir rivaux.js), au niveau de l'equipe. Il peut etre a bord ; mais personne de l'equipe de combat n'est en face. */
   const enFace = (p) => (id) => !p.equipe.includes(id), afficheDe = (p, i) => RIVAUX.affiche(i, Math.max(0, ((p.retours || {})[i.id] || 0) - 1), enFace(p));
   const motDeRevanche = (p, i) => RIVAUX.mot(afficheDe(p, i), enFace(p));
+  /** La ou l'histoire met un chef en trois phases seul contre tous, sa revanche se joue comme ca aussi, quand c'est son tour. */
+  const seulAuRetour = (p, i) => { const [chef] = afficheDe(p, i).qui[0].split(':'); return Boolean(i.seul && chef === i.ennemis[0] && PHASES.de(chef) && enFace(p)(chef)); };
   function ennemisDeRetour(p, i, max) {
+    if (seulAuRetour(p, i)) { const surnom = nomSurPlace(i, 0), forme = (i.formes || {})[i.ennemis[0]]; return niveaux([i.ennemis[0]], (etoile(p, i.id) || { niveau: niveauRevanche(p) }).niveau).map((m) => ({ ...marquer(m, PHASES.MARQUE), ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), seul: true, grade: gradeAttendu(m.id, m.niveau) })); }
     const graine = D.ILES.indexOf(i) * 7919 + ((p.retours || {})[i.id] || 0) * 104729 + 17; let g = graine;
     const tirer = () => { const t = R.tirage(g); g = t.graine; return t.valeur; }, choisis = RIVAUX.equipe(i, max, afficheDe(p, i), enFace(p), tirer), noms = choisis.map(({ id, surnom = nomSurPlace(i, i.ennemis.indexOf(id)), forme = (i.formes || {})[id] }) => ({ ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}) })); // un costume reste un costume : il n'evolue pas
     return niveaux(choisis.map((x) => x.id), (etoile(p, i.id) || { niveau: niveauRevanche(p) }).niveau).map((m, n) => ({ ...(noms[n].forme ? (_, rival) => rival : evoluerRival)(p, marquer(m, n === 0 ? MARQUES[graine % MARQUES.length] : null, n + graine), n + graine), ...noms[n], grade: gradeAttendu(m.id, m.niveau) })); // un champion attend a chaque retour
@@ -417,7 +420,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
       defis: { ...p0.defis, [idIle]: [...defisDe(p0, idIle), ...defis] }, retours: { ...p0.retours, [idIle]: ((p0.retours || {})[idIle] || 0) + 1 }, revanches: { ...p0.revanches, [idIle]: 0 }, reputation: Math.min(REPUTATION.max, reputation(p0) + (premiere && !repousse(p0, idIle) ? 1 : 0)), ...(jouee ? { etoiles: ETOILES.prendre(p0, idIle) } : premiere ? {} : { alerte: Math.min(ALERTE.max, alerte(p0) + 1) }),
     };
     const { partie, payes } = etat ? suivreContrats(avant, { ...faitsDe(etat, ennemis), avant: p0.equipage }) : { partie: avant, payes: [] };
-    const drapeaux = jouee && jouee.rang === ETOILES.TOTAL - 1 ? DRAPEAUX.neufs(p0) : [], offertes = (premiere ? OFFERTES.ile : jouee ? jouee.offertes : 0) + drapeaux.length * DRAPEAUX.PRIME.offertes, pieces = premiere ? PIECES_ILE : 0; // jamais de pieces d'evolution dans une revanche
+    const drapeaux = !premiere && DRAPEAUX.ouverts(p0) && (!jouee || jouee.rang === ETOILES.TOTAL - 1) ? DRAPEAUX.neufs(p0) : [], offertes = (premiere ? OFFERTES.ile : jouee ? jouee.offertes : 0) + drapeaux.length * DRAPEAUX.PRIME.offertes, pieces = premiere ? PIECES_ILE : 0; // jamais de pieces d'evolution dans une revanche
     return { partie: DRAPEAUX.planter(gagnerPieces(offrir(partie, offertes), pieces), drapeaux), bilan: { ecus, xp, offertes, pieces, drapeaux, ...(jouee ? { etoile: { neuve: !jouee.refaite, prises: ETOILES.prises(partie, idIle) } } : {}), planches, montees, maitrises, recrues: [], premiere, defis, foudre, payes, nouvelles: [], renom: [N.renom(p0), N.renom(partie)] } };
   }
 
@@ -487,5 +490,5 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;

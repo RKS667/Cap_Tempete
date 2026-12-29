@@ -15,9 +15,9 @@
 
 /* quelqu'un et ses foudres : la planche defile, une image a la fois */
 .rire-aura { position: relative; display: grid; place-items: end center; justify-self: center; } .rire-aura canvas { position: relative; z-index: 1; }
-.foudre { position: absolute; left: 50%; bottom: -10%; width: 138%; aspect-ratio: 104 / 120; transform: translateX(-50%); background: var(--foudres) 0 0 / calc(var(--images) * 100%) 200% no-repeat; image-rendering: pixelated; animation: foudre 1.31s steps(16, jump-none) infinite; } .foudre.r1 { z-index: 2; background-position-y: 100%; }
-@keyframes foudre { from { background-position-x: 0; } to { background-position-x: 100%; } }
-[data-animations="calmes"] .foudre { animation: none; background-position-x: 20%; }
+.eclair-rois { position: absolute; left: 50%; bottom: -10%; width: 138%; aspect-ratio: 104 / 120; transform: translateX(-50%); background: var(--foudres) 0 0 / calc(var(--images) * 100%) 200% no-repeat; image-rendering: pixelated; animation: eclair-rois 1.31s steps(16, jump-none) infinite; } .eclair-rois.r1 { z-index: 2; background-position-y: 100%; }
+@keyframes eclair-rois { from { background-position-x: 0; } to { background-position-x: 100%; } }
+[data-animations="calmes"] .eclair-rois { animation: none; background-position-x: 20%; }
 
 /* --- la plage --- */
 .rire-plage { position: absolute; inset: 0; }
