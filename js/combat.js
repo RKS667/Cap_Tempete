@@ -1,5 +1,5 @@
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX) {
   'use strict';
 
   let S = null; // scene en cours
@@ -649,12 +649,17 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     await montrerPouvoirs();
   }
 
+  /** La bande d'un chef qui arrive apres les siens, seul, pour ses trois phases. */
+  async function annoncerArrivee(u) {
+    const x = PHASES.lire(u), bande = S.presenter({ id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`, sous: x.titre, lignes: [{ texte: VOIX.defi(u.id), classe: 'annonce-objectif' }].filter((l) => l.texte) }, S.hud.racine.parentNode);
+    await animer(bande.duree, () => S.passer || S.presse, true); S.passer = true; await bande.fermer();
+  }
   /** Une nouvelle equipe arrive en courant par la droite. */
   async function accueillir(neufs) {
-    const n = el('div', 'annonce', `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`); n.setAttribute('role', 'status'); n.append(el('p', '', neufs.map(nomDe).join(', '))); R.vivants(S.e, 'joueur').forEach((u) => flotter(u.uid, 'Reprend son souffle', '#9ff0bd', 20));
-    S.hud.racine.parentNode.append(n); SONS.jouer('cri'); majHaut(); majSurbrillance(); neufs.forEach((u) => { const v = S.vis[u.uid]; v.x += 260; v.alpha = 0; v.anim = 'course'; });
+    const chef = neufs.find((u) => u.phase && S.presenter), n = el('div', 'annonce', `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`); n.setAttribute('role', 'status'); n.append(el('p', '', neufs.map(nomDe).join(', '))); R.vivants(S.e, 'joueur').forEach((u) => flotter(u.uid, 'Reprend son souffle', '#9ff0bd', 20));
+    if (!chef) S.hud.racine.parentNode.append(n); SONS.jouer('cri'); majHaut(); majSurbrillance(); neufs.forEach((u) => { const v = S.vis[u.uid]; v.x += 260; v.alpha = 0; v.anim = 'course'; });
     await Promise.all(neufs.map((u) => { const v = S.vis[u.uid], q = RENDU.proj(u.x, u.y); return animer(TEMPO.debarque, (p) => { v.alpha = Math.min(1, p * 2.5); v.x = q.x + 260 * (1 - doux(p)); }); }));
-    neufs.forEach((u) => { S.vis[u.uid].anim = 'attente'; }); S.passer = false; await animer(TEMPO.vague, () => S.passer, true); S.passer = true; n.remove();
+    neufs.forEach((u) => { S.vis[u.uid].anim = 'attente'; }); S.passer = false; if (chef) await annoncerArrivee(chef); else await animer(TEMPO.vague, () => S.passer, true); S.passer = true; n.remove();
   }
   function compterPoints(avant, apres) {
     const [moi, eux] = ['joueur', 'ennemi'].map((c) => apres[c] - avant[c]); if (!moi && !eux) return;
@@ -793,4 +798,4 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX);

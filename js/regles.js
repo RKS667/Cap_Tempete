@@ -81,7 +81,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -123,9 +123,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * « chrono:n » : battre le chef avant la fin de la manche n. « garde:n » : battre le chef sans que les siens finissent n fois une manche dans le lieu defendu. « sortie:n » : a partir de la manche n, la finir avec tous les siens encore debout sur le quai.
    */
   const AVANCE = 1.5; // aux drapeaux, il leur faut plus de points qu'a toi : le temps de comprendre et de monter les deloger
-  function lireBut(but) {
+  function lireBut(but, uid) {
     if (!but) return null;
-    const [type, n] = but.split(':'); return { chef: { type, uid: 'e0' }, chrono: { type, uid: 'e0', limite: Number(n) }, garde: { type, uid: 'e0', points: Number(n) }, prise: { type, points: Number(n), leurs: Math.ceil(Number(n) * AVANCE) }, sortie: { type, arrivee: Number(n) }, tenir: { type, manches: Number(n) } }[type];
+    const [type, n] = but.split(':'); return { chef: { type, uid }, chrono: { type, uid, limite: Number(n) }, garde: { type, uid, points: Number(n) }, prise: { type, points: Number(n), leurs: Math.ceil(Number(n) * AVANCE) }, sortie: { type, arrivee: Number(n) }, tenir: { type, manches: Number(n) } }[type];
   }
 
   /** Le terrain, drapeaux poses sur toutes les cases ou l'on peut marcher. */
@@ -156,9 +156,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0 }) {
     const faveurs = { ...FAVEURS, ...choisies };
-    const objectif = lireBut(but);
+    const objectif = lireBut(but, 'e' + meneur); // meneur : son rang dans l'ordre ou ils arrivent, quand le chef vient apres les siens
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
     const eux = ennemis.slice(0, 4).map((m, i) => m.case || [COLS - 1 - PLACES[i][0], PLACES[i][1]]);
     const sol = terrain && objectif && objectif.type === 'prise' ? { ...terrain, ...Object.fromEntries(BORNES.map((c) => [c, 'borne'])) } : terrain, entamer = (u) => ({ ...u, pv: Math.max(1, Math.round(u.pvMax * (1 - faveurs.bordee))) });
@@ -580,7 +580,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: gagnerElan(maj(e, uid, neuf), u.camp, x.elan), dechaine: true };
   }
   /** Il prend l'allure de sa phase. A part, pour que l'ecran le montre tomber avant de se relever autre. */
-  const revetir = (e, uid) => { const u = unite(e, uid); return u.phase ? maj(e, uid, PHASES.allure(PHASES.de(u.id)[u.phase - 1])) : e; };
+  const revetir = (e, uid) => { const u = unite(e, uid); return u.phase ? maj(e, uid, PHASES.allure(PHASES.de(u)[u.phase - 1])) : e; };
   /** La seconde phase d'un grand chef ordinaire, une fois sous la moitie de ses PV. */
   function dechainer(e, uid) {
     const u = unite(e, uid); if (!u.dons.seconde || u.dechaine || u.camp !== 'ennemi' || u.pv <= 0 || u.pv > u.pvMax * u.dons.seconde) return { etat: e, dechaine: false };
@@ -741,7 +741,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   // --- deroulement ----------------------------------------------------------
   function verifierFin(e) {
     if (!vivants(e, 'joueur').length) return { ...e, fini: 'defaite' };
-    const chefTombe = e.but && e.but.uid && !vivant(unite(e, e.but.uid));
+    const chef = e.but && e.but.uid && unite(e, e.but.uid), chefTombe = chef && !vivant(chef); // il n'est peut-etre pas encore arrive
     return chefTombe || (!vivants(e, 'ennemi').length && !e.vagues.length) ? { ...e, fini: 'victoire' } : e;
   }
 
@@ -799,7 +799,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function debarquer(e0) {
     const [equipe, ...vagues] = e0.vagues, rejoue = e0.file[0] === e0.actif ? [e0.actif] : [], places = [...PLACES.map(([x, y]) => [COLS - 1 - x, y]), ...Array.from({ length: COLS * LIGNES }, (_, i) => [COLS - 1 - Math.floor(i / LIGNES), i % LIGNES])], depart = e0.unites.filter((u) => u.camp === 'ennemi').length;
     return equipe.slice(0, PLACES.length).reduce((e, m, i) => {
-      const [x, y] = places.find(([px, py]) => libre(e, px, py) && !['piege', 'eau'].includes(terrainEn(e, px, py))) || places.find(([px, py]) => libre(e, px, py)), u = creerUnite('e' + (depart + i), m, 'ennemi', x, y), pvMax = Math.round(u.pvMax * e.vigueur.pv);
+      const [x, y] = places.find(([px, py]) => libre(e, px, py) && !['piege', 'eau'].includes(terrainEn(e, px, py))) || places.find(([px, py]) => libre(e, px, py)), u = creerUnite('e' + (depart + i), m, 'ennemi', x, y), pvMax = Math.round(u.pvMax * e.vigueur.pv * (e.but && e.but.uid === u.uid ? PV_CHEF : 1));
       return { ...e, unites: [...e.unites, { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * e.vigueur.atk) }] };
     }, { ...souffler(e0), vagues, vague: e0.vague + 1, file: rejoue });
   }

@@ -2156,7 +2156,7 @@ if (typeof module !== 'undefined') module.exports = PHASE_SCENE;
 
 ;
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX) {
   'use strict';
 
   let S = null; // scene en cours
@@ -2806,12 +2806,17 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     await montrerPouvoirs();
   }
 
+  /** La bande d'un chef qui arrive apres les siens, seul, pour ses trois phases. */
+  async function annoncerArrivee(u) {
+    const x = PHASES.lire(u), bande = S.presenter({ id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`, sous: x.titre, lignes: [{ texte: VOIX.defi(u.id), classe: 'annonce-objectif' }].filter((l) => l.texte) }, S.hud.racine.parentNode);
+    await animer(bande.duree, () => S.passer || S.presse, true); S.passer = true; await bande.fermer();
+  }
   /** Une nouvelle equipe arrive en courant par la droite. */
   async function accueillir(neufs) {
-    const n = el('div', 'annonce', `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`); n.setAttribute('role', 'status'); n.append(el('p', '', neufs.map(nomDe).join(', '))); R.vivants(S.e, 'joueur').forEach((u) => flotter(u.uid, 'Reprend son souffle', '#9ff0bd', 20));
-    S.hud.racine.parentNode.append(n); SONS.jouer('cri'); majHaut(); majSurbrillance(); neufs.forEach((u) => { const v = S.vis[u.uid]; v.x += 260; v.alpha = 0; v.anim = 'course'; });
+    const chef = neufs.find((u) => u.phase && S.presenter), n = el('div', 'annonce', `Vague ${S.e.vague} sur ${S.e.vaguesTotal}`); n.setAttribute('role', 'status'); n.append(el('p', '', neufs.map(nomDe).join(', '))); R.vivants(S.e, 'joueur').forEach((u) => flotter(u.uid, 'Reprend son souffle', '#9ff0bd', 20));
+    if (!chef) S.hud.racine.parentNode.append(n); SONS.jouer('cri'); majHaut(); majSurbrillance(); neufs.forEach((u) => { const v = S.vis[u.uid]; v.x += 260; v.alpha = 0; v.anim = 'course'; });
     await Promise.all(neufs.map((u) => { const v = S.vis[u.uid], q = RENDU.proj(u.x, u.y); return animer(TEMPO.debarque, (p) => { v.alpha = Math.min(1, p * 2.5); v.x = q.x + 260 * (1 - doux(p)); }); }));
-    neufs.forEach((u) => { S.vis[u.uid].anim = 'attente'; }); S.passer = false; await animer(TEMPO.vague, () => S.passer, true); S.passer = true; n.remove();
+    neufs.forEach((u) => { S.vis[u.uid].anim = 'attente'; }); S.passer = false; if (chef) await annoncerArrivee(chef); else await animer(TEMPO.vague, () => S.passer, true); S.passer = true; n.remove();
   }
   function compterPoints(avant, apres) {
     const [moi, eux] = ['joueur', 'ennemi'].map((c) => apres[c] - avant[c]); if (!moi && !eux) return;
@@ -2950,7 +2955,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX);
 
 ;
 // Dos des cartes de l'equipage : les trois attaques decrites, et jouees en boucle sur une mini-grille.
@@ -3532,7 +3537,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Vrai si l'on peut agir dessus : pas sur un simple decor, ni sur un mur creux que personne n'a remarque. */
   const touchable = (p, o) => visible(p, o) && !['bande', 'passage', 'repere'].includes(o.genre) && !(o.genre === 'coffre' && ouvert(p, o)) && !(o.type === 'gouffre' && fait(p, o.cle)) && !(o.type === 'mur' && !flaire(p)) && !(o.genre === 'chose' && !(o.jeu && !PASSIFS.includes(o.jeu) && epreuve(p)) && !sceneDe(p, o));
   /** Le drapeau de l'equipage flotte quand l'ile est gagnee et son gardien absent. */
-  const hisse = (p) => conquise(p) && (p.escale.battus.includes('G1') || !p.escale.revanche);
+  const REPRISE = 'reprise', hisse = (p) => conquise(p) && (p.escale.battus.some((x) => x === 'G1' || x === REPRISE) || !p.escale.revanche); // REPRISE : le grand nom du lieu a ete battu pendant cette visite, et le suivant est deja la
   /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
   function theatre(p, o) {
     const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre) && q.cle !== o.cle); // une bete du decor qui se bat n'y est plus
@@ -3648,9 +3653,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
   const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p, hausse = 1 + P.partAlerte(p)) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * hausse, dresser = (p, l, part, hausse) => DANGER.dresser(p, l, viser(p, hausse) * part);
   /** Ce que l'alerte ajoute a ceux-la : 1.2, c'est 20 % de plus. */
-  const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.suivre(P.alerte(p)) : 1 + P.partAlerte(p));
-  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant, qui compte bien plus pour un chef en trois phases. */
-  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
+  const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.endurci(P.furie(p)) : 1 + P.partAlerte(p));
+  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. Un chef en trois phases a son propre reglage, le meme sur toutes les iles, et sa furie compte toujours. */
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
   const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
@@ -3729,9 +3734,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Qui est debout dans ce lieu, habitants et recrues. Une image porte parfois une tenue : on rend la personne. */
   const personne = (image) => (D.PERSOS[image] ? image : D.JOUABLES.find((id) => image.startsWith(`${id}_`)) || image);
   const debout = (p) => ici(p).objets.filter((o) => ['pnj', 'rencontre'].includes(o.genre) && visible(p, o)).map((o) => (o.genre === 'rencontre' ? recrue(p, o) : (visageDe(p, o) || {}).id)).filter(Boolean).map(personne);
+  /** Le chef qui n'arrive qu'apres les siens, voir escorte, partie.js : c'est lui qu'on voit sur l'ile, et a lui qu'on parle. */
+  const venantApres = (p, o) => (o.genre === 'gardien' && P.ile(p.escale.ile).escorte ? P.vaguesDe(p, p.escale.ile).flat().filter((m) => m.seul) : []);
   /** Qui l'on voit devant une bande ou un chef. Sur une ile gagnee, le chef est parfois deja debout un peu plus loin : on ne montre alors que les siens, et il les rejoint quand le combat commence. */
   function silhouettes(p, o) {
-    const l = adversaires(p, o); if (!conquise(p)) return l; const la = debout(p), foule = RIVAUX.de(P.ile(p.escale.ile)).foule.map(([id]) => id), autres = l.filter((m) => foule.includes(m.id) || !la.includes(m.id)); return autres.length ? autres : l;
+    const l = [...venantApres(p, o), ...adversaires(p, o)]; if (!conquise(p)) return l; const la = debout(p), foule = RIVAUX.de(P.ile(p.escale.ile)).foule.map(([id]) => id), autres = l.filter((m) => foule.includes(m.id) || !la.includes(m.id)); return autres.length ? autres : l;
   }
 
   /** Ce que propose un lieu : { titre, texte, choix, qui }, ou null si l'action est immediate. */
@@ -3743,7 +3750,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     feu: (p) => (p.escale.entrain ? { titre: 'Feu de camp', texte: 'Il reste des braises. L\'équipage est déjà d\'attaque.', choix: [] } : { titre: 'Feu de camp', texte: `Une pause avant la suite ? L'équipage repartira de bonne humeur : +${ELAN_VEILLEE} élan aux combats de cette escale.`, choix: [{ nom: 'Veiller ensemble', action: 'veiller' }] }),
     obstacle(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { titre: q.nom, qui: P.imageDe(p, m.membre.id), texte: m.raison || `${D.PERSOS[m.membre.id].nom} s'en approche et retrousse ses manches.`, choix: [{ nom: q.geste, action: 'ouvrir' }] } : { titre: q.nom, texte: q.ferme, choix: [] }; },
     rencontre(p, o) { const id = recrue(p, o); return id ? { titre: D.PERSOS[id].nom, qui: id, texte: VOIX.duel(id), choix: [{ nom: 'Relever le défi', action: 'combat' }] } : { titre: 'Un vieux marin', texte: 'Ton équipage est au complet, on dirait. Ça se fête.', choix: [] }; },
-    gardien(p, o) { const c = adversaires(p, o), avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? 'Ils sont revenus' : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? P.motDeRevanche(p, P.ile(p.escale.ile)) : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
+    gardien(p, o) { const c = [...venantApres(p, o), ...adversaires(p, o)], avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? (PHASES.revientSeul(c) ? 'De retour' : 'Ils sont revenus') : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? P.motDeRevanche(p, P.ile(p.escale.ile)) : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
     pavillon: (p) => (hisse(p) ? { titre: 'Ton drapeau', texte: 'Il claque au vent. On le voit depuis le large.', choix: [] } : { titre: 'Le mât de l\'île', texte: 'Un drapeau qui n\'est pas le tien. Écarte le gardien d\'abord.', choix: [] }),
   };
   const proposer = (p, cle) => { const o = objetDe(p, cle), s = o.genre === 'gardien' && avantLui(p) ? null : sceneDe(p, o); return s ? deScene(s) : PROPOSER[o.genre] ? PROPOSER[o.genre](p, o) : null; };
@@ -3783,8 +3790,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const o = objetDe(p0, cle), ennemis = adversaires(p0, o), i = P.ile(p0.escale.ile), duel = o.genre === 'rencontre', p = duel ? noter(p0, cle) : ecarter(p0, cle);
     const venus = duel ? [{ id: ennemis[0].id, niveau: ennemis[0].niveau }] : [], { partie, bilan } = P.escarmouche(p, ennemis, { venus, etat, ecus: 10 + i.niveau * 4, planches: 1, part: PART_BANDE }), apres = o.gagne ? RECIT.noter(partie, p0.escale.ile, o.gagne) : partie, attente = o.ensuite ? { attente: [...new Set([...(apres.attente || []), o.ensuite])] } : {}; return { p: { ...apres, ...attente, escale: { ...apres.escale, combat: null } }, bilan }; // o.ensuite : la scene que l'histoire joue juste apres ce combat
   }
-  /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. */
+  /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. Sur une ile deja a nous, le suivant prend sa place tout de suite : on peut les affronter autant qu'on veut sans repartir en mer. */
   function conquerir(p) {
+    if (p.escale.revanche) { const q = ecarter(p, REPRISE); return { ...q, escale: { ...q.escale, combat: null } }; }
     const { ile } = p.escale, c = CONTREES.lire(ile), e = ecarter(c && zoneOu(ile, 'G1') !== zoneDe(p) ? RECIT.noter(p, ile, c.acquis) : p, 'G1'); return degager({ ...e, escale: { ...e.escale, combat: null } });
   }
 
@@ -5513,7 +5521,7 @@ if (typeof module !== 'undefined') module.exports = COMPLETE;
 
 ;
 // Autour de la carte marine : le ratelier du bas (mers, buts, contrats, quetes) et le panneau du lieu choisi. De l'affichage seulement : les calculs sont dans partie.js, escale.js, contrats.js et buts.js.
-var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE, ETOILES) {
+var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL, EVOLUTIONS, COMPLETE, ETOILES, PHASES) {
   'use strict';
 
   const nomDe = (id) => D.PERSOS[id].nom, pour = (part) => Math.round(Math.max(0, Math.min(1, part)) * 100), pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -5567,16 +5575,18 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
   }
   /** La piece de navire de l'ile : ce qu'elle est si on l'a, une ombre sinon. */
   function piece(el, p, i) { const a = BORD.possede(p, i.id), dessin = PIECES2D.dessiner(i.id, !a); return el('div', { classe: 'piece-ile' + (a ? ' prise' : '') }, dessin, el('p', {}, a ? el('b', {}, BORD.PIECES[i.id].nom) : el('b', {}, 'Une pièce de navire'), a ? ' Déjà à bord.' : ' Elle attend quelqu\'un sur cette île.')); }
-  /** Ce qui attend l'equipe sur une ile gagnee. part : ce que l'alerte leur ajoute, voir hausseDe, escale.js ; paie : ce qu'elle ajoute aux berrys. */
-  function direAlerte(part, paie) {
-    const n = Math.round(Math.abs(part) * 100), m = Math.round(paie * 100), debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${m} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
+  const endurci = (part) => ` Tes victoires l'ont endurci : +${Math.round(part * 100)} % de force`;
+  /** Ce qui attend l'equipe sur une ile gagnee. part : ce que nos victoires leur ajoutent, voir hausseDe, escale.js ; paie : ce que cela ajoute aux berrys. seul : un chef en trois phases. */
+  function direAlerte(part, paie, seul) {
+    const n = Math.round(Math.abs(part) * 100), m = Math.round(paie * 100); if (seul) return `Île gagnée : il t'attend seul, en trois phases, à la force de ton équipe.${part > 0 ? `${endurci(part)}, et +${m} % de berrys pour toi.` : part < 0 ? ` Tes défaites l'ont rassuré : ${n} % de force en moins.` : ''}`;
+    const debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${m} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
   }
 
   /** Les trois revanches de l'ile, cote a cote : leur niveau, ce qu'elles rapportent, celles qui sont prises et celle qui se joue. */
   function revanches(el, p, i, e) {
-    const gain = (genre, n, mot) => (n ? el('span', { 'data-gain': genre, title: pluriel(n, mot) }, String(n)) : null), usure = Math.round((1 - e.usure) * 100);
+    const gain = (genre, n, mot) => (n ? el('span', { 'data-gain': genre, title: pluriel(n, mot) }, String(n)) : null), seul = P.revientSeul(p, i.id), force = Math.round((e.usure * (seul ? PHASES.endurci(P.furie(p)) : 1) - 1) * 100);
     const une = (x, k) => { const etat = k < e.prises ? 'prise' : k === e.rang ? 'en-jeu' : ''; return el('li', { classe: etat, 'aria-label': [`${ETOILES.nom(k)}${{ prise: ', prise', 'en-jeu': ', à prendre' }[etat] || ''} : niveau ${x.niveau}`, `${x.ecus} berrys`, x.offertes && pluriel(x.offertes, 'tournée')].filter(Boolean).join(', ') }, el('i'), el('b', {}, `Niv. ${x.niveau}`), gain('ecus', x.ecus, 'berry'), gain('offertes', x.offertes, 'tournée')); };
-    return el('section', { classe: 'revanches' }, el('h3', {}, 'Revanches', el('small', {}, `${e.prises}/${ETOILES.TOTAL}`)), el('ol', {}, ...P.baremeEtoiles(p).map(une)), e.refaite ? el('p', {}, `Tout est pris ! Refais la dernière quand tu veux, pour ${e.ecus} berrys.`) : null, usure ? el('p', {}, `Tes défaites les ont usés : ${usure} % de force en moins.`) : null);
+    return el('section', { classe: 'revanches' }, el('h3', {}, 'Revanches', el('small', {}, `${e.prises}/${ETOILES.TOTAL}`)), el('ol', {}, ...P.baremeEtoiles(p).map(une)), e.refaite ? el('p', {}, `Tout est pris ! Refais la dernière quand tu veux, pour ${e.ecus} berrys.`) : null, force < 0 ? el('p', {}, `Tes défaites ${seul ? 'l\'ont usé' : 'les ont usés'} : ${-force} % de force en moins.`) : force > 0 ? el('p', {}, `${endurci(force / 100).trim()}.`) : null);
   }
 
   /** Panneau d'une ile. o : { vignette, ecus, cap: noeud ou null, revanche: texte, prepare: texte sur le chef que la reputation du joueur a renforce, part: de combien, donjon: noeud ou null, annonces, accoster, combattre }. */
@@ -5596,17 +5606,19 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     const c = E.coffres(p, i.id); if (!c.total) return null; const minutes = Math.ceil(c.attente / 60000);
     return el('p', { classe: 'coffres-ligne' + (c.pleins ? ' pleins' : '') }, c.pleins ? `${pluriel(c.pleins, 'coffre')} à rouvrir ici.` : `Coffres vides : ils se remplissent dans ${minutes} min.`);
   }
+  /** Celui qu'il faut battre : le premier, ou celui qui arrive seul apres les siens. */
+  const nomDuChef = (i, equipes) => { const m = (i.escorte && equipes.flat().find((x) => x.seul)) || equipes[0][0]; return m.surnom || nomDe(m.id); };
   function ile(el, p, i, o) {
     const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), suivant = P.chefSuivant(p, i.id), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), jeu = P.etoile(p, i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
-    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), suivant ? el('p', { classe: 'chef-suivant' }, 'Bats-le, et ce sera au tour de ', el('b', {}, nomDe(suivant)), '.') : null, jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
-      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(E.hausseDe(p, ennemis) - 1, P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
-      el('div', { classe: 'lieu-butin' }, ...(jeu ? [] : [el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0))))]), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
+    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), suivant ? el('p', { classe: 'chef-suivant' }, 'Bats-le, et ce sera au tour de ', el('b', {}, nomDe(suivant)), '.') : null, jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && P.revientSeul(p, i.id) ? 'chef' : i.but, ennemis.map((m) => m.id), equipes.length, nomDuChef(i, equipes), i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
+      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(E.hausseDe(p, ennemis) - 1, P.partPaie(p, i.id), P.revientSeul(p, i.id))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
+      el('div', { classe: 'lieu-butin' }, ...(jeu ? [] : [el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p, i.id) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0))))]), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite le chef qui attend sa revanche', clic: o.combattre }, 'Combat direct') : null));
   }
 
   return { VUES, marques, etoiles, rangee, revanches, ratelier, entete, troupe, ile, pluriel };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DEFIS !== 'undefined' ? DEFIS : require('./defis.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'),
-  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'));
+  typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof BUTS !== 'undefined' ? BUTS : require('./buts.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof PIECES2D !== 'undefined' ? PIECES2D : require('./pieces2d.js'), typeof JOURNAL !== 'undefined' ? JOURNAL : require('./journal.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof COMPLETE !== 'undefined' ? COMPLETE : require('./ile_complete.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = CARTOUCHE;
 
 ;
@@ -9338,10 +9350,12 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
     async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null, fiche = { genre: air === 'gardien' ? 'chef' : 'bande', lieu: i.id }, chef = air === 'gardien' && fiche.genre !== 'bete' }) { // chef : le premier d'en face arrive sur sa bande ; une bete a deja sa scene (surgir.js)
-      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, c.ennemis[0].surnom, c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.rumeur || (i.id ? [] : RUMEURS.ECRANS.carte)); // en pleine mer, on entend encore les vagues
+      const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, nomDuChef(c), c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.rumeur || (i.id ? [] : RUMEURS.ECRANS.carte)); // en pleine mer, on entend encore les vagues
       const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: c.graine ?? (Date.now() % 1e9) | 0, titre, presenter: chef ? annoncerChef : null, options: o, annonces: c.annonces ?? o.annonces, moteur: ctx.moteur(), vigueur: c.vigueur || P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites, c.crans), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
       ctx.relever({ difficulte: o.difficulte, ...fiche, ...(r.camp === 'ennemi' ? { joueurs: c.ennemis, ennemis: c.joueurs } : { joueurs: c.joueurs, ennemis: c.ennemis }), r }); return r;
     }
+    /** Le nom de celui qu'il faut battre : le premier d'en face, ou celui qui arrive apres les siens. */
+    const nomDuChef = (c) => { const m = c.meneur ? c.vagues.flat().find((x) => x.seul) : c.ennemis[0]; return m.surnom || nomDe(m.id); };
     const annoncerChef = (chef, dans) => BANDEAU.poser(chef, { el, dans, planche: ctx.moteur().planche, jouer: SONS.jouer, calme: calmes() });
     const SEULS = ' En Auto, l\'équipage s\'est battu sans tes ordres : il n\'a rien appris de ce chef.';
     const direRevanche = (p, id) => { const n = P.revanche(p, id); return n ? `Revanche : +${Math.round(n * 100)} % de PV, et tu connais ses coups : ce gardien est moins solide.` : ''; }; // une ile deja gagnee a son alerte, voir ALERTE, partie.js
@@ -9473,7 +9487,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const avant = partie, decor = sol().biome, o = E.objetDe(avant, cle), lieu = E.theatre(avant, o), i = { ...icon(), biome: decor, lieu }, gardien = o.genre === 'gardien', seul = !gardien && E.estSeul(o), c = E.combat(avant, cle, deDos), tentes = gardien ? defisRestants(avant, i) : []; marche.fermer(); avancer(E.engager(avant, cle));
       const r = await livrer(i, c, { titre: gardien ? titreDe(avant, i) : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
       if (r.issue === 'defaite' && c.perdu) { tomber(i, avant); return; }
-      if (r.issue === 'victoire' && gardien) { gagner(i, c.perdu ? E.recompenserExploit(avant) : avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle('Ton drapeau flotte sur l\'île.'); }); return; }
+      if (r.issue === 'victoire' && gardien) { gagner(i, c.perdu ? E.recompenserExploit(avant) : avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle(`Ton drapeau flotte sur l'île.${avant.escale.revanche ? ` ${nomDe(P.ennemisDe(partie, i.id)[0].id)} attend déjà sa revanche.` : ''}`); }); return; }
       if (r.issue === 'victoire') { const v = E.vaincre(avant, cle, r); avancer(v.p); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); for (const suite of SCENES.enAttente(partie)) await jouerScene(suite); suivreIle(); ecranIle(resumer(v.bilan)); return; }
       if (r.issue === 'defaite') { SONS.jouer('defaite'); { const appris = lecon(avant, c.ennemis[0].niveau, gardien ? i.id : null, r.seuls); avancer(E.auBateau(r.seuls ? appris : E.ceder(appris, cle))); } ecranIle('Vous vous réveillez à l\'abri, un peu plus aguerris. ' + (gardien ? (direUsure(partie, i.id) || direRevanche(partie, i.id) || 'Rien n\'est perdu.') + (r.seuls ? SEULS : '') : E.fraicheur(partie, o) >= E.fraicheur(avant, o) ? 'Rien n\'est perdu.' : seul ? 'Tu connais mieux ses coups : la prochaine fois, ce sera un peu moins dur.' : 'Ils y ont laissé des forces : la prochaine fois, ce sera un peu moins dur.')); const [x] = BUTS.pistes(partie); if (x) noter('Pour revenir plus fort', `${x.texte} (${x.detail}).`); return; }
       avancer(E.auBateau(avant)); ecranIle('Vous vous repliez à l\'abri.');
@@ -9681,7 +9695,7 @@ var AIDE = (function (MEMENTO) {
       ['Talents', 'Aux niveaux 5, 10, 17, 27, 40, 55 et 70, choisis un talent sur deux, et change quand tu veux. Ceux des niveaux 55 et 70 sont bien plus forts, surtout chez les plus rares.'],
       ['Fruits du démon', 'Il y en a dix, un seul de chaque, cachés dans les coffres des îles. C\'est très rare : un coffre sur deux cents, et deux fois moins souvent dans un coffre qui s\'est rempli. Choisis qui le mange : son pouvoir grandit pour toujours, et rien ne l\'annule. Mais il ne sait plus nager, et on n\'en mange qu\'un dans sa vie.'],
       ['Recruter', 'Les personnages de l\'histoire te rejoignent sur leur île, en leur parlant ou en duel. La carte montre qui, et où le trouver. Les Légendes et les Souverains se défient, mais ne montent pas à bord : seule la taverne les amène. Mihawk fait exception.'],
-      ['Le palier de chaque île', 'Chaque île a son niveau, le même pour tous, du niveau 3 à Shells Town jusqu\'au 67 à Elbaf. Il ne suit pas ton équipe : si elle est en retard, entraîne-la. Refais une île gagnée, aborde des navires, ou paie l\'entraînement.'], ['Les revanches', 'Sur une île gagnée, un grand nom du lieu t\'attend avec les siens, à la force de ton équipe : compte deux victoires sur trois. Chaque victoire prépare les suivants, chaque défaite les rassure. Berrys et expérience suivent leur niveau.'], ['Les trois étoiles', 'Elbaf gagnée, chaque île a trois revanches, de plus en plus dures et mieux payées. Ensuite, la troisième se refait autant que tu veux, pour moins de berrys. Au bout de trois défaites, ils faiblissent.'],
+      ['Le palier de chaque île', 'Chaque île a son niveau, le même pour tous, du niveau 3 à Shells Town jusqu\'au 67 à Elbaf. Il ne suit pas ton équipe : si elle est en retard, entraîne-la. Refais une île gagnée, aborde des navires, ou paie l\'entraînement.'], ['Les revanches', 'Sur une île gagnée, un grand nom du lieu t\'attend, seul et en trois phases. Battu, le suivant est là tout de suite. Chaque victoire l\'endurcit, chaque défaite le rassure : compte trois victoires sur cinq. Il paie selon son niveau.'], ['Les trois étoiles', 'Elbaf gagnée, chaque île a trois revanches, de plus en plus dures et mieux payées. Ensuite, la troisième se refait autant que tu veux, pour moins de berrys. Au bout de trois défaites, ils faiblissent.'],
       ['Le Haki du Nouveau Monde', 'Là-bas, tout le monde le maîtrise : un coup raté fait 35 % de dégâts en moins, une parade ratée 35 % en plus, et des renforts arrivent. À partir de 4 niveaux d\'avance sur l\'île il faiblit, à 12 il se tait et l\'Auto suffit à nouveau. Les trois dernières îles se jouent toujours à la main.'],
       ['Plus fort que soi', 'Le Haki grandit face à plus fort que soi. Quand quelqu\'un dépasse ce que la mer peut lui opposer, son expérience est divisée par deux à chaque niveau de trop, et son entraînement coûte d\'autant plus. L\'île suivante de l\'histoire repousse cette limite. Une fois l\'histoire finie, plus rien ne freine jusqu\'au niveau 70.'],
       ['Taverne', 'Paie une tournée : des affiches de prime tombent sur le comptoir. Retourne-les pour voir qui embarque. Ses étoiles s\'allument une à une : tant que ça tremble, ça peut encore monter. Plus il est rare, moins il vient souvent ; les chances sont affichées. Il arrive au niveau du moins avancé de ta réserve. S\'il est déjà à bord, il s\'éveille et te laisse des pièces d\'évolution. Chaque île prise t\'en offre une.'], ['Évolutions', 'Les pièces font passer quelqu\'un au moment suivant de son histoire : nouvelle allure, attaque de plus (touche 7), et bien plus de force. Cette force s\'additionne : une évolution ne fait jamais rien baisser. Seul le petit pouvoir écrit « avec cette forme » change quand tu en portes une autre. La dernière forme demande le niveau 40, 55 ou 60 selon les personnages.'], ['Réputation', 'Chaque chef battu du premier coup fait parler de toi : les suivants se préparent, avec plus de PV et d\'attaque, et plus de berrys à prendre. Une défaite les rassure. En Brise, personne ne se prépare.'], ['Dragon, le deuxième Souverain', 'Avec Luffy, il est le seul à pouvoir le devenir en chemin. Il lui faut le niveau 60, et 7 étages du donjon d\'Impel Down pris en une descente. Il y gagne la force des plus grands, et son vent blesse et repousse deux ennemis à chaque manche.'], ['Luffy, le héros', 'Il peut devenir Souverain en chemin. Ses évolutions coûtent moitié moins. À partir du Gear Fifth, une fois Légende, sa carte d\'équipage propose le sacre : une cinquième étoile, un pouvoir unique et la force des plus grands.'], ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain en a un, que personne d\'autre n\'a. Il agit tout seul, dès le premier jour : son nom doré s\'affiche en plein combat.'], ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.'], ['Progresser', 'Aux niveaux 5, 10, 16, 23 et 30, chacun choisit un talent. Le renom ouvre des rangs, et chaque rang ouvre quelque chose. Une promotion monte quelqu\'un d\'un rang : Recrue, Vétéran, Élite, puis Légende. Pour passer Élite ou Légende, il faut aussi avoir évolué : un ruban marque la forme qui ouvre ce rang. Une attaque souvent réussie fait plus de dégâts. Perdre contre un gardien donne +8 % de PV contre lui, jusqu\'à +40 %.'],
@@ -10414,7 +10428,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-29 18:40' };
+var EDITION = { version: '2026-12-29 19:46' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

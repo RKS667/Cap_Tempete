@@ -103,7 +103,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Vrai si l'on peut agir dessus : pas sur un simple decor, ni sur un mur creux que personne n'a remarque. */
   const touchable = (p, o) => visible(p, o) && !['bande', 'passage', 'repere'].includes(o.genre) && !(o.genre === 'coffre' && ouvert(p, o)) && !(o.type === 'gouffre' && fait(p, o.cle)) && !(o.type === 'mur' && !flaire(p)) && !(o.genre === 'chose' && !(o.jeu && !PASSIFS.includes(o.jeu) && epreuve(p)) && !sceneDe(p, o));
   /** Le drapeau de l'equipage flotte quand l'ile est gagnee et son gardien absent. */
-  const hisse = (p) => conquise(p) && (p.escale.battus.includes('G1') || !p.escale.revanche);
+  const REPRISE = 'reprise', hisse = (p) => conquise(p) && (p.escale.battus.some((x) => x === 'G1' || x === REPRISE) || !p.escale.revanche); // REPRISE : le grand nom du lieu a ete battu pendant cette visite, et le suivant est deja la
   /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
   function theatre(p, o) {
     const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre) && q.cle !== o.cle); // une bete du decor qui se bat n'y est plus
@@ -219,9 +219,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
   const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p, hausse = 1 + P.partAlerte(p)) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * hausse, dresser = (p, l, part, hausse) => DANGER.dresser(p, l, viser(p, hausse) * part);
   /** Ce que l'alerte ajoute a ceux-la : 1.2, c'est 20 % de plus. */
-  const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.suivre(P.alerte(p)) : 1 + P.partAlerte(p));
-  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant, qui compte bien plus pour un chef en trois phases. */
-  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
+  const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.endurci(P.furie(p)) : 1 + P.partAlerte(p));
+  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. Un chef en trois phases a son propre reglage, le meme sur toutes les iles, et sa furie compte toujours. */
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
   const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
@@ -300,9 +300,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Qui est debout dans ce lieu, habitants et recrues. Une image porte parfois une tenue : on rend la personne. */
   const personne = (image) => (D.PERSOS[image] ? image : D.JOUABLES.find((id) => image.startsWith(`${id}_`)) || image);
   const debout = (p) => ici(p).objets.filter((o) => ['pnj', 'rencontre'].includes(o.genre) && visible(p, o)).map((o) => (o.genre === 'rencontre' ? recrue(p, o) : (visageDe(p, o) || {}).id)).filter(Boolean).map(personne);
+  /** Le chef qui n'arrive qu'apres les siens, voir escorte, partie.js : c'est lui qu'on voit sur l'ile, et a lui qu'on parle. */
+  const venantApres = (p, o) => (o.genre === 'gardien' && P.ile(p.escale.ile).escorte ? P.vaguesDe(p, p.escale.ile).flat().filter((m) => m.seul) : []);
   /** Qui l'on voit devant une bande ou un chef. Sur une ile gagnee, le chef est parfois deja debout un peu plus loin : on ne montre alors que les siens, et il les rejoint quand le combat commence. */
   function silhouettes(p, o) {
-    const l = adversaires(p, o); if (!conquise(p)) return l; const la = debout(p), foule = RIVAUX.de(P.ile(p.escale.ile)).foule.map(([id]) => id), autres = l.filter((m) => foule.includes(m.id) || !la.includes(m.id)); return autres.length ? autres : l;
+    const l = [...venantApres(p, o), ...adversaires(p, o)]; if (!conquise(p)) return l; const la = debout(p), foule = RIVAUX.de(P.ile(p.escale.ile)).foule.map(([id]) => id), autres = l.filter((m) => foule.includes(m.id) || !la.includes(m.id)); return autres.length ? autres : l;
   }
 
   /** Ce que propose un lieu : { titre, texte, choix, qui }, ou null si l'action est immediate. */
@@ -314,7 +316,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     feu: (p) => (p.escale.entrain ? { titre: 'Feu de camp', texte: 'Il reste des braises. L\'équipage est déjà d\'attaque.', choix: [] } : { titre: 'Feu de camp', texte: `Une pause avant la suite ? L'équipage repartira de bonne humeur : +${ELAN_VEILLEE} élan aux combats de cette escale.`, choix: [{ nom: 'Veiller ensemble', action: 'veiller' }] }),
     obstacle(p, o) { const q = obstacleDe(o), m = ouvreur(p, q); return m ? { titre: q.nom, qui: P.imageDe(p, m.membre.id), texte: m.raison || `${D.PERSOS[m.membre.id].nom} s'en approche et retrousse ses manches.`, choix: [{ nom: q.geste, action: 'ouvrir' }] } : { titre: q.nom, texte: q.ferme, choix: [] }; },
     rencontre(p, o) { const id = recrue(p, o); return id ? { titre: D.PERSOS[id].nom, qui: id, texte: VOIX.duel(id), choix: [{ nom: 'Relever le défi', action: 'combat' }] } : { titre: 'Un vieux marin', texte: 'Ton équipage est au complet, on dirait. Ça se fête.', choix: [] }; },
-    gardien(p, o) { const c = adversaires(p, o), avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? 'Ils sont revenus' : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? P.motDeRevanche(p, P.ile(p.escale.ile)) : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
+    gardien(p, o) { const c = [...venantApres(p, o), ...adversaires(p, o)], avant = avantLui(p); if (avant) return { titre: 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: CONTREES.lire(p.escale.ile).attente || ATTENTES[rangIle(P.ile(p.escale.ile)) % ATTENTES.length], note: `D'abord : ${avant}`, choix: [] }; return { titre: conquise(p) ? (PHASES.revientSeul(c) ? 'De retour' : 'Ils sont revenus') : 'Le gardien de l\'île', qui: EVOLUTIONS.image(c[0]), texte: conquise(p) ? P.motDeRevanche(p, P.ile(p.escale.ile)) : VOIX.defi(c[0].id), choix: [{ nom: 'Combattre', action: 'combat' }] }; },
     pavillon: (p) => (hisse(p) ? { titre: 'Ton drapeau', texte: 'Il claque au vent. On le voit depuis le large.', choix: [] } : { titre: 'Le mât de l\'île', texte: 'Un drapeau qui n\'est pas le tien. Écarte le gardien d\'abord.', choix: [] }),
   };
   const proposer = (p, cle) => { const o = objetDe(p, cle), s = o.genre === 'gardien' && avantLui(p) ? null : sceneDe(p, o); return s ? deScene(s) : PROPOSER[o.genre] ? PROPOSER[o.genre](p, o) : null; };
@@ -354,8 +356,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const o = objetDe(p0, cle), ennemis = adversaires(p0, o), i = P.ile(p0.escale.ile), duel = o.genre === 'rencontre', p = duel ? noter(p0, cle) : ecarter(p0, cle);
     const venus = duel ? [{ id: ennemis[0].id, niveau: ennemis[0].niveau }] : [], { partie, bilan } = P.escarmouche(p, ennemis, { venus, etat, ecus: 10 + i.niveau * 4, planches: 1, part: PART_BANDE }), apres = o.gagne ? RECIT.noter(partie, p0.escale.ile, o.gagne) : partie, attente = o.ensuite ? { attente: [...new Set([...(apres.attente || []), o.ensuite])] } : {}; return { p: { ...apres, ...attente, escale: { ...apres.escale, combat: null } }, bilan }; // o.ensuite : la scene que l'histoire joue juste apres ce combat
   }
-  /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. */
+  /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. Sur une ile deja a nous, le suivant prend sa place tout de suite : on peut les affronter autant qu'on veut sans repartir en mer. */
   function conquerir(p) {
+    if (p.escale.revanche) { const q = ecarter(p, REPRISE); return { ...q, escale: { ...q.escale, combat: null } }; }
     const { ile } = p.escale, c = CONTREES.lire(ile), e = ecarter(c && zoneOu(ile, 'G1') !== zoneDe(p) ? RECIT.noter(p, ile, c.acquis) : p, 'G1'); return degager({ ...e, escale: { ...e.escale, combat: null } });
   }
 

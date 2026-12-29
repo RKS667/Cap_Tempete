@@ -5,51 +5,94 @@ var PHASES = (function () {
 
   const N = 3, MARQUE = 'c_trois', OMBRES = ['imu']; // OMBRES : ceux qui s'enfoncent dans leur ombre au lieu de tomber
   // forme, stade : l'evolution qu'il montre, voir evolutions.js ; son attaque s'ajoute aux siennes. coups : ce qui multiplie son attaque de depart. etats : ceux qu'il prend en passant. vit, mouvement, portee, elan : ce qu'il gagne en passant.
-  // Kaido garde pour la fin sa forme la plus terrible, mi-homme mi-dragon, comme sur le toit d'Onigashima : l'ordre n'est pas celui de ses evolutions.
-  // aura : la force de ses eclairs de Haki, de 0 a 3, voir foudres.js. halo : la couleur de son contour. attaque : une attaque de plus, quand l'evolution qu'il montre n'en donne pas. ton : la couleur de sa bande. titre, dit : ce que la bande annonce.
+  // Kaido garde pour la fin sa forme la plus terrible, mi-homme mi-dragon, comme sur le toit d'Onigashima : l'ordre n'est pas toujours celui des evolutions.
+  // aura : la force de ses eclairs de Haki, de 0 a 3, voir foudres.js : seulement pour qui a le Haki des Rois. halo : la couleur de son contour. attaque : une attaque de plus, quand l'evolution qu'il montre n'en donne pas. ton : la couleur de sa bande. titre, dit : ce que la bande annonce.
+  // PAS : ce que chaque phase a d'office ; une ligne ne dit que ce qui la distingue.
+  const PAS = [{ coups: 0.8 }, { coups: 1, etats: ['bouclier'], elan: 1 }, { coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1 }], trois = (...l) => l.map((x, k) => ({ ...PAS[k], ...x }));
+  // Une cle « qui:tenue » : ses phases quand il attend dans cette tenue-la, voir RIVAUX. Lucci n'a son eveil qu'au CP0, longtemps apres Enies Lobby.
   const GENS = Object.freeze({
-    kaido: [
-      { forme: 'soi', stade: 1, coups: 0.8, titre: 'La créature la plus forte' },
-      { forme: 'chef', stade: 3, coups: 1, etats: ['bouclier'], elan: 1, aura: 1, ton: '#ff6a2a', titre: 'Le roi des bêtes', dit: 'Worororo ! Enfin quelqu\'un qui me réveille !' },
-      { forme: 'kanabo', stade: 2, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, aura: 3, ton: '#7a5cf0', titre: 'Mi-homme, mi-dragon', dit: 'On verra lequel des deux est encore debout !' },
-    ],
-    akainu: [
-      { forme: 'amiral', stade: 1, coups: 0.8, titre: 'Le Chien rouge' },
-      { forme: 'justice', stade: 2, coups: 1, etats: ['bouclier'], elan: 1, ton: '#e04a24', titre: 'Justice sans compromis', dit: 'Un pirate reste un pirate. On n\'en laisse aucun partir.' },
-      { forme: 'magma', stade: 3, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, ton: '#ff8a1c', titre: 'Magma en éruption', dit: 'Assez. Je vais faire fondre toute la place.' },
-    ],
-    imu: [
-      { forme: 'soi', stade: 0, coups: 0.8, aura: 1, titre: 'Le trône vide' },
-      { forme: 'soi', stade: 0, coups: 1, attaque: 'imu_apogee', etats: ['bouclier'], elan: 1, aura: 2, ton: '#b01c40', titre: 'L\'ombre se lève', dit: 'Tu as osé me faire plier un genou.' },
-      { forme: 'soi', stade: 0, coups: 1.25, etats: ['elan', 'bouclier'], elan: 2, vit: 3, mouvement: 1, portee: 1, aura: 3, halo: '#ff2a4c', ton: '#ff1c40', titre: 'Le roi du monde', dit: 'Alors que le monde entier s\'éteigne avec toi.' },
-    ],
+    // East Blue
+    buggy: trois({ forme: 'soi', stade: 0, titre: 'Buggy le Clown' }, { forme: 'clown', stade: 1, ton: '#4fa3e0', titre: 'En pièces détachées', dit: 'Coupé en deux ? Parfait. J\'ai deux fois plus de mains que toi, maintenant !' }, { forme: 'capitaine', stade: 3, ton: '#e8433a', titre: 'Le numéro final', dit: 'Sortez la grosse bombe ! Non, la plus GROSSE ! Le public a payé !' }),
+    kuro: trois({ forme: 'soi', stade: 0, titre: 'Le majordome' }, { forme: 'plans', stade: 1, ton: '#6f8f7a', titre: 'Le capitaine Kuro', dit: 'Trois ans à servir le thé. Je peux bien finir un combat en trois minutes.' }, { forme: 'plans', stade: 1, halo: '#c8d4e8', ton: '#9aa8c0', titre: 'Les griffes aveugles', dit: 'Je ferme les yeux. Ceux qui restent sur la place n\'avaient qu\'à partir.' }),
+    krieg: trois({ forme: 'soi', stade: 0, titre: 'Don Krieg' }, { forme: 'soi', stade: 0, halo: '#ffcf4a', ton: '#d8a83a', titre: 'L\'armure d\'or', dit: 'Tu as rayé la peinture. Dessous, c\'est encore de l\'armure.' }, { forme: 'apogee', stade: 1, ton: '#f0b030', titre: 'Tout l\'arsenal', dit: 'Des bombes, des piques, du poison : j\'ai tout apporté, et je ne rapporte rien !' }),
+    arlong: trois({ forme: 'soi', stade: 0, titre: 'Le maître d\'Arlong Park' }, { forme: 'soi', stade: 0, halo: '#6fd0ff', ton: '#3f8fd0', titre: 'Les crocs du requin', dit: 'Mes dents repoussent plus dures à chaque fois. Et les tiennes ?' }, { forme: 'dents', stade: 1, ton: '#e0b030', titre: 'La colère du requin', dit: 'Assez joué. Je scie cette tour, et toi avec.' }),
+    // la Grande Ligne
+    smoker: trois({ forme: 'capitaine', stade: 1, titre: 'Le Chasseur blanc' }, { forme: 'chasseur', stade: 2, ton: '#c8d4dc', titre: 'Tout le quai en fumée', dit: 'On ne coupe pas la fumée. Elle, par contre, te tient déjà.' }, { forme: 'g5', stade: 3, ton: '#8fb0c8', titre: 'Le vice-amiral', dit: 'J\'ai laissé tomber mes cigares. À ta place, ça m\'inquiéterait.' }),
+    crocodile: trois({ forme: 'soi', stade: 0, titre: 'Mr. 0' }, { forme: 'soi', stade: 0, halo: '#e8c27a', ton: '#d8a850', titre: 'Le désert se lève', dit: 'Tu crois te battre contre un homme. Regarde mieux : c\'est contre le sable.' }, { forme: 'pardon', stade: 3, ton: '#b8863a', titre: 'Le crochet nu', dit: 'Sous l\'or, il y a la lame. Peu de gens ont vu les deux.' }),
+    eneru: trois({ forme: 'soi', stade: 0, titre: 'Celui qui entend tout' }, { forme: 'foudre', stade: 1, ton: '#ffd84a', titre: 'Deux cents millions de volts', dit: 'Cent millions ne t\'ont pas suffi ? Alors doublons la mise.' }, { forme: 'kami', stade: 2, ton: '#7ad0ff', titre: 'Le dieu de la foudre', dit: 'Je ne lance plus la foudre. Je suis la foudre !' }),
+    lucci: trois({ forme: 'cp9', stade: 1, titre: 'L\'agent du CP9' }, { forme: 'justice', stade: 2, ton: '#c8b070', titre: 'La justice noire', dit: 'Le pigeon est parti. Il n\'aime pas voir ce qui vient ensuite.' }, { forme: 'leopard', stade: 3, ton: '#f0b030', titre: 'Le léopard', dit: 'Dans cette peau-là, on n\'a jamais rouvert un dossier après moi.' }),
+    'lucci:eveil': trois({ forme: 'justice', stade: 2, titre: 'L\'agent du CP0' }, { forme: 'leopard', stade: 3, ton: '#f0b030', titre: 'Le léopard', dit: 'Le bureau me demandait d\'être discret. Tant pis pour le bureau.' }, { forme: 'eveil', stade: 4, ton: '#3f6fe0', titre: 'Le fauve éveillé', dit: 'J\'ai mis des années à dresser cette bête. Aujourd\'hui, je lâche la laisse.' }),
+    moria: trois({ forme: 'soi', stade: 0, titre: 'Le maître de Thriller Bark' }, { forme: 'ombre', stade: 1, ton: '#8a5cd0', titre: 'Le voleur d\'ombres', dit: 'Ton ombre se bat mieux que toi. Je crois que je vais la garder.' }, { forme: 'florian', stade: 2, ton: '#c04ae0', titre: 'Mille ombres dans un corps', dit: 'Toutes les ombres de l\'île, dans mon ventre ! Qui a encore besoin de soldats ?' }),
+    kizaru: trois({ forme: 'amiral', stade: 1, titre: 'L\'amiral Kizaru' }, { forme: 'amiral', stade: 1, halo: '#ffe04a', ton: '#ffd83a', titre: 'La vitesse de la lumière', dit: 'Oh... tu tiens encore debout ? C\'est contrariant, avec cette chaleur.' }, { forme: 'amiral', stade: 1, halo: '#fff6c0', ton: '#fff0a0', titre: 'Mille soleils', dit: 'Bon. Il va falloir travailler pour de vrai. Quelle corvée...' }),
+    kid: trois({ forme: 'soi', stade: 0, titre: 'Eustass Kid' }, { forme: 'aimant', stade: 3, aura: 1, ton: '#e04a3a', titre: 'Le capitaine magnétique', dit: 'Tout le fer de cette île est à moi. Merci pour l\'ancre !' }, { forme: 'demon', stade: 4, aura: 2, ton: '#c03ad0', titre: 'La silhouette du démon', dit: 'Lève la tête. Tout ça, là-haut, c\'est mon bras.' }),
+    hancock: trois({ forme: 'lily', stade: 0, titre: 'L\'impératrice d\'Amazon Lily' }, { forme: 'soi', stade: 1, aura: 1, ton: '#e0508a', titre: 'L\'impératrice pirate', dit: 'Tu ne baisses pas les yeux ? Voilà qui est nouveau.' }, { forme: 'serpent', stade: 2, aura: 2, ton: '#c0305a', titre: 'La princesse serpent', dit: 'Salomé, en garde. Ce duel a assez duré.' }),
+    magellan: trois({ forme: 'soi', stade: 0, titre: 'Le directeur d\'Impel Down' }, { forme: 'soi', stade: 0, halo: '#b04ae0', ton: '#9a4fd0', titre: 'L\'hydre de poison', dit: 'Trois têtes de poison. Choisis la tienne.' }, { forme: 'apogee', stade: 1, ton: '#d03a5a', titre: 'Le démon venimeux', dit: 'Ce poison-là ronge même la pierre. Éloignez les détenus !' }),
+    // Marineford
+    akainu: trois({ forme: 'amiral', stade: 1, titre: 'Le Chien rouge' }, { forme: 'justice', stade: 2, ton: '#e04a24', titre: 'Justice sans compromis', dit: 'Un pirate reste un pirate. On n\'en laisse aucun partir.' }, { forme: 'magma', stade: 3, ton: '#ff8a1c', titre: 'Magma en éruption', dit: 'Assez. Je vais faire fondre toute la place.' }),
+    sengoku: trois({ forme: 'amiral', stade: 1, titre: 'L\'amiral en chef' }, { forme: 'bouddha', stade: 2, aura: 1, ton: '#e8c24a', titre: 'Le grand Bouddha', dit: 'Trente ans de bureau. Voyons ce qu\'il me reste dans la paume.' }, { forme: 'bouddha', stade: 2, aura: 2, halo: '#fff2a0', ton: '#ffe27a', titre: 'L\'onde de choc', dit: 'Reculez tous ! Celle-ci, je n\'ai jamais su la doser.' }),
+    teach: trois({ forme: 'capitaine', stade: 2, titre: 'Barbe Noire' }, { forme: 'corsaire', stade: 3, ton: '#6a4a9a', titre: 'Les ténèbres', dit: 'Les ténèbres avalent tout. Même la chance que tu avais ce matin !' }, { forme: 'tempete', stade: 4, ton: '#8a5cf0', titre: 'Ténèbres et séismes', dit: 'Le noir dans une main, les séismes dans l\'autre ! À qui le tour ?' }),
+    // les grands noms sans ile a eux
+    mihawk: trois({ forme: 'soi', stade: 1, titre: 'Le meilleur sabreur du monde' }, { forme: 'faucon', stade: 2, ton: '#4ac08a', titre: 'Œil de Faucon', dit: 'Voilà longtemps que je n\'avais pas tenu ma garde à deux mains.' }, { forme: 'utopie', stade: 3, halo: '#8affc8', ton: '#2f9a6a', titre: 'La lame noire', dit: 'Retiens bien ce coup. On ne le reçoit qu\'une fois.' }),
+    shanks: trois({ forme: 'soi', stade: 3, aura: 1, titre: 'Le Roux' }, { forme: 'chef', stade: 4, aura: 2, ton: '#d0402a', titre: 'Le capitaine se lève', dit: 'Ma coupe est encore pleine. Tu permets que je la pose ?' }, { forme: 'empereur', stade: 5, aura: 3, ton: '#ff4a2a', titre: 'L\'Empereur aux cheveux rouges', dit: 'Très bien. À partir de maintenant, je ne retiens plus rien.' }),
+    rayleigh: trois({ forme: 'coating', stade: 2, aura: 1, titre: 'Le revêtisseur' }, { forme: 'soi', stade: 3, aura: 2, ton: '#c8a84a', titre: 'Le Roi des ténèbres', dit: 'Tu m\'obliges à sortir mon épée. À mon âge, c\'est un compliment.' }, { forme: 'soi', stade: 3, aura: 3, halo: '#ffd75a', ton: '#e8c24a', titre: 'Le second de Roger', dit: 'Mon capitaine aurait ri. Moi, je vais frapper un peu plus fort.' }),
+    roger: trois({ forme: 'capitaine', stade: 3, aura: 1, titre: 'Le capitaine Roger' }, { forme: 'soi', stade: 4, aura: 2, ton: '#e0b030', titre: 'Le Roi des pirates', dit: 'Ha ! Voilà ! Ça, c\'est un combat !' }, { forme: 'reves', stade: 5, aura: 3, ton: '#ff4a3a', titre: 'Le plus grand rêve', dit: 'J\'avais promis à mon second de ne pas trop m\'amuser. Tant pis !' }),
+    loki: trois({ forme: 'enchaine', stade: 0, aura: 1, titre: 'Le prince d\'Elbaf' }, { forme: 'soi', stade: 1, aura: 2, ton: '#8a6cf0', titre: 'Le marteau se réveille', dit: 'Bouche-toi les oreilles. Mon marteau n\'aime pas qu\'on le réveille.' }, { forme: 'apogee', stade: 2, aura: 3, ton: '#b04af0', titre: 'Le prince maudit', dit: 'On m\'a maudit le jour de ma naissance. Viens voir pourquoi.' }),
+    barbe_blanche: trois({ forme: 'soi', stade: 3, aura: 1, titre: 'Barbe Blanche' }, { forme: 'grand', stade: 4, aura: 2, ton: '#e8e0c8', titre: 'Le grand pirate', dit: 'Mes fils, écartez-vous. Ce combat-là est pour moi.' }, { forme: 'fin', stade: 5, aura: 3, ton: '#a0d8f0', titre: 'L\'homme qui fait trembler le monde', dit: 'La mer va pencher. Accroche-toi à ce que tu trouves !' }),
+    // le Nouveau Monde
+    hody: trois({ forme: 'soi', stade: 0, titre: 'Hody Jones' }, { forme: 'soi', stade: 0, halo: '#e04a5a', ton: '#d84a5a', titre: 'Une pilule de trop', dit: 'Encore une ! Encore une ! Donnez-moi toute la boîte !' }, { forme: 'apogee', stade: 1, ton: '#ff2a3a', titre: 'Le roi des pilules', dit: 'Je ne sens plus rien ! Ni la douleur, ni toi !' }),
+    caesar: trois({ forme: 'soi', stade: 0, titre: 'Le savant du gaz' }, { forme: 'soi', stade: 0, halo: '#d09af0', ton: '#b07ad8', titre: 'Plus un souffle d\'air', dit: 'Respire bien, celle-ci est la dernière. C\'est moi qui tiens l\'air, ici.' }, { forme: 'apogee', stade: 1, ton: '#c04ae0', titre: 'Le grand Shinokuni', dit: 'Ouvrez toutes les cuves ! La science se passe très bien de témoins !' }),
+    doflamingo: trois({ forme: 'soi', stade: 2, titre: 'Le roi de Dressrosa' }, { forme: 'balles', stade: 4, aura: 1, ton: '#f07ab0', titre: 'La cage se referme', dit: 'La cage se referme sur la ville. Personne n\'en sort, pas même moi.' }, { forme: 'celeste', stade: 5, aura: 2, ton: '#ff5aa0', titre: 'Double de fil', dit: 'Un seul roi ne te suffisait pas ? En voilà deux.' }),
+    fujitora: trois({ forme: 'soi', stade: 0, titre: 'L\'amiral Fujitora' }, { forme: 'issho', stade: 1, ton: '#8a6cd0', titre: 'Issho', dit: 'Je ne vois pas ton visage. J\'entends seulement que tu tiens encore.' }, { forme: 'issho', stade: 1, halo: '#c08aff', ton: '#a06cf0', titre: 'La pluie de météores', dit: 'Pardonne-moi. J\'ai visé un peu large : il en tombe plusieurs.' }),
+    jack: trois({ forme: 'soi', stade: 0, titre: 'Jack la Sécheresse' }, { forme: 'soi', stade: 0, halo: '#e0a050', ton: '#c98f4a', titre: 'Cinq jours sans dormir', dit: 'Je me suis battu ici cinq jours et cinq nuits. Je peux recommencer.' }, { forme: 'apogee', stade: 1, ton: '#e07a2a', titre: 'Le mammouth', dit: 'Plus rien ne restera debout. Pas même l\'éléphant.' }),
+    katakuri: trois({ forme: 'mochi', stade: 0, titre: 'Le commandant sucré' }, { forme: 'soi', stade: 1, aura: 1, ton: '#c04a7a', titre: 'Sans écharpe', dit: 'Tu as vu mon visage. Regarde bien mes poings aussi.' }, { forme: 'serieux', stade: 2, aura: 2, ton: '#e03a5a', titre: 'Le combat d\'une vie', dit: 'J\'ai regardé l\'avenir, et je ne t\'y vois plus. Montre-moi que j\'ai tort.' }),
+    big_mom: trois({ forme: 'soi', stade: 2, aura: 1, titre: 'L\'impératrice Linlin' }, { forme: 'soi', stade: 2, aura: 2, halo: '#ff8ac8', ton: '#ff6ab0', titre: 'La fringale', dit: 'Un gâteau ! J\'ai dit un GÂTEAU ! Et toi, tu es au milieu de la table !' }, { forme: 'olin', stade: 3, aura: 3, ton: '#e03a4a', titre: 'La colère de Linlin', dit: 'Le soleil, le nuage, à table ! Aujourd\'hui, on mange du pirate !' }),
+    king: trois({ forme: 'soi', stade: 0, titre: 'L\'incendie' }, { forme: 'soi', stade: 0, halo: '#ff7a2a', ton: '#ff6a1c', titre: 'Le feu dans le dos', dit: 'Tant que ce feu brûle dans mon dos, rien ne me blesse.' }, { forme: 'alber', stade: 1, ton: '#ffb04a', titre: 'Alber', dit: 'Mon masque est tombé. Ceux qui ont vu ça ne l\'ont raconté à personne.' }),
+    kaido: trois({ forme: 'soi', stade: 1, titre: 'La créature la plus forte' }, { forme: 'chef', stade: 3, aura: 1, ton: '#ff6a2a', titre: 'Le roi des bêtes', dit: 'Worororo ! Enfin quelqu\'un qui me réveille !' }, { forme: 'kanabo', stade: 2, aura: 3, ton: '#7a5cf0', titre: 'Mi-homme, mi-dragon', dit: 'On verra lequel des deux est encore debout !' }),
+    saturn: trois({ forme: 'soi', stade: 0, titre: 'Le Doyen de la science' }, { forme: 'soi', stade: 0, halo: '#c05af0', ton: '#a04ae0', titre: 'Un seul regard', dit: 'Un regard suffit, d\'habitude. Voyons combien il t\'en faut.' }, { forme: 'apogee', stade: 1, ton: '#6a2ab0', titre: 'Gyuki', dit: 'Toute expérience a une fin. J\'ai déjà noté l\'heure de la tienne.' }),
+    sommers: trois({ forme: 'soi', stade: 0, titre: 'Le Chevalier divin' }, { forme: 'soi', stade: 0, halo: '#e05a7a', ton: '#d04a6a', titre: 'Le chemin d\'épines', dit: 'Avance, si tu veux. Chaque pas est une épine de plus.' }, { forme: 'apogee', stade: 1, ton: '#ff3a5a', titre: 'Le buisson d\'épines', dit: 'Que toute la plage fleurisse ! Des épines, rien que des épines.' }),
+    shamrock: trois({ forme: 'elbaf', stade: 2, titre: 'Le commandant des Chevaliers' }, { forme: 'elbaf', stade: 2, halo: '#5a8aff', ton: '#4a7af0', titre: 'Cerbère', dit: 'Debout, Cerbère. Il y a trois têtes à nourrir.' }, { forme: 'duo', stade: 3, ton: '#e03a4a', titre: 'L\'épée et la flèche', dit: 'Une épée, une flèche, et plus une minute à perdre.' }),
+    imu: trois({ forme: 'soi', stade: 0, aura: 1, titre: 'Le trône vide' }, { forme: 'soi', stade: 0, attaque: 'imu_apogee', aura: 2, ton: '#b01c40', titre: 'L\'ombre se lève', dit: 'Tu as osé me faire plier un genou.' }, { forme: 'soi', stade: 0, portee: 1, aura: 3, halo: '#ff2a4c', ton: '#ff1c40', titre: 'Le roi du monde', dit: 'Alors que le monde entier s\'éteigne avec toi.' }),
   });
 
-  // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regle pour qu'un bon joueur gagne deux fois sur trois a la premiere etoile.
-  const REVANCHES = { kaido: { part: 0.55, corps: 1.3 }, akainu: { part: 0.55, corps: 2.4 }, imu: { part: 0.4, corps: 1.8 } }, TROUPE = { part: 1, corps: 1 };
-  // Avant la fin de l'histoire, il n'y a pas d'etoiles : ils suivent alors le joueur, par son alerte (partie.js), bien plus vite qu'une troupe. Seuls, ils tiennent tout entiers a l'equipe d'en face : le meme reglage se gagnait toujours avec l'une et jamais avec l'autre. pas : ce que chaque cran ajoute a leur danger. Mesures : recherche/79-boss-en-trois-phases.md.
-  const SUIVI = { pas: 0.13, min: -4, max: 12 }, suivre = (alerte) => 1 + SUIVI.pas * Math.min(SUIVI.max, Math.max(SUIVI.min, alerte));
+  // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regles un par un contre cinq equipes : recherche/79-boss-en-trois-phases.md.
+  const PARTS = {
+    akainu: 0.8, arlong: 1.5, barbe_blanche: 0.28, big_mom: 0.3, buggy: 1.14, caesar: 2, crocodile: 1.1, doflamingo: 1.14, eneru: 0.84,
+    fujitora: 0.32, hancock: 0.8, hody: 0.42, imu: 0.4, jack: 1.18, kaido: 0.82, katakuri: 2, kid: 0.86, king: 0.82,
+    kizaru: 0.68, krieg: 1.16, kuro: 0.68, loki: 0.78, lucci: 0.98, 'lucci:eveil': 0.5, magellan: 0.38, mihawk: 1.2, moria: 0.66,
+    rayleigh: 0.86, roger: 0.66, saturn: 0.48, sengoku: 0.94, shamrock: 1.2, shanks: 0.6, smoker: 1.2, sommers: 0.74, teach: 0.3,
+  }, CORPS = 2, REVANCHES = Object.fromEntries(Object.entries(PARTS).map(([cle, part]) => [cle, { part, corps: CORPS }])), ORDINAIRE = { part: 0.5, corps: CORPS }, TROUPE = { part: 1, corps: 1 };
+  // Ils s'endurcissent : chacune de nos victoires sur l'un d'eux les prepare, chacune de nos defaites les rassure, avant comme apres la fin de l'histoire. Seuls, ils tiennent tout entiers a l'equipe d'en face : sans cela, le meme reglage se gagnait toujours avec l'une et jamais avec l'autre.
+  // p.furie : le compte, de min a max. pas : ce que chaque cran ajoute a leur danger ; gain, chute : ce que valent une victoire et une defaite. A l'equilibre, on en gagne chute sur gain + chute, trois sur cinq. paie : ce que chaque cran ajoute aux berrys. ancien, haut : une partie d'avant part de son alerte (partie.js), sans depasser haut.
+  const FURIE = { pas: 0.07, gain: 2, chute: 3, min: -10, max: 28, paie: 0.02, ancien: 1.86, haut: 14 };
+  const borner = (n, bas, haut) => Math.min(haut, Math.max(bas, n));
+  /** Ou il en est. alerte : celle de la partie, pour qui n'a pas encore de furie. */
+  const furie = (p, alerte = 0) => (Number.isInteger(p.furie) ? borner(p.furie, FURIE.min, FURIE.max) : borner(Math.round(alerte * FURIE.ancien), FURIE.min, FURIE.haut));
+  const apresVictoire = (n) => Math.min(FURIE.max, n + FURIE.gain), apresDefaite = (n) => Math.max(FURIE.min, n - FURIE.chute);
+  /** Ce qui multiplie leur danger, et ce que cela ajoute aux berrys. */
+  const endurci = (n) => 1 + FURIE.pas * n, prime = (n) => FURIE.paie * Math.max(0, n);
 
-  const de = (id) => (Object.hasOwn(GENS, id) ? GENS[id] : null);
+  const lui = (cle) => (Object.hasOwn(GENS, cle) ? GENS[cle] : null);
+  /** Ses trois phases, ou null. m : { id, forme } avant le combat, ou l'unite, qui garde son role. */
+  const roleDe = (m) => m.role || (m.forme && lui(`${m.id}:${m.forme}`) ? `${m.id}:${m.forme}` : m.id), de = (m) => lui(typeof m === 'string' ? m : roleDe(m));
   /** Vrai pour un ennemi qui se bat en trois phases. m : { id, dons }. */
-  const siennes = (m) => Boolean(de(m.id) && (m.dons || []).includes(MARQUE));
+  const siennes = (m) => Boolean(de(m) && (m.dons || []).includes(MARQUE));
   /** L'allure d'une phase : ce qui ne sert qu'au dessin. */
   const allure = ({ forme, stade, aura = 0, halo = null }) => ({ forme, stade, rois: aura, halo });
   /** Avant le combat : il entre dans sa premiere phase. m : un membre, comme pour REGLES.creerUnite. */
-  function entamer(m, camp) { if (camp !== 'ennemi' || !siennes(m)) return m; const x = de(m.id)[0]; return { ...m, ...allure(x), hargne: (m.hargne || 1) * x.coups, phase: 1 }; }
+  function entamer(m, camp) { if (camp !== 'ennemi' || !siennes(m)) return m; const x = de(m)[0], role = roleDe(m); return { ...m, ...(role === m.id ? {} : { role }), ...allure(x), hargne: (m.hargne || 1) * x.coups, phase: 1 }; }
   /** Les PV sous lesquels ce combattant passe a la phase suivante, ou null s'il est a la derniere. */
   const seuil = (u) => (u.phase && u.phase < N ? Math.ceil(u.pvMax * (N - u.phase) / N) : null);
   /** La phase ou il vient de tomber : { rang, seuil, coups, ... }, ou null. coups : ce qui multiplie son attaque d'avant. */
-  function suivante(u) { const s = seuil(u); if (s === null || u.pv > s) return null; const l = de(u.id), x = l[u.phase]; return { vit: 0, mouvement: 0, portee: 0, elan: 0, etats: [], ...x, rang: u.phase + 1, seuil: s, coups: x.coups / l[u.phase - 1].coups }; }
+  function suivante(u) { const s = seuil(u); if (s === null || u.pv > s) return null; const l = de(u), x = l[u.phase]; return { vit: 0, mouvement: 0, portee: 0, elan: 0, etats: [], ...x, rang: u.phase + 1, seuil: s, coups: x.coups / l[u.phase - 1].coups }; }
   /** Vrai si l'un d'eux nous attend seul. */
-  const revientSeul = (l) => Boolean(l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]);
+  const revientSeul = (l) => Boolean(l.length === 1 && l[0].seul && siennes(l[0]));
   /** Le reglage d'une revanche contre ces ennemis : { part, corps }. */
-  const justeRevanche = (l) => (revientSeul(l) ? REVANCHES[l[0].id] : TROUPE);
+  const justeRevanche = (l) => (revientSeul(l) ? REVANCHES[roleDe(l[0])] || ORDINAIRE : TROUPE);
   /** Ce que l'ecran dit d'une phase : { rang, titre, dit, ton, aura, ombre }, ou null. */
-  const lire = (u) => { const x = u.phase ? de(u.id)[u.phase - 1] : null; return x && { rang: u.phase, titre: x.titre, dit: x.dit || '', ton: x.ton || null, aura: x.aura || 0, ombre: OMBRES.includes(u.id) }; };
+  const lire = (u) => { const x = u.phase ? de(u)[u.phase - 1] : null; return x && { rang: u.phase, titre: x.titre, dit: x.dit || '', ton: x.ton || null, aura: x.aura || 0, ombre: OMBRES.includes(u.id) }; };
   /** Toutes les allures qu'il prendra, pour preparer ses images : [{ id, forme }]. */
-  const allures = (m) => (siennes(m) ? de(m.id).map(({ forme, stade }) => ({ ...m, forme, stade })) : [m]);
+  const allures = (m) => (siennes(m) ? de(m).map(({ forme, stade }) => ({ ...m, forme, stade })) : [m]);
 
-  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, SUIVI, suivre, revientSeul, justeRevanche };
+  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, FURIE, furie, apresVictoire, apresDefaite, endurci, prime, revientSeul, justeRevanche };
 })();
 if (typeof module !== 'undefined') module.exports = PHASES;
