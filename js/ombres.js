@@ -6,13 +6,13 @@ var OMBRES = (function (D, R, P, N, SERIES, DANGER, SOIGNEURS, ARENES, LIEUX, CA
   const ILE = 'brumes', PLACES = 3, TEINTE = '#9a6cff', FORCE = 0.72; // FORCE : ce que vaut une ombre, en PV et en coups, a cote de celui a qui on l'a prise
   /** rangs, vise, part, xp, ou : comme au tribunal (justice.js). */
   const TOURS = [
-    { nom: 'Le cimetière', rangs: [1], vise: 0.47, part: 0.25, xp: 0.4, ou: ['cimetiere', 22, 14], plan: ['..n..#..', '........', '...#....', '.....n..'] },
-    { nom: 'Les tombes ouvertes', rangs: [2, 1], vise: 0.51, part: 0.35, xp: 0.45, ou: ['cimetiere', 26, 12], plan: ['...#....', '..n..#..', '....n...', '..#.....'] },
-    { nom: 'La cour du manoir', rangs: [2, 1], vise: 0.55, part: 0.45, xp: 0.5, ou: ['manoir', 23, 14], plan: ['..^.....', '....n...', '...n....', '.....^..'] },
-    { nom: 'Le jardin des merveilles', rangs: [2, 2, 1], vise: 0.59, part: 0.6, xp: 0.6, ou: ['jardin', 20, 13], plan: ['..n..n..', '...#....', '....#...', '..n..n..'] },
-    { nom: 'Le grand escalier', rangs: [3, 2, 1], vise: 0.64, part: 0.8, xp: 0.75, ou: ['manoir', 28, 14], plan: ['...^....', '..#..n..', '..n..#..', '....^...'] },
-    { nom: 'Le pont en ruine', rangs: [3, 2, 2, 1], vise: 0.66, part: 1, xp: 0.9, ou: ['aube', 25, 10], plan: ['..#..n..', '....x...', '...x....', '..n..#..'] },
-    { nom: 'Le voleur d\'ombres', eux: ['moria', 'oars', 'ryuma', 'perona'], vise: 0.59, part: 2.4, xp: 1.4, ou: ['aube', 30, 10], plan: ['..n..#..', '.^......', '......^.', '..#..n..'] },
+    { nom: 'Le cimetière', rangs: [1], vise: 0.37, part: 0.25, xp: 0.4, ou: ['cimetiere', 22, 14], plan: ['..n..#..', '........', '...#....', '.....n..'] },
+    { nom: 'Les tombes ouvertes', rangs: [2, 1], vise: 0.4, part: 0.35, xp: 0.45, ou: ['cimetiere', 26, 12], plan: ['...#....', '..n..#..', '....n...', '..#.....'] },
+    { nom: 'La cour du manoir', rangs: [2, 1], vise: 0.43, part: 0.45, xp: 0.5, ou: ['manoir', 23, 14], plan: ['..^.....', '....n...', '...n....', '.....^..'] },
+    { nom: 'Le jardin des merveilles', rangs: [2, 2, 1], vise: 0.46, part: 0.6, xp: 0.6, ou: ['jardin', 20, 13], plan: ['..n..n..', '...#....', '....#...', '..n..n..'] },
+    { nom: 'Le grand escalier', rangs: [3, 2, 1], vise: 0.5, part: 0.8, xp: 0.75, ou: ['manoir', 28, 14], plan: ['...^....', '..#..n..', '..n..#..', '....^...'] },
+    { nom: 'Le pont en ruine', rangs: [3, 2, 2, 1], vise: 0.51, part: 1, xp: 0.9, ou: ['aube', 25, 10], plan: ['..#..n..', '....x...', '...x....', '..n..#..'] },
+    { nom: 'Le voleur d\'ombres', eux: ['moria', 'oars', 'ryuma', 'perona'], vise: 0.46, part: 2.4, xp: 1.4, ou: ['aube', 30, 10], plan: ['..n..#..', '.^......', '......^.', '..#..n..'] },
   ];
   const TOTAL = TOURS.length;
 

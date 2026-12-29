@@ -1,6 +1,6 @@
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
-// Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une. p.escale.jeu : ou en est l'epreuve de l'ile ; p.escale.jeux : { fait: ou en est l'epreuve qui le donne }, pour les autres lieux.
+// Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une.
 var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES) {
   'use strict';
 
@@ -49,11 +49,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Quelqu'un a-t-il vole l'ombre du capitaine ? sansOmbre, sur l'ile : des listes de conditions ; il suffit que l'une d'elles soit vraie. */
   const sansOmbre = (p) => { const c = CONTREES.lire(p.escale.ile); return Boolean(c && c.sansOmbre && c.sansOmbre.some((si) => RECIT.vrai(p, p.escale.ile, si))); };
   const penche = (p) => { const l = [].concat(lieu(p.escale.ile, p.escale.zone).pente || 0), v = l.find((x) => typeof x === 'number' || RECIT.vrai(p, p.escale.ile, x.si)); return typeof v === 'number' ? v : v ? v.vaut : 0; };
-  let derniere = {}; // le dernier plan change par une epreuve : { lue, etat, vue }
+  let derniere = {}; // le dernier plan change par une epreuve : { lue, faite, vue }
   /** Le plan ou l'on est, tel que l'epreuve de l'ile l'a change. */
   function ici(p) {
-    const lue = PLANS.lire(sol(p)), d = epreuveIci(p); if (!d || !['caisses', 'ponts'].includes(d.genre)) return lue; const etat = etatJeu(p);
-    if (derniere.lue !== lue || derniere.etat !== etat) derniere = { lue, etat, vue: EPREUVES.deplacer(d, etat, lue) }; return derniere.vue;
+    const lue = PLANS.lire(sol(p)), d = epreuveIci(p); if (!d || !['caisses', 'ponts'].includes(d.genre)) return lue; const faite = epreuveFaite(p, p.escale.ile, d);
+    if (derniere.lue !== lue || derniere.faite !== faite) derniere = { lue, faite, vue: EPREUVES.deplacer(d, faite, lue) }; return derniere.vue;
   }
   const zonesDe = (idIle) => { const c = CONTREES.lire(idIle); return c ? Object.keys(c.zones) : [undefined]; };
   const zoneOu = (idIle, cle) => zonesDe(idIle).find((z) => lire(idIle, z).objets.some((o) => o.cle === cle));
@@ -63,23 +63,16 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   // --- etat des lieux -------------------------------------------------------------
   // --- epreuves ------------------------------------------------------------------------
   // Chaque ile a la sienne, sur sa premiere carte. Un autre lieu peut en avoir une aussi, dans l'histoire : zones.x.epreuve, avec le `fait` qu'elle donne.
-  const PASSIFS = ['travee', 'borne', 'brindille']; // on ne les touche pas : ils changent tout seuls
-  const EPREUVE = 'epreuve', epreuveDe = (idIle, zone) => { const c = CONTREES.lire(idIle); return (c && (!zone || zone === c.debut ? c.epreuve : c.zones[zone].epreuve)) || null; }, epreuveIci = (p) => epreuveDe(p.escale.ile, p.escale.zone), faitDe = (d) => d.fait || EPREUVE, etats = new Map();
+  const EPREUVE = 'epreuve', epreuveDe = (idIle, zone) => { const c = CONTREES.lire(idIle); return (c && (!zone || zone === c.debut ? c.epreuve : c.zones[zone].epreuve)) || null; }, epreuveIci = (p) => epreuveDe(p.escale.ile, p.escale.zone), faitDe = (d) => d.fait || EPREUVE;
   const epreuveFaite = (p, idIle, d) => RECIT.faitsDe(p, idIle).includes(d ? faitDe(d) : EPREUVE);
-  /** Un etat de depart ou de fin par ile : le meme objet a chaque appel. */
-  const garder = (cle, faire) => { if (!etats.has(cle)) etats.set(cle, faire()); return etats.get(cle); };
-  const enCours = (p, d) => (d.fait ? (p.escale.jeux || {})[d.fait] : p.escale.jeu);
-  /** Ou en est l'epreuve : finie, en cours, ou au depart. */
-  function etatJeu(p) { const { ile, zone } = p.escale, d = epreuveIci(p), lue = lire(ile, zone), nom = ile + ' ' + (d.fait || ''); return epreuveFaite(p, ile, d) ? garder(nom + ' fini', () => EPREUVES.fini(d, lue)) : enCours(p, d) || garder(nom + ' debut', () => EPREUVES.debut(d, lue)); }
   /** L'epreuve qui attend l'equipage ici, ou null si l'ile n'en a pas, si elle est faite, ou si son heure n'est pas venue. */
-  /** La glace d'une epreuve gagnee ne fait plus glisser : on a les bottes, ou le dial. */
-  const freine = (p) => { const d = epreuveIci(p); return Boolean(d) && d.genre === 'glace' && epreuveFaite(p, p.escale.ile, d); };
   function epreuve(p) { const d = epreuveIci(p); return d && !epreuveFaite(p, p.escale.ile, d) && RECIT.vrai(p, p.escale.ile, d.si) ? d : null; }
-  const jouerEpreuve = (p, jeu) => { const { fait: f } = epreuveIci(p); return { ...p, escale: { ...p.escale, ...(f ? { jeux: { ...p.escale.jeux, [f]: jeu } } : { jeu }) } }; };
+  /** Toucher cet objet la reussit-il ? */
+  const attendue = (p, o) => { const d = o.jeu ? epreuve(p) : null; return Boolean(d) && EPREUVES.geste(d, o, ici(p)); };
   /** L'epreuve est reussie, une fois pour toutes. Renvoie le meme bilan qu'une scene. */
-  function reussir(p) { const { ile } = p.escale, c = CONTREES.lire(ile), d = epreuve(p); if (!d) return { p, texte: '' }; const { jeu, ...sans } = p.escale, { [faitDe(d)]: _, ...jeux } = p.escale.jeux || {}, escale = d.fait ? { ...p.escale, jeux } : sans, r = RECIT.appliquer(c, { ...p, escale }, ile, [{ fait: faitDe(d) }, ...d.puis]); return { ...r, p: degager(r.p), texte: '', pages: [{ id: null, nom: d.nom, texte: d.bravo }] }; }
+  function reussir(p) { const { ile } = p.escale, c = CONTREES.lire(ile), d = epreuve(p); if (!d) return { p, texte: '' }; const { jeu, jeux, ...escale } = p.escale, r = RECIT.appliquer(c, { ...p, escale }, ile, [{ fait: faitDe(d) }, ...d.puis]); return { ...r, p: degager(r.p), texte: '', pages: [{ id: null, nom: d.nom, texte: d.bravo }] }; }
   /** Ce que l'epreuve montre d'un objet : { allume, ouvert, angle }, ou null. */
-  const aspect = (p, o) => { const d = o.jeu ? epreuveIci(p) : null; return d ? EPREUVES.aspect(d, etatJeu(p), o, ici(p)) : null; };
+  const aspect = (p, o) => { const d = o.jeu ? epreuveIci(p) : null; return d ? EPREUVES.aspect(d, epreuveFaite(p, p.escale.ile, d), o) : null; };
 
   const VIVANTS = ['bande', 'gardien', 'rencontre', 'pnj', 'repere', 'passage']; // ceux-la ne font pas partie du decor d'un combat
   const PART_PLUME = 0.6; // part des trouvailles d'une ile a faire pour accorder la plume du veille-cap
@@ -87,7 +80,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const faitsDe = (p, idIle) => RECIT.lieuxDe(CONTREES.lire(idIle), p, idIle);
   const fait = (p, cle) => faitsDe(p, p.escale.ile).includes(cle) || p.escale.battus.includes(cle);
   const conquise = (p) => p.gagnees.includes(p.escale.ile);
-  const present = (p, o) => !o.si || RECIT.vrai(p, p.escale.ile, o.si), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
+  const present = (p, o) => (!o.si || RECIT.vrai(p, p.escale.ile, o.si)) && !(o.jeu && epreuveIci(p) && EPREUVES.leurre(epreuveIci(p), o)), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
   /** Faux quand l'objet a quitte l'ile. Une ile gagnee a sa revanche a chaque visite. */
   function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)) && !(o.genre === 'rencontre' && !aCroiser(p, p.escale.ile).length); } // personne a croiser : personne n'attend
   /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
@@ -101,7 +94,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une lampe allumee, ou le drapeau de l'ile : alors on rend ses couleurs, { teinte, embleme }. */
   const allume = (p, o) => (o.genre === 'pavillon' ? hisse(p) && N.couleurs(p) : Boolean(o.allume) && RECIT.vrai(p, p.escale.ile, o.allume));
   /** Vrai si l'on peut agir dessus : pas sur un simple decor, ni sur un mur creux que personne n'a remarque. */
-  const touchable = (p, o) => visible(p, o) && !['bande', 'passage', 'repere'].includes(o.genre) && !(o.genre === 'coffre' && ouvert(p, o)) && !(o.type === 'gouffre' && fait(p, o.cle)) && !(o.type === 'mur' && !flaire(p)) && !(o.genre === 'chose' && !(o.jeu && !PASSIFS.includes(o.jeu) && epreuve(p)) && !sceneDe(p, o));
+  const touchable = (p, o) => visible(p, o) && !['bande', 'passage', 'repere'].includes(o.genre) && !(o.genre === 'coffre' && ouvert(p, o)) && !(o.type === 'gouffre' && fait(p, o.cle)) && !(o.type === 'mur' && !flaire(p)) && !(o.genre === 'chose' && !attendue(p, o) && !sceneDe(p, o));
   /** Le drapeau de l'equipage flotte quand l'ile est gagnee et son gardien absent. */
   const REPRISE = 'reprise', hisse = (p) => conquise(p) && (p.escale.battus.some((x) => x === 'G1' || x === REPRISE) || !p.escale.revanche); // REPRISE : le grand nom du lieu a ete battu pendant cette visite, et le suivant est deja la
   /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
@@ -172,9 +165,9 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const { ile } = p.escale, restes = (z) => lire(ile, z).objets.filter((o) => DURABLES.includes(o.genre) && present(p, o) && !trouvee(p, ile, o)), ici1 = restes(zoneDe(p)), pres = ici1.find((o) => cheminVers(p, p.escale.pos, o)); if (pres) return pres;
     return zonesDe(ile).filter((z) => z !== zoneDe(p) && restes(z).length).map((z) => versZone(p, z)).find(Boolean) || ici1[0] || null;
   }
-  /** L'objet ou mene la quete suivie, ou une trouvaille quand il n'y a plus de quete et que la plume est calee : lui-meme s'il est dans la zone, sinon la porte qui en rapproche. */
+  /** L'objet ou mene la quete suivie, ou une trouvaille quand il n'y a plus de quete et que la plume est calee : lui-meme s'il est dans la zone, sinon la porte qui en rapproche. Ce qui se prend ou s'attrape ici passe avant celui qui le demande. */
   function guide(p) {
-    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (!q) return calee(p) ? tresor(p) : null; if (!q.ou) return null; const o = objetDe(p, q.ou); if (!present(p, o)) return null;
+    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (!q) return calee(p) ? tresor(p) : null; const d = epreuve(p); if (d && q.fin.includes(faitDe(d))) return EPREUVES.cible(d, ici(p)); if (!q.ou) return null; const o = objetDe(p, q.ou); if (!present(p, o)) return null;
     const zone = zoneOu(p.escale.ile, q.ou); return zone === zoneDe(p) ? o : versZone(p, zone);
   }
 
@@ -183,7 +176,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const MARQUES_BANDE = DONS.AU_HASARD.filter((m) => m !== 'c_grand'); // la seconde phase reste aux gardiens
   /** Les bandes sont un peu sous le gardien de leur ile : voir PALIERS, partie.js. */
   // Une bande est au palier de l'ile, moins un peu. Si l'on a debarque sur une ile deja gagnee, elle suit l'equipe, comme le chef qui a pris la place. Les duels et les troupes d'une quete ne se jouent qu'une fois : eux restent au palier.
-  const sousPalier = (p) => Math.max(1, P.palier(P.ile(p.escale.ile)) - P.PALIERS.bande), niveauBande = (p) => (p.escale.revanche ? Math.max(1, P.niveauRevanche(p) - P.PALIERS.bande) : sousPalier(p));
+  const sousPalier = (p) => Math.max(1, P.palier(P.ile(p.escale.ile)) - P.PALIERS.bande), niveauBande = (p) => (p.escale.revanche ? Math.max(1, P.niveauRetour(p, p.escale.ile) - P.PALIERS.bande) : sousPalier(p));
   const tailleBande = (n, g) => (n < 3 ? 2 : n < 12 ? 2 + g % 2 : n < 22 ? 3 : 3 + g % 2);
   const soldats = (p, n) => RIVAUX.bandes(P.ile(p.escale.ile)) || TROUPES.filter(([seuil]) => n >= seuil).pop()[1].map((id) => ({ id }));
   /** Une bande : deux a quatre adversaires, montes en grade avec leur niveau. Le meneur porte parfois une marque de champion. */
@@ -216,15 +209,15 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     const pv = Math.min(SEUL.endurance, t ** SEUL.pv), coups = t * t / pv * SEUL.coups, hargne = Math.min(haut.hargne * Math.sqrt(frais), coups); return { ...m, seul: true, coriace: hargne < coups ? Math.max(pv, Math.min(haut.coriace, t * t * SEUL.coups / hargne)) : pv, hargne }; // au bout de son endurance, le reste passe dans ses coups
   }
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
-  // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
+  // Sur une ile deja gagnee, tout se regle sur la force de l'equipe, ses evolutions et ses talents ; a son vrai niveau, ou a celui de l'ile, voir PARTIE.repere. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
   const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p, hausse = 1 + P.partAlerte(p)) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * hausse, dresser = (p, l, part, hausse) => DANGER.dresser(p, l, viser(p, hausse) * part);
   /** Ce que l'alerte ajoute a ceux-la : 1.2, c'est 20 % de plus. */
   const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.endurci(P.furie(p)) : 1 + P.partAlerte(p));
   /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. Un chef en trois phases a son propre reglage, le meme sur toutes les iles, et sa furie compte toujours. */
-  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), q = P.repere(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(q, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(q, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
-  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
+  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
   // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
@@ -372,10 +365,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
 
   const zoneConnue = (e) => { const c = CONTREES.lire(e.ile); return c && e.zone !== undefined ? Object.hasOwn(c.zones, e.zone) : !c || seule(c) || Boolean(c.redessinee); }; // sans zone : une partie d'avant les villages, sur la carte de l'ile
-  const jeuValide = (e) => { const d = epreuveDe(e.ile); return !d || EPREUVES.valide(d, lire(e.ile), e.jeu); };
-  /** Les epreuves en cours dans les autres lieux : chacune existe encore, et son etat tient debout. */
-  const jeuxValides = (e) => !e.jeux || (typeof e.jeux === 'object' && Object.entries(e.jeux).every(([f, etat]) => { const z = zonesDe(e.ile).find((x) => { const d = epreuveDe(e.ile, x); return d && d.fait === f; }); return Boolean(z) && EPREUVES.valide(epreuveDe(e.ile, z), lire(e.ile, z), etat); }));
-  const valide = (p) => { const e = p.escale; return !e || (Boolean(P.ile(e.ile)) && zoneConnue(e) && jeuValide(e) && jeuxValides(e) && p.ouvertes.includes(e.ile) && Array.isArray(e.battus) && !!e.pos && Number.isInteger(e.pos.x) && Number.isInteger(e.pos.y) && libre(p, e.pos.x, e.pos.y)); };
+  const valide = (p) => { const e = p.escale; return !e || (Boolean(P.ile(e.ile)) && zoneConnue(e) && p.ouvertes.includes(e.ile) && Array.isArray(e.battus) && !!e.pos && Number.isInteger(e.pos.x) && Number.isInteger(e.pos.y) && libre(p, e.pos.x, e.pos.y)); };
 
   const SORTIES = ['passage', 'porte', 'bateau'];
   /** Un lieu redessine a pu refermer un mur autour du capitaine : plus de chemin vers l'entree, ni vers aucune sortie. */
@@ -395,6 +385,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
-  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

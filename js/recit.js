@@ -85,7 +85,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   }
 
   // --- quetes ---------------------------------------------------------------------------
-  /** Journal : [{ cle, nom, genre, etat: 'cachee' | 'en cours' | 'finie', texte, ou, faites, total }]. Une etape deja faite dans le desordre est comptee et sautee. */
+  /** Journal : [{ cle, nom, genre, etat: 'cachee' | 'en cours' | 'finie', texte, ou, fin, faites, total }]. Une etape deja faite dans le desordre est comptee et sautee. */
   /** Le texte d'une etape. {n} : combien de ses conditions sont deja remplies, pour les choses a retrouver. compte : les faits a compter, si ce ne sont pas les conditions elles-memes. */
   const texteDe = (p, ile, e) => e.texte.replace('{n}', () => String((e.compte || e.fin).filter((c) => vraie(p, ile, c)).length));
   /** Ce que montre la fleche d'une etape : un objet, ou, dans une liste [fait, objet], le premier dont il manque le fait. */
@@ -93,7 +93,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   function quetes(I, p, ile) {
     return I.quetes.map((q) => {
       const faites = q.etapes.map((e) => vrai(p, ile, e.fin)), k = faites.indexOf(false), e = q.etapes[k];
-      return { cle: q.cle, nom: q.nom, genre: q.genre, etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, faites: faites.filter(Boolean).length, total: faites.length };
+      return { cle: q.cle, nom: q.nom, genre: q.genre, etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, fin: e ? e.fin.flat() : [], faites: faites.filter(Boolean).length, total: faites.length };
     });
   }
   const principale = (I) => I.quetes.find((q) => q.genre === 'principale');

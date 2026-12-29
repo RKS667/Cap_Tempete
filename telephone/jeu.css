@@ -97,9 +97,6 @@
 .petit .parole h3 { margin-top: calc(-31 * var(--p)); padding: calc(3 * var(--p)) calc(12 * var(--p)) calc(6 * var(--p)); font-size: calc(14.5 * var(--p)); }
 .petit .parole-corps { gap: calc(6 * var(--p)); } .petit .parole-texte { min-height: calc(38 * var(--p)); font-size: calc(14 * var(--p)); line-height: 1.36; } .petit .parole .note { font-size: calc(12.5 * var(--p)); }
 .petit .parole .rangee button { min-height: calc(40 * var(--p)); padding: calc(6 * var(--p)) calc(14 * var(--p)) calc(9 * var(--p)); font-size: calc(14 * var(--p)); }
-.mobile .epreuve { right: auto; left: 50%; bottom: calc(var(--sol) + 10 * var(--p)); translate: -50% 0; }
-.petit .epreuve { width: calc(220 * var(--p)); gap: calc(3 * var(--p)); padding: calc(9 * var(--p)) calc(14 * var(--p)) calc(11 * var(--p)); }
-.petit .epreuve b { font-size: calc(14.5 * var(--p)); } .petit .epreuve span { font-size: calc(12 * var(--p)); } .petit .jauge-jeu { height: calc(14 * var(--p)); }
 
 /* --- la carte : elle garde toute sa hauteur et se cale a gauche ; la feuille du lieu prend le reste --- */
 #scene:has(> .mer) > :is(.fond, .mer, .ratelier) { scale: none; translate: calc(-1 * var(--bx)) 0; }

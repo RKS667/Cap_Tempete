@@ -164,7 +164,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   };
   /** Numero de manche et defis de l'ile, a jour. */
   const suiteDe = () => { const { but, prise, vague, vaguesTotal } = S.e; return (vaguesTotal > 1 ? `, vague ${vague} sur ${vaguesTotal}` : '') + (but && SUITES[but.type] ? SUITES[but.type](but, prise) : ''); };
-  const manches = () => { const max = S.e.but && (S.e.but.manches || S.e.but.limite), maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? '. La tempête blesse tout le monde' : S.e.orage && S.e.manche >= S.e.orage.des ? `. ${S.e.orage.dit}` : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
+  const manches = () => { const max = S.e.but && (S.e.but.manches || S.e.but.limite), maree = R.casesMaree(S.e).length ? '. L\'eau monte à la prochaine' : S.e.manche >= R.MANCHE_TEMPETE ? (R.vivants(S.e, 'ennemi').some((u) => u.seul) ? '. La tempête blesse ton équipe' : '. La tempête blesse tout le monde') : S.e.orage && S.e.manche >= S.e.orage.des ? `. ${S.e.orage.dit}` : ''; return (max ? `Manche ${Math.min(S.e.manche, max)} sur ${max}` : 'Manche ' + S.e.manche) + suiteDe() + maree; };
 
   function majDefis() {
     const defis = S.suivre(S.e).map((d) => { const li = el('li', d.statut); li.append(el('b', '', d.nom), ' ', el('span', '', d.texte)); li.title = d.texte; li.setAttribute('aria-label', `${d.nom}, ${SIGNES[d.statut]}. ${d.texte}`); return li; });

@@ -32,7 +32,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const PLONGEON = { nage: 0.12, fruit: 0.26 }; // PV perdus en tombant a l'eau, sans ou avec un fruit du demon
   /** Pousser quelqu'un avec les mains : ni degats, ni elan. Se lit comme une technique que tout le monde connait. */
   const BOUSCULADE = { nom: 'Bousculer', forme: 'cible', nature: 'choc', portee: 1, cout: 0, puissance: 0, pousse: 1, texte: 'Pousse un voisin d\'une case, sans le blesser : à l\'eau, contre un mur, devant un canon.' };
-  const MANCHE_TEMPETE = 25, PART_TEMPETE = 0.03; // passe cette manche, chacun perd une part de PV qui grandit : aucun combat ne dure toujours
+  const MANCHE_TEMPETE = 25, PART_TEMPETE = 0.03; // passe cette manche, chacun perd une part de PV qui grandit : aucun combat ne dure toujours. Qui se bat seul n'en perd pas : avec ses PV enormes et ses deux tours par manche, elle le tuait a la place du joueur
   // orage, dans un combat : la meme chose, plus tot, et pour un seul camp. { des, part, camp, cause, dit } : des quelle manche, combien de plus a chaque manche, qui, son nom, et ce qu'en dit l'ecran. Voir PERDUS dans escale.js.
   const FLOTS = [[0, 7], [1, 6], [2, 5]]; // colonnes noyees a chaque manche de maree : le milieu reste au sec
   /** Bonus de voyage de l'equipe, neutres par defaut. etat : pose sur chacun au depart ; survie : coups mortels evites. */
@@ -759,7 +759,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function pertesDe(e, u) {
     const etats = Object.keys(u.etats).filter((k) => B.ETATS[k].perte).map((k) => [B.ETATS[k].perte, B.ETATS[k].nom]);
     const sol = u.dons.sol ? null : PERTES_TERRAIN[terrainEn(e, u.x, u.y)], part = sol ? sol[0] * (u.camp === 'joueur' ? e.faveurs.terrain : 1) : 0;
-    const tempete = Math.max(0, e.manche - MANCHE_TEMPETE + 1) * PART_TEMPETE, orage = e.orage && e.orage.camp === u.camp ? Math.max(0, e.manche - e.orage.des + 1) * e.orage.part : 0;
+    const tempete = u.seul ? 0 : Math.max(0, e.manche - MANCHE_TEMPETE + 1) * PART_TEMPETE, orage = e.orage && e.orage.camp === u.camp ? Math.max(0, e.manche - e.orage.des + 1) * e.orage.part : 0;
     return [...etats, ...(part ? [[part, sol[1]]] : []), ...(tempete ? [[tempete, 'Tempête']] : []), ...(orage ? [[orage, e.orage.cause]] : [])];
   }
 

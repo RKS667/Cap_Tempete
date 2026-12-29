@@ -1,11 +1,11 @@
 // Marche libre sur une ile : deplacement, bandes en ronde, lieux a examiner, portes, dialogues. Sert a l'Aventure et a la campagne.
 // `jeu` relie la marche aux regles : voir creer(). Les calculs de trajet sont dans js/marche.js, la boite de dialogue dans js/parole.js.
-var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBITRE, CIELS, RECIT, STATURES, TEMOIN) {
+var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN) {
   'use strict';
 
   const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
   const FOULEE = 2, ENTRE_PAS = 150; // le bruit des pas : tous les combien de cases, et jamais plus serre que ENTRE_PAS ms
-  const PORTEE = 1.35, PORTEE_ACCES = 0.8, POLITESSE = 0.6, FACE = 0.35, PRES = 2.7, LOIN = 6, DUREE_MESSAGE = 5200, FONDU = 200, DUREE_PANNEAU = 2600, MAINTIEN = 240, RELANCE = 130, APPUI = 170, GLISSE = 10; // POLITESSE : cases d'avance donnees a une personne sur un objet ; APPUI : ms contre une caisse avant qu'elle bouge ; GLISSE : cases par seconde sur la glace ; LOIN : au-dela, un clic fait courir ; MAINTIEN : clic garde enfonce, en ms
+  const PORTEE = 1.35, PORTEE_ACCES = 0.8, POLITESSE = 0.6, FACE = 0.35, PRES = 2.7, LOIN = 6, DUREE_MESSAGE = 5200, FONDU = 200, DUREE_PANNEAU = 2600, MAINTIEN = 240, RELANCE = 130; // POLITESSE : cases d'avance donnees a une personne sur un objet ; LOIN : au-dela, un clic fait courir ; MAINTIEN : clic garde enfonce, en ms
   const TOUCHES = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }; // positions physiques : ZQSD sur un clavier francais
   const INVITES = { bateau: 'Monter dans la barque', phare: 'Regarder le phare', pavillon: 'Regarder le mât', huile: 'Prendre l\'huile', feu: 'Se poser près du feu', coffre: 'Ouvrir le coffre', cachette: 'Creuser ici', carnet: 'Lire la page', gardien: 'Défier le gardien', rencontre: 'Parler', pnj: 'Parler', porte: 'Entrer', chose: 'Examiner', obstacle: 'Examiner' };
   const VOISINES = [[1, 0], [-1, 0], [0, 1], [0, -1]], AVEC_CORPS = ['bande', 'gardien', 'rencontre', 'pnj', 'porte', 'repere']; // ceux que la vue ne dessine pas comme des objets
@@ -17,7 +17,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
   const completer = (jeu) => ({
     enPartance: () => false,
     passe: (a, b) => jeu.libre(b.x, b.y), cheminVers: (de, vers) => jeu.chemin(de, vers), touchable: (o) => o.genre !== 'bande' && jeu.visible(o) && !(o.genre === 'coffre' && jeu.ouvert(o)),
-    visage: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, aspect: () => null, planNu: () => jeu.lire(), fete: () => null, penche: () => 0, freine: () => false, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', ...jeu,
+    visage: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', ...jeu,
   });
 
   /**
@@ -25,7 +25,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
    * jeu : { ile(), graine(), lire(), libre(x, y), chemin(de, vers), ronde(o, ms), surprise(ronde, pos), pos(), poser(pos), garder(), chef(), suite(),
    *   actif(o), visible(o), ouvert(o), allume(o), ids(o), qui(o), proposer(cle), accomplir(cle, action), combattre(cle, deDos), entete(), bord(), menu },
    *   et pour les iles a plusieurs zones : { passe(a, b), cheminVers(de, vers), touchable(o), visage(o), signe(o), guide(), acces(o), franchir(o), ferme(o), ecran(nom), accueil() },
-   *   et pour une ile qui a son epreuve : { epreuve(), etatEpreuve(), noterEpreuve(e), reussirEpreuve(), aspect(o), planNu() }.
+   *   et pour une ile qui a son epreuve : { epreuve(), reussirEpreuve(), aspect(o) }.
    * accomplir renvoie { texte, son, page, titre, note, sortie, pages, notes, suite } ; sortie : ecran a montrer a la place de l'ile.
    */
 
@@ -54,7 +54,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
         if (!habitant) marques.push({ x: o.x, y: o.y, texte: pres ? D.PERSOS[id].nom : '?', taille: pres ? 20 : 30, couleur: '#8fd3c8', ...dessus });
         else if (signe) marques.push({ x: o.x, y: o.y, texte: signe, taille: 34, couleur: signe === '!' ? '#ffd76a' : '#8fd3c8', ...dessus }); if (habitant && pres) marques.push({ x: o.x, y: o.y, texte: nom, taille: 17, couleur: '#fff6dc', haut: signe ? haut + 0.6 : haut });
       });
-      const q = P.arbitre.photo(P.temps); let { etats } = P.recense; if (q.etats) { etats = { ...etats }; Object.entries(q.etats).forEach(([k, e]) => { etats[k] = { ...etats[k], ...e }; }); }
+      const q = P.arbitre.photo(P.ici), { etats } = P.recense;
       return { heros: P.ici, acteurs: q.acteurs.length ? [...acteurs, ...q.acteurs] : acteurs, etats, marques, sols: q.sols, jets: q.jets, but: P.but, calme: !ctx.animees(), proche: muet, penche: P.recense.penche };
     }
     /** Petite fleche vers la quete suivie : au-dessus de la cible, ou au bord de l'ecran si elle est loin. */
@@ -74,32 +74,13 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
     /** Un pas tous les FOULEE cases, et un des que l'on part. Il tombe quand le pied touche : l'image rebondit une fois par case. */
     function entendrePas(marchait) { const n = Math.floor(P.dist / FOULEE); if ((n === P.foulee && marchait) || P.temps - P.dernierPas < ENTRE_PAS) return; P.foulee = n; P.dernierPas = P.temps; SONS.jouer(jeu.pas(MARCHE.caseDe(P.ici))); }
     function marcher(dt) {
-      if (P.glisse) { deraper(dt); return; } const dir = direction(); if (surGlace(P.ici)) { s_elancer(dir); if (P.glisse) return; }
-      const v = (P.court || P.vif ? COURSE : PAS) * dt / 1000, avant = P.ici, marchait = P.marche; P.presse = P.court || P.vif;
+      const dir = direction();
+      const v = (P.court || P.vif ? COURSE : PAS) * dt / 1000, avant = P.ici, marchait = P.marche;
       if (dir) { P.file = []; P.but = null; P.intention = null; P.vif = false; P.ici = MARCHE.glisser(avant, dir.x * v, dir.y * v, jeu.passe); if (dir.x) P.sens = Math.sign(dir.x); }
       else if (P.file.length) { const r = MARCHE.cheminer(avant, P.file, v, jeu.passe); P.ici = r.pos; P.file = r.file; const dx = r.pos.x - avant.x; if (Math.abs(dx) > v * 0.2) P.sens = Math.sign(dx); }
-      const trajet = ecart(P.ici, avant); P.dist += trajet; P.marche = trajet > 1e-4; if (P.marche) entendrePas(marchait); if (P.marche) { P.trace = MARCHE.marquer(P.trace, P.ici, traine()); if (suivreCase()) return; if (surGlace(P.ici) && !surGlace(avant)) { s_elancer({ x: P.ici.x - avant.x, y: P.ici.y - avant.y }); return; } }
-      if (dir && dir.y < 0 && pousser()) return; appuyer(dir, dt); if (!P.file.length && P.intention) { const vise = P.intention; P.intention = null; P.but = null; jeu.garder(); interagir(vise); return; } if (marchait && !P.marche) { P.but = null; P.vif = false; jeu.garder(); }
+      const trajet = ecart(P.ici, avant); P.dist += trajet; P.marche = trajet > 1e-4; if (P.marche) entendrePas(marchait); if (P.marche) { P.trace = MARCHE.marquer(P.trace, P.ici, traine()); if (suivreCase()) return; }
+      if (dir && dir.y < 0 && pousser()) return; if (!P.file.length && P.intention) { const vise = P.intention; P.intention = null; P.but = null; jeu.garder(); interagir(vise); return; } if (marchait && !P.marche) { P.but = null; P.vif = false; jeu.garder(); }
     }
-    // --- glace et caisses ---------------------------------------------------------------
-    const surGlace = (pos) => { if (jeu.freine()) return false; const c = MARCHE.caseDe(pos); return (jeu.lire().plan[c.y] || '')[c.x] === '*'; };
-    /** Sur la glace on ne marche pas : on part tout droit, jusqu'au premier obstacle, des le premier pas dessus. */
-    function s_elancer(dir) {
-      const vers = dir || (P.file.length ? { x: P.file[0].x - P.ici.x, y: P.file[0].y - P.ici.y } : null); if (!vers || (!vers.x && !vers.y)) return; const sens = Math.abs(vers.x) >= Math.abs(vers.y) ? [Math.sign(vers.x), 0] : [0, Math.sign(vers.y)], ici = MARCHE.caseDe(P.ici), but = EPREUVES.glisser(jeu.lire(), jeu.passe, ici, sens);
-      P.file = []; P.but = null; P.intention = null; if (cle(but) === cle(ici)) { P.ici = { ...ici }; P.marche = false; return; } if (sens[0]) P.sens = sens[0]; P.glisse = but; SONS.jouer('vent');
-    }
-    function deraper(dt) {
-      const b = P.glisse, loin = ecart(b, P.ici), pas = GLISSE * dt / 1000; P.ici = loin <= pas ? { ...b } : { x: P.ici.x + (b.x - P.ici.x) / loin * pas, y: P.ici.y + (b.y - P.ici.y) / loin * pas }; P.marche = false; P.trace = MARCHE.marquer(P.trace, P.ici, traine()); if (suivreCase()) return; if (loin <= pas) { P.glisse = null; jeu.garder(); }
-    }
-    /** S'appuyer contre une caisse la fait avancer d'une case. */
-    function appuyer(dir, dt) {
-      const pousse = dir && !P.marche && (Math.abs(dir.x) > 0.9 || Math.abs(dir.y) > 0.9); if (!pousse) { P.appui = 0; return; } const c = MARCHE.caseDe(P.ici), sens = [Math.round(dir.x), Math.round(dir.y)], o = jeu.lire().objets.find((q) => q.jeu === 'caisse' && q.x === c.x + sens[0] && q.y === c.y + sens[1]); if (!o) { P.appui = 0; return; }
-      P.appui += dt; if (P.appui < APPUI) return; P.appui = -APPUI; P.arbitre.pousser(o, sens, P.temps, heros());
-    }
-    const heros = () => ({ ici: P.ici, court: Boolean(P.presse && P.marche), marche: P.marche });
-    /** Chute, courant d'air, garde qui vous attrape : on se retrouve a l'abri. */
-    function ramener(c) { const moi = P; if (moi.bloque) return; Object.assign(moi, { bloque: true, touches: [], file: [], but: null, intention: null, glisse: null }); moi.voile.classList.add('ferme'); setTimeout(() => { if (P !== moi) return; moi.ici = { ...c }; moi.trace = rangs(c); jeu.poser(c); moi.bloque = false; moi.cliche = null; moi.voile.classList.remove('ferme'); }, ctx.animees() ? FONDU : 0); }
-
     /** Note la case ou l'on se tient. Vrai si elle mene ailleurs. */
     function suivreCase() { const c = MARCHE.caseDe(P.ici); if (cle(c) === cle(jeu.pos())) return false; jeu.poser(c); P.refus = null; const o = jeu.lire().objets.find((q) => q.genre === 'passage' && q.x === c.x && q.y === c.y && jeu.actif(q)); if (o) sortir(o); return Boolean(o); }
     /** Marcher contre une porte suffit pour entrer. */
@@ -133,7 +114,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
     }
 
     function interagir(c) {
-      const o = jeu.lire().objets.find((q) => q.cle === c); if (!o) return; if (Math.abs(o.x - P.ici.x) > 0.2) P.sens = Math.sign(o.x - P.ici.x); if (o.genre === 'porte') { franchirPorte(o); return; } if (P.arbitre.toucher(o, P.temps, heros())) return;
+      const o = jeu.lire().objets.find((q) => q.cle === c); if (!o) return; if (Math.abs(o.x - P.ici.x) > 0.2) P.sens = Math.sign(o.x - P.ici.x); if (o.genre === 'porte') { franchirPorte(o); return; } if (P.arbitre.toucher(o)) return;
       const p = jeu.proposer(c); if (!p) { appliquer(jeu.accomplir(c, ''), o); return; } SONS.jouer('clic'); converser(p, o);
     }
     /** p : ce que propose un lieu, en pages ou en un seul texte. fin : action a accomplir une fois les pages lues. apres : ce qui suit la conversation. */
@@ -183,21 +164,21 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
     // --- ecran --------------------------------------------------------------------------
     /** Panneau du nom de la zone, quelques secondes. */
     const enseigne = (ile) => el('div', { classe: 'lieu-dit', 'aria-hidden': 'true' }, el('b', {}, ile.nom), ile.sous ? el('span', {}, ile.sous) : null);
-    function dresser(ile, vue, arbitre) {
+    function dresser(ile, vue) {
       const tete = el('header', { classe: 'ile-tete' }), bord = el('div', { classe: 'ile-bord' }), invite = el('button', { classe: 'invite', hidden: true, clic: () => { const o = aPortee(); if (o) interagir(o.cle); } }), mot = el('p', { classe: 'ile-message', role: 'status', hidden: true }), fleche = el('div', { classe: 'fleche-quete', hidden: true, 'aria-hidden': 'true' }), voile = el('div', { classe: 'voile-noir ferme', 'aria-hidden': 'true' }), nom = enseigne(ile), ciel = CIELS.creer(el);
       vue.toile.tabIndex = 0; vue.toile.setAttribute('role', 'application'); vue.toile.setAttribute('aria-label', `${ile.nom}. Flèches pour marcher, Majuscule pour courir, E pour agir.`); setTimeout(() => nom.remove(), DUREE_PANNEAU);
       const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu.map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
-      return { tete, bord, invite, message: mot, fleche, voile, ciel, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, fleche, tete, arbitre.plaque, menu, bord, invite, mot, nom, voile) };
+      return { tete, bord, invite, message: mot, fleche, voile, ciel, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, fleche, tete, menu, bord, invite, mot, nom, voile) };
     }
     function ouvrir(annonce) {
       fermer(); const ile = jeu.ile(), poses = decors(jeu.lire().objets), moteur = ctx.moteur(), arret = new AbortController(), pos = jeu.pos(); mettreAir();
-      const vue = (moteur.explorer || ILE2D.creer)(ile, poses, jeu.graine()), arbitre = ARBITRE.creer(ctx, jeu, { message, revoir: actualiser, ramener, bilan: (r) => appliquer(r, { cle: 'epreuve' }) }), page = dresser(ile, vue, arbitre); vue.toile.focus({ preventScroll: true });
-      const moi = { vue, ...page, arbitre, glisse: null, appui: 0, presse: false, arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
+      const vue = (moteur.explorer || ILE2D.creer)(ile, poses, jeu.graine()), arbitre = ARBITRE.creer(jeu, (r) => appliquer(r, { cle: 'epreuve' })), page = dresser(ile, vue); vue.toile.focus({ preventScroll: true });
+      const moi = { vue, ...page, arbitre, arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
       P = moi;
       ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
       const pas = (ms) => {
-        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.temps, dt, heros()); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
-        if (P !== moi) return; majInvite(); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); arbitre.afficher(moi.ici, moi.temps); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
+        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
+        if (P !== moi) return; majInvite(); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
       }; requestAnimationFrame(pas);
     }
     function fermer() { if (!P) return; P.arret.abort(); clearTimeout(P.minuterie); P.boite.fermer(); P.vue.liberer(); P = null; SONS.rumeur([]); }
@@ -211,4 +192,4 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
   }
 
   return { creer, decors };
-})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBITRE, CIELS, RECIT, STATURES, TEMOIN);
+})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN);

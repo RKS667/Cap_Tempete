@@ -70,6 +70,8 @@ var IA = (function (R, B, D, TRANSE) {
     return u.camp === 'ennemi' || e.manche < e.but.arrivee - 2 ? 0 : dessus ? POIDS.quai : -(R.COLS - 2 - c.x) * POIDS.versQuai;
   }
 
+  /** Qui se bat seul va a ses adversaires : sans cela, il restait a l'abri toute la partie pendant qu'on le frappait de loin. */
+  const ELAN_SEUL = 4; // ce qui multiplie son envie d'approcher : un pas vaut alors plus qu'un abri
   function noterCase(e, u, c) {
     const adversaires = R.vivants(e).filter((v) => v.camp !== u.camp), aDistance = u.portee > 1;
     const proche = Math.min(...adversaires.map((v) => R.distance(v, c)));
@@ -78,8 +80,8 @@ var IA = (function (R, B, D, TRANSE) {
     const noyee = e.maree && R.casesMaree(e).some((k) => k.x === c.x && k.y === c.y) ? MAREE_PROCHE : 0;
     const borne = noterDrapeau(e, u, c);
     const chute = R.accidente(e) && !B.possede(u, 'inebranlable') && R.auBord(e, c.x, c.y) ? (u.fruit ? POIDS.bordFruit : POIDS.bord) : 0;
-    return (VALEUR_TERRAIN[R.terrainEn(e, c.x, c.y)] || 0) + borne + noyee + chute - ecart * POIDS.approche
-      - menaces * u.pvMax * POIDS.danger * (aDistance ? 0.5 : 0.1) - menaceSur(e, u) * POIDS.menace;
+    return (VALEUR_TERRAIN[R.terrainEn(e, c.x, c.y)] || 0) + borne + noyee + chute - ecart * POIDS.approche * (u.seul ? ELAN_SEUL : 1)
+      - (u.seul ? 0 : menaces * u.pvMax * POIDS.danger * (aDistance ? 0.5 : 0.1)) - menaceSur(e, u) * POIDS.menace;
   }
 
   /** Renvoie { case: {x, y, chemin}, action: {cle, x, y} | null }. surPlace : il a deja marche ce tour-ci. */

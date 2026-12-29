@@ -80,14 +80,3 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; padding: 2px 6
 .cap-ile { display: flex; align-items: center; gap: 12px; padding: 8px 10px; background: rgba(61, 143, 134, .16); border-radius: 4px; font-size: 14px; }
 .cap-tete .cadran { width: 24px; height: 24px; }
 .cap-tete .cadran::before { inset: 2px; }
-
-/* --- l'epreuve de l'ile : une petite plaque en bas a droite, avec une jauge quand il faut viser ou tenir --- */
-.epreuve { position: absolute; right: 14px; bottom: 12px; width: 296px; display: grid; gap: 5px; padding: 14px 20px 17px; pointer-events: none !important; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
-.epreuve[hidden], .epreuve span:empty, .jauge-jeu[hidden], .jauge-jeu i[hidden] { display: none; }
-.epreuve b { font: 400 21px/1.1 var(--titre); color: #ffe08a; text-shadow: var(--relief); }
-.epreuve span { font-size: 16px; line-height: 1.32; color: var(--craie); font-variant-numeric: lining-nums tabular-nums; }
-.jauge-jeu { position: relative; height: 18px; margin-top: 3px; padding: 3px; background: #24130c; box-shadow: inset 0 2px 0 #120805, 0 1px 0 rgba(255, 236, 190, .28); overflow: hidden; }
-.jauge-jeu i { position: absolute; top: 3px; bottom: 3px; }
-.jauge-jeu .niveau { left: 3px; right: 3px; transform-origin: 0 50%; background: linear-gradient(#ffeda8 40%, #f5c04a 40%); }
-.jauge-jeu .cible { background: linear-gradient(#a6dc86 40%, #4d9a4a 40%); }
-.jauge-jeu .aiguille { top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--craie); box-shadow: 0 0 0 2px #24130c; }

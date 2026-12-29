@@ -24,16 +24,16 @@ var GRAND_LINE14 = (function () {
       decor('force_rouge', 'force_rouge', 36, 29, 8, 3, { si: ['recit:col/depart'], ...vif }),
     ],
     gens: { chasseuse: { nom: 'Une chasseuse, haute comme un mât', id: 'v_elb_chasseuse', ou: [17, 20], sens: 1 } },
-    epreuve: { genre: 'gibier', nom: 'Flocon', bete: 'b_mouton_elb', vole: false, allure: 9, prises: 3, peur: 4.6, perchoirs: [[11, 21], [35, 25], [12, 14], [29, 14], [40, 17], [20, 13]], consigne: 'Approche de Flocon en marchant', fuite: 'Tu as couru. Trois navires de laine se sont enfuis en faisant trembler le pays. Approche en marchant.', son: 'recrue', bravo: 'Tu poses la main sur sa laine. Ton bras disparaît jusqu\'à l\'épaule. Flocon tremble, puis il souffle, puis il s\'assoit. Sur ton ombre, heureusement.', puis: [{ gain: { ecus: 380, xp: 360 } }] },
+    epreuve: { genre: 'gibier', nom: 'Flocon', bete: 'b_mouton_elb', perchoirs: [[11, 21]], bravo: 'Tu poses la main sur sa laine. Ton bras disparaît jusqu\'à l\'épaule. Flocon tremble, puis il souffle, puis il s\'assoit. Sur ton ombre, heureusement.', puis: [{ gain: { ecus: 380, xp: 360 } }] },
     hote: {
       cle: 'chasseuse',
-      salut: ['BOUGE PAS. (Un doigt gros comme ta jambe se plante dans la neige, juste devant toi.) ... Ah. Pardon. Je t\'avais pris pour un lièvre. Tu as failli devenir un bonnet.', 'Je cherche Flocon. Mon mouton. Il pèse comme trois navires, et il a peur de TOUT. Du vent. De la neige. De moi. Toi, tu es minuscule. Approche en marchant : il ne te verra même pas avoir l\'air gentil, il le sentira.'],
-      rappel: ['Il se cache derrière un sapin. Enfin, il CROIT qu\'il est derrière le sapin. Marche doucement. Il entend tomber la neige, et ça lui fait déjà peur.'],
+      salut: ['BOUGE PAS. (Un doigt gros comme ta jambe se plante dans la neige, juste devant toi.) ... Ah. Pardon. Je t\'avais pris pour un lièvre. Tu as failli devenir un bonnet.', 'Je cherche Flocon. Mon mouton. Il pèse comme trois navires, et il a peur de TOUT. Du vent. De la neige. De moi. Toi, tu es minuscule. Approche : il ne te verra même pas avoir l\'air gentil, il le sentira.'],
+      rappel: ['Il se cache derrière un sapin. Enfin, il CROIT qu\'il est derrière le sapin. Va lui dire bonjour. Il entend tomber la neige, et ça lui fait déjà peur.'],
       merci: ['FLOCON ! (Elle le serre contre elle. Tous les arbres perdent leur neige.) Il t\'a laissé approcher ? TOI ? Moi, la première fois, il s\'est évanoui. Sur la maison.', 'Tiens. Un peu de sa laine. « Un peu », pour nous. Avec ça, tu fais une voile, ou un village. Et si quelqu\'un te marche dessus, par ici, dis-le-moi. Ce sera sûrement moi.'],
       apres: ['Il dort contre mon sac. Ne crie pas. ... Je SAIS que c\'est moi qui crie.'],
       fete: ['J\'ai grimpé tout l\'arbre en courant, cette nuit. Mon petit frère tombait. Et un dragon a ouvert ses ailes DESSOUS. (Elle se mouche. Une congère s\'écroule.) Flocon n\'a pas eu peur du dragon. Il a eu peur que je pleure.'],
     },
-    quete: { nom: 'Flocon a peur de tout', faire: 'Approche trois fois de Flocon, le mouton géant. En marchant.', ou: 'chasseuse', retour: 'Va dire à la chasseuse que Flocon est rassuré.', bilan: 'Flocon a dormi dehors toute une nuit. Une seule, mais entière.' },
+    quete: { nom: 'Flocon a peur de tout', faire: 'Attrape Flocon, le mouton géant.', ou: 'chasseuse', retour: 'Va dire à la chasseuse que Flocon est rassuré.', bilan: 'Flocon a dormi dehors toute une nuit. Une seule, mais entière.' },
     scenes: {
       arbre: [{ si: ['ile:col'], dit: ['Tu lèves la tête. Tu sais, maintenant, ce qu\'il y a derrière les petites lumières : une école, une cloche, trop de soupe. D\'en bas, on dirait toujours des étoiles.'] }, { dit: ['Tu lèves la tête. Encore. Encore un peu. Il y a des fenêtres allumées, dans le tronc. Si haut que tu les prenais pour des étoiles.'] }],
       drakkar: [

@@ -31,7 +31,7 @@ var MARQUES2D = (function () {
       }); }); return;
     }
     if (q.forme === 'bouche') { c.fillStyle = `rgba(${q.teinte},${q.part * (m.ton === 'gronde' ? bat : 1)})`; c.beginPath(); c.ellipse(x, y, CL * 0.36, CH * 0.34, 0, 0, 7); c.fill(); c.lineWidth = 3; c.strokeStyle = 'rgba(12,10,20,.4)'; c.stroke(); return; }
-    c.strokeStyle = `rgba(${q.teinte},${q.part * bat})`; c.lineWidth = 4; [0.42, 0.26].forEach((r) => { c.beginPath(); c.ellipse(x, y, CL * r, CH * r, 0, 0, 7); c.stroke(); });
+    c.strokeStyle = `rgba(${q.teinte},${q.part * bat})`; c.lineWidth = 4; [0.42, 0.26].forEach((r) => { c.beginPath(); c.ellipse(x, y, CL * r * (m.l || 1), CH * r * (m.p || 1), 0, 0, 7); c.stroke(); });
   }
   function jaillir(c, pose, j, t) {
     const q = JETS[j.genre] || JETS.vapeur, x = pose.x(j.x), y = pose.y(j.x, j.y), h = q.haut * pose.UN * elan(j.part); if (h < 4) return;

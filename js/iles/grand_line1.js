@@ -19,14 +19,14 @@ var GRAND_LINE1 = (function () {
       { cle: 'merry', genre: 'chose', modele: 'merry', x: 24, y: 19, l: 6, p: 2, plat: true, invite: 'Regarder le Merry', acces: { dx: -1, dy: 0 } }, repere('rapport', 'cairn', 24, 15, 1, 1, 'Fouiller le tas de pierres'),
     ],
     gens: { karoo: { nom: 'Karoo', id: 'b_karoo', ou: [18, 13], sens: 1 } },
-    epreuve: { genre: 'sommeil', nom: 'Le tonnelet de Karoo', dormeurs: DORMEURS.map(([x, y]) => [x + 2, y + 1]), rayon: 3.6, abri: [15, 13], but: 'tonnelet', son: 'pas', chute: 'seisme', mot: 'Un œil s\'ouvre, grand comme une assiette. Une queue te repose à l\'entrée de la clairière, avec beaucoup de douceur.', consigne: 'Ne cours pas près des dormeurs, et contourne les brindilles.', bravo: 'Tu soulèves le tonnelet. Il fait « glou ». Trois montagnes respirent, l\'une après l\'autre, et aucune ne se réveille.', puis: [{ gain: { ecus: 95, xp: 70 } }] },
+    epreuve: { genre: 'sommeil', nom: 'Le tonnelet de Karoo', but: 'tonnelet', bravo: 'Tu soulèves le tonnelet. Il fait « glou ». Trois montagnes respirent, l\'une après l\'autre, et aucune ne se réveille.', puis: [{ gain: { ecus: 95, xp: 70 } }] },
     hote: {
       cle: 'karoo', salut: ['COUAC !! ... Couac. Couac couac, couac.', 'Le canard montre son cou. La courroie est là, le tonnelet n\'y est plus. Il montre la clairière, à l\'ouest. Il mime quelque chose de très grand. Il mime quelque chose qui dort. Puis il se cache derrière toi.'],
-      rappel: ['Couac. (Il marche sur la pointe des palmes, une plume devant le bec. Le message est clair : dans la clairière de l\'ouest, on ne COURT pas.)'],
+      rappel: ['Couac. (Il marche sur la pointe des palmes, une plume devant le bec. Le message est clair : le tonnelet est dans la clairière, à l\'ouest. Et on parle tout bas.)'],
       merci: ['COUAAAC ! (Il boit la moitié du tonnelet d\'un trait. Il t\'offre l\'autre moitié. Puis il réfléchit, et il la reprend.)', 'En échange, il fouille sous son aile et pose à tes pieds une pierre tiède, toute lisse. Elle vient du volcan. Dans la cale, elle tiendra les canons au sec.'],
       apres: ['Couac ! (Il se met au garde-à-vous, une aile sur le front. Visiblement, tu as maintenant un grade.)'], fete: ['COUAC, COUAC, COUAC ! (Il raconte tout, avec les gestes. Dans sa version, c\'est lui qui a gagné.)'],
     },
-    quete: { nom: 'Le tonnelet de Karoo', faire: 'Reprends le tonnelet au milieu des dormeurs, sans courir.', ou: 'tonnelet', retour: 'Rapporte son tonnelet à Karoo, près de la rivière.', bilan: 'Karoo a retrouvé son tonnelet. Il ne partage toujours pas.' },
+    quete: { nom: 'Le tonnelet de Karoo', faire: 'Reprends le tonnelet, au milieu des dormeurs.', ou: 'tonnelet', retour: 'Rapporte son tonnelet à Karoo, près de la rivière.', bilan: 'Karoo a retrouvé son tonnelet. Il ne partage toujours pas.' },
     scenes: {
       ...Object.fromEntries(DORMEURS.map((_, i) => ['long' + i, [{ dit: [['Un cou, un dos, un cou. Ah non : ça, c\'est la queue. Il y a un nid entre ses épaules, et les oisillons dorment aussi.', 'Il ronfle par le nez. À chaque ronflement, une fougère se couche, puis se relève.', 'Des fleurs ont poussé sur son dos. Il dort peut-être depuis le printemps. Lequel, on ne sait pas.'][i]] }]])), ...Object.fromEntries(BRINDILLES.map((_, i) => ['brin' + i, [{ dit: ['Du bois sec. Un seul pas là-dessus, et toute la jungle le saura.'] }]])),
     },
