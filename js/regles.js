@@ -363,7 +363,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
     if (!t.puissance) return { montant: 0, notes: [] };
     const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
-    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
+    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
     const brut = a.atk * t.puissance * (70 / (70 + c.def));
     return { montant: plafonner(c, Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut)))), notes };
   }
@@ -376,6 +376,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return t.perce ? [...sous, B.raison('Perce la défense', (70 + def) / (70 + def * (1 - t.perce)))] : sous;
   }
 
+  /** Ce que son attaque simple lui a deja donne, si c'est de celles qui montent : { nom, plus }, ou rien. */
+  function montee(u) { const { nom, monte } = technique('attaque', u) || {}; const plus = monte ? Math.min(monte.max, Math.round(monte.part * (u.faites.attaque || 0) * 100) / 100) : 0; return plus ? { nom, plus } : null; }
+  const raisonsMontee = (a) => { const m = montee(a); return m ? [B.raison(m.nom, 1 + m.plus)] : []; };
   const raisonsMaitrise = (a, cle) => { const m = (a.maitrises || {})[cle]; return m ? [B.raison(MAITRISE.NOMS[m], MAITRISE.BONUS[m])] : []; };
   /** Compte une attaque reussie par un membre de l'equipage. */
   function exercer(e, u, cle) {
@@ -581,8 +584,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const debout = maj(e, uid, { pv: 1, memo: { ...c.memo, jusque: jusque || e.manche + n } }); return jusque ? debout : montrer(debout, c);
   }
 
-  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
-  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g)); };
+  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout, et qu'il lui reste un allie : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
+  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g) && vivants(e, u.camp).length > 1); };
 
   /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
   function proteger(e, uid) {
@@ -864,7 +867,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));

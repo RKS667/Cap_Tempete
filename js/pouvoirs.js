@@ -27,6 +27,7 @@ var POUVOIRS = (function () {
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
 
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
+  const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du dernier coup qu'elle a subi
   const TEMPETE = 0.2; // ce que la tempete de Dragon fait a chacun, en part d'une attaque simple : a 0,4 il depasse tout le monde de dix niveaux
   const TOUS = {
     // --- legendes
@@ -89,9 +90,12 @@ var POUVOIRS = (function () {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
-    gunko: { nom: 'Demi-tour', texte: 'Elle plante une flèche dans chaque ennemi touché. À la prochaine attaque de cet ennemi, son allié le plus proche prend aussi un tiers des dégâts, ou lui s\'il est seul.',
-      apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => { const c = enVie(e, uid, O); return c && !c.fleche; }); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
-      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0] || lui; return O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
+    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché porte une flèche : à sa prochaine attaque, son allié le plus proche prend un tiers des dégâts. S\'il est seul, elle lui renvoie 30 % du dernier coup subi.',
+      touche: (e, u, { montant }, O) => retenir(e, u, { subi: montant }, O), // le dernier coup ennemi qu'elle a pris
+      apres: (e, u, { touches }, O) => {
+        const vus = touches.map((uid) => enVie(e, uid, O)).filter(Boolean), seul = vus.find((c) => !siens(e, c, O).length); if (seul) return u.memo.subi ? O.infliger(O.montrer(e, u), u, seul.uid, RENVOI * u.memo.subi) : e;
+        const l = vus.filter((c) => !c.fleche).map((c) => c.uid); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
+      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0]; return !c ? e : O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
 
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',

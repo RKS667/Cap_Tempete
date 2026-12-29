@@ -461,7 +461,7 @@ var GENS_LEGENDES = {
     camp: "Chevaliers divins", alias: "Saint Rimoshifu Killingham", fruit: "Ryu Ryu no Mi, modèle kirin", p: "Chevalier divin à l'allure de kirin. Endort les gens et fait sortir leurs cauchemars dans la rue.", v: "Dors un peu. J'ai très envie de voir de quoi tu as peur.", m: ["hamacs", "On dort bien. On rêve mal."] },
   sommers: { n: "Saint Sommers", r: 3, role: "garde", k: "#8a70c0", f: "opportuniste", w: "craintFeu", a: ["Fouet de ronces", "lame"], t: [["Guren Jigoku", "lame", "zone:saigne"], ["Ibarrier", "lame", "cri:bouclier"]], s: ["Qui s'y frotte", { epines: 0.18 }],
     camp: "Chevaliers divins", alias: "Saint Shepherd Sommers", fruit: "Iba Iba no Mi", p: "Chevalier divin aux ronces invisibles. Trouve l'amour très amusant, tant que c'est celui des autres qui souffre.", v: "Avance, je t'en prie. Tu ne vois pas les épines ? C'est justement ce qui est drôle.", m: ["coque", "Une haie de ronces autour du bord. Personne ne monte."] },
-  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame"], t: [["Domi Reversi", "souffle", "aura:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
+  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame", "monte5x30"], t: [["Domi Reversi", "souffle", "aura:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
     camp: "Gouvernement mondial, Trône vide", p: "S'assoit sur un trône que tout le monde croit vide. Raye des îles d'une carte, et les îles disparaissent.", v: "(Deux yeux rouges, sous une couronne. Le silence te regarde. Il n'aime pas ton nom.)", m: ["cartes", "On lui cache les cartes. Il ne faut surtout pas de plume."] },
 
   // --- Elbaf
@@ -576,7 +576,7 @@ var GENS_LIENS = {
     { nom: 'Trois orphelins', membres: ['ginny', 'kuma', 'ivankov'], subit: 0.92 },
     { nom: 'MADS', membres: ['vegapunk', 'caesar', 'judge', 'queen', 'stussy'], inflige: 1.06, titre: true },
     { nom: 'Cinq Doyens', membres: ['saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling'], subit: 0.92 },
-    { nom: 'Trône vide', membres: ['imu', 'saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling', 'shamrock'], subit: 0.94, titre: true },
+    { nom: 'Trône vide', membres: ['imu', 'saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling', 'shamrock', 'gunko', 'sommers', 'killingham'], subit: 0.94, titre: true },
     { nom: 'Chevaliers divins', membres: ['shamrock', 'garling', 'gunko', 'killingham', 'sommers'], inflige: 1.08 },
     { nom: 'Pirates géants', membres: ['dorry', 'broggy'], inflige: 1.1 },
     { nom: 'Peuple d\'Elbaf', membres: ['dorry', 'broggy', 'hajrudin', 'saul', 'loki', 'ripley', 'harald'], subit: 0.94 },
@@ -594,6 +594,7 @@ var GENS_LIENS = {
     ['roger', 'xebec'], ['garp', 'xebec'], ['roger', 'shiki'], ['luffy', 'lucci'], ['zephyr', 'akainu'], ['aokiji', 'akainu'], ['saul', 'akainu'], ['drake', 'whos_who'], ['chinjao', 'garp'], ['aokiji', 'saul'], ['shanks', 'shamrock'], ['shakuyaku', 'sommers'], ['shakuyaku', 'garling'], ['harald', 'imu'], ['caesar', 'law'], ['carrot', 'jack'], ['wanda', 'jack'],
   ],
   proches: [
+    ['imu', 'shamrock'], ['imu', 'gunko'], ['imu', 'garling'], ['imu', 'saturn'], ['imu', 'ju_peter'], ['imu', 'warcury'], ['imu', 'nusjuro'], ['imu', 'sommers'], ['imu', 'killingham'],
     ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
     ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'], ['joyboy', 'roger'], ['joyboy', 'robin'], ['joyboy', 'kuma'],
   ],
@@ -1254,7 +1255,13 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
   const SIMPLES = { choc: 'Un coup franc, à bout portant.', lame: 'Une taille nette.', feu: 'Ça brûle un peu.', foudre: 'Une décharge brève.', tir: 'Un tir, de loin.', souffle: 'Un souffle bref.' };
   // Une attaque simple qui soigne : [nom, nature, 'soin']. Gratuite, elle rapporte un elan comme les autres. mixte : elle blesse aussi les ennemis de la zone, sinon un soigneur seul ne pourrait jamais gagner.
   const SOIN_SIMPLE = { forme: 'soin', etendue: 'autour', portee: 2, soin: 0.15, mixte: true, puissance: 0.35, geste: 'soin_simple', texte: 'Rend 15 % des PV aux alliés à 2 cases, lui compris, et frappe les ennemis au même endroit, au tiers de sa force.' };
-  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...(x.a[2] === 'soin' ? SOIN_SIMPLE : { texte: SIMPLES[x.a[1]] }) }, ...x.t.map(technique)]);
+  /** Une attaque simple qui monte : 'monte5x30', chaque utilisation donne 5 % de degats de plus a tout ce qu'il fait, jusqu'a 30 %, pour le combat. Voir montee, regles.js. */
+  function simple([, nature, code]) {
+    if (code === 'soin') return SOIN_SIMPLE; if (!code) return { texte: SIMPLES[nature] };
+    const m = /^monte(\d+)x(\d+)$/.exec(code); if (!m) throw new Error(`Attaque simple inconnue : ${code}`);
+    return { monte: { part: m[1] / 100, max: m[2] / 100 }, texte: `${SIMPLES[nature]} Chaque utilisation augmente son attaque de ${m[1]} %, jusqu'à ${m[2]} %.` };
+  }
+  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...simple(x.a) }, ...x.t.map(technique)]);
 
   // --- talents : neuf ecrits pour chacun dans js/gens/arbres*.js, et sa signature, sur sa fiche ---------
   const si = (condition, facteur, plus) => ({ si: condition, facteur, ...plus });
@@ -2163,6 +2170,7 @@ var POUVOIRS = (function () {
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
 
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
+  const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du dernier coup qu'elle a subi
   const TEMPETE = 0.2; // ce que la tempete de Dragon fait a chacun, en part d'une attaque simple : a 0,4 il depasse tout le monde de dix niveaux
   const TOUS = {
     // --- legendes
@@ -2225,9 +2233,12 @@ var POUVOIRS = (function () {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
-    gunko: { nom: 'Demi-tour', texte: 'Elle plante une flèche dans chaque ennemi touché. À la prochaine attaque de cet ennemi, son allié le plus proche prend aussi un tiers des dégâts, ou lui s\'il est seul.',
-      apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => { const c = enVie(e, uid, O); return c && !c.fleche; }); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
-      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0] || lui; return O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
+    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché porte une flèche : à sa prochaine attaque, son allié le plus proche prend un tiers des dégâts. S\'il est seul, elle lui renvoie 30 % du dernier coup subi.',
+      touche: (e, u, { montant }, O) => retenir(e, u, { subi: montant }, O), // le dernier coup ennemi qu'elle a pris
+      apres: (e, u, { touches }, O) => {
+        const vus = touches.map((uid) => enVie(e, uid, O)).filter(Boolean), seul = vus.find((c) => !siens(e, c, O).length); if (seul) return u.memo.subi ? O.infliger(O.montrer(e, u), u, seul.uid, RENVOI * u.memo.subi) : e;
+        const l = vus.filter((c) => !c.fleche).map((c) => c.uid); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
+      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0]; return !c ? e : O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
 
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',
@@ -5062,7 +5073,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
     if (!t.puissance) return { montant: 0, notes: [] };
     const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
-    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
+    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
     const brut = a.atk * t.puissance * (70 / (70 + c.def));
     return { montant: plafonner(c, Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut)))), notes };
   }
@@ -5075,6 +5086,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return t.perce ? [...sous, B.raison('Perce la défense', (70 + def) / (70 + def * (1 - t.perce)))] : sous;
   }
 
+  /** Ce que son attaque simple lui a deja donne, si c'est de celles qui montent : { nom, plus }, ou rien. */
+  function montee(u) { const { nom, monte } = technique('attaque', u) || {}; const plus = monte ? Math.min(monte.max, Math.round(monte.part * (u.faites.attaque || 0) * 100) / 100) : 0; return plus ? { nom, plus } : null; }
+  const raisonsMontee = (a) => { const m = montee(a); return m ? [B.raison(m.nom, 1 + m.plus)] : []; };
   const raisonsMaitrise = (a, cle) => { const m = (a.maitrises || {})[cle]; return m ? [B.raison(MAITRISE.NOMS[m], MAITRISE.BONUS[m])] : []; };
   /** Compte une attaque reussie par un membre de l'equipage. */
   function exercer(e, u, cle) {
@@ -5280,8 +5294,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const debout = maj(e, uid, { pv: 1, memo: { ...c.memo, jusque: jusque || e.manche + n } }); return jusque ? debout : montrer(debout, c);
   }
 
-  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
-  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g)); };
+  /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout, et qu'il lui reste un allie : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
+  const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g) && vivants(e, u.camp).length > 1); };
 
   /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
   function proteger(e, uid) {
@@ -5563,7 +5577,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));

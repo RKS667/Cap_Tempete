@@ -65,7 +65,7 @@ var GENS_LIENS = {
     { nom: 'Trois orphelins', membres: ['ginny', 'kuma', 'ivankov'], subit: 0.92 },
     { nom: 'MADS', membres: ['vegapunk', 'caesar', 'judge', 'queen', 'stussy'], inflige: 1.06, titre: true },
     { nom: 'Cinq Doyens', membres: ['saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling'], subit: 0.92 },
-    { nom: 'Trône vide', membres: ['imu', 'saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling', 'shamrock'], subit: 0.94, titre: true },
+    { nom: 'Trône vide', membres: ['imu', 'saturn', 'ju_peter', 'warcury', 'nusjuro', 'garling', 'shamrock', 'gunko', 'sommers', 'killingham'], subit: 0.94, titre: true },
     { nom: 'Chevaliers divins', membres: ['shamrock', 'garling', 'gunko', 'killingham', 'sommers'], inflige: 1.08 },
     { nom: 'Pirates géants', membres: ['dorry', 'broggy'], inflige: 1.1 },
     { nom: 'Peuple d\'Elbaf', membres: ['dorry', 'broggy', 'hajrudin', 'saul', 'loki', 'ripley', 'harald'], subit: 0.94 },
@@ -83,6 +83,7 @@ var GENS_LIENS = {
     ['roger', 'xebec'], ['garp', 'xebec'], ['roger', 'shiki'], ['luffy', 'lucci'], ['zephyr', 'akainu'], ['aokiji', 'akainu'], ['saul', 'akainu'], ['drake', 'whos_who'], ['chinjao', 'garp'], ['aokiji', 'saul'], ['shanks', 'shamrock'], ['shakuyaku', 'sommers'], ['shakuyaku', 'garling'], ['harald', 'imu'], ['caesar', 'law'], ['carrot', 'jack'], ['wanda', 'jack'],
   ],
   proches: [
+    ['imu', 'shamrock'], ['imu', 'gunko'], ['imu', 'garling'], ['imu', 'saturn'], ['imu', 'ju_peter'], ['imu', 'warcury'], ['imu', 'nusjuro'], ['imu', 'sommers'], ['imu', 'killingham'],
     ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
     ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'], ['joyboy', 'roger'], ['joyboy', 'robin'], ['joyboy', 'kuma'],
   ],

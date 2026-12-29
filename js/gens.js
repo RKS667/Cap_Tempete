@@ -70,7 +70,13 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
   const SIMPLES = { choc: 'Un coup franc, à bout portant.', lame: 'Une taille nette.', feu: 'Ça brûle un peu.', foudre: 'Une décharge brève.', tir: 'Un tir, de loin.', souffle: 'Un souffle bref.' };
   // Une attaque simple qui soigne : [nom, nature, 'soin']. Gratuite, elle rapporte un elan comme les autres. mixte : elle blesse aussi les ennemis de la zone, sinon un soigneur seul ne pourrait jamais gagner.
   const SOIN_SIMPLE = { forme: 'soin', etendue: 'autour', portee: 2, soin: 0.15, mixte: true, puissance: 0.35, geste: 'soin_simple', texte: 'Rend 15 % des PV aux alliés à 2 cases, lui compris, et frappe les ennemis au même endroit, au tiers de sa force.' };
-  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...(x.a[2] === 'soin' ? SOIN_SIMPLE : { texte: SIMPLES[x.a[1]] }) }, ...x.t.map(technique)]);
+  /** Une attaque simple qui monte : 'monte5x30', chaque utilisation donne 5 % de degats de plus a tout ce qu'il fait, jusqu'a 30 %, pour le combat. Voir montee, regles.js. */
+  function simple([, nature, code]) {
+    if (code === 'soin') return SOIN_SIMPLE; if (!code) return { texte: SIMPLES[nature] };
+    const m = /^monte(\d+)x(\d+)$/.exec(code); if (!m) throw new Error(`Attaque simple inconnue : ${code}`);
+    return { monte: { part: m[1] / 100, max: m[2] / 100 }, texte: `${SIMPLES[nature]} Chaque utilisation augmente son attaque de ${m[1]} %, jusqu'à ${m[2]} %.` };
+  }
+  const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...simple(x.a) }, ...x.t.map(technique)]);
 
   // --- talents : neuf ecrits pour chacun dans js/gens/arbres*.js, et sa signature, sur sa fiche ---------
   const si = (condition, facteur, plus) => ({ si: condition, facteur, ...plus });

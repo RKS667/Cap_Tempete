@@ -493,6 +493,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Un pouvoir qui se charge coup apres coup : ou il en est, au-dessus de qui le porte. */
   function compterCharges() {
     S.e.unites.forEach((u) => { const { compte } = (u.pouvoir && POUVOIRS.TOUS[u.pouvoir]) || {}, n = (u.memo || {}).charge || 0; if (!compte || S.charges[u.uid] === n) return; S.charges = { ...S.charges, [u.uid]: n }; if (n && R.vivant(u)) flotter(u.uid, `${compte.nom} ${n}/${compte.sur}`, OR_POUVOIR, 22, 158); });
+    S.e.unites.forEach((u) => { const m = R.montee(u), cle = u.uid + ':montee'; if (!m || S.charges[cle] === m.plus) return; S.charges = { ...S.charges, [cle]: m.plus }; if (R.vivant(u)) flotter(u.uid, `${m.nom} +${Math.round(m.plus * 100)} %`, OR_POUVOIR, 22, 158); });
   }
   /** La mise en scene d'un pouvoir qui en a une a lui, comme la foudre de Loki : elle frappe tous ceux qu'il blesse. */
   async function jouerPouvoirs(neufs) {

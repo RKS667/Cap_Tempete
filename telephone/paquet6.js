@@ -2115,6 +2115,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
     const zone = !u.enTranse && !u.seul && TRANSE.lire(u); if (zone) { const l = noeud('p', 'zone', typo(`${FLECHES.transe} ${zone.nom} : il peut y entrer s'il reste seul debout.`)); l.style.color = zone.couleur; n.append(l); }
     if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
+    const m = R.montee(u); if (m) n.append(noeud('p', 'pouvoir', typo(`${m.nom} : +${Math.round(m.plus * 100)} % d'attaque`)));
     if (fleche) n.append(noeud('p', 'prepare', 'Porte une flèche : à sa prochaine attaque, son allié le plus proche prend aussi un tiers des dégâts.'));
     if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
     if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
@@ -3108,6 +3109,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Un pouvoir qui se charge coup apres coup : ou il en est, au-dessus de qui le porte. */
   function compterCharges() {
     S.e.unites.forEach((u) => { const { compte } = (u.pouvoir && POUVOIRS.TOUS[u.pouvoir]) || {}, n = (u.memo || {}).charge || 0; if (!compte || S.charges[u.uid] === n) return; S.charges = { ...S.charges, [u.uid]: n }; if (n && R.vivant(u)) flotter(u.uid, `${compte.nom} ${n}/${compte.sur}`, OR_POUVOIR, 22, 158); });
+    S.e.unites.forEach((u) => { const m = R.montee(u), cle = u.uid + ':montee'; if (!m || S.charges[cle] === m.plus) return; S.charges = { ...S.charges, [cle]: m.plus }; if (R.vivant(u)) flotter(u.uid, `${m.nom} +${Math.round(m.plus * 100)} %`, OR_POUVOIR, 22, 158); });
   }
   /** La mise en scene d'un pouvoir qui en a une a lui, comme la foudre de Loki : elle frappe tous ceux qu'il blesse. */
   async function jouerPouvoirs(neufs) {
