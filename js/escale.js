@@ -106,7 +106,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const hisse = (p) => conquise(p) && (p.escale.battus.includes('G1') || !p.escale.revanche);
   /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
   function theatre(p, o) {
-    const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre));
+    const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre) && q.cle !== o.cle); // une bete du decor qui se bat n'y est plus
     return { ile, objets, etats: Object.fromEntries(objets.map((q) => { const a = aspect(p, q) || {}; return [q.cle, { visible: visible(p, q), ouvert: ouvert(p, q) || Boolean(a.ouvert), allume: allume(p, q) || Boolean(a.allume), angle: a.angle || 0 }]; })), x: o.x, y: o.y };
   }
   /** Le lieu du gardien, quand on l'affronte depuis la carte sans debarquer. */

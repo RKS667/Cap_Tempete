@@ -109,6 +109,7 @@ var GENS_SOMMETS1 = {
   kraken: "Gardien de l'île des hommes-poissons=abri8 pv8 | Surume=2p20 atk7 / Tirer tout un navire=def12 atk8 1p12 | Terreur du fond des mers=pv11 ecl20 2p12",
   // --- Punk Hazard et Dressrosa
   caesar: "Smiley=ecl23 1p15 | Gasu Gasu no Mi=dep:esquive <contact16 / Rival autoproclamé de Vegapunk=atk9 1m25 vit5 | Blue Sword=2p22 2d25 atk5",
+  dragonfeu: "Première réussite de Vegapunk=def11 pv8 | Numéro Treize=atk9 1p16 / Vol au-dessus du feu=vit6 2p22 atk8 | Rien ne passe la barrière=atk12 reg2 pv8",
   monet: "Secrétaire du laboratoire=vit7 1p15 | Yuki Yuki no Mi=def11 pose:affaibli / Le dernier bouton=>blesse29 ecl18 atk6 | Grande sœur de Sugar=abri8 2p18 pv6",
   trebol: "Canne du premier cadre=def11 1p16 | Beta Beta no Mi=2p20 pose:ralenti / Faiseur de roi=aura10 atk8 pv6 | Maigre sous la glu=dep:esquive def13 1p18",
   diamante: "Hangetsu Glaive=1p20 1d23 | Hira Hira no Mi=dep:esquive def14 / Champion du Colisée Corrida=atk10 def9 dos16 | Army Bandera=2p22 ecl19 >loin8",

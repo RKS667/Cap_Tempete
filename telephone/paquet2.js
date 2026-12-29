@@ -502,6 +502,9 @@ var GENS_LEGENDES = {
     camp: "Ancien équipage de Rocks, capitaine pirate", alias: "L'homme au trésor introuvable", fruit: "Jiki Jiki no Mi", p: "Ancien de Rocks, devenu capitaine. Il a entassé un trésor que tout le monde cherche, refusé de le partager, et fini percé de coups par son propre équipage.", v: "On partage ? (Il rit. Il boit. Il ne rit plus.) Non. Ce qui brille vient à moi, c'est la nature.", m: ["cale", "Il compte l'or la nuit. Le matin, il en manque un peu. Il accuse le rhum."] },
   joyboy: { n: "Joy Boy", r: 5, role: "vif", solide: 1.15, k: "#ffe2a0", f: "caoutchouc", w: "souffleCourt", a: ["Poing du premier pirate", "choc"], t: [["Haki du siècle oublié", "souffle", "aura:affaibli"], ["Foudre à pleines mains", "foudre", "rayon"]],
     camp: "Grand Royaume, premier pirate du monde", alias: "Le guerrier de la libération", fruit: "Hito Hito no Mi, modèle Nika", haki: "Rois", p: "Né il y a neuf cents ans, premier homme qu'on ait appelé pirate. Le monde entier l'a haï, et le monde entier lui a dit merci. On a effacé son nom, puis son visage.", v: "Tu ne vois pas mon visage ? Normal, ça fait neuf cents ans qu'on l'efface. Mais je souris. Je souris toujours.", m: ["vigie", "Il regarde l'horizon et dit que le jour va se lever. Il dit ça depuis neuf cents ans."], d: { flair: "Il entend la Voix de toute chose. Même les pierres lui disent où creuser." } },
+  // --- une bete, qui ne se recrute pas : le gardien de Punk Hazard
+  dragonfeu: { n: "Dragon n° 13", r: 3, role: "colosse", k: "#c8402c", f: "colosse", w: "craintLame", a: ["Morsure", "lame"], t: [["Souffle de feu", "feu", "ligne:brule"], ["Coup d'ailes", "souffle", "tour:ralenti"]], s: ["Écailles de Vegapunk", { def: 1.12, epines: 0.1 }],
+    camp: "Punk Hazard", alias: "Le gardien de Punk Hazard", p: "Un vrai dragon, fabriqué par Vegapunk pour garder l'île. Des écailles que rien n'entame, et un ventre tout mou.", v: "GRAAAOH ! (Il fait chaud, d'un coup. Très chaud.)", m: ["forge", "Il garde la forge allumée. Personne n'ose lui demander d'arrêter."] },
 };
 if (typeof module !== 'undefined') module.exports = GENS_LEGENDES;
 
@@ -746,6 +749,7 @@ var GENS_ARBRES3 = {
   fisher_tiger: "Aventurier=sol vit1 / Peau de vivaneau=nage def6 / Dix mille mètres à mains nues=1>regen / Prise de paroi=1r1 1a13 / Libérateur de Marie-Joie=>superieur16 / Capitaine du Soleil=aura8 / Poing qui ne tue pas=2:affaibli / Poing de mer=2i28 / Le sang humain, jamais=>moitie24",
   caribou: "Prière du soir=reg2 / Mitrailleuse dans le ventre=port / Boue épaisse=1m25 / Marais qui s'étend=1r1 1v8 / Avaler les armes=<tir22 / Sourire gluant=pose:affaibli / Faucille double=2o40 / Coup dans la vase=2:ralenti / Informateur de l'ombre=>pleine20",
   caesar: "Shurororo=>malade12 / Cornes de bouc=pv12 / Gaz concentré=1d30 / Nuage plus loin=1r1 1m8 / Corps de gaz=<choc22 / Gastanet=ecl35 / Sans oxygène=2m35 / Vide d'air=2:affaibli / Shinokuni=>malade16 def6",
+  dragonfeu: "Né dans une éprouvette=pv10 / Nourri à la lave=<feu25 / Gorge rouge=1p14 / Feu qui colle=1d30 / Rangée de crocs=>contact12 / Écailles à l'épreuve des balles=<loin14 / Envergure=2p14 / Bourrasque brûlante=2:brule / Gardien de l'île=sur35",
   vergo: "Lunettes noires jamais ôtées=vit3 / Hamburger sur la joue=sko18 / Bambou noirci=1d40 / Bambou dans les genoux=1:ralenti / Je n'ai pas de sœur=<contact14 / Taupe de la Marine=dos25 / Shigan de vice-amiral=2a35 / Soru longue portée=2r1 2d14 / Premier Corazon=>faible26",
   monet: "Lunettes en spirale=>loin12 / Ailes de harpie=vole / Lame de neige=1m25 / Poudreuse=1r1 1m13 / Kamakura=<contact15 / Yuki Rabi=pose:ralenti / Neige de dix mille ans=2f15 / Congère=2:affaibli / Souriez, jeune maître=sur35",
 
@@ -1007,6 +1011,7 @@ var GENS_SOMMETS1 = {
   kraken: "Gardien de l'île des hommes-poissons=abri8 pv8 | Surume=2p20 atk7 / Tirer tout un navire=def12 atk8 1p12 | Terreur du fond des mers=pv11 ecl20 2p12",
   // --- Punk Hazard et Dressrosa
   caesar: "Smiley=ecl23 1p15 | Gasu Gasu no Mi=dep:esquive <contact16 / Rival autoproclamé de Vegapunk=atk9 1m25 vit5 | Blue Sword=2p22 2d25 atk5",
+  dragonfeu: "Première réussite de Vegapunk=def11 pv8 | Numéro Treize=atk9 1p16 / Vol au-dessus du feu=vit6 2p22 atk8 | Rien ne passe la barrière=atk12 reg2 pv8",
   monet: "Secrétaire du laboratoire=vit7 1p15 | Yuki Yuki no Mi=def11 pose:affaibli / Le dernier bouton=>blesse29 ecl18 atk6 | Grande sœur de Sugar=abri8 2p18 pv6",
   trebol: "Canne du premier cadre=def11 1p16 | Beta Beta no Mi=2p20 pose:ralenti / Faiseur de roi=aura10 atk8 pv6 | Maigre sous la glu=dep:esquive def13 1p18",
   diamante: "Hangetsu Glaive=1p20 1d23 | Hira Hira no Mi=dep:esquive def14 / Champion du Colisée Corrida=atk10 def9 dos16 | Army Bandera=2p22 ecl19 >loin8",
@@ -2413,8 +2418,8 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     mouvement: b[7], portee: b[8], force: b[9], faiblesse: b[10], couleur: b[11], fruit: FRUITS.has(id), techniques: ARSENAL.clesDe(id),
   }]));
 
-  // Les betes de mer se battent, mais personne ne les recrute : voir monstres.js. JOUABLES : tous les autres.
-  const BETES = ['momoo', 'seigneur_cote', 'laboon', 'calmar', 'chat_mer', 'kraken', 'nola'], SEULS = new Set(BETES);
+  // Les betes se battent, mais personne ne les recrute : voir monstres.js. JOUABLES : tous les autres.
+  const BETES = ['momoo', 'seigneur_cote', 'laboon', 'calmar', 'chat_mer', 'kraken', 'nola', 'dragonfeu'], SEULS = new Set(BETES);
   /** jouable : tous sauf les betes. */
   const jouable = (id) => !SEULS.has(id), JOUABLES = Object.freeze(Object.keys(PERSOS).filter(jouable));
 
@@ -4672,7 +4677,7 @@ var PUISSANCE = (function () {
     robin: 0.98, franky: 1.23, brook: 0.79, arlong: 1.14, zeff: 0.93, mr1: 1.02, pell: 1.41, calgara: 1.01, blueno: 1.11, bege: 1.11, apoo: 0.88, thatch: 1.24, oars_jr: 0.88, corazon: 1.08, bartolomeo: 1.04, hajrudin: 1.29, carrot: 1.45, pedro: 0.92, reiju: 1.39, niji: 1.45, yonji: 1.05, kinemon: 1.24, black_maria: 0.82, page_one: 1.2, kraken: 0.89, morley: 1.19, trebol: 1, diamante: 0.98,
     smoker: 0.94, ivankov: 0.88, revolutionnaire: 0.95, revo_tireur: 1.19, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
     // elites, du plus faible au plus fort selon le manga
-    hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
+    hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, dragonfeu: 1, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
     prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,

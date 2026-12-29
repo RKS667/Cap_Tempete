@@ -46,9 +46,9 @@ var GRAND_LINE7 = (function () {
     },
     traits: [
       ['terre', 22, 14.5, 19, 11, 0.34], ['eau', 7, 6, 7, 3.6], ['eau', 41, 5, 7, 3.4], ['terre', 9, 23, 5, 3.6, 0.3], ['eau', 41, 24, 6, 3], ['mont', 23, 3, 13, 2.2], ['boite', 19, 5, 8, 5, '_'], ['quai', 20, 24, 3, 5], ['sentier', 21, 24, 22, 8], ['sentier', 21, 18, 9, 15], ['sentier', 22, 12, 33, 14],
-      ['enclos', 32, 17, 6, 5, 34], ['bois', 33, 9, 5, 2.4, 0.2], ['bois', 13, 23, 4, 1.4, 0.2], ['rocaille', 24, 15, 16, 10, 0.02],
+      ['enclos', 32, 17, 6, 5, 34], ['bois', 33, 9, 5, 2.4, 0.2], ['bois', 13, 23, 4, 1.4, 0.2], ['rocaille', 24, 15, 16, 10, 0.02], ['boite', 26, 7, 10, 6, '.'],
     ],
-    poses: { D: [21, 28], F: [27, 21], C: [[34, 19], [13, 8]], R: [34, 21], X: [37, 12], J: [30, 11], a: [31, 24] },
+    poses: { D: [21, 28], F: [27, 21], C: [[34, 19], [13, 8]], R: [34, 21], X: [37, 12], J: [31, 13], a: [31, 24] },
     choses: [
       ...TAS.map(([x, y], i) => jeu('tas' + i, 'jeu_tas', x, y, 'Fouiller la cendre', { teinte: '#5a4a4c' })), repere('panneau_ph', 'panneau_danger', 25, 23, 1, 1, 'Lire le panneau'), { cle: 'pic_feu', genre: 'chose', fige: true, decor: true, modele: 'pic_punk', x: 28, y: 1, l: 8, p: 2, invite: '' },
       ...[[17, 9], [30, 15], [38, 15], [5, 10]].map(([x, y], i) => ({ cle: 'flamme' + i, genre: 'chose', decor: true, modele: 'colonne_feu', teinte: i, x, y, invite: '' })), ...[[18, 20], [28, 17], [36, 10]].map(([x, y], i) => ({ cle: 'lave' + i, genre: 'chose', decor: true, plat: true, modele: 'flaque_lave', teinte: i, x, y, invite: '' })),

@@ -140,6 +140,6 @@ var BETES3D = (function (T, X, K, B, LOGIS, DECOUPE3D) {
     return groupe(peau('salome', ligne, r, 15, m, { cotes: 16, dos: HAUT }), ...repeter(22, (i) => { const u = 0.1 + i * 0.038, k = r(u); return planter(oeuf(k * 0.6, tache, [1.5, 0.22, 0.9], 0, 0, 0), ligne, u, k * 0.93, HAUT); }), tete, ...repeter(7, pan), oeuf(0.92, velours, [1.08, 0.24, 0.62], 0, 1.18, 0.08), oeuf(0.3, rose, [1.5, 0.8, 0.5], 0, 1.5, -0.26), ...[-1, 1].flatMap((s) => [rond(0.03, 0.05, 0.16, or(), s * 0.94, 1.02, 0.3, 8), oeuf(0.08, or(), [1, 1.6, 1], s * 0.94, 0.94, 0.3)]), bloc(3.5, 0.1, 1.5, couleur('#8c2438'), 0, 0, 0), bloc(3.7, 0.06, 1.62, or(), 0, 0, 0));
   }
 
-  return { dragon_ciel, dragon_elb, roi_mers, trone_boa };
+  return { dragon_ciel, dragon_elb, roi_mers, trone_boa, ATELIER: { repeter, courbe, peau, pointe, lame, planter, crane, dents } };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, DECOUPE3D);
 

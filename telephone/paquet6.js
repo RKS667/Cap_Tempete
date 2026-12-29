@@ -2012,8 +2012,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
 
   // --- portraits -------------------------------------------------------------
   function vignette(id, l, h, cadrage = 'corps') {
-    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = CADRER.pose(PIXELS[id].anims, cadrage), tete = cadrage === 'tete', cote = Math.round(ph * 0.6), k = tete ? null : CADRER.corps(id, { pl, ph, ax }, ph, l, h, cadrage === 'pose'), sl = tete ? cote : k.sl, sh = tete ? cote : ph, de = tete ? Math.max(0, Math.min(pl - cote, ax - cote / 2)) : k.de; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; if (PIXELS[id].sacre) toile.style.setProperty('--sacre', PIXELS[id].sacre); toile.setAttribute('aria-hidden', 'true');
-    const f = tete ? 1 : k.f; toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => { const c = toile.getContext('2d'); c.drawImage(images.prendre(id).im, x + de, y, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh); if (k) CADRER.estomper(c, sl, sh, k.coupe); };
+    const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = CADRER.pose(PIXELS[id].anims, cadrage), tete = cadrage === 'tete' ? CADRER.tete(PIXELS[id], { pl, ph, ax }) : null, k = tete ? null : CADRER.corps(id, { pl, ph, ax }, ph, l, h, cadrage === 'pose'), sl = tete ? tete.cote : k.sl, sh = tete ? tete.cote : ph, de = tete ? tete.de : k.de, haut = tete ? tete.haut : 0; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; if (PIXELS[id].sacre) toile.style.setProperty('--sacre', PIXELS[id].sacre); toile.setAttribute('aria-hidden', 'true');
+    const f = tete ? 1 : k.f; toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => { const c = toile.getContext('2d'); c.drawImage(images.prendre(id).im, x + de, y + haut, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh); if (k) CADRER.estomper(c, sl, sh, k.coupe); };
     if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); }));
     if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette' + CADRER.classe(id); boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return boite;
   }
@@ -3856,7 +3856,7 @@ var TREMPES = (function () {
     absalom: 0.49, ace: 0.35, akainu: 0.32, amande: 0.91, aokiji: 0.22, apoo: 0.38, arlong: 0.42, bege: 0.41, bellamy: 0.87, big_mom: 0.19,
     black_maria: 0.63, blue_gilly: 0.86, blueno: 0.62, bonney: 0.42, broggy: 0.33, buffalo: 0.47, buggy: 0.22, burgess: 0.53, cabaji: 0.67, caesar: 0.38,
     caribou: 0.71, cavendish: 0.98, chinjao: 0.72, cracker: 1.18, crocodile: 0.46, curiel: 0.37, dellinger: 0.91, devon: 0.85, diamante: 0.55, doflamingo: 0.78, doll: 0.77,
-    domino: 0.48, dorry: 0.33, dragon: 0.11, drake: 0.52, eneru: 0.29, fujitora: 0.56, gab_snake: 0.52, gaban: 3.20, garling: 0.77, garp: 0.18,
+    domino: 0.48, dorry: 0.33, dragon: 0.11, dragonfeu: 0.17, drake: 0.52, eneru: 0.29, fujitora: 0.56, gab_snake: 0.52, gaban: 3.20, garling: 0.77, garp: 0.18,
     gin: 0.36, gladius: 0.43, gunko: 3.11, hache: 0.44, hack: 0.44, hajrudin: 0.21, hancock: 0.33, hannyabal: 0.39, harald: 0.26, hawkins: 0.27,
     hina: 0.44, hody: 0.54, hongo: 0.15, ichiji: 0.68, imu: 1.29, ivankov: 0.15, jack: 0.42, jozu: 0.44, ju_peter: 0.21, judge: 0.61,
     kaido: 0.61, kaku: 0.54, kalifa: 0.47, katakuri: 1.38, kid: 0.55, killer: 0.78, killingham: 0.74, king: 0.92, kizaru: 0.41, krieg: 0.32,
@@ -3980,7 +3980,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const hisse = (p) => conquise(p) && (p.escale.battus.includes('G1') || !p.escale.revanche);
   /** Le lieu d'un combat, tel qu'on le voit en ce moment : { ile, objets, etats, x, y }, ou null si l'ile n'est pas ecrite a la main. */
   function theatre(p, o) {
-    const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre));
+    const ile = sol(p); if (!CONTREES.lire(p.escale.ile)) return null; const objets = PLANS.lire(ile).objets.filter((q) => !VIVANTS.includes(q.genre) && q.cle !== o.cle); // une bete du decor qui se bat n'y est plus
     return { ile, objets, etats: Object.fromEntries(objets.map((q) => { const a = aspect(p, q) || {}; return [q.cle, { visible: visible(p, q), ouvert: ouvert(p, q) || Boolean(a.ouvert), allume: allume(p, q) || Boolean(a.allume), angle: a.angle || 0 }]; })), x: o.x, y: o.y };
   }
   /** Le lieu du gardien, quand on l'affronte depuis la carte sans debarquer. */
@@ -5688,7 +5688,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
         if (ids[1]) acteurs.push({ cle: o.cle + 'b', id: ids[1], x: r.x - r.sens * 0.75, y: o.y - 0.3, sens: r.sens, anim: marche ? 'course' : 'attente', decalage: 420, pas: r.x + 0.4 }); if (!muet && (ecart({ x: r.x, y: o.y }, P.ici) < ALERTE || o.genre === 'gardien')) marques.push({ x: r.x, y: o.y, texte: signe || '!', taille: 34, couleur: '#ff7a5c' });
       });
       P.recense.gens.forEach(({ o, id, nom, signe, habitant }) => {
-        const loin = ecart(o, P.ici), pres = loin < (habitant ? PRES : ALERTE), actif = P.avec === o.cle || pres; acteurs.push({ cle: o.cle, id, x: o.x, y: o.y, sens: actif ? (P.ici.x < o.x ? -1 : 1) : o.sens || -1, anim: o.pose || (parle(o, id) ? 'parle' : 'attente'), decalage: 700 + o.x * 130, ...(o.echelle ? { echelle: o.echelle } : {}), ...(o.couche ? { couche: true } : {}) }); if (muet) return; const haut = STATURES.dessus(id, o.echelle) * (o.couche ? 0.6 : 1), dessus = haut > 1.75 || o.couche ? { haut } : {};
+        const loin = ecart(o, P.ici), pres = loin < (habitant ? PRES : ALERTE), actif = P.avec === o.cle || pres; acteurs.push({ cle: o.cle, id, x: o.x, y: o.y, sens: actif ? (P.ici.x < o.x ? -1 : 1) : o.sens || -1, anim: o.pose || (parle(o, id) ? 'parle' : 'attente'), decalage: 700 + o.x * 130, ...(o.echelle ? { echelle: o.echelle } : {}), ...(o.leve ? { leve: o.leve } : {}), ...(o.couche ? { couche: true } : {}) }); if (muet) return; const haut = STATURES.dessus(id, o.echelle) * (o.couche ? 0.6 : 1), dessus = haut > 1.75 || o.couche ? { haut } : {};
         if (!habitant) marques.push({ x: o.x, y: o.y, texte: pres ? D.PERSOS[id].nom : '?', taille: pres ? 20 : 30, couleur: '#8fd3c8', ...dessus });
         else if (signe) marques.push({ x: o.x, y: o.y, texte: signe, taille: 34, couleur: signe === '!' ? '#ffd76a' : '#8fd3c8', ...dessus }); if (habitant && pres) marques.push({ x: o.x, y: o.y, texte: nom, taille: 17, couleur: '#fff6dc', haut: signe ? haut + 0.6 : haut });
       });

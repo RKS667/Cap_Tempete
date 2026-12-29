@@ -6,6 +6,7 @@ var GENS_ARBRES3 = {
   fisher_tiger: "Aventurier=sol vit1 / Peau de vivaneau=nage def6 / Dix mille mètres à mains nues=1>regen / Prise de paroi=1r1 1a13 / Libérateur de Marie-Joie=>superieur16 / Capitaine du Soleil=aura8 / Poing qui ne tue pas=2:affaibli / Poing de mer=2i28 / Le sang humain, jamais=>moitie24",
   caribou: "Prière du soir=reg2 / Mitrailleuse dans le ventre=port / Boue épaisse=1m25 / Marais qui s'étend=1r1 1v8 / Avaler les armes=<tir22 / Sourire gluant=pose:affaibli / Faucille double=2o40 / Coup dans la vase=2:ralenti / Informateur de l'ombre=>pleine20",
   caesar: "Shurororo=>malade12 / Cornes de bouc=pv12 / Gaz concentré=1d30 / Nuage plus loin=1r1 1m8 / Corps de gaz=<choc22 / Gastanet=ecl35 / Sans oxygène=2m35 / Vide d'air=2:affaibli / Shinokuni=>malade16 def6",
+  dragonfeu: "Né dans une éprouvette=pv10 / Nourri à la lave=<feu25 / Gorge rouge=1p14 / Feu qui colle=1d30 / Rangée de crocs=>contact12 / Écailles à l'épreuve des balles=<loin14 / Envergure=2p14 / Bourrasque brûlante=2:brule / Gardien de l'île=sur35",
   vergo: "Lunettes noires jamais ôtées=vit3 / Hamburger sur la joue=sko18 / Bambou noirci=1d40 / Bambou dans les genoux=1:ralenti / Je n'ai pas de sœur=<contact14 / Taupe de la Marine=dos25 / Shigan de vice-amiral=2a35 / Soru longue portée=2r1 2d14 / Premier Corazon=>faible26",
   monet: "Lunettes en spirale=>loin12 / Ailes de harpie=vole / Lame de neige=1m25 / Poudreuse=1r1 1m13 / Kamakura=<contact15 / Yuki Rabi=pose:ralenti / Neige de dix mille ans=2f15 / Congère=2:affaibli / Souriez, jeune maître=sur35",
 

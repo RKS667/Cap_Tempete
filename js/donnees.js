@@ -61,8 +61,8 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
     mouvement: b[7], portee: b[8], force: b[9], faiblesse: b[10], couleur: b[11], fruit: FRUITS.has(id), techniques: ARSENAL.clesDe(id),
   }]));
 
-  // Les betes de mer se battent, mais personne ne les recrute : voir monstres.js. JOUABLES : tous les autres.
-  const BETES = ['momoo', 'seigneur_cote', 'laboon', 'calmar', 'chat_mer', 'kraken', 'nola'], SEULS = new Set(BETES);
+  // Les betes se battent, mais personne ne les recrute : voir monstres.js. JOUABLES : tous les autres.
+  const BETES = ['momoo', 'seigneur_cote', 'laboon', 'calmar', 'chat_mer', 'kraken', 'nola', 'dragonfeu'], SEULS = new Set(BETES);
   /** jouable : tous sauf les betes. */
   const jouable = (id) => !SEULS.has(id), JOUABLES = Object.freeze(Object.keys(PERSOS).filter(jouable));
 

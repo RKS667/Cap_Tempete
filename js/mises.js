@@ -45,7 +45,7 @@ var MISES = (function (GENS, D, EVOLUTIONS) {
     pekoms:roche/foudre tamago:or/lame judge:foudre/fer reiju:poison/coeur ichiji:lumiere/feu niji:foudre yonji:fer/bois koala:eau/choc hack:eau belo_betty:voix/feu morley:roche/or ginny:poudre/voix gaban:lame/vent bullet:haki/fer shiki:roche/or xebec:haki/ombre oden:haki/lame john:fer/or joyboy:haki/foudre beckman:poudre/fer
     lucky_roux:roche/poudre hongo:eau/bois gab_snake:voix/lame bonk_monster:voix/eau uta:voix/ombre king:lave/feu queen:lumiere/poison jack:roche/lave ulti:coeur/choc page_one:bois/roche black_maria:fil/lave whos_who:sang/vent yamato:foudre/glace kinemon:feu stussy:poison/ombre
     vegapunk:foudre/lumiere saturn:haki/ombre ju_peter:ombre/roche warcury:haki/roche nusjuro:glace garling:haki/lumiere shamrock:feu/sang gunko:petale/fil killingham:ombre/lumiere sommers:bois/petale imu:ombre/haki dorry:lame/fer broggy:haki/voix ripley:roche/bois indigo:gaz/eau
-    saga:lumiere/sang adio:vent/poudre kraken:eau/ombre olvia:poudre/ombre genzo:bois/lame`).trim().split(/\s+/).map((x) => { const [id, l] = x.split(':'), [a, b = a] = l.split('/'); return [id, [a, b]]; }));
+    saga:lumiere/sang adio:vent/poudre kraken:eau/ombre olvia:poudre/ombre genzo:bois/lame dragonfeu:feu/vent`).trim().split(/\s+/).map((x) => { const [id, l] = x.split(':'), [a, b = a] = l.split('/'); return [id, [a, b]]; }));
   const matiereDe = (id, n, nature) => MATIERES[(QUI[id] || [])[n]] || MATIERES[PAR_NATURE[nature]];
 
   const g = (sons, impact, secousse, temps, voile = 0) => ({ sons, impact, secousse, temps, voile });

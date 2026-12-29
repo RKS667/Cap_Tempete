@@ -20,6 +20,8 @@ var CADRER = (function (CORPS, STATURES) {
   const classe = (id) => (STATURES.colosse(id) ? ' colosse' : '');
   /** L'image d'une vignette : au repos, ou, cadrage « pose », au plus beau de son attaque. */
   function pose(anims, cadrage) { if (cadrage !== 'pose') return anims.attente[0]; const l = [anims.technique, anims.attaque].find((x) => x && x.length) || anims.attente; return l[Math.floor(l.length / 2)]; }
-  return { corps, estomper, classe, pose };
+  /** Le carre d'une vignette « tete », dans sa pose de repos : le haut du corps, au milieu. Une bete longue dit elle-meme ou est sa tete : visage [x, y, cote], dans sa fiche. */
+  const tete = ({ visage }, { pl, ph, ax }) => { if (visage) return { de: visage[0], haut: visage[1], cote: visage[2] }; const cote = Math.round(ph * 0.6); return { de: Math.max(0, Math.min(pl - cote, ax - cote / 2)), haut: 0, cote }; };
+  return { corps, estomper, classe, pose, tete };
 })(typeof CORPS !== 'undefined' ? CORPS : require('../assets/corps.js'), typeof STATURES !== 'undefined' ? STATURES : require('./statures.js'));
 if (typeof module !== 'undefined') module.exports = CADRER;
