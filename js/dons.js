@@ -1,6 +1,6 @@
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -70,7 +70,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   const FORMES = Object.fromEntries(Object.entries(EVOLUTIONS.PAR_PERSO).flatMap(([id, l]) => l.flatMap((f) => { const force = EVOLUTIONS.force(id, f.rang, D.PERSOS[id].rarete); return [...(f.effet ? [[`${id}@${f.cle}`, { nom: f.nom, effet: f.effet, texte: raconter(f.effet, id) }]] : []), ...(force ? [[`${id}+${f.rang}`, { nom: `Évolution ${f.rang}`, effet: force, texte: raconter(force, id) }]] : [])]; })));
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
@@ -119,5 +120,5 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
   return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

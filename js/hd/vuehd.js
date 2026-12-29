@@ -243,6 +243,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     o.uniformes.presence.value = presence; if (o.sacree) o.sacree.material.opacity *= presence; if (o.zone) o.zone.lueur.material.opacity *= presence;
   }
 
+  const OMBRE = '#3d2f74'; // une ombre volee (ombres.js) : le meme dessin, presque eteint
   const FOULEE = 1.7; // longueur d'un tour de marche complet, en hauteurs de corps
   /** L'image de marche de celui qui a parcouru `chemin` cases, si sa planche en a une : elle avance avec le sol, ses pieds ne patinent pas. haut : sa hauteur, en cases. */
   function pasDe(id, chemin, haut) { const l = PIXELS[id].anims.marche || []; return l.length ? l[Math.floor(chemin / (FOULEE * haut) * l.length) % l.length] : null; }
@@ -311,7 +312,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
     const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
     /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
-    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));

@@ -746,7 +746,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   /** Ce qu'on voit d'un combattant : place a l'ecran, geste en cours, vie affichee. */
-  const apparence = (u, i) => { const p = RENDU.proj(u.x, u.y); return { x: p.x, y: p.y, dy: 0, sens: u.sens, anim: 'attente', prog: 0, alpha: 1, plonge: 0, flash: 0, pv: u.pv, decalage: i * 370, vol: 0 }; };
+  const apparence = (u, i) => { const p = RENDU.proj(u.x, u.y); return { x: p.x, y: p.y, dy: 0, sens: u.sens, anim: 'attente', prog: 0, alpha: 1, plonge: 0, flash: 0, pv: u.pv, decalage: i * 370, vol: 0, ...(u.ombre ? { ombre: true } : {}) }; };
 
   /**
    * Joue un combat complet dans `racine`.

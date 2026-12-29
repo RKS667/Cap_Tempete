@@ -1,356 +1,3 @@
-// Les recettes des navires : douze que l'on peut mener, d'apres One Piece, et neuf que l'on croise. Voir flotte3d.js pour les outils.
-(function (T, F, K, B, DECOUPE3D) {
-  'use strict';
-
-  const { ajouter, BOIS, CLAIR, planche, peinte, nappe, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V } = F, { bloc, groupe, couleur, lueur } = K, { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI;
-  const NOIR = '#1c1922', OS = '#f2ecdc', OR = '#e2ac3c', OR_VIF = ['#a8741e', '#d29a34', '#ecbf52', '#fbdf86'], BLANC = ['#c9c3b4', '#e2ddd0', '#f1ede2', '#fbf9f2'], ACIER = [['#5b6a7a', '#7c8c9c', '#94a4b2', '#aebcc6'], ['#526070', '#718192', '#8898a8', '#a2b0bc']];
-  const deux = (faire) => groupe(...[-1, 1].map(faire)), cone = (r, h, m, n = 9) => rond(0.004, r, h, m, 0, 0, 0, n), gemme = (r, x, y, z, m) => boule(r, m, x, y, z);
-  const yeux = (x, y, z, r, iris = NOIR, blanc = '#ffffff') => deux((s) => groupe(oeuf(r, couleur(blanc), [0.6, 1.1, 0.8], x, y, s * z), oeuf(r * 0.56, couleur(iris), [0.6, 1.1, 0.8], x + r * 0.42, y - r * 0.05, s * (z + r * 0.12))));
-  const coeur = (k) => Array.from({ length: 22 }, (_, i) => { const t = -PI + i / 22 * 2 * PI; return [k * 16 * Math.sin(t) ** 3 / 17, k * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17]; });
-  /** Pose un motif sur les deux flancs de la coque, a plat. */
-  const surFlancs = (g, places, faire, dehors = 0.06) => groupe(...[-1, 1].flatMap((cote) => places.map(([u, v], i) => { const p = g.point(u, v, cote, dehors), a = g.point(u - 0.02, v, cote), b = g.point(u + 0.02, v, cote); return debout(faire(i), p.x, p.y, p.z, [0, Math.atan2(a.z - b.z, b.x - a.x) + (cote < 0 ? PI : 0), 0]); })));
-  // Des lettres de cinq pixels, pour ce qui s'ecrit sur une coque.
-  const LETTRES = { M: '1...1 11.11 1.1.1 1...1 1...1', A: '.111. 1...1 11111 1...1 1...1', R: '1111. 1...1 1111. 1..1. 1...1', I: '11111 ..1.. ..1.. ..1.. 11111', N: '1...1 11..1 1.1.1 1..11 1...1', E: '11111 1.... 1111. 1.... 11111', D: '1111. 1...1 1...1 1...1 1111.', T: '11111 ..1.. ..1.. ..1.. ..1..', H: '1...1 1...1 11111 1...1 1...1' };
-  function inscription(mot, h, encre, fond = null) {
-    const q = new T.Group(), pas = h / 5; if (fond) q.add(bloc(pas * (mot.length * 6 + 1), h + pas * 2, 0.02, couleur(fond), 0, -h / 2 - pas, -0.015));
-    [...mot].forEach((l, n) => LETTRES[l].split(' ').forEach((r, y) => { for (let x = 0; x < 5; x++) if (r[x] === '1') { let k = 1; while (r[x + k] === '1') k += 1; q.add(bloc(pas * k, pas, 0.03, couleur(encre), (n * 6 + x + k / 2 - mot.length * 3 + 0.5) * pas, h / 2 - (y + 1) * pas, 0)); x += k; } })); return q;
-  }
-  /** Une voile en pointe, tendue sur une vergue penchee. */
-  const latine = (cle, x, z, y, l, h, m, creux = 0.24) => nappe('latine' + cle, 14, 10, (u, v) => { const a = V(mix(x - l * 0.56, x + l * 0.44, u), mix(y, y + 0.12, u), z), s = V(x - l * 0.2, y + h, z); const p = a.lerp(s, v); p.z += Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 0.8 + 0.1)) * creux; return p; }, m);
-  const raye = (cle, a, b, l = 88, pas = 11) => peinte(`raye${cle}${a}${b}`, l, 60, (c) => { for (let x = 0; x < l; x++) { c.fillStyle = Math.floor(x / pas) % 2 ? a : b; c.fillRect(x, 0, 1, 60); } });
-  const proue = (g) => g.point(1, 1, 1);
-  /** Les lanternes de poupe, posees sur le toit du chateau. */
-  const feux = (g, ch, zs, k, cage) => groupe(...zs.map((z) => lanterne(g.point(0.012, 1, 1).x, ch.userData.haut, z, k, cage)));
-
-  // --- la barque ---------------------------------------------------------------------------------
-  const PEINT = ['#8c2f28', '#b5443a', '#c4544a', '#a83a32'];
-  ajouter('barque', { long: 4.6, pavillon: [-0.02, 4.3, -0.12], drapeau: [0.86, 0.56], coque: { l: 4.3, w: 0.74, h: 0.9, avant: 0.5, arriere: 0.2, nez: 0.62, eau: 0.22, virures: 5, bandes: { 4: PEINT }, pont: 0.4 }, mats: [{ x: -0.05, z: -0.12, y: 0.3, h: 4.25, r: 0.085, ton: BOIS[0], voiles: [{ y: 1.45, h: 2.15, l: 3.05, l2: 2.45, signe: true }] }],
-    garnir: ({ corps, g }) => corps.add(rond(0.24, 0.21, 0.5, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 18), -1.6, 0.5, -0.1, 12), oeuf(0.24, couleur('#a88e62'), [1.1, 0.8, 1], -1.15, 0.62, 0.1), lanterne(-2.08, 0.98, 0.05), tendre('b1', [-0.05, 4.4, -0.12], [2.3, 1.42, 0], couleur('#d8c08a')), tendre('b2', [-0.05, 4.4, -0.12], [-2.18, 1.1, 0], couleur('#d8c08a')), debout(bloc(0.26, 0.06, 1.3, planche(CLAIR, 80, 8)), 0.75, 0.72, 0), debout(rond(0.03, 0.03, 2.2, planche(CLAIR, 60, 6)), 1.2, g.point(0.62, 1, 1).y + 0.03, 0.72, [0, 0, PI / 2 + 0.05])) });
-
-  // --- le Miss Love Duck : une figure de proue en canard, et des coeurs partout ----------------------------
-  const ROSE = [['#a8506e', '#cf7390', '#dc87a2', '#ea9fb6'], ['#a04a68', '#c66b88', '#d47e9a', '#e395ae']], PALE = ['#c98ca0', '#f0c4d0', '#f8d8e0', '#fdeaef'];
-  ajouter('miss_love_duck', { long: 6, pavillon: [-0.35, 4.75], coque: { l: 5, w: 1.02, h: 1.32, avant: 0.3, arriere: 0.35, poupe: 0.82, nez: 0.52, rentre: 0.14, eau: 0.32, bois: ROSE, bandes: { 0: BOIS[2], 1: BOIS[1], 5: BLANC }, lisse: BLANC, plancher: ['#a87440', '#c99a62', '#d8ac74', '#e4bd88'] },
-    mats: [{ x: -0.35, y: 1, h: 3.8, r: 0.085, ton: ['#9a5a68', '#c98a94', '#d89ca6', '#e6b0b8'], haubans: [0.32, 0.4, 0.5], voiles: [{ y: 0.72, h: 1.65, l: 2.5, tons: PALE, signe: true, noir: '#8a2f4e' }, { y: 2.45, h: 0.95, l: 1.95, tons: PALE }] }, { x: 1.2, y: 1, h: 2.9, r: 0.065, ton: ['#9a5a68', '#c98a94', '#d89ca6', '#e6b0b8'], voiles: [{ y: 0.75, h: 1.2, l: 1.55, tons: PALE, ventre: 0.3 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), blanc = couleur('#fbf7f0'), bec = couleur('#f2a32c'), rouge = couleur('#e0355a'), motif = (k, c, e = 0.05) => decoupe(`coeur${k}`, coeur(k), e, c);
-      const ch = chateau('ld', { l: 5 }, g, { de: 0.0, a: 0.27, h: 0.72, tons: ['#d99aac', '#f3cdd7', '#f9dde4', '#fff0f3'], vitres: [[0.3, 8], [0.7, 8]], toit: ['#a8385a', '#cc4a70', '#dc5f84', '#ec7d9c'], garde: '#fbf3ee', cadre: '#c04a6a' }); corps.add(ch, surFlancs(g, [[0.2, 0.66], [0.36, 0.66], [0.52, 0.66], [0.68, 0.66]], () => groupe(motif(0.23, couleur('#ffffff')), debout(motif(0.165, rouge), 0, 0, 0.03))));
-      corps.add(debout(motif(0.3, rouge, 0.12), -0.35, 5.02, -0.1), feux(g, ch, [0], 1.4, '#c04a6a'));
-      const cou = suivre([[p.x - 0.62, p.y - 0.5, 0], [p.x + 0.02, p.y - 0.4, 0], [p.x + 0.2, p.y + 0.02, 0], [p.x + 0.06, p.y + 0.44, 0], [p.x + 0.16, p.y + 0.86, 0]]), X = p.x + 0.26, Y = p.y + 1.04;
-      corps.add(oeuf(0.56, blanc, [1.12, 0.9, 0.96], p.x - 0.12, p.y - 0.36, 0), tube('ldcou', cou, (u) => mix(0.52, 0.27, Math.min(1, u * 1.2)), blanc, 24), oeuf(0.44, blanc, [1.06, 0.98, 0.94], X, Y + 0.04, 0), oeuf(0.3, bec, [1.45, 0.36, 0.95], X + 0.54, Y - 0.06, 0), oeuf(0.24, couleur('#d4821c'), [1.25, 0.28, 0.9], X + 0.46, Y - 0.18, 0), yeux(X + 0.26, Y + 0.2, 0.25, 0.12), deux((s) => oeuf(0.09, rouge, [0.8, 0.7, 0.5], X + 0.22, Y - 0.06, s * 0.36)),
-        deux((s) => debout(decoupe('aile', [[0.3, 0.1], [0.12, -0.24], [-0.3, -0.3], [-0.42, -0.14], [-0.66, -0.12], [-0.62, 0.04], [-0.86, 0.12], [-0.6, 0.26], [-0.1, 0.3]], 0.12, blanc), p.x - 0.36, p.y - 0.24, s * 0.6, [0, s * -0.5, 0])), debout(motif(0.2, rouge, 0.08), X - 0.06, Y + 0.6, 0));
-    } });
-
-  // --- le Vogue Merry ------------------------------------------------------------------------------------
-  ajouter('merry', { long: 5.6, pavillon: [0.42, 4.7], coque: { l: 4.8, w: 1, h: 1.28, avant: 0.26, arriere: 0.24, poupe: 0.84, nez: 0.5, rentre: 0.12, eau: 0.34, bois: [['#7c4e2a', '#a66c3c', '#b97e4a', '#ca925c'], ['#744826', '#9c6436', '#b07644', '#c28a56']], bandes: { 0: BOIS[2], 5: BLANC, 7: ['#7e2c22', '#a8402c', '#b84e38', '#c86048'] }, lisse: BLANC, plancher: CLAIR },
-    mats: [{ x: 0.42, y: 1, h: 3.75, r: 0.09, nid: 0.27, haubans: [0.48, 0.55, 0.64], voiles: [{ y: 0.74, h: 1.95, l: 2.75, l2: 2.5, signe: true, haut: 0.52 }] }],
-    garnir: ({ corps, g, tour }) => {
-      const p = proue(g), blanc = couleur('#fbf8ee'), corne = couleur('#d8b878'), rouge = couleur('#a8402c'), feuille = couleur('#4e8a3c'), raies = raye('merry', '#d8584a', '#f7efdc'), ch = chateau('gm', { l: 4.8 }, g, { de: 0.0, a: 0.31, h: 0.74, tons: BLANC, vitres: [[0.26, 9], [0.66, 9]], toit: ['#7a4a28', '#9c6238', '#b07646', '#c48c58'], garde: '#fbf8ee', cadre: '#8a5a34' }), y = ch.userData.haut; corps.add(ch);
-      corps.add(debout(rond(0.055, 0.07, 2.2, planche(BOIS[0], 12, 60)), -1.55, y, -0.1), debout(rond(0.03, 0.03, 2.35, planche(CLAIR, 60, 6)), -0.62, y + 0.62, 0.02, [0, 0, PI / 2 - 0.45 + 0.36])); const v = groupe(latine('merry', -1.45, 0.06, y + 0.55, 1.9, 1.65, raies)); tour.push(v);
-      [[-2.05, 0.36], [-1.5, 0.44], [-2, -0.34]].forEach(([x, z], i) => corps.add(rond(0.05, 0.06, 0.3, planche(BOIS[0], 12, 20), x, y, z), oeuf(0.24, feuille, [1, 0.9, 1], x, y + 0.44, z), ...[[0.16, 0.5, 0.16], [-0.14, 0.4, 0.2], [0.04, 0.58, 0.2], [0.2, 0.36, 0.08]].map(([a, h, b]) => boule(0.055, couleur('#f28a26'), x + a, y + h, z + b))));
-      const X = p.x + 0.12, Y = p.y + 0.36; corps.add(tube('gmcou', suivre([[X - 0.62, Y - 0.62, 0], [X - 0.2, Y - 0.3, 0], [X, Y, 0]]), (u) => mix(0.3, 0.24, u), blanc, 12), oeuf(0.38, blanc, [1.12, 0.98, 0.95], X + 0.1, Y + 0.12, 0), oeuf(0.24, blanc, [1.2, 0.82, 0.92], X + 0.45, Y - 0.02, 0), ...Array.from({ length: 9 }, (_, i) => boule(0.13, blanc, X - 0.02 + Math.cos(i * 0.7) * 0.18, Y + 0.44 + (i % 2) * 0.05, Math.sin(i * 0.7) * 0.22)), yeux(X + 0.42, Y + 0.22, 0.21, 0.085), oeuf(0.05, couleur('#e8a0a0'), [0.6, 0.8, 1.2], X + 0.73, Y + 0.02, 0),
-        deux((s) => groupe(tube('gmcorne' + s, suivre([[X + 0.02, Y + 0.34, s * 0.3], [X - 0.2, Y + 0.42, s * 0.42], [X - 0.36, Y + 0.18, s * 0.46], [X - 0.16, Y - 0.06, s * 0.5], [X + 0.08, Y + 0.02, s * 0.54]]), (u) => mix(0.105, 0.03, u), corne, 18), oeuf(0.13, blanc, [0.5, 0.5, 1.3], X - 0.02, Y + 0.08, s * 0.4))), debout(bloc(0.05, 0.05, 0.2, rouge), X + 0.66, Y - 0.15, 0), lanterne(-2.44, y + 0.3, 0));
-      corps.add(tendre('gm1', [0.42, 4.5, -0.1], [X - 0.2, Y + 0.3, 0]), tendre('gm2', [0.42, 4.5, -0.1], [-1.55, y + 2.1, -0.1]), sabords(g, [0.42, 0.56], 0.5, { cadre: '#f6efdc', volet: '#a8402c' }));
-    }, pivots: [[0.42, -0.1], [-1.45, 0]] });
-
-  // --- le Big Top : un cirque qui flotte, un elephant dont la trompe est un canon -----------------------------------
-  const CIRQUE = [['#8e2a2a', '#bc3c38', '#cb4c46', '#da625a'], ['#84262a', '#b03634', '#c04642', '#d05a54']], JAUNE = ['#b07a1c', '#e0a62c', '#efbb44', '#f9d368'], AZUR = ['#24508a', '#3470b4', '#4482c4', '#5c98d6'];
-  const chapiteau = (x, y, z, r, h, a, b) => debout(groupe(rond(r, r, h * 0.42, raye('drum' + a, a, b, 96, 8), 0, 0, 0, 18), rond(0.02, r * 1.14, h * 0.62, raye('cone' + a, a, b, 96, 8), 0, h * 0.4, 0, 18), rond(r * 1.16, r * 1.16, 0.05, couleur(OR), 0, h * 0.39, 0, 18), rond(0.02, 0.02, 0.34, couleur('#6a4a28'), 0, h, 0, 6), debout(decoupe('fanionbt', [[0, 0], [0.32, -0.08], [0, -0.17]], 0.02, couleur(b === '#fff4dc' ? '#3f7cc8' : '#f0c040')), 0, h + 0.33, 0)), x, y, z);
-  ajouter('big_top', { long: 6.8, pavillon: [0.05, 5.15], coque: { l: 5.7, w: 1.14, h: 1.46, avant: 0.34, arriere: 0.42, poupe: 0.88, nez: 0.5, rentre: 0.14, eau: 0.36, bois: CIRQUE, bandes: { 0: BOIS[2], 1: AZUR, 5: JAUNE, 7: AZUR }, lisse: JAUNE, plancher: CLAIR },
-    mats: [{ x: 0.05, y: 1.1, h: 4.1, r: 0.095, nid: 0.27, ton: ['#b9b2a2', '#e8e0d0', '#f4eee0', '#fffaf0'], haubans: [0.42, 0.5, 0.58], voiles: [{ y: 0.86, h: 1.75, l: 2.7, raies: '#d9574a', tons: ['#c9a888', '#f0dfc4', '#f9edd6', '#fff8e8'], signe: true }, { y: 2.7, h: 0.9, l: 2.05, raies: '#4a86c8', tons: ['#9fb0c0', '#e4e6e4', '#f2f2ea', '#fffdf4'] }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), peau = couleur('#7f95b4'), clair = couleur('#9db1cb'), creux = couleur('#d98aa0'), X = p.x + 0.1, Y = p.y + 0.42, ch = chateau('bt', { l: 5.7 }, g, { de: 0, a: 0.3, h: 0.62, tons: ['#b88a3a', '#f2d488', '#f8e2a4', '#fff0c4'], vitres: [[0.2, 7], [0.5, 7], [0.8, 7]], toit: AZUR, garde: '#f4c84a', cadre: '#b03634' }), y = ch.userData.haut;
-      corps.add(ch, chapiteau(-2.02, y, 0, 0.62, 1.5, '#d8483e', '#fff4dc'), chapiteau(1.62, g.point(0.78, 0.84, 1).y, 0, 0.42, 1.02, '#3f7cc8', '#fff4dc'), surFlancs(g, [[0.16, 0.42], [0.3, 0.42], [0.44, 0.42], [0.58, 0.42], [0.72, 0.42]], (i) => decoupe('losange', [[0, 0.17], [0.13, 0], [0, -0.17], [-0.13, 0]], 0.05, couleur(i % 2 ? '#f4c84a' : '#fff4dc'))));
-      corps.add(oeuf(0.52, peau, [1, 1.02, 0.95], X, Y, 0), oeuf(0.32, peau, [1, 0.8, 1], X + 0.1, Y + 0.42, 0), deux((s) => groupe(debout(oeuf(0.5, peau, [0.75, 1.05, 0.2]), X - 0.24, Y + 0.06, s * 0.62, [0, s * -0.7, s * 0.12]), debout(oeuf(0.38, creux, [0.72, 1, 0.16]), X - 0.2, Y + 0.04, s * 0.69, [0, s * -0.7, s * 0.12]), tube('defense' + s, suivre([[X + 0.34, Y - 0.28, s * 0.26], [X + 0.64, Y - 0.4, s * 0.32], [X + 0.86, Y - 0.24, s * 0.3]]), (u) => mix(0.075, 0.02, u), couleur(OS), 10))), yeux(X + 0.4, Y + 0.16, 0.26, 0.1),
-        tube('trompe', suivre([[X + 0.34, Y - 0.02, 0], [X + 0.68, Y - 0.22, 0], [X + 0.96, Y - 0.1, 0], [X + 1.12, Y + 0.24, 0]]), (u) => mix(0.24, 0.15, u), clair, 20), debout(rond(0.2, 0.17, 0.26, couleur('#33313c'), 0, 0, 0, 14), X + 1.08, Y + 0.18, 0, [0, 0, -0.5]), debout(rond(0.215, 0.215, 0.06, couleur(OR), 0, 0, 0, 14), X + 1.2, Y + 0.4, 0, [0, 0, -0.5]), debout(rond(0.02, 0.26, 0.42, raye('chapeau', '#d8483e', '#f4c84a', 40, 5), 0, 0, 0, 12), X + 0.02, Y + 0.68, 0, [0, 0, 0.1]), boule(0.08, couleur('#ffffff'), X - 0.03, Y + 1.12, 0));
-      const a = [0.05, 4.7, 0], fil = (u, de, vers) => V(mix(de[0], vers[0], u), mix(de[1], vers[1], u) - Math.sin(PI * u) * 0.4, 0); [[[-2.02, y + 1.8, 0], a], [a, [X, Y + 1.1, 0]]].forEach(([de, vers], n) => { corps.add(tube('guirlande' + n, (u) => fil(u, de, vers), 0.012, couleur('#5a4632'), 14)); for (let k = 1; k < 9; k++) { const q = fil(k / 9, de, vers); corps.add(debout(decoupe('fanionbt2', [[-0.08, 0], [0.08, 0], [0, -0.19]], 0.02, couleur(['#d8483e', '#f4c84a', '#3f7cc8', '#fff4dc'][k % 4])), q.x, q.y, 0)); } });
-      corps.add(sabords(g, [0.36, 0.5, 0.64], 0.72, { cadre: '#f4c84a', volet: '#3f7cc8' }));
-    } });
-
-  // --- le Dreadnaught Sabre : le galion amiral de Krieg --------------------------------------------------------------
-  const GUERRE = [['#3b3a2a', '#575640', '#66654c', '#78765a'], ['#35342a', '#4f4e3c', '#5e5c48', '#706e56']];
-  ajouter('dreadnaught', { long: 7.4, pavillon: [0.35, 5.6], coque: { l: 6.2, w: 1.2, h: 1.75, avant: 0.42, arriere: 0.7, poupe: 0.9, nez: 0.46, rentre: 0.18, eau: 0.42, virures: 9, bois: GUERRE, bandes: { 0: BOIS[2], 3: OR_VIF, 7: OR_VIF }, lisse: OR_VIF, plancher: BOIS[1] },
-    mats: [{ x: 0.35, y: 1.3, h: 4.4, r: 0.1, nid: 0.27, haubans: [0.48, 0.55, 0.63], voiles: [{ y: 0.8, h: 1.7, l: 2.35, signe: true }, { y: 2.6, h: 1.05, l: 1.85 }] }, { x: -1.55, y: 1.5, h: 3.65, r: 0.08, voiles: [{ y: 0.92, h: 1.2, l: 1.55 }, { y: 2.2, h: 0.85, l: 1.25 }] }, { x: 1.95, y: 1.5, h: 3.1, r: 0.07, voiles: [{ y: 0.62, h: 1.15, l: 1.4 }, { y: 1.85, h: 0.75, l: 1.1 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), poil = couleur('#d99a3a'), fonce = couleur('#8a5a24'), X = p.x + 0.12, Y = p.y + 0.2, ch = chateau('ds', { l: 6.2 }, g, { de: 0, a: 0.27, h: 0.8, tons: ['#3a3428', '#5a5140', '#6c6250', '#807660'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#c98f3a' }); corps.add(ch, sabords(g, [0.24, 0.36, 0.48, 0.6, 0.72], 0.5, { cadre: OR, volet: '#4a4836', r: 0.085 }));
-      corps.add(surFlancs(g, [[0.42, 0.72], [0.66, 0.72]], () => groupe(debout(cone(0.18, 0.28, couleur('#f8e6ac'), 12), 0, 0.27, 0, [PI, 0, 0]), debout(cone(0.18, 0.28, couleur('#f8e6ac'), 12), 0, -0.27, 0), bloc(0.46, 0.07, 0.2, couleur(OR), 0, 0.26), bloc(0.46, 0.07, 0.2, couleur(OR), 0, -0.33)))); // les sabliers de son pavillon
-      corps.add(...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 2 * PI; return debout(cone(0.17, 0.42, fonce, 6), X - 0.18, Y + 0.12 + Math.cos(a) * 0.36, Math.sin(a) * 0.36, [Math.sin(a) * 0 + a, 0, 0.55]); }), oeuf(0.46, poil, [1.02, 0.94, 0.95], X, Y + 0.1, 0), oeuf(0.27, couleur('#f0d9a4'), [1.1, 0.72, 1.1], X + 0.42, Y - 0.04, 0), oeuf(0.22, couleur('#f0d9a4'), [1, 0.5, 0.9], X + 0.34, Y - 0.32, 0), bloc(0.34, 0.12, 0.34, couleur('#7a2426'), X + 0.34, Y - 0.28), oeuf(0.08, couleur(NOIR), [0.7, 0.6, 1.2], X + 0.7, Y + 0.08, 0), yeux(X + 0.34, Y + 0.26, 0.22, 0.09, NOIR, '#f8e060'), deux((s) => groupe(debout(cone(0.075, 0.62, couleur(OS), 8), X + 0.52, Y - 0.12, s * 0.17, [PI, 0, -0.12]), debout(oeuf(0.15, poil, [0.5, 1, 0.9]), X - 0.1, Y + 0.52, s * 0.3))));
-      corps.add(tendre('ds1', [0.35, 5.3, -0.1], [X, Y + 0.6, 0]), tendre('ds2', [0.35, 5.3, -0.1], [-1.55, 5, -0.1]), feux(g, ch, [0.4, -0.4], 1.5, '#8a6420'));
-    } });
-
-  // --- le cuirasse de Garp : une tete de chien qui tient un os ---------------------------------------------------------
-  ajouter('cuirasse', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.14, h: 1.6, avant: 0.36, arriere: 0.36, poupe: 0.9, nez: 0.46, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
-    mats: [{ x: 0.1, y: 1.2, h: 4.2, r: 0.095, nid: 0.27, ton: ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.75, l: 2.6, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'], signe: true, noir: '#1f3a6a' }, { y: 2.72, h: 0.95, l: 2, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'] }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'] }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), blanc = couleur('#f4f1e8'), brun = couleur('#8a5c38'), X = p.x + 0.1, Y = p.y + 0.32, acier = couleur('#5a6878'); corps.add(chateau('cg', { l: 6 }, g, { de: 0, a: 0.33, h: 0.82, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: ['#24497e', '#3460a0', '#4070b2', '#5484c4'], garde: '#ffffff', cadre: '#34588e' }), surFlancs(g, [[0.5, 0.68]], () => inscription('MARINE', 0.27, '#1f3a6a')));
-      const y = g.point(0.72, 0.84, 1).y; corps.add(rond(0.34, 0.4, 0.3, acier, 1.45, y, 0, 14), oeuf(0.32, couleur('#6c7a8a'), [1, 0.7, 1], 1.45, y + 0.34, 0), deux((s) => debout(rond(0.075, 0.095, 0.8, couleur('#3a4048'), 0, 0, 0, 10), 1.6, y + 0.4, s * 0.13, [0, 0, -1.35])), sabords(g, [0.2, 0.32, 0.7, 0.8], 0.5, { cadre: '#eef0ee', volet: '#34588e' }));
-      corps.add(oeuf(0.48, blanc, [1, 0.98, 0.96], X, Y + 0.12, 0), oeuf(0.3, blanc, [1.15, 0.78, 1.04], X + 0.42, Y - 0.04, 0), oeuf(0.13, couleur(NOIR), [0.8, 0.75, 1.1], X + 0.76, Y + 0.12, 0), deux((s) => groupe(debout(oeuf(0.3, brun, [0.62, 1.2, 0.34]), X - 0.12, Y + 0.08, s * 0.5, [s * -0.18, 0, 0.12]), oeuf(0.19, brun, [0.6, 0.8, 0.5], X + 0.3, Y + 0.3, s * 0.27))), yeux(X + 0.4, Y + 0.28, 0.2, 0.085)); // l'os, en travers de la gueule
-      corps.add(debout(rond(0.075, 0.075, 1.25, couleur(OS), 0, -0.625, 0, 10), X + 0.6, Y - 0.24, 0, [PI / 2, 0, 0]), ...[-1, 1].flatMap((s) => [-1, 1].map((k) => boule(0.13, couleur(OS), X + 0.6 + k * 0.08, Y - 0.24 + k * 0.08, s * 0.66))), oeuf(0.24, blanc, [1.1, 0.4, 0.95], X + 0.38, Y - 0.38, 0));
-    } });
-
-  // --- le croiseur de la Marine : trois mats de toile blanche, une etrave d'acier et deux tourelles ----------------------
-  const TOILE = ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'], MAT = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], BLEU_MER = ['#24497e', '#3460a0', '#4070b2', '#5484c4'];
-  ajouter('croiseur', { long: 7.4, pavillon: [0.1, 5.75], coque: { l: 6.4, w: 1.12, h: 1.66, avant: 0.46, arriere: 0.4, poupe: 0.88, nez: 0.42, rentre: 0.12, eau: 0.42, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU_MER, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
-    mats: [{ x: 0.1, y: 1.3, h: 4.5, r: 0.1, nid: 0.29, ton: MAT, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.84, h: 1.85, l: 2.55, tons: TOILE, signe: true, noir: '#1f3a6a' }, { y: 2.78, h: 1.05, l: 2.05, tons: TOILE }] }, { x: -1.8, y: 2, h: 3.2, r: 0.075, ton: MAT, voiles: [{ y: 0.72, h: 1.25, l: 1.5, tons: TOILE }, { y: 2.05, h: 0.8, l: 1.2, tons: TOILE }] }, { x: 1.62, y: 1.55, h: 3.3, r: 0.075, ton: MAT, voiles: [{ y: 0.95, h: 1.2, l: 1.4, tons: TOILE }, { y: 2.22, h: 0.75, l: 1.1, tons: TOILE }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), acier = couleur('#5a6878'), clair = couleur('#8a99a8'), fut = couleur('#3a4048'), or = couleur(OR), haut = chateau('cm', { l: 6.4 }, g, { de: 0, a: 0.3, h: 0.86, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU_MER, garde: '#ffffff', cadre: '#34588e' });
-      corps.add(haut, surFlancs(g, [[0.44, 0.7]], () => inscription('MARINE', 0.27, '#1f3a6a')), sabords(g, [0.2, 0.3, 0.58, 0.68, 0.78], 0.46, { cadre: '#eef0ee', volet: '#34588e' }), feux(g, haut, [0.4, 0, -0.4], 1.5, '#c98f3a'));
-      const tourelle = (x, y, r) => groupe(rond(r, r * 1.14, r * 0.8, acier, x, y, 0, 14), oeuf(r * 0.94, clair, [1, 0.62, 1], x, y + r * 0.92, 0), deux((s) => debout(rond(r * 0.2, r * 0.26, r * 2.5, fut, 0, 0, 0, 10), x + r * 0.45, y + r * 1.05, s * r * 0.42, [0, 0, -1.32]))); corps.add(tourelle(0.92, g.point(0.64, 0.84, 1).y, 0.33), tourelle(2.36, g.point(0.86, 0.9, 1).y, 0.27));
-      corps.add(debout(decoupe('eperon', [[-0.34, 0.52], [0.16, 0.62], [0.86, 0.1], [0.3, -0.16], [-0.1, -0.86], [-0.4, -0.8]], 0.26, acier), p.x, p.y - 0.18, 0), debout(decoupe('eperonor', [[-0.3, 0.62], [0.14, 0.72], [0.98, 0.1], [0.84, 0.04], [0.12, 0.58], [-0.3, 0.5]], 0.32, or), p.x, p.y - 0.18, 0)); // l'etrave
-      corps.add(deux((s) => debout(decoupe('aile', [[0, 0], [0.34, 0.2], [0.82, 0.16], [0.52, 0.02], [0.3, -0.06], [0.1, -0.2]], 0.05, couleur('#f6f8f8')), p.x - 0.5, p.y + 0.02, s * 0.34, [0, s * -0.5, 0.1]))); // les ailes de la mouette
-      corps.add(tendre('cm1', [0.1, 5.6, -0.1], [1.62, 4.85, -0.1]), tendre('cm2', [0.1, 5.6, -0.1], [-1.8, 5.2, -0.1]), tendre('cm3', [1.62, 4.75, -0.1], [p.x + 0.5, p.y + 0.1, 0]));
-    } });
-
-  // --- le Polar Tang : le sous-marin jaune de Law -------------------------------------------------------------------------
-  const TOLE = ['#c08a14', '#e8b422', '#f3c438', '#fbd65a'], tole = (l, h, cle = '') => peinte('tole' + cle, l, h, (c) => { const d = TEXTURES.des(l); for (let x = 0; x < l; x++) for (let y = 0; y < h; y++) { c.fillStyle = TOLE[d() < 0.08 ? 1 : 2]; c.fillRect(x, y, 1, 1); } c.fillStyle = TOLE[0]; for (let y = 0; y < h; y += 15) c.fillRect(0, y, l, 1); for (let y = 0; y < h; y += 15) for (let x = (y / 15) % 2 * 13 + 6; x < l; x += 26) c.fillRect(x, y, 1, 15); c.fillStyle = TOLE[3]; for (let y = 1; y < h; y += 15) c.fillRect(0, y, l, 1); });
-  ajouter('polar_tang', { long: 6.2, eau: 0.62, pavillon: [0.62, 4.5], drapeau: [0.86, 0.56], pivots: [], signe: { x: -0.1, y: 1.05, z: 0.98, h: 0.72 },
-    garnir: ({ corps }) => {
-      const L = 5.8, R = 1.02, r = (u) => R * Math.pow(Math.sin(PI * Math.min(0.999, Math.max(0.001, u * 0.93 + 0.05))), 0.46), peau = nappe('sousmarin', 36, 28, (u, v) => { const a = v * 2 * PI; return V(-L / 2 + L * u, 0.98 + Math.sin(a) * r(u) * 0.95, Math.cos(a) * r(u)); }, tole(160, 90)), noir = couleur('#2a2a32'), gris = planche(['#4c4f58', '#6a6e78', '#787c86', '#888c96'], 90, 12);
-      corps.add(peau, oeuf(0.6, tole(60, 45, 'nez'), [0.8, 0.95, 1], L / 2 - 0.26, 0.98, 0), oeuf(0.4, tole(60, 45, 'nez'), [1, 1, 1], -L / 2 + 0.18, 0.98, 0), bloc(4.3, 0.12, 1.1, gris, -0.05, 1.86), deux((s) => groupe(...Array.from({ length: 11 }, (_, i) => bloc(0.035, 0.32, 0.035, noir, -2.1 + i * 0.41, 1.96, s * 0.54)), bloc(4.2, 0.035, 0.035, noir, -0.05, 2.27, s * 0.54), bloc(4.2, 0.025, 0.025, noir, -0.05, 2.12, s * 0.54))));
-      corps.add(rond(0.56, 0.62, 0.98, tole(90, 45, 'tour'), 0.3, 1.94, 0, 18), rond(0.62, 0.62, 0.08, noir, 0.3, 2.9, 0, 18), rond(0.5, 0.5, 0.05, gris, 0.3, 2.96, 0, 18), deux((s) => groupe(debout(rond(0.15, 0.15, 0.06, couleur('#b8bcc4'), 0, 0, 0, 14), 0.42, 2.46, s * 0.56, [PI / 2, 0, 0]), debout(rond(0.1, 0.1, 0.08, lueur('#fff0b4', 1.15), 0, 0, 0, 14), 0.42, 2.46, s * 0.56, [PI / 2, 0, 0]))), ...[...Array(8)].map((_, i) => { const a = i / 8 * 2 * PI; return bloc(0.03, 0.3, 0.03, noir, 0.3 + Math.cos(a) * 0.52, 2.98, Math.sin(a) * 0.52); }), rond(0.025, 0.035, 1.7, couleur('#3a3a44'), 0.6, 2.9, -0.1, 8), tube('periscope', suivre([[0.02, 2.96, 0], [0.02, 3.7, 0], [0.08, 3.86, 0], [0.32, 3.88, 0]]), 0.06, couleur('#787c86'), 14), debout(rond(0.085, 0.085, 0.05, lueur('#a8e4ff', 1.1), 0, 0, 0, 12), 0.36, 3.88, 0, [0, 0, -PI / 2]));
-      corps.add(...[-1, 1].flatMap((s) => [-1.9, -1.45, 1.35, 1.8, 2.2].map((x) => { const u = (x + L / 2) / L, z = r(u); return groupe(debout(rond(0.15, 0.15, 0.08, couleur('#8a6410'), 0, 0, 0, 14), x, 1.14, s * (z - 0.05), [s * PI / 2, 0, 0]), debout(rond(0.1, 0.1, 0.1, lueur('#bfeaff', 1.05), 0, 0, 0, 14), x, 1.14, s * (z - 0.05), [s * PI / 2, 0, 0])); })), deux((s) => { const q = inscription('DEATH', 0.2, '#24242c'); q.position.set(-0.1, 1.68, s * 0.8); q.rotation.set(s * -0.72, s < 0 ? PI : 0, 0); return q; }));
-      corps.add(debout(rond(0.4, 0.4, 0.1, noir, 0, 0, 0, 16), -L / 2 - 0.12, 0.92, 0, [0, 0, PI / 2]), ...[0, 1, 2, 3].map((k) => debout(bloc(0.05, 0.42, 0.2, couleur('#c08a14')), -L / 2 - 0.26, 0.92, 0, [k * PI / 2 + 0.4, 0, 0])), debout(decoupe('derive', [[0, 0], [-0.75, 0], [-0.98, 0.95], [-0.5, 0.95]], 0.1, tole(60, 45, 'nez')), -1.75, 1.8, 0), deux((s) => debout(decoupe('aileron', [[0.2, 0], [-0.5, 0], [-0.66, 0.42], [-0.2, 0.42]], 0.07, couleur('#d8a21c')), 1.7, 1, s * 0.86, [s * 1.4, 0, 0])));
-    } });
-
-  // --- le Thousand Sunny ----------------------------------------------------------------------------------------------------
-  ajouter('sunny', { long: 6.6, pavillon: [0.35, 5.35], coque: { l: 5.5, w: 1.16, h: 1.52, avant: 0.36, arriere: 0.36, poupe: 0.9, nez: 0.46, rentre: 0.12, eau: 0.4, virures: 8, bois: [['#a8641c', '#d88a30', '#e59c42', '#f0b05a'], ['#9e5c18', '#cc802a', '#dc923a', '#e8a650']], bandes: { 0: ['#7e2a22', '#a43a30', '#b4483c', '#c45a4c'], 1: ['#7e2a22', '#a43a30', '#b4483c', '#c45a4c'], 2: BLANC, 6: BLANC }, lisse: ['#8c3a28', '#b04a34', '#c05a42', '#d06e54'], plancher: ['#3f7a34', '#549444', '#62a450', '#74b660'] },
-    mats: [{ x: 0.35, y: 1.2, h: 4.15, r: 0.1, nid: 0.32, haubans: [0.48, 0.56, 0.64], voiles: [{ y: 0.86, h: 1.9, l: 2.75, l2: 2.45, signe: true, haut: 0.52 }] }, { x: -1.5, y: 2, h: 2.75, r: 0.075, voiles: [{ y: 0.62, h: 1.45, l: 1.75, raies: '#e8b04a' }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), X = p.x + 0.2, Y = p.y + 0.34, face = couleur('#f6c93e'), crin = couleur('#ec7f26'), os = couleur(OS), ch = chateau('ts', { l: 5.5 }, g, { de: 0, a: 0.32, h: 0.86, tons: BLANC, vitres: [[0.2, 8], [0.5, 8], [0.8, 8]], toit: ['#8c3a28', '#b04a34', '#c05a42', '#d06e54'], garde: '#fbf8ee', cadre: '#c8742c' }); corps.add(ch);
-      corps.add(debout(rond(0.08, 0.08, 1.7, os, 0, -0.85, 0, 9), X - 0.3, Y + 0.06, 0, [PI / 2 + 0.75, 0, 0]), debout(rond(0.08, 0.08, 1.7, os, 0, -0.85, 0, 9), X - 0.3, Y + 0.06, 0, [PI / 2 - 0.75, 0, 0]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].flatMap(([a, b]) => [[0.08, -0.05], [-0.08, 0.06]].map(([c, d]) => boule(0.13, os, X - 0.3, Y + 0.06 + a * 0.57 + c * b, b * 0.62 + d * a))));
-      corps.add(...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * 2 * PI; return debout(oeuf(0.2, crin, [0.55, 1.25, 0.8]), X - 0.1, Y + 0.06 + Math.cos(a) * 0.55, Math.sin(a) * 0.55, [a, 0, 0]); }), oeuf(0.47, face, [0.86, 1, 1], X + 0.06, Y + 0.06, 0), yeux(X + 0.42, Y + 0.16, 0.17, 0.075), oeuf(0.07, couleur('#8a4a1c'), [0.9, 0.7, 1.1], X + 0.52, Y + 0.02, 0), tube('sourire', suivre([[X + 0.38, Y - 0.06, -0.24], [X + 0.44, Y - 0.2, -0.1], [X + 0.44, Y - 0.2, 0.1], [X + 0.38, Y - 0.06, 0.24]]), 0.024, couleur('#6a3214'), 14));
-      corps.add(surFlancs(g, [[0.44, 0.5]], () => groupe(debout(rond(0.42, 0.42, 0.06, couleur('#fbf8ee'), 0, 0, 0, 22), 0, 0, 0, [PI / 2, 0, 0]), debout(rond(0.34, 0.34, 0.09, couleur('#a43a30'), 0, 0, 0, 22), 0, 0, 0, [PI / 2, 0, 0]), bloc(0.16, 0.36, 0.03, couleur('#fbf8ee'), 0, -0.18, 0.1))), sabords(g, [0.22, 0.68], 0.52, { cadre: '#fbf8ee', volet: '#a43a30' }), feux(g, ch, [0], 1.4, '#8a4a2c'));
-      const y = 2.6; [[-2.35, 0.42], [-2.3, -0.42]].forEach(([x, z]) => corps.add(rond(0.05, 0.06, 0.26, planche(BOIS[0], 12, 20), x, y, z), oeuf(0.24, couleur('#4e8a3c'), [1, 0.9, 1], x, y + 0.4, z), ...[[0.15, 0.46, 0.16], [-0.14, 0.36, 0.2], [0.03, 0.54, 0.19]].map(([a, h, b]) => boule(0.055, couleur('#f28a26'), x + a, y + h, z + b)))); corps.add(tendre('ts1', [0.35, 5.1, -0.1], [X - 0.2, Y + 0.6, 0]), tendre('ts2', [0.35, 5.1, -0.1], [-1.5, 4.7, -0.1]));
-    } });
-
-  // --- le Moby Dick : la baleine blanche de Barbe Blanche ----------------------------------------------------------------------
-  const NACRE = [['#b9c3ca', '#dbe2e4', '#e9eeee', '#f8fbfa'], ['#b2bcc4', '#d3dbde', '#e2e8e8', '#f2f6f5']], NUIT = ['#1c2c48', '#2a4064', '#344c72', '#425c84'];
-  ajouter('moby_dick', { long: 7.8, pavillon: [0.1, 5.75], coque: { l: 6.4, w: 1.26, h: 1.66, avant: 0.2, arriere: 0.62, poupe: 0.9, nez: 0.42, rentre: 0.14, eau: 0.42, virures: 9, bois: NACRE, bandes: { 0: NUIT, 1: NUIT, 2: NUIT, 3: OR_VIF, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
-    mats: [{ x: 0.1, y: 1.3, h: 4.55, r: 0.1, nid: 0.28, haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.82, h: 1.75, l: 2.35, signe: true }, { y: 2.68, h: 1.15, l: 1.9 }] }, { x: -1.75, y: 1.6, h: 3.7, r: 0.08, voiles: [{ y: 0.96, h: 1.25, l: 1.5 }, { y: 2.3, h: 0.85, l: 1.2 }] }, { x: 1.78, y: 1.4, h: 3.45, r: 0.075, voiles: [{ y: 0.86, h: 1.2, l: 1.45 }, { y: 2.16, h: 0.8, l: 1.15 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), blanc = couleur('#f4f7f6'), ombre = couleur('#d3dcdf'), X = p.x - 0.12, Y = p.y - 0.42, ch = chateau('md', { l: 6.4 }, g, { de: 0, a: 0.25, h: 0.84, tons: ['#b8bfc4', '#e0e5e6', '#eef2f1', '#fbfdfc'], vitres: [[0.2, 7], [0.5, 7], [0.8, 7]], toit: OR_VIF, garde: OR, cadre: '#c98f3a' }); corps.add(ch, sabords(g, [0.26, 0.38, 0.5, 0.62], 0.6, { cadre: OR, volet: '#2a4064' }));
-      corps.add(oeuf(0.92, blanc, [1.12, 0.86, 1.02], X, Y + 0.12, 0), oeuf(0.8, ombre, [1.12, 0.5, 0.98], X + 0.02, Y - 0.38, 0), deux((s) => groupe(tube('gueule' + s, suivre([[X + 0.98, Y - 0.2, s * 0.1], [X + 0.66, Y - 0.28, s * 0.66], [X + 0.1, Y - 0.22, s * 0.93], [X - 0.34, Y - 0.02, s * 0.92]]), 0.03, couleur('#24405e'), 20), oeuf(0.1, couleur('#ffffff'), [1, 1, 0.5], X + 0.3, Y + 0.12, s * 0.89), oeuf(0.065, couleur(NOIR), [1, 1, 0.6], X + 0.33, Y + 0.12, s * 0.925), debout(decoupe('nageoire', [[0, 0], [-0.2, -0.5], [-0.62, -0.72], [-0.6, -0.3], [-0.42, 0.04]], 0.1, blanc), X - 0.36, Y - 0.16, s * 0.94, [0, s * 0.2, 0]))), tube('souffle', suivre([[X - 0.1, Y + 0.86, 0], [X - 0.12, Y + 1.12, 0], [X - 0.34, Y + 1.32, 0]]), (u) => mix(0.07, 0.05, u), couleur(OR), 10));
-      corps.add(tendre('md1', [0.1, 5.5, -0.1], [X - 0.2, Y + 0.95, 0]), tendre('md2', [0.1, 5.5, -0.1], [-1.75, 5.1, -0.1]), feux(g, ch, [0.4, -0.4], 1.5, '#8a6420'));
-    } });
-
-  // --- le Red Force : le dragon rouge de Shanks --------------------------------------------------------------------------------------
-  const SANG = [['#6e1a1c', '#97282a', '#a83634', '#ba4842'], ['#66181a', '#8c2426', '#9e302e', '#b0423c']], DRAGON = '#c2342e';
-  ajouter('red_force', { long: 7.6, pavillon: [0.2, 5.6], coque: { l: 6, w: 1.16, h: 1.62, avant: 0.62, arriere: 0.56, poupe: 0.88, nez: 0.48, rentre: 0.16, eau: 0.42, virures: 9, bois: SANG, bandes: { 0: BOIS[2], 1: BOIS[1], 4: OR_VIF, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
-    mats: [{ x: 0.2, y: 1.3, h: 4.4, r: 0.1, nid: 0.28, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 0.82, h: 1.75, l: 2.4, signe: true }, { y: 2.68, h: 1.05, l: 1.9 }] }, { x: 1.72, y: 1.6, h: 3.2, r: 0.075, voiles: [{ y: 0.7, h: 1.2, l: 1.4 }, { y: 1.98, h: 0.8, l: 1.12 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), rouge = couleur(DRAGON), or = couleur(OR), X = p.x + 0.5, Y = p.y + 0.62, ch = chateau('rf', { l: 6 }, g, { de: 0, a: 0.3, h: 0.84, tons: ['#5a2420', '#8a3c30', '#9c4a3a', '#b05c48'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), y = ch.userData.haut; corps.add(ch, sabords(g, [0.34, 0.46, 0.58, 0.7], 0.66, { cadre: OR, volet: '#97282a' }));
-      [[-2.45, 0.3, 1.5, 0.24], [-1.95, -0.3, 1.25, -0.16]].forEach(([x, z, h, d], n) => { const t = suivre([[x, y, z], [x + d * 0.3, y + h * 0.5, z], [x + d, y + h, z]]); corps.add(tube('palmierrf' + n, t, (u) => mix(0.085, 0.055, u), planche(['#6a4a28', '#8a6438', '#a07a48', '#b48e5a'], 40, 6), 12), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * PI + n; return tube(`palme${n}${i}`, suivre([[x + d, y + h, z], [x + d + Math.cos(a) * 0.34, y + h + 0.16, z + Math.sin(a) * 0.34], [x + d + Math.cos(a) * 0.66, y + h - 0.14, z + Math.sin(a) * 0.66]]), (u) => 0.095 * Math.sin(PI * (0.15 + u * 0.85)) + 0.01, couleur(i % 2 ? '#4f9444' : '#3f7e3a'), 8); })); });
-      const cou = [[p.x - 0.6, p.y - 0.75, 0], [p.x + 0.1, p.y - 0.42, 0], [p.x + 0.18, p.y + 0.12, 0], [p.x + 0.06, p.y + 0.56, 0], [X - 0.2, Y + 0.18, 0]]; corps.add(tube('rfcou', suivre(cou), (u) => mix(0.4, 0.23, u), rouge, 28), ...Array.from({ length: 7 }, (_, i) => { const q = suivre(cou)(0.2 + i * 0.12); return debout(cone(0.085, 0.26, or, 6), q.x - 0.24 + i * 0.02, q.y + 0.1, 0, [0, 0, 1 - i * 0.05]); }));
-      corps.add(oeuf(0.34, rouge, [1.15, 0.86, 0.95], X, Y + 0.16, 0), oeuf(0.25, rouge, [1.6, 0.6, 0.9], X + 0.42, Y + 0.12, 0), oeuf(0.2, couleur('#a02824'), [1.7, 0.44, 0.86], X + 0.36, Y - 0.12, 0), bloc(0.56, 0.1, 0.24, couleur('#5a1216'), X + 0.36, Y - 0.08), oeuf(0.06, or, [1, 0.8, 1], X + 0.8, Y + 0.22, 0.09), oeuf(0.06, or, [1, 0.8, 1], X + 0.8, Y + 0.22, -0.09), yeux(X + 0.24, Y + 0.32, 0.2, 0.08, NOIR, '#fbe070'), deux((s) => groupe(tube('cornerf' + s, suivre([[X - 0.06, Y + 0.38, s * 0.18], [X - 0.36, Y + 0.6, s * 0.28], [X - 0.72, Y + 0.62, s * 0.34]]), (u) => mix(0.08, 0.015, u), or, 14), tube('moustacherf' + s, suivre([[X + 0.72, Y + 0.12, s * 0.16], [X + 0.86, Y - 0.12, s * 0.36], [X + 0.6, Y - 0.34, s * 0.46]]), (u) => mix(0.035, 0.012, u), or, 12), ...[0.2, 0.36, 0.52, 0.66].map((a) => debout(cone(0.035, 0.12, couleur(OS), 6), X + a, Y + 0.04, s * 0.16, [PI, 0, 0])), debout(decoupe('oreillerf', [[0, 0], [-0.36, 0.16], [-0.14, -0.14]], 0.05, or), X - 0.16, Y + 0.2, s * 0.33, [0, s * 0.5, 0]))));
-      corps.add(tendre('rf1', [0.2, 5.4, -0.1], [X - 0.3, Y + 0.4, 0]), feux(g, ch, [0], 1.6, '#8a6420'));
-    } });
-
-  // --- le Victoria Punk : un crane de dinosaure, de la ferraille et des pointes -------------------------------------------------------------
-  const FERRAILLE = [['#2a2530', '#3f3846', '#4b4352', '#5a5262'], ['#262230', '#393242', '#453d4e', '#544b5e']], BRAISE = ['#5e1c1e', '#84282a', '#963432', '#a8443e'];
-  ajouter('victoria_punk', { long: 7.4, pavillon: [0.1, 5.35], coque: { l: 5.9, w: 1.18, h: 1.58, avant: 0.46, arriere: 0.5, poupe: 0.9, nez: 0.46, rentre: 0.1, eau: 0.42, virures: 8, bois: FERRAILLE, bandes: { 4: ['#6a5a4a', '#8c7862', '#a08c74', '#b4a088'], 7: BRAISE }, lisse: ['#6e6a74', '#8e8a94', '#a4a0a8', '#bcb8be'], plancher: ['#4a3830', '#64503f', '#745e4a', '#866e58'] },
-    mats: [{ x: 0.1, y: 1.2, h: 4.2, r: 0.1, nid: 0.27, ton: FERRAILLE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.55, tons: ['#1c1822', '#312b39', '#3c3546', '#4a4256'], signe: true, noir: '#120f16', blanc: '#f2ead8' }, { y: 2.76, h: 0.9, l: 1.95, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -1.7, y: 1.8, h: 2.8, r: 0.075, ton: FERRAILLE[0], voiles: [{ y: 0.76, h: 1.25, l: 1.45, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), os = couleur('#efe6cf'), use = couleur('#cdbf9e'), vide = couleur('#17121a'), fer = couleur('#a4a0a8'), X = p.x + 0.02, Y = p.y + 0.12, ch = chateau('vp', { l: 5.9 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#2e2834', '#463e4c', '#544a5a', '#64596a'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: ['#6e6a74', '#8e8a94', '#a4a0a8', '#bcb8be'], garde: '#8e8a94', cadre: '#c8443a' }); corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.68, { cadre: '#a4a0a8', volet: '#84282a' }));
-      corps.add(...[-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => { const q = g.point(0.32 + i * 0.065, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })), ...[-1, 1].flatMap((s) => [0.2, 0.3, 0.76, 0.86].map((u) => tube(`cote${s}${u}`, (t) => g.point(u + t * 0.02, mix(0.98, 0.34, t), s, 0.09), (t) => 0.06 * (1 - t * 0.5), os, 12))));
-      corps.add(oeuf(0.6, os, [1.02, 0.86, 1], X, Y + 0.24, 0), oeuf(0.36, os, [1.75, 0.62, 0.92], X + 0.62, Y + 0.12, 0), oeuf(0.3, use, [1.9, 0.42, 0.86], X + 0.5, Y - 0.34, 0), bloc(0.9, 0.26, 0.42, vide, X + 0.48, Y - 0.27), deux((s) => groupe(oeuf(0.19, vide, [1, 1, 0.5], X + 0.28, Y + 0.34, s * 0.46), oeuf(0.075, lueur('#ff6a3a', 1.2), [1, 1, 0.6], X + 0.32, Y + 0.32, s * 0.5), oeuf(0.07, vide, [1.3, 0.8, 0.5], X + 1.1, Y + 0.24, s * 0.17), tube('cornevp' + s, suivre([[X - 0.02, Y + 0.6, s * 0.34], [X + 0.2, Y + 0.98, s * 0.56], [X + 0.66, Y + 1.12, s * 0.62]]), (u) => mix(0.13, 0.02, u), use, 16), ...[0.3, 0.52, 0.74, 0.94, 1.1].map((a, i) => debout(cone(0.055, 0.2 + (i === 3 ? 0.08 : 0), os, 6), X + a, Y - 0.02, s * (0.3 - i * 0.03), [PI, 0, 0])), ...[0.4, 0.62, 0.84].map((a) => debout(cone(0.05, 0.16, os, 6), X + a, Y - 0.32, s * 0.2)))), debout(cone(0.1, 0.36, use, 7), X + 1, Y + 0.32, 0, [0, 0, -0.3]), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.5; return debout(cone(0.13, 0.42, use, 6), X - 0.34, Y + 0.3 + Math.cos(a) * 0.52, Math.sin(a) * 0.6, [a, 0, 0.5]); }));
-      corps.add(tendre('vp1', [0.1, 5.2, -0.1], [X - 0.2, Y + 0.8, 0]), feux(g, ch, [0], 1.5, '#4a4452'));
-    } });
-
-  // --- l'Oro Jackson : voiles rouges, dorures et sirenes, le navire de Roger ----------------------------------------------------------------------
-  const ACAJOU = [['#5e2a18', '#843e24', '#965030', '#a8623e'], ['#562616', '#7a3820', '#8c482c', '#9e5a38']], POURPRE = ['#6e1418', '#a82428', '#ba3230', '#cc4640'];
-  /** Une sirene doree qui ouvre la route. s : son cote. */
-  function sirene(x, y, s) {
-    const or = couleur('#eab540'), clair = couleur('#ffdf8c'), sombre = couleur('#a86f1c'), z = s * 0.34;
-    return groupe(tube('queue' + s, suivre([[x - 1.35, y - 0.5, s * 0.74], [x - 0.95, y - 0.72, s * 0.66], [x - 0.42, y - 0.5, s * 0.5], [x - 0.04, y - 0.02, z]]), (u) => mix(0.05, 0.23, u), or, 20), debout(decoupe('nageoiresirene', [[0, 0], [-0.34, 0.36], [-0.5, 0.14], [-0.38, 0], [-0.5, -0.12], [-0.3, -0.26]], 0.07, clair), x - 1.3, y - 0.48, s * 0.76, [0, 0, -0.5]),
-      oeuf(0.23, clair, [0.82, 1.35, 0.85], x + 0.06, y + 0.24, z), oeuf(0.2, clair, [0.95, 1.05, 0.9], x + 0.2, y + 0.72, z), oeuf(0.24, sombre, [0.9, 1, 1], x + 0.08, y + 0.78, z), tube('cheveux' + s, suivre([[x + 0.02, y + 0.86, z], [x - 0.2, y + 0.6, z + s * 0.04], [x - 0.26, y + 0.2, z + s * 0.06], [x - 0.42, y - 0.08, z + s * 0.1]]), (u) => mix(0.19, 0.05, u), sombre, 14), tube('bras' + s, suivre([[x + 0.12, y + 0.42, z + s * 0.1], [x + 0.46, y + 0.44, z], [x + 0.84, y + 0.66, s * 0.08]]), 0.065, clair, 12), oeuf(0.035, couleur(NOIR), [0.6, 1, 0.6], x + 0.37, y + 0.75, z + s * 0.08));
-  }
-  ajouter('oro_jackson', { long: 7.6, pavillon: [0.2, 5.85], coque: { l: 6.3, w: 1.22, h: 1.7, avant: 0.6, arriere: 0.62, poupe: 0.9, nez: 0.46, rentre: 0.18, eau: 0.44, virures: 9, bois: ACAJOU, bandes: { 0: BOIS[2], 4: OR_VIF, 7: POURPRE, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
-    mats: [{ x: 0.2, y: 1.35, h: 4.6, r: 0.105, nid: 0.29, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 0.82, h: 1.8, l: 2.4, tons: POURPRE, signe: true, noir: '#3a0a10', blanc: '#fbf0d8' }, { y: 2.72, h: 1.15, l: 1.95, tons: POURPRE }] }, { x: -1.62, y: 2.1, h: 3.35, r: 0.085, voiles: [{ y: 0.72, h: 1.25, l: 1.5, tons: POURPRE }, { y: 2.06, h: 0.85, l: 1.2, tons: POURPRE }] }, { x: 1.88, y: 1.6, h: 3.4, r: 0.08, voiles: [{ y: 0.7, h: 1.25, l: 1.45, tons: POURPRE }, { y: 2.05, h: 0.85, l: 1.15, tons: POURPRE }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), or = couleur(OR); const bas = chateau('oj', { l: 6.3 }, g, { de: 0, a: 0.3, h: 0.7, tons: ['#5a3018', '#8a5230', '#9c643e', '#b0784e'], vitres: [[0.14, 7], [0.38, 7], [0.62, 7], [0.86, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }); corps.add(bas, sabords(g, [0.24, 0.35, 0.46, 0.57, 0.68], 0.6, { cadre: OR, volet: '#a82428', r: 0.08 }));
-      corps.add(sirene(p.x + 0.05, p.y - 0.12, 1), sirene(p.x + 0.05, p.y - 0.12, -1), debout(rond(0.05, 0.1, 1.05, or, 0, 0, 0, 10), p.x + 0.2, p.y + 0.12, 0, [0, 0, -1.05]), oeuf(0.15, lueur('#fff0b0', 1.15), [1, 1, 1], p.x + 1.2, p.y + 0.7, 0), ...[0, 1, 2, 3, 4, 5].map((k) => debout(cone(0.05, 0.24, or, 6), p.x + 1.2, p.y + 0.7, 0, [k * PI / 3, 0, 0]).translateY(0.14)));
-      corps.add(feux(g, bas, [0.42, 0, -0.42], 1.6, '#c98f3a'), tendre('oj1', [0.2, 5.7, -0.1], [p.x + 0.4, p.y + 0.4, 0]), tendre('oj2', [0.2, 5.7, -0.1], [-1.62, 5.2, -0.1]));
-    } });
-
-  // --- ceux que l'on croise au large -----------------------------------------------------------------------------------------------------------------
-  const GRIS = ['#9c8f74', '#d2c6a8', '#dfd4b8', '#ece3cb'], SUIE = [['#1e1a20', '#332c34', '#3e363e', '#4c434a'], ['#1b181e', '#2e282f', '#393139', '#463d45']];
-  const passant = (cle, k, sombre = false) => { const [l, w, h, mats] = [[4, 0.86, 1.05, 1], [4.8, 0.98, 1.25, 2], [5.6, 1.1, 1.45, 2], [6.2, 1.2, 1.65, 3]][k], tons = sombre ? ['#2a2630', '#454049', '#524c56', '#615a65'] : GRIS;
-    ajouter(cle, { long: l * 1.14, pavillon: [0, h * 0.8 + 3.52 + k * 0.08], drapeau: [0.7, 0.4], coque: { l, w, h, avant: 0.42, arriere: 0.4, poupe: 0.84, nez: 0.5, eau: 0.32, virures: 6, bois: sombre ? SUIE : BOIS, bandes: { 5: sombre ? BRAISE : CLAIR }, plancher: BOIS[1] }, mats: [{ x: 0, y: h * 0.8, h: 3.7 + k * 0.08, r: 0.09, voiles: [{ y: 0.8, h: 1.6, l: l * 0.47, tons, signe: true, ...(sombre ? { noir: '#120f16', blanc: '#f2ead8' } : {}) }, ...(k ? [{ y: 2.55, h: 0.95, l: l * 0.37, tons }] : [])] }, ...[-0.3, 0.3].slice(0, mats - 1).map((x) => ({ x: x * l, y: h * 0.9, h: 3 + k * 0.1, r: 0.07, voiles: [{ y: 0.75, h: 1.25, l: l * 0.27, tons }] }))], garnir: ({ corps, g }) => { if (k) corps.add(chateau(cle, { l }, g, { de: 0, a: 0.26, h: 0.6, tons: sombre ? SUIE[0] : ['#6a4a2c', '#94683e', '#a8794c', '#ba8c5e'], vitres: [[0.3, 7], [0.7, 7]], toit: sombre ? BRAISE : CLAIR, garde: sombre ? '#6a5a4a' : '#e0b070' }), sabords(g, [0.36, 0.5, 0.64].slice(0, k + 1), 0.6, { cadre: sombre ? '#7a2a28' : '#d9b578' })); const p = proue(g); corps.add(tendre(cle + '1', [0, h * 0.8 + 3.5, -0.1], [p.x + 0.4, p.y + 0.24, 0]), debout(rond(0.035, 0.06, 0.9, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.18, p.y - 0.06, 0, [0, 0, -1.15])); } }); };
-  ['cotre', 'brick', 'trois_mats', 'vaisseau'].forEach((cle, k) => { passant(cle, k); passant(cle + '_noir', k, true); });
-  F.charpente = { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux }; // pour les navires amarres dans les iles : js/hd/rade3d.js
-})(THREE, FLOTTE3D, KIT, BATI, DECOUPE3D);
-
-;
-// Les navires amarres dans les iles : le Bezan Black, les cuirasses de la Marine, un marchand, l'arche Maxim, le navire des geants, le Mammouth, le Queen Mama Chanter et la barque-corbeau.
-// Memes outils que la flotte du joueur (flotte3d.js, flotte_recettes.js). RADE3D.mouiller met n'importe quel navire a l'ancre. Globale RADE3D.
-var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
-  'use strict';
-
-  const { ajouter, planche, peinte, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V, CLAIR, BOIS } = F, { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux } = F.charpente;
-  const { bloc, couleur, lueur } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-  const CHANVRE = '#b09c78';
-
-  // --- ce que portent les voiles ----------------------------------------------------------------------------
-  /** Une forme pleine, pixel par pixel : pts, son contour. */
-  function remplir(c, pts, ton) {
-    c.fillStyle = ton; const ys = pts.map((p) => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const xs = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }); xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(Math.round(xs[i]), y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1); }
-  }
-  const miroirs = (x, pts) => [-1, 1].map((s) => pts.map(([a, b]) => [x + s * a, b])), CRAIE = '#ece4d2', ENCRE = '#120f16';
-  /** Le Chat Noir : une tete de mort aux oreilles pointues. */
-  const chatNoir = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; miroirs(x, [[17 * z, y - 7 * z], [18 * z, y - 31 * z], [3 * z, y - 17 * z]]).forEach((p) => remplir(c, p, CRAIE)); miroirs(x, [[14.5 * z, y - 13 * z], [15.5 * z, y - 24 * z], [8 * z, y - 17 * z]]).forEach((p) => remplir(c, p, ENCRE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Les Cent Betes : une tete de mort et deux grandes cornes. */
-  const centBetes = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.6), z = h * 0.58 / 46; miroirs(x, [[10 * z, y - 14 * z], [22 * z, y - 18 * z], [28 * z, y - 30 * z], [25 * z, y - 42 * z], [35 * z, y - 28 * z], [31 * z, y - 12 * z], [17 * z, y - 4 * z]]).forEach((p) => remplir(c, p, CRAIE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Big Mom : une tete de mort aux levres rouges, sous un bicorne rose. */
-  const mama = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; PAVILLONS.crane(c, x, y, z, '#5a1c3c', '#fff6ee'); remplir(c, [[x - 24 * z, y - 13 * z], [x - 20 * z, y - 25 * z], [x - 7 * z, y - 21 * z], [x, y - 32 * z], [x + 7 * z, y - 21 * z], [x + 20 * z, y - 25 * z], [x + 24 * z, y - 13 * z]], '#e0487c'); c.fillStyle = '#ffd35a'; c.fillRect(Math.round(x - 22 * z), Math.round(y - 14 * z), Math.round(44 * z), Math.max(1, Math.round(2 * z))); remplir(c, [[x - 11 * z, y + 13 * z], [x - 4 * z, y + 9 * z], [x, y + 11 * z], [x + 4 * z, y + 9 * z], [x + 11 * z, y + 13 * z], [x + 5 * z, y + 18 * z], [x - 5 * z, y + 18 * z]], '#d8283c'); };
-
-  // --- le Bezan Black ------------------------------------------------------------------------------------------
-  const SUIE = [['#15121b', '#282330', '#332d3b', '#423b4b'], ['#110f16', '#221e29', '#2c2733', '#3a3342']], NUIT = ['#1c1822', '#312b39', '#3c3546', '#4a4256'], PONT = ['#4a3830', '#64503f', '#745e4a', '#866e58'];
-  ajouter('bezan_black', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.1, h: 1.5, avant: 0.5, arriere: 0.55, poupe: 0.88, nez: 0.48, rentre: 0.12, eau: 0.4, virures: 8, bois: SUIE, bandes: { 2: ['#5c3c10', '#8c6420', '#a87c2c', '#c49a44'], 7: OR_VIF }, lisse: OR_VIF, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.15, h: 4.25, r: 0.1, nid: 0.27, ton: SUIE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.88, h: 1.8, l: 2.6, tons: NUIT, signe: chatNoir }, { y: 2.8, h: 0.9, l: 2, tons: NUIT }] }, { x: -1.7, y: 1.7, h: 2.9, r: 0.075, ton: SUIE[0], voiles: [{ y: 0.76, h: 1.3, l: 1.5, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), poil = couleur('#2a2532'), clair = couleur('#443c4e'), or = couleur(OR), griffe = couleur(OS), X0 = p.x + 0.14, Y = p.y + 0.34, ch = chateau('bb', { l: 6 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#17141c', '#2c2734', '#38323f', '#48414f'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), dos = g.point(0, 1, 1);
-      corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.62, { cadre: OR, volet: '#3a3442' }), feux(g, ch, [0.36, -0.36], 1.4, '#8a6420'), tendre('bb1', [0.1, 5.2, -0.1], [X0 - 0.2, Y + 0.6, 0], couleur(CHANVRE)), tendre('bb2', [0.1, 5.2, -0.1], [-1.7, 4.5, -0.1], couleur(CHANVRE)));
-      corps.add(tube('bbcou', suivre([[X0 - 0.9, Y - 0.78, 0], [X0 - 0.36, Y - 0.46, 0], [X0 - 0.02, Y, 0]]), (u) => mix(0.4, 0.3, u), poil, 14), oeuf(0.47, poil, [0.98, 0.92, 1.08], X0 + 0.1, Y + 0.14, 0), oeuf(0.2, clair, [1, 0.72, 1.4], X0 + 0.5, Y - 0.02, 0), oeuf(0.06, couleur('#d0707c'), [0.8, 0.7, 1.2], X0 + 0.7, Y + 0.08, 0));
-      corps.add(deux((s) => groupe(debout(cone(0.18, 0.44, poil, 6), X0 + 0.04, Y + 0.44, s * 0.28, [s * 0.3, 0, 0.1]), debout(cone(0.1, 0.28, couleur('#a84858'), 6), X0 + 0.12, Y + 0.48, s * 0.285, [s * 0.3, 0, 0.1]), oeuf(0.13, lueur('#f4d03c', 1.1), [0.5, 0.92, 0.9], X0 + 0.44, Y + 0.22, s * 0.21), oeuf(0.06, couleur(NOIR), [0.5, 1.7, 0.42], X0 + 0.49, Y + 0.22, s * 0.225), ...[0.14, 0, -0.14].map((a, i) => tendre(`bbmous${s}${i}`, [X0 + 0.52, Y - 0.02 + a * 0.2, s * 0.18], [X0 + 0.58, Y + 0.02 + a * 1.5, s * 0.78], couleur('#e4dccc'), 0.012)))));
-      corps.add(tube('bbcollier', (u) => V(X0 - 0.2 + Math.cos(u * 2 * PI) * 0.2, Y - 0.22 + Math.cos(u * 2 * PI) * -0.24, Math.sin(u * 2 * PI) * 0.37), 0.05, couleur('#a82c34'), 24), oeuf(0.13, or, [1, 1, 1], X0 + 0.08, Y - 0.5, 0), deux((s) => groupe(tube('bbpatte' + s, suivre([[X0 - 0.8, Y - 0.5, s * 0.5], [X0 - 0.3, Y - 0.44, s * 0.46], [X0 + 0.1, Y - 0.66, s * 0.38]]), 0.12, poil, 12), oeuf(0.16, clair, [1.1, 0.8, 1], X0 + 0.14, Y - 0.7, s * 0.37), ...[-1, 0, 1].map((k) => debout(cone(0.03, 0.14, griffe, 5), X0 + 0.27, Y - 0.72, s * 0.37 + k * 0.07, [0, 0, -2])))));
-      corps.add(tube('bbqueue', suivre([[dos.x + 0.1, dos.y - 0.3, 0], [dos.x - 0.42, dos.y + 0.2, 0], [dos.x - 0.5, dos.y + 1, 0], [dos.x - 0.16, dos.y + 1.66, 0], [dos.x - 0.44, dos.y + 2.1, 0]]), (u) => mix(0.13, 0.06, u), poil, 26));
-    } });
-
-  // --- un cuirasse de la Marine --------------------------------------------------------------------------------
-  const BLEU = ['#1c3a66', '#2c5890', '#3a6ca8', '#5084c0'], VOILE_M = ['#a4aeb8', '#d8dee2', '#e6eaea', '#f4f6f4'], MAT_M = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], CANON = '#3a4048', AFFUT = '#5a6878';
-  /** Une tourelle et ses trois canons, tournes vers la proue (sens 1) ou la poupe. */
-  const tourelle = (x, y, sens = 1, k = 1) => debout(groupe(rond(0.36, 0.42, 0.2, couleur(AFFUT), 0, 0, 0, 16), rond(0.3, 0.35, 0.3, couleur('#e8ecec'), 0, 0.2, 0, 16), rond(0.31, 0.31, 0.05, couleur('#2c5890'), 0, 0.36, 0, 16), oeuf(0.29, couleur('#c8d0d4'), [1, 0.42, 1], 0, 0.5, 0), ...[-0.17, 0, 0.17].map((z) => debout(rond(0.055, 0.07, 0.8, couleur(CANON), 0, 0, 0, 9), 0.16 * sens, 0.36, z, [0, 0, -sens * 1.4]))), x, y, 0);
-  ajouter('marine', { long: 6.8, pavillon: [0.1, 5.4], coque: { l: 6, w: 1.16, h: 1.55, avant: 0.4, arriere: 0.4, poupe: 0.9, nez: 0.44, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
-    mats: [{ x: 0.1, y: 1.2, h: 4.25, r: 0.095, nid: 0.27, ton: MAT_M, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.7, l2: 2.5, tons: VOILE_M, signe: DRAPEAUX3D.mouette }, { y: 2.78, h: 0.95, l: 2, tons: VOILE_M }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: MAT_M, voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: VOILE_M }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mar', { l: 6 }, g, { de: 0, a: 0.32, h: 0.84, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU, garde: '#ffffff', cadre: '#34588e' }), y = g.point(0.7, 0.84, 1).y, fer = couleur('#2e343c');
-      corps.add(ch, sabords(g, [0.2, 0.32, 0.44, 0.56, 0.68], 0.42, { cadre: '#eef0ee', volet: '#34588e' }), tourelle(1.05, y - 0.02), tourelle(1.95, y + 0.02), feux(g, ch, [0.4, -0.4], 1.4, '#34588e'), tendre('mar1', [0.1, 5.2, -0.1], [p.x, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mar2', [0.1, 5.2, -0.1], [-1.75, 4.6, -0.1], couleur(CHANVRE)));
-      corps.add(debout(rond(0.05, 0.08, 1.1, planche(MAT_M, 12, 60), 0, 0, 0, 9), p.x - 0.24, p.y - 0.08, 0, [0, 0, -1.2]), oeuf(0.1, couleur(OR), [1, 1, 1], p.x + 0.8, p.y + 0.34, 0), deux((s) => { const q = g.point(0.86, 0.66, s, 0.08); return groupe(tube('marancre' + s, suivre([[q.x, q.y + 0.1, q.z], [q.x, q.y - 0.42, q.z + s * 0.03]]), 0.035, fer, 4), tube('marpattes' + s, (u) => V(q.x + Math.cos(PI + u * PI) * 0.24, q.y - 0.24 + Math.sin(PI + u * PI) * 0.2, q.z + s * 0.03), 0.035, fer, 12), bloc(0.26, 0.05, 0.05, fer, q.x, q.y - 0.02, q.z)); }));
-    } });
-
-  // --- le marchand de Dressrosa --------------------------------------------------------------------------------
-  const MIEL = [['#7c4c24', '#a66c38', '#bc8248', '#d09a5c'], ['#74441f', '#9c6232', '#b07840', '#c48e52']], PRUNE = ['#5c2850', '#80406c', '#945080', '#ac6898'];
-  ajouter('marchand', { long: 6.2, pavillon: [0.2, 4.9], drapeau: [0.7, 0.4], coque: { l: 5.2, w: 1.2, h: 1.4, avant: 0.5, arriere: 0.5, poupe: 0.92, nez: 0.42, rentre: 0.16, eau: 0.42, virures: 7, bois: MIEL, bandes: { 4: PRUNE, 6: ['#a87824', '#d4a03c', '#e8b850', '#f8d070'] }, plancher: CLAIR },
-    mats: [{ x: 0.2, y: 1.1, h: 3.8, r: 0.095, nid: 0.26, haubans: [0.46, 0.54, 0.62], voiles: [{ y: 0.84, h: 1.75, l: 2.7, l2: 2.4, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }, { y: 2.7, h: 0.7, l: 1.9, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mch', { l: 5.2 }, g, { de: 0, a: 0.32, h: 0.72, tons: ['#b89468', '#e4cca0', '#f0dcb4', '#fcecc8'], vitres: [[0.24, 8], [0.7, 8]], toit: ['#8c3c28', '#b4543c', '#c8684c', '#dc8060'], garde: '#f0dcb4', cadre: '#a05c8c' }), y = g.point(0.6, 0.84, 1).y, caisse = (a, h, b, k, t) => debout(groupe(bloc(k, k, k, planche(t, 22, 22)), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, 0, 0), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, k - 0.05, 0)), a, h, b);
-      corps.add(ch, feux(g, ch, [0], 1.4, '#7a4a28'), caisse(1, y, 0.36, 0.48, CLAIR), caisse(1.02, y + 0.48, 0.32, 0.36, MIEL[1]), caisse(1.5, y, 0.16, 0.42, MIEL[0]), caisse(1.24, y, -0.34, 0.5, CLAIR), ...[[0.62, 0.5], [0.66, -0.46], [1.86, 0]].map(([a, b], i) => groupe(rond(0.17, 0.17, 0.42, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 16), a, y, b, 12), ...[0.08, 0.3].map((h) => rond(0.18, 0.18, 0.04, couleur('#4a4648'), a, y + h, b, 12)))));
-      corps.add(debout(rond(0.04, 0.07, 1, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.2, p.y - 0.06, 0, [0, 0, -1.1]), surFlancs(g, [[0.5, 0.62]], () => groupe(...repeter(10, (i) => debout(oeuf(0.1, couleur('#f0b030'), [0.5, 1.5, 0.3]), Math.cos(i * PI / 5) * 0.2, Math.sin(i * PI / 5) * 0.2, 0, [0, 0, i * PI / 5 - PI / 2])), debout(rond(0.13, 0.13, 0.08, couleur('#6c3c1c'), 0, 0, 0, 14), 0, 0, 0, [PI / 2, 0, 0]))), tendre('mch1', [0.2, 4.7, -0.1], [p.x + 0.4, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mch2', [0.2, 4.7, -0.1], [-2.3, ch.userData.haut + 0.3, 0], couleur(CHANVRE)));
-    } });
-
-  // --- l'arche Maxim -------------------------------------------------------------------------------------------
-  const DORE = ['#8c5c14', '#c08c24', '#dcae3e', '#f6d674'], LAITON = [['#8c5c14', '#bc8820', '#d4a236', '#ecc258'], ['#80520f', '#b07e1c', '#c89630', '#e0b44c']], METAL = ['#2c2832', '#443e4c', '#5c5564', '#7c7484'];
-  /** Des plaques d'or rivetees. */
-  const plaques = (cle, l, h, tons = DORE) => peinte('plaques' + cle, l, h, (c) => {
-    const d = X.des(l + h); for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const k = d(); c.fillStyle = tons[k < 0.1 ? 1 : k > 0.95 ? 3 : 2]; c.fillRect(x, y, 1, 1); }
-    for (let y = 0; y < h; y += 14) { c.fillStyle = tons[0]; c.fillRect(0, y, l, 1); c.fillStyle = tons[3]; c.fillRect(0, y + 1, l, 1); for (let x = y / 14 % 2 * 12; x < l; x += 24) { c.fillStyle = tons[0]; c.fillRect(x, y, 1, 14); c.fillStyle = tons[3]; [[3, 4], [21, 4], [3, 11], [21, 11]].forEach(([a, b]) => c.fillRect((x + a) % l, y + b, 1, 1)); } }
-  });
-  /** Un tambour d'Eneru : une peau claire, trois virgules, un cercle d'or. */
-  const tambour = (x, y, z, r) => { const peau = peinte('tomoe', 34, 34, (c) => { c.fillStyle = '#efe8d8'; c.fillRect(0, 0, 34, 34); c.fillStyle = '#201c28'; for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; PAVILLONS.disque(c, Math.round(17 + Math.cos(a) * 6.4), Math.round(17 + Math.sin(a) * 6.4), 4, 4, '#201c28'); for (let i = 0; i < 16; i++) { const b = a + i * 0.09, q = 7 + i * 0.36; c.fillStyle = '#201c28'; c.fillRect(Math.round(17 + Math.cos(b) * q) - 1, Math.round(17 + Math.sin(b) * q) - 1, i < 9 ? 3 : 2, i < 9 ? 3 : 2); } } }); return debout(groupe(debout(rond(r, r, 0.24, plaques('tambour', 60, 14), 0, 0, 0, 20), 0, 0, -0.12, [PI / 2, 0, 0]), ...[-1, 1].map((k) => { const m = new T.Mesh(K.geo('peautambour', () => new T.CircleGeometry(1, 20)), peau); m.scale.setScalar(r * 0.9); return debout(m, 0, 0, k * 0.126, [0, k > 0 ? 0 : PI, 0]); })), x, y, z); };
-  const PALES = [[-3.2, 1.72], [-3.2, -1.72], [1.5, 1.78], [1.5, -1.78]], HAUT_PALES = 3.3, IDOLE = [4.2, 3.02]; // IDOLE : le milieu du visage d'or, a la proue
-  /** Le visage d'or d'Eneru : le bonnet noue, les yeux mi-clos, les longs lobes, et ses quatre tambours derriere la nuque. */
-  function idole() {
-    const [x, y] = IDOLE, clair = LOGIS.surface('poli', ['#a87420', '#d8a436', '#f2c858', '#fff2b4'], 611), or = LOGIS.surface('poli', ['#7c4e10', '#a87420', '#c8942c', '#ecc458'], 612), trait = couleur('#6c420c'), bout = couleur('#ffe9a0');
-    const cercle = (a) => [x - 0.98, y + 0.16 + Math.sin(a) * 1.36, Math.cos(a) * 1.36], tete = groupe(rond(0.62, 1.04, 0.95, or, x - 0.12, y - 1.86, 0, 18), oeuf(0.95, or, [0.78, 0.42, 1.16], x - 0.12, y - 1.02, 0), rond(0.36, 0.44, 0.6, clair, x - 0.04, y - 1.24, 0, 14), oeuf(0.86, clair, [0.92, 1.06, 0.88], x, y, 0), oeuf(0.5, clair, [0.96, 0.8, 0.96], x + 0.22, y - 0.5, 0));
-    tete.add(oeuf(0.92, or, [0.97, 0.74, 0.96], x - 0.07, y + 0.4, 0), tube('idolebandeau', (u) => { const a = u * 2 * PI; return V(x - 0.03 + Math.cos(a) * 0.84, y + 0.33 + Math.cos(a) * 0.09, Math.sin(a) * 0.82); }, 0.085, or, 30), oeuf(0.17, or, [0.8, 1, 1.1], x - 0.94, y + 0.24, 0), oeuf(0.11, clair, [1.1, 1.9, 0.82], x + 0.82, y - 0.04, 0), oeuf(0.1, clair, [1.05, 0.8, 1.2], x + 0.9, y - 0.18, 0), tube('idolebouche', suivre([[x + 0.7, y - 0.36, -0.27], [x + 0.81, y - 0.45, 0], [x + 0.72, y - 0.33, 0.29]]), 0.032, trait, 12), oeuf(0.1, clair, [0.6, 0.42, 1.9], x + 0.76, y - 0.53, 0));
-    tete.add(deux((k) => groupe(tube('idolesourcil' + k, suivre([[x + 0.76, y + 0.2, k * 0.1], [x + 0.75, y + 0.29, k * 0.3], [x + 0.57, y + 0.21, k * 0.54]]), 0.04, trait, 10), oeuf(0.15, bout, [0.6, 0.56, 1.2], x + 0.7, y + 0.04, k * 0.31), oeuf(0.06, trait, [0.6, 0.8, 0.9], x + 0.775, y + 0.02, k * 0.29), oeuf(0.17, clair, [0.7, 0.42, 1.2], x + 0.69, y + 0.13, k * 0.31), oeuf(0.21, clair, [0.6, 1.2, 0.42], x - 0.06, y - 0.02, k * 0.8), tube('idolelobe' + k, suivre([[x - 0.06, y - 0.18, k * 0.83], [x - 0.02, y - 0.76, k * 0.9], [x + 0.1, y - 1.24, k * 0.86], [x + 0.22, y - 1.5, k * 0.78]]), (u) => mix(0.075, 0.11, u), clair, 14), oeuf(0.17, or, [1, 1, 1], x + 0.24, y - 1.64, k * 0.78))));
-    tete.add(tube('idolecercle', (u) => V(...cercle(PI * (-0.1 + u * 1.2))), 0.07, or, 30), ...[0.1, 0.37, 0.63, 0.9].map((k) => { const [a, b, c] = cercle(k * PI), t = tambour(0, 0, 0, 0.36); return debout(groupe(t), a, b, c, [0, PI / 2, 0]); })); return tete;
-  }
-  ajouter('maxim', { long: 9.4, pavillon: [0, 6.4], drapeau: [0.02, 0.02], pivots: [...PALES, [IDOLE[0], 0]], helices: PALES.length, tetes: 1, coque: { l: 8.4, w: 1.55, h: 2.1, avant: 0.2, arriere: 0.42, poupe: 0.94, nez: 0.4, rentre: 0.2, eau: 0, virures: 9, bois: LAITON, bandes: { 0: METAL, 3: DORE, 8: DORE }, lisse: DORE, plancher: ['#6c4a24', '#8c6434', '#a07844', '#b48c58'] },
-    garnir: ({ corps, g, tour }) => {
-      const p = proue(g), or = plaques('mur', 96, 42), dome = plaques('dome', 96, 28), fer = planche(METAL, 40, 20), y = g.point(0.5, 0.84, 1).y, eclair = lueur('#fff2a0', 1.5);
-      const tours = [[1.25, 1.35, 0.9], [0.95, 1.02, 0.8], [0.62, 0.7, 0.7]]; let h = y; tours.forEach(([a, b, k], i) => { corps.add(rond(a, b, k, or, 0, h, 0, 20), rond(a + 0.12, a + 0.12, 0.12, planche(DORE, 60, 6), 0, h + k - 0.06, 0, 20), ...repeter(8, (n) => { const w = n / 8 * 2 * PI + 0.2 + i * 0.2; return debout(groupe(bloc(0.22, 0.4, 0.06, couleur('#5c3c10')), bloc(0.15, 0.32, 0.08, lueur('#ffe08a', 1.1), 0, 0.03)), Math.sin(w) * (a + 0.03), h + 0.2, Math.cos(w) * (a + 0.03), [0, w, 0]); })); h += k; });
-      corps.add(oeuf(0.66, dome, [1, 0.7, 1], 0, h + 0.04, 0), debout(cone(0.16, 0.9, planche(DORE, 20, 30), 10), 0, h + 0.4, 0));
-      corps.add(rond(0.4, 0.52, 2.5, fer, -2.35, y, -0.5, 14), rond(0.5, 0.5, 0.14, planche(DORE, 40, 6), -2.35, y + 2.36, -0.5, 14), rond(0.32, 0.42, 1.9, fer, 2.3, y, -0.6, 14), rond(0.4, 0.4, 0.12, planche(DORE, 40, 6), 2.3, y + 1.8, -0.6, 14));
-      const orage = (x, h0, k) => { const q = AMAS3D.nuage([[0.62, 0, 0.34, 0], [0.5, -0.56, 0.5, 0.1], [0.54, 0.52, 0.62, -0.1], [0.46, -0.1, 0.98, 0.05], [0.34, 0.9, 0.36, 0.1]].map((b) => b.map((v) => v * k)), ['#16141f', '#282636', '#3c3a50', '#58566e', '#7c7a94']); q.position.set(x, h0, -0.5); return q; }; corps.add(orage(-2.35, y + 2.5, 1.15), orage(2.3, y + 1.95, 0.8));
-      const zig = [[0, 0], [0.16, -0.34], [0.05, -0.32], [0.2, -0.74], [-0.1, -0.28], [0.01, -0.3], [-0.12, 0]]; [[-2.9, y + 2.9, 0.35, 0.2], [-1.8, y + 3.2, 0.3, -0.3], [2.86, y + 2.3, 0.2, 0.1]].forEach(([a, b, z, r]) => corps.add(debout(decoupe('zigmaxim', zig, 0.05, eclair), a, b, z, [0, 0, r])));
-      PALES.forEach(([x, z], i) => { const c = Math.sign(z); corps.add(tendre('perche' + i, [x, 1.5, c * 1.36], [x, HAUT_PALES, z], planche(DORE, 60, 8), 0.075), tendre('jambe' + i, [x + 0.7, 1.7, c * 1.36], [x, HAUT_PALES - 0.6, z - c * 0.1], planche(DORE, 60, 6), 0.045)); tour.push(groupe(debout(oeuf(0.15, planche(DORE, 20, 20), [1, 0.8, 1], 0, 0, 0), x, HAUT_PALES, z), ...repeter(4, (k) => debout(decoupe('pale', [[0.1, -0.07], [0.92, -0.17], [0.99, 0], [0.92, 0.17], [0.1, 0.07]], 0.05, planche(k % 2 ? DORE : ['#7c4e1c', '#a4702c', '#bc863c', '#d49e54'], 40, 12)), x, HAUT_PALES, z, [PI / 2 - 0.16, 0, k * PI / 2 + i * 0.4])))); }); tour.push(idole());
-      corps.add(deux((s) => groupe(...[[-2.5, 0.72, 12], [-1.1, 0.5, 9], [0.3, 0.66, 12], [1.55, 0.46, 9]].map(([x, r, n], i) => { const u = (x + 4.2) / 8.4, q = g.point(u, 0.5, s, 0.06), w = ATELIER3D.rouage('maxim' + i, r, plaques('rouage', 60, 60, i % 2 ? DORE : ['#6c4410', '#9c6c1c', '#b8862c', '#d4a444']), { dents: n, e: 0.22 }); return debout(w, x, 0.92 + (i % 2) * 0.34, q.z, [0, s < 0 ? PI : 0, i * 0.3]); }), tambour(-3.3, 2.7, s * 1.24, 0.42), tambour(2.9, 2.66, s * 1.02, 0.38))));
-      corps.add(rond(1.06, 1.3, 0.5, plaques('socle', 90, 20), IDOLE[0] - 0.12, 0.8, 0, 18), rond(1.16, 1.16, 0.14, planche(DORE, 60, 6), IDOLE[0] - 0.12, 1.2, 0, 18));
-    } });
-
-  // --- le navire des geants, Dorry et Broggy -------------------------------------------------------------------
-  const CHENE = [['#4c3220', '#6c4a2e', '#805a3a', '#946c48'], ['#442c1c', '#604028', '#745032', '#886240']], BOUCLIERS = ['#b8402c', '#2c6488', '#d8a03c', '#3c7c54'];
-  ajouter('eirik', { long: 8, pavillon: [0, 5.95], drapeau: [0.8, 0.46], coque: { l: 7, w: 1.15, h: 1.05, avant: 1.05, arriere: 1.05, poupe: 0.06, nez: 0.7, rentre: 0, elan: 0.4, quille: 0.5, eau: 0.16, virures: 7, bois: CHENE, bandes: { 5: ['#7c5430', '#a47444', '#b88856', '#cc9c6a'] }, lisse: CLAIR, plancher: BOIS[1], pont: 0.62 },
-    mats: [{ x: 0, y: 0.5, h: 5.3, r: 0.13, ton: CHENE[0], ventre: 0.5, voiles: [{ y: 1.7, h: 2.7, l: 4.3, l2: 4, tons: ['#b8a078', '#ecdfc0', '#f6eed8', '#fffaec'], raies: '#c0402f', signe: true, haut: 0.5 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), bois = planche(CHENE[0], 60, 14), or = couleur('#d8a848'), X0 = p.x, Y = p.y;
-      const cou = suivre([[X0 - 0.16, Y - 0.3, 0], [X0 + 0.2, Y + 0.3, 0], [X0 + 0.14, Y + 0.86, 0], [X0 + 0.34, Y + 1.26, 0]]); corps.add(tube('eircou', cou, (u) => mix(0.2, 0.15, u), bois, 20), ...repeter(6, (i) => { const c = cou(0.12 + i * 0.15); return debout(cone(0.07, 0.24, or, 5), c.x - 0.14, c.y + 0.02, 0, [0, 0, 1.1 - i * 0.06]); }));
-      corps.add(oeuf(0.24, bois, [1.2, 0.84, 0.86], X0 + 0.44, Y + 1.36, 0), oeuf(0.17, bois, [1.9, 0.6, 0.84], X0 + 0.78, Y + 1.3, 0), oeuf(0.13, bois, [1.9, 0.42, 0.8], X0 + 0.72, Y + 1.12, 0), yeux(X0 + 0.58, Y + 1.46, 0.14, 0.06, NOIR, '#fbe070'), deux((s) => groupe(tube('eircorne' + s, suivre([[X0 + 0.36, Y + 1.5, s * 0.1], [X0 + 0.16, Y + 1.74, s * 0.18], [X0 + 0.2, Y + 2, s * 0.2]]), (u) => mix(0.055, 0.015, u), couleur(OS), 10), oeuf(0.035, or, [1, 0.8, 1], X0 + 1.06, Y + 1.38, s * 0.07), ...[0.62, 0.78, 0.94].map((a) => debout(cone(0.024, 0.1, couleur(OS), 5), X0 + a, Y + 1.24, s * 0.09, [PI, 0, 0])))));
-      corps.add(tube('eirqueue', suivre([[q.x + 0.14, q.y - 0.3, 0], [q.x - 0.24, q.y + 0.3, 0], [q.x - 0.2, q.y + 0.9, 0], [q.x + 0.12, q.y + 1.16, 0], [q.x + 0.32, q.y + 0.92, 0], [q.x + 0.14, q.y + 0.72, 0], [q.x + 0.04, q.y + 0.88, 0]]), (u) => mix(0.18, 0.06, u), bois, 34));
-      corps.add(deux((s) => groupe(...repeter(9, (i) => { const c = g.point(0.2 + i * 0.075, 0.94, s, 0.09), t = BOUCLIERS[i % 4]; return groupe(debout(rond(0.29, 0.29, 0.06, planche(CHENE[1], 30, 30), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(rond(0.24, 0.24, 0.075, couleur(t), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(bloc(0.05, 0.02, 0.5, couleur('#f0e4c4')), c.x, c.y - 0.06, c.z + s * 0.08, [s * PI / 2, 0, 0]), oeuf(0.075, couleur('#c8ccd0'), [1, 1, 0.8], c.x, c.y - 0.06, c.z + s * 0.09)); }), ...repeter(5, (i) => { const c = g.point(0.28 + i * 0.11, 0.7, s, 0.04); return groupe(tendre(`eirrame${s}${i}`, [c.x, c.y, c.z - s * 0.3], [c.x - 0.36, c.y - 0.62, c.z + s * 1.15], planche(CLAIR, 40, 4), 0.026), debout(bloc(0.05, 0.36, 0.15, planche(CLAIR, 10, 16)), c.x - 0.4, c.y - 0.86, c.z + s * 1.2, [s * 0.9, 0, -0.2])); }))));
-      corps.add(tendre('eir1', [0, 5.6, -0.1], [X0 - 0.1, Y + 0.4, 0], couleur('#c8b080')), tendre('eir2', [0, 5.6, -0.1], [q.x + 0.1, q.y + 0.4, 0], couleur('#c8b080')));
-    } });
-
-  // --- le Mammouth, le navire de Jack --------------------------------------------------------------------------
-  const EBENE = [['#1d1618', '#33272a', '#403236', '#524246'], ['#181214', '#2b2023', '#382b2f', '#483a3e']], FER = ['#3c3c46', '#5a5c68', '#6e707c', '#888a96'];
-  ajouter('mammouth', { long: 8.6, pavillon: [0.1, 6.5], coque: { l: 7.2, w: 1.34, h: 1.9, avant: 0.42, arriere: 0.66, poupe: 0.92, nez: 0.42, rentre: 0.14, eau: 0.5, virures: 9, bois: EBENE, bandes: { 2: FER, 5: FER, 8: ['#6c1c1c', '#94302c', '#a83e38', '#bc504a'] }, lisse: FER, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.5, h: 5, r: 0.12, nid: 0.3, ton: EBENE[0], haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.92, h: 2, l: 3, l2: 2.7, tons: NUIT, signe: centBetes }, { y: 3.1, h: 1.1, l: 2.2, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -2, y: 2.2, h: 3.7, r: 0.09, ton: EBENE[0], voiles: [{ y: 0.8, h: 1.45, l: 1.7, tons: NUIT }, { y: 2.38, h: 0.8, l: 1.3, tons: NUIT }] }, { x: 2.05, y: 1.8, h: 3.5, r: 0.085, ton: EBENE[0], voiles: [{ y: 0.86, h: 1.35, l: 1.6, tons: NUIT }, { y: 2.34, h: 0.75, l: 1.2, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), laine = LOGIS.surface('poil', ['#3a2418', '#5c3c28', '#80583c', '#a87c58'], 602), sombre = LOGIS.surface('poil', ['#28180f', '#42291b', '#5f3f2a', '#80583c'], 603), ivoire = couleur('#efe6cf'), fer = couleur('#5a5c68'), X0 = p.x + 0.16, Y = p.y + 0.02, ch = chateau('mam', { l: 7.2 }, g, { de: 0, a: 0.28, h: 0.92, tons: ['#1d1618', '#382b2f', '#46363b', '#584649'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: FER, garde: '#888a96', cadre: '#a83e38' });
-      corps.add(ch, sabords(g, [0.32, 0.42, 0.52, 0.62], 0.44, { cadre: '#6e707c', volet: '#94302c', r: 0.09 }), feux(g, ch, [0.42, -0.42], 1.6, '#3c3c46'), ...[-1, 1].flatMap((s) => repeter(8, (i) => { const q = g.point(0.32 + i * 0.066, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })));
-      corps.add(oeuf(0.78, laine, [0.98, 1.05, 1], X0, Y + 0.2, 0), oeuf(0.5, sombre, [0.9, 0.8, 0.96], X0 - 0.04, Y + 0.86, 0), oeuf(0.44, laine, [1, 1.1, 0.86], X0 + 0.52, Y - 0.02, 0), tube('mamtrompe', suivre([[X0 + 0.6, Y - 0.02, 0], [X0 + 1.02, Y - 0.46, 0], [X0 + 1.08, Y - 1.06, 0], [X0 + 1.36, Y - 1.44, 0], [X0 + 1.72, Y - 1.3, 0]]), (u) => mix(0.3, 0.11, u), laine, 26));
-      corps.add(deux((s) => groupe(tube('mamdef' + s, suivre([[X0 + 0.4, Y - 0.3, s * 0.42], [X0 + 0.94, Y - 0.92, s * 0.62], [X0 + 1.66, Y - 0.98, s * 0.72], [X0 + 2.2, Y - 0.4, s * 0.66], [X0 + 2.26, Y + 0.26, s * 0.48]]), (u) => mix(0.17, 0.025, u), ivoire, 28), debout(rond(0.2, 0.2, 0.12, fer, 0, 0, 0, 12), X0 + 0.5, Y - 0.42, s * 0.45, [0, 0, -2.3]), oeuf(0.5, sombre, [0.62, 1.15, 0.24], X0 - 0.2, Y + 0.02, s * 0.86), oeuf(0.1, lueur('#ff5a3c', 1.25), [0.7, 0.8, 0.6], X0 + 0.66, Y + 0.34, s * 0.32), debout(bloc(0.24, 0.07, 0.16, sombre), X0 + 0.68, Y + 0.44, s * 0.32, [s * 0.3, 0, -0.3]))));
-      corps.add(tendre('mam1', [0.1, 6.3, -0.1], [X0, Y + 1.1, 0], couleur(CHANVRE)), tendre('mam2', [0.1, 6.3, -0.1], [-2, 5.7, -0.1], couleur(CHANVRE)));
-    } });
-
-  // --- le Queen Mama Chanter -----------------------------------------------------------------------------------
-  const BISCUIT = [['#a86c34', '#cc9050', '#dca464', '#eebc80'], ['#9c6430', '#c08448', '#d2985c', '#e4b078']], CREME = ['#d8c4b8', '#f4e8dc', '#fcf4ea', '#ffffff'], ROSE = ['#c86088', '#e88cac', '#f4a4c0', '#fcc4d8'], CHOCO = ['#3c2018', '#5c3626', '#70442f', '#885840'], VOILE_R = ['#d890ac', '#f8d4e0', '#fde6ee', '#fff6fa'];
-  /** Un tour de creme qui coule, le long d'un rond. */
-  const napper = (r, y, n, m, x = 0, z = 0) => repeter(n, (i) => { const a = i / n * 2 * PI, long = 0.9 + (i * 7 % 5) * 0.42; return oeuf(r * PI / n * 1.16, m, [1, long, 0.8], x + Math.cos(a) * r, y - r * PI / n * (long - 0.9) * 0.9, z + Math.sin(a) * r); });
-  const fraise = (x, y, z, k = 1) => groupe(oeuf(0.16 * k, LOGIS.surface('lisse', ['#8c1420', '#c02838', '#dc4450', '#f88088'], 604), [1, 1.2, 1], x, y + 0.14 * k, z), oeuf(0.12 * k, couleur('#5ca044'), [1.1, 0.3, 1.1], x, y + 0.32 * k, z));
-  ajouter('mama_chanter', { long: 9, pavillon: [0.2, 6.9], pivots: [[0.2, -0.1], [2, -0.1], [4.24, 0]], tetes: 1, coque: { l: 7.4, w: 1.42, h: 1.95, avant: 0.36, arriere: 0.5, poupe: 0.94, nez: 0.42, rentre: 0.12, eau: 0.5, virures: 8, bois: BISCUIT, bandes: { 0: CHOCO, 3: ROSE, 6: CREME, 7: CREME }, lisse: CREME, plancher: ['#c08c5c', '#dcb080', '#ecc494', '#f8d8ac'] },
-    mats: [{ x: 0.2, y: 1.6, h: 5.2, r: 0.13, nid: 0.32, ton: ROSE, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 1, h: 2, l: 3.1, l2: 2.8, tons: VOILE_R, signe: mama }, { y: 3.2, h: 1.1, l: 2.3, tons: VOILE_R, raies: '#f08cb0' }] }, { x: 2, y: 1.7, h: 3.7, r: 0.09, ton: ROSE, voiles: [{ y: 0.96, h: 1.4, l: 1.7, tons: VOILE_R, raies: '#f08cb0' }, { y: 2.5, h: 0.8, l: 1.3, tons: VOILE_R }] }],
-    garnir: ({ corps, g, tour }) => {
-      const tete = groupe(), p = proue(g), blanc = LOGIS.surface('lisse', ['#d8c8c0', '#f0e4dc', '#fdf6f0', '#ffffff'], 605), rose = LOGIS.surface('lisse', ['#d06890', '#ec90b0', '#f8b0c8', '#ffd4e2'], 606), brun = LOGIS.surface('lisse', ['#3c2018', '#583024', '#784634', '#a06c50'], 607), X0 = p.x + 0.2, Y = p.y + 0.24, y = g.point(0.14, 0.84, 1).y;
-      corps.add(...[-1, 1].flatMap((s) => repeter(22, (i) => { const q = g.point(0.03 + i * 0.043, 0.99, s, 0.03); return oeuf(0.13, blanc, [1.05, 1.3 + (i * 5 % 3) * 0.5, 0.62], q.x, q.y - 0.1 - (i * 5 % 3) * 0.05, q.z); })), ...[-1, 1].flatMap((s) => [0.3, 0.42, 0.54, 0.66].map((u, i) => { const q = g.point(u, 0.5, s, 0.05); return groupe(debout(rond(0.2, 0.2, 0.08, brun, 0, 0, 0, 16), q.x, q.y, q.z, [s * PI / 2, 0, 0]), debout(rond(0.13, 0.13, 0.1, lueur('#ffe6a0', 1), 0, 0, 0, 14), q.x, q.y, q.z, [s * PI / 2, 0, 0])); })));
-      const x = -2.5, etages = [[1.12, 0.62, blanc, rose], [0.86, 0.56, brun, blanc], [0.58, 0.5, rose, blanc]]; let h = y; etages.forEach(([r, k, m, c], i) => { corps.add(rond(r, r, k, m, x, h, 0, 22), rond(r + 0.02, r + 0.02, 0.1, c, x, h + k - 0.06, 0, 22), ...napper(r + 0.01, h + k - 0.04, 30 - i * 6, c, x)); h += k; });
-      corps.add(...repeter(6, (i) => fraise(x + Math.cos(i * 1.047) * 0.72, h - 0.5, Math.sin(i * 1.047) * 0.72, 0.8)), ...repeter(5, (i) => { const a = i * 1.257 + 0.3, cx = x + Math.cos(a) * 0.36, cz = Math.sin(a) * 0.36; return groupe(rond(0.045, 0.045, 0.42, couleur(['#f0607c', '#64b4dc', '#f4c84c', '#84c468', '#b48cdc'][i]), cx, h, cz, 8), debout(FEUX3D.flamme(0.36, i), cx, h + 0.4, cz)); }), fraise(x, h, 0, 1.3));
-      tete.add(oeuf(0.82, blanc, [0.92, 1, 1.02], X0, Y + 0.16, 0), ...repeter(9, (i) => { const a = i / 9 * 2 * PI; return oeuf(0.34, rose, [1, 0.9, 1], X0 - 0.18 + Math.cos(a) * 0.46, Y + 0.72 + (i % 2) * 0.1, Math.sin(a) * 0.62); }), oeuf(0.46, rose, [1, 0.8, 1], X0 - 0.16, Y + 1.06, 0), oeuf(0.24, blanc, [1, 0.8, 1], X0 - 0.16, Y + 1.42, 0), fraise(X0 - 0.16, Y + 1.52, 0, 1.3));
-      tete.add(deux((s) => groupe(oeuf(0.22, couleur('#ffffff'), [0.5, 1.2, 0.9], X0 + 0.66, Y + 0.38, s * 0.3), oeuf(0.12, couleur('#4c2c54'), [0.5, 1.3, 0.8], X0 + 0.75, Y + 0.38, s * 0.29), oeuf(0.045, couleur('#ffffff'), [0.5, 1, 1], X0 + 0.81, Y + 0.45, s * 0.27), ...[0, 1, 2].map((k) => tendre(`mamacil${s}${k}`, [X0 + 0.7, Y + 0.58, s * (0.2 + k * 0.1)], [X0 + 0.76, Y + 0.78 - k * 0.03, s * (0.2 + k * 0.17)], couleur('#4c2c54'), 0.022)), oeuf(0.15, couleur('#f890b0'), [0.4, 0.7, 1], X0 + 0.68, Y + 0.02, s * 0.5), ...[0, 1, 2].map((k) => oeuf(0.24 - k * 0.03, rose, [1, 1, 1], X0 - 0.2 - k * 0.1, Y + 0.24 - k * 0.32, s * (0.82 + k * 0.06))))), oeuf(0.1, couleur('#f8a0b8'), [1, 0.9, 1], X0 + 0.84, Y + 0.18, 0));
-      tour.push(tete); tete.add(oeuf(0.26, couleur('#5a1020'), [0.5, 0.86, 1.1], X0 + 0.66, Y - 0.24, 0), oeuf(0.13, couleur('#f07088'), [0.7, 0.6, 1.2], X0 + 0.74, Y - 0.36, 0), tube('mamalevres', (u) => { const a = u * 2 * PI; return V(X0 + 0.76 - Math.abs(Math.sin(a)) * 0.05, Y - 0.24 + Math.sin(a) * 0.25 - (Math.sin(a) > 0.86 ? 0.05 : 0), Math.cos(a) * 0.32); }, 0.07, couleur('#e02848'), 30));
-      corps.add(tendre('qmc1', [0.2, 6.6, -0.1], [X0 - 0.2, Y + 1.3, 0], couleur(CHANVRE)), tendre('qmc2', [0.2, 6.6, -0.1], [x, h + 0.4, 0], couleur(CHANVRE)), debout(sucette(0.5, '#e85c84'), g.point(0.36, 1, 1).x, g.point(0.36, 1, 1).y, 0.9), debout(sucette(0.42, '#64b4dc'), g.point(0.72, 1, 1).x, g.point(0.72, 1, 1).y, 0.62));
-    } });
-
-  // --- la barque-corbeau, celle des epreuves -------------------------------------------------------------------
-  const JAIS = [['#15131a', '#26222c', '#322d39', '#423c4a'], ['#110f15', '#201d26', '#2b2731', '#3a3441']];
-  ajouter('corbeau', { long: 3.1, pavillon: [0, 1.6], drapeau: [0.02, 0.02], coque: { l: 2.5, w: 0.5, h: 0.56, avant: 0.42, arriere: 0.36, poupe: 0.5, nez: 0.5, rentre: 0, elan: 0.24, quille: 0.4, eau: 0.14, virures: 5, bois: JAIS, bandes: { 4: ['#8c6420', '#b8882c', '#d4a43c', '#ecc45c'] }, lisse: OR_VIF, plancher: PONT, pont: 0.5 },
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), jais = couleur('#24202a'), or = couleur('#d8a43c'), X0 = p.x, Y = p.y;
-      corps.add(tube('corbcou', suivre([[X0 - 0.2, Y - 0.2, 0], [X0 + 0.02, Y + 0.14, 0], [X0 + 0.02, Y + 0.46, 0], [X0 + 0.14, Y + 0.62, 0]]), (u) => mix(0.17, 0.14, u), jais, 16), oeuf(0.2, jais, [1.15, 0.92, 0.9], X0 + 0.18, Y + 0.7, 0), debout(cone(0.1, 0.42, or, 7), X0 + 0.32, Y + 0.7, 0, [0, 0, -1.75]), debout(cone(0.075, 0.3, couleur('#a87824'), 7), X0 + 0.32, Y + 0.63, 0, [0, 0, -1.95]), deux((s) => groupe(oeuf(0.055, couleur('#f4f0e4'), [1, 1, 0.5], X0 + 0.26, Y + 0.77, s * 0.15), oeuf(0.026, couleur(NOIR), [1, 1, 0.6], X0 + 0.28, Y + 0.77, s * 0.175))), ...[0, 1, 2].map((i) => debout(cone(0.045, 0.24, jais, 5), X0 + 0.06 - i * 0.07, Y + 0.82 - i * 0.05, 0, [0, 0, 0.7 + i * 0.3])));
-      corps.add(deux((s) => groupe(...repeter(5, (i) => { const c = g.point(0.74 - i * 0.1, 0.8, s, 0.05); return debout(decoupe('plume' + i, [[0, 0], [-0.16, 0.1], [-0.62 + i * 0.03, 0.05], [-0.7 + i * 0.03, -0.06], [-0.3, -0.12], [0, -0.09]], 0.03, couleur(i % 2 ? '#2e2935' : '#242029')), c.x + 0.1, c.y + 0.06 - i * 0.012, c.z, [s * 0.5, s * -0.16, 0.1]); }))), ...[-0.3, 0, 0.3].map((a) => debout(decoupe('plumequeue', [[0, -0.07], [-0.56, -0.12], [-0.66, 0], [-0.56, 0.12], [0, 0.07]], 0.03, jais), q.x + 0.1, q.y - 0.04, 0, [PI / 2, a, 0.5])));
-      corps.add(bloc(0.24, 0.05, 0.72, planche(PONT, 10, 30), -0.2, 0.42), bloc(0.24, 0.05, 0.62, planche(PONT, 10, 30), 0.42, 0.42), tendre('corbrame', [0.5, 0.5, -0.2], [-0.8, 0.62, 0.3], planche(CLAIR, 60, 4), 0.024));
-    } });
-  /** Une sucette geante : un baton, une spirale. */
-  function sucette(r, ton) {
-    const spirale = peinte('sucette' + ton, 40, 40, (c) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const a = Math.atan2(y - 19.5, x - 19.5), d = Math.hypot(x - 19.5, y - 19.5), k = ((a / PI + 1 + d * 0.13) % 1 + 1) % 1; c.fillStyle = k < 0.5 ? ton : k < 0.58 ? '#e8d8dc' : '#fff8f8'; c.fillRect(x, y, 1, 1); } }), face = (s) => { const m = new T.Mesh(K.geo('facesucette', () => new T.CircleGeometry(1, 22)), spirale); m.scale.setScalar(r); return debout(m, 0, 1.1 + r, s * 0.075, [0, s > 0 ? 0 : PI, 0]); };
-    return groupe(rond(0.04, 0.04, 1.2, couleur('#fff8f0'), 0, 0, 0, 8), debout(rond(r, r, 0.14, couleur('#fff8f8'), 0, 0, 0, 22), 0, 1.1 + r, -0.07, [PI / 2, 0, 0]), face(1), face(-1));
-  }
-
-  // --- a l'ancre -----------------------------------------------------------------------------------------------
-  const SOBRE = F.NEUTRE, ROSEE = { teinte: '#e0487c', embleme: 'aucun' }, MARINE_L = { teinte: '#2c5890', embleme: 'aucun' }, GEANTS = { teinte: '#a8342c', embleme: 'aucun' };
-  /** Le modele d'un lieu, et le navire qui s'y trouve : sa recette, sa longueur en cases, sa livree. */
-  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE], oro_rire: ['oro_jackson', 7.6, SOBRE] };
-  const regard = (cap) => { const e = -PI / 2 - cap; return Math.atan2(Math.sin(e), Math.cos(e)) * 0.64; }; // une figure de proue tourne la tete vers nous
-  const face = (cap) => Math.atan2(Math.cos(cap) * 0.3, 0.85 - 0.3 * Math.sin(cap)) - cap; // les voiles restent tournees vers nous, quel que soit le cap
-  /** Un navire, sa flottaison a la hauteur 0. cap : ou regarde sa proue, en radians, 0 pour la droite ; gite et assiette : sa pente s'il est pris ; fixe : plus rien ne bouge que son pavillon. */
-  function mouiller(modele, { cap = 0, gite = 0, assiette = 0, fixe = false, houle = 1, phase = 0, long = null } = {}) {
-    const [cle, l, livree] = NAVIRES[modele], { corps, vergues, flamme, l: taille } = F.miniature(cle, livree), k = (long || l) / taille, pose = new T.Group(), g = new T.Group(), { helices = 0, tetes = 0 } = F.RECETTES[cle], tours = vergues.slice(0, helices);
-    corps.scale.setScalar(k); corps.position.multiplyScalar(k); pose.add(corps); pose.rotation.set(gite, 0, assiette); g.add(pose); g.rotation.y = cap; vergues.slice(helices).forEach((v, i, l) => { v.rotation.y = i >= l.length - tetes ? regard(cap) : face(cap); });
-    pose.userData.tourner = (t) => { flamme.rotation.y = Math.sin(t * 2.6 + phase) * 0.3 - cap * 0.9; tours.forEach((v, i) => { v.rotation.y = t * (i % 2 ? -4 : 4); }); if (fixe) return; pose.position.y = Math.sin(t * 0.9 + phase) * 0.035 * houle; pose.rotation.set(gite + Math.sin(t * 0.7 + phase) * 0.022 * houle, 0, assiette + Math.sin(t * 0.55 + phase) * 0.012 * houle); };
-    pose.userData.tourner(0); return groupe(g);
-  }
-  /** Ce navire du plan est-il a flot : a-t-il plus d'eau que de quai sous lui ? R : le releve du lieu. */
-  const aFlot = (R, o) => !!NAVIRES[o.modele] && repeter((o.l || 1) * (o.p || 1), (i) => R.haut(o.x + i % (o.l || 1), o.y + Math.floor(i / (o.l || 1)))).filter((h) => h === null).length * 2 > (o.l || 1) * (o.p || 1);
-  /** Le tour de la coque sur l'eau, pour l'ecume : [x1, z1, x2, z2], en cases du plan. */
-  function flottaison(o, cap = 0) {
-    const [cle, l] = NAVIRES[o.modele], { coque: c, long } = F.RECETTES[cle], k = l / long, n = 18, X0 = o.x + ((o.l || 1) - 1) / 2, Y0 = o.y + ((o.p || 1) - 1) / 2, bout = (a) => { const u = Math.cos(a), x = u * c.l * k * 0.47, z = Math.sin(a) * c.w * k * 0.82 * (u > 0 ? Math.sqrt(1 - u * u * 0.4) : 1); return [X0 + x * Math.cos(cap) + z * Math.sin(cap), Y0 - x * Math.sin(cap) + z * Math.cos(cap)]; }, p = repeter(n + 1, (i) => bout(i / n * 2 * PI)); return repeter(n, (i) => [...p[i], ...p[i + 1]]);
-  }
-
-  return { NAVIRES, mouiller, aFlot, flottaison };
-})(THREE, TEXTURES, KIT, BATI, FLOTTE3D, PAVILLONS, DRAPEAUX3D, DECOUPE3D);
-
-;
 // Le ciel du large, peint en pixels : un couchant, des nuages en volume, et l'orage qui monte. Sert a l'ecran titre. Globale CIEL3D.
 var CIEL3D = (function (T, X) {
   'use strict';
@@ -1587,6 +1234,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     o.uniformes.presence.value = presence; if (o.sacree) o.sacree.material.opacity *= presence; if (o.zone) o.zone.lueur.material.opacity *= presence;
   }
 
+  const OMBRE = '#3d2f74'; // une ombre volee (ombres.js) : le meme dessin, presque eteint
   const FOULEE = 1.7; // longueur d'un tour de marche complet, en hauteurs de corps
   /** L'image de marche de celui qui a parcouru `chemin` cases, si sa planche en a une : elle avance avec le sol, ses pieds ne patinent pas. haut : sa hauteur, en cases. */
   function pasDe(id, chemin, haut) { const l = PIXELS[id].anims.marche || []; return l.length ? l[Math.floor(chemin / (FOULEE * haut) * l.length) % l.length] : null; }
@@ -1655,7 +1303,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
     const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
     /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
-    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
@@ -3249,7 +2897,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   /** Ce qu'on voit d'un combattant : place a l'ecran, geste en cours, vie affichee. */
-  const apparence = (u, i) => { const p = RENDU.proj(u.x, u.y); return { x: p.x, y: p.y, dy: 0, sens: u.sens, anim: 'attente', prog: 0, alpha: 1, plonge: 0, flash: 0, pv: u.pv, decalage: i * 370, vol: 0 }; };
+  const apparence = (u, i) => { const p = RENDU.proj(u.x, u.y); return { x: p.x, y: p.y, dy: 0, sens: u.sens, anim: 'attente', prog: 0, alpha: 1, plonge: 0, flash: 0, pv: u.pv, decalage: i * 370, vol: 0, ...(u.ombre ? { ombre: true } : {}) }; };
 
   /**
    * Joue un combat complet dans `racine`.
@@ -3992,9 +3640,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   const troupe = (p, o) => o.troupe.map((x, i) => { const [id, forme] = x.split(':'), surnom = (o.noms || [])[i]; return { ...P.marquer({ id, niveau: niveauDuel(p, o) }, o.marque), ...(forme ? { forme } : {}), ...(surnom ? { surnom } : {}) }; });
   // Sur une ile deja gagnee, tout se regle sur la vraie force de l'equipe : son niveau, ses evolutions, ses talents. chef, bande : le danger voulu, voir DANGER ; l'alerte du joueur le fait monter ou descendre. Mesures : recherche/51-difficulte.md.
-  const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * (1 + P.partAlerte(p)), dresser = (p, l, part) => DANGER.dresser(p, l, viser(p) * part);
-  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant. */
-  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part) : dresser(p, l, part); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
+  const REVANCHES = { chef: [[1, 1], [30, 0.95], [45, 0.8], [70, 0.74]], bande: 0.8 }, viser = (p, hausse = 1 + P.partAlerte(p)) => P.lireLigne(REVANCHES.chef, P.niveauRevanche(p)) * hausse, dresser = (p, l, part, hausse) => DANGER.dresser(p, l, viser(p, hausse) * part);
+  /** Ce que l'alerte ajoute a ceux-la : 1.2, c'est 20 % de plus. */
+  const hausseDe = (p, l) => (PHASES.revientSeul(l) ? PHASES.suivre(P.alerte(p)) : 1 + P.partAlerte(p));
+  /** Le grand nom d'une ile gagnee : au danger de l'etoile qui se joue, une fois l'histoire finie ; a celui de l'alerte avant, qui compte bien plus pour un chef en trois phases. */
+  const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), { part, corps } = PHASES.justeRevanche(l), dresses = e ? DANGER.dresser(p, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part) : dresser(p, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
   const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
@@ -4165,7 +3815,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
-  return { preparer, silhouettes, debout, SEUL, REVANCHES, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, freine, etatJeu, jouerEpreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;
 
@@ -5911,9 +5561,9 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
   }
   /** La piece de navire de l'ile : ce qu'elle est si on l'a, une ombre sinon. */
   function piece(el, p, i) { const a = BORD.possede(p, i.id), dessin = PIECES2D.dessiner(i.id, !a); return el('div', { classe: 'piece-ile' + (a ? ' prise' : '') }, dessin, el('p', {}, a ? el('b', {}, BORD.PIECES[i.id].nom) : el('b', {}, 'Une pièce de navire'), a ? ' Déjà à bord.' : ' Elle attend quelqu\'un sur cette île.')); }
-  /** Ce qui attend l'equipe sur une ile gagnee. part : l'alerte, voir ALERTE, partie.js. */
-  function direAlerte(part) {
-    const n = Math.round(Math.abs(part) * 100), debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${n} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
+  /** Ce qui attend l'equipe sur une ile gagnee. part : ce que l'alerte leur ajoute, voir hausseDe, escale.js ; paie : ce qu'elle ajoute aux berrys. */
+  function direAlerte(part, paie) {
+    const n = Math.round(Math.abs(part) * 100), m = Math.round(paie * 100), debut = 'Île gagnée : ils viennent à la force de ton équipe.'; return part > 0 ? `${debut} Tes revanches les ont préparés : +${n} % de force, et +${m} % de berrys pour toi.` : part < 0 ? `${debut} Tes défaites les ont rassurés : ${n} % de force en moins.` : `${debut} Ne les prends pas à la légère.`;
   }
 
   /** Les trois revanches de l'ile, cote a cote : leur niveau, ce qu'elles rapportent, celles qui sont prises et celle qui se joue. */
@@ -5941,9 +5591,9 @@ var CARTOUCHE = (function (D, P, E, C, F, H, DONS, BUTS, BORD, PIECES2D, JOURNAL
     return el('p', { classe: 'coffres-ligne' + (c.pleins ? ' pleins' : '') }, c.pleins ? `${pluriel(c.pleins, 'coffre')} à rouvrir ici.` : `Coffres vides : ils se remplissent dans ${minutes} min.`);
   }
   function ile(el, p, i, o) {
-    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), jeu = P.etoile(p, i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
-    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
-      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
+    const equipes = [P.ennemisDe(p, i.id), ...P.vaguesDe(p, i.id)], ennemis = equipes[0], niveau = ennemis[0].niveau, moyen = P.niveauMoyen(p), suivant = P.chefSuivant(p, i.id), f = E.fouille(p, i.id), gagnee = p.gagnees.includes(i.id), jeu = P.etoile(p, i.id), plus = [i.barils ? 'des barils' : null, i.maree ? 'la marée qui monte' : null].filter(Boolean).join(' et ');
+    return el('aside', { classe: 'panneau-ile serre', 'data-climat': i.biome }, el('div', { classe: 'lieu-page' }, entete(el, i.nom, niveau, moyen), el('p', {}, i.texte), o.donjon, troupe(el, o.vignette, equipes), suivant ? el('p', { classe: 'chef-suivant' }, 'Bats-le, et ce sera au tour de ', el('b', {}, nomDe(suivant)), '.') : null, jeu ? revanches(el, p, i, jeu) : null, el('p', { classe: 'objectif' }, el('b', {}, 'Objectif\u00a0: '), H.objectif(gagnee && i.seul ? null : i.but, ennemis.map((m) => m.id), equipes.length, ennemis[0].surnom, i.enjeu), plus ? ` Sur place, ${plus}.` : ''),
+      niveau > moyen + 1 && !gagnee ? el('p', { classe: 'attention' }, `Palier de cette île : niveau ${niveau}. Ton équipe est de niveau ${moyen} : entraîne-la avant d'affronter le chef.`) : null, P.direHaki(p, i.id) ? el('p', { classe: 'haki' }, P.direHaki(p, i.id)) : null, gagnee && !jeu ? el('p', { classe: 'revanche' }, direAlerte(E.hausseDe(p, ennemis) - 1, P.partAlerte(p))) : null, o.revanche ? el('p', { classe: 'revanche' }, o.revanche) : null, o.prepare ? el('p', { classe: 'reputation' }, o.prepare) : null, fil(el, p, i), COMPLETE.ligne(el, p, i.id), abord(el, o.vignette, p, i),
       el('div', { classe: 'lieu-butin' }, ...(jeu ? [] : [el('span', {}, gagnee ? 'Revanche' : 'Prime'), o.ecus(gagnee ? P.primeRevanche(p) : Math.round(P.auPrix(i.prime, i.niveau) * (1 + (o.part || 0))))]), el('span', {}, 'Fouille'), jauge(el, f.faits / f.total, `Fouillée ${f.faits} sur ${f.total}`), el('b', {}, `${f.faits}/${f.total}`)), coffres(el, p, i), piece(el, p, i), o.cap, defis(el, p, i, o.annonces),
       gagnee ? el('p', { classe: 'foudre' }, (p.foudres || []).includes(i.id) ? 'Gagnée en difficulté Tempête.' : 'Regagne-la en difficulté Tempête pour sa foudre.') : null), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: o.accoster }, 'Débarquer'), gagnee ? el('button', { title: 'Affronter tout de suite le chef qui attend sa revanche', clic: o.combattre }, 'Combat direct') : null));
   }
@@ -6956,7 +6606,7 @@ var COMPAGNONS = (function (D, P, EXPLOITS, LOGPOSE) {
     const m = P.membre(p, vu), l = EXPLOITS.defis(p, m), t = EXPLOITS.tenue(p, vu), gagne = (cle) => l.find((d) => d.cle === cle).reussi, nom = D.PERSOS[vu].nom, teinte = EXPLOITS.teinte(t.couleur);
     const carte = ({ m: x, n }) => el('button', { classe: `comp-gars rang${LOGPOSE.cranDe(x.id)}${x.id === vu ? ' choisi' : ''}`, 'aria-pressed': String(x.id === vu), 'data-comp': x.id, title: `${D.PERSOS[x.id].nom} : ${n} sur 3`, clic: () => { vu = x.id; choisir(); } }, vignette(P.imageDe(p, x.id), 58, 58, 'tete'), el('span', { 'aria-hidden': 'true' }, ...[0, 1, 2].map((k) => el('i', { classe: k < n ? 'plein' : '' }))));
     const defi = (d) => el('li', { classe: d.reussi ? 'reussi' : '' }, el('div', {}, el('b', {}, d.nom), el('span', {}, d.texte)), el('span', { classe: 'xp', role: 'img', 'aria-label': `${d.fait} sur ${d.but}` }, el('i', { style: `width:${Math.round(100 * d.fait / d.but)}%` })), el('strong', {}, d.reussi ? 'Réussi' : `${d.fait} / ${d.but}`), el('em', {}, d.prix));
-    const pastille = ([cle, c]) => el('button', { classe: `nu comp-teinte${t.couleur === cle ? ' mise' : ''}`, 'aria-pressed': String(t.couleur === cle), 'aria-label': c.nom, title: c.nom, disabled: !gagne('couleur'), 'data-couleur': cle, style: `--teinte: ${c.teinte}`, clic: () => changer(EXPLOITS.porter(p, vu, { couleur: t.couleur === cle ? null : cle })) });
+    const pastille = ([cle, c]) => el('button', { classe: `nu comp-teinte${t.couleur === cle ? ' mise' : ''}`, 'aria-pressed': String(t.couleur === cle), 'aria-label': c.nom, title: c.ou ? `${c.nom} : va au bout de ${c.ou} avec ${nom}` : c.nom, disabled: !EXPLOITS.teint(p, m, cle), 'data-couleur': cle, style: `--teinte: ${c.teinte}`, clic: () => changer(EXPLOITS.porter(p, vu, { couleur: t.couleur === cle ? null : cle })) });
     return el('section', { classe: 'page horizon compagnons', style: '--vue: url(../assets/scenes/baratie_pont.jpg)' }, el('div', { classe: 'comp-liste ardoise' }, el('h2', {}, 'La maîtrise'), el('p', {}, 'Rien de tout cela ne rend plus fort : c\'est pour le style.'), el('div', { classe: 'comp-gens' }, ...gens.map(carte))),
       el('div', { classe: 'comp-lui' }, el('span', { classe: `comp-corps${teinte ? ' halo' : ''}`, style: teinte ? `--halo: ${teinte}` : '' }, vignette(P.imageDe(p, vu), 300, 330, t.pose ? 'pose' : 'corps')), el('h2', {}, nom), el('p', {}, gagne('titre') ? EXPLOITS.titre(vu) : `Niveau ${m.niveau}`)),
       el('div', { classe: 'comp-feuille' }, el('ol', {}, ...l.map(defi)), el('div', { classe: 'comp-tenue' }, el('h3', {}, 'Sa couleur'), el('div', {}, ...Object.entries(EXPLOITS.COULEURS).map(pastille)), el('p', {}, gagne('couleur') ? 'Elle se voit ici, et en combat en rendu HD.' : 'À gagner avec « Le geste sûr ».'), el('button', { classe: 'petit', 'aria-pressed': String(t.pose), disabled: !gagne('pose'), 'data-pose': vu, clic: () => changer(EXPLOITS.porter(p, vu, { pose: !t.pose })) }, t.pose ? 'Revenir au repos' : 'Prendre la pose')), el('div', { classe: 'rangee' }, el('button', { clic: retour }, 'Retour'))));
@@ -7193,6 +6843,298 @@ var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS
   return { creer, pierre, aureole };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof RIRE !== 'undefined' ? RIRE : require('./rire.js'), typeof LAUGH_TALE !== 'undefined' ? LAUGH_TALE : require('./laugh_tale.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'), typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FOUDRES !== 'undefined' ? FOUDRES : require('./foudres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
 if (typeof module !== 'undefined') module.exports = DERNIERE_ILE;
+
+;
+// Ce que les quatre donjons des iles ont en commun : une suite de combats, une graine fixee au depart, et tout a refaire si l'on perd. Regles de chacun : corrida.js, ombres.js, ordalies.js, justice.js. Fonctions pures.
+// p.series : { souche, [cle]: { essais, reussies, record, cours, ... } }. souche : la graine de cette partie, fixee la premiere fois, pour que copier sa partie ne change aucun tirage.
+// cours : { graine, niveau, equipe, fait, gens, engage, coupee, ... }. gens : ceux d'en face, un groupe par combat, decides au depart.
+var SERIES = (function (D, R, P, N, E, X, DANGER, DONS, FRUITIER, SOIGNEURS) {
+  'use strict';
+
+  const PLACES = R.TAILLE_EQUIPE, SOINS = 1.1; // SOINS : ce qu'un soigneur dans l'equipe ajoute au danger, qui ne compte que les PV et les coups
+  const NAVIRE = { ecus: (n) => 40 + 13 * n }; // les berrys se comptent en navires de ce niveau, comme au donjon
+  const entier = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max, liste = Array.isArray;
+  const ORDRE = Object.keys(D.RANGS), cran = (id) => ORDRE.indexOf(D.PERSOS[id].rarete); // de 0, une recrue, a 4, un Souverain
+  const des = (graine) => { let g = graine; const tirer = () => { const t = R.tirage(g); g = t.graine; return t.valeur; }; return { tirer, parmi: (l) => l[Math.floor(tirer() * l.length)], melanger: (l) => l.map((v) => [tirer(), v]).sort((a, b) => a[0] - b[0]).map((c) => c[1]) }; };
+  const unValide = (m) => Boolean(m && Object.hasOwn(D.PERSOS, m.id) && entier(m.niveau, 99) && m.niveau > 0 && m.coriace > 0 && m.hargne > 0), gensValides = (l) => liste(l) && l.length > 0 && l.length <= PLACES && l.every(unValide);
+  /** Ce qu'il faut garder d'eux dans la sauvegarde : leurs dons se recalculent. */
+  const alleger = ({ id, niveau, stade, forme, grade, choix, coriace, hargne, surnom }) => ({ id, niveau, stade, forme, grade, choix, coriace: coriace || 1, hargne: hargne || 1, ...(surnom ? { surnom } : {}) }), relire = (m) => ({ ...m, dons: DONS.actifs(m) });
+
+  /**
+   * cle : son nom dans la sauvegarde. ile : la ou il s'ouvre, histoire finie. total : combien de combats. plus(s, p) : ce que ce donjon garde en plus, remis d'aplomb. valide(p, c) : ce que son cours a en plus. lequel(c) : le groupe de gens du combat en cours, d'habitude celui de son rang.
+   */
+  function creer({ cle, ile, total, plus = () => ({}), valide = () => true, lequel = (c) => c.fait }) {
+    const coursValide = (p, c) => Boolean(c && entier(c.graine) && entier(c.niveau, 99) && c.niveau > 0 && liste(c.equipe) && c.equipe.length && c.equipe.length <= PLACES && new Set(c.equipe).size === c.equipe.length && c.equipe.every((id) => P.possede(p, id)) && entier(c.fait, total - 1) && liste(c.gens) && c.gens.length === total && c.gens.every(gensValides) && valide(p, c));
+    function lire(p) { const s = (p.series || {})[cle] || {}, bon = (k, max) => (entier(s[k], max) ? s[k] : 0); return { essais: bon('essais'), reussies: bon('reussies'), record: bon('record', total), cours: coursValide(p, s.cours) ? s.cours : null, ...plus(s, p) }; }
+    const garder = (p, x) => ({ ...p, series: { ...(p.series || {}), [cle]: { ...lire(p), ...x } } }), suivre = (p, x) => garder(p, { cours: { ...lire(p).cours, ...x } });
+    const ouvert = (p) => E.contee(p, ile);
+    /** Le niveau d'en face : celui de l'equipe, et jamais moins que celui de l'ile. */
+    const niveauDe = (p) => Math.min(P.NIVEAU_MAX, Math.max(P.palier(P.ile(ile)), P.niveauMoyen(p)));
+    /** L'equipe a laquelle on mesure ceux d'en face : la sienne, montee au niveau de l'ile si elle n'y est pas. Venir faible ne rend rien facile. */
+    const etalon = (p) => { const n = niveauDe(p); return P.niveauMoyen(p) < n ? P.auPalier(p, n) : p; };
+    /** Donne a ces gens le danger voulu, face a cette equipe. */
+    const dresser = (p, gens, vise) => DANGER.dresser(etalon(p), gens, vise * (p.equipe.some((id) => SOIGNEURS.de(id)) ? SOINS : 1)).map(alleger);
+    /** La graine de cet essai : la meme si l'on recopie sa partie, quoi qu'on ait tire a la taverne entre-temps. */
+    const soucheDe = (p) => (entier((p.series || {}).souche, 4294967295) && p.series.souche ? p.series.souche : p.graine), graineDe = (p, quoi) => FRUITIER.melanger(`${soucheDe(p)}|${cle}|${quoi}`) % 1e9;
+    /** On commence. cours : ce que ce donjon ajoute. La meme partie s'il est ferme, ou si l'on y est deja. */
+    function entrer(p, batir) {
+      const { essais, cours } = lire(p); if (cours || !ouvert(p) || !p.equipe.length) return p; const q = { ...p, series: { ...(p.series || {}), souche: soucheDe(p) } }, graine = graineDe(q, `essai${essais}`);
+      return garder(q, { essais: essais + 1, cours: { graine, niveau: niveauDe(q), equipe: [...q.equipe], fait: 0, engage: false, coupee: false, ...batir(q, des(graine), niveauDe(q)) } });
+    }
+    const avec = (p) => ({ ...p, equipe: lire(p).cours.equipe });
+    const ennemis = (p, k = lequel(lire(p).cours)) => lire(p).cours.gens[k].map(relire);
+    /** De quoi lancer le combat. La force d'en face ne depend pas de la difficulte des reglages. */
+    function combat(p, plusCombat = {}) { const { cours } = lire(p), q = avec(p); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: ennemis(p), boss: false, vagues: [], but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, vigueur: P.vigueurDe('houle', cours.niveau), ...plusCombat }; }
+    /** Le combat commence : si le jeu se ferme maintenant, on le saura. */
+    const engager = (p) => suivre(p, { engage: true });
+    /** Battus, ou partis : l'essai est fini, ce qu'on a deja touche reste. */
+    const perdre = (p) => { const { cours, record } = lire(p); return garder(p, { cours: null, record: Math.max(record, cours ? cours.fait : 0) }); };
+    /** Le jeu s'etait ferme en plein combat. La premiere fois, on le reprend ; la seconde, c'est une defaite. Renvoie { p, issue } : null, « reprise » ou « perdue ». */
+    function reprendre(p) { const { cours } = lire(p); if (!cours || !cours.engage) return { p, issue: null }; return cours.coupee ? { p: perdre(p), issue: 'perdue' } : { p: suivre(p, { engage: false, coupee: true }), issue: 'reprise' }; }
+    /** Un combat gagne : l'experience, et les berrys tout de suite. part : en navires. Au dernier, le cours se ferme. Renvoie { p, k, fini, ecus, montees, maitrises, payes }. */
+    function gagner(p0, { etat }, { part, xp }) {
+      const { cours, record, reussies } = lire(p0), k = cours.fait, ecus = Math.round(NAVIRE.ecus(cours.niveau) * part * N.partEcus(p0) / 10) * 10, { partie, bilan } = P.escarmouche(avec(p0), ennemis(p0), { etat, ecus: 0, part: xp }), v = P.trouver({ ...partie, equipe: p0.equipe }, { ecus, planches: 0 }), fini = k + 1 === total;
+      const p = fini ? garder(v.partie, { cours: null, record: total, reussies: reussies + 1 }) : garder(v.partie, { record: Math.max(record, k + 1), cours: { ...cours, fait: k + 1, engage: false, coupee: false } });
+      return { p, k, fini, ecus, montees: bilan.montees, maitrises: bilan.maitrises, payes: [...bilan.payes, ...v.payes] };
+    }
+    return { CLE: cle, ILE: ile, TOTAL: total, lire, garder, suivre, ouvert, niveauDe, etalon, dresser, graineDe, entrer, avec, ennemis, combat, engager, perdre, reprendre, gagner };
+  }
+  /** Des gens tires au sort, un par rang demande : [3, 2, 1] veut une Legende, un Elite et un Veteran. sauf : ceux qu'on ne veut pas. */
+  function reunir(d, rangs, sauf = [], parmi = D.JOUABLES) {
+    return rangs.reduce((l, r) => { const libres = parmi.filter((id) => !sauf.includes(id) && !l.includes(id)), au = libres.filter((id) => cran(id) === r); return [...l, d.parmi(au.length ? au : libres)]; }, []);
+  }
+  const monter = (ids, niveau, part = 1) => ids.map((id, k) => X.monter(id, niveau, part, k));
+  return { PLACES, creer, reunir, monter, cran, des, alleger, relire, gensValides, entier };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'));
+if (typeof module !== 'undefined') module.exports = SERIES;
+
+;
+// Le tournoi du Colisee Corrida, a Dressrosa : six combats a la suite contre des gens tires au sort. D'abord le bloc, ou tout le monde se bat a la fois ; puis un tableau a trente-deux, des seiziemes a la finale. Une defaite, et l'on est elimine.
+// p.series.corrida : { essais, reussies, record, coffres, cours }. La premiere victoire donne le fruit d'Ace, comme dans l'histoire ; les trois suivantes, un coffre ; apres, des berrys. cours a en plus { place, tableau } : la case du joueur, et les trente-deux chefs. Fonctions pures. Ecran : tableau_corrida.js ; lieu : arene_corrida.js. Mesures : recherche/80-colisee-corrida.md.
+var CORRIDA = (function (D, P, SERIES, FRUITIER, COFFRES, TAVERNE, ARENES) {
+  'use strict';
+
+  const ILE = 'marche', CASES = 32, COFFRES_MAX = 3, VOISINS = ['imu']; // VOISINS : ceux qui ne s'inscriraient jamais ; personne ne doit voir son visage
+  /** rangs : ceux d'en face, le chef d'abord, de 0, une recrue, a 4, un Souverain ; suite : la seconde vague du bloc. vise : le danger voulu ; part : les berrys, en navires ; xp : la part d'experience. */
+  const TOURS = [
+    { nom: 'Le bloc', court: 'Bloc', rangs: [1, 1, 0, 0], suite: [1, 1, 0], vise: 0.42, part: 0.3, xp: 0.5, plan: ['..n.....', '....n...', '...n....', '.....n..'], texte: 'Tout le monde se bat en même temps. Seuls les derniers debout entrent dans le tableau.' },
+    { nom: 'Seizième de finale', court: '16e', rangs: [2, 1, 1], vise: 0.62, part: 0.4, xp: 0.55, plan: ['...n....', '.....#..', '..#.....', '....n...'], texte: 'Le sable est encore chaud du bloc d\'avant. Les poissons de combat tournent dans l\'eau.' },
+    { nom: 'Huitième de finale', court: '8e', rangs: [2, 2, 1, 1], vise: 0.68, part: 0.6, xp: 0.65, plan: ['..n..#..', '...^....', '....^...', '..#..n..'], texte: 'Les paris montent. Quelqu\'un a mis sa maison sur toi, et il ne l\'a pas dit à sa femme.' },
+    { nom: 'Quart de finale', court: 'Quart', rangs: [3, 2, 1, 1], vise: 0.66, part: 0.9, xp: 0.8, plan: ['.n..#...', '...n..#.', '.#..n...', '...#..n.'], texte: 'Huit équipes. Le public tape des pieds, et la poussière tombe du plafond.' },
+    { nom: 'Demi-finale', court: 'Demie', rangs: [3, 3, 2, 1], vise: 0.68, part: 1.4, xp: 1, plan: ['..^..n..', '.n...^..', '..^...n.', '..n..^..'], texte: 'On a vidé la moitié des vestiaires. Dans l\'autre moitié, on entend respirer.' },
+    { nom: 'Finale', court: 'Finale', rangs: [4, 3, 2, 2], vise: 0.74, part: 3, xp: 1.6, plan: ['...n....', '.#....#.', '.#....#.', '....n...'], texte: 'Toute l\'île est là. Sur son socle, dans le petit coffre de verre, quelque chose brûle sans se consumer.' },
+  ];
+  const TOTAL = TOURS.length, CHANCES = { souverain: 0.1, legende: 0.2, elite: 0.7 }, BOURSE = 9; // BOURSE : ce que vaut la victoire quand il n'y a plus de coffre, en navires
+
+  const S = SERIES.creer({ cle: 'corrida', ile: ILE, total: TOTAL, plus: (s) => ({ coffres: SERIES.entier(s.coffres, COFFRES_MAX) ? s.coffres : 0 }), valide: (p, c) => SERIES.entier(c.place, CASES - 1) && SERIES.gensValides(c.suite) && Array.isArray(c.tableau) && c.tableau.length === CASES && c.tableau.every((id, i) => (i === c.place ? id === null : Object.hasOwn(D.PERSOS, id))) });
+  const { lire, garder, ouvert } = S;
+
+  // --- le tableau ------------------------------------------------------------------------------
+  /** La moitie d'en face, au tour r : [la premiere case, combien]. r : 0 pour les seiziemes. */
+  const enFace = (place, r) => [((place >> r) ^ 1) << r, 1 << r];
+  /** Les trente-deux chefs. L'adversaire de chaque tour sort de sa moitie du tableau ; les autres y sont moins forts que lui. */
+  function dessiner(d, place, chefs, autres) {
+    const t = Array(CASES).fill(null); let reste = autres;
+    chefs.forEach((id, r) => { const [de, n] = enFace(place, r), l = d.melanger([id, ...reste.slice(0, n - 1)]); reste = reste.slice(n - 1); l.forEach((x, i) => { t[de + i] = x; }); }); return t;
+  }
+  function batir(p, d, niveau) {
+    const place = Math.floor(d.tirer() * CASES), sauf = [...p.equipe, ...VOISINS], chefs = TOURS.slice(1).reduce((l, t) => [...l, SERIES.reunir(d, [t.rangs[0]], [...sauf, ...l])[0]], []), autres = SERIES.reunir(d, [...Array(10).fill(1), ...Array(11).fill(2), ...Array(5).fill(3)], [...sauf, ...chefs]).sort((a, b) => SERIES.cran(a) - SERIES.cran(b));
+    const pris = [...sauf, ...chefs, ...autres], dresse = (ids, t) => S.dresser(p, SERIES.monter(ids, niveau), t.vise), groupe = (t, k) => { const ids = k ? [chefs[k - 1], ...SERIES.reunir(d, t.rangs.slice(1), pris)] : SERIES.reunir(d, t.rangs, pris); return dresse(ids, t); };
+    const gens = TOURS.map(groupe), suite = dresse(SERIES.reunir(d, TOURS[0].suite, [...pris, ...gens[0].map((m) => m.id)]), TOURS[0]); return { place, tableau: dessiner(d, place, chefs, autres), gens, suite };
+  }
+  const entrer = (p) => S.entrer(p, batir);
+  /** Qui passe, entre deux cases du tableau : le joueur tant qu'il est la, son adversaire du jour, ou le plus fort, avec un peu de hasard. */
+  function vainqueur(c, a, b) { const promis = c.gens.slice(1).map((l) => l[0].id), poids = (i) => (i === c.place ? 1e6 : promis.includes(c.tableau[i]) ? 1e4 : SERIES.cran(c.tableau[i]) * 10 + FRUITIER.melanger(`${c.graine}|${i}`) % 14); return poids(a) >= poids(b) ? a : b; }
+  /** Les tours du tableau : six listes de cases, de trente-deux a une. null : on ne sait pas encore. Le bloc gagne, on est dans le tableau ; chaque tour gagne en revele un de plus. */
+  function tours(c) {
+    const l = [Array.from({ length: CASES }, (_, i) => i)]; for (let r = 1; r < TOTAL; r++) { const avant = l[r - 1]; l.push(Array.from({ length: avant.length / 2 }, (_, i) => (r < c.fait && avant[2 * i] !== null ? vainqueur(c, avant[2 * i], avant[2 * i + 1]) : null))); } return l;
+  }
+
+  // --- les combats --------------------------------------------------------------------------------
+  const combat = (p) => { const { cours } = lire(p), k = cours.fait; return S.combat(p, { vagues: k ? [] : [cours.suite.map(SERIES.relire)], boss: k + 1 === TOTAL, terrain: ARENES.lire(TOURS[k].plan) }); };
+  /** Ce que donnera la prochaine victoire : { genre: 'fruit' | 'coffre' | 'ecus', cle, n }. Le fruit d'Ace est unique : si un coffre d'ile l'a deja donne, c'en est un autre. */
+  function lot(p) {
+    const { reussies, coffres } = lire(p); if (!reussies) { const libres = FRUITIER.CLES.filter((c) => !FRUITIER.trouves(p).includes(c)), cle = libres.includes('mera') ? 'mera' : libres.sort((a, b) => S.graineDe(p, a) - S.graineDe(p, b))[0]; if (cle) return { genre: 'fruit', cle }; }
+    return coffres < COFFRES_MAX ? { genre: 'coffre', n: coffres + 1 } : { genre: 'ecus' };
+  }
+  /** Ouvre le coffre n : toujours le meme pour une partie, meme recopiee. Renvoie { p, tirage }. */
+  function ouvrirCoffre(p, n) {
+    const u = (S.graineDe(p, `coffre${n}`) % 1e6) / 1e6, rarete = u < CHANCES.souverain ? 'souverain' : u < CHANCES.souverain + CHANCES.legende ? 'legende' : 'elite', id = COFFRES.quelquun(p, rarete, { graine: S.graineDe(p, 'qui'), n, rang: 0 }), r = P.accueillir(p, id, TAVERNE.niveauDe(p)), { forme, niveau } = P.membre(r.p, id);
+    return { p: r.p, tirage: { id, rarete, forme, niveau, neuf: r.neuf, eveil: r.eveil, pieces: r.pieces, chance: CHANCES[rarete] } };
+  }
+  /** Un combat gagne. Au sixieme, le lot. Renvoie ce que dit SERIES, plus { lot, tirage }. */
+  function gagner(p0, r) {
+    const k = lire(p0).cours.fait, prix = k + 1 === TOTAL ? lot(p0) : null, x = S.gagner(p0, r, { ...TOURS[k], part: prix && prix.genre === 'ecus' ? BOURSE : TOURS[k].part }); if (!prix) return { ...x, lot: null, tirage: null };
+    if (prix.genre === 'fruit') return { ...x, p: FRUITIER.trouver(x.p, prix.cle), lot: prix, tirage: null }; if (prix.genre === 'ecus') return { ...x, lot: prix, tirage: null };
+    const c = ouvrirCoffre(garder(x.p, { coffres: prix.n }), prix.n); return { ...x, p: c.p, lot: prix, tirage: c.tirage };
+  }
+
+  return { CLE: S.CLE, ILE, CASES, TOURS, TOTAL, COFFRES_MAX, CHANCES, lire, garder, ouvert, entrer, enFace, tours, vainqueur, ennemis: S.ennemis, combat, engager: S.engager, reprendre: S.reprendre, perdre: S.perdre, lot, ouvrirCoffre, gagner };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof SERIES !== 'undefined' ? SERIES : require('./series.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'));
+if (typeof module !== 'undefined') module.exports = CORRIDA;
+
+;
+// Le tribunal d'Enies Lobby : dix combats a la suite contre ceux qui ont servi le Gouvernement mondial, dix chefs differents a chaque essai, de plus en plus forts. Apres chaque victoire, une amelioration au choix, pour qui l'on veut.
+// p.series.justice : { essais, reussies, record, cours }. cours a en plus { arts: [[cle, id]], choix: [cles proposees] } ; tant qu'il y a un choix, on ne se bat pas. Fonctions pures. Ameliorations : rokushiki.js. Mesures : recherche/81-enies-lobby.md.
+var JUSTICE = (function (D, P, SERIES, ROKUSHIKI, FRUITIER, ARENES, LIEUX) {
+  'use strict';
+
+  const ILE = 'citadelle', PROPOSEES = 3;
+  /** Ceux qui l'ont servi un jour. garde : ceux qui suivent un chef. */
+  const AGENTS = ['smoker', 'hina', 'kaku', 'kalifa', 'blueno', 'sentomaru', 'stussy', 'ain', 'buggy', 'lucci', 'crocodile', 'moria', 'hancock', 'jinbe', 'law', 'drake', 'vergo', 'magellan', 'sommers', 'killingham', 'kuma', 'mihawk', 'doflamingo', 'sengoku', 'akainu', 'aokiji', 'kizaru', 'fujitora', 'zephyr', 'saturn', 'warcury', 'nusjuro', 'ju_peter', 'garling', 'shamrock', 'gunko', 'garp'].filter((id) => D.jouable(id));
+  const DERNIERS = ['garp', 'akainu', 'sengoku', 'kizaru', 'fujitora', 'zephyr', 'saturn', 'garling'], GARDE = ['marine_sabreur', 'marine_recrue', 'tashigi', 'coby', 'helmeppo', 'spandam', 'hannyabal', 'sadie', 'domino'].filter((id) => D.jouable(id));
+  /** rangs : le chef d'abord, puis ceux qui le suivent. vise, part, xp : comme au Colisee (corrida.js). ou : la zone d'Enies Lobby, et la case du chef. */
+  const TOURS = [
+    { nom: 'La grande porte', rangs: [1, 0, 0], vise: 0.5, part: 0.2, xp: 0.35, ou: ['ile', 22, 20], plan: ['...n....', '....n...', '........', '..n..n..'] },
+    { nom: 'La place', rangs: [1, 1, 0], vise: 0.56, part: 0.25, xp: 0.4, ou: ['place', 21, 15], plan: ['........', '..#..n..', '...n.#..', '........'] },
+    { nom: 'Les marches', rangs: [1, 1, 0], vise: 0.62, part: 0.3, xp: 0.45, ou: ['place', 21, 15], plan: ['...^....', '..^..#..', '.....^..', '..#.....'] },
+    { nom: 'Le tribunal', rangs: [2, 1, 0], vise: 0.68, part: 0.35, xp: 0.5, ou: ['place', 28, 12], plan: ['..#..#..', '........', '...nn...', '........'] },
+    { nom: 'Le toit', rangs: [2, 1, 0], vise: 0.73, part: 0.4, xp: 0.55, ou: ['toit', 20, 13], plan: ['..n.....', '....#...', '...#....', '.....n..'] },
+    { nom: 'Le bord du toit', rangs: [2, 1, 1], vise: 0.78, part: 0.5, xp: 0.6, ou: ['toit', 20, 13], plan: ['..^..n..', '....x...', '...x....', '..n..^..'] },
+    { nom: 'Le drapeau', rangs: [3, 1, 1], vise: 0.81, part: 0.6, xp: 0.65, ou: ['toit', 24, 15], plan: ['...#....', '..n..^..', '..^..n..', '....#...'] },
+    { nom: 'Le pont', rangs: [3, 2, 1], vise: 0.86, part: 0.75, xp: 0.75, ou: ['pont', 20, 12], plan: ['..n..#..', '........', '........', '..#..n..'] },
+    { nom: 'Le Buster Call', rangs: [3, 2, 1, 0], vise: 0.92, part: 1, xp: 0.9, ou: ['pont', 28, 12], plan: ['..x..n..', '...#....', '....#...', '..n..x..'] },
+    { nom: 'Le bout du pont', rangs: [3, 3, 2, 1], vise: 1.04, part: 2, xp: 1.4, ou: ['pont', 34, 12], plan: ['...n....', '.^....^.', '.^....^.', '....n...'] },
+  ];
+  const TOTAL = TOURS.length, PREMIER = { pieces: 60, offertes: 4 }, ENSUITE = { pieces: 0, offertes: 1 }; // ce que donne le dixieme, en plus des berrys : la premiere fois, puis les autres
+
+  const artValide = (p, c) => (a) => Array.isArray(a) && ROKUSHIKI.lire(a[0]) && c.equipe.includes(a[1]);
+  const S = SERIES.creer({ cle: 'justice', ile: ILE, total: TOTAL, valide: (p, c) => Array.isArray(c.arts) && c.arts.length <= TOTAL && c.arts.every(artValide(p, c)) && Array.isArray(c.choix) && c.choix.length <= PROPOSEES && c.choix.every((k) => ROKUSHIKI.lire(k)) });
+  const { lire, suivre } = S;
+
+  function batir(p, d, niveau) {
+    const sauf = [...p.equipe], dernier = d.parmi(DERNIERS.filter((id) => !sauf.includes(id))), chefs = [...TOURS.slice(0, -1).reduce((l, t) => [...l, SERIES.reunir(d, [t.rangs[0]], [...sauf, dernier, ...l], AGENTS)[0]], []), dernier];
+    const gens = TOURS.map((t, k) => { const suite = t.rangs.slice(1).reduce((l, r) => [...l, SERIES.reunir(d, [r], [...sauf, ...chefs, ...l], r ? AGENTS : GARDE)[0]], []); return S.dresser(p, SERIES.monter([chefs[k], ...suite], niveau), t.vise); }); return { gens, arts: [], choix: [] };
+  }
+  const entrer = (p) => S.entrer(p, batir);
+  /** Ce qu'il a deja appris : ses ameliorations. */
+  const artsDe = (c, id) => c.arts.filter((a) => a[1] === id).map((a) => a[0]);
+  function combat(p) { const { cours: c } = lire(p), x = S.combat(p, { boss: c.fait + 1 === TOTAL, terrain: ARENES.lire(TOURS[c.fait].plan) }); return { ...x, joueurs: x.joueurs.map((m) => ({ ...m, dons: [...m.dons, ...artsDe(c, m.id).map(ROKUSHIKI.don)] })) }; }
+  /** Trois ameliorations, tirees d'avance : recommencer le meme combat propose les memes. */
+  function proposer(c) { const libres = ROKUSHIKI.CLES.filter((k) => c.equipe.some((id) => !artsDe(c, id).includes(k))); return SERIES.des(FRUITIER.melanger(`${c.graine}|art${c.fait}`) % 1e9).melanger(ROKUSHIKI.CLES).filter((k) => libres.includes(k)).slice(0, PROPOSEES); }
+  /** Un combat gagne. Renvoie ce que dit SERIES, plus { pieces, offertes, premiere } au dernier. */
+  function gagner(p0, r) {
+    const { cours: c, reussies } = lire(p0), t = TOURS[c.fait], x = S.gagner(p0, r, t); if (!x.fini) return { ...x, p: suivre(x.p, { choix: proposer(lire(x.p).cours) }) };
+    const prix = reussies ? ENSUITE : PREMIER; return { ...x, p: P.gagnerPieces(P.offrir(x.p, prix.offertes), prix.pieces), ...prix, premiere: !reussies };
+  }
+  /** Donne l'amelioration k a celui-la. La meme partie si ce n'est pas possible. */
+  function prendre(p, cle, id) { const { cours: c } = lire(p); if (!c || !c.choix.includes(cle) || !c.equipe.includes(id) || artsDe(c, id).includes(cle)) return p; return suivre(p, { arts: [...c.arts, [cle, id]], choix: [] }); }
+  /** Le lieu du combat k, pret pour ARENE3D. */
+  const lieu = (k) => LIEUX.meubler(ILE, ...TOURS[k].ou);
+
+  return { CLE: S.CLE, ILE, TOURS, TOTAL, PREMIER, ENSUITE, AGENTS, lire, garder: S.garder, suivre, ouvert: S.ouvert, entrer, artsDe, proposer, ennemis: S.ennemis, combat, engager: S.engager, reprendre: S.reprendre, perdre: S.perdre, gagner, prendre, lieu };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof SERIES !== 'undefined' ? SERIES : require('./series.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'));
+if (typeof module !== 'undefined') module.exports = JUSTICE;
+
+;
+// Les ombres de Thriller Bark : on entre seul, et apres chaque combat on garde l'ombre d'un vaincu, qui se bat pour nous jusqu'au bout. Trois ombres au plus ; une ombre qui tombe s'efface.
+// p.series.ombres : { essais, reussies, record, finis: [ceux qui sont alles au bout], cours }. cours.equipe : lui seul ; en plus { ombres: [gens], choix: vrai quand on doit en choisir une }. Fonctions pures. Mesures : recherche/82-ombres.md.
+var OMBRES = (function (D, R, P, N, SERIES, DANGER, SOIGNEURS, ARENES, LIEUX) {
+  'use strict';
+
+  const ILE = 'brumes', PLACES = 3, TEINTE = '#9a6cff', FORCE = 0.72; // FORCE : ce que vaut une ombre, en PV et en coups, a cote de celui a qui on l'a prise
+  /** rangs, vise, part, xp, ou : comme au tribunal (justice.js). */
+  const TOURS = [
+    { nom: 'Le cimetière', rangs: [1], vise: 0.44, part: 0.25, xp: 0.4, ou: ['cimetiere', 22, 14], plan: ['..n..#..', '........', '...#....', '.....n..'] },
+    { nom: 'Les tombes ouvertes', rangs: [2, 1], vise: 0.48, part: 0.35, xp: 0.45, ou: ['cimetiere', 26, 12], plan: ['...#....', '..n..#..', '....n...', '..#.....'] },
+    { nom: 'La cour du manoir', rangs: [2, 1], vise: 0.52, part: 0.45, xp: 0.5, ou: ['manoir', 23, 14], plan: ['..^.....', '....n...', '...n....', '.....^..'] },
+    { nom: 'Le jardin des merveilles', rangs: [2, 2, 1], vise: 0.56, part: 0.6, xp: 0.6, ou: ['jardin', 20, 13], plan: ['..n..n..', '...#....', '....#...', '..n..n..'] },
+    { nom: 'Le grand escalier', rangs: [3, 2, 1], vise: 0.6, part: 0.8, xp: 0.75, ou: ['manoir', 28, 14], plan: ['...^....', '..#..n..', '..n..#..', '....^...'] },
+    { nom: 'Le pont en ruine', rangs: [3, 2, 2, 1], vise: 0.62, part: 1, xp: 0.9, ou: ['aube', 25, 10], plan: ['..#..n..', '....x...', '...x....', '..n..#..'] },
+    { nom: 'Le voleur d\'ombres', eux: ['moria', 'oars', 'ryuma', 'perona'], vise: 0.56, part: 2.4, xp: 1.4, ou: ['aube', 30, 10], plan: ['..n..#..', '.^......', '......^.', '..#..n..'] },
+  ];
+  const TOTAL = TOURS.length, PREMIER = { pieces: 80, offertes: 0 }, ENSUITE = { pieces: 15, offertes: 0 };
+
+  const S = SERIES.creer({ cle: 'ombres', ile: ILE, total: TOTAL, plus: (s) => ({ finis: Array.isArray(s.finis) ? [...new Set(s.finis)].filter((id) => Object.hasOwn(D.PERSOS, id)) : [] }), valide: (p, c) => c.equipe.length === 1 && Array.isArray(c.ombres) && c.ombres.length <= PLACES && (!c.ombres.length || SERIES.gensValides(c.ombres)) && typeof c.choix === 'boolean' });
+  const { lire, garder, suivre } = S;
+
+  /** L'ombre d'un vaincu : lui, a moitie efface. */
+  const ombreDe = ({ id, niveau, stade, forme, grade, choix }) => ({ id, niveau, stade, forme, grade, choix, coriace: FORCE, hargne: FORCE });
+  const enCombat = (o) => ({ ...SERIES.relire(o), ombre: true, halo: TEINTE, surnom: `Ombre de ${D.PERSOS[o.id].nom}` });
+  /** Celui qui entre, seul : l'equipe du joueur, le temps d'un calcul. */
+  const seul = (p, id) => ({ ...p, equipe: [id] });
+  const peserContre = (p, gens, nous) => DANGER.peser(gens, DANGER.force(nous, N.faveurs(p)), nous.reduce((s, m) => s + m.niveau, 0) / nous.length);
+  /** Le danger du prochain combat, avec les ombres qu'il a vraiment : comme DANGER.mesurer. */
+  function danger(p) { const { cours: c } = lire(p), mesure = peserContre(p, S.ennemis(p), [P.combattant(p, c.equipe[0]), ...c.ombres.map(enCombat)]), rang = DANGER.SEUILS.filter((s) => mesure >= s).length; return { mesure, cran: rang + 1, nom: DANGER.NOMS[rang] }; }
+  /** Regle ces gens sur lui et sur `n` ombres comme celles qu'il aura pu prendre. Bien les choisir rend tout plus facile. */
+  function dresser(p, gens, vise, ombres) {
+    const q = S.etalon(p), mesure = peserContre(p, gens, [P.combattant(q, q.equipe[0]), ...ombres.map(enCombat)]), t = Math.min(9, Math.max(0.12, vise * (SOIGNEURS.de(p.equipe[0]) ? 1.1 : 1) / mesure));
+    return gens.map((m) => SERIES.alleger({ ...m, coriace: (m.coriace || 1) * t ** 1.15, hargne: (m.hargne || 1) * t ** 0.85 }));
+  }
+  function batir(p, d, niveau) {
+    const lui = p.equipe[0]; let pris = [lui, 'moria', 'oars', 'ryuma', 'perona'], ombres = []; const gens = [];
+    TOURS.forEach((t) => { const ids = t.eux ? t.eux.map((id) => (id === lui ? SERIES.reunir(d, [2], pris)[0] : id)) : SERIES.reunir(d, t.rangs, pris); pris = [...pris, ...ids]; const l = dresser(p, SERIES.monter(ids, niveau), t.vise, ombres); gens.push(l); ombres = [...ombres, ombreDe(l[l.length > 1 ? 1 : 0])].slice(-PLACES); }); return { gens, ombres: [], choix: false };
+  }
+  /** On entre avec un seul des siens. */
+  function entrer(p, id = p.equipe[0]) { if (lire(p).cours || !P.possede(p, id) || !S.ouvert(p)) return p; return { ...S.entrer(seul(p, id), batir), equipe: p.equipe }; }
+  function combat(p) { const { cours: c } = lire(p), x = S.combat(p, { boss: c.fait + 1 === TOTAL, terrain: ARENES.lire(TOURS[c.fait].plan) }); return { ...x, joueurs: [...x.joueurs, ...c.ombres.map(enCombat)] }; }
+  /** Un combat gagne : les ombres tombees s'effacent, et l'on en choisit une neuve. Au dernier, le lot. */
+  function gagner(p0, r) {
+    const { cours: c, reussies, finis } = lire(p0), t = TOURS[c.fait], lui = c.equipe[0], siens = { ...r, etat: { ...r.etat, unites: r.etat.unites.filter((u) => u.camp !== 'joueur' || !u.ombre) } }, x = S.gagner(p0, siens, t);
+    if (!x.fini) { const debout = c.ombres.filter((o) => r.etat.unites.some((u) => u.camp === 'joueur' && u.ombre && u.id === o.id && u.pv > 0)); return { ...x, tombees: c.ombres.filter((o) => !debout.includes(o)).map((o) => o.id), p: suivre(x.p, { ombres: debout, choix: true }) }; }
+    const prix = reussies ? ENSUITE : PREMIER; return { ...x, tombees: [], ...prix, premiere: !reussies, lui, teint: !finis.includes(lui), p: garder(P.gagnerPieces(P.offrir(x.p, prix.offertes), prix.pieces), { finis: [...new Set([...finis, lui])] }) };
+  }
+  /** Ceux dont on peut prendre l'ombre : les vaincus du dernier combat. */
+  const vaincus = (c) => (c.choix ? c.gens[c.fait - 1] : []);
+  /** Peut-on se battre avec ces ombres-la ? Les memes regles que pour une equipe : deux Souverains au plus. */
+  const permis = (p, c, ombres) => { const l = [P.membre(p, c.equipe[0]), ...ombres], de = new Map(l.map((m) => [m.id, m.grade || 0])); return de.size === l.length && R.equipePermise(l.map((m) => m.id), (id) => de.get(id) || 0); };
+  /** Prend l'ombre de celui-la, a la place d'une autre s'il n'y a plus de place. La meme partie si ce n'est pas possible. id null : on n'en prend pas. */
+  function prendre(p, id, aLaPlace = null) {
+    const { cours: c } = lire(p); if (!c || !c.choix) return p; if (id === null) return suivre(p, { choix: false }); const m = vaincus(c).find((x) => x.id === id), reste = c.ombres.filter((o) => o.id !== aLaPlace && o.id !== id); if (!m || reste.length >= PLACES) return p;
+    const ombres = [...reste, ombreDe(m)]; return permis(p, c, ombres) ? suivre(p, { ombres, choix: false }) : p;
+  }
+  const lieu = (k) => LIEUX.meubler(ILE, ...TOURS[k].ou);
+
+  return { CLE: S.CLE, ILE, TOURS, TOTAL, PLACES, TEINTE, PREMIER, ENSUITE, lire, garder, suivre, ouvert: S.ouvert, entrer, ennemis: S.ennemis, combat, engager: S.engager, reprendre: S.reprendre, perdre: S.perdre, gagner, vaincus, permis, prendre, danger, lieu };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof SERIES !== 'undefined' ? SERIES : require('./series.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'));
+if (typeof module !== 'undefined') module.exports = OMBRES;
+
+;
+// Les epreuves de Skypiea : les quatre salles des pretres, dans l'ordre qu'on veut, puis Ener. Chaque salle change une regle du combat. Les pretres sont partis ; Ener a rempli leurs salles de gens qui leur ressemblent : l'homme-marais au marais, l'homme aux fils parmi les cordes.
+// p.series.ordalies : { essais, reussies, record, vues: [salles deja reussies un jour], cours }. cours a en plus { ordre: [salles prises], porte: celle ou l'on va, ou null }. Fonctions pures. Mesures : recherche/83-ordalies.md.
+var ORDALIES = (function (D, P, SERIES, ARENES, LIEUX) {
+  'use strict';
+
+  const ILE = 'voliere', DIEU = 4; // DIEU : la derniere salle, celle d'Ener
+  /** Les salles. regle : ce qu'elle change, en une phrase ; combat : la meme chose, pour regles.js ; pas : cases de deplacement en moins ; chefs : qui la tient, l'un d'eux tire au sort ; les soldats divins le suivent ; juste : ce qui remet la salle au meme danger que les autres, sa regle comprise. */
+  const SALLES = [
+    { cle: 'boules', juste: 1.35, nom: 'L\'épreuve des boules', de: 'Satori', regle: 'Des boules explosives partout. Un coup dessus, et tout saute.', chefs: ['buggy', 'mr5', 'foxy', 'bege'], ou: ['foret_ciel', 22, 14], plan: ['..o..o..', '...o..o.', '.o..o...', '..o..o..'], combat: {} },
+    { cle: 'marais', juste: 0.9, nom: 'L\'épreuve du marais', de: 'Gedatsu', regle: 'Le marais aspire ton équipe : dès la manche 3, elle perd des PV à chaque tour.', chefs: ['caribou', 'caesar', 'crocodile'], ou: ['foret_ciel', 26, 16], plan: ['..~..n..', '....~...', '...~....', '..n..~..'], combat: { orage: { des: 3, part: 0.025, camp: 'joueur', cause: 'Marais', dit: 'Le marais aspire ton équipe' } } },
+    { cle: 'cordes', juste: 1.08, nom: 'L\'épreuve des cordes', de: 'Shura', regle: 'Des cordes invisibles : une case de déplacement en moins pour ton équipe.', chefs: ['doflamingo', 'black_maria'], ou: ['foret_ciel', 18, 12], plan: ['..x..#..', '....x...', '...x....', '..#..x..'], combat: {}, pas: 1 },
+    { cle: 'fer', juste: 0.86, nom: 'L\'épreuve du fer', de: 'Ohm', regle: 'Des barbelés partout : s\'arrêter dessus blesse.', chefs: ['mr1', 'kid', 'john'], ou: ['shandora', 21, 11], plan: ['..x.x...', '...x.x..', '..x.x...', '...x.x..'], combat: {} },
+    { cle: 'dieu', juste: 0.9, nom: 'L\'épreuve de Dieu', de: 'Ener', regle: 'La foudre cherche ton équipe dès la manche 2. Ne traîne pas.', chefs: ['eneru'], suite: 3, ou: ['sommet', 17, 12], plan: ['...^....', '..n..#..', '..#..n..', '....^...'], combat: { orage: { des: 2, part: 0.02, camp: 'joueur', cause: 'Foudre', dit: 'La foudre cherche ton équipe' } } },
+  ];
+  const SOLDATS = [['hache', 'Soldat divin'], ['arbalete', 'Archer divin'], ['hache', 'Soldat divin']], SUITE = 2, CORPS = { coriace: 1.9, hargne: 1.1 }; // CORPS : ce que le chef a de plus que ses soldats ; surtout des PV, sinon il met K.O. quelqu'un a chaque tour
+  const TOTAL = SALLES.length, TOURS = [{ vise: 0.6, part: 0.5, xp: 0.6 }, { vise: 0.64, part: 0.7, xp: 0.7 }, { vise: 0.68, part: 0.9, xp: 0.8 }, { vise: 0.72, part: 1.2, xp: 0.95 }, { vise: 0.78, part: 2.6, xp: 1.4 }]; // selon l'ordre ou on les prend : la quatrieme est toujours plus dure que la premiere
+  const PREMIER = { pieces: 50, offertes: 3 }, ENSUITE = { pieces: 0, offertes: 0 }, SALLE_NEUVE = 1; // SALLE_NEUVE : les tournees que donne une salle, la premiere fois
+
+  const salle = (c) => (c.fait === DIEU ? DIEU : c.porte), numero = (n) => SERIES.entier(n, DIEU - 1);
+  const S = SERIES.creer({ cle: 'ordalies', ile: ILE, total: TOTAL, plus: (s) => ({ vues: Array.isArray(s.vues) ? [...new Set(s.vues)].filter((n) => SERIES.entier(n, DIEU)) : [] }), valide: (p, c) => Array.isArray(c.ordre) && [0, 1].includes(Math.min(c.fait, DIEU) - c.ordre.length) && c.ordre.every(numero) && new Set(c.ordre).size === c.ordre.length && (c.porte === null || (numero(c.porte) && !c.ordre.includes(c.porte))), lequel: (c) => { const n = salle(c); return n === null ? 0 : n; } });
+  const { lire, garder, suivre } = S;
+
+  function batir(p, d, niveau) {
+    const gens = SALLES.map((s, k) => {
+      const libres = s.chefs.filter((id) => !p.equipe.includes(id)), chef = libres.length ? d.parmi(libres) : SERIES.reunir(d, [2], p.equipe)[0], suite = SOLDATS.slice(0, s.suite || SUITE);
+      const l = SERIES.monter([chef, ...suite.map((x) => x[0])], niveau).map((m, n) => (n ? { ...m, surnom: suite[n - 1][1] } : { ...m, ...CORPS })); return S.dresser(p, l, TOURS[k === DIEU ? DIEU : 0].vise * s.juste);
+    });
+    return { gens, ordre: [], porte: null };
+  }
+  const entrer = (p) => S.entrer(p, batir);
+  /** Pousse une porte. La meme partie si elle est deja faite. null : on revient devant les portes. */
+  function pousser(p, n) { const { cours: c } = lire(p); return !c || c.fait >= DIEU || (n !== null && (!numero(n) || c.ordre.includes(n))) ? p : suivre(p, { porte: n }); }
+  /** Ceux de cette salle, au danger de la place ou on la prend. */
+  function ennemis(p, n = salle(lire(p).cours)) { const { cours: c } = lire(p), t = n === DIEU ? 1 : TOURS[Math.min(c.fait, DIEU - 1)].vise / TOURS[0].vise; return c.gens[n].map(SERIES.relire).map((m) => ({ ...m, coriace: m.coriace * t ** 1.15, hargne: m.hargne * t ** 0.85 })); }
+  function combat(p) { const { cours: c } = lire(p), n = salle(c), s = SALLES[n], x = S.combat(p, { boss: n === DIEU, terrain: ARENES.lire(s.plan), ...s.combat }); return { ...x, ennemis: ennemis(p), ...(s.pas ? { faveurs: { ...x.faveurs, mouvement: x.faveurs.mouvement - s.pas } } : {}) }; }
+  /** Une salle gagnee : une tournee la premiere fois qu'on la reussit ; au bout, le lot. */
+  function gagner(p0, r) {
+    const { cours: c, reussies, vues } = lire(p0), n = salle(c), neuve = !vues.includes(n), x = S.gagner(p0, r, TOURS[c.fait]), fin = !x.fini ? { pieces: 0, offertes: 0 } : reussies ? ENSUITE : PREMIER, offertes = fin.offertes + (neuve ? SALLE_NEUVE : 0);
+    const p = garder(P.gagnerPieces(P.offrir(x.p, offertes), fin.pieces), { vues: [...new Set([...vues, n])] }); return { ...x, n, pieces: fin.pieces, offertes, premiere: x.fini && !reussies, p: x.fini ? p : suivre(p, { ordre: n === DIEU ? c.ordre : [...c.ordre, n], porte: null }) };
+  }
+  const lieu = (n) => LIEUX.meubler(ILE, ...SALLES[n].ou);
+
+  return { CLE: S.CLE, ILE, SALLES, DIEU, TOURS, TOTAL, PREMIER, ENSUITE, lire, garder, ouvert: S.ouvert, entrer, salle, pousser, ennemis, combat, engager: S.engager, reprendre: S.reprendre, perdre: S.perdre, gagner, lieu };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof SERIES !== 'undefined' ? SERIES : require('./series.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'));
+if (typeof module !== 'undefined') module.exports = ORDALIES;
 
 ;
 // L'onglet « Log Pose » : ce qu'il y a a faire en plus de l'histoire. En haut, la route de Laugh Tale (derniere_ile.js) ; dessous, six cases : le Log Pose fou et le voyage de la semaine (aiguilles.js), le boss de la semaine (assaut.js), les primes du jour (ici), la maitrise des personnages (compagnons.js) et les pavillons (panneaux.js).
@@ -7938,11 +7880,11 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
    * Joue la scene par-dessus l'ecran. Un clic retourne une affiche ; Espace ou Entree, la suivante ; « Tout retourner » les enchaine ; Echap finit d'un coup.
    * @param {{ el: Function, vignette: Function, planche: Function, jouer: (nom: string) => void, calme: boolean, encore: { texte: string, faire: () => void } | null, fermer: () => void }} outils
    */
-  function montrer(tirages, { el, vignette, planche, jouer, calme, encore, fermer }) {
+  function montrer(tirages, { el, vignette, planche, jouer, calme, encore, fermer, entete = null }) {
     const seul = tirages.length === 1, une = tirages.filter((t) => !t.enPlus).length === 1, { colonnes, zoom } = ranger(tirages.length), temps = derouler(tirages, calme), vues = tirages.map(() => false); let posees = calme, occupe = false, tout = false, passer = null, image = 0, debut = null, saut = false, fini = false, posee = 0;
     const attendre = (ms) => new Promise((ok) => { if (saut) ok(); else setTimeout(ok, ms); });
     const affiches = tirages.map((t, i) => AFFICHE.creer(t, i, { el, vignette, grand: seul, mot: seul ? detail(t) : apport(t), clic: () => { if (!posees) hater(); else if (!occupe) retourner(i); } }));
-    const titre = el('h2', {}, une ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !'), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
+    const titre = el('h2', {}, entete || (une ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !')), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
     const service = el('div', { classe: 'service', 'aria-hidden': 'true' }, ...Array.from({ length: seul ? 1 : 7 }, (_, i) => el('i', { style: `--rang:${i}` })));
     const d = el('dialog', { classe: `tirage${seul ? ' seul' : ''}${calme ? ' calme' : ''}`, 'aria-label': 'Tournée' }, titre, el('ol', { classe: 'affiches', style: `--colonnes:${colonnes};--zoom:${zoom.toFixed(3)}` }, ...affiches.map((a) => el('li', {}, a))), calme ? null : service, pied, dire);
     const finir = (action) => { if (fini) return; fini = true; cancelAnimationFrame(image); d.close(); d.remove(); action(); };
@@ -8916,8 +8858,313 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
 if (typeof module !== 'undefined') module.exports = EVOLUER;
 
 ;
+// L'ecran du tournoi du Colisee : le vestiaire, puis le tableau des trente-deux equipes, qui se resserre jusqu'a la finale au milieu. Il s'anime apres chaque victoire. Regles : corrida.js. Lieu : arene_corrida.js. Style : corrida.css.
+var TABLEAU_CORRIDA = (function (D, P, CORRIDA, ARENE_CORRIDA, DANGER, CARTOUCHE, BILAN, TIRAGE, FRUITIER, EVOLUTIONS, SONS, AIRS) {
+  'use strict';
+
+  const GRAINE = 5, SVG = 'http://www.w3.org/2000/svg', L = 1184, H = 424, MOITIE = CORRIDA.CASES / 2, COLS = [20, 116, 214, 318, 432], TAILLES = [25, 31, 38, 48, 62], SACRE = 104; // COLS : ou tombe chaque tour, depuis le bord
+  const REGLES = [['equipage', 'Six combats à la suite, avec la même équipe. Elle est soignée entre deux.'], ['fleche', 'Le bloc d\'abord, puis les seizièmes, jusqu\'à la finale. C\'est de plus en plus dur.'], ['alerte', 'Une défaite, et tu es éliminé. L\'expérience et les berrys gagnés restent.']];
+  const MOTS = ['Gatz, le présentateur, relit ton nom deux fois, puis le crie quand même.', 'Le bloc est vide. Il ne reste que toi. Gatz hurle ton nom, et cette fois il le prononce bien.', 'Un nom de moins au tableau. Le public commence à connaître le tien.', 'Il ne reste que huit équipes. Les parieurs refont leurs comptes.', 'Le dernier carré. Même les poissons se sont tus.', 'La finale. Gatz a perdu sa voix. Tout le stade parle à sa place.'];
+  /** Ou tombe la case i du tour r : le milieu de sa tete. */
+  function place(r, i) { if (r === COLS.length) return [L / 2, H / 2]; const par = MOITIE >> r, droite = i >= par, k = droite ? i - par : i; return [droite ? L - COLS[r] : COLS[r], (k + 0.5) * H / par]; }
+  /** Le trait d'une case vers celle du tour suivant. */
+  function trait(r, i) { const [x, y] = place(r, i), [u, v] = place(r + 1, i >> 1), m = r + 1 === COLS.length ? u : (x + u) / 2; return `M${x} ${y}H${m}V${v}H${u}`; }
+
+  /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter, prix, equipage, sortir, fruit(cle), quitter }. */
+  function creer(ctx, jeu) {
+    const { el } = ctx, b = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom), vignette = (...a) => ctx.moteur().vignette(...a), calme = () => document.documentElement.dataset.animations === 'calmes';
+    let avant = null; // la partie en entrant, pour montrer les niveaux gagnes
+
+    // --- le tableau --------------------------------------------------------------------------------------------
+    const visage = (c, i) => { if (i === c.place) { const p = jeu.partie(); return P.imageDe(p, c.equipe[0]); } const chef = c.gens.slice(1).map((g) => g[0]).find((m) => m.id === c.tableau[i]); return EVOLUTIONS.image(chef || { id: c.tableau[i] }); };
+    /** c : le cours, meme fini. neuf : le dernier tour vient de se jouer, il s'anime. */
+    function tableau(c, neuf) {
+      const tours = CORRIDA.tours(c), fini = c.fait === CORRIDA.TOTAL, atteint = Math.max(0, c.fait - 1), dessin = document.createElementNS(SVG, 'svg'), tetes = []; dessin.setAttribute('viewBox', `0 0 ${L} ${H}`); dessin.setAttribute('aria-hidden', 'true');
+      const ligne = (d, classe) => { const t = document.createElementNS(SVG, 'path'); t.setAttribute('d', d); t.setAttribute('class', classe); t.setAttribute('pathLength', '1'); dessin.append(t); }, dores = [];
+      tours.slice(0, 5).forEach((cases, r) => cases.forEach((i, k) => { const passe = i !== null && tours[r + 1][k >> 1] === i, nous = passe && i === c.place; if (nous) dores.push([r, k]); else ligne(trait(r, k), passe ? 'passe' : 'fil'); }));
+      dores.forEach(([r, k]) => ligne(trait(r, k), `nous${neuf && r === atteint - 1 ? ' neuf' : ''}`));
+      tours.forEach((cases, r) => cases.forEach((i, k) => {
+        const [x, y] = place(r, k), t = r === COLS.length ? SACRE : TAILLES[r], ou = `left:${x}px;top:${y}px;width:${t}px;height:${t}px;--rang:${k % (MOITIE >> r || 1)}`;
+        if (i === null) { if (r < COLS.length) tetes.push(el('i', { classe: 'corr-case vide', style: ou })); return; }
+        const nous = i === c.place, battu = r < COLS.length && tours[r + 1][k >> 1] !== null && tours[r + 1][k >> 1] !== i, face = !nous && !battu && !fini && r === atteint && c.fait > 0 && (k ^ 1) === (c.place >> r), id = nous ? c.equipe[0] : c.tableau[i];
+        tetes.push(el('span', { classe: `corr-case rang${D.PERSOS[id].rang}${nous ? ' moi' : ''}${battu ? ' battu' : ''}${face ? ' face' : ''}${neuf && r === atteint ? ' neuf' : ''}${nous && !c.fait ? ' attente' : ''}`, style: ou, title: nous ? 'Ton équipe' : D.PERSOS[id].nom }, vignette(visage(c, i), t, t, 'tete')));
+      }));
+      const noms = CORRIDA.TOURS.slice(1), entetes = noms.flatMap((t, r) => (r === 4 ? [[COLS[4], 4], [L - COLS[4], 4]] : [[COLS[r], r], [L - COLS[r], r]]).map(([x, k]) => el('span', { classe: `corr-tour${c.fait === k + 1 ? ' ici' : ''}`, style: `left:${x}px` }, noms[k].court)));
+      return el('div', { classe: `corr-tableau${fini ? ' gagne' : ''}`, role: 'img', 'aria-label': fini ? 'Le tableau : ton équipe a gagné la finale' : `Le tableau des trente-deux équipes. ${c.fait ? `Tu es en ${CORRIDA.TOURS[c.fait].nom.toLowerCase()}` : 'Tu n\'y es pas encore'}` }, dessin, ...entetes, ...(fini ? [] : [el('span', { classe: 'corr-lot', style: `left:${L / 2}px;top:${H / 2}px` }, lotDessine())]), ...tetes);
+    }
+    /** Le lot, au milieu : le fruit dans son coffre de verre, le coffre, ou la bourse. */
+    function lotDessine() { const l = CORRIDA.lot(jeu.partie()); return el('i', { classe: `corr-prix ${l.genre}` }); }
+    const direLot = () => { const l = CORRIDA.lot(jeu.partie()); return l.genre === 'fruit' ? (l.cle === 'mera' ? 'le fruit d\'Ace' : 'un fruit du démon') : l.genre === 'coffre' ? `un coffre (${l.n} sur ${CORRIDA.COFFRES_MAX})` : 'une grosse bourse'; };
+    function fond(images, k) { return ctx.fondDecor('ruines', GRAINE, images, 'palier', ARENE_CORRIDA.lieu(k)); }
+    const musique = () => SONS.musique(AIRS.pourLieu({ ile: CORRIDA.ILE, zone: 'corrida', biome: 'ruines' })), viser = () => { const q = ctx.scene.querySelector('.corrida .principal:not(:disabled)'); if (q) q.focus({ preventScroll: true }); };
+
+    // --- le vestiaire --------------------------------------------------------------------------------------------
+    function vestiaire(avis = '') {
+      const p = jeu.partie(), { reussies, coffres, record } = CORRIDA.lire(p), prix = (classe, titre, mots, fait) => el('li', { classe: fait ? 'pris' : '' }, el('i', { classe: `corr-prix ${classe}` }), el('span', {}, el('b', {}, titre), el('small', {}, fait ? 'Gagné' : mots))), l = CORRIDA.lot(p), pour = (n) => `${Math.round(n * 100)} %`; avant = null;
+      ctx.afficher(fond(p.equipe.map((id) => P.imageDe(p, id)), 0), el('section', { classe: 'corrida vestiaire' }, el('aside', { classe: 'panneau-ile serre' }, el('div', { classe: 'lieu-page' }, el('header', { classe: 'lieu-tete' }, el('p', { classe: 'sorte' }, 'Le vestiaire'), el('h2', {}, 'Le tournoi du Colisée')), avis ? el('p', { classe: 'attention' }, avis) : null,
+        el('ul', { classe: 'descente-regles' }, ...REGLES.map(([ico, t]) => el('li', { 'data-ico': ico }, t))),
+        el('ul', { classe: 'corr-lots' }, prix('fruit', l.genre === 'fruit' && l.cle !== 'mera' ? 'Un fruit du démon' : 'Le fruit d\'Ace', 'À la première victoire', reussies > 0), prix('coffre', `Un coffre, ${CORRIDA.COFFRES_MAX} fois`, `Élite ${pour(CORRIDA.CHANCES.elite)}, Légende ${pour(CORRIDA.CHANCES.legende)}, Souverain ${pour(CORRIDA.CHANCES.souverain)}`, coffres >= CORRIDA.COFFRES_MAX), prix('ecus', 'Des berrys', 'À chaque tour gagné')),
+        record && !reussies ? el('p', { classe: 'descente-record' }, el('b', {}, 'Ton meilleur tournoi : '), record < CORRIDA.TOTAL ? `${CORRIDA.TOURS[record].nom.toLowerCase()}.` : 'gagné.') : reussies ? el('p', { classe: 'descente-record' }, el('b', {}, 'Tournois gagnés : '), `${reussies}.`) : null),
+      el('div', { classe: 'rangee' }, b('S\'inscrire', inscrire, 'principal', { disabled: !CORRIDA.ouvert(p) }), b('Équipe', jeu.equipage), b('Partir', jeu.sortir)))));
+      viser(); musique();
+    }
+    function inscrire() { const p = jeu.partie(), q = CORRIDA.entrer(p); if (q === p) { SONS.jouer('refus'); return; } avant = p; jeu.avancer(q, true); SONS.jouer('cloche'); affiche(); }
+
+    // --- entre deux combats ------------------------------------------------------------------------------------------
+    /** gagne : ce que le combat d'avant a rapporte, s'il vient de finir. */
+    function affiche({ gagne = null, avis = '' } = {}) {
+      const p = jeu.partie(), { cours: c } = CORRIDA.lire(p), k = c.fait, t = CORRIDA.TOURS[k], eux = CORRIDA.ennemis(p), danger = DANGER.mesurer({ ...p, equipe: c.equipe }, eux); if (!avant) avant = p; let sur = false;
+      const partir = b('Abandonner', () => { if (!sur) { sur = true; partir.textContent = 'Vraiment ?'; return; } jeu.avancer(CORRIDA.perdre(jeu.partie()), true); vestiaire('Tu as quitté le tournoi. Gatz fait semblant de ne pas avoir vu.'); }, 'petit');
+      const carte = el('div', { classe: 'corr-carte ardoise' }, el('div', { classe: 'corr-eux' }, ...eux.map((m) => el('span', { classe: `rang${D.PERSOS[m.id].rang}`, title: D.PERSOS[m.id].nom }, vignette(EVOLUTIONS.image(m), 58, 58, 'tete')))), el('div', { classe: 'corr-qui' }, el('small', {}, `Combat ${k + 1} sur ${CORRIDA.TOTAL}, niveau ${c.niveau}`), el('h3', {}, k ? `${t.nom} : l'équipe de ${D.PERSOS[eux[0].id].nom}` : `${t.nom} : sept adversaires, en deux vagues`), DANGER.jauge(el, danger)), el('div', { classe: 'rangee' }, b('Entrer dans l\'arène', combattre, 'principal'), b('Plus tard', jeu.sortir), partir));
+      ctx.afficher(el('section', { classe: 'corrida arbre' }, el('header', {}, el('h2', {}, t.nom), el('p', { role: 'status' }, avis || MOTS[k], ' ', gagne ? el('b', { classe: 'corr-gain' }, jeu.prix.ecus(gagne)) : null, el('span', { classe: 'corr-enjeu' }, `En jeu : ${direLot()}.`))), tableau(c, Boolean(gagne) && !calme()), carte)); viser(); musique(); if (gagne) SONS.jouer('affiche');
+    }
+    async function combattre() {
+      const p = CORRIDA.engager(jeu.partie()), { cours: c } = CORRIDA.lire(p), k = c.fait, t = CORRIDA.TOURS[k], chef = D.PERSOS[c.gens[k][0].id].nom; jeu.avancer(p, true);
+      const r = await jeu.livrer({ id: null, biome: 'ruines' }, CORRIDA.combat(p), { titre: k ? `${t.nom} : ${chef}` : 'Le bloc : tous contre tous', note: 'Une défaite, et c\'est fini.', air: 'gardien', lieu: ARENE_CORRIDA.lieu(k), fiche: { genre: 'corrida', lieu: `tour${k + 1}` }, chef: k > 0 });
+      if (r.issue !== 'victoire') { const q = CORRIDA.perdre(p); avant = null; jeu.avancer(r.issue === 'defaite' ? jeu.lecon(q, c.niveau) : q); ctx.ecranDefaite(() => vestiaire(), jeu.sortir, k ? `Éliminé : ${t.nom.toLowerCase()}, contre l'équipe de ${chef}. Gatz annonce déjà le combat suivant.` : 'Le bloc a eu raison de vous. On vous repêche avec une gaffe, avant les poissons.'); return; }
+      const g = CORRIDA.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes); if (g.fini) { sacre(g, { ...c, fait: CORRIDA.TOTAL }); return; }
+      jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); affiche({ gagne: g.ecus });
+    }
+
+    // --- le vainqueur ------------------------------------------------------------------------------------------------
+    /** Le tableau, une derniere fois : la finale est gagnee, et l'on est au milieu. */
+    function sacre(g, c) {
+      SONS.musique('victoire'); SONS.jouer('victoire');
+      ctx.afficher(el('section', { classe: 'corrida arbre' }, el('header', {}, el('h2', {}, 'Vainqueur du Colisée !'), el('p', { role: 'status' }, 'Trente et une équipes sont tombées. Tout le stade est debout, et il crie ton nom.')), tableau(c, !calme()), el('div', { classe: 'corr-carte ardoise fin' }, b(g.lot.genre === 'ecus' ? 'Prendre la bourse' : g.lot.genre === 'fruit' ? 'Ouvrir le coffre de verre' : 'Recevoir le coffre', () => remise(g), 'principal')))); viser();
+    }
+    function remise(g) {
+      const p = jeu.partie(), depuis = avant && avant.equipe.every((id) => P.possede(p, id)) ? { ...avant, equipe: p.equipe } : p; avant = null; const { genre } = g.lot;
+      const suite = () => { if (genre === 'fruit') { jeu.fruit(g.lot.cle).then(() => vestiaire()); return; } if (genre === 'ecus') { vestiaire(); return; } TIRAGE.montrer([g.tirage], { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, jouer: SONS.jouer, calme: calme(), encore: null, fermer: () => vestiaire(), entete: `Le coffre du Colisée, ${g.lot.n} sur ${CORRIDA.COFFRES_MAX}` }); };
+      BILAN.montrer(ctx, { biome: 'ruines', lieu: ARENE_CORRIDA.lieu(CORRIDA.TOTAL - 1), titre: 'Le Colisée est à toi !', mots: genre === 'fruit' ? 'Le poisson s\'approche du bord et baisse la tête. Sur son dos, dans le verre, le fruit brûle toujours.' : 'Gatz te remet le lot à deux mains. Il ne veut plus le lâcher.', avant: depuis, apres: p, recrues: [], gagner: () => SONS.jouer('parfait'), blocs: genre === 'ecus' ? [] : [el('p', { classe: 'defi-gagne' }, el('b', {}, 'Ton lot : '), genre === 'fruit' ? 'un fruit du démon.' : 'un coffre. Quelqu\'un attend dedans.')],
+        gains: [{ classe: 'ecus', valeur: g.ecus, ecrire: (n) => `+${n} berrys` }], boutons: [b(genre === 'fruit' ? 'Voir le fruit' : genre === 'coffre' ? 'Ouvrir le coffre' : 'Revenir au vestiaire', suite, 'principal')] });
+    }
+
+    /** Ouvre le tournoi : le tableau s'il est commence, ou le vestiaire. */
+    function ouvrir() {
+      const { p, issue } = CORRIDA.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p, true);
+      if (CORRIDA.lire(p).cours) { affiche({ avis: issue === 'reprise' ? 'Le combat s\'était coupé. Tu peux le refaire, une seule fois.' : '' }); return; } vestiaire(issue === 'perdue' ? 'Le combat s\'est coupé deux fois : tu es éliminé.' : '');
+    }
+    return { ouvrir };
+  }
+  return { creer, place, trait };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CORRIDA !== 'undefined' ? CORRIDA : require('./corrida.js'), typeof ARENE_CORRIDA !== 'undefined' ? ARENE_CORRIDA : require('./arene_corrida.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof TIRAGE !== 'undefined' ? TIRAGE : require('./tirage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
+if (typeof module !== 'undefined') module.exports = TABLEAU_CORRIDA;
+
+;
+// L'ecran commun des donjons d'Enies Lobby, de Thriller Bark et de Skypiea : l'entree, la route en haut, ceux qui attendent, le choix entre deux combats, et la fin. Le tournoi du Colisee a le sien (tableau_corrida.js).
+// Ce qui change de l'un a l'autre vient d'une fiche : justice_ecran.js, ombres_ecran.js, ordalies_ecran.js. Style : series.css.
+var SERIE_ECRAN = (function (D, P, CARTOUCHE, DANGER, BILAN, EVOLUTIONS, SONS, AIRS) {
+  'use strict';
+
+  const GRAINE = 5, BIOME = 'ruines', NOUS = 'equipage';
+  const nomDe = (m) => m.surnom || D.PERSOS[m.id].nom, rangDe = (id) => D.PERSOS[id].rang;
+
+  /**
+   * ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter, prix, equipage, sortir, quitter }.
+   * fabrique(outils) rend la fiche : { M (ses regles), cle, titre, sorte, regles, prix(p), bouton, entrer(p), entree(p), images(p), noeuds(p, c), equipe(p, c), palier(p, c), choix(p, c), combat(p, c), perdu(c), fin(g) }.
+   */
+  function creer(ctx, jeu, fabrique) {
+    const { el } = ctx, b = (nom, clic, classe = '', plus = {}) => el('button', { classe, clic, ...plus }, nom), vignette = (...a) => ctx.moteur().vignette(...a);
+    let avant = null; // la partie en entrant, pour montrer les niveaux gagnes
+    const tete = (image, rang, t = 52, plus = '') => el('span', { classe: `serie-tete rang${rang}${plus ? ` ${plus}` : ''}` }, vignette(image, t, t, 'tete'));
+    /** On a choisi quelque chose : la partie avance, et l'ecran suit. */
+    const poursuivre = (q, son = 'soin') => { if (q === jeu.partie()) { SONS.jouer('refus'); return; } jeu.avancer(q, true); SONS.jouer(son); suivre(); };
+    const f = fabrique({ el, b, vignette, tete, jeu, nomDe, rangDe, poursuivre, revoir: () => accueil() }), { M } = f;
+
+    // --- ce que toutes les pages ont ---------------------------------------------------------------------------
+    /** La route : une case par combat. Les faits, celui d'aujourd'hui, et ceux qui restent dans l'ombre. */
+    function route(p, c) {
+      const l = f.noeuds(p, c), fait = c ? c.fait : 0;
+      return el('header', { classe: 'serie-route' }, el('h2', {}, f.titre), el('ol', { 'aria-label': c ? `Combat ${fait + 1} sur ${M.TOTAL}` : `${M.TOTAL} combats` }, ...l.map((n, k) => el('li', { classe: `${n.etat}${k === l.length - 1 ? ' bout' : ''}`, title: n.nom, 'aria-current': n.etat === 'ici' ? 'step' : false }, n.image ? vignette(n.image, 40, 40, 'tete') : el('b', {}, String(k + 1))))));
+    }
+    function poser(k, images, classe, ...reste) {
+      const relief = Boolean(ctx.moteur().fond), lieu = M.lieu(k); ctx.afficher(ctx.fondDecor(BIOME, GRAINE, images, 'palier', lieu), el('section', { classe: `serie ${f.cle} ${classe}` }, relief || classe === 'choisir' ? null : el('div', { classe: 'serie-debout', 'aria-hidden': 'true' }, ...images.map((i) => vignette(i, 150, 190))), ...reste));
+      const q = ctx.scene.querySelector('.serie .principal:not(:disabled)') || ctx.scene.querySelector('.serie-cartes button:not(:disabled)'); if (q) q.focus({ preventScroll: true }); SONS.musique(AIRS.pourLieu({ ile: M.ILE, zone: f.zone(k), biome: BIOME }));
+    }
+    const lot = ([classe, titre, mots, fait]) => el('li', { classe: fait ? 'pris' : '' }, el('i', { classe: `serie-prix ${classe}`, 'aria-hidden': 'true' }), el('span', {}, el('b', {}, titre), el('small', {}, fait ? 'Gagné' : mots)));
+    function partir() { let sur = false; const n = b('Abandonner', () => { if (!sur) { sur = true; n.textContent = 'Vraiment ?'; return; } avant = null; jeu.avancer(M.perdre(jeu.partie()), true); accueil('Tu as abandonné. Tout est à refaire.'); }, 'petit'); return n; }
+
+    // --- a l'entree ------------------------------------------------------------------------------------------------
+    function accueil(avis = '') {
+      const p = jeu.partie(), { record, reussies } = M.lire(p); avant = null;
+      poser(0, f.images(p), 'au-seuil', route(p, null), f.entree ? f.entree(p) : null, el('aside', { classe: 'panneau-ile serre' }, el('div', { classe: 'lieu-page' }, el('header', { classe: 'lieu-tete' }, el('p', { classe: 'sorte' }, f.sorte), el('h2', {}, f.titre)), avis ? el('p', { classe: 'attention' }, avis) : null,
+        el('ul', { classe: 'descente-regles' }, ...f.regles.map(([ico, t]) => el('li', { 'data-ico': ico }, t))), el('ul', { classe: 'serie-lots' }, ...f.prix(p).map(lot)),
+        reussies ? el('p', { classe: 'descente-record' }, el('b', {}, 'Réussi : '), `${reussies} fois.`) : record ? el('p', { classe: 'descente-record' }, el('b', {}, 'Ton record : '), `${CARTOUCHE.pluriel(record, 'combat')} sur ${M.TOTAL}.`) : null),
+      el('div', { classe: 'rangee' }, b(f.bouton, entrer, 'principal', { disabled: !M.ouvert(p) }), b('Équipe', jeu.equipage), b('Partir', jeu.sortir))));
+    }
+    function entrer() { const p = jeu.partie(), q = f.entrer(p); if (q === p) { SONS.jouer('refus'); return; } avant = p; jeu.avancer(q, true); SONS.jouer('cloche'); suivre(); }
+
+    // --- entre deux combats ------------------------------------------------------------------------------------------
+    /** gagne : ce que le combat d'avant a rapporte. avis : un mot en tete. */
+    function suivre({ gagne = null, avis = '' } = {}) {
+      const p = jeu.partie(), { cours: c } = M.lire(p); if (!avant) avant = p; const choix = f.choix && f.choix(p, c), pris = gagne ? el('p', { classe: 'serie-pris', role: 'status' }, el('b', {}, 'Combat gagné !'), jeu.prix.ecus(gagne.ecus), gagne.offertes ? jeu.prix.tournees(gagne.offertes) : null) : null;
+      if (choix) { poser(choix.k, [], 'choisir', route(p, c), pris, el('div', { classe: 'serie-choix' }, el('h2', {}, choix.titre), el('p', {}, avis || choix.mots), el('div', { classe: 'serie-cartes', style: `--n: ${choix.cartes.length}` }, ...choix.cartes)), el('footer', { classe: 'serie-pied' }, f.equipe(p, c), el('div', { classe: 'rangee' }, choix.plus || null, b('Plus tard', jeu.sortir), partir()))); return; }
+      const x = f.palier(p, c), eux = M.ennemis(p), danger = x.danger || DANGER.mesurer({ ...p, equipe: c.equipe }, eux);
+      poser(x.k, eux.map((m) => EVOLUTIONS.image(m)), 'attendre', route(p, c), pris, el('footer', { classe: 'serie-pied' }, f.equipe(p, c)), el('aside', { classe: 'panneau-ile serre' }, el('div', { classe: 'lieu-page' }, CARTOUCHE.entete(el, x.titre, c.niveau, P.niveauMoyen({ ...p, equipe: c.equipe }), `Combat ${c.fait + 1} sur ${M.TOTAL}`), avis ? el('p', { classe: 'attention' }, avis) : null, el('p', {}, x.texte), CARTOUCHE.troupe(el, vignette, [eux]), x.regle ? el('p', { classe: 'serie-regle' }, x.regle) : null, DANGER.jauge(el, danger), el('p', { classe: 'descente-choix' }, 'Une défaite, et tout est à refaire.')),
+        el('div', { classe: 'rangee' }, b('Combattre', combattre, 'principal'), x.plus || null, b('Plus tard', jeu.sortir), partir())));
+    }
+    async function combattre() {
+      const p = M.engager(jeu.partie()), { cours: c } = M.lire(p), x = f.combat(p, c); jeu.avancer(p, true);
+      const r = await jeu.livrer({ id: null, biome: BIOME }, M.combat(p), { titre: x.titre, note: x.note || 'Une défaite, et tout est à refaire.', air: x.chef ? 'gardien' : 'combat', lieu: M.lieu(x.k), fiche: { genre: f.cle, lieu: `combat${c.fait + 1}` }, chef: Boolean(x.chef) });
+      if (r.issue !== 'victoire') { const q = M.perdre(p); avant = null; jeu.avancer(r.issue === 'defaite' ? jeu.lecon(q, c.niveau) : q); ctx.ecranDefaite(() => accueil(), jeu.sortir, f.perdu(c)); return; }
+      const g = M.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes); if (g.fini) { bilan(g); return; }
+      jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); suivre({ gagne: g, avis: f.apres ? f.apres(g) : '' });
+    }
+
+    // --- au bout ---------------------------------------------------------------------------------------------------------
+    function bilan(g) {
+      const p = jeu.partie(), x = f.fin(g), depuis = avant && avant.equipe.every((id) => P.possede(p, id)) ? { ...avant, equipe: p.equipe } : p; avant = null; SONS.musique('victoire'); SONS.jouer('victoire');
+      const gains = [['ecus', g.ecus, 'berrys'], ['gemmes', g.pieces, 'pièces d\'évolution'], ['tournees', g.offertes, g.offertes > 1 ? 'tournées' : 'tournée']].filter(([, n]) => n).map(([classe, valeur, mot]) => ({ classe, valeur, ecrire: (n) => `+${n} ${mot}` }));
+      BILAN.montrer(ctx, { biome: BIOME, lieu: M.lieu(M.TOTAL - 1), titre: x.titre, mots: x.mots, avant: depuis, apres: p, recrues: [], gagner: () => SONS.jouer('parfait'), blocs: (x.lots || []).map(([nom, mots]) => el('p', { classe: 'defi-gagne' }, el('b', {}, `${nom} : `), mots)), gains, boutons: [b('Revenir à l\'entrée', () => accueil(), 'principal'), b('Partir', jeu.sortir)] });
+    }
+
+    function ouvrir() {
+      const { p, issue } = M.reprendre(jeu.partie()); if (p !== jeu.partie()) jeu.avancer(p, true);
+      if (M.lire(p).cours) { suivre({ avis: issue === 'reprise' ? 'Le combat s\'était coupé. Tu peux le refaire, une seule fois.' : '' }); return; } accueil(issue === 'perdue' ? 'Le combat s\'est coupé deux fois : tout est à refaire.' : '');
+    }
+    return { ouvrir };
+  }
+  return { creer, NOUS };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : require('./cartouche.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
+if (typeof module !== 'undefined') module.exports = SERIE_ECRAN;
+
+;
+// Ce que l'ecran d'Enies Lobby a de particulier : dix juges, et une amelioration a donner apres chaque victoire. Regles : justice.js. Le reste : serie_ecran.js.
+var JUSTICE_ECRAN = (function (D, P, JUSTICE, ROKUSHIKI, DONS, EVOLUTIONS) {
+  'use strict';
+
+  const REGLES = [['equipage', 'Dix combats à la suite, avec la même équipe. Elle est soignée entre deux.'], ['cap', 'Chaque victoire donne une amélioration : choisis laquelle, et pour qui. Elle dure jusqu\'au bout.'], ['alerte', 'Une défaite, et tout est à refaire. L\'expérience et les berrys gagnés restent.']];
+  const MOTS = [
+    'La porte est restée ouverte. Le garde demande si vous avez rendez-vous.', 'Le trou au milieu de l\'île gronde toujours. On vous attend du bon côté.', 'Quelqu\'un a balayé les marches pour vous. C\'est mauvais signe.', 'Onze jurés sur onze vous ont déjà condamnés. Ils n\'ont pas ouvert le dossier.', 'D\'ici, on voit la tour. Quelqu\'un vous sépare encore de l\'escalier.',
+    'La cour est loin, en bas. Mieux vaut ne pas reculer.', 'Le drapeau du Gouvernement a été recousu. Une allumette suffirait.', 'Le pont de l\'Hésitation est baissé. Personne n\'hésite, en face.', 'L\'escargot doré a sonné. Les premiers obus tombent dans l\'eau.', 'La grande porte de la Justice s\'ouvre derrière lui. C\'est le dernier.',
+  ];
+  const texteDe = (art) => DONS.lire(ROKUSHIKI.don(art)).texte, nomArt = (art) => ROKUSHIKI.lire(art).nom;
+
+  const fiche = ({ el, tete, poursuivre, nomDe }) => {
+    const image = (m) => EVOLUTIONS.image(m), siens = (p, c) => c.equipe.map((id) => ({ id, image: P.imageDe(p, id), arts: JUSTICE.artsDe(c, id) }));
+    /** Une amelioration, et les quatre a qui l'on peut la donner. */
+    const carte = (p, c, art) => el('article', { classe: 'serie-carte' }, el('h3', {}, nomArt(art)), el('p', {}, texteDe(art)), el('div', { classe: 'serie-pour' }, el('small', {}, 'Pour qui ?'), el('div', {}, ...siens(p, c).map((m) => el('button', { classe: 'nu', disabled: m.arts.includes(art), title: m.arts.includes(art) ? `${D.PERSOS[m.id].nom} l'a déjà` : `Donner à ${D.PERSOS[m.id].nom}`, 'aria-label': `Donner ${nomArt(art)} à ${D.PERSOS[m.id].nom}`, clic: () => poursuivre(JUSTICE.prendre(p, art, m.id)) }, tete(m.image, D.PERSOS[m.id].rang, 50))))));
+    return {
+      M: JUSTICE, cle: 'justice', titre: 'Le tribunal d\'Enies Lobby', sorte: 'La grande porte', bouton: 'Passer la porte', regles: REGLES, zone: (k) => JUSTICE.TOURS[k].ou[0], images: (p) => p.equipe.map((id) => P.imageDe(p, id)), entrer: JUSTICE.entrer,
+      prix: (p) => [['drapeau', 'Le Drapeau Brûlé', 'Un surnom, la première fois', JUSTICE.lire(p).reussies > 0], ['gemmes', `${JUSTICE.PREMIER.pieces} pièces et ${JUSTICE.PREMIER.offertes} tournées`, 'La première fois, au bout', JUSTICE.lire(p).reussies > 0], ['ecus', 'Des berrys', 'À chaque combat, et une tournée au bout']],
+      noeuds: (p, c) => JUSTICE.TOURS.map((t, k) => ({ nom: t.nom, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && k <= c.fait ? image(c.gens[k][0]) : null })),
+      equipe: (p, c) => el('ul', { classe: 'serie-gens' }, ...siens(p, c).map((m) => el('li', {}, tete(m.image, D.PERSOS[m.id].rang, 54), el('div', {}, el('b', {}, D.PERSOS[m.id].nom), el('span', {}, ...(m.arts.length ? m.arts.map((a) => el('i', { title: texteDe(a) }, nomArt(a))) : [el('small', {}, 'Pas encore d\'amélioration')])))))),
+      palier: (p, c) => ({ k: c.fait, titre: JUSTICE.TOURS[c.fait].nom, texte: MOTS[c.fait] }),
+      choix: (p, c) => (c.choix.length ? { k: Math.max(0, c.fait - 1), titre: 'Une amélioration', mots: 'Touche celui ou celle qui la reçoit. Elle dure jusqu\'au dernier combat.', cartes: c.choix.map((a) => carte(p, c, a)) } : null),
+      combat: (p, c) => ({ k: c.fait, titre: `${JUSTICE.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 6 }),
+      perdu: (c) => `${nomDe(c.gens[c.fait][0])} referme le dossier. Vous avez tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${JUSTICE.TOTAL}. On vous jette dehors par la grande porte.`,
+      fin: (g) => ({ titre: 'Le tribunal est tombé !', mots: 'Dix fois, on a lu votre condamnation. Dix fois, il a fallu refaire la feuille. Là-haut, le drapeau brûle.', lots: g.premiere ? [['Un surnom', '« Le Drapeau Brûlé », pour ton affiche.']] : [] }),
+    };
+  };
+  return { fiche };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof JUSTICE !== 'undefined' ? JUSTICE : require('./justice.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+if (typeof module !== 'undefined') module.exports = JUSTICE_ECRAN;
+
+;
+// Ce que l'ecran de Thriller Bark a de particulier : on entre seul, et l'on se fait une equipe avec les ombres des vaincus. Regles : ombres.js. Le reste : serie_ecran.js.
+var OMBRES_ECRAN = (function (D, R, P, OMBRES, EVOLUTIONS) {
+  'use strict';
+
+  const REGLES = [['equipage', 'Un seul des tiens entre. Personne d\'autre ne passe la brume.'], ['sac', `Après chaque victoire, prends l'ombre d'un vaincu : elle se bat pour toi. ${OMBRES.PLACES} au plus.`], ['alerte', 'Une ombre mise K.O. s\'efface. Si vous tombez tous, tout est à refaire.']];
+  const MOTS = [
+    'La brume se referme derrière toi. Une tombe s\'ouvre, puis se ravise.', 'Ils sortent de terre avec des ombres qui ne sont pas les leurs.', 'Les lumières du manoir s\'allument une par une. Quelqu\'un compte tes pas.', 'Dans le jardin, les peluches se taisent. Ce n\'est pas toi qu\'elles regardent.', 'En haut de l\'escalier, une ombre immense attend, sans personne devant elle.', 'Le pont tient par habitude. Le jour se lève dans une heure.', 'Moria a remis ses ciseaux dans sa ceinture. Il veut la tienne, et il a tout son temps.',
+  ];
+
+  const fiche = ({ el, b, vignette, tete, poursuivre, nomDe, revoir }) => {
+    let lui = null; const image = (m) => EVOLUTIONS.image(m), choisi = (p) => (lui && P.possede(p, lui) ? lui : p.equipe[0]), parForce = (p) => [...p.equipage].sort((x, y) => Number(p.equipe.includes(y.id)) - Number(p.equipe.includes(x.id)) || y.niveau - x.niveau || D.PERSOS[y.id].rang - D.PERSOS[x.id].rang);
+    const teint = (p, id) => OMBRES.lire(p).finis.includes(id);
+    /** L'ombre d'un vaincu, a prendre, a la place d'une autre s'il n'y a plus de place. */
+    function carte(p, c, m) {
+      const pleine = c.ombres.length >= OMBRES.PLACES, deja = c.ombres.some((o) => o.id === m.id), s = R.statsAuNiveau(m.id, m.niveau, [], m.grade || 0), essai = (q) => q !== p, bouton = (nom, place, classe) => { const q = OMBRES.prendre(p, m.id, place); return b(nom, () => poursuivre(q, 'ombre'), classe, { disabled: !essai(q), title: essai(q) ? '' : 'Ce serait un Souverain de trop' }); };
+      return el('article', { classe: 'serie-carte ombre' }, el('span', { classe: 'serie-corps', 'aria-hidden': 'true' }, vignette(image(m), 150, 132)), el('h3', {}, D.PERSOS[m.id].nom), el('p', {}, `${D.RANGS[R.rareteAu(m.id, m.grade || 0)]}. ${Math.round(s.pvMax)} PV, ${Math.round(s.atk)} d'attaque.`),
+        pleine && !deja ? el('div', { classe: 'serie-pour' }, el('small', {}, 'À la place de'), el('div', {}, ...c.ombres.map((o) => { const q = OMBRES.prendre(p, m.id, o.id); return el('button', { classe: 'nu', disabled: !essai(q), 'aria-label': `À la place de l'ombre de ${D.PERSOS[o.id].nom}`, title: D.PERSOS[o.id].nom, clic: () => poursuivre(q, 'ombre') }, tete(image(o), D.PERSOS[o.id].rang, 48, 'sombre')); }))) : bouton(deja ? 'Prendre la neuve' : 'Prendre son ombre', null, ''));
+    }
+    return {
+      M: OMBRES, cle: 'ombres', titre: 'Les ombres de Thriller Bark', sorte: 'Dans la brume', bouton: 'Entrer seul', regles: REGLES, zone: (k) => OMBRES.TOURS[k].ou[0], images: (p) => [P.imageDe(p, choisi(p))], entrer: (p) => OMBRES.entrer(p, choisi(p)),
+      prix: (p) => [['ombre', 'La couleur Ombre', `Pour ${D.PERSOS[choisi(p)].nom}, une fois au bout`, teint(p, choisi(p))], ['gemmes', `${OMBRES.PREMIER.pieces} pièces d'évolution`, `La première fois, puis ${OMBRES.ENSUITE.pieces}`, OMBRES.lire(p).reussies > 0], ['ecus', 'Des berrys', 'À chaque combat']],
+      entree: (p) => el('div', { classe: 'serie-qui' }, el('h3', {}, 'Qui entre ?'), el('div', { classe: 'serie-banc' }, ...parForce(p).map((m) => el('button', { classe: `nu${m.id === choisi(p) ? ' choisi' : ''}`, 'aria-pressed': String(m.id === choisi(p)), title: `${D.PERSOS[m.id].nom}, niveau ${m.niveau}${teint(p, m.id) ? ', déjà allé au bout' : ''}`, 'data-ombre': m.id, clic: () => { lui = m.id; revoir(); } }, tete(P.imageDe(p, m.id), D.PERSOS[m.id].rang, 50), el('small', {}, `${m.niveau}`), teint(p, m.id) ? el('i', { 'aria-hidden': 'true' }) : null)))),
+      noeuds: (p, c) => OMBRES.TOURS.map((t, k) => ({ nom: t.nom, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && k <= c.fait ? image(c.gens[k][0]) : null })),
+      equipe: (p, c) => el('ul', { classe: 'serie-gens' }, el('li', {}, tete(P.imageDe(p, c.equipe[0]), D.PERSOS[c.equipe[0]].rang, 54), el('div', {}, el('b', {}, D.PERSOS[c.equipe[0]].nom), el('small', {}, 'En personne'))), ...Array.from({ length: OMBRES.PLACES }, (_, k) => { const o = c.ombres[k]; return o ? el('li', {}, tete(image(o), D.PERSOS[o.id].rang, 54, 'sombre'), el('div', {}, el('b', {}, D.PERSOS[o.id].nom), el('small', {}, 'Ombre'))) : el('li', { classe: 'libre' }, el('span', { classe: 'serie-tete' }), el('div', {}, el('small', {}, 'Une ombre à prendre'))); })),
+      palier: (p, c) => ({ k: c.fait, titre: OMBRES.TOURS[c.fait].nom, texte: MOTS[c.fait], danger: OMBRES.danger(p) }),
+      choix: (p, c) => (c.choix ? { k: c.fait - 1, titre: 'Quelle ombre prends-tu ?', mots: c.ombres.length < OMBRES.PLACES ? 'Elle se battra pour toi jusqu\'à ce qu\'elle tombe.' : 'Tu en as déjà trois : la nouvelle prendra la place d\'une autre.', cartes: OMBRES.vaincus(c).map((m) => carte(p, c, m)), plus: b('N\'en prendre aucune', () => poursuivre(OMBRES.prendre(p, null), 'clic'), '') } : null),
+      apres: (g) => (g.tombees.length ? `${g.tombees.length > 1 ? 'Ombres effacées' : 'Ombre effacée'} : ${g.tombees.map((id) => D.PERSOS[id].nom).join(', ')}.` : ''),
+      combat: (p, c) => ({ k: c.fait, titre: `${OMBRES.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 4 }),
+      perdu: (c) => `La brume te recrache sur le quai. ${c.fait ? `Tu as tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${OMBRES.TOTAL}.` : 'La première tombe se referme en ricanant.'} Les ombres sont retournées à leurs corps.`,
+      fin: (g) => ({ titre: 'Le jour se lève !', mots: 'Moria tombe, et toutes les ombres s\'envolent. La tienne hésite, regarde derrière elle, et reste.', lots: [...(g.teint ? [['Une couleur', `« Ombre », pour ${D.PERSOS[g.lui].nom}, dans La maîtrise.`]] : []), ...(g.premiere ? [['Un surnom', '« Le Maître des Ombres », pour ton affiche.']] : [])] }),
+    };
+  };
+  return { fiche };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof OMBRES !== 'undefined' ? OMBRES : require('./ombres.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+if (typeof module !== 'undefined') module.exports = OMBRES_ECRAN;
+
+;
+// Ce que l'ecran de Skypiea a de particulier : quatre portes, prises dans l'ordre qu'on veut, puis Ener. Regles : ordalies.js. Le reste : serie_ecran.js.
+var ORDALIES_ECRAN = (function (D, P, ORDALIES, EVOLUTIONS) {
+  'use strict';
+
+  const REGLES = [['equipage', 'Quatre portes, dans l\'ordre que tu veux, puis Ener. L\'équipe est soignée entre deux.'], ['cap', 'Chaque salle change une règle du combat. Plus tu avances, plus elles sont dures.'], ['alerte', 'Une défaite, et tout est à refaire. L\'expérience et les berrys gagnés restent.']];
+  const MOTS = {
+    boules: 'Satori est parti, ses boules sont restées. Certaines contiennent des fleurs. Pas toutes.', marais: 'Le nuage a l\'air solide. Gedatsu aussi avait l\'air sérieux.', cordes: 'Rien ne bouge entre les arbres. C\'est justement ce que Shura voulait qu\'on pense.', fer: 'Ohm a laissé ses fils de nuage tendus partout. Ils coupent comme du fer.', dieu: 'Quatre portes se sont tues. Au sommet, quelqu\'un tape doucement sur un tambour.',
+  };
+  const fiche = ({ el, tete, b, poursuivre, nomDe }) => {
+    const image = (m) => EVOLUTIONS.image(m);
+    const porte = (p, c, n) => { const s = ORDALIES.SALLES[n], faite = c.ordre.includes(n), chef = c.gens[n][0]; return el('article', { classe: `serie-carte porte ${s.cle}${faite ? ' faite' : ''}` }, el('small', {}, `Salle de ${s.de}`), el('h3', {}, s.nom), el('p', {}, s.regle), el('div', { classe: 'serie-garde' }, tete(image(chef), D.PERSOS[chef.id].rang, 50), el('span', {}, faite ? 'Franchie' : `Gardée par ${D.PERSOS[chef.id].nom}`)), b(faite ? 'Franchie' : 'Pousser la porte', () => poursuivre(ORDALIES.pousser(p, n), 'porte'), '', { disabled: faite })); };
+    return {
+      M: ORDALIES, cle: 'ordalies', titre: 'Les épreuves de Skypiea', sorte: 'Upper Yard', bouton: 'Monter dans la barque', regles: REGLES, zone: (n) => ORDALIES.SALLES[n].ou[0], images: (p) => p.equipe.map((id) => P.imageDe(p, id)), entrer: ORDALIES.entrer,
+      prix: (p) => { const { vues, reussies } = ORDALIES.lire(p); return [['tournees', 'Une tournée par salle', `La première fois : ${vues.length} sur ${ORDALIES.TOTAL}`, vues.length === ORDALIES.TOTAL], ['gemmes', `${ORDALIES.PREMIER.pieces} pièces et ${ORDALIES.PREMIER.offertes} tournées`, 'La première fois, au bout, avec un surnom', reussies > 0], ['ecus', 'Des berrys', 'À chaque salle']]; },
+      noeuds: (p, c) => ORDALIES.TOURS.map((_, k) => { const n = k === ORDALIES.DIEU ? k : c && (c.ordre[k] ?? (k === c.fait ? c.porte : null)), s = typeof n === 'number' ? ORDALIES.SALLES[n] : null; return { nom: s ? s.nom : `Salle ${k + 1}`, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && s && k <= c.fait ? image(c.gens[n][0]) : null }; }),
+      equipe: (p, c) => el('ul', { classe: 'serie-gens' }, ...c.equipe.map((id) => el('li', {}, tete(P.imageDe(p, id), D.PERSOS[id].rang, 54), el('div', {}, el('b', {}, D.PERSOS[id].nom), el('small', {}, `Niveau ${P.membre(p, id).niveau}`))))),
+      choix: (p, c) => (ORDALIES.salle(c) === null ? { k: 0, titre: 'Quelle porte ?', mots: c.fait ? 'La suivante sera plus dure, quelle qu\'elle soit.' : 'Garde pour la fin celle qui t\'arrange : la dernière est toujours la plus dure.', cartes: [0, 1, 2, 3].map((n) => porte(p, c, n)) } : null),
+      palier: (p, c) => { const n = ORDALIES.salle(c), s = ORDALIES.SALLES[n]; return { k: n, titre: s.nom, texte: MOTS[s.cle], regle: s.regle, plus: n === ORDALIES.DIEU ? null : b('Une autre porte', () => poursuivre(ORDALIES.pousser(p, null), 'clic'), '') }; },
+      combat: (p, c) => { const n = ORDALIES.salle(c), s = ORDALIES.SALLES[n]; return { k: n, titre: `${s.nom} : ${nomDe(c.gens[n][0])}`, note: s.regle, chef: true }; },
+      perdu: (c) => `Un nuage vous dépose sur la plage, sans un mot. ${c.fait ? `Vous avez franchi ${c.fait} salle${c.fait > 1 ? 's' : ''} sur ${ORDALIES.TOTAL}.` : 'La première porte est restée fermée.'} La barque attend déjà.`,
+      fin: (g) => ({ titre: 'Le ciel se tait !', mots: 'Ener regarde ses mains, puis toi, avec la même tête que la première fois. En bas, la cloche d\'or sonne.', lots: g.premiere ? [['Un surnom', '« Le Tonnerre Muet », pour ton affiche.']] : [] }),
+    };
+  };
+  return { fiche };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof ORDALIES !== 'undefined' ? ORDALIES : require('./ordalies.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+if (typeof module !== 'undefined') module.exports = ORDALIES_ECRAN;
+
+;
+// Les donjons des iles, vus de dehors : leur enseigne sur la carte, leur ligne dans le panneau de l'ile, et l'annonce du jour ou ils s'ouvrent. Impel Down a les siens (descente.js). Fonctions pures, sauf presenter.
+var DONJONS = (function (P, CORRIDA, JUSTICE, OMBRES, ORDALIES) {
+  'use strict';
+
+  /** regles : son module. nom : sur la carte. entrer : le bouton. vue, titre, mots : l'annonce. dites : ses deux regles, en deux mots. */
+  const LISTE = [
+    { cle: 'corrida', regles: CORRIDA, nom: 'Le tournoi', entrer: 'S\'inscrire', vue: 'dress_arene', titre: 'Le tournoi du Colisée', lieu: 'Dressrosa', dites: 'Six combats, du bloc à la finale. Le fruit d\'Ace pour le vainqueur.' },
+    { cle: 'justice', regles: JUSTICE, nom: 'Le tribunal', entrer: 'Passer la porte', vue: 'enies_toit', titre: 'Le tribunal d\'Enies Lobby', lieu: 'Enies Lobby', dites: 'Dix combats. Après chacun, une amélioration pour l\'un des tiens.' },
+    { cle: 'ombres', regles: OMBRES, nom: 'Les ombres', entrer: 'Entrer seul', vue: 'bark_cimetiere', titre: 'Les ombres de Thriller Bark', lieu: 'Thriller Bark', dites: 'Un seul des tiens entre. Il se bat avec les ombres des vaincus.' },
+    { cle: 'ordalies', regles: ORDALIES, nom: 'Les épreuves', entrer: 'Monter dans la barque', vue: 'ciel_ruines', titre: 'Les épreuves de Skypiea', lieu: 'Skypiea', dites: 'Quatre salles qui changent les règles, puis Ener.' },
+  ];
+  const lire = (p, cle) => LISTE.find((d) => d.cle === cle).regles.lire(p), ouverts = (p) => LISTE.filter((d) => d.regles.ouvert(p));
+  /** Ou l'on en est, en quelques mots. */
+  function etat(p, d) { const { cours, record, reussies } = d.regles.lire(p); return cours ? `Combat ${cours.fait + 1} sur ${d.regles.TOTAL}` : reussies ? `Réussi ${reussies} fois` : record ? `Record : ${record} sur ${d.regles.TOTAL}` : `${d.regles.TOTAL} combats`; }
+  const enCours = (p) => ouverts(p).find((d) => d.regles.lire(p).cours) || null;
+
+  /** Les enseignes de cette mer : [{ ile, n }]. ouvrir(cle). */
+  const enseignes = (el, p, ouvrir) => ouverts(p).map((d) => ({ ile: d.regles.ILE, n: el('button', { classe: `ile donjon dansile${d.regles.lire(p).cours ? '' : ' repos-doux'}`, 'data-donjon': d.cle, 'aria-label': `${d.titre}. ${etat(p, d)}`, clic: () => ouvrir(d.cle) }, el('b', {}, d.nom), el('small', {}, etat(p, d))) }));
+  /** Sa ligne, dans le panneau de cette ile. null s'il n'y en a pas, ou s'il est ferme. */
+  function ligne(el, p, ile, ouvrir) { const d = ouverts(p).find((x) => x.regles.ILE === ile); return d ? el('div', { classe: 'donjon-ligne' }, el('p', {}, el('b', {}, `${d.nom}. `), `${etat(p, d)}.`), el('button', { classe: 'petit', clic: () => ouvrir(d.cle) }, d.regles.lire(p).cours ? 'Reprendre' : d.entrer)) : null; }
+  /** Ceux qui viennent de s'ouvrir, et la partie ou c'est note. */
+  function nouveaux(p) { const l = ouverts(p).filter((d) => !(p.series || {})[d.cle]); return { l, p: l.reduce((q, d) => d.regles.garder(q, {}), p) }; }
+  /** L'annonce, une seule fois. La promesse donne la cle de celui ou l'on va tout de suite, ou null. */
+  function presenter(el, l) {
+    return new Promise((fini) => {
+      let va = null; const seul = l.length === 1 ? l[0] : null, oui = seul && el('button', { classe: 'principal', clic: () => { va = seul.cle; d.close(); } }, 'Y aller maintenant'), non = el('button', { classe: seul ? '' : 'principal', clic: () => d.close() }, seul ? 'Plus tard' : 'Voir la carte');
+      const d = el('dialog', { classe: 'partance prison rouvert', 'aria-label': seul ? seul.titre : 'De nouveaux donjons' }, el('div', { classe: 'partance-vue', 'aria-hidden': 'true' }, el('img', { src: `assets/scenes/${l[0].vue}.jpg`, alt: '' })),
+        el('div', { classe: 'partance-mots' }, el('p', { classe: 'partance-titre' }, seul ? `${seul.lieu} n'a pas fini avec toi` : 'Ces îles n\'ont pas fini avec toi'), el('h2', {}, seul ? seul.titre : `${l.length} nouveaux donjons`), el('ul', { classe: 'prison-regles' }, ...l.map((x) => el('li', {}, el('b', {}, seul ? 'Ce qui t\'attend' : `${x.lieu} : ${x.nom[0].toLowerCase()}${x.nom.slice(1)}`), el('span', {}, x.dites)))),
+          el('div', { classe: 'rangee' }, oui, non), el('p', { classe: 'partance-reste' }, 'Tu les retrouveras sur la carte, au-dessus de leur île.')));
+      d.addEventListener('close', () => { d.remove(); fini(va); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); (oui || non).focus();
+    });
+  }
+  return { LISTE, lire, ouverts, etat, enCours, enseignes, ligne, nouveaux, presenter };
+})(typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CORRIDA !== 'undefined' ? CORRIDA : require('./corrida.js'), typeof JUSTICE !== 'undefined' ? JUSTICE : require('./justice.js'), typeof OMBRES !== 'undefined' ? OMBRES : require('./ombres.js'), typeof ORDALIES !== 'undefined' ? ORDALIES : require('./ordalies.js'));
+if (typeof module !== 'undefined') module.exports = DONJONS;
+
+;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -9034,9 +9281,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function ecranCarte() {
       const vise = ileChoisie && P.ile(ileChoisie), hauteOuverte = D.ILES.some((i) => i.mer === 2 && ouverte(i)), mer = merVue || (vise && vise.mer) || (hauteOuverte ? 2 : 1), iles = dansMer(mer), but = conseillee(iles), choisie = iles.find((i) => i.id === ileChoisie && ouverte(i)) || but;
       const voiles = large.voiles(mer), proie = large.visee(voiles), flotte = large.flotte(mer, iles, voiles, proie || choisie), { murs, noms } = D.MERS[mer], longueur = CAP.largeur(iles), relief = ctx.mer(iles, { ...partie, mer, teinte: N.teinte(partie), flotte, murs, noms, large: longueur, centre: hublot.avancer }, mer), montre = proie || choisie; merVue = mer; SONS.musique(AIRS.pourMer(mer), choisie ? AIRS.pourLieu({ ile: choisie.id, zone: 'ile', biome: choisie.biome }) : null);
-      changerSaison(); annoncerDonjon(); const refaire = (ou) => { ecranCarte(); const b = scene.querySelector(ou); if (b) b.focus({ preventScroll: true }); };
+      changerSaison(); annoncerDonjon().then((parti) => { if (!parti) annoncerSeries(); }); const refaire = (ou) => { ecranCarte(); const b = scene.querySelector(ou); if (b) b.focus({ preventScroll: true }); };
       const bas = CARTOUCHE.ratelier(el, partie, { mer, ouvertes: hauteOuverte ? [1, 2] : [1], vue: vueEncadre, mener, journal: ouvrirJournal, voir: (vue) => { vueEncadre = vue; refaire(`[data-vue="${vue}"]`); }, voirMer: (m) => { merVue = m; ileChoisie = null; large.viser(null); refaire(`[data-mer="${m}"]`); } });
-      const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))], prison = iles.find((i) => i.id === DONJON.ILE), enseigne = prison && DESCENTE.enseigne(el, partie, descente.ouvrir); if (enseigne) reperes.push({ n: enseigne, q: prison });
+      const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))], prison = iles.find((i) => i.id === DONJON.ILE), enseigne = prison && DESCENTE.enseigne(el, partie, descente.ouvrir); if (enseigne) reperes.push({ n: enseigne, q: prison }); DONJONS.enseignes(el, partie, ouvrirSerie).forEach(({ ile, n }) => { const q = iles.find((i) => i.id === ile); if (q) reperes.push({ n, q }); });
       const calme = large.calme(), page = el('div', { classe: 'mer' + (relief.fond ? ' relief' : '') }, nappe, ...reperes.map((x) => x.n)), points = iles.map((i) => ({ q: i, classe: gagnee(i) ? 'gagnee' : ouverte(i) ? 'ouverte' : '' }));
       afficher(relief.fond, barre('carte'), page, calme, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); payerCompletes(); feterCompletes(); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
     }
@@ -9053,7 +9300,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     const troupe = (equipes) => CARTOUCHE.troupe(el, ctx.moteur().vignette, equipes);
-    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : null, annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
+    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : DONJONS.ligne(el, partie, i.id, ouvrirSerie), annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
 
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
@@ -9091,6 +9338,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
 
     /** Le donjon d'Impel Down : ses ecrans sont dans descente.js. On en sort la ou l'on y est entre, sur l'ile ou sur la carte. */
     const descente = DESCENTE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, noter: { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats }, prix: { ecus, planches, pieces, tournees }, equipage: () => ecranEquipage(), sortir: () => (partie.escale ? ecranIle() : ecranCarte()), fruit: (cle) => ouvrirFruit(cle, true), quitter: ctx.quitter });
+    /** Les donjons des iles (donjons.js), chacun avec son ecran. */
+    const outilsSerie = { partie: () => partie, avancer, livrer, lecon, noter: { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats }, prix: { ecus, planches, pieces, tournees }, equipage: () => ecranEquipage(), sortir: () => (partie.escale ? ecranIle() : ecranCarte()), fruit: (cle) => ouvrirFruit(cle, true), quitter: ctx.quitter };
+    const series = { corrida: TABLEAU_CORRIDA.creer(ctx, outilsSerie), ...Object.fromEntries([['justice', JUSTICE_ECRAN], ['ombres', OMBRES_ECRAN], ['ordalies', ORDALIES_ECRAN]].map(([cle, e]) => [cle, SERIE_ECRAN.creer(ctx, outilsSerie, e.fiche)])) }, ouvrirSerie = (cle) => { SONS.jouer('clic'); series[cle].ouvrir(); };
 
     // --- victoire --------------------------------------------------------------------------------
     function blocRenom([avant, apres]) {
@@ -9138,11 +9388,13 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     /** Une seule fois, quand l'histoire d'Impel Down est finie : son donjon s'ouvre. */
     /** Une seule fois, des que l'histoire d'Impel Down est finie : la prison devient un donjon. Vrai si l'on y descend tout de suite. */
     async function annoncerDonjon() { if (partie.donjon || !DONJON.ouvert(partie)) return false; avancer({ ...partie, donjon: DONJON.lire(partie) }, true); SONS.jouer('cloche'); const oui = await DESCENTE.presenter(el); if (oui) { marche.fermer(); descente.ouvrir(); } return oui; }
+    /** De meme pour les donjons des iles. Vrai si l'on y va tout de suite. */
+    async function annoncerSeries() { const { l, p } = DONJONS.nouveaux(partie); if (!l.length) return false; avancer(p, true); SONS.jouer('cloche'); const cle = await DONJONS.presenter(el, l); if (cle) { marche.fermer(); ouvrirSerie(cle); } return Boolean(cle); }
     const mettreLeCap = (i) => { avancer(E.quitter(partie)); marche.fermer(); ileChoisie = merVue = null; accoster(i); };
     /** L'histoire d'ici est finie : on part pour l'ile suivante, ou on reste. Vrai si l'on part. */
     async function demanderCap() {
       if (aFeter.length) { await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); await feterCompletes(); if (!enPartance) return false; }
-      if (await annoncerDonjon()) { enPartance = null; return true; }
+      if (await annoncerDonjon() || await annoncerSeries()) { enPartance = null; return true; }
       const ici = icon(), vers = P.ile(enPartance); enPartance = null; await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); SONS.jouer('cloche');
       const part = await PARTANCE.demander({ ici, vers, niveau: P.ennemisDe(partie, vers.id)[0].niveau, moyen: P.niveauMoyen(partie), reste: E.reste(partie, ici.id) }, { el, vignette: ctx.moteur().vignette, chef: P.imageDe(partie, partie.equipe[0]) }); if (part) mettreLeCap(vers); return part;
     }
@@ -9326,7 +9578,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function oublierVues() { regarde = null; ileChoisie = null; merVue = null; vueEquipage = EQUIPAGE.VUE; quai = { ...CHANTIER.VUE }; vus.equipage = []; vus.chantier = []; large.oublier(); hublot.oublier(); }
     function reprendre(sauvee) {
       const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = HORIZON.eveiller(FLOTTE.accorder(p)); oublierVues(); if (interrompu) avancer(p);
-      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (HORIZON.FIN.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
+      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } { const d = DONJONS.enCours(partie); if (d) { series[d.cle].ouvrir(); return; } } if (HORIZON.FIN.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
       if (auPrologue()) prologue(montrer); else if (aRattraper().length) rattraper().then(montrer); else montrer();
     }
     /** Les moments de l'ile en cours dont la scene n'a pas eu le temps de se jouer : le jeu a ete ferme juste avant. */
@@ -9357,7 +9609,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN);
 
 ;
 // Aide « Comment jouer » : les regles rangees par themes, un theme a la fois. Les conseils de combat (conseils.js) font le reste.
@@ -9406,6 +9658,7 @@ var AIDE = (function (MEMENTO) {
       ['Chantier', 'Berrys et planches agrandissent les salles du navire. Confie chacune à quelqu\'un de la réserve : à sa place, il fait bien mieux. Les pièces gagnées sur les îles se montent ici. Chaque navire a ses salles, sa spécialité et sa rareté : plus il est rare, plus toutes ses salles rapportent.'],
       ['Abordages', 'Des voiles croisent sur la carte. Clique-les pour les aborder : on se bat d\'un pont à l\'autre, avec de l\'eau entre les coques. Une jauge dit le danger : plus un navire est dur à battre, plus il rapporte de berrys, de planches et de pièces d\'évolution.'], ['Toutes les quinze prises', 'La mer se vide dix minutes, le temps de te préparer, puis quelqu\'un vient : un vaisseau de la Marine, ou un roi des mers, chacun son tour. Il est bien plus fort et rapporte bien plus. Battu, il laisse ressortir quinze navires. S\'il te bat trois fois, il commence à faiblir. Les amiraux ne comptent pas.'], ['Bêtes de mer', 'En route vers une île, une bête peut surgir. Certaines se laissent fuir, d\'autres barrent la route. Abats la plus grosse. Elle paie selon son danger, et la première victoire sur chacune double ses pièces.'], ['Navires amiraux', 'Six grands navires, trois par mer. Chacun garde un ordre de bord et un emblème pour tes voiles.'],
       ['Le donjon d\'Impel Down', 'Il s\'ouvre quand l\'histoire de l\'île est finie. Huit étages : plus tu descends, plus c\'est dur et plus ton sac se remplit. Après chaque étage, remonte avec, ou continue. Une défaite, et il est perdu. Trois descentes, puis une heure d\'attente.'],
+      ['Les donjons des îles', 'Quatre îles en gardent un, une fois leur histoire finie : le tournoi du Colisée à Dressrosa, le tribunal d\'Enies Lobby, les ombres de Thriller Bark et les épreuves de Skypiea. Une défaite, et tout est à refaire, mais tu peux revenir autant que tu veux.'],
       ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.'], ['Naufrage', 'Un abordage qui traîne finit mal : à la longue, l\'eau gagne les ponts.'],
     ] },
     { nom: 'Le Log Pose', regles: [
@@ -10125,25 +10378,38 @@ var LIAISON = (function () {
 if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
-// En ligne : previent le joueur quand une nouvelle version du jeu est sortie depuis qu'il a ouvert la page.
+// La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
+var EDITION = { version: '2026-12-29 15:50' };
+if (typeof module !== 'undefined') module.exports = EDITION;
+
+;
+// Previent le joueur quand une nouvelle version du jeu est sortie depuis qu'il a ouvert la page.
 // La page porte sa version (balise « version-du-jeu ») et le site celle du jour (version.json) : les deux sont ecrites par recherche/outils/publier.py.
-var NOUVEAUTE = (function () {
+// Sur le PC, pas de site : la page relit js/edition.js, que recherche/outils/livrer.py date a chaque livraison.
+var NOUVEAUTE = (function (EDITION) {
   'use strict';
 
   const CHAQUE = 3 * 60e3, OCCUPE = 5e3, PLUS_TARD = 30 * 60e3, AU_RETOUR = 20e3; // en ms : entre deux regards, tant qu'il se bat, apres « Plus tard », et le moins entre deux regards en revenant sur l'onglet
-  const FICHIER = 'version.json';
-  /** La version que porte cette page. null hors ligne : rien a surveiller. */
+  const FICHIER = 'version.json', SUR_PLACE = 'js/edition.js';
+  /** La version que porte cette page. null hors ligne. */
   const mienne = (doc) => { const m = doc.querySelector('meta[name="version-du-jeu"]'); return m ? m.content : null; };
+  /** L'edition de cette page quand elle est ouverte depuis le PC, sinon null. */
+  const surPlace = (ou) => (ou && ou.protocol === 'file:' ? EDITION.version : null);
+  /** Son jour et son heure, a montrer : « 29/12 à 15h30 ». */
+  const dire = () => { const m = /^\d{4}-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(EDITION.version); return m ? `${m[2]}/${m[1]} à ${m[3]}h${m[4]}` : ''; };
   /** Vrai si le site en est a une autre version. Une reponse illisible ne dit rien. */
   const depassee = (ici, recue) => Boolean(ici && recue && typeof recue.version === 'string' && recue.version && recue.version !== ici);
   async function demander() { try { const r = await fetch(`${FICHIER}?x=${Date.now()}`, { cache: 'no-store' }); return r.ok ? await r.json() : null; } catch { return null; } } // pas de reseau : on regardera plus tard
 
+  /** Relit l'edition sur le disque : le navigateur refuse fetch entre deux fichiers, mais pas un script de plus. Il redonne EDITION, on lit la neuve. */
+  const relire = () => new Promise((fini) => { const s = document.createElement('script'), rendre = (v) => { s.remove(); fini(v); }; s.src = `${SUR_PLACE}?x=${Date.now()}`; s.onload = () => rendre({ version: window.EDITION.version }); s.onerror = () => rendre(null); document.head.append(s); });
+
   /**
-   * Surveille le site tant que la page est ouverte, et montre le bandeau une fois.
+   * Surveille le site, ou le dossier du jeu, tant que la page est ouverte, et montre le bandeau une fois.
    * @param {{ el: Function, dans: () => HTMLElement, occupe: () => boolean, chercher?: () => Promise<object | null>, recharger?: () => void }} o occupe : il se bat ou regarde une scene, on attend.
    */
-  function veiller({ el, dans, occupe, chercher = demander, recharger = () => location.reload() }) {
-    const ici = mienne(document); if (!ici) return false; let bandeau = null, calme = 0, dernier = Date.now(), minuteur = 0;
+  function veiller({ el, dans, occupe, chercher = mienne(document) ? demander : relire, recharger = () => location.reload() }) {
+    const ici = mienne(document) || surPlace(location); if (!ici) return false; let bandeau = null, calme = 0, dernier = Date.now(), minuteur = 0;
     const planifier = (ms, f) => { clearTimeout(minuteur); minuteur = setTimeout(f, ms); };
     function montrer() {
       if (occupe()) { planifier(OCCUPE, montrer); return; } if (bandeau) return;
@@ -10156,8 +10422,8 @@ var NOUVEAUTE = (function () {
     planifier(CHAQUE, regarder); return true;
   }
 
-  return { mienne, depassee, veiller };
-})();
+  return { mienne, surPlace, dire, depassee, veiller };
+})(typeof EDITION !== 'undefined' ? EDITION : require('./edition.js'));
 if (typeof module !== 'undefined') module.exports = NOUVEAUTE;
 
 ;
@@ -10549,7 +10815,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
     const menu = el('nav', { classe: 'titre-menu' },
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
-    afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
+    afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('small', { classe: 'edition' }, `Version du ${NOUVEAUTE.dire()}`), el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
     if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir();
   }
 

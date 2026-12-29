@@ -7,7 +7,7 @@
 <script src="gardien.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cap Tempête</title>
-<meta name="version-du-jeu" content="df3f1b913052">
+<meta name="version-du-jeu" content="293ef36d8a93">
 <meta name="description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
 <meta property="og:title" content="Cap Tempête">
 <meta property="og:description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="css/combat.css?v=bdeeb4e501">
 <link rel="stylesheet" href="css/transe.css?v=551f0ed27f">
 <link rel="stylesheet" href="css/tutoriel.css?v=dbb325f2f3">
-<link rel="stylesheet" href="css/carte.css?v=9f0918700b">
+<link rel="stylesheet" href="css/carte.css?v=9abfa16301">
 <link rel="stylesheet" href="css/etoiles.css?v=fec1312ab8">
 <link rel="stylesheet" href="css/menus.css?v=43b6b3dc50">
 <link rel="stylesheet" href="css/taverne.css?v=95f627b44f">
@@ -35,12 +35,14 @@
 <link rel="stylesheet" href="css/logpose.css?v=35d90be4a8">
 <link rel="stylesheet" href="css/horizon.css?v=878a169589">
 <link rel="stylesheet" href="css/rire.css?v=16577c8358">
+<link rel="stylesheet" href="css/corrida.css?v=06cc3be44a">
+<link rel="stylesheet" href="css/series.css?v=4384300326">
 <link rel="stylesheet" href="css/marche.css?v=d9ff1499aa">
 <link rel="stylesheet" href="css/theatre.css?v=6b66b445aa">
 <link rel="stylesheet" href="css/bilan.css?v=bd0126584e">
 <link rel="stylesheet" href="css/modes.css?v=7a0318c757">
 <link rel="stylesheet" href="css/notes.css?v=6f0e3a4d1c">
-<link rel="stylesheet" href="css/reglages.css?v=e9464338cf">
+<link rel="stylesheet" href="css/reglages.css?v=538f616e1a">
 <link rel="stylesheet" href="css/une.css?v=c437f0e2cd">
 <link rel="stylesheet" href="css/pad.css?v=268cd11c48">
 <link rel="stylesheet" href="css/bandeau.css?v=801e9bbd0e">
@@ -104,14 +106,15 @@
 <link rel="preload" as="script" href="js/choeur.js?v=209c0b2f84">
 <link rel="preload" as="script" href="js/talents.js?v=dfb366d3b4">
 <link rel="preload" as="script" href="js/fruitier.js?v=48009e4170">
-<link rel="preload" as="script" href="js/dons.js?v=c9b78f6a03">
+<link rel="preload" as="script" href="js/rokushiki.js?v=1b5c234c27">
+<link rel="preload" as="script" href="js/dons.js?v=5639037b7a">
 <link rel="preload" as="script" href="js/divins.js?v=8d089a8b1d">
 <link rel="preload" as="script" href="js/soigneurs.js?v=963a47433f">
 <link rel="preload" as="script" href="js/histoire.js?v=940c75a090">
 <link rel="preload" as="script" href="js/maitrise.js?v=172331b079">
 <link rel="preload" as="script" href="js/puissance.js?v=208c1f44fc">
-<link rel="preload" as="script" href="js/phases.js?v=50474e4acc">
-<link rel="preload" as="script" href="js/regles.js?v=dd2a7d4733">
+<link rel="preload" as="script" href="js/phases.js?v=df226a98e2">
+<link rel="preload" as="script" href="js/regles.js?v=3358a5cc72">
 <link rel="preload" as="script" href="js/transe.js?v=ea3575f6f8">
 <link rel="preload" as="script" href="js/ordres.js?v=a93398c86f">
 <link rel="preload" as="script" href="js/arenes.js?v=b4767ca7ed">
@@ -131,9 +134,9 @@
 <link rel="preload" as="script" href="js/rivaux.js?v=794e3c01aa">
 <link rel="preload" as="script" href="js/haki.js?v=fa0cab2aae">
 <link rel="preload" as="script" href="js/chasses.js?v=1b8ee49938">
-<link rel="preload" as="script" href="js/exploits.js?v=dc56b90bc9">
+<link rel="preload" as="script" href="js/exploits.js?v=7b6cd73108">
 <link rel="preload" as="script" href="js/etoiles.js?v=1123486b26">
-<link rel="preload" as="script" href="js/partie.js?v=5539749eb9">
+<link rel="preload" as="script" href="js/partie.js?v=4f5f4ac608">
 <link rel="preload" as="script" href="js/danger.js?v=a3b0192fd1">
 <link rel="preload" as="script" href="js/entrainement.js?v=7c01e7215d">
 <link rel="preload" as="script" href="js/messager.js?v=d541885d8f">
@@ -143,10 +146,10 @@
 <link rel="preload" as="script" href="js/mondial.js?v=da40d8889f">
 <link rel="preload" as="script" href="js/taverne.js?v=8e32e26e33">
 <link rel="preload" as="script" href="js/loi.js?v=fba97be295">
-<link rel="preload" as="script" href="js/renommee.js?v=7e1125bc01">
-<link rel="preload" as="script" href="js/coffres.js?v=822b996ea1">
+<link rel="preload" as="script" href="js/renommee.js?v=5ec181a43e">
+<link rel="preload" as="script" href="js/coffres.js?v=dec365838d">
 <link rel="preload" as="script" href="js/paie.js?v=fc6cc55e33">
-<link rel="preload" as="script" href="js/classe.js?v=300052febd">
+<link rel="preload" as="script" href="js/classe.js?v=48644f1cac">
 <link rel="preload" as="script" href="js/marche.js?v=632f942132">
 <link rel="preload" as="script" href="js/plans.js?v=80673755ee">
 <link rel="preload" as="script" href="js/placettes.js?v=da7e5a2a76">
@@ -246,6 +249,7 @@
 <link rel="preload" as="script" href="js/heures.js?v=5f58863d09">
 <link rel="preload" as="script" href="js/contrees.js?v=7a39e4d4b1">
 <link rel="preload" as="script" href="js/laugh_tale.js?v=a4e0ba276d">
+<link rel="preload" as="script" href="js/arene_corrida.js?v=9e16cb09f0">
 <link rel="preload" as="script" href="js/silhouettes.js?v=b1a7c4585d">
 <link rel="preload" as="script" href="js/cap.js?v=af0136d5a8">
 <link rel="preload" as="script" href="js/hublot.js?v=65dcb06fa1">
@@ -268,7 +272,7 @@
 <link rel="preload" as="script" href="js/formes2d.js?v=20539c043b">
 <link rel="preload" as="script" href="js/anneau.js?v=86aafcd9e7">
 <link rel="preload" as="script" href="js/foudres.js?v=caae3b62a1">
-<link rel="preload" as="script" href="js/rendu.js?v=4de363591f">
+<link rel="preload" as="script" href="js/rendu.js?v=c70b75c1c9">
 <link rel="preload" as="script" href="js/marques2d.js?v=58ce1ff982">
 <link rel="preload" as="script" href="js/hd/textures.js?v=b5330008db">
 <link rel="preload" as="script" href="js/hd/pavages.js?v=617c1e1173">
@@ -297,7 +301,7 @@
 <link rel="preload" as="script" href="js/hd/eaux3d.js?v=7f464a1004">
 <link rel="preload" as="script" href="js/hd/coraux3d.js?v=a62d28a7b0">
 <link rel="preload" as="script" href="js/hd/epaves3d.js?v=035f7ebe2c">
-<link rel="preload" as="script" href="js/hd/foules3d.js?v=d21063eef5">
+<link rel="preload" as="script" href="js/hd/foules3d.js?v=ee2e82af02">
 <link rel="preload" as="script" href="js/hd/portraits3d.js?v=42c2183d64">
 <link rel="preload" as="script" href="js/hd/photos3d.js?v=00c1eaaf8e">
 <link rel="preload" as="script" href="assets/statues.js?v=4187af2567">
@@ -352,6 +356,7 @@
 <link rel="preload" as="script" href="js/hd/reperes_bourgs32.js?v=977395d0ee">
 <link rel="preload" as="script" href="js/hd/reperes_bourgs33.js?v=ffb6a0ac66">
 <link rel="preload" as="script" href="js/hd/reperes_rire.js?v=eff34df889">
+<link rel="preload" as="script" href="js/hd/corrida3d.js?v=fb561deb4f">
 <link rel="preload" as="script" href="js/hd/cachettes3d.js?v=6f32bad63d">
 <link rel="preload" as="script" href="js/hd/falaises3d.js?v=466faf8707">
 <link rel="preload" as="script" href="js/hd/relief3d.js?v=3031fd3047">
@@ -359,7 +364,7 @@
 <link rel="preload" as="script" href="js/hd/finesse3d.js?v=79f9b0e0d4">
 <link rel="preload" as="script" href="js/hd/amers.js?v=bf554870f6">
 <link rel="preload" as="script" href="js/hd/horizons3d.js?v=5246605867">
-<link rel="preload" as="script" href="js/hd/zone3d.js?v=640ac39d2b">
+<link rel="preload" as="script" href="js/hd/zone3d.js?v=5d1a211103">
 <link rel="preload" as="script" href="js/hd/arene3d.js?v=d8831072c0">
 <link rel="preload" as="script" href="js/hd/flotte3d.js?v=4408411a26">
 <link rel="preload" as="script" href="js/hd/flotte_recettes.js?v=620443a07b">
@@ -377,7 +382,7 @@
 <link rel="preload" as="script" href="js/hd/camera.js?v=9705b433c8">
 <link rel="preload" as="script" href="js/hd/image.js?v=c912ddac42">
 <link rel="preload" as="script" href="js/hd/voiles3d.js?v=254fda597d">
-<link rel="preload" as="script" href="js/hd/vuehd.js?v=7fffa4adde">
+<link rel="preload" as="script" href="js/hd/vuehd.js?v=012a91821c">
 <link rel="preload" as="script" href="js/fiches.js?v=6ad5059cfe">
 <link rel="preload" as="script" href="js/memento.js?v=aa8a42b74a">
 <link rel="preload" as="script" href="js/emotes.js?v=dc0202d98b">
@@ -387,7 +392,7 @@
 <link rel="preload" as="script" href="js/lueurs.js?v=39fd55c090">
 <link rel="preload" as="script" href="js/transe_scene.js?v=6d9e48229c">
 <link rel="preload" as="script" href="js/phase_scene.js?v=4c3e94c387">
-<link rel="preload" as="script" href="js/combat.js?v=ef7a533541">
+<link rel="preload" as="script" href="js/combat.js?v=3cbcbb195b">
 <link rel="preload" as="script" href="js/apercu.js?v=e09947646a">
 <link rel="preload" as="script" href="js/carnet.js?v=294710ae10">
 <link rel="preload" as="script" href="js/arene.js?v=bf88c5e09d">
@@ -395,7 +400,7 @@
 <link rel="preload" as="script" href="js/sillage.js?v=46600eff4d">
 <link rel="preload" as="script" href="js/voyage.js?v=3d636c4696">
 <link rel="preload" as="script" href="js/trempes.js?v=9c37d2bb3a">
-<link rel="preload" as="script" href="js/escale.js?v=fc0db08a1f">
+<link rel="preload" as="script" href="js/escale.js?v=c38d1e2813">
 <link rel="preload" as="script" href="js/donjon.js?v=24aa4d49d5">
 <link rel="preload" as="script" href="js/buts.js?v=6a306ac267">
 <link rel="preload" as="script" href="js/bati2d.js?v=f8a9c0fed1">
@@ -416,7 +421,7 @@
 <link rel="preload" as="script" href="js/promenade.js?v=8533c29963">
 <link rel="preload" as="script" href="js/pieces2d.js?v=9343fbc495">
 <link rel="preload" as="script" href="js/ile_complete.js?v=9ad99b78fe">
-<link rel="preload" as="script" href="js/cartouche.js?v=35603fbb80">
+<link rel="preload" as="script" href="js/cartouche.js?v=0bcca96ee1">
 <link rel="preload" as="script" href="js/festin.js?v=f8026734eb">
 <link rel="preload" as="script" href="js/surgir.js?v=81a7fe9b05">
 <link rel="preload" as="script" href="js/embarquer.js?v=5ac8f86db8">
@@ -430,10 +435,15 @@
 <link rel="preload" as="script" href="js/tableau.js?v=7cc52a23af">
 <link rel="preload" as="script" href="js/aiguilles.js?v=ab52106cbe">
 <link rel="preload" as="script" href="js/assaut.js?v=6146db94f6">
-<link rel="preload" as="script" href="js/compagnons.js?v=c685d70070">
+<link rel="preload" as="script" href="js/compagnons.js?v=338441ebcc">
 <link rel="preload" as="script" href="js/panneaux.js?v=83a3190785">
 <link rel="preload" as="script" href="js/rire.js?v=8c895220c1">
 <link rel="preload" as="script" href="js/derniere_ile.js?v=84fb475afc">
+<link rel="preload" as="script" href="js/series.js?v=7fdd922fec">
+<link rel="preload" as="script" href="js/corrida.js?v=976c41185b">
+<link rel="preload" as="script" href="js/justice.js?v=78bffee342">
+<link rel="preload" as="script" href="js/ombres.js?v=8163ae50fc">
+<link rel="preload" as="script" href="js/ordalies.js?v=f5fe82c9c2">
 <link rel="preload" as="script" href="js/horizon.js?v=4c4726a129">
 <link rel="preload" as="script" href="js/pantin.js?v=5b881a6933">
 <link rel="preload" as="script" href="js/affiche.js?v=ef7e5d8f51">
@@ -445,7 +455,7 @@
 <link rel="preload" as="script" href="js/une.js?v=4817d219e3">
 <link rel="preload" as="script" href="js/sacre.js?v=5e5373e076">
 <link rel="preload" as="script" href="js/levee.js?v=edaf4a57f9">
-<link rel="preload" as="script" href="js/tirage.js?v=9b7e090665">
+<link rel="preload" as="script" href="js/tirage.js?v=daebdd46ef">
 <link rel="preload" as="script" href="js/lexique.js?v=8dddd65d36">
 <link rel="preload" as="script" href="js/comptoir.js?v=d267609194">
 <link rel="preload" as="script" href="js/glisser.js?v=3754149a7e">
@@ -458,8 +468,14 @@
 <link rel="preload" as="script" href="js/colisee.js?v=8cb691f895">
 <link rel="preload" as="script" href="js/palmares.js?v=9358694412">
 <link rel="preload" as="script" href="js/evoluer.js?v=255b0eba60">
-<link rel="preload" as="script" href="js/campagne.js?v=f877f9b153">
-<link rel="preload" as="script" href="js/aide.js?v=d71f9d618b">
+<link rel="preload" as="script" href="js/tableau_corrida.js?v=a6ad1d9c35">
+<link rel="preload" as="script" href="js/serie_ecran.js?v=f6c719ecf4">
+<link rel="preload" as="script" href="js/justice_ecran.js?v=59de896891">
+<link rel="preload" as="script" href="js/ombres_ecran.js?v=846444f15e">
+<link rel="preload" as="script" href="js/ordalies_ecran.js?v=9d39c45f43">
+<link rel="preload" as="script" href="js/donjons.js?v=2f8b403e51">
+<link rel="preload" as="script" href="js/campagne.js?v=04c091e867">
+<link rel="preload" as="script" href="js/aide.js?v=f878ee7132">
 <link rel="preload" as="script" href="js/telegraphe.js?v=30a4aedae3">
 <link rel="preload" as="script" href="js/releve.js?v=0e211e9ff0">
 <link rel="preload" as="script" href="js/plein_ecran.js?v=91c8c1252d">
@@ -471,9 +487,10 @@
 <link rel="preload" as="script" href="js/cliche.js?v=3b3ee0f1a8">
 <link rel="preload" as="script" href="js/notes.js?v=5b650d3d98">
 <link rel="preload" as="script" href="js/liaison.js?v=74a6a5ff83">
-<link rel="preload" as="script" href="js/nouveaute.js?v=f29f05fe9c">
+<link rel="preload" as="script" href="js/edition.js?v=ec049f7aea">
+<link rel="preload" as="script" href="js/nouveaute.js?v=bfd44570ae">
 <link rel="preload" as="script" href="js/bloc.js?v=601befe053">
-<link rel="preload" as="script" href="js/ecrans.js?v=1b9bba78ae">
+<link rel="preload" as="script" href="js/ecrans.js?v=951d9475f1">
 </head>
 <body>
 <div id="cadre"><main id="scene"><p class="chargement" role="status">Cap Tempête<br>Ouverture…</p></main></div>
@@ -538,14 +555,15 @@
 <script src="js/choeur.js?v=209c0b2f84"></script>
 <script src="js/talents.js?v=dfb366d3b4"></script>
 <script src="js/fruitier.js?v=48009e4170"></script>
-<script src="js/dons.js?v=c9b78f6a03"></script>
+<script src="js/rokushiki.js?v=1b5c234c27"></script>
+<script src="js/dons.js?v=5639037b7a"></script>
 <script src="js/divins.js?v=8d089a8b1d"></script>
 <script src="js/soigneurs.js?v=963a47433f"></script>
 <script src="js/histoire.js?v=940c75a090"></script>
 <script src="js/maitrise.js?v=172331b079"></script>
 <script src="js/puissance.js?v=208c1f44fc"></script>
-<script src="js/phases.js?v=50474e4acc"></script>
-<script src="js/regles.js?v=dd2a7d4733"></script>
+<script src="js/phases.js?v=df226a98e2"></script>
+<script src="js/regles.js?v=3358a5cc72"></script>
 <script src="js/transe.js?v=ea3575f6f8"></script>
 <script src="js/ordres.js?v=a93398c86f"></script>
 <script src="js/arenes.js?v=b4767ca7ed"></script>
@@ -565,9 +583,9 @@
 <script src="js/rivaux.js?v=794e3c01aa"></script>
 <script src="js/haki.js?v=fa0cab2aae"></script>
 <script src="js/chasses.js?v=1b8ee49938"></script>
-<script src="js/exploits.js?v=dc56b90bc9"></script>
+<script src="js/exploits.js?v=7b6cd73108"></script>
 <script src="js/etoiles.js?v=1123486b26"></script>
-<script src="js/partie.js?v=5539749eb9"></script>
+<script src="js/partie.js?v=4f5f4ac608"></script>
 <script src="js/danger.js?v=a3b0192fd1"></script>
 <script src="js/entrainement.js?v=7c01e7215d"></script>
 <script src="js/messager.js?v=d541885d8f"></script>
@@ -577,10 +595,10 @@
 <script src="js/mondial.js?v=da40d8889f"></script>
 <script src="js/taverne.js?v=8e32e26e33"></script>
 <script src="js/loi.js?v=fba97be295"></script>
-<script src="js/renommee.js?v=7e1125bc01"></script>
-<script src="js/coffres.js?v=822b996ea1"></script>
+<script src="js/renommee.js?v=5ec181a43e"></script>
+<script src="js/coffres.js?v=dec365838d"></script>
 <script src="js/paie.js?v=fc6cc55e33"></script>
-<script src="js/classe.js?v=300052febd"></script>
+<script src="js/classe.js?v=48644f1cac"></script>
 <script src="js/marche.js?v=632f942132"></script>
 <script src="js/plans.js?v=80673755ee"></script>
 <script src="js/placettes.js?v=da7e5a2a76"></script>
@@ -680,6 +698,7 @@
 <script src="js/heures.js?v=5f58863d09"></script>
 <script src="js/contrees.js?v=7a39e4d4b1"></script>
 <script src="js/laugh_tale.js?v=a4e0ba276d"></script>
+<script src="js/arene_corrida.js?v=9e16cb09f0"></script>
 <script src="js/silhouettes.js?v=b1a7c4585d"></script>
 <script src="js/cap.js?v=af0136d5a8"></script>
 <script src="js/hublot.js?v=65dcb06fa1"></script>
@@ -702,7 +721,7 @@
 <script src="js/formes2d.js?v=20539c043b"></script>
 <script src="js/anneau.js?v=86aafcd9e7"></script>
 <script src="js/foudres.js?v=caae3b62a1"></script>
-<script src="js/rendu.js?v=4de363591f"></script>
+<script src="js/rendu.js?v=c70b75c1c9"></script>
 <script src="js/marques2d.js?v=58ce1ff982"></script>
 <script src="js/hd/textures.js?v=b5330008db"></script>
 <script src="js/hd/pavages.js?v=617c1e1173"></script>
@@ -731,7 +750,7 @@
 <script src="js/hd/eaux3d.js?v=7f464a1004"></script>
 <script src="js/hd/coraux3d.js?v=a62d28a7b0"></script>
 <script src="js/hd/epaves3d.js?v=035f7ebe2c"></script>
-<script src="js/hd/foules3d.js?v=d21063eef5"></script>
+<script src="js/hd/foules3d.js?v=ee2e82af02"></script>
 <script src="js/hd/portraits3d.js?v=42c2183d64"></script>
 <script src="js/hd/photos3d.js?v=00c1eaaf8e"></script>
 <script src="assets/statues.js?v=4187af2567"></script>
@@ -786,6 +805,7 @@
 <script src="js/hd/reperes_bourgs32.js?v=977395d0ee"></script>
 <script src="js/hd/reperes_bourgs33.js?v=ffb6a0ac66"></script>
 <script src="js/hd/reperes_rire.js?v=eff34df889"></script>
+<script src="js/hd/corrida3d.js?v=fb561deb4f"></script>
 <script src="js/hd/cachettes3d.js?v=6f32bad63d"></script>
 <script src="js/hd/falaises3d.js?v=466faf8707"></script>
 <script src="js/hd/relief3d.js?v=3031fd3047"></script>
@@ -793,7 +813,7 @@
 <script src="js/hd/finesse3d.js?v=79f9b0e0d4"></script>
 <script src="js/hd/amers.js?v=bf554870f6"></script>
 <script src="js/hd/horizons3d.js?v=5246605867"></script>
-<script src="js/hd/zone3d.js?v=640ac39d2b"></script>
+<script src="js/hd/zone3d.js?v=5d1a211103"></script>
 <script src="js/hd/arene3d.js?v=d8831072c0"></script>
 <script src="js/hd/flotte3d.js?v=4408411a26"></script>
 <script src="js/hd/flotte_recettes.js?v=620443a07b"></script>
@@ -811,7 +831,7 @@
 <script src="js/hd/camera.js?v=9705b433c8"></script>
 <script src="js/hd/image.js?v=c912ddac42"></script>
 <script src="js/hd/voiles3d.js?v=254fda597d"></script>
-<script src="js/hd/vuehd.js?v=7fffa4adde"></script>
+<script src="js/hd/vuehd.js?v=012a91821c"></script>
 <script src="js/fiches.js?v=6ad5059cfe"></script>
 <script src="js/memento.js?v=aa8a42b74a"></script>
 <script src="js/emotes.js?v=dc0202d98b"></script>
@@ -821,7 +841,7 @@
 <script src="js/lueurs.js?v=39fd55c090"></script>
 <script src="js/transe_scene.js?v=6d9e48229c"></script>
 <script src="js/phase_scene.js?v=4c3e94c387"></script>
-<script src="js/combat.js?v=ef7a533541"></script>
+<script src="js/combat.js?v=3cbcbb195b"></script>
 <script src="js/apercu.js?v=e09947646a"></script>
 <script src="js/carnet.js?v=294710ae10"></script>
 <script src="js/arene.js?v=bf88c5e09d"></script>
@@ -829,7 +849,7 @@
 <script src="js/sillage.js?v=46600eff4d"></script>
 <script src="js/voyage.js?v=3d636c4696"></script>
 <script src="js/trempes.js?v=9c37d2bb3a"></script>
-<script src="js/escale.js?v=fc0db08a1f"></script>
+<script src="js/escale.js?v=c38d1e2813"></script>
 <script src="js/donjon.js?v=24aa4d49d5"></script>
 <script src="js/buts.js?v=6a306ac267"></script>
 <script src="js/bati2d.js?v=f8a9c0fed1"></script>
@@ -850,7 +870,7 @@
 <script src="js/promenade.js?v=8533c29963"></script>
 <script src="js/pieces2d.js?v=9343fbc495"></script>
 <script src="js/ile_complete.js?v=9ad99b78fe"></script>
-<script src="js/cartouche.js?v=35603fbb80"></script>
+<script src="js/cartouche.js?v=0bcca96ee1"></script>
 <script src="js/festin.js?v=f8026734eb"></script>
 <script src="js/surgir.js?v=81a7fe9b05"></script>
 <script src="js/embarquer.js?v=5ac8f86db8"></script>
@@ -864,10 +884,15 @@
 <script src="js/tableau.js?v=7cc52a23af"></script>
 <script src="js/aiguilles.js?v=ab52106cbe"></script>
 <script src="js/assaut.js?v=6146db94f6"></script>
-<script src="js/compagnons.js?v=c685d70070"></script>
+<script src="js/compagnons.js?v=338441ebcc"></script>
 <script src="js/panneaux.js?v=83a3190785"></script>
 <script src="js/rire.js?v=8c895220c1"></script>
 <script src="js/derniere_ile.js?v=84fb475afc"></script>
+<script src="js/series.js?v=7fdd922fec"></script>
+<script src="js/corrida.js?v=976c41185b"></script>
+<script src="js/justice.js?v=78bffee342"></script>
+<script src="js/ombres.js?v=8163ae50fc"></script>
+<script src="js/ordalies.js?v=f5fe82c9c2"></script>
 <script src="js/horizon.js?v=4c4726a129"></script>
 <script src="js/pantin.js?v=5b881a6933"></script>
 <script src="js/affiche.js?v=ef7e5d8f51"></script>
@@ -879,7 +904,7 @@
 <script src="js/une.js?v=4817d219e3"></script>
 <script src="js/sacre.js?v=5e5373e076"></script>
 <script src="js/levee.js?v=edaf4a57f9"></script>
-<script src="js/tirage.js?v=9b7e090665"></script>
+<script src="js/tirage.js?v=daebdd46ef"></script>
 <script src="js/lexique.js?v=8dddd65d36"></script>
 <script src="js/comptoir.js?v=d267609194"></script>
 <script src="js/glisser.js?v=3754149a7e"></script>
@@ -892,8 +917,14 @@
 <script src="js/colisee.js?v=8cb691f895"></script>
 <script src="js/palmares.js?v=9358694412"></script>
 <script src="js/evoluer.js?v=255b0eba60"></script>
-<script src="js/campagne.js?v=f877f9b153"></script>
-<script src="js/aide.js?v=d71f9d618b"></script>
+<script src="js/tableau_corrida.js?v=a6ad1d9c35"></script>
+<script src="js/serie_ecran.js?v=f6c719ecf4"></script>
+<script src="js/justice_ecran.js?v=59de896891"></script>
+<script src="js/ombres_ecran.js?v=846444f15e"></script>
+<script src="js/ordalies_ecran.js?v=9d39c45f43"></script>
+<script src="js/donjons.js?v=2f8b403e51"></script>
+<script src="js/campagne.js?v=04c091e867"></script>
+<script src="js/aide.js?v=f878ee7132"></script>
 <script src="js/telegraphe.js?v=30a4aedae3"></script>
 <script src="js/releve.js?v=0e211e9ff0"></script>
 <script src="js/plein_ecran.js?v=91c8c1252d"></script>
@@ -905,8 +936,9 @@
 <script src="js/cliche.js?v=3b3ee0f1a8"></script>
 <script src="js/notes.js?v=5b650d3d98"></script>
 <script src="js/liaison.js?v=74a6a5ff83"></script>
-<script src="js/nouveaute.js?v=f29f05fe9c"></script>
+<script src="js/edition.js?v=ec049f7aea"></script>
+<script src="js/nouveaute.js?v=bfd44570ae"></script>
 <script src="js/bloc.js?v=601befe053"></script>
-<script src="js/ecrans.js?v=1b9bba78ae"></script>
+<script src="js/ecrans.js?v=951d9475f1"></script>
 </body>
 </html>

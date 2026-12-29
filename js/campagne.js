@@ -1,5 +1,5 @@
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -116,9 +116,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function ecranCarte() {
       const vise = ileChoisie && P.ile(ileChoisie), hauteOuverte = D.ILES.some((i) => i.mer === 2 && ouverte(i)), mer = merVue || (vise && vise.mer) || (hauteOuverte ? 2 : 1), iles = dansMer(mer), but = conseillee(iles), choisie = iles.find((i) => i.id === ileChoisie && ouverte(i)) || but;
       const voiles = large.voiles(mer), proie = large.visee(voiles), flotte = large.flotte(mer, iles, voiles, proie || choisie), { murs, noms } = D.MERS[mer], longueur = CAP.largeur(iles), relief = ctx.mer(iles, { ...partie, mer, teinte: N.teinte(partie), flotte, murs, noms, large: longueur, centre: hublot.avancer }, mer), montre = proie || choisie; merVue = mer; SONS.musique(AIRS.pourMer(mer), choisie ? AIRS.pourLieu({ ile: choisie.id, zone: 'ile', biome: choisie.biome }) : null);
-      changerSaison(); annoncerDonjon(); const refaire = (ou) => { ecranCarte(); const b = scene.querySelector(ou); if (b) b.focus({ preventScroll: true }); };
+      changerSaison(); annoncerDonjon().then((parti) => { if (!parti) annoncerSeries(); }); const refaire = (ou) => { ecranCarte(); const b = scene.querySelector(ou); if (b) b.focus({ preventScroll: true }); };
       const bas = CARTOUCHE.ratelier(el, partie, { mer, ouvertes: hauteOuverte ? [1, 2] : [1], vue: vueEncadre, mener, journal: ouvrirJournal, voir: (vue) => { vueEncadre = vue; refaire(`[data-vue="${vue}"]`); }, voirMer: (m) => { merVue = m; ileChoisie = null; large.viser(null); refaire(`[data-mer="${m}"]`); } });
-      const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))], prison = iles.find((i) => i.id === DONJON.ILE), enseigne = prison && DESCENTE.enseigne(el, partie, descente.ouvrir); if (enseigne) reperes.push({ n: enseigne, q: prison });
+      const nappe = relief.toile && el('div', { classe: 'nappe' }, relief.toile, ...large.dessins(flotte)), reperes = [...iles.map((i) => ({ n: repere(i, proie ? null : choisie, but), q: i })), ...large.reperes(voiles).map((n, k) => ({ n, q: voiles[k] }))], prison = iles.find((i) => i.id === DONJON.ILE), enseigne = prison && DESCENTE.enseigne(el, partie, descente.ouvrir); if (enseigne) reperes.push({ n: enseigne, q: prison }); DONJONS.enseignes(el, partie, ouvrirSerie).forEach(({ ile, n }) => { const q = iles.find((i) => i.id === ile); if (q) reperes.push({ n, q }); });
       const calme = large.calme(), page = el('div', { classe: 'mer' + (relief.fond ? ' relief' : '') }, nappe, ...reperes.map((x) => x.n)), points = iles.map((i) => ({ q: i, classe: gagnee(i) ? 'gagnee' : ouverte(i) ? 'ouverte' : '' }));
       afficher(relief.fond, barre('carte'), page, calme, bas, proie ? large.panneau(proie) : panneauIle(P.ile(choisie.id))); payerCompletes(); feterCompletes(); SONS.rumeur(RUMEURS.ECRANS.carte); hublot.ouvrir(page, { mer, large: longueur, relief: Boolean(relief.fond), nappe, reperes, points, vises: [montre, but].map((q) => ({ q, nom: q.nom })), montre });
     }
@@ -135,7 +135,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     const troupe = (equipes) => CARTOUCHE.troupe(el, ctx.moteur().vignette, equipes);
-    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : null, annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
+    const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : DONJONS.ligne(el, partie, i.id, ouvrirSerie), annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
 
     // --- combats --------------------------------------------------------------------------------
     /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
@@ -173,6 +173,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
 
     /** Le donjon d'Impel Down : ses ecrans sont dans descente.js. On en sort la ou l'on y est entre, sur l'ile ou sur la carte. */
     const descente = DESCENTE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, noter: { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats }, prix: { ecus, planches, pieces, tournees }, equipage: () => ecranEquipage(), sortir: () => (partie.escale ? ecranIle() : ecranCarte()), fruit: (cle) => ouvrirFruit(cle, true), quitter: ctx.quitter });
+    /** Les donjons des iles (donjons.js), chacun avec son ecran. */
+    const outilsSerie = { partie: () => partie, avancer, livrer, lecon, noter: { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats }, prix: { ecus, planches, pieces, tournees }, equipage: () => ecranEquipage(), sortir: () => (partie.escale ? ecranIle() : ecranCarte()), fruit: (cle) => ouvrirFruit(cle, true), quitter: ctx.quitter };
+    const series = { corrida: TABLEAU_CORRIDA.creer(ctx, outilsSerie), ...Object.fromEntries([['justice', JUSTICE_ECRAN], ['ombres', OMBRES_ECRAN], ['ordalies', ORDALIES_ECRAN]].map(([cle, e]) => [cle, SERIE_ECRAN.creer(ctx, outilsSerie, e.fiche)])) }, ouvrirSerie = (cle) => { SONS.jouer('clic'); series[cle].ouvrir(); };
 
     // --- victoire --------------------------------------------------------------------------------
     function blocRenom([avant, apres]) {
@@ -220,11 +223,13 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     /** Une seule fois, quand l'histoire d'Impel Down est finie : son donjon s'ouvre. */
     /** Une seule fois, des que l'histoire d'Impel Down est finie : la prison devient un donjon. Vrai si l'on y descend tout de suite. */
     async function annoncerDonjon() { if (partie.donjon || !DONJON.ouvert(partie)) return false; avancer({ ...partie, donjon: DONJON.lire(partie) }, true); SONS.jouer('cloche'); const oui = await DESCENTE.presenter(el); if (oui) { marche.fermer(); descente.ouvrir(); } return oui; }
+    /** De meme pour les donjons des iles. Vrai si l'on y va tout de suite. */
+    async function annoncerSeries() { const { l, p } = DONJONS.nouveaux(partie); if (!l.length) return false; avancer(p, true); SONS.jouer('cloche'); const cle = await DONJONS.presenter(el, l); if (cle) { marche.fermer(); ouvrirSerie(cle); } return Boolean(cle); }
     const mettreLeCap = (i) => { avancer(E.quitter(partie)); marche.fermer(); ileChoisie = merVue = null; accoster(i); };
     /** L'histoire d'ici est finie : on part pour l'ile suivante, ou on reste. Vrai si l'on part. */
     async function demanderCap() {
       if (aFeter.length) { await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); await feterCompletes(); if (!enPartance) return false; }
-      if (await annoncerDonjon()) { enPartance = null; return true; }
+      if (await annoncerDonjon() || await annoncerSeries()) { enPartance = null; return true; }
       const ici = icon(), vers = P.ile(enPartance); enPartance = null; await new Promise((ok) => { setTimeout(ok, SOUFFLE); }); SONS.jouer('cloche');
       const part = await PARTANCE.demander({ ici, vers, niveau: P.ennemisDe(partie, vers.id)[0].niveau, moyen: P.niveauMoyen(partie), reste: E.reste(partie, ici.id) }, { el, vignette: ctx.moteur().vignette, chef: P.imageDe(partie, partie.equipe[0]) }); if (part) mettreLeCap(vers); return part;
     }
@@ -408,7 +413,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function oublierVues() { regarde = null; ileChoisie = null; merVue = null; vueEquipage = EQUIPAGE.VUE; quai = { ...CHANTIER.VUE }; vus.equipage = []; vus.chantier = []; large.oublier(); hublot.oublier(); }
     function reprendre(sauvee) {
       const p = E.reprendre(E.retrouver(sauvee)), interrompu = Boolean(sauvee.escale && sauvee.escale.combat); partie = HORIZON.eveiller(FLOTTE.accorder(p)); oublierVues(); if (interrompu) avancer(p);
-      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } if (HORIZON.FIN.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
+      const montrer = () => { if (DONJON.lire(partie).cours) { descente.ouvrir(); return; } { const d = DONJONS.enCours(partie); if (d) { series[d.cle].ouvrir(); return; } } if (HORIZON.FIN.ouvert(partie) && LOGPOSE.lire(partie).cours) { voyageFou.ouvrir(); return; } if (partie.escale) ecranIle(interrompu ? 'Tu avais quitté un combat en cours : l\'équipage s\'est mis à l\'abri.' : ''); else ecranCarte(); annoncerPort(); };
       if (auPrologue()) prologue(montrer); else if (aRattraper().length) rattraper().then(montrer); else montrer();
     }
     /** Les moments de l'ile en cours dont la scene n'a pas eu le temps de se jouer : le jeu a ete ferme juste avant. */
@@ -439,4 +444,4 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN);

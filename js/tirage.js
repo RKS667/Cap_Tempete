@@ -44,11 +44,11 @@ var TIRAGE = (function (D, T, P, DONS, AFFICHE, ENTREE, LEVEE) {
    * Joue la scene par-dessus l'ecran. Un clic retourne une affiche ; Espace ou Entree, la suivante ; « Tout retourner » les enchaine ; Echap finit d'un coup.
    * @param {{ el: Function, vignette: Function, planche: Function, jouer: (nom: string) => void, calme: boolean, encore: { texte: string, faire: () => void } | null, fermer: () => void }} outils
    */
-  function montrer(tirages, { el, vignette, planche, jouer, calme, encore, fermer }) {
+  function montrer(tirages, { el, vignette, planche, jouer, calme, encore, fermer, entete = null }) {
     const seul = tirages.length === 1, une = tirages.filter((t) => !t.enPlus).length === 1, { colonnes, zoom } = ranger(tirages.length), temps = derouler(tirages, calme), vues = tirages.map(() => false); let posees = calme, occupe = false, tout = false, passer = null, image = 0, debut = null, saut = false, fini = false, posee = 0;
     const attendre = (ms) => new Promise((ok) => { if (saut) ok(); else setTimeout(ok, ms); });
     const affiches = tirages.map((t, i) => AFFICHE.creer(t, i, { el, vignette, grand: seul, mot: seul ? detail(t) : apport(t), clic: () => { if (!posees) hater(); else if (!occupe) retourner(i); } }));
-    const titre = el('h2', {}, une ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !'), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
+    const titre = el('h2', {}, entete || (une ? 'Une tournée pour la salle !' : 'Dix tournées pour la salle !')), dire = el('p', { classe: 'hors-champ', role: 'status' }), pied = el('div', { classe: 'tirage-pied' });
     const service = el('div', { classe: 'service', 'aria-hidden': 'true' }, ...Array.from({ length: seul ? 1 : 7 }, (_, i) => el('i', { style: `--rang:${i}` })));
     const d = el('dialog', { classe: `tirage${seul ? ' seul' : ''}${calme ? ' calme' : ''}`, 'aria-label': 'Tournée' }, titre, el('ol', { classe: 'affiches', style: `--colonnes:${colonnes};--zoom:${zoom.toFixed(3)}` }, ...affiches.map((a) => el('li', {}, a))), calme ? null : service, pied, dire);
     const finir = (action) => { if (fini) return; fini = true; cancelAnimationFrame(image); d.close(); d.remove(); action(); };

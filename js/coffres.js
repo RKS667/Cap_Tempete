@@ -46,6 +46,6 @@ var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE, DIVINS) {
     return { p: q, lot: r.lot, plus: { offertes: c.offertes, planches: c.planches }, livrees: livrees(coffre.rang) };
   }
 
-  return { LISTE, chances, livrees, ouvrir };
+  return { LISTE, chances, livrees, ouvrir, quelquun };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = COFFRES;

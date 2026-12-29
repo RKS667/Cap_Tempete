@@ -162,3 +162,14 @@
 .petit .dossier-texte { grid-template-columns: minmax(0, 1fr); } .petit .dossier dl { grid-template-columns: 84px minmax(0, 1fr); gap: 5px 10px; } .petit .dossier .prime { font-size: 18px; }
 /* La secousse d'un monstre decale tout l'ecran de quelques px : derriere, la meme mer, et non l'ecran d'avant. */
 .mobile .surgir::backdrop { background: linear-gradient(#0d2233, #1d5a72 46%, #0b2c40); } .mobile .surgir.fureur::backdrop { background: linear-gradient(#240d18, #7a2b2b 46%, #1b1a30); }
+
+/* --- les donjons des iles : le tableau et les choix vont d'un bord a l'autre, et la feuille prend toute la hauteur --- */
+.mobile :is(.corrida.arbre, .serie.choisir) { inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); }
+.petit :is(.serie, .corrida.vestiaire) .panneau-ile { --f: clamp(344px, calc(.36 * var(--large)), 430px); top: calc(8px - var(--by)); height: calc(var(--haut) - 8px); }
+.petit #scene:has(> :is(.serie:not(.choisir, .ombres.au-seuil), .corrida.vestiaire)) > .fond { translate: -110px 0; } /* ceux du fond se decalent : le dernier serait sous la feuille */
+.petit .serie:not(.choisir) .serie-route { left: calc(14px - var(--bx) + var(--ga) * var(--z)); } .petit .serie:not(.choisir) .serie-route::before { left: -300px; width: calc(100% + 300px); }
+.petit .serie:not(.choisir) .serie-pied { left: calc(10px - var(--bx) + var(--ga) * var(--z)); right: 388px; } .petit .choisir .serie-pied { left: calc(10px + var(--ga) * var(--z)); right: calc(10px + var(--dr) * var(--z)); padding: 9px 16px 10px; }
+.petit .serie-gens b { font-size: 20px; } .petit .serie-gens small { font-size: 16px; } .petit .serie-gens i { font-size: 15.5px; } .petit .serie-pied button { min-height: 58px; font-size: 21px; }
+.petit .serie-qui { left: calc(6px - var(--bx) + var(--ga) * var(--z)); } .petit .serie-banc { touch-action: pan-y; }
+.petit .serie-choix { bottom: 128px; } .petit .serie-choix > p { font-size: 19px; } .petit .serie-cartes { zoom: 1.2; max-width: 1140px; gap: 12px; } .petit .serie-carte { min-height: 276px; padding: 24px 20px 20px; } .petit .serie-carte.ombre { min-height: 0; }
+.petit .corrida.arbre header p, .petit .corr-qui small { font-size: 19px; } .petit .corr-carte button { min-height: 58px; }

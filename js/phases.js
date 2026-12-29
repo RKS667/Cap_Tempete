@@ -27,6 +27,8 @@ var PHASES = (function () {
 
   // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regle pour qu'un bon joueur gagne deux fois sur trois a la premiere etoile.
   const REVANCHES = { kaido: { part: 0.55, corps: 1.3 }, akainu: { part: 0.55, corps: 2.4 }, imu: { part: 0.4, corps: 1.8 } }, TROUPE = { part: 1, corps: 1 };
+  // Avant la fin de l'histoire, il n'y a pas d'etoiles : ils suivent alors le joueur, par son alerte (partie.js), bien plus vite qu'une troupe. Seuls, ils tiennent tout entiers a l'equipe d'en face : le meme reglage se gagnait toujours avec l'une et jamais avec l'autre. pas : ce que chaque cran ajoute a leur danger. Mesures : recherche/79-boss-en-trois-phases.md.
+  const SUIVI = { pas: 0.13, min: -4, max: 12 }, suivre = (alerte) => 1 + SUIVI.pas * Math.min(SUIVI.max, Math.max(SUIVI.min, alerte));
 
   const de = (id) => (Object.hasOwn(GENS, id) ? GENS[id] : null);
   /** Vrai pour un ennemi qui se bat en trois phases. m : { id, dons }. */
@@ -39,13 +41,15 @@ var PHASES = (function () {
   const seuil = (u) => (u.phase && u.phase < N ? Math.ceil(u.pvMax * (N - u.phase) / N) : null);
   /** La phase ou il vient de tomber : { rang, seuil, coups, ... }, ou null. coups : ce qui multiplie son attaque d'avant. */
   function suivante(u) { const s = seuil(u); if (s === null || u.pv > s) return null; const l = de(u.id), x = l[u.phase]; return { vit: 0, mouvement: 0, portee: 0, elan: 0, etats: [], ...x, rang: u.phase + 1, seuil: s, coups: x.coups / l[u.phase - 1].coups }; }
+  /** Vrai si l'un d'eux nous attend seul. */
+  const revientSeul = (l) => Boolean(l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]);
   /** Le reglage d'une revanche contre ces ennemis : { part, corps }. */
-  const justeRevanche = (l) => (l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]) || TROUPE;
+  const justeRevanche = (l) => (revientSeul(l) ? REVANCHES[l[0].id] : TROUPE);
   /** Ce que l'ecran dit d'une phase : { rang, titre, dit, ton, aura, ombre }, ou null. */
   const lire = (u) => { const x = u.phase ? de(u.id)[u.phase - 1] : null; return x && { rang: u.phase, titre: x.titre, dit: x.dit || '', ton: x.ton || null, aura: x.aura || 0, ombre: OMBRES.includes(u.id) }; };
   /** Toutes les allures qu'il prendra, pour preparer ses images : [{ id, forme }]. */
   const allures = (m) => (siennes(m) ? de(m.id).map(({ forme, stade }) => ({ ...m, forme, stade })) : [m]);
 
-  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, justeRevanche };
+  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, SUIVI, suivre, revientSeul, justeRevanche };
 })();
 if (typeof module !== 'undefined') module.exports = PHASES;

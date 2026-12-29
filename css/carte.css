@@ -144,6 +144,7 @@
 .panneau-ile .rangee button { flex: 1; padding: 12px 6px 15px; }
 .trophee { display: grid; gap: 6px; padding: 11px 14px; background: #fff3cf; box-shadow: 0 0 0 2px #a5690f; }
 .trophee h3 { font-size: 18px; color: var(--rouge2); }
+.chef-suivant { font-size: 15px; color: var(--encre2); }
 .panneau-ile .astuce { font-size: 15px; color: var(--encre2); }
 
 /* --- annonces : une enseigne descend de la poutre, puis remonte --- */

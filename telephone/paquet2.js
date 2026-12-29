@@ -1,169 +1,3 @@
-// Images des personnages. Les premiers se chargent au lancement ; les renforts, les evolutions et les habitants viennent quand on les voit.
-// Le jeu s'ouvre depuis le disque : une image lue comme un fichier ne peut pas servir a la carte graphique. En HD, elle arrive donc ecrite dans un petit script.
-var IMAGES = (function () {
-  'use strict';
-
-  const MARGE = '150px'; // une vignette se charge un peu avant d'entrer dans la page
-  const attentes = new Map(), venues = new Map(), faireAuPassage = new WeakMap(); let vigie = null;
-
-  /** Appele par assets/pixels/<id>.js : l'image de quelqu'un est arrivee. */
-  function recevoir(id, src) { const suite = attentes.get(id); if (suite) { attentes.delete(id); suite(src); } }
-
-  /** L'apogee de quelqu'un n'a pas d'image a elle : c'est la sienne, entouree d'or. Un sacre, pareil. Voir evolutions.js. */
-  const source = (id) => id.replace(/(_apogee)?(_sacre)?$/, '');
-  const parFichier = (id) => Promise.resolve(`assets/persos/${id}.png`);
-  /** Deux demandes en meme temps pour la meme image : un seul script, et la meme promesse. */
-  const parScript = (id) => { if (!venues.has(id)) { const p = amener(id); venues.set(id, p); const oublier = () => venues.delete(id); p.then(oublier, oublier); } return venues.get(id); };
-  const amener = (id) => new Promise((ok, echec) => { const s = document.createElement('script'); attentes.set(id, ok); s.onerror = () => { attentes.delete(id); echec(new Error('Script absent')); }; s.onload = () => s.remove(); s.src = `assets/pixels/${id}.js`; document.head.append(s); });
-
-  /**
-   * Une reserve d'images. adresse(id) promet la source d'une image. prendre(id) repond tout de suite { im, pret } : im reste vide, et se dessine sans rien montrer,
-   * jusqu'a ce que pret soit tenue. pret vaut faux si l'image manque : on le signale une fois, une image vide prend sa place (dessiner une image cassee
-   * arrete le combat), et le jeu continue.
-   */
-  function reserve(adresse) {
-    const toutes = new Map();
-    const charger = async (id, im) => { try { const src = await adresse(id); await new Promise((ok, echec) => { im.onload = ok; im.onerror = () => echec(new Error('Image illisible')); im.src = src; }); return true; } catch (err) { console.warn('Image introuvable : ' + id, err); return false; } };
-    const prendre = (nom) => { const id = source(nom); if (!toutes.has(id)) { const e = { im: new Image(), pret: null }; e.pret = charger(id, e.im).then((la) => { if (!la) e.im = new Image(); return la; }); toutes.set(id, e); } return toutes.get(id); };
-    return { prendre, prete: (nom) => toutes.has(source(nom)) && toutes.get(source(nom)).im.naturalWidth > 0 };
-  }
-
-  /** Appelle faire() une fois, quand le noeud arrive a l'ecran. Une longue liste ne charge ainsi que ce qu'on regarde. */
-  function aLaVue(noeud, faire) {
-    vigie = vigie || new IntersectionObserver((vus) => vus.filter((v) => v.isIntersecting).forEach(({ target }) => { vigie.unobserve(target); const f = faireAuPassage.get(target); faireAuPassage.delete(target); if (f) f(); }), { rootMargin: MARGE });
-    faireAuPassage.set(noeud, faire); vigie.observe(noeud);
-  }
-
-  return { recevoir, source, parFichier, parScript, reserve, aLaVue };
-})();
-if (typeof module !== 'undefined') module.exports = IMAGES;
-
-;
-// Les gens : Chapeaux de paille, East Blue, Alabasta, Drum, Skypiea et Water Seven. Lecture des champs dans gens.js.
-var GENS_MERS = {
-  // --- chapeaux de paille
-  usopp: { n: "Usopp", r: 2, role: "tireur", k: "#d9b45a", f: "lynx", w: "craintChoc", a: ["Kayaku Boshi", "tir"], t: [["Torimochi Boshi", "tir", "tir:ralenti"], ["Midori Boshi : Impact Wolf", "choc", "zone"]], s: ["Dieu malgré lui", { inflige: ["superieur", 1.3] }],
-    camp: "Chapeaux de paille", alias: "Sogeking, le Roi des tireurs", haki: "Observation", prime: 500000000, p: "Tireur d'élite, inventeur et menteur de métier. Tremble avant chaque combat, puis vise juste.", v: "J'ai huit mille hommes cachés derrière ce rocher. Si, si. Ils sont très timides.", m: ["canons", "Il règle les canons à l'oreille, et raconte chaque tir pendant une heure."], d: { flair: "Il a si peur des pièges qu'il les voit tous." } },
-  chopper: { n: "Chopper", r: 2, role: "soin", k: "#f2a3b8", f: "dosage", w: "craintFeu", a: ["Kokutei Roseo", "choc"], t: [["Trousse de Drum", "souffle", "soin"], ["Tisane pour tout l'équipage", "souffle", "vague"]], s: ["Rumble Ball", { atk: 1.1, vit: 3 }],
-    camp: "Chapeaux de paille", alias: "L'amateur de barbe à papa", fruit: "Hito Hito no Mi", prime: 1000, p: "Renne, médecin et pirate, dans cet ordre. Soigne tout ce qui respire, et rougit quand on le remercie.", v: "Ne bouge pas, tu as mal quelque part ? Non ? Alors ça ne va pas tarder, et je te soignerai après !", m: ["infirmerie", "Il a appris la médecine sur une montagne de neige. Il ne laisse personne sauter une dose."] },
-  robin: { n: "Nico Robin", r: 2, role: "ruse", k: "#b48bd8", f: "opportuniste", w: "craintLame", a: ["Seis Fleur", "choc"], t: [["Clutch", "choc", "assomme"], ["Gigantesco Mano", "choc", "zone"]], s: ["Mille fleurs", { portee: 1, dos: 0.15 }],
-    camp: "Chapeaux de paille", alias: "L'Enfant démoniaque", fruit: "Hana Hana no Mi", haki: "Armement", prime: 930000000, p: "Archéologue, dernière à savoir lire les ponéglyphes. Parle de catastrophes avec le sourire.", v: "Cette île a englouti trois expéditions, dit-on. Nous serions la quatrième. C'est charmant.", m: ["cartes", "Elle lit six livres à la fois. Elle a les mains pour."], d: { flair: "Un œil éclot sur le mur d'en face, et elle sait ce qu'il cache." } },
-  franky: { n: "Franky", r: 2, role: "colosse", k: "#6fd0ff", f: "assaut", w: "angleMort", a: ["Strong Right", "choc"], t: [["Franky Fireball", "feu", "ligne:brule"], ["Franky Radical Beam", "feu", "rayon"]], s: ["Plein de cola", { depart: ["elan"] }],
-    camp: "Chapeaux de paille", alias: "Le Cyborg", prime: 394000000, p: "Charpentier et cyborg, il s'est réparé tout seul avec ce qu'il avait sous la main. Marche au cola.", v: "Aouh ! Ton bateau grince à bâbord. Je le répare gratis, mais d'abord, montre-moi ta super-force !", m: ["coque", "Il a construit un navire de rêve. Il peut bien recoudre celui-ci."] },
-  brook: { n: "Brook", r: 2, role: "fine", k: "#cfe6ff", f: "vigilant", w: "craintFeu", a: ["Polka Remise", "lame"], t: [["Eisbahn", "lame", "frappe:ralenti"], ["Nemuriuta Flanc", "souffle", "zone:sonne"]], s: ["Déjà mort une fois", { sursaut: 0.4 }],
-    camp: "Chapeaux de paille", alias: "Le Roi de l'âme", fruit: "Yomi Yomi no Mi", prime: 383000000, p: "Musicien, bretteur et squelette. A attendu cinquante ans qu'un bateau passe, sans perdre le rythme.", v: "Yohoho ! Votre regard me transperce jusqu'aux os. Il faut dire qu'il n'y a que ça.", m: ["hamacs", "Un air de violon et tout le bord dort. Lui, il n'a plus de paupières."] },
-  jinbe: { n: "Jinbe", r: 3, role: "brute", k: "#5aa0e0", f: "volonte", w: "craintFoudre", a: ["Gosenmaigawara Seiken", "choc"], t: [["Samehada Shotei", "souffle", "frappe:brise"], ["Buraikan", "choc", "marteau"]], s: ["Karaté aquatique", { nage: true, atk: 1.1 }],
-    camp: "Chapeaux de paille, ancien grand corsaire", alias: "Le Chevalier des mers", haki: "Observation, Armement", prime: 1100000000, p: "Homme-poisson requin-baleine et timonier. Tient sa parole comme il tient la barre : sans trembler.", v: "Un homme de parole ne fuit pas un salut, ni un combat. Je te dois les deux. En garde.", m: ["proue", "Un timonier qui parle aux courants. Ils lui répondent."] },
-  vivi: { n: "Vivi", r: 2, role: "ruse", k: "#8fd8ff", f: "meneur", w: "craintChoc", a: ["Kujakki Slasher", "lame"], t: [["Kujakki String Slasher", "lame", "ligne:saigne"], ["Parole de princesse", "souffle", "cri:elan"]], s: ["Pour Alabasta", { inflige: ["vengeance", 1.12], pv: 1.06 }],
-    camp: "Royaume d'Alabasta", alias: "Miss Wednesday", p: "Princesse d'un royaume de sable. A infiltré ses ennemis pour sauver son peuple, et gardé un canard comme ami.", v: "J'ai arrêté une guerre en criant plus fort qu'elle. Ne m'obligez pas à recommencer.", m: ["cartes", "Elle connaît le prix de l'eau. Rien ne se perd à bord depuis qu'elle tient les comptes."] },
-
-  // --- East Blue
-  alvida: { n: "Alvida", r: 1, role: "brute", k: "#d98ba8", f: "assaut", w: "orgueil", a: ["Coup de massue", "choc"], t: [["Massue de fer", "choc", "frappe"], ["Moulinet d'Alvida", "choc", "tour"]], s: ["La plus belle des mers", { subit: ["contact", 0.85] }],
-    camp: "Équipage d'Alvida", alias: "Alvida à la massue", fruit: "Sube Sube no Mi", prime: 5000000, p: "Capitaine à la massue de fer. Une seule question lui importe, et il n'y a qu'une bonne réponse.", v: "Qui est la plus belle femme de toutes les mers ? Réfléchis bien. Ma massue écoute aussi.", m: ["cale", "Elle fait ranger. Personne n'ose laisser un seau."] },
-  coby: { n: "Coby", r: 1, role: "vif", k: "#ffb0c4", f: "volonte", w: "teteBrulee", a: ["Coup de poing timide", "choc"], t: [["Élan de Coby", "choc", "charge"], ["Honesty Impact", "choc", "gros"]], s: ["Futur amiral", { inflige: ["superieur", 1.3] }],
-    camp: "Marine, SWORD", alias: "Le héros de Rocky Port", haki: "Observation, Armement", p: "Mousse malgré lui, puis Marine par choix. Son rêve a toujours été plus grand que lui ; il le rattrape.", v: "J'ai les genoux qui tremblent, c'est vrai. Mais ils avancent. Alors je vous arrête !", m: ["vigie", "Il entend les voix de loin. Parfois trop, parfois toutes à la fois."] },
-  helmeppo: { n: "Helmeppo", r: 1, role: "lame", k: "#e8d48a", f: "formation", w: "teteBrulee", a: ["Taille du kukri", "lame"], t: [["Double kukri", "lame", "frappe:saigne"], ["Fuite en avant", "choc", "charge"]], s: ["Fils à papa repenti", { inflige: ["entoure", 1.18] }],
-    camp: "Marine, SWORD", p: "Fils de colonel devenu garçon de corvée, puis vrai soldat. Se plaint du début à la fin, et va jusqu'à la fin.", v: "Mon père... non, laisse mon père. C'est MOI qui te dis de t'arrêter. Voilà. C'est dit.", m: ["cale", "Il a frotté tant de ponts qu'il sait où la crasse se cache."] },
-  gaimon: { n: "Gaimon", r: 1, role: "tireur", k: "#9ccf6a", f: "vigilant", w: "decouvert", a: ["Tir depuis le coffre", "tir"], t: [["Tir de la caisse", "tir", "tir"], ["Bêtes de l'île", "choc", "zone"]], s: ["Vingt ans dans une caisse", { def: 1.18 }],
-    camp: "Gardien d'une île", p: "Coincé dans un coffre depuis vingt ans, il garde une île et ses drôles de bêtes. Le trésor était vide, pas lui.", v: "Halte ! Je suis l'esprit de la forêt ! ... Bon, je suis un type dans une caisse. Mais halte quand même.", m: ["cale", "Il se range tout seul entre deux tonneaux."] },
-  django: { n: "Django", r: 1, role: "ruse", k: "#c9a0ff", f: "opportuniste", w: "teteBrulee", a: ["Anneau lancé", "lame"], t: [["One, Two, Jango", "souffle", "sommeil"], ["Anneaux tranchants", "lame", "ligne"]], s: ["À trois, vous serez forts", { donPlus: true }],
-    camp: "Marine, ancien équipage du Chat noir", alias: "L'hypnotiseur", p: "Hypnotiseur qui s'endort à ses propres tours. A changé de camp après un concours de danse.", v: "Regardez l'anneau. À « deux », vous dormirez. Un... ah, non, là c'est moi qui... ronfl.", m: ["hamacs", "« À trois, vous dormez. » Il ne va jamais jusqu'à trois."] },
-  kuro: { n: "Kuro", r: 2, role: "fine", k: "#5a6a8a", f: "opportuniste", w: "craintChoc", a: ["Griffes du chat", "lame"], t: [["Nukiashi", "lame", "bond"], ["Shakushi", "lame", "tour:saigne"]], s: ["Un plan de trois ans", { dos: 0.25 }],
-    camp: "Ancien équipage du Chat noir", alias: "Kuro aux mille plans", prime: 16000000, p: "Capitaine qui a fait annoncer sa propre mort pour devenir majordome. Remonte ses lunettes du plat de la main.", v: "Mon plan prévoyait votre arrivée. Il prévoit aussi que vous ne repartiez pas.", m: ["cale", "Trois ans majordome : l'argenterie n'a jamais autant brillé."] },
-  zeff: { n: "Zeff", r: 2, role: "brute", k: "#f0d9a8", f: "volonte", w: "souffleCourt", a: ["Coup de jambe de bois", "choc"], t: [["Ryoricho Drop", "choc", "charge"], ["Festin du Baratie", "choc", "grandsoin"]], s: ["Traces de sang", { inflige: ["contact", 1.15] }],
-    camp: "Restaurant Baratie", alias: "Zeff aux pieds rouges", p: "Pirate devenu cuisinier, il nourrit quiconque a faim, puis le met dehors s'il est impoli. Sanji lui doit tout.", v: "Tu as faim, tu manges. Tu casses une assiette, tu goûtes ma jambe. C'est tout le menu.", m: ["cuisine", "Il goûte la soupe, hurle, sale, et c'est parfait."] },
-  gin: { n: "Gin", r: 2, role: "brute", k: "#a8b0b8", f: "rage", w: "encaisse", a: ["Tonfa à boulet", "choc"], t: [["Tonfas du démon", "choc", "tour"], ["Coup de boulet", "choc", "assomme"]], s: ["Une assiette de riz", { sursaut: 0.35 }],
-    camp: "Équipage de Krieg", alias: "L'Homme-démon", prime: 12000000, p: "Second de Krieg, réputé sans pitié. A pleuré devant une assiette de riz, et n'a plus jamais su frapper pareil.", v: "Celui qui m'a nourri un jour, je n'ai pas pu le frapper. Toi, tu ne m'as rien servi.", m: ["cuisine", "Il épluche sans un mot. Il n'oublie jamais une assiette."] },
-  pearl: { n: "Pearl", r: 1, role: "colosse", k: "#ffcf9a", f: "formation", w: "craintLame", a: ["Pearl Present", "choc"], t: [["Fire Pearl Present", "feu", "zone:brule"], ["Bouclier de perles", "choc", "cri:bouclier"]], s: ["Soixante et un combats, zéro égratignure", { garde: 0.6 }],
-    camp: "Équipage de Krieg", alias: "Le mur de fer", p: "Couvert de boucliers des pieds à la tête. N'a jamais saigné, et panique à l'idée de commencer.", v: "Aucune égratignure en soixante et un combats ! Ne me touche pas le nez. Surtout pas le nez.", m: ["coque", "Il se met devant la fuite. Ça marche."] },
-  krieg: { n: "Don Krieg", r: 2, role: "colosse", k: "#d8c060", f: "assaut", w: "craintChoc", a: ["Poing d'acier", "choc"], t: [["Bombe de Krieg", "feu", "gros"], ["MH5", "souffle", "zone:affaibli"]], s: ["Wootz d'acier", { def: 1.18 }],
-    camp: "Équipage de Krieg", alias: "Le Roi des ruses", prime: 17000000, p: "Amiral de cinquante navires, puis d'un seul. Porte une armure pleine d'armes et une confiance sans fond.", v: "Ta reddition est déjà acceptée. Le drapeau blanc, c'est moi qui l'ai mis, au cas où.", m: ["canons", "Il cache une arme dans chaque recoin. On finit par les retrouver."] },
-  kuroobi: { n: "Kuroobi", r: 1, role: "brute", k: "#7fb0c0", f: "assaut", w: "craintFoudre", a: ["Coup de coude", "choc"], t: [["Hyakumaigawara Seiken", "choc", "frappe"], ["Wanto Giri", "lame", "ligne"]], s: ["Ceinture noire", { nage: true, inflige: ["contact", 1.1] }],
-    camp: "Équipage d'Arlong", prime: 9000000, p: "Homme-poisson raie, maître de karaté. Chaque leçon commence par un salut et finit dans un mur.", v: "Première leçon : tomber. Je te montre une fois, tu fais le reste.", m: ["coque", "Il cloue les planches à la paume."] },
-  hatchan: { n: "Hatchan", r: 1, role: "lame", k: "#ff9ab0", f: "formation", w: "craintFeu", a: ["Six sabres", "lame"], t: [["Takoashi Kiken", "lame", "tour"], ["Takohachi Black", "souffle", "zone:ralenti"]], s: ["Takoyaki à volonté", { nage: true, soinKo: 0.15 }],
-    camp: "Marchand de takoyakis", alias: "Hachi aux six sabres", prime: 8000000, p: "Homme-poisson poulpe, ancien d'Arlong. Vend aujourd'hui les meilleurs takoyakis de l'archipel Sabaody.", v: "Nyu ! Six sabres, six bras, zéro méchanceté. Tu en veux une barquette, après ?", m: ["cuisine", "Six bras aux fourneaux : le repas est prêt avant la faim."] },
-  arlong: { n: "Arlong", r: 2, role: "brute", k: "#4f9fd0", f: "rage", w: "orgueil", a: ["Same no Ha", "lame"], t: [["Shark on Darts", "lame", "ruee"], ["Tooth Gum", "lame", "frappe:saigne"]], s: ["Mâchoire de rechange", { vol: 0.15 }],
-    camp: "Équipage d'Arlong", alias: "Arlong la Scie", prime: 20000000, p: "Homme-poisson requin-scie, persuadé d'être né au-dessus des autres. Ses dents repoussent, pas ses amis.", v: "Tu sais ce qui sépare ton espèce de la mienne ? Dix mètres d'eau. Viens voir en bas.", m: ["coque", "Il scie les planches avec le nez. Ne ris pas."] },
-  bellmere: { n: "Bell-mère", r: 1, role: "tireur", k: "#ff9a6a", f: "volonte", w: "teteBrulee", a: ["Tir de Bell-mère", "tir"], t: [["Tir de la mandarineraie", "tir", "tir:brise"], ["Cri d'une mère", "souffle", "cri:elan"]], s: ["Mes deux filles", { inflige: ["vengeance", 1.15] }],
-    camp: "Village de Cocoyashi, ancienne de la Marine", p: "Soldate devenue mère de deux orphelines, dont Nami. N'a jamais su mentir sur ce qu'elle aimait.", v: "J'ai deux filles, trois mandariniers et un fusil. Devine lequel sert en premier.", m: ["cuisine", "Sauce à la mandarine, à tous les repas. On ne s'en lasse pas."] },
-  genzo: { n: "Genzo", r: 1, role: "lame", k: "#b8c890", f: "volonte", w: "souffleCourt", a: ["Coup de sabre", "lame"], t: [["Garde du village", "choc", "cri:bouclier"], ["Taille du shérif", "lame", "frappe:saigne"]], s: ["Moulin à vent", { subit: ["toujours", 0.93] }],
-    camp: "Village de Cocoyashi", alias: "Le shérif", p: "Shérif couvert de cicatrices, un moulin de papier sur la casquette pour faire rire une petite fille.", v: "Je n'ai pas gagné souvent. Je n'ai jamais reculé non plus. À toi de voir.", m: ["vigie", "Son moulin tourne avant le vent."] },
-  momoo: { n: "Momoo", r: 1, role: "colosse", k: "#d8f0c0", f: "colosse", w: "craintLame", a: ["Coup de corne", "choc"], t: [["Charge de vache marine", "choc", "charge"], ["Grande vague", "souffle", "balaye"]], s: ["Une faim de monstre", { nage: true, soinKo: 0.2 }],
-    camp: "Grand large", p: "Vache de mer géante. A reçu un jour un coup de pied et un coup de bâton pour un repas, et s'en souvient très bien.", v: "Meuh ? (La vague qui l'accompagne monte jusqu'aux genoux.)", m: ["coque", "Elle tire le navire quand le vent tombe."] },
-  seigneur_cote: { n: "Seigneur de la côte", r: 1, role: "colosse", k: "#8a7a5a", f: "rage", w: "craintChoc", a: ["Gueule béante", "choc"], t: [["Engloutir", "choc", "frappe:affaibli"], ["Lame de fond", "souffle", "ligne:ralenti"]], s: ["Il connaît ce regard", { nage: true, pv: 1.12 }],
-    camp: "Grand large", p: "Anguille monstrueuse qui a croqué le bras de Shanks. N'a plus jamais soutenu le regard d'un homme en chapeau de paille.", v: "(Deux yeux sortent de l'eau. Ils vérifient d'abord ton chapeau.)", m: ["vigie", "Rien n'approche par en dessous."] },
-
-  // --- Loguetown et la Marine des debuts
-  buggy: { n: "Buggy", r: 2, role: "ruse", k: "#ff5a6a", f: "fumee", w: "orgueil", a: ["Bara Bara Ho", "lame"], t: [["Bara Bara Festival", "lame", "zone"], ["Special Muggy Ball", "feu", "gros"]], s: ["Empereur par malentendu", { inflige: ["entoure", 1.2] }],
-    camp: "Cross Guild, Empereur", alias: "Buggy le clown", fruit: "Bara Bara no Mi", prime: 3189000000, p: "Clown, capitaine et champion du monde de la chance. Monte en grade chaque fois qu'il essaie de fuir.", v: "QUI a parlé de mon nez ? Personne ? Alors c'est un combat à mort pour rien. Parfait !", m: ["proue", "Il ne fait rien, mais il le fait avec éclat."], d: { bond: "Il lance ses mains sur l'autre rive, et le reste les rejoint." } },
-  tashigi: { n: "Tashigi", r: 1, role: "lame", k: "#8fb8ff", f: "opportuniste", w: "teteBrulee", a: ["Taille de Shigure", "lame"], t: [["Taille appuyée", "lame", "frappe:saigne"], ["Fente de Shigure", "lame", "charge"]], s: ["Collection de lames", { inflige: ["nature", 1.12, "lame"] }],
-    camp: "Marine, capitaine", haki: "Armement", p: "Escrimeuse de la Marine qui veut reprendre les grands sabres aux bandits. Cherche souvent ses lunettes, sur son front.", v: "Ce sabre, à votre ceinture ! Quel modèle ? Quelle époque ? ... Et, euh, vous êtes en état d'arrestation.", m: ["forge", "Elle connaît le nom de chaque lame du bord. Elle leur dit bonjour."] },
-  hina: { n: "Hina", r: 2, role: "ruse", k: "#ff9ac8", f: "volonte", w: "craintSouffle", a: ["Barreau de fer", "choc"], t: [["Verrou de fer", "choc", "tir:ralenti"], ["Cage noire", "choc", "zone:ralenti"]], s: ["Hina est déçue", { inflige: ["malade", 1.2] }],
-    camp: "Marine, contre-amirale", alias: "Hina la Cage noire", fruit: "Ori Ori no Mi", p: "Tout ce qui la traverse se retrouve menotté. Parle d'elle à la troisième personne, et des autres très peu.", v: "Hina vous arrête. Hina n'a pas envie de courir. Hina serait très contrariée.", m: ["cale", "Rien ne sort de la cale sans son accord. Rien."] },
-
-  // --- Baroque Works et Alabasta
-  mr1: { n: "Mr. 1, Daz Bones", r: 2, role: "garde", k: "#b8c4d0", f: "fumee", w: "craintFoudre", a: ["Spar Claw", "lame"], t: [["Atomic Spar", "lame", "charge"], ["Spiral Hollow", "lame", "tour:saigne"]], s: ["Corps d'acier", { subit: ["nature", 0.75, "lame"] }],
-    camp: "Cross Guild, ancien Baroque Works", alias: "Daz Bones", fruit: "Supa Supa no Mi", prime: 75000000, p: "Son corps entier est une lame. A perdu contre quelqu'un qui a appris, ce jour-là, à couper l'acier.", v: "Aucune lame ne m'a jamais entamé. Une seule fois. Je cherche la deuxième.", m: ["forge", "On affûte les couteaux sur lui."] },
-  mr2: { n: "Mr. 2 Bon Clay", r: 2, role: "vif", k: "#ffb0e0", f: "vigilant", w: "encaisse", a: ["Dozo Okamai Knuckle", "choc"], t: [["Bombardier", "choc", "ligne"], ["Mane Mane Memory", "souffle", "cri:esquive"]], s: ["L'amitié avant tout", { sursaut: 0.35 }],
-    camp: "Ancien Baroque Works", alias: "Bentham", fruit: "Mane Mane no Mi", prime: 32000000, p: "Danseur, imitateur, ami jusqu'au bout. A retenu une flotte entière pour laisser partir des copains d'un jour.", v: "Un, deux, trois, tourne ! Tu danses avec moi, ou contre moi ? Les deux me vont !", m: ["hamacs", "Il danse entre les hamacs. Tout le monde se lève de bonne humeur."] },
-  mr3: { n: "Mr. 3", r: 1, role: "ruse", k: "#f4f0d8", f: "opportuniste", w: "craintFeu", a: ["Candle Lock", "choc"], t: [["Candle Wall", "choc", "cri:bouclier"], ["Tokudai Candle Service Set", "choc", "zone:ralenti"]], s: ["Statue de cire", { depart: ["bouclier"] }],
-    camp: "Équipage de Buggy, ancien Baroque Works", alias: "Galdino", fruit: "Doru Doru no Mi", prime: 24000000, p: "Artiste de la cire et du coup en traître. Se dit prudent ; ses collègues ont un autre mot.", v: "Tu ferais une ravissante statue. Garde cette expression. Non, un peu plus inquiète.", m: ["forge", "Il moule n'importe quelle clé en trois minutes."] },
-  mr5: { n: "Mr. 5", r: 1, role: "tireur", k: "#ff9a4a", f: "assaut", w: "teteBrulee", a: ["Kicky Bomb", "feu"], t: [["Nose Fancy Cannon", "feu", "tir:brule"], ["Breeze Breath Bomb", "feu", "zone"]], s: ["Corps explosif", { subit: ["nature", 0.7, "feu"] }],
-    camp: "Ancien Baroque Works", alias: "Gem", fruit: "Bomu Bomu no Mi", prime: 10000000, p: "Tout son corps explose, y compris ce qu'il en extrait avec le doigt. On garde ses distances.", v: "Recule. Non, vraiment. J'ai le nez qui me gratte.", m: ["canons", "Il a toujours de quoi charger. On ne demande pas quoi."] },
-  miss_valentine: { n: "Miss Valentine", r: 1, role: "vif", k: "#ffe07a", f: "assaut", w: "craintSouffle", a: ["Coup d'ombrelle", "choc"], t: [["Plume d'un kilo", "choc", "bond"], ["10 000 Kilo Guillotine", "choc", "gros"]], s: ["Un kilo tout mouillé", { mouvement: 1, vit: 2 }],
-    camp: "Ancien Baroque Works", alias: "Mikita", fruit: "Kilo Kilo no Mi", prime: 7500000, p: "Pèse un kilo pour s'envoler, dix mille pour retomber. Rit pendant tout le trajet.", v: "Kyahaha ! Devine combien je pèse. Trop tard, tu le sauras dans trois secondes.", m: ["vigie", "Elle monte au mât avec une ombrelle et un peu de vent."], d: { bond: "Un kilo, une ombrelle, un courant d'air : elle est déjà de l'autre côté." } },
-  pell: { n: "Pell", r: 2, role: "vif", k: "#e8c880", f: "volonte", w: "craintFoudre", a: ["Serres de faucon", "lame"], t: [["Tobizume", "lame", "charge"], ["Mitraille en piqué", "tir", "ligne"]], s: ["Gardien du royaume", { vole: true, pv: 1.06 }],
-    camp: "Royaume d'Alabasta", alias: "Pell le Faucon", fruit: "Tori Tori no Mi, modèle faucon", p: "Protecteur d'Alabasta, il a emporté une bombe dans le ciel pour sauver une ville. On a gravé son nom un peu vite.", v: "On m'a cru mort, on m'a fait une tombe. J'y passe parfois. Elle est bien entretenue.", m: ["vigie", "Il fait le tour de l'horizon avant le petit déjeuner."], d: { bond: "Il déploie ses ailes et tend la passerelle au passage." } },
-  koza: { n: "Koza", r: 1, role: "lame", k: "#d8b070", f: "meneur", w: "teteBrulee", a: ["Sabre du rebelle", "lame"], t: [["Charge des rebelles", "lame", "charge"], ["Cri de la révolte", "souffle", "cri:elan"]], s: ["La pluie reviendra", { inflige: ["moitie", 1.18] }],
-    camp: "Royaume d'Alabasta", alias: "Le chef des rebelles", p: "A mené une révolte pour de l'eau, contre un roi innocent. Ami d'enfance de Vivi, dont il fut le chef de bande.", v: "J'ai levé une armée pour un nuage. Imagine ce que je ferais pour une île.", m: ["cale", "Il compte l'eau goutte à goutte, par habitude."] },
-  laboon: { n: "Laboon", r: 2, role: "colosse", k: "#5a80b0", f: "colosse", w: "encaisse", a: ["Coup de crâne", "choc"], t: [["Chant de la baleine", "souffle", "aura:affaibli"], ["Coup de front", "choc", "gros"]], s: ["Une promesse de cinquante ans", { nage: true, regen: 0.03 }],
-    camp: "Cap des Jumeaux", p: "Baleine d'Île qui a attendu cinquante ans le retour de ses amis. Un certain squelette lui doit une chanson.", v: "Bwooo ? (Elle regarde derrière toi, au cas où quelqu'un aurait un violon.)", m: ["coque", "Le navire se cale contre elle, et ne craint plus la houle."] },
-  calmar: { n: "Calmar des abysses", r: 1, role: "ruse", k: "#ff7a4a", f: "opportuniste", w: "craintLame", a: ["Tentacule fouetté", "choc"], t: [["Jet d'encre", "souffle", "ligne:affaibli"], ["Étreinte", "choc", "frappe:ralenti"]], s: ["Dix bras", { nage: true, eclat: 0.35 }],
-    camp: "Grand large", p: "Un calmar grand comme une auberge. Curieux, collant, et très attaché à ceux qui le nourrissent.", v: "(Un tentacule te tape sur l'épaule gauche. Un autre, à droite, te prend ton chapeau.)", m: ["coque", "Il bouche dix voies d'eau à la fois."] },
-  chat_mer: { n: "Chat de mer", r: 1, role: "vif", k: "#f8f0e0", f: "vigilant", w: "craintFoudre", a: ["Patte de velours", "choc"], t: [["Griffe mouillée", "lame", "frappe:saigne"], ["Ronron de marée", "souffle", "cri:regen"]], s: ["Animal sacré", { nage: true, depart: ["esquive"] }],
-    camp: "Royaume d'Alabasta", p: "Chat à queue de poisson, sacré au pays des sables. Énorme, et persuadé de tenir sur les genoux.", v: "Miaou. (L'île penche un peu quand il s'assoit.)", m: ["cale", "Plus un rat à bord. Plus un poisson non plus."] },
-
-  // --- Drum
-  wapol: { n: "Wapol", r: 1, role: "colosse", k: "#c0a8d8", f: "assaut", w: "orgueil", a: ["Coup de mâchoire", "choc"], t: [["Baku Baku Factory", "choc", "frappe:brise"], ["Bero Cannon", "feu", "ligne"]], s: ["Il mange de tout", { soinKo: 0.2 }],
-    camp: "Royaume de Black Drum", alias: "Le roi en fer-blanc", fruit: "Baku Baku no Mi", p: "Roi chassé de Drum, il mange les murs, les canons et les invités. A refait fortune dans le jouet.", v: "Mahaha ! Ton drapeau est en coton ? Avec un peu de sel, ça ira.", m: ["cale", "Il ne reste plus rien à ranger. Il a tout mangé."] },
-  kureha: { n: "Dr Kureha", r: 2, role: "soin", k: "#d0b0ff", f: "volonte", w: "souffleCourt", a: ["Scalpel lancé", "lame"], t: [["Opération sans anesthésie", "choc", "grandsoin"], ["Doctor Stop !", "choc", "ronde:bouclier"]], s: ["Le secret de la jeunesse", { regen: 0.03, soins: 1.15 }],
-    camp: "Royaume de Drum", alias: "La sorcière de Drum", p: "Cent quarante ans passés, le ventre à l'air par moins vingt. Soigne tout le monde, et facture à la hauteur.", v: "Tu veux connaître le secret de ma jeunesse ? Commence par rester en vie. C'est la partie difficile.", m: ["infirmerie", "Personne n'est malade deux fois. Personne n'ose."] },
-  hiriluk: { n: "Dr Hiriluk", r: 1, role: "soin", k: "#ffb8d0", f: "dosage", w: "encaisse", a: ["Fiole lancée", "feu"], t: [["Remède de charlatan", "souffle", "soin"], ["Poudre de cerisiers", "feu", "zone:affaibli"]], s: ["Quand meurt-on vraiment ?", { sursaut: 0.4 }],
-    camp: "Royaume de Drum", p: "Charlatan au grand cœur. Voulait faire fleurir des cerisiers dans la neige pour soigner un pays entier.", v: "Quel beau jour ! J'ai un remède contre tout, et deux fois sur trois, il n'explose pas !", m: ["infirmerie", "Il soigne. Un vrai médecin repasse derrière."] },
-
-  // --- Skypiea
-  eneru: { n: "Eneru", r: 3, role: "ruse", k: "#7fd8ff", f: "fumee", w: "orgueil", a: ["Vari", "foudre"], t: [["Sango", "foudre", "ligne:affaibli"], ["Raigo", "foudre", "deluge:sonne"]], s: ["Dieu de Skypiea", { inflige: ["nature", 1.15, "foudre"], vit: 2 }],
-    camp: "Lune, ancien dieu de Skypiea", alias: "Dieu", fruit: "Goro Goro no Mi", haki: "Observation", p: "S'est proclamé dieu d'une île du ciel et le croyait sincèrement. Rien ne lui résistait, sauf le caoutchouc.", v: "Tu lèves les yeux ? Bien. C'est toujours comme ça que l'on me parle.", m: ["vigie", "Il entend tout ce qui se dit à bord, et au-delà."], d: { bond: "Un éclair, et il est en face. Le bruit arrive après." } },
-  wyper: { n: "Wyper", r: 2, role: "tireur", k: "#ffb070", f: "rage", w: "teteBrulee", a: ["Tir de bazooka", "feu"], t: [["Burn Bazooka", "feu", "ligne:brule"], ["Reject Dial", "choc", "gros"]], s: ["Rallumer la flamme de Shandora", { inflige: ["blesse", 1.35] }],
-    camp: "Guerriers de Shandia", alias: "Le démon de la guerre", p: "Guerrier shandia prêt à se briser les os pour rentrer chez lui. Ses ancêtres ont une cloche à faire entendre.", v: "Quatre cents ans que mon peuple attend. Je n'ai pas une minute pour toi.", m: ["canons", "Il porte son canon sur l'épaule. Il dort avec."], d: { bond: "Ses patins glissent sur l'air comme sur un nuage." } },
-  calgara: { n: "Calgara", r: 2, role: "lame", k: "#d8a060", f: "volonte", w: "craintChoc", a: ["Lance de Shandora", "lame"], t: [["Fureur du guerrier", "lame", "tour"], ["Lance de feu de joie", "feu", "charge"]], s: ["La cloche sonnera", { inflige: ["seul", 1.2] }],
-    camp: "Guerriers de Shandia", alias: "Le démon de la guerre, il y a quatre siècles", p: "Le plus grand guerrier de Shandora, il y a quatre cents ans. Son meilleur ami passait pour le plus grand menteur du monde.", v: "Un ami m'a promis de revenir. Je garde l'île jusqu'à son retour. Passe ton chemin.", m: ["proue", "Il chante face au large. Au cas où on l'entendrait."] },
-  nola: { n: "Nola", r: 2, role: "colosse", k: "#8fc8e8", f: "colosse", w: "craintFoudre", a: ["Coup de queue", "choc"], t: [["Avaler tout rond", "choc", "frappe:affaibli"], ["Anneaux du ciel", "choc", "tour:ralenti"]], s: ["Il se souvient de la cloche", { pv: 1.12, epines: 0.12 }],
-    camp: "Forêt de Skypiea", alias: "Le Maître du ciel", p: "Serpent géant de quatre cents ans. Tout ce qu'il veut, c'est entendre à nouveau sonner la cloche d'or.", v: "Sssss ? (Il penche la tête. Il écoute s'il y a une cloche.)", m: ["hamacs", "On accroche les hamacs à ses anneaux."] },
-
-  // --- la course de Foxy, Water Seven, Enies Lobby
-  foxy: { n: "Foxy", r: 1, role: "ruse", k: "#ffd84a", f: "opportuniste", w: "teteBrulee", a: ["Counter Fox Blow", "choc"], t: [["Noro Noro Beam", "souffle", "ligne:ralenti"], ["Megaton Kyubi Rush", "choc", "gros"]], s: ["Ce n'est pas tricher", { inflige: ["malade", 1.2] }],
-    camp: "Équipage de Foxy", alias: "Le Renard argenté", fruit: "Noro Noro no Mi", prime: 24000000, p: "Champion toutes catégories du jeu truqué. Déprime dès qu'on critique sa coupe de cheveux.", v: "Fehfehfeh ! On joue ton équipage à pile ou face ? La pièce ? Oh, elle est tout à fait normale.", m: ["cartes", "Les cartes à jouer. Ne misez rien."] },
-  iceburg: { n: "Iceburg", r: 1, role: "tireur", k: "#8a90ff", f: "meneur", w: "craintFeu", a: ["Tir au pistolet", "tir"], t: [["Maître charpentier", "choc", "cri:bouclier"], ["Tir du maire", "tir", "tir"]], s: ["Plan de rechange", { abrite: 0.9 }],
-    camp: "Galley-La, maire de Water Seven", p: "Maire, patron de chantier et propriétaire d'une souris. Annule ses rendez-vous quand il n'a pas envie.", v: "Nma, j'ai un rendez-vous dans cinq minutes. Je viens de l'annuler. Tu disais ?", m: ["coque", "Il tape trois fois sur la coque et sait où elle va casser."] },
-  paulie: { n: "Paulie", r: 1, role: "malin", k: "#f0d060", f: "volonte", w: "galant", a: ["Rope Action : Round Turn", "choc"], t: [["Half-Knot Air Drive", "choc", "frappe"], ["Pipe Hitch Knives", "lame", "ligne"]], s: ["Nœuds de charpentier", { pose: ["ralenti"] }],
-    camp: "Galley-La", alias: "Contremaître du dock n° 1", p: "Charpentier, joueur malchanceux et champion du nœud. Fuit ses créanciers sur les toits et rougit pour un genou.", v: "Combien je vous dois ? ... Ah, vous n'êtes pas un créancier. Alors on peut se battre tranquilles !", m: ["coque", "Un nœud de Paulie tient dix ans."], d: { bond: "Une corde, un nœud, un balancement." } },
-  lulu: { n: "Peeply Lulu", r: 1, role: "tireur", k: "#c8b090", f: "formation", w: "encaisse", a: ["Tir de clous", "tir"], t: [["Pistolets du chantier", "tir", "tir"], ["Yosomi Kinmotsu", "choc", "assomme"]], s: ["Cet épi reviendra", { sursaut: 0.3 }],
-    camp: "Galley-La", p: "Contremaître au calme parfait. Aplatit un épi sur sa tête, et un autre surgit ailleurs.", v: "Vous permettez ? J'ai un épi. ... Voilà. ... Ah, il est ressorti là.", m: ["coque", "Il cheville tout ce qui bouge."] },
-  lucci: { n: "Rob Lucci", r: 3, role: "vif", k: "#e8b060", f: "vigilant", w: "orgueil", a: ["Shigan", "choc"], t: [["Rankyaku Gaicho", "lame", "rayon:saigne"], ["Rokushiki Ogi : Rokuogan", "choc", "marteau"]], s: ["Le léopard", { atk: 1.1, mouvement: 1 }],
-    camp: "Gouvernement mondial, CP0", fruit: "Neko Neko no Mi, modèle léopard", haki: "Armement", p: "Assassin du gouvernement, le plus fort de sa génération. Son pigeon parle à sa place quand il s'ennuie.", v: "Coucou. (C'est le pigeon qui parle.) Il dit que vous avez dix secondes. Moi, j'en aurais donné cinq.", m: ["coque", "Quatre ans sous couverture aux chantiers : il scie droit, et il écoute."], d: { bond: "Geppo : il marche sur l'air, le chapeau bien droit." } },
-  kaku: { n: "Kaku", r: 2, role: "fine", k: "#ffcf6a", f: "vigilant", w: "encaisse", a: ["Rankyaku", "lame"], t: [["Kirimanjaro", "choc", "charge"], ["Rankyaku : Amane Dachi", "lame", "rayon"]], s: ["Quatre sabres", { inflige: ["contact", 1.14] }],
-    camp: "Gouvernement mondial, CP0", fruit: "Ushi Ushi no Mi, modèle girafe", p: "Agent secret et charpentier, au parler de vieil homme. Assume parfaitement d'être une girafe.", v: "Ouaip, je suis une girafe. Vas-y, ris un bon coup. Après, je te coupe en deux.", m: ["coque", "Il inspecte la coque en sautant de mât en mât."], d: { bond: "Il descendait des immeubles pour aller travailler." } },
-  kalifa: { n: "Kalifa", r: 2, role: "ruse", k: "#f8c8e0", f: "opportuniste", w: "craintChoc", a: ["Ibara Road", "lame"], t: [["Bubble Master : Soap Sheep", "souffle", "zone:affaibli"], ["Golden Hour", "souffle", "frappe:ralenti"]], s: ["C'est du harcèlement", { subit: ["contact", 0.82] }],
-    camp: "Ancien Cipher Pol n° 9", fruit: "Awa Awa no Mi", p: "Secrétaire impeccable, espionne tout autant. Ses bulles emportent la saleté, puis les forces.", v: "Votre simple présence est déplacée. J'ai noté l'heure.", m: ["cartes", "L'agenda du bord est à jour jusqu'à l'année prochaine."] },
-  blueno: { n: "Blueno", r: 2, role: "brute", k: "#90c8a0", f: "opportuniste", w: "encaisse", a: ["Shigan", "choc"], t: [["Air Door", "souffle", "permute"], ["Tekkai : Rin", "choc", "charge"]], s: ["Porte dérobée", { depart: ["esquive"], vit: 2 }],
-    camp: "Ancien Cipher Pol n° 9", fruit: "Doa Doa no Mi", p: "Tenait un bar pour écouter les conversations. Ouvre une porte n'importe où, même dans l'air.", v: "On est fermés. (Il ouvre une porte dans le vide.) La sortie est par là.", m: ["cuisine", "Ancien patron de bar : il sert, il essuie, il écoute."], d: { bond: "Il ouvre une porte ici, et une autre en face." } },
-  spandam: { n: "Spandam", r: 1, role: "lame", k: "#c090c0", f: "formation", w: "teteBrulee", a: ["Coup de Funkfreed", "lame"], t: [["Ivory Dart", "lame", "charge"], ["Appel des renforts", "souffle", "cri:elan"]], s: ["Mon père a des relations", { inflige: ["entoure", 1.2] }],
-    camp: "Gouvernement mondial, CP0", p: "Chef incapable d'une équipe redoutable. Son sabre a mangé le fruit de l'éléphant ; il est le plus malin des deux.", v: "Vous ne savez pas qui je suis ! ... Vous savez ? Ah. Alors, gardes ? Gardes ?!", m: ["cale", "On lui a confié une clé. Pas la bonne."] },
-};
-if (typeof module !== 'undefined') module.exports = GENS_MERS;
-
-;
 // Les gens : Thriller Bark, Sabaody, Impel Down et la guerre au sommet. Lecture des champs dans gens.js.
 var GENS_GUERRE = {
   // --- Thriller Bark
@@ -4276,9 +4110,25 @@ var FRUITIER = (function (D) {
 if (typeof module !== 'undefined') module.exports = FRUITIER;
 
 ;
+// Les ameliorations d'Enies Lobby (justice.js) : les Six Pouvoirs du CP9, et ce que l'equipage a appris la-bas. Chacune est un don, « rokushiki@soru », que dons.js sait lire. Elles ne valent que le temps d'un essai. Donnees pures.
+var ROKUSHIKI = (function () {
+  'use strict';
+
+  const LISTE = {
+    soru: { nom: 'Soru', effet: { mouvement: 1, vit: 4 } }, tekkai: { nom: 'Tekkai', effet: { def: 1.4 } }, shigan: { nom: 'Shigan', effet: { atk: 1.12, pose: ['saigne'] } }, rankyaku: { nom: 'Rankyaku', effet: { portee: 1, eclat: 0.35 } },
+    geppo: { nom: 'Geppo', effet: { mouvement: 1, vole: true } }, kamie: { nom: 'Kami-e', effet: { depart: ['esquive'], retour: ['esquive'] } }, retour: { nom: 'Retour à la vie', effet: { regen: 0.07 } }, rokuogan: { nom: 'Rokuogan', effet: { inflige: { si: 'technique', facteur: 1.3 } } },
+    viande: { nom: 'Viande de gala', effet: { pv: 1.35 } }, colere: { nom: 'Poing levé', effet: { atk: 1.25 } }, croc: { nom: 'Croc du léopard', effet: { vol: 0.18 } }, epines: { nom: 'Armure cloutée', effet: { epines: 0.25 } },
+    droite: { nom: 'Droite de fer', effet: { poussee: 1, choc: 1.6 } }, cola: { nom: 'Plein de cola', effet: { elan: 3, elanKo: 1 } }, vivre: { nom: '« Je veux vivre ! »', effet: { sursaut: 0.4 } }, drapeau: { nom: 'Le drapeau brûlé', effet: { aura: 1.15 } }, volonte: { nom: 'Tête dure', effet: { immunise: ['sonne', 'ralenti', 'affaibli'] } },
+  };
+  const CLES = Object.keys(LISTE), don = (cle) => `rokushiki@${cle}`, lire = (cle) => LISTE[cle] || null;
+  return { LISTE, CLES, don, lire };
+})();
+if (typeof module !== 'undefined') module.exports = ROKUSHIKI;
+
+;
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -4348,7 +4198,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   const FORMES = Object.fromEntries(Object.entries(EVOLUTIONS.PAR_PERSO).flatMap(([id, l]) => l.flatMap((f) => { const force = EVOLUTIONS.force(id, f.rang, D.PERSOS[id].rarete); return [...(f.effet ? [[`${id}@${f.cle}`, { nom: f.nom, effet: f.effet, texte: raconter(f.effet, id) }]] : []), ...(force ? [[`${id}+${f.rang}`, { nom: `Évolution ${f.rang}`, effet: force, texte: raconter(force, id) }]] : [])]; })));
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
@@ -4397,7 +4248,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER) {
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
   return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'));
 if (typeof module !== 'undefined') module.exports = DONS;
 
 ;
@@ -4739,6 +4590,8 @@ var PHASES = (function () {
 
   // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regle pour qu'un bon joueur gagne deux fois sur trois a la premiere etoile.
   const REVANCHES = { kaido: { part: 0.55, corps: 1.3 }, akainu: { part: 0.55, corps: 2.4 }, imu: { part: 0.4, corps: 1.8 } }, TROUPE = { part: 1, corps: 1 };
+  // Avant la fin de l'histoire, il n'y a pas d'etoiles : ils suivent alors le joueur, par son alerte (partie.js), bien plus vite qu'une troupe. Seuls, ils tiennent tout entiers a l'equipe d'en face : le meme reglage se gagnait toujours avec l'une et jamais avec l'autre. pas : ce que chaque cran ajoute a leur danger. Mesures : recherche/79-boss-en-trois-phases.md.
+  const SUIVI = { pas: 0.13, min: -4, max: 12 }, suivre = (alerte) => 1 + SUIVI.pas * Math.min(SUIVI.max, Math.max(SUIVI.min, alerte));
 
   const de = (id) => (Object.hasOwn(GENS, id) ? GENS[id] : null);
   /** Vrai pour un ennemi qui se bat en trois phases. m : { id, dons }. */
@@ -4751,14 +4604,16 @@ var PHASES = (function () {
   const seuil = (u) => (u.phase && u.phase < N ? Math.ceil(u.pvMax * (N - u.phase) / N) : null);
   /** La phase ou il vient de tomber : { rang, seuil, coups, ... }, ou null. coups : ce qui multiplie son attaque d'avant. */
   function suivante(u) { const s = seuil(u); if (s === null || u.pv > s) return null; const l = de(u.id), x = l[u.phase]; return { vit: 0, mouvement: 0, portee: 0, elan: 0, etats: [], ...x, rang: u.phase + 1, seuil: s, coups: x.coups / l[u.phase - 1].coups }; }
+  /** Vrai si l'un d'eux nous attend seul. */
+  const revientSeul = (l) => Boolean(l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]);
   /** Le reglage d'une revanche contre ces ennemis : { part, corps }. */
-  const justeRevanche = (l) => (l.length === 1 && l[0].seul && siennes(l[0]) && REVANCHES[l[0].id]) || TROUPE;
+  const justeRevanche = (l) => (revientSeul(l) ? REVANCHES[l[0].id] : TROUPE);
   /** Ce que l'ecran dit d'une phase : { rang, titre, dit, ton, aura, ombre }, ou null. */
   const lire = (u) => { const x = u.phase ? de(u.id)[u.phase - 1] : null; return x && { rang: u.phase, titre: x.titre, dit: x.dit || '', ton: x.ton || null, aura: x.aura || 0, ombre: OMBRES.includes(u.id) }; };
   /** Toutes les allures qu'il prendra, pour preparer ses images : [{ id, forme }]. */
   const allures = (m) => (siennes(m) ? de(m.id).map(({ forme, stade }) => ({ ...m, forme, stade })) : [m]);
 
-  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, justeRevanche };
+  return { N, MARQUE, GENS, de, siennes, allure, entamer, seuil, suivante, lire, allures, REVANCHES, SUIVI, suivre, revientSeul, justeRevanche };
 })();
 if (typeof module !== 'undefined') module.exports = PHASES;
 
@@ -4846,7 +4701,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -7453,7 +7308,7 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
   /** Son titre, sur l'affiche du joueur : « La Lame de Zoro ». */
   const titre = (id) => { const { nom, style } = D.PERSOS[id]; return `${NOMS[style]} ${VOYELLES.test(nom) ? 'd\'' : 'de '}${nom}`; };
   /** Les couleurs dont il peut s'entourer, une fois le deuxieme defi reussi. */
-  const COULEURS = { or: { nom: 'Or', teinte: '#ffcf4a' }, azur: { nom: 'Azur', teinte: '#55c8ff' }, ecarlate: { nom: 'Écarlate', teinte: '#ff5a4a' }, jade: { nom: 'Jade', teinte: '#4fe08c' }, pourpre: { nom: 'Pourpre', teinte: '#c07bff' }, neige: { nom: 'Neige', teinte: '#f4fbff' } };
+  const COULEURS = { or: { nom: 'Or', teinte: '#ffcf4a' }, azur: { nom: 'Azur', teinte: '#55c8ff' }, ecarlate: { nom: 'Écarlate', teinte: '#ff5a4a' }, jade: { nom: 'Jade', teinte: '#4fe08c' }, pourpre: { nom: 'Pourpre', teinte: '#c07bff' }, neige: { nom: 'Neige', teinte: '#f4fbff' }, ombre: { nom: 'Ombre', teinte: '#5a3be8', ou: 'Thriller Bark' } }; // ou : le donjon qui la donne, au lieu du defi (ombres.js)
   /** Celui qu'il doit battre : son rival dans l'histoire, ou null ; alors, n'importe quel grand nom. */
   const rivalDe = (id) => { const r = HISTOIRE.RENCONTRES.find((x) => (x[0] === id && D.jouable(x[1])) || (x[1] === id && D.jouable(x[0]))); return r ? (r[0] === id ? r[1] : r[0]) : null; };
   const entier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
@@ -7468,6 +7323,8 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
       { cle: 'pose', nom: rival ? `Face à ${D.PERSOS[rival].nom}` : 'Face à un grand nom', texte: rival ? `Bats ${D.PERSOS[rival].nom}, avec ${nom} encore debout à la fin.` : `Bats une Légende ou un Souverain, avec ${nom} encore debout à la fin.`, fait: e.r ? 1 : 0, but: 1, prix: 'Une pose de combat, sur sa fiche et ton affiche' },
     ].map((d) => ({ ...d, reussi: d.fait >= d.but }));
   }
+  /** A-t-il gagne cette couleur ? Celle des ombres revient a ceux qui sont alles au bout, seuls, a Thriller Bark. */
+  const teint = (p, m, couleur) => (COULEURS[couleur].ou ? ((((p.series || {}).ombres) || {}).finis || []).includes(m.id) : reussi(p, m, 'couleur'));
   const reussi = (p, m, cle) => defis(p, m).find((d) => d.cle === cle).reussi;
   /** Un combat gagne compte pour tous ceux qui s'y sont battus. Renvoie { exploits, neufs: [{ id, cle }] } ; avant, apres : l'equipage, pour les techniques. x : comme dans contrats.js. */
   function suivre(p, apres, x) {
@@ -7477,10 +7334,10 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
     const de = (la, id) => { const m = la.equipage.find((y) => y.id === id); return m ? defis(la, m).filter((d) => d.reussi).map((d) => d.cle) : []; }; return { exploits, neufs: nous.flatMap((u) => { const avant = de(p, u.id); return de(q, u.id).filter((cle) => !avant.includes(cle)).map((cle) => ({ id: u.id, cle })); }) };
   }
   /** Ce qu'il porte : { couleur, pose }, si c'est bien gagne. */
-  function tenue(p, id) { const m = p.exploits && p.exploits[id] && p.equipage.find((x) => x.id === id); if (!m) return { couleur: null, pose: false }; const e = brut(p, id); return { couleur: e.couleur && reussi(p, m, 'couleur') ? e.couleur : null, pose: e.pose && e.r }; }
+  function tenue(p, id) { const m = p.exploits && p.exploits[id] && p.equipage.find((x) => x.id === id); if (!m) return { couleur: null, pose: false }; const e = brut(p, id); return { couleur: e.couleur && teint(p, m, e.couleur) ? e.couleur : null, pose: e.pose && e.r }; }
   /** Change sa tenue. La meme partie si ce n'est pas encore gagne. */
   function porter(p, id, { couleur, pose }) {
-    const m = p.equipage.find((x) => x.id === id), e = brut(p, id); if (!m) return p; const c = couleur !== undefined && (couleur === null || (Object.hasOwn(COULEURS, couleur) && reussi(p, m, 'couleur'))), q = pose !== undefined && (!pose || e.r); if (!c && !q) return p;
+    const m = p.equipage.find((x) => x.id === id), e = brut(p, id); if (!m) return p; const c = couleur !== undefined && (couleur === null || (Object.hasOwn(COULEURS, couleur) && teint(p, m, couleur))), q = pose !== undefined && (!pose || e.r); if (!c && !q) return p;
     const neuf = { ...e, ...(c ? { couleur } : {}), ...(q ? { pose } : {}) }; return { ...p, exploits: { ...(p.exploits || {}), [id]: { v: neuf.v, ...(neuf.r ? { r: true } : {}), ...(neuf.couleur ? { couleur: neuf.couleur } : {}), ...(neuf.pose ? { pose: true } : {}) } } };
   }
   /** Les titres deja gagnes : la clef de surnom de chacun. */
@@ -7490,7 +7347,7 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
   /** Combien de defis sont reussis, sur combien : { faits, total }. */
   const bilan = (p) => p.equipage.reduce((s, m) => ({ faits: s.faits + defis(p, m).filter((d) => d.reussi).length, total: s.total + 3 }), { faits: 0, total: 0 });
 
-  return { VICTOIRES, COUPS, COULEURS, titre, rivalDe, defis, suivre, tenue, porter, titres, lireTitre, teinte, bilan };
+  return { VICTOIRES, COUPS, COULEURS, titre, rivalDe, defis, suivre, teint, tenue, porter, titres, lireTitre, teinte, bilan };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'));
 if (typeof module !== 'undefined') module.exports = EXPLOITS;
 
@@ -7760,10 +7617,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   }
 
   /** Sur une ile gagnee, un grand nom du lieu attend sa revanche avec les siens (voir rivaux.js), au niveau de l'equipe. Il peut etre a bord ; mais personne de l'equipe de combat n'est en face. */
-  const enFace = (p) => (id) => !p.equipe.includes(id), afficheDe = (p, i) => RIVAUX.affiche(i, Math.max(0, ((p.retours || {})[i.id] || 0) - 1), enFace(p));
+  const enFace = (p) => (id) => !p.equipe.includes(id), afficheDe = (p, i, plus = 0) => RIVAUX.affiche(i, Math.max(0, ((p.retours || {})[i.id] || 0) - 1) + plus, enFace(p)), chefDe = (a) => a.qui[0].split(':')[0];
+  /** Les grands noms d'une ile gagnee y passent chacun leur tour. Celui qui viendra quand celui d'aujourd'hui sera battu, ou null si c'est toujours le meme. */
+  const chefSuivant = (p, idIle) => { const i = ile(idIle), suivant = chefDe(afficheDe(p, i, 1)); return p.gagnees.includes(idIle) && suivant !== chefDe(afficheDe(p, i)) ? suivant : null; };
   const motDeRevanche = (p, i) => RIVAUX.mot(afficheDe(p, i), enFace(p));
   /** La ou l'histoire met un chef en trois phases seul contre tous, sa revanche se joue comme ca aussi, quand c'est son tour. */
-  const seulAuRetour = (p, i) => { const [chef] = afficheDe(p, i).qui[0].split(':'); return Boolean(i.seul && chef === i.ennemis[0] && PHASES.de(chef) && enFace(p)(chef)); };
+  const seulAuRetour = (p, i) => { const chef = chefDe(afficheDe(p, i)); return Boolean(i.seul && chef === i.ennemis[0] && PHASES.de(chef) && enFace(p)(chef)); };
   function ennemisDeRetour(p, i, max) {
     if (seulAuRetour(p, i)) { const surnom = nomSurPlace(i, 0), forme = (i.formes || {})[i.ennemis[0]]; return niveaux([i.ennemis[0]], (etoile(p, i.id) || { niveau: niveauRevanche(p) }).niveau).map((m) => ({ ...marquer(m, PHASES.MARQUE), ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), seul: true, grade: gradeAttendu(m.id, m.niveau) })); }
     const graine = D.ILES.indexOf(i) * 7919 + ((p.retours || {})[i.id] || 0) * 104729 + 17; let g = graine;
@@ -8025,7 +7884,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
@@ -8700,6 +8559,10 @@ var RENOMMEE = (function (EXPLOITS) {
     { cle: 'empereur', nom: 'Empereur des Mers', texte: 'Finir une saison Empereur', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 5).length },
     { cle: 'roi', nom: 'Roi des Pirates', texte: 'Finir une saison au dernier rang', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 6).length },
     { cle: 'rire', nom: 'Le Dernier Rire', texte: 'Atteindre Laugh Tale', but: 1, de: (c) => (c.rire ? 1 : 0) },
+    { cle: 'colisee', nom: 'L\'Idole du Colisée', texte: 'Gagner le tournoi du Colisée', but: 1, de: (c) => c.corrida || 0 },
+    { cle: 'drapeau', nom: 'Le Drapeau Brûlé', texte: 'Faire tomber le tribunal d\'Enies Lobby', but: 1, de: (c) => c.justice || 0 },
+    { cle: 'ombres', nom: 'Le Maître des Ombres', texte: 'Sortir de Thriller Bark au lever du jour', but: 1, de: (c) => c.ombres || 0 },
+    { cle: 'tonnerre', nom: 'Le Tonnerre Muet', texte: 'Finir les épreuves de Skypiea', but: 1, de: (c) => c.ordalies || 0 },
     { cle: 'aiguille', nom: 'L\'Aiguille Folle', texte: 'Finir un Log Pose fou', but: 1, de: (c) => c.voyage || 0 },
     { cle: 'tempetes', nom: 'Le Dompteur de Tempêtes', texte: 'Gagner le palier 5 du Log Pose fou', but: 5, de: (c) => c.voyage || 0 },
     { cle: 'nouveau_monde', nom: 'Le Fléau du Nouveau Monde', texte: 'Gagner le palier 10 du Log Pose fou', but: 10, de: (c) => c.voyage || 0 },
@@ -8779,7 +8642,7 @@ var COFFRES = (function (D, R, P, TAVERNE, FRUITIER, NAVIRE, DIVINS) {
     return { p: q, lot: r.lot, plus: { offertes: c.offertes, planches: c.planches }, livrees: livrees(coffre.rang) };
   }
 
-  return { LISTE, chances, livrees, ouvrir };
+  return { LISTE, chances, livrees, ouvrir, quelquun };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = COFFRES;
 
@@ -8883,7 +8746,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     const c = p.classe || {}, pts = compte(c.pts), e = c.enCours, haut = Math.max(pts, compte(c.haut)), gagnes = compte(c.gagnes), s = c.saison;
     return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut, gagnes, perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null, souverain: e.souverain === true } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats),
       prime: c.prime === undefined ? RENOMMEE.estimer(gagnes, indexDe(haut)) : compte(c.prime, 1e12), surnom: RENOMMEE.surnom(c.surnom) ? c.surnom : null, fetiche: typeof c.fetiche === 'string' && Object.hasOwn(D.PERSOS, c.fetiche) ? c.fetiche : null, fete: typeof c.fete === 'string' ? c.fete : null,
-      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), // ce que les autres modes ont fait gagner : des titres pour l'affiche
+      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), ...Object.fromEntries(['corrida', 'justice', 'ombres', 'ordalies'].map((cle) => [cle, compte(((p.series || {})[cle] || {}).reussies)])), // ce que les autres modes ont fait gagner : des titres pour l'affiche
       saison: s && Number.isInteger(s.n) && s.n > 0 ? { n: s.n, duels: compte(s.duels) } : null, souvenirs: liste(c.souvenirs).map(lireFin).filter(Boolean).slice(-SOUVENIRS_MAX), coffres: liste(c.coffres).map(lireFin).filter(Boolean).slice(0, 12) };
   }
   const ranger = (p, plus) => ({ ...p, classe: { ...lire(p), ...plus } });

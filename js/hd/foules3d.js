@@ -16,11 +16,11 @@ var FOULES3D = (function (T, X, K) {
     ids.forEach((id) => { const { anims } = planche(id); POSES.forEach(([nom, k]) => { const pose = (anims[nom] && anims[nom][k]) || anims.attente[0]; places.push({ x, y: MARGE, pose, id }); x += pose[2] + MARGE * 2; h = Math.max(h, pose[3]); }); });
     return { l: x, h: h + MARGE * 2, places };
   }
-  /** L'image commune : vide d'abord, chacun s'y dessine des que sa planche est lue. */
+  /** L'image commune : vide d'abord, chacun s'y dessine des que sa planche est lue. Une planche sans son image la demande a part (images.js). */
   function image(cle, ids, plan) {
     return X.texture('foule' + cle, () => {
       const toile = X.creerToile(plan.l, plan.h); if (typeof Image === 'undefined') return toile;
-      ids.forEach((id) => { const im = new Image(), attente = new Promise((ok) => { im.onload = () => { const c = toile.getContext('2d'); plan.places.filter((p) => p.id === id).forEach(({ x, y, pose }) => c.drawImage(im, pose[0], pose[1], pose[2], pose[3], x, y, pose[2], pose[3])); X.texture('foule' + cle).needsUpdate = true; ok(); }; im.onerror = () => { console.warn('Habitant illisible : ' + id); ok(); }; }); encours.add(attente); attente.then(() => encours.delete(attente)); im.src = planche(id).src; });
+      ids.forEach((id) => { const im = new Image(), attente = new Promise((ok) => { im.onload = () => { const c = toile.getContext('2d'); plan.places.filter((p) => p.id === id).forEach(({ x, y, pose }) => c.drawImage(im, pose[0], pose[1], pose[2], pose[3], x, y, pose[2], pose[3])); X.texture('foule' + cle).needsUpdate = true; ok(); }; im.onerror = () => { console.warn('Habitant illisible : ' + id); ok(); }; }); encours.add(attente); attente.then(() => encours.delete(attente)); const { src } = planche(id); if (src) im.src = src; else IMAGES.parScript('v_' + id).then((s) => { im.src = s; }).catch(() => im.onerror()); });
       return toile;
     }, { repete: false, net: true });
   }
@@ -30,17 +30,17 @@ var FOULES3D = (function (T, X, K) {
     m.onBeforeCompile = (s) => { s.uniforms.foule = temps; s.vertexShader = 'uniform float foule;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float rythme = fract(color.r * 91.7 + color.g * 47.3); transformed.y += max(0., sin(foule * (4.2 + rythme * 2.4) + rythme * 40.)) * .1 * step(.4, rythme);'); };
     m.customProgramCacheKey = () => 'foule'; m.onBeforeRender = () => { temps.value = secondes(); }; return m;
   });
-  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. */
+  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. Un rang en ovale : [y, rayon en z, longueur, rayon en x, jusqu'ou il tourne, en degres], autour de l'origine. */
   function rangs(cle, rangees, { graine = 0, ecart = 0.62 } = {}) {
     const ids = GENS[cle], plan = ranger(ids);
     const m = new T.Mesh(K.geo(['foule', cle, graine, ecart, ...rangees.flat()].join('_'), () => {
       const d = X.des(graine * 53 + 11), pos = [], uv = [], nor = [], ton = [], idx = []; let avant = -1;
-      rangees.forEach(([y, z, large], r) => {
+      rangees.forEach(([y, z, large, rayon, tour], r) => {
         const n = Math.floor(large / ecart);
         for (let i = 0; i < n; i++) {
           let q = Math.floor(d() * ids.length); if (q === avant) q = (q + 1) % ids.length; avant = q; const crie = d() < 0.4 ? 1 : 0, { x, y: haut, pose } = plan.places[q * 2 + crie], [, , l, h, ax, ay] = pose, sens = d() < 0.5 ? -1 : 1, clair = SOURDINE - r * 0.02 + d() * 0.1, chaud = (d() - 0.5) * 0.08, k = pos.length / 3;
-          const X0 = (i + 0.5 - n / 2) * ecart + (r % 2 ? ecart * 0.25 : -ecart * 0.25) + (d() - 0.5) * 0.14, envers = sens < 0, [g, e] = (envers ? [ax - l, ax] : [-ax, l - ax]).map((v) => v / UNITE), [ug, ue] = envers ? [x + l, x] : [x, x + l], [t, b] = [ay / UNITE * ETIRE, (ay - h) / UNITE * ETIRE];
-          [[g, t, ug, haut], [e, t, ue, haut], [g, b, ug, haut + h], [e, b, ue, haut + h]].forEach(([a, c, u, v]) => { pos.push(X0 + a, y + c, z + (i % 2) * 0.02); uv.push(u / plan.l, 1 - v / plan.h); nor.push(0, 0.85, 0.53); ton.push(clair + chaud, clair, clair - chaud); });
+          const X0 = (i + 0.5 - n / 2) * ecart + (r % 2 ? ecart * 0.25 : -ecart * 0.25) + (d() - 0.5) * 0.14, envers = sens < 0, [g, e] = (envers ? [ax - l, ax] : [-ax, l - ax]).map((v) => v / UNITE), [ug, ue] = envers ? [x + l, x] : [x, x + l], [t, b] = [ay / UNITE * ETIRE, (ay - h) / UNITE * ETIRE], angle = rayon ? X0 / large * 2 * tour * Math.PI / 180 : 0, [px, pz] = rayon ? [Math.sin(angle) * rayon, -Math.cos(angle) * z] : [X0, z];
+          [[g, t, ug, haut], [e, t, ue, haut], [g, b, ug, haut + h], [e, b, ue, haut + h]].forEach(([a, c, u, v]) => { pos.push(px + a, y + c, pz + (i % 2) * 0.02); uv.push(u / plan.l, 1 - v / plan.h); nor.push(0, 0.85, 0.53); ton.push(clair + chaud, clair, clair - chaud); });
           idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
         }
       });

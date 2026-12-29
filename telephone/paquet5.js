@@ -1,592 +1,3 @@
-// Ile a explorer, en relief : meme matiere que les arenes, mais dessinee d'apres un plan.
-var ILE3D = (function (T, X, K, DECOR3D, AMBIANCES) {
-  'use strict';
-
-  const { MARCHE, MER } = DECOR3D, LARGE = 30, HAUT = 18, LAMPE = 3.45;
-  const HAUTEURS = { '#': 1, '^': 3 }; // en marches
-  const versX = (x) => x - LARGE / 2 + 0.5, versZ = (y) => y - HAUT / 2 + 0.5;
-
-  // --- sol ------------------------------------------------------------------------
-  function construireSol(plan, a, biome, alea) {
-    const M = DECOR3D.materiauxBloc(a, biome), lots = { dessus: [[], [], []], dalle: [[], [], []], profond: [] }, g = new T.Group();
-    const h = (x, y) => { const c = (plan[y] || '')[x]; return !c || c === '~' || c === '=' || c === 'D' ? null : (HAUTEURS[c] || 0) * MARCHE; };
-    plan.forEach((ligne, y) => [...ligne].forEach((c, x) => {
-      const haut = h(x, y); if (haut === null) return; const autour = [h(x - 1, y), h(x + 1, y), h(x, y + 1)], bas = Math.min(...autour.map((v) => (v === null ? -2 : v)), haut), creux = [h(x - 1, y), h(x + 1, y), h(x, y - 1)].filter((v) => v !== null && v > haut).length;
-      const b = { x: versX(x), z: versZ(y), ton: 1 - creux * 0.08 }; lots[c === '_' ? 'dalle' : 'dessus'][Math.floor(alea() * 3)].push({ ...b, y: haut - MARCHE / 2 });
-      for (let p = haut - MARCHE; p > bas - 0.01; p -= MARCHE) lots.profond.push({ ...b, y: p - MARCHE / 2, ton: Math.max(0.6, 0.95 - (haut - p) * 0.1) });
-    }));
-    ['dessus', 'dalle'].forEach((k) => lots[k].forEach((l, v) => { if (l.length) g.add(DECOR3D.instancier(l, M[k][v], alea, k === 'dalle' ? 0.05 : 0.012)); })); if (lots.profond.length) g.add(DECOR3D.instancier(lots.profond, M.profond, alea)); return g;
-  }
-
-  const distanceTerre = (plan) => (wx, wz) => {
-    const cx = Math.floor(wx + LARGE / 2), cy = Math.floor(wz + HAUT / 2); let d = 2;
-    for (let x = cx - 2; x <= cx + 2; x++) for (let y = cy - 2; y <= cy + 2; y++) { const c = (plan[y] || '')[x]; if (c && !'~=D'.includes(c)) d = Math.min(d, Math.hypot(Math.max(x - LARGE / 2 - wx, 0, wx - (x - LARGE / 2) - 1), Math.max(y - HAUT / 2 - wz, 0, wz - (y - HAUT / 2) - 1))); }
-    return d;
-  };
-
-  // --- vegetation et objets du plan ---------------------------------------------------
-  function garnir(plan, a, alea) {
-    const g = new T.Group(), grands = [], tirer = (l) => l[Math.floor(alea() * l.length)](Math.floor(alea() * 5));
-    plan.forEach((ligne, y) => [...ligne].forEach((c, x) => {
-      const o = c === 'T' ? tirer(a.props.grand) : c === 'm' ? tirer(a.props.moyen) : c === ',' ? tirer(a.props.petit) : c === '=' ? ponton() : c === '^' && alea() < 0.18 ? tirer(a.props.petit) : null; if (!o) return;
-      o.position.x += versX(x) + (c === ',' ? (alea() - 0.5) * 0.4 : 0); o.position.z += versZ(y) - (c === ',' ? 0.25 : 0); if (c === '^') o.position.y += HAUTEURS['^'] * MARCHE; g.add(o); if (c === 'T') grands.push(o);
-    }));
-    return { groupe: g, grands };
-  }
-  const planches = () => K.matiere('bois', () => X.MOTIFS.planche(['#3f2a20', '#5d4029', '#7d5836', '#a07747', '#c09a62'], 6));
-  const ponton = () => K.groupe(K.bloc(0.98, 0.1, 0.98, planches(), 0, -0.1, 0), K.bloc(0.12, 1.3, 0.12, planches(), -0.38, -1.4, 0.38), K.bloc(0.12, 1.3, 0.12, planches(), 0.38, -1.4, 0.38));
-
-  const laiton = () => K.couleur('#c98f3a'), braise = () => K.lueur('#ff9a40', 2.4);
-  /** Petit phare trapu : socle, fut a deux bandes, galerie, lanterne et toit. */
-  function phare(a) {
-    const mur = K.matiere('pharemur', () => X.MOTIFS.roche(['#8d8377', '#b3a897', '#d6cbb6', '#efe6d2'], 21)), bande = K.couleur('#2f6f73'), fer = K.couleur('#2a2430'), verre = new T.Mesh(K.geo('lanternephare', () => new T.CylinderGeometry(0.24, 0.24, 0.5, 8)), new T.MeshBasicMaterial({ color: '#25303a' }));
-    const fut = (r1, r2, h, y, m) => { const q = new T.Mesh(K.geo(`fut${r1},${r2},${h}`, () => new T.CylinderGeometry(r1, r2, h, 10)), m); q.position.y = y + h / 2; q.castShadow = q.receiveShadow = true; return q; };
-    verre.position.y = LAMPE; const q = K.groupe(fut(0.62, 0.72, 0.5, 0, mur), fut(0.46, 0.56, 1.1, 0.5, mur), fut(0.42, 0.46, 0.5, 1.6, bande), fut(0.36, 0.42, 0.9, 2.1, mur), fut(0.56, 0.5, 0.14, 3, fer), verre, fut(0.04, 0.4, 0.42, 3.7, bande), K.bloc(0.34, 0.6, 0.08, fer, 0, 0, 0.66));
-    const rayon = new T.Mesh(K.geo('faisceau', () => { const p = new T.PlaneGeometry(9, 1.5); p.translate(4.5, 0, 0); return p; }), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { c: { value: new T.Color(a.lave ? '#ffd9a0' : '#fff0c0') } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 vU; uniform vec3 c; void main(){ float l = abs(vU.y-.5)*2., b = smoothstep(.12+vU.x*.88, 0., l); gl_FragColor = vec4(c*1.3, b*(1.-vU.x)*.5); }' }));
-    rayon.position.y = LAMPE; rayon.visible = false; q.add(rayon); q.userData = { allumer: (oui) => { verre.material.color.set(oui ? '#ffe2a0' : '#25303a').multiplyScalar(oui ? 3 : 1); rayon.visible = oui; }, tourner: (t) => { rayon.rotation.y = t * 0.5; }, liberer: () => { verre.material.dispose(); rayon.material.dispose(); } }; return q;
-  }
-  const ACAJOU = ['#4a2418', '#71361f', '#9a4f2a', '#bf7038', '#dd9a50'], REFLET = { rythme: 0.38, part: 0.24 }, OUVERT = -1.3; // le reflet d'un coffre ferme : combien de fois par seconde, et pendant quelle part du temps ; l'angle du couvercle ouvert : pas plus, il traverserait ce qui est derriere
-  /** Un demi-cylindre couche, pour le couvercle bombe et ses ferrures. */
-  const voute = (l, r, m) => { const q = new T.Mesh(K.geo(`voute${l},${r}`, () => { const c = new T.CylinderGeometry(r, r, l, 10, 1, false, 0, Math.PI); c.rotateZ(Math.PI / 2); c.scale(1, 0.8, 1); return c; }), m); q.castShadow = q.receiveShadow = true; return q; };
-  function reflet() { const q = K.panneau('refletcoffre', 17, 17, (c) => { c.fillStyle = '#ffffff'; c.fillRect(8, 0, 1, 17); c.fillRect(0, 8, 17, 1); c.fillRect(7, 4, 3, 9); c.fillRect(4, 7, 9, 3); }); q.material = K.materiau('refletlum', () => new T.MeshBasicMaterial({ map: q.material.map, alphaTest: 0.5, color: new T.Color('#fff2b8').multiplyScalar(2.2) })); q.castShadow = false; q.visible = false; q.userData.sansPhoto = true; return q; }
-  /** Coffre d'acajou ferre de laiton, au couvercle bombe. Ferme, il jette un reflet de temps en temps. */
-  function coffre() {
-    const b = K.matiere('acajou', () => X.MOTIFS.planche(ACAJOU, 9)), ferrure = laiton(), creux = K.couleur('#1c120e'), etoile = reflet(), L = 0.84, P = 0.52, H = 0.36, or = K.couleur('#e8b23c');
-    const caisse = K.groupe(K.bloc(L, H, P, b), ...[-0.3, 0.3].map((x) => K.bloc(0.09, H + 0.01, P + 0.03, ferrure, x)), K.bloc(L + 0.03, 0.05, P + 0.04, ferrure), K.bloc(L - 0.1, 0.012, P - 0.1, creux, 0, H)), dessus = K.groupe(voute(L, P / 2, b), ...[-0.3, 0.3].map((x) => { const v = voute(0.09, P / 2 + 0.02, ferrure); v.position.x = x; return v; }), K.bloc(L, 0.02, P, creux, 0, -0.012), K.bloc(0.17, 0.2, 0.05, or, 0, -0.1, P / 2), K.bloc(0.045, 0.08, 0.02, creux, 0, -0.05, P / 2 + 0.03)), toit = K.groupe(dessus);
-    dessus.position.z = P / 2; toit.position.set(0, H + 0.012, -P / 2); etoile.position.set(0.26, 0.3, P / 2 + 0.06); const q = K.groupe(caisse, toit, etoile); let ferme = true;
-    q.userData = { ouvrir: (oui) => { ferme = !oui; toit.rotation.x = oui ? OUVERT : 0; if (oui) etoile.visible = false; }, tourner: (t) => { const k = (t * REFLET.rythme + 0.5) % 1 / REFLET.part; etoile.visible = ferme && t > 0 && k < 1; if (etoile.visible) etoile.scale.setScalar(Math.max(0.05, Math.sin(k * Math.PI))); } }; return q;
-  }
-  function feu() { const b = planches(), q = K.groupe(...[0, 1.05, 2.1].map((r) => { const m = K.bloc(0.66, 0.1, 0.1, b); m.rotation.y = r; return m; })), f = K.panneau('flamme', 20, 26, (c) => { [['#ff7a2e', 9, 24], ['#ffb347', 6, 17], ['#fff0a8', 3, 10]].forEach(([t, l, h]) => { c.fillStyle = t; for (let y = 0; y < h; y++) { const w = l * Math.sin(Math.min(1, (1 - y / h) * 1.2) * 1.7); c.fillRect(Math.round(10 - w), 25 - y, Math.round(w * 2), 1); } }); }); f.material = K.materiau('flammelum', () => new T.MeshBasicMaterial({ map: f.material.map, alphaTest: 0.5, color: new T.Color('#ffffff').multiplyScalar(1.7) })); f.castShadow = false; f.position.y = 0.06; q.add(f); q.userData = { flamme: f }; return q; }
-  /** Un rideau de ronces : des tiges qui s'enroulent, des epines claires, quelques fleurs. */
-  const rideau = (g) => K.panneau('ronces' + g, 52, 46, (c) => {
-    const d = X.des(71 + g * 13); for (let k = 0; k < 13; k++) { let x = 3 + d() * 46, y = 45, a = -1.57 + (d() - 0.5) * 1.1; const r = [['#2a1730', '#4a2648'], ['#3f2146', '#6b3a62'], ['#57305a', '#8c5480']][k % 3], tour = (d() - 0.5) * 0.12; for (let i = 0; i < 48; i++) { a += (d() - 0.5) * 0.5 + tour; x += Math.cos(a) * 1.3; y += Math.sin(a) * 1.05; if (y > 44) break; c.fillStyle = r[0]; c.fillRect(Math.round(x), Math.round(y), 4, 4); c.fillStyle = r[1]; c.fillRect(Math.round(x), Math.round(y), 2, 2); if (i % 6 === 3) { c.fillStyle = '#e2bcd0'; c.fillRect(Math.round(x) + (i % 4 ? 4 : -2), Math.round(y) - 1, 2, 1); } } }
-    for (let k = 0; k < 4; k++) { const x = 6 + d() * 38, y = 10 + d() * 24; c.fillStyle = '#d8496a'; c.fillRect(x - 2, y - 1, 5, 3); c.fillRect(x - 1, y - 2, 3, 5); c.fillStyle = '#ffc2cc'; c.fillRect(x, y, 1, 1); }
-  }, 0.95);
-  function ronces() { return K.groupe(...[-0.24, 0.02, 0.26].map((z, i) => { const q = rideau(i); q.position.z = z; q.position.x = (i - 1) * 0.07; return q; })); }
-  function grille() { const f = K.couleur('#4a4652'), sombre = K.couleur('#2c2934'), XS = [-0.4, -0.2, 0, 0.2, 0.4], pointe = (x) => { const m = new T.Mesh(K.geo('pointegrille', () => new T.ConeGeometry(0.065, 0.18, 4)), f); m.position.set(x, 1.2, 0); m.castShadow = true; return m; }; return K.groupe(...XS.map((x) => K.bloc(0.07, 1.12, 0.07, f, x)), ...XS.map(pointe), K.bloc(1, 0.1, 0.1, sombre, 0, 0.14), K.bloc(1, 0.1, 0.1, sombre, 0, 0.88), K.bloc(0.24, 0.26, 0.14, laiton(), 0, 0.42, 0.05), K.bloc(0.05, 0.1, 0.02, sombre, 0, 0.5, 0.13)); }
-  function pupitre() { const b = planches(), page = K.bloc(0.46, 0.04, 0.34, K.couleur('#f1e5c9'), 0, 0.68, 0.02); page.rotation.x = 0.4; return K.groupe(K.bloc(0.12, 0.66, 0.12, b), K.bloc(0.54, 0.06, 0.4, b, 0, 0.62), page); }
-  function croix() { return K.panneau('croixsable', 26, 14, (c) => { c.fillStyle = '#a8321c'; for (let i = 0; i < 12; i++) { c.fillRect(2 + i * 2, 1 + i, 3, 2); c.fillRect(23 - i * 2, 1 + i, 3, 2); } }); }
-  function barqueAncree() { const q = BARQUES3D.voilier(); q.position.y = MER + 0.08; return q; }
-  const tonneauHuile = () => { const q = K.groupe(K.tonneau()), s = K.bloc(0.14, 0.14, 0.02, braise(), 0, 0.25, 0.22); q.add(s); q.scale.setScalar(1.25); return q; };
-  const OBJETS = { bateau: barqueAncree, phare, pavillon: () => DRAPEAUX3D.pavillon(), coffre, feu, carnet: pupitre, huile: tonneauHuile, cachette: croix };
-  const OBSTACLES = { R: () => K.rocher(['#5b5048', '#7a6d60', '#9a8b79', '#bcae98'], 3, 1.25), V: ronces, S: grille };
-
-  /**
-   * Monte l'ile. objets : ceux du plan qui ne sont pas des personnages.
-   * Renvoie la scene, les lampes, les objets poses, et de quoi suivre le joueur.
-   */
-  function construire(ile, objets, graine) {
-    const { plan, biome } = ile, a = AMBIANCES[biome], alea = X.des(graine), scene = new T.Scene(), poses = new Map(), mer = DECOR3D.construireMer(a, distanceTerre(plan)), ciel = DECOR3D.construireCiel(a, graine), jour = DECOR3D.lumieres(a), { groupe: decor, grands } = garnir(plan, a, alea);
-    scene.fog = new T.Fog(a.brume[0], a.brume[1] + 2, a.brume[2] + 8); scene.background = new T.Color(a.voute[0]); ciel.scale.x = 1.35; scene.add(jour.groupe, construireSol(plan, a, biome, alea), mer, ciel, decor);
-    objets.forEach((o) => { const q = (OBSTACLES[o.lettre] || OBJETS[o.genre])(a); q.position.x += versX(o.x); q.position.z += versZ(o.y); scene.add(q); poses.set(o.cle, q); });
-    const plantes = decor.children.filter((m) => m.isMesh && m.geometry.type === 'PlaneGeometry'), base = jour.soleil.position.clone();
-    /** Le soleil et le ciel suivent le joueur, pour que ses ombres restent nettes partout. */
-    const suivre = (x, z) => { const px = Math.round(x * 4) / 4, pz = Math.round(z * 4) / 4; jour.soleil.position.set(base.x + px, base.y, base.z + pz); jour.soleil.target.position.set(px, 0, pz); ciel.position.x = x * 0.72; };
-    const animer = (t, calme) => {
-      const tt = calme ? 0 : t; mer.material.uniforms.temps.value = tt; if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.022; });
-      poses.forEach((q) => { const u = q.userData; if (u.tourner) u.tourner(tt); });
-    };
-    const liberer = () => { scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); [mer, ...ciel.children].forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); mer.material.uniforms.rive.value.dispose(); poses.forEach((q) => q.userData.liberer && q.userData.liberer()); };
-    return { scene, ambiance: a, poses, grands, suivre, animer, liberer };
-  }
-
-  /** Un objet de chaque sorte, au milieu d'une ile, pour preparer la carte graphique. */
-  const echantillons = () => [...Object.keys(OBSTACLES).map((lettre) => ({ cle: 'o' + lettre, lettre })), ...Object.keys(OBJETS).map((genre) => ({ cle: 'g' + genre, genre }))].map((o) => ({ ...o, x: LARGE / 2, y: HAUT / 2 }));
-
-  return { construire, echantillons, versX, versZ, LAMPE, OBJETS, OBSTACLES, ponton };
-})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES);
-
-;
-// Les petits riens du sol : galets, coquillages, fleurs, feuilles, feles, flaques. Peints a plat sur l'image du sol, toujours aux memes places. Globale DETAILS_SOL.
-var DETAILS_SOL = (function (X) {
-  'use strict';
-
-  const N = X.N, OMBRE = 'rgba(24,18,38,0.32)', PART = { dehors: 0.2, dedans: 0.05 }, LOIN = 7; // PART : part des cases qui en portent un ; LOIN : en cases, jusqu'ou l'on sent la mer
-
-  // --- dessiner ------------------------------------------------------------------------------------------
-  /** Un petit dessin fait de lettres, avec son ombre. couleurs : une par lettre ; le point est vide. */
-  function tampon(c, x, y, lignes, couleurs, ombre = true) {
-    if (ombre) { c.fillStyle = OMBRE; lignes.forEach((l, j) => [...l].forEach((s, i) => { if (s !== '.') c.fillRect(x + i + 1, y + j + 1, 1, 1); })); }
-    lignes.forEach((l, j) => [...l].forEach((s, i) => { if (s === '.') return; c.fillStyle = couleurs[s]; c.fillRect(x + i, y + j, 1, 1); }));
-  }
-  const tirer = (d, l) => l[Math.floor(d() * l.length)], entre = (d, a, b) => a + Math.floor(d() * (b - a + 1));
-  function galet(c, x, y, l, r) {
-    const h = l > 4 ? 3 : 2, n = r.length - 1; c.fillStyle = OMBRE; c.fillRect(x + 1, y + h, l, 1); c.fillRect(x + l, y + 1, 1, h - 1); c.fillStyle = r[0]; c.fillRect(x, y + 1, l, h - 1); c.fillStyle = r[Math.min(n, 2)]; c.fillRect(x, y + 1, l - 1, Math.max(1, h - 2)); c.fillRect(x + 1, y, l - 2, 1); c.fillStyle = r[n]; c.fillRect(x + 1, y, Math.max(1, l - 3), 1);
-  }
-  /** Une tache ronde aux bords casses. rx, ry : ses rayons ; teinte : une couleur, ou une fonction de la distance au bord. */
-  function flaquer(c, x, y, rx, ry, d, teinte) { const phase = d() * 6; for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const a = Math.atan2(j, i), r = Math.hypot(i / rx, j / ry) + Math.sin(a * 3 + phase) * 0.12 + Math.sin(a * 5 + phase * 2) * 0.07; if (r > 0.95) continue; c.fillStyle = typeof teinte === 'function' ? teinte(r, i, j) : teinte; c.fillRect(x + i, y + j, 1, 1); } }
-
-  // --- les details --------------------------------------------------------------------------------------------
-  // f(c, x, y, d, k) : c la toile, x, y le milieu de la case, d le hasard, k les couleurs du lieu { sol, pierre, herbe }
-  const PETALES = [['#ffffff', '#ffd84a'], ['#ffe066', '#e8952a'], ['#ff9cc0', '#ffe066'], ['#a9c8ff', '#ffe066'], ['#ffffff', '#f0a830']], FEUILLES = [['#c8823a', '#8c5228'], ['#b85a34', '#7c3824'], ['#d8a848', '#987028']];
-  const DETAILS = {
-    galets(c, x, y, d, { pierre }) { for (let i = entre(d, 2, 4); i > 0; i--) galet(c, x + entre(d, -10, 7), y + entre(d, -8, 7), entre(d, 3, 6), pierre); },
-    coquille(c, x, y, d) { const [a, b] = tirer(d, [['#f8e8d4', '#d89c84'], ['#ffe0d8', '#e08c98'], ['#fff4e0', '#c8a878']]); tampon(c, x + entre(d, -8, 3), y + entre(d, -8, 4), ['.abb.', 'ababb', 'abaab', '.bbb.', '..b..'], { a, b }); if (d() < 0.5) tampon(c, x + entre(d, -10, 8), y + entre(d, 2, 9), ['.a.', 'aba', '.b.'], { a, b }); },
-    etoile(c, x, y, d) { const [o, p] = tirer(d, [['#dc6c40', '#f8b07c'], ['#d85870', '#f8a8a8'], ['#d89030', '#f8d070']]); tampon(c, x - 4 + entre(d, -5, 5), y - 4 + entre(d, -5, 5), ['....o....', '....o....', '...opo...', 'ooopppooo', '.oopopoo.', '..ooooo..', '..oo.oo..', '.oo...oo.', '.o.....o.'], { o, p }); },
-    algue(c, x, y, d) { const [a, b] = tirer(d, [['#2c5c40', '#4c8c50'], ['#5c4a2c', '#8c7040']]); for (let k = 0; k < 3; k++) { const X0 = x + entre(d, -9, 1), Y0 = y - 5 + k * 5, p = d() * 6; for (let i = 0; i < 9; i++) { const j = Math.round(Math.sin(i * 0.8 + p) * 1.6); c.fillStyle = a; c.fillRect(X0 + i, Y0 + j + 1, 1, 1); c.fillStyle = b; c.fillRect(X0 + i, Y0 + j, 1, 1); } } },
-    brindille(c, x, y, d) { const t = tirer(d, [['b......b.', '.bb.bb...', '...bb.bbb', '..b......'], ['.......bb', 'bb..bbb..', '..bbb....', '....b....', '.....b...']]); tampon(c, x + entre(d, -10, 1), y + entre(d, -8, 6), t, { b: '#6c4a30' }); },
-    rides(c, x, y, d, { sol }) { const n = sol.length - 1; for (let k = 0; k < 3; k++) { const X0 = x - 11 + entre(d, -2, 4), l = entre(d, 12, 20), Y0 = y - 7 + k * 6, p = d() * 6; for (let i = 0; i < l; i++) { const j = Math.round(Math.sin(i * 0.33 + p) * 1.4); c.fillStyle = sol[Math.max(0, n - 3)]; c.fillRect(X0 + i, Y0 + j + 1, 1, 1); c.fillStyle = sol[n]; c.fillRect(X0 + i, Y0 + j, 1, 1); } } },
-    pas(c, x, y, d) { const long = d() < 0.5, sens = d() < 0.5 ? 1 : -1; c.fillStyle = 'rgba(40,26,30,0.26)'; for (let i = 0; i < 4; i++) { const a = -12 + i * 7, b = (i % 2 ? 2 : -2); if (long) c.fillRect(x + a * sens, y + b, 3, 2); else c.fillRect(x + b, y + a * sens, 2, 3); } },
-    os(c, x, y, d) { tampon(c, x + entre(d, -8, 0), y + entre(d, -8, 5), ['ww.....ww', 'wwwwwwwww', '.vvvvvvv.', 'wv.....wv'], { w: '#f4ecd8', v: '#c8b898' }); },
-    fleurs(c, x, y, d) { const [p, m] = tirer(d, PETALES); for (let i = entre(d, 3, 6); i > 0; i--) tampon(c, x + entre(d, -13, 10), y + entre(d, -12, 10), ['.p.', 'pmp', '.p.'], { p, m }); },
-    touffe(c, x, y, d, { herbe }) { const n = herbe.length - 1, l = herbe[n], m = herbe[Math.max(0, n - 2)], s = herbe[0]; for (let i = entre(d, 1, 2); i > 0; i--) tampon(c, x + entre(d, -11, 4), y + entre(d, -10, 6), ['..l...l', 'l.l.l.l', '.mm.mm.', '.smmsm.', '..sss..'], { l, m, s }); },
-    champignons(c, x, y, d) { const [r, w] = tirer(d, [['#c8402c', '#fff0d8'], ['#b07840', '#f0d8a8']]); for (let i = entre(d, 1, 3); i > 0; i--) tampon(c, x + entre(d, -10, 6), y + entre(d, -9, 6), ['.rrr.', 'rwrrw', 'rrrrr', '..v..', '..v..'], { r, w, v: '#f4e4c8' }); },
-    feuille(c, x, y, d) { const [a, b] = tirer(d, FEUILLES); for (let i = entre(d, 1, 3); i > 0; i--) tampon(c, x + entre(d, -12, 8), y + entre(d, -11, 9), tirer(d, [['..ab', '.aab', 'aab.', 'b...'], ['ab..', 'aab.', '.aab', '...b'], ['.aa.', 'aabb', '.b..']]), { a, b }); },
-    petales(c, x, y, d) { for (let i = entre(d, 5, 10); i > 0; i--) { const X0 = x + entre(d, -15, 14), Y0 = y + entre(d, -15, 14); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, 2, 1); c.fillStyle = tirer(d, ['#ffc8dc', '#ffb0cc', '#fff0f4']); c.fillRect(X0, Y0, 2, 1); if (d() < 0.5) c.fillRect(X0 + (d() < 0.5 ? 0 : 1), Y0 + 1, 1, 1); } },
-    /** Une fele : un trait casse, sa levre eclairee. */
-    fissure(c, x, y, d, { sol }) { let X0 = x + entre(d, -10, -4), Y0 = y + entre(d, -8, 8); const sens = Y0 > y ? -1 : 1, trait = []; for (let i = entre(d, 12, 20); i > 0; i--) { trait.push([X0, Y0]); X0 += d() < 0.82 ? 1 : 0; Y0 += d() < 0.42 ? sens : 0; } c.fillStyle = sol[sol.length - 1]; trait.forEach(([a, b]) => c.fillRect(a, b + 1, 1, 1)); c.fillStyle = sol[0]; trait.forEach(([a, b], i) => { c.fillRect(a, b, 1, 1); if (i % 6 === 3) c.fillRect(a, b - sens, 1, 1); }); },
-    fele(c, x, y, d) { for (let k = 0; k < 3; k++) { let X0 = x, Y0 = y; const a = d() * 6.28; for (let i = 0; i < entre(d, 7, 13); i++) { X0 += Math.cos(a) + (d() - 0.5) * 1.4; Y0 += Math.sin(a) + (d() - 0.5) * 1.4; c.fillStyle = i < 5 ? '#ffffff' : 'rgba(255,255,255,0.6)'; c.fillRect(Math.round(X0), Math.round(Y0), 1, 1); } } },
-    gravats(c, x, y, d, { pierre }) { for (let i = entre(d, 3, 6); i > 0; i--) { const X0 = x + entre(d, -10, 8), Y0 = y + entre(d, -8, 8), l = entre(d, 2, 5), h = entre(d, 2, 3); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, l, h); c.fillStyle = pierre[1]; c.fillRect(X0, Y0, l, h); c.fillStyle = pierre[pierre.length - 1]; c.fillRect(X0, Y0, l, 1); } },
-    /** Une flaque : le ciel dedans, un reflet en travers. */
-    flaque(c, x, y, d) { const rx = entre(d, 9, 13), ry = entre(d, 5, 7); flaquer(c, x, y, rx, ry, d, (r, i, j) => (r > 0.8 ? '#4c6078' : (i + j * 2 + 40) % 11 < 2 && r < 0.6 ? '#d4e8f0' : j < 0 ? '#7898b0' : '#6484a0')); },
-    tache(c, x, y, d) { flaquer(c, x + entre(d, -4, 4), y + entre(d, -4, 4), entre(d, 6, 11), entre(d, 4, 7), d, 'rgba(24,14,16,0.2)'); },
-    rafistolage(c, x, y, d, { sol }) { const n = sol.length - 1, X0 = x + entre(d, -9, 2), Y0 = y - 11 + entre(d, -2, 4), h = entre(d, 15, 21); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, 8, h); c.fillStyle = sol[0]; c.fillRect(X0, Y0, 8, h); c.fillStyle = sol[Math.max(1, n - 1)]; c.fillRect(X0 + 1, Y0 + 1, 6, h - 2); c.fillStyle = sol[n]; c.fillRect(X0 + 1, Y0 + 1, 1, h - 2); c.fillStyle = sol[1]; c.fillRect(X0 + 4, Y0 + 5, 1, h - 11); c.fillStyle = '#2a2024'; [[2, 2], [5, 2], [2, h - 3], [5, h - 3]].forEach(([a, b]) => c.fillRect(X0 + a, Y0 + b, 1, 1)); },
-    paille(c, x, y, d) { for (let i = entre(d, 6, 11); i > 0; i--) { const X0 = x + entre(d, -11, 6), Y0 = y + entre(d, -9, 8), l = entre(d, 3, 6), p = tirer(d, [0, 0.5, -0.5, 1]); c.fillStyle = tirer(d, ['#e8c860', '#c89c40', '#f4e090']); for (let k = 0; k < l; k++) c.fillRect(X0 + k, Math.round(Y0 + k * p), 1, 1); } },
-    grille(c, x, y) { const X0 = x - 9, Y0 = y - 6; c.fillStyle = '#17141c'; c.fillRect(X0, Y0, 18, 12); c.fillStyle = '#5c5a68'; c.fillRect(X0, Y0, 18, 1); c.fillRect(X0, Y0, 1, 12); for (let i = 2; i < 17; i += 3) { c.fillStyle = '#6c6a78'; c.fillRect(X0 + i, Y0 + 2, 1, 8); c.fillStyle = '#34323e'; c.fillRect(X0 + i + 1, Y0 + 2, 1, 8); } },
-    monticule(c, x, y, d, { sol }) { const n = sol.length - 1, rx = entre(d, 6, 10), ry = entre(d, 3, 5); flaquer(c, x, y + 1, rx, ry, d, sol[Math.max(0, n - 3)]); flaquer(c, x - 1, y - 1, rx - 1, ry - 1, d, sol[n]); },
-    oiseau(c, x, y, d) { const a = d() * 6.28; c.fillStyle = 'rgba(70,96,130,0.5)'; for (let i = 0; i < 5; i++) { const X0 = Math.round(x + Math.cos(a) * (i - 2) * 6), Y0 = Math.round(y + Math.sin(a) * (i - 2) * 6 + (i % 2 ? 2 : 0)); [[0, 0], [-1, -1], [1, -1], [0, 1]].forEach(([p, q]) => c.fillRect(X0 + p, Y0 + q, 1, 1)); } },
-    braises(c, x, y, d) { for (let i = entre(d, 4, 8); i > 0; i--) { const X0 = x + entre(d, -10, 10), Y0 = y + entre(d, -9, 9); c.fillStyle = '#1c1014'; c.fillRect(X0 - 1, Y0, 4, 2); c.fillStyle = tirer(d, ['#ff7a2c', '#ffb04a', '#d8481c']); c.fillRect(X0, Y0, 2, 1); } },
-  };
-
-  // --- ou les mettre --------------------------------------------------------------------------------------------
-  const herbeux = (k) => k.herbeux, marin = (k) => k.mer <= LOIN, rive = (k) => k.mer <= 2, mouille = (k) => k.humide || rive(k);
-  /** Par motif du sol : le detail, son poids, et sa condition. */
-  const CHOIX = {
-    sable: [['galets', 5], ['rides', 5], ['brindille', 2], ['pas', 2], ['coquille', 4, marin], ['etoile', 2, marin], ['algue', 4, rive], ['os', 1, (k) => !marin(k)], ['touffe', 1, herbeux]],
-    terre: [['galets', 6], ['pas', 2], ['brindille', 2], ['touffe', 5, herbeux], ['feuille', 2, herbeux], ['fissure', 1]],
-    herbe: [['fleurs', 7], ['touffe', 3], ['galets', 2], ['champignons', 1], ['feuille', 1]],
-    dalle: [['fissure', 5], ['touffe', 3, herbeux], ['feuille', 2, herbeux], ['gravats', 1], ['tache', 1], ['flaque', 3, mouille]],
-    roche: [['galets', 5], ['fissure', 4], ['gravats', 3], ['flaque', 1, mouille]],
-    planche: [['tache', 3], ['rafistolage', 3], ['paille', 1, (k) => !k.dedans]],
-    neige: [['monticule', 6], ['oiseau', 3], ['brindille', 1]], glace: [['fele', 1]], carreau: [], tole: [['tache', 3], ['grille', 2]],
-  };
-  /** Ce que certains climats ajoutent. */
-  const EN_PLUS = { volcan: { roche: [['braises', 5]], terre: [['braises', 4]] } };
-
-  /**
-   * Peint les details d'un lieu. cases : [{ x, y, motif, rampe, mer }] ; x, y : le coin de la case dans l'image ; mer : cases jusqu'a l'eau.
-   * a : l'ambiance ; a.details === false : rien ici ; un objet { motif: [...] } remplace les choix du motif.
-   */
-  function peindre(c, cases, a) {
-    if (a.details === false) return; const perso = a.details || {}, plus = EN_PLUS[a.volcan ? 'volcan' : ''] || {}, vert = a.sols.herbe && a.sols.herbe[0] === 'herbe', pierre = ['dalle', 'roche', 'carreau'].includes((a.sols.dalle || [])[0]) ? a.sols.dalle[1] : a.cote, part = a.dedans ? PART.dedans : PART.dehors, humide = Boolean(a.air && a.air[1] === 'pluie');
-    cases.forEach(({ x, y, motif, rampe, mer, cle }) => {
-      const d = X.des(cle * 7919 + 17); d(); if (d() > part) return; const k = { sol: rampe, pierre, herbe: vert ? a.sols.herbe[1] : ['#4a4a2c', '#6c6838', '#948c48', '#c0b464'], herbeux: vert, mer, humide, dedans: Boolean(a.dedans) };
-      const l = [...(perso[motif] || CHOIX[motif] || []), ...(plus[motif] || [])].filter(([, , si]) => !si || si(k)), total = l.reduce((n, [, p]) => n + p, 0); if (!total) return;
-      let r = d() * total; const [nom] = l.find(([, p]) => (r -= p) < 0) || l[0]; DETAILS[nom](c, x + N / 2 + entre(d, -4, 4), y + N / 2 + entre(d, -4, 4), d, k);
-    });
-  }
-  return { peindre, NOMS: Object.keys(DETAILS), CHOIX, LOIN };
-})(TEXTURES);
-if (typeof module !== 'undefined') module.exports = DETAILS_SOL;
-
-;
-// Les mosaiques des places : une rosace de petites pierres, au milieu du pavage. Chaque motif dit de quelle couleur est un point du disque. Globale MOSAIQUES.
-var MOSAIQUES = (() => {
-  'use strict';
-
-  const TOUR = Math.PI * 2, FOND = 0, CLAIR = 1, VIF = 2, SOMBRE = 3, OR = 4, borne = (v, a, b) => Math.max(a, Math.min(b, v));
-  const mod = (a, b) => ((a % b) + b) % b, hasard = (x, y, k = 0) => { const h = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); };
-  /** Une pointe d'etoile : large a la base, nulle au bout. Une moitie claire, l'autre foncee. Rend null hors de la pointe. */
-  const pointe = (a, r, n, long, large, decale = 0) => { const pas = TOUR / n, d = mod(a + decale + pas / 2, pas) - pas / 2, le = r * Math.cos(d), tr = r * Math.sin(d); return le > 0 && le < long && Math.abs(tr) < large * (1 - le / long) ? (tr > 0 ? 1 : -1) : null; };
-  const disque = (u, v, x, y, r) => Math.hypot(u - x, v - y) < r;
-
-  /** (u, v) : le point, entre -1 et 1, v vers le bas ; r : sa distance au centre ; a : son angle. Rend un rang de couleur, ou undefined pour le fond. */
-  const MOTIFS = {
-    rose(u, v, r, a) { if (r < 0.1) return OR; const g = pointe(a, r, 4, 0.8, 0.2); if (g) return g > 0 ? CLAIR : SOMBRE; const p = pointe(a, r, 4, 0.56, 0.17, Math.PI / 4); if (p) return p > 0 ? OR : VIF; return r > 0.62 && r < 0.68 ? CLAIR : undefined; },
-    soleil(u, v, r, a) { if (r < 0.3) return r < 0.24 ? OR : SOMBRE; const p = pointe(a, r, 12, 0.8, 0.17); return p ? (p > 0 ? OR : VIF) : undefined; },
-    fleur(u, v, r, a) { if (r < 0.16) return OR; const p = 0.46 + 0.28 * Math.cos(a * 6); if (r < p) return r < p - 0.09 ? VIF : CLAIR; const q = 0.62 + 0.14 * Math.cos(a * 6 + Math.PI); return r < q ? SOMBRE : undefined; },
-    cerisier(u, v, r, a) { if (r < 0.12) return OR; const q = mod(a + Math.PI / 2, TOUR / 5) - Math.PI / 5, p = 0.74 - Math.abs(q) * 0.62 - (Math.abs(q) < 0.1 ? 0.12 - Math.abs(q) * 1.2 : 0); return r < p ? (r < 0.3 && Math.abs(q) < 0.12 ? SOMBRE : r < p - 0.1 ? VIF : CLAIR) : undefined; },
-    serpent(u, v, r, a) { const tete = disque(u, v, 0, -0.06, 0.15); if (tete) return disque(u, v, -0.05, -0.1, 0.035) || disque(u, v, 0.05, -0.1, 0.035) ? SOMBRE : OR; const s = (r - 0.16) / 0.2 - a / TOUR, k = mod(s, 1); return r > 0.16 && r < 0.78 ? (k < 0.2 ? SOMBRE : k < 0.72 ? (Math.floor(a * 9 + r * 3) % 2 ? VIF : CLAIR) : undefined) : undefined; },
-    ancre(u, v) { if (Math.hypot(u, v + 0.58) < 0.15) return Math.hypot(u, v + 0.58) > 0.07 ? OR : undefined; if (Math.abs(u) < 0.075 && v > -0.46 && v < 0.6) return CLAIR; if (Math.abs(v + 0.3) < 0.06 && Math.abs(u) < 0.32) return CLAIR; const r = Math.hypot(u, v - 0.04); if (v > 0.16 && Math.abs(r - 0.55) < 0.08) return CLAIR; return v > 0.02 && v < 0.24 && Math.abs(Math.abs(u) - 0.54) < 0.13 - (0.24 - v) * 0.1 && Math.abs(Math.abs(u) - 0.54) < (v - 0.02) * 0.9 ? CLAIR : undefined; },
-    croix(u, v, r) { if (r < 0.2) return r < 0.1 ? CLAIR : VIF; if ([[0, -0.62], [0, 0.62], [-0.62, 0], [0.62, 0]].some(([x, y]) => disque(u, v, x, y, 0.17))) return VIF; return Math.min(Math.abs(u), Math.abs(v)) < 0.065 && r < 0.62 ? VIF : undefined; },
-    mouette(u, v) { const x = Math.abs(u), t = x / 0.78, aile = -0.1 - 0.42 * Math.sin(Math.min(1, t) * 2.5), epais = 0.2 * Math.sqrt(Math.max(0, 1 - t)) + 0.02, tete = disque(u, v, 0, -0.16, 0.13); if (tete) return disque(u, v, -0.05, -0.18, 0.035) || disque(u, v, 0.05, -0.18, 0.035) ? SOMBRE : v > -0.12 && x < 0.05 ? OR : CLAIR; if (x < 0.2 && v > -0.14 && v < 0.34 && x < 0.2 - Math.abs(v - 0.06) * 0.36) return CLAIR; if (v >= 0.3 && v < 0.5 && x < 0.05 + (v - 0.3) * 0.7) return VIF; if (t < 1 && Math.abs(v - aile) < epais) return t > 0.72 || v > aile + epais * 0.55 ? VIF : CLAIR; return t < 1.02 && Math.abs(v - aile) < epais + 0.05 ? SOMBRE : undefined; },
-    coquille(u, v) { const y = 0.6 - v, r = Math.hypot(u, y), a = Math.atan2(u, y); if (v > 0.6 || Math.abs(a) > 0.98) return v > 0.52 && v < 0.74 && Math.abs(u) < 0.22 ? OR : undefined; const bord = 1.16 + 0.05 * Math.cos(a * 18); return r < bord ? (r > bord - 0.09 ? CLAIR : mod(a * 9 / Math.PI * 2, 2) < 0.34 ? SOMBRE : r % 0.32 < 0.07 ? OR : VIF) : undefined; },
-    crane(u, v) { if ([[-0.68, -0.52, 0.68, 0.6], [0.68, -0.52, -0.68, 0.6]].some(([x0, y0, x1, y1]) => { const t = borne(((u - x0) * (x1 - x0) + (v - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1); return Math.hypot(u - x0 - (x1 - x0) * t, v - y0 - (y1 - y0) * t) < 0.085; }) && Math.hypot(u, v * 1.1) > 0.5) return CLAIR; if (disque(u, v, -0.17, -0.06, 0.12) || disque(u, v, 0.17, -0.06, 0.12)) return SOMBRE; if (Math.abs(u) < 0.05 && v > 0.08 && v < 0.2) return SOMBRE; if (v > 0.32 && v < 0.5 && Math.abs(u) < 0.22) return mod(u * 14, 2) < 0.5 ? SOMBRE : CLAIR; return Math.hypot(u, (v + 0.1) * 1.05) < 0.44 ? CLAIR : undefined; },
-    etoile(u, v, r, a) { if (r < 0.14) return OR; const g = pointe(a, r, 8, 0.8, 0.26); return g ? (g > 0 ? CLAIR : VIF) : r < 0.5 ? SOMBRE : undefined; },
-    vague(u, v, r, a) { const s = mod(r * 5.2 + Math.sin(a * 10) * 0.32, 2); return r < 0.8 ? (s < 0.5 ? CLAIR : s < 1.2 ? VIF : undefined) : undefined; },
-    spirale(u, v, r, a) { const s = mod(a * 4 / TOUR * 2 + r * 4.4, 2); return r < 0.8 ? (s < 1 ? VIF : CLAIR) : undefined; },
-    rouage(u, v, r, a) { const d = 0.6 + (mod(a * 10 / TOUR, 1) < 0.5 ? 0.14 : 0); if (r < 0.2) return r < 0.12 ? OR : SOMBRE; if (r > 0.36 && r < d) return r > d - 0.07 ? CLAIR : VIF; return mod(a * 5 / TOUR + 0.05, 1) < 0.18 && r < 0.4 ? VIF : undefined; },
-    damas(u, v, r) { const x = Math.floor(u * 6 + 60), y = Math.floor(v * 6 + 60); return r < 0.8 ? ((x + y) % 2 ? CLAIR : VIF) : undefined; },
-  };
-
-  const PIERRE = 4, USURE = 0.05; // PIERRE : cote d'une pierre, en pixels ; USURE : part de pierres perdues
-  /** Une couche de peinture sur un pixel de bois : le veinage reste visible dessous, et elle manque par endroits. */
-  function peinture(sortie, k, c, force, alea) {
-    const p = sortie[k], b = [p & 255, (p >> 8) & 255, (p >> 16) & 255], clair = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 118, f = alea < 0.07 ? force * 0.35 : force, q = c.map((v, i) => Math.min(255, b[i] * (1 - f) + v * Math.min(1.25, clair) * f));
-    sortie[k] = 0xff000000 | (q[2] << 16) | (q[1] << 8) | q[0];
-  }
-  /** Peint la mosaique { x, y, r (en cases), motif, tons : [fond, clair, vif, sombre, or] } sur l'image `sortie`. dx, dy : ou commence le plan ; ouvert(cx, cy) : cette case est-elle pavee ? bois : le meme dessin, mais passe a la peinture sur les planches, et use par les pas. */
-  function poser({ sortie, L, H, N, dx, dy, ouvert, rvb, bois }, { x, y, r, motif, tons }) {
-    const couleurs = tons.map(rvb), cx = (x + dx + 0.5) * N, cy = (y + dy + 0.5) * N, R = r * N, dessin = MOTIFS[motif]; if (!dessin) throw new Error('Mosaique inconnue : ' + motif);
-    for (let py = Math.max(0, Math.floor(cy - R)); py < Math.min(H, cy + R); py++) for (let px = Math.max(0, Math.floor(cx - R)); px < Math.min(L, cx + R); px++) {
-      const tx = Math.floor(px / PIERRE), ty = Math.floor(py / PIERRE), u = ((tx + 0.5) * PIERRE - cx) / R, v = ((ty + 0.5) * PIERRE - cy) / R, d = Math.hypot(u, v); if (d > 1 || !ouvert(Math.floor(px / N), Math.floor(py / N)) || (hasard(tx, ty, 5) < USURE && d < 0.82)) continue;
-      const a = Math.atan2(v, u), rang = d > 0.93 ? SOMBRE : d > 0.86 ? CLAIR : d > 0.82 ? SOMBRE : dessin(u, v, d, a), c = couleurs[rang === undefined ? FOND : rang]; if (bois) { peinture(sortie, py * L + px, c, rang === undefined ? 0.3 : 0.78, hasard(px, py, 9)); continue; }
-      const i = mod(px, PIERRE), j = mod(py, PIERRE), f = (0.88 + hasard(tx, ty) * 0.22) * (i === PIERRE - 1 || j === PIERRE - 1 ? 0.7 : i === 0 && j === 0 ? 1.12 : 1);
-      sortie[py * L + px] = 0xff000000 | (Math.min(255, c[2] * f) << 16) | (Math.min(255, c[1] * f) << 8) | Math.min(255, c[0] * f);
-    }
-  }
-
-  return { MOTIFS, poser };
-})();
-if (typeof module !== 'undefined') module.exports = MOSAIQUES;
-
-;
-// Sol peint des zones ecrites a la main : une seule image, ou l'herbe, le sable et les chemins se rejoignent par des bords irreguliers. Sert aux deux rendus.
-var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
-  'use strict';
-
-  const N = X.N, MARGE = { x: 9, haut: 10, bas: 5 }, FLOU = 7, MASQUE = 127; // MARGE : cases peintes au-dela du plan ; FLOU : ampleur des bords irreguliers, en pixels
-  const SIGNES = '~.,":;_=^#/<>*', MATIERES = { '*': 'glace', '"': 'herbe', ';': 'herbe', ':': 'terre', _: 'dalle', '/': 'dalle', '<': 'dalle', '>': 'dalle', '=': 'eau', '~': 'eau', '^': 'crete', '#': 'dalle' };
-  const NOMS = ['eau', 'nu', 'herbe', 'terre', 'dalle', 'crete', 'glace'], rang = Object.fromEntries(NOMS.map((n, i) => [n, i])), DROITS = Uint8Array.from(NOMS, (n) => (['eau', 'dalle', 'crete'].includes(n) ? 1 : 0)); // DROITS : matieres aux bords nets, sauf un dallage de glacage ou de roche brute
-  const VOISINES = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]];
-
-  // --- ce qu'il y a sous chaque case -------------------------------------------------
-  const COTES = [[1, 0], [-1, 0], [0, 1], [0, -1]], BARQUES = (o) => o.genre === 'bateau' || o.meuble === 'barque';
-  /** Une barque flotte si l'eau la touche ; sinon elle est tiree au sec, et le sol passe dessous. */
-  const aFlot = (plan, o) => COTES.some(([dx, dy]) => (plan[o.y + dy] || '')[dx > 0 ? o.x + (o.l || 1) - 1 + dx : o.x + dx] === '~');
-  /** Pose sur l'eau, sans banc de sable dessous. */
-  const flotte = (o, plan) => o.flotte === true || (BARQUES(o) && aFlot(plan, o)) || o.modele === 'chaine' || o.type === 'gouffre';
-  const connues = new WeakMap();
-  const PERCHES = 'Tm', BATI = '%', JAMAIS_DESSOUS = '#='; // PERCHES : ce qui pousse volontiers sur une falaise ; BATI : un mur de cachette, pose a meme le sol, jamais sur un muret ni sur un ponton
-  /** Un signe de sol par case : sous un objet ou un batiment, celui qui domine autour. Jamais la falaise, qui avalerait l'objet, sauf pour une porte taillee dedans ou un arbre. Un objet `noye` laisse l'eau telle quelle : il attend la maree basse. */
-  function signes(lue) {
-    if (connues.has(lue)) return connues.get(lue);
-    const { plan, l, h, objets, meubles } = lue, dessus = new Map([...objets.filter((o) => o.lettre !== 'passage' && o.lettre !== 'porte'), ...meubles].map((o) => [o.x + ',' + o.y, o])), sol = (x, y) => { const c = (plan[y] || '')[x]; return c && SIGNES.includes(c) && !dessus.has(x + ',' + y) ? c : null; };
-    const portes = new Set(objets.filter((o) => o.genre === 'porte').map((o) => o.x + ',' + o.y)), enRoche = (x, y) => portes.has(x + ',' + y) || PERCHES.includes((plan[y] || '')[x] || ' ');
-    const vote = (x, y, o) => {
-      if (o && (flotte(o, plan) || (o.noye && (plan[y] || '')[x] === '~'))) return '~'; const voix = {}, roche = enRoche(x, y), bati = (plan[y] || '')[x] === BATI;
-      VOISINES.forEach(([dx, dy, poids]) => { const c = sol(x + dx, y + dy); if (c && c !== '~' && (c !== '^' || roche) && !(bati && JAMAIS_DESSOUS.includes(c))) { const k = '/<>'.includes(c) ? '_' : c === ',' ? '.' : c === ';' ? '"' : c; voix[k] = (voix[k] || 0) + poids; } }); const [mieux] = Object.entries(voix).sort((a, b) => b[1] - a[1]); return mieux ? mieux[0] : '.';
-    };
-    const g = Array.from({ length: h }, (_, y) => Array.from({ length: l }, (_, x) => sol(x, y) || vote(x, y, dessus.get(x + ',' + y)))); connues.set(lue, g); return g;
-  }
-  const borner = (v, n) => Math.max(0, Math.min(n - 1, v));
-  /** Le signe d'une case, meme au-dela du plan : le bord se prolonge. */
-  const signeEn = (g, x, y) => { const c = g[borner(y, g.length)][borner(x, g[0].length)]; return (x < 0 || y < 0 || x >= g[0].length || y >= g.length) && c === '=' ? '~' : c; };
-
-  // --- matieres ------------------------------------------------------------------------
-  const { G, ecart } = TERRAINS, TUILE = G / N, REPLI = G - 1; // TUILE : cases d'un motif ; REPLI : le motif recommence
-  const BOIS = new Set(['planche', 'parquet']);
-  const NATURELS = new Set(['sable', 'terre', 'herbe', 'neige', 'roche']); // les matieres que le pied et le vent melangent
-  /** a.sols : { nu: [motif, couleurs], herbe, terre, dalle, crete, glace }. Une matiere oubliee prend celle du sol nu. Renvoie, par matiere, son motif, ses couleurs et ses pixels. Une a la fois : un motif est long a tracer. */
-  function* tuilesDe(a) { const l = []; for (const nom of NOMS) { yield; const s = a.sols[nom] || (nom === 'eau' ? null : a.sols.nu); l.push(s ? { motif: s[0], rampe: s[1], px: TERRAINS.motif(s[0], s[1]) } : null); } return l; }
-
-  const teinter = (p, f) => 0xff000000 | (Math.min(255, ((p >> 16) & 255) * f) << 16) | (Math.min(255, ((p >> 8) & 255) * f) << 8) | Math.min(255, (p & 255) * f);
-  /** Decalages lisses qui tordent les bords : deux tables de 128 x 128. */
-  const torsion = (() => { const f = [X.bruit(501, 14), X.bruit(502, 14), X.bruit(503, 34)], t = [new Int8Array(16384), new Int8Array(16384)]; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const u = x / 128, v = y / 128, fin = (f[2](u, v) - 0.5) * 5; t[0][y * 128 + x] = Math.round((f[0](u, v) - 0.5) * 2 * FLOU + fin); t[1][y * 128 + x] = Math.round((f[1](u, v) - 0.5) * 2 * FLOU + fin); } return t; })();
-  /** Un hasard entre 0 et 1, toujours le meme au meme endroit. */
-  const hasard = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
-
-  const MOUILLE = 0.74;
-  /** Image du sol de toute la zone, marges comprises, une rangee de cases a la fois. greve : peindre aussi le sable noye, tout autour de la plage. */
-  function* peindreParRangs(lue, a, { greve = false } = {}) {
-    const g = signes(lue), cl = lue.l + MARGE.x * 2, ch = lue.h + MARGE.haut + MARGE.bas, L = cl * N, H = ch * N, toile = X.creerToile(L, H), c = toile.getContext('2d'), im = c.createImageData(L, H), sortie = new Uint32Array(im.data.buffer), tuiles = yield* tuilesDe(a), nu = tuiles[rang.nu];
-    const mats = new Uint8Array(cl * ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cl; x++) mats[y * cl + x] = rang[MATIERES[signeEn(g, x - MARGE.x, y - MARGE.haut)] || 'nu'];
-    const matEn = (cx, cy) => mats[borner(cy, ch) * cl + borner(cx, cl)], pure = (cx, cy) => { const m = matEn(cx, cy); return VOISINES.every(([dx, dy]) => matEn(cx + dx, cy + dy) === m); }, V = { sortie, L, tuiles, matEn, pavees: PAVES.creer(tuiles, matEn), roche: a.cote && !a.dedans && !a.fonte ? enPixel(X.rvb(a.cote[Math.max(0, a.cote.length - 2)])) : 0 };
-    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) {
-      const m = matEn(cx, cy), x0 = cx * N, y0 = cy * N, tuile = tuiles[m], ox = (cx % TUILE) * N, oy = (cy % TUILE) * N;
-      if (m === rang.eau) { if (greve && VOISINES.some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.nu)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sortie[(y0 + y) * L + x0 + x] = teinter(nu.px[(oy + y) * G + ox + x], MOUILLE); continue; }
-      if (!tuile) continue;
-      if (pure(cx, cy)) { for (let y = 0; y < N; y++) sortie.set(tuile.px.subarray((oy + y) * G + ox, (oy + y) * G + ox + N), (y0 + y) * L + x0); continue; }
-      peindreBord(V, cx, cy);
-    } }
-    if (!a.dedans && a.mousse !== false && a.sols.herbe && a.sols.herbe[0] === 'herbe') yield* moussir(V, a.sols.herbe[1], cl, ch, semence(lue));
-    (a.mosaiques || []).forEach((q) => MOSAIQUES.poser({ bois: BOIS.has((tuiles[matEn(q.x + MARGE.x, q.y + MARGE.haut)] || nu).motif), sortie, L, H, N, dx: MARGE.x, dy: MARGE.haut, rvb: X.rvb, ouvert: (cx, cy) => { const m = matEn(cx, cy); return m === rang.dalle || (m === rang.nu && !NATURELS.has(nu.motif)); } }, q));
-    yield; c.putImageData(im, 0, 0); yield; const libres = relever(lue, tuiles, matEn, pure, cl); yield; DETAILS_SOL.peindre(c, libres, a); return toile;
-  }
-  /** Le meme, d'un trait. */
-  const peindre = (...x) => X.finir(peindreParRangs(...x));
-  /** Les cases ou poser un detail : d'une seule matiere, et sur le plan ou tout pres. */
-  function relever(lue, tuiles, matEn, pure, cl) {
-    const l = [], loin = DETAILS_SOL.LOIN + 1, mer = (cx, cy) => { for (let r = 1; r < loin; r++) for (let i = -r; i <= r; i++) if ([[i, -r], [i, r], [-r, i], [r, i]].some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.eau)) return r; return loin; };
-    for (let cy = MARGE.haut - 3; cy < MARGE.haut + lue.h + 2; cy++) for (let cx = MARGE.x - 4; cx < MARGE.x + lue.l + 4; cx++) { const m = matEn(cx, cy); if (m === rang.eau || !tuiles[m] || !pure(cx, cy)) continue; l.push({ x: cx * N, y: cy * N, motif: tuiles[m].motif, rampe: tuiles[m].rampe, cle: cy * cl + cx, get mer() { return mer(cx, cy); } }); } return l;
-  }
-
-  // --- les paves : poses un a un --------------------------------------------------------------------------------------
-  /** Un pave appartient en entier a une matiere. Au bord d'un sol naturel, il en manque, et d'autres ont roule plus loin. */
-  const PAVES = {
-    creer(tuiles, matEn) {
-      const droits = tuiles.map((t, k) => Boolean(DROITS[k]) && !(k === rang.dalle && t && NATURELS.has(t.motif))), pave = tuiles.map((t) => Boolean(t && t.motif === 'dalle')), latte = tuiles.map((t) => Boolean(t && t.motif === 'planche')), naturel = tuiles.map((t) => Boolean(t && NATURELS.has(t.motif))), P = TERRAINS.paves(), connus = new Map(), D = N;
-      /** A quelle distance du point (x, y), en pixels, commence la premiere case qui remplit `si` ? */
-      const loinDe = (x, y, si) => { const cx = Math.floor(x / D), cy = Math.floor(y / D); let mieux = 99; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!si(matEn(cx + i, cy + j))) continue; const dx = Math.max((cx + i) * D - x, 0, x - (cx + i + 1) * D), dy = Math.max((cy + j) * D - y, 0, y - (cy + j + 1) * D); mieux = Math.min(mieux, Math.hypot(dx, dy)); } return mieux; };
-      /** La matiere du pave dont le milieu est en (x, y), ou -1 s'il n'y a pas de pave la. */
-      function decider(x, y) {
-        const m = matEn(Math.floor(x / D), Math.floor(y / D)), sort = hasard(Math.round(x), Math.round(y)); if (droits[m] && !pave[m]) return -1;
-        if (!pave[m]) { const pres = loinDe(x, y, (q) => pave[q]); return pres < 9 && sort < (pres < 5 ? 0.4 : 0.14) ? matEnPave(x, y) : -1; }
-        const loin = loinDe(x, y, (q) => naturel[q] && !droits[q]); if (loin < 15 && sort < (loin < 5 ? 0.6 : loin < 10 ? 0.26 : 0.07)) return -1;
-        const i = ((Math.floor(y) & MASQUE) << 7) | (Math.floor(x) & MASQUE), q = matEn(Math.floor((x + torsion[0][i]) / D), Math.floor((y + torsion[1][i]) / D)); return pave[q] && !droits[m] ? q : m; // deux pavages qui se touchent s'engrenent
-      }
-      function matEnPave(x, y) { const cx = Math.floor(x / D), cy = Math.floor(y / D), v = VOISINES.find(([dx, dy]) => pave[matEn(cx + dx, cy + dy)]); return v ? matEn(cx + v[0], cy + v[1]) : -1; }
-      return {
-        pave, naturel, latte, droits,
-        /** La matiere du pave qui couvre le pixel (x, y) de l'image, ou -1. */
-        en(x, y) { const u = x & REPLI, v = y & REPLI, p = P.liste[P.id[v * G + u]], px = x - ecart(u, p.x), py = y - ecart(v, p.y), cle = Math.round(px) * 16384 + Math.round(py); let m = connus.get(cle); if (m === undefined) { m = decider(px, py); connus.set(cle, m); } return m; },
-      };
-    },
-  };
-
-  const LATTE = 8, BOUT = 5, MANQUE = { long: 44, part: 0.16 }; // LATTE : hauteur d'une planche, en pixels ; BOUT : ce que l'une depasse, ou manque, au bord d'un ponton ; MANQUE : au premier rang, une planche a pu partir
-  /** Au bord d'un sol naturel, les planches ont des bouts inegaux : la matiere qu'on voit au pixel (x, y), ou -1 si rien ne change. */
-  function bouter({ matEn, pavees: { latte, naturel } }, x, y) {
-    const cy = Math.floor(y / N), ex = Math.round(x / N), rang = Math.floor(y / LATTE), g = matEn(ex - 1, cy), d = matEn(ex, cy); if (latte[g] !== latte[d] && (latte[g] ? naturel[d] : naturel[g])) { const bord = ex * N + Math.round((hasard(rang, ex) - 0.5) * 2 * BOUT); if (Math.abs(x - ex * N) <= BOUT) return x < bord ? g : d; }
-    const m = matEn(Math.floor(x / N), cy); if (!latte[m]) return -1; const voisin = y % N < LATTE ? matEn(Math.floor(x / N), cy - 1) : y % N >= N - LATTE ? matEn(Math.floor(x / N), cy + 1) : m;
-    return naturel[voisin] && hasard(Math.floor((x + rang * 17) / MANQUE.long), rang) < MANQUE.part ? voisin : -1;
-  }
-
-  const T2 = N + 6, GEL = 1.6; // T2 : une case, et trois pixels de plus tout autour ; GEL : une plaque de glace a des bords plus tordus que l'herbe
-  /** Le coin d'une plaque de glace est rond. (x, y) : le pixel, compte dans l'image, qui tombe sur une case gelee ; renvoie ce qu'on y voit. */
-  function geler(matEn, droits, x, y) {
-    const cx = Math.floor(x / N), cy = Math.floor(y / N), g = rang.glace, u = x - cx * N + 0.5, v = y - cy * N + 0.5;
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const a = matEn(cx + sx, cy), b = matEn(cx, cy + sy); if (a === g || b === g || droits[a] || droits[b]) continue; if (Math.hypot(sx > 0 ? u : N - u, sy > 0 ? v : N - v) > N) return a; } return g;
-  }
-  /** Matiere de chaque pixel d'une case et de ses abords : celle de sa case, ou de la voisine si le bord tordu passe par la. */
-  function matieresAutour(V, cx, cy) {
-    const { matEn, pavees } = V;
-    const neuf = new Uint8Array(9), local = new Uint8Array(T2 * T2); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) neuf[j * 3 + i] = matEn(cx + i - 1, cy + j - 1);
-    const { pave, naturel, latte, droits } = pavees, avec = neuf.some((m) => pave[m]), boise = neuf.some((m) => latte[m]), dessous = neuf.find((m) => naturel[m] && !droits[m]), tord = neuf.includes(rang.glace) ? GEL : 1; // dessous : ce qui se voit la ou un pave manque
-    for (let y = 0; y < T2; y++) for (let x = 0; x < T2; x++) {
-      const px = x - 3 + N, py = y - 3 + N, m = neuf[Math.floor(py / N) * 3 + Math.floor(px / N)], X0 = cx * N + x - 3, Y0 = cy * N + y - 3, bout = boise ? bouter(V, X0, Y0) : -1; if (bout >= 0) { local[y * T2 + x] = bout; continue; } if (droits[m] && !pave[m]) { local[y * T2 + x] = m; continue; } // px, py : comptes depuis la case du coin
-      const i = ((Y0 & MASQUE) << 7) | (X0 & MASQUE), tx = Math.round(torsion[0][i] * tord), ty = Math.round(torsion[1][i] * tord); let q = neuf[Math.floor((py + ty) / N) * 3 + Math.floor((px + tx) / N)]; if (q === rang.glace) q = geler(matEn, droits, X0 + tx, Y0 + ty);
-      if (avec) { const k = pavees.en(X0, Y0); if (k >= 0) { local[y * T2 + x] = k; continue; } }
-      const naturelle = droits[q] || pave[q] ? m : q; local[y * T2 + x] = pave[naturelle] && dessous !== undefined ? dessous : naturelle;
-    }
-    return local;
-  }
-  /** Case ou plusieurs matieres se touchent : l'herbe deborde et fait de l'ombre, les paves ont une epaisseur, le sable est mouille pres de l'eau. */
-  function peindreBord(V, cx, cy) {
-    const { sortie, L, tuiles, matEn, pavees: { pave, latte, droits } } = V, coulee = droits[rang.dalle] ? -1 : rang.dalle, local = matieresAutour(V, cx, cy), x0 = cx * N, y0 = cy * N, ox = (cx % TUILE) * N, oy = (cy % TUILE) * N, nu = tuiles[rang.nu];
-    const T = tuiles[rang.dalle], taillee = matEn(cx, cy) === rang.dalle && T && TAILLES.has(T.motif), voisins = taillee ? VOISINES.filter(([dx, dy]) => matEn(cx + dx, cy + dy) !== rang.dalle) : null, rebord = taillee ? enPixel(X.rvb(T.rampe[Math.max(0, T.rampe.length - 2)])) : 0;
-    const C = tuiles[rang.crete], rocheuse = V.roche && matEn(cx, cy) === rang.crete && C && NUES.has(C.motif), vides = rocheuse ? VOISINES.filter(([dx, dy]) => matEn(cx + dx, cy + dy) !== rang.crete) : null;
-    const en = (x, y) => local[(y + 3) * T2 + x + 3], eau = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.eau);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const m = en(x, y); let p = (tuiles[m] || nu).px[(oy + y) * G + ox + x];
-      if (m === rang.herbe) { if (en(x, y + 1) !== m) p = teinter(p, 0.5); else if (en(x, y + 3) !== m || en(x - 1, y) !== m || en(x + 1, y) !== m) p = teinter(p, (x * 5 + y) % 3 ? 0.78 : 1.22); }
-      else if (m === coulee) { if (en(x, y + 1) !== m) p = teinter(p, 0.7); else if (en(x, y + 3) !== m || en(x + 1, y) !== m) p = teinter(p, 0.86); else if (en(x, y - 1) !== m || en(x - 1, y) !== m) p = teinter(p, 1.1); }
-      else if (coulee > 0 && (en(x, y - 1) === coulee || en(x, y - 2) === coulee || en(x - 1, y - 2) === coulee)) p = teinter(p, 0.58);
-      else if (m !== rang.crete && (en(x, y - 1) === rang.herbe || en(x, y - 3) === rang.herbe)) p = teinter(p, 0.74);
-      else if (pave[m]) { if (!pave[en(x, y + 1)]) p = teinter(p, 0.5); else if (!pave[en(x + 1, y)]) p = teinter(p, 0.66); else if (!pave[en(x, y - 1)] || !pave[en(x - 1, y)]) p = teinter(p, 1.16); }
-      else if (pave[en(x, y - 1)] || pave[en(x - 1, y)] || pave[en(x - 1, y - 2)]) p = teinter(p, 0.76);
-      else if (m === rang.glace) { if (en(x, y - 1) !== m) p = teinter(p, 0.62); else if (en(x, y - 3) !== m || en(x - 1, y) !== m) p = teinter(p, 0.8); else if (en(x, y + 1) !== m || en(x + 1, y) !== m) p = teinter(p, 1.16); }
-      else if (en(x, y + 1) === rang.glace || en(x - 1, y) === rang.glace) p = teinter(p, 0.86); else if (en(x, y - 1) === rang.glace) p = teinter(p, 1.12);
-      else if (latte[m]) { if (!latte[en(x, y + 1)] || !latte[en(x + 1, y)] || !latte[en(x - 1, y)]) p = teinter(p, 0.5); else if (!latte[en(x, y - 1)]) p = teinter(p, 1.2); }
-      else if (latte[en(x, y - 1)] || latte[en(x, y - 2)] || latte[en(x - 1, y - 1)] || latte[en(x, y - 3)]) p = teinter(p, 0.62);
-      else if (m === rang.dalle && (en(x, y + 1) !== m || en(x, y - 1) !== m || en(x + 1, y) !== m || en(x - 1, y) !== m)) p = teinter(p, 0.55);
-      else if (m === rang.dalle && (en(x, y + 3) !== m || en(x, y - 3) !== m || en(x + 3, y) !== m || en(x - 3, y) !== m)) p = teinter(p, 1.14);
-      if (taillee && m === rang.dalle) { const k = border(voisins, x, y, cx, cy); if (k) p = k === 1 ? teinter(rebord, 0.42) : teinter(rebord, k); }
-      if (rocheuse && m === rang.crete) { const k = affleurer(vides, x, y, x0 + x, y0 + y); if (k) p = k === 1 ? teinter(p, 0.62) : teinter(V.roche, k); }
-      if (m === rang.nu && eau.some(Boolean)) { const d = Math.min(eau[0] ? N - 1 - x : 99, eau[1] ? x : 99, eau[2] ? N - 1 - y : 99, eau[3] ? y : 99) + torsion[0][(((y0 + y) & MASQUE) << 7) | ((x0 + x) & MASQUE)] * 0.5; if (d < 10) p = teinter(p, d < 4 ? 0.72 : 0.86); }
-      sortie[(y0 + y) * L + x0 + x] = p;
-    }
-  }
-
-  // --- la levre d'une falaise ------------------------------------------------------------------------------------------------
-  const LEVRE = { large: 5, vague: 0.45 }, NUES = new Set(['sable', 'terre', 'roche']); // en pixels : au bord du vide, la terre s'arrete et la roche affleure ; vague : ce que la largeur suit des bords tordus ; NUES : ce qui ne deborde pas de la falaise, a la difference de l'herbe et de la neige
-  /** Le pixel (x, y) est-il sur la levre ? 0 : non ; 1 : l'ombre au pied de la terre ; sinon, la clarte de la roche. voisins : ou la falaise s'arrete. */
-  function affleurer(voisins, x, y, X0, Y0) {
-    let d = 99; voisins.forEach(([dx, dy]) => { const a = dx > 0 ? N - 1 - x : dx < 0 ? x : -1, b = dy > 0 ? N - 1 - y : dy < 0 ? y : -1; d = Math.min(d, Math.max(a, b)); }); const large = LEVRE.large + torsion[1][((Y0 & MASQUE) << 7) | (X0 & MASQUE)] * LEVRE.vague;
-    if (d > large) return 0; if (d > large - 1) return 1; return (d < 1 ? 1.22 : 1) * (0.86 + hasard(Math.floor(X0 / 5), Math.floor(Y0 / 4)) * 0.26) * (hasard(X0, Y0) < 0.14 ? 0.86 : 1);
-  }
-
-  // --- la bordure d'une place ----------------------------------------------------------------------------------------------
-  const TAILLES = new Set(['appareil', 'eventail', 'brique', 'damier', 'ecaille', 'gaufre', 'hexagone', 'zellige', 'plots', 'carreau']), BORDURE = { large: 7, long: 18 }; // une rangee de longues pierres, tout autour : large et long, en pixels
-  const enPixel = ([r, v, b]) => 0xff000000 | (b << 16) | (v << 8) | r;
-  /** Le pixel (x, y) de la case est-il dans la bordure ? 0 : non ; 1 : un joint ; sinon, la clarte de la pierre. */
-  function border(voisins, x, y, cx, cy) {
-    let d = 99, le = 0; voisins.forEach(([dx, dy]) => { const a = dx > 0 ? N - 1 - x : dx < 0 ? x : -1, b = dy > 0 ? N - 1 - y : dy < 0 ? y : -1, e = Math.max(a, b); if (e < d) { d = e; le = b > a ? cx * N + x : cy * N + y; } }); if (d >= BORDURE.large) return 0;
-    if (d === 0 || d === BORDURE.large - 1 || le % BORDURE.long === 0) return 1; return (d === 1 ? 1.16 : 1) * (0.9 + hasard(Math.floor(le / BORDURE.long), cx * 7 + cy) * 0.16) * (hasard(x + cx * N, y + cy * N) < 0.12 ? 0.92 : 1);
-  }
-
-  // --- la mousse entre les paves ---------------------------------------------------------------------------------------------
-  const MOUSSE = { joint: 0.1, seuil: 0.72, large: 3.1, fin: 0.72, terne: ['#46443c', 0.55] }; // joint : jusqu'ou elle deborde du joint ; seuil : plus haut, elle est plus rare ; large, fin : cases d'une nappe, et de ce qui la dechiquete ; terne : la couleur qui l'eteint, et sa part
-  const nappes = X.bruit(601, 16), un = (v) => ((v % 1) + 1) % 1, nappe = (x, y) => nappes(un(x / N / MOUSSE.large / 16), un(y / N / MOUSSE.large / 16)) * 0.62 + nappes(un(x / N / MOUSSE.fin / 16 + 0.37), un(y / N / MOUSSE.fin / 16 + 0.71)) * 0.38;
-  /** Chaque lieu a ses nappes a lui : un decalage, en pixels, tire de son plan. */
-  const semence = (lue) => { let h = lue.l * 31 + lue.h; for (const ligne of lue.plan) for (let i = 0; i < ligne.length; i += 3) h = (h * 33 + ligne.charCodeAt(i)) % 65521; return h; };
-  function* moussir({ sortie, L, tuiles, matEn, pavees }, herbe, cl, ch, graine) {
-    const DX = graine % 997, DY = graine % 613;
-    if (!pavees.pave.some(Boolean)) return; const P = TERRAINS.paves(), sourd = X.rvb(MOUSSE.terne[0]), verts = [herbe[0], herbe[1], herbe[Math.min(2, herbe.length - 1)]].map((h) => { const [r, v, b] = X.rvb(h).map((n, i) => Math.round(n * (1 - MOUSSE.terne[1]) + sourd[i] * MOUSSE.terne[1])); return 0xff000000 | (b << 16) | (v << 8) | r; });
-    const garnir = (cx, cy) => {
-      if (!pavees.pave[matEn(cx, cy)] || !tuiles[matEn(cx, cy)]) return; const x0 = cx * N, y0 = cy * N; if (nappe(x0 + N / 2 + DX, y0 + N / 2 + DY) < MOUSSE.seuil - 0.26) return;
-      for (let y = y0; y < y0 + N; y++) for (let x = x0; x < x0 + N; x++) { const k = (y & REPLI) * G + (x & REPLI), b = P.bord[k]; if (b > MOUSSE.joint) continue; const f = nappe(x + DX, y + DY) + (hasard(x, y) - 0.5) * 0.2; if (f > MOUSSE.seuil + b * 0.5 && pavees.en(x, y) >= 0) sortie[y * L + x] = verts[b < 0.05 ? 0 : hasard(y, x) < 0.75 ? 1 : 2]; }
-    };
-    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) garnir(cx, cy); }
-  }
-
-  return { MARGE, MATIERES, signes, signeEn, peindre, peindreParRangs };
-})(TEXTURES, TERRAINS, DETAILS_SOL, MOSAIQUES);
-
-;
-// Le village des naufrages (modeles originaux) : maisons coiffees de coques retournees, hublots, grandes ancres, ponton et marche.
-// Chaque modele a son pied en (0, 0, 0), au centre de la place qu'il occupe, et regarde vers +z.
-var BATI = (function (T, X, K) {
-  'use strict';
-
-  const { bloc, groupe, couleur, lueur, panneau, bois, boisSombre } = K, PX = 32; // PX : pixels de facade par case
-
-  // --- briques -----------------------------------------------------------------------
-  const maille = (cle, faire, m) => { const q = new T.Mesh(K.geo(cle, faire), m); q.castShadow = q.receiveShadow = true; return q; };
-  /** Met une piece a sa place. ry : son tour, si on le donne ; sinon elle garde celui qu'elle a. */
-  const poser = (o, x, y, z, ry) => { o.position.set(x, y, z); if (ry !== undefined) o.rotation.y = ry; return o; };
-  /** Combien de facettes pour un rond de rayon r : plus il est grand, plus on les verrait. */
-  const facettes = (r) => (r > 3 ? 48 : r > 1.6 ? 34 : r > 0.8 ? 22 : r > 0.3 ? 14 : 9);
-  const rond = (r1, r2, h, m, x = 0, y = 0, z = 0, n = Math.max(10, facettes(Math.max(r1, r2)))) => poser(maille(`cy${r1},${r2},${h},${n}`, () => { const c = new T.CylinderGeometry(r1, r2, h, n); c.translate(0, h / 2, 0); return c; }, m), x, y, z);
-  const RONDE = 0.09; // en cases : une lumiere plus petite n'est qu'un point
-  const boule = (r, m, x = 0, y = 0, z = 0) => poser(maille('bo' + r, () => new T.SphereGeometry(r, facettes(r), Math.round(facettes(r) * 0.72)), r >= RONDE && m && m.userData.lueur ? K.globe(...m.userData.lueur) : m), x, y, z);
-  /** Tube le long de points [x, y, z] ; r : rayon, ou un rayon par point. La courbe ne doit pas filer droit vers z. */
-  function boyau(points, r, cotes = 6) {
-    const pos = [], nor = [], uv = [], idx = [], n = points.length, z = new T.Vector3(0, 0, 1);
-    points.forEach((p, i) => {
-      const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)], t = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = z.clone().cross(t).normalize(), w = t.clone().cross(u), ray = Array.isArray(r) ? r[i] : r;
-      for (let k = 0; k <= cotes; k++) { const q = k / cotes * 2 * Math.PI, d = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)); pos.push(p[0] + d.x * ray, p[1] + d.y * ray, p[2] + d.z * ray); nor.push(d.x, d.y, d.z); uv.push(i * 0.3, k / cotes); }
-    });
-    for (let i = 0; i < n - 1; i++) for (let k = 0; k < cotes; k++) { const a = i * (cotes + 1) + k, b = a + cotes + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
-    return enveloppe(pos, nor, uv, idx);
-  }
-  function enveloppe(pos, nor, uv, idx) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); if (nor) g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); if (!nor) g.computeVertexNormals(); return g; }
-  const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0]; });
-
-  // --- matieres ------------------------------------------------------------------------
-  const CLAIRE = ['#6f675f', '#958a7b', '#b8ab95', '#d6c9ae'], pierre = () => K.matiere('pierreclaire', () => X.MOTIFS.roche(CLAIRE, 27), K.parer('moellon', CLAIRE)), fer = () => couleur('#3a3640'), laiton = () => couleur('#c98f3a'), corde = () => couleur('#b79a63');
-  const rouille = () => K.matiere('rouille', () => X.MOTIFS.roche(['#46281f', '#6b3c2a', '#8e5538', '#b57a4e'], 9)), toile = (c) => couleur(c);
-  const COQUES = [['#6e2a26', '#96392d', '#c8553d', '#e58460'], ['#1f3f58', '#2c5f7c', '#418aa6', '#72b6c8'], ['#4b5a2b', '#6c7c37', '#97a64d', '#c0cb74'], ['#451c30', '#69283f', '#96404f', '#c06a64']], LISTONS = ['#8a7350', '#b99c6c', '#e2cb98', '#f6e9c4'];
-  const CREPIS = [['#b08a63', '#cda97c', '#e6c99b', '#f5e3bd'], ['#93a2a6', '#b1bfbf', '#cfd9d4', '#e9efe6'], ['#b59a72', '#d0b88c', '#e8d5ab', '#f6eacb'], ['#a5806a', '#c39d80', '#dfbe9c', '#f1dabb']];
-
-  // --- toit : une coque retournee ---------------------------------------------------------
-  const RANGS_COQUE = 10;
-  function toileCoque(k) { const t = X.creerToile(PX, 16 * RANGS_COQUE), c = t.getContext('2d'); for (let i = 0; i < RANGS_COQUE; i++) c.drawImage(X.bordage(i === 1 || i === RANGS_COQUE - 2 ? LISTONS : COQUES[k], 11 + i), 0, i * 16); return t; }
-  /** Demi-coque posee sur les murs : l, p : place au sol ; h : hauteur de la quille. Les deux bouts s'affinent en proue. */
-  function formeCoque(l, p, h) {
-    const nu = 18, nv = 12, pos = [], uv = [], idx = [];
-    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu * 2 - 1, q = j / nv * Math.PI, w = p / 2 * (1 - 0.5 * Math.abs(u) ** 3.4), haut = h * (1 - 0.62 * Math.abs(u) ** 5); pos.push(u * l / 2, Math.sin(q) ** 0.8 * haut, Math.cos(q) * w); uv.push(u * l / 2, j / nv); }
-    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
-    return enveloppe(pos, null, uv, idx);
-  }
-  function coque(l, p, h, k) {
-    const q = maille(`coque${l},${p},${h}`, () => formeCoque(l, p, h), K.materiau('coque' + k, () => new T.MeshLambertMaterial({ map: X.texture('coque' + k, () => toileCoque(k)), side: T.DoubleSide }))), quille = bloc(l * 0.84, 0.13, 0.13, boisSombre(), 0, h - 0.05), safran = bloc(0.42, 0.34, 0.07, boisSombre(), l * 0.36, h - 0.04);
-    return groupe(q, quille, safran);
-  }
-
-  // --- le jour et la nuit : une vitre allumee, ou le ciel dedans -------------------------------------------
-  const GRAND_JOUR = 0.38, PLEIN_SOLEIL = { force: 3.2, haut: 28 }; // clarte du haut du ciel a partir de laquelle on eteint ; et, quand on connait l'heure du lieu, la force du soleil et sa hauteur au-dessus de l'horizon
-  /** Fait-il grand jour dans ce lieu ? a : son ambiance. */
-  const grandJour = (a) => { const astre = a.horizon && a.horizon.astre, [r, v, b] = X.rvb(a.voute[0]); if (a.dedans || a.ferme) return false; if (astre) return !astre.lune && a.soleil[1] >= PLEIN_SOLEIL.force && astre.y >= PLEIN_SOLEIL.haut; return (0.2126 * r + 0.7152 * v + 0.0722 * b) / 255 > GRAND_JOUR; };
-  const VITRES = { allumee: ['#ffcf7c', '#fff0c4', '#7a5028'], eteinte: ['#86b0c0', '#dff0f4', '#5c4636'] }; // le verre, son reflet, ses barreaux
-  let allumees = true;
-  /** A dire avant de batir des maisons : leurs fenetres sont-elles allumees ? */
-  const eclairer = (oui) => { allumees = oui; };
-  const vitre = () => (allumees ? VITRES.allumee : VITRES.eteinte);
-  /** La matiere d'une facade : la nuit, ses fenetres brillent. image(lueur) : la peinture, ou seulement ce qui brille. */
-  const matiereFacade = (cle, image) => { const nom = cle + (allumees ? '' : 'jour'); return K.materiau(nom, () => new T.MeshLambertMaterial({ map: X.texture(nom, () => image(false)), ...(allumees ? { emissiveMap: X.texture(nom + 'L', () => image(true)), emissive: '#ffb35a', emissiveIntensity: 0.9 } : {}) })); };
-
-  // --- murs -------------------------------------------------------------------------------
-  function hublot(c, x, y, r, lueurSeule) { const disque = (rr, t) => { c.fillStyle = t; for (let yy = -rr; yy <= rr; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy)); c.fillRect(x - w, y + yy, w * 2, 1); } }; if (!lueurSeule) { disque(r + 3, '#6b4a22'); disque(r + 2, '#c98f3a'); } disque(r, lueurSeule ? '#ffc766' : vitre()[0]); if (!lueurSeule) { c.fillStyle = vitre()[1]; c.fillRect(x - r + 3, y - r + 3, 3, 4); c.fillStyle = '#8a5f2a'; c.fillRect(x - 1, y - r, 2, r * 2); c.fillRect(x - r, y - 1, r * 2, 2); } }
-  function porteEn(c, x, bas, clair) { c.fillStyle = '#3a2620'; c.beginPath(); c.arc(x, bas - 32, 13, Math.PI, 0); c.lineTo(x + 13, bas); c.lineTo(x - 13, bas); c.fill(); c.fillStyle = clair; c.beginPath(); c.arc(x, bas - 32, 10, Math.PI, 0); c.lineTo(x + 10, bas); c.lineTo(x - 10, bas); c.fill(); c.fillStyle = 'rgba(40,20,18,.45)'; [-5, 0, 5].forEach((d) => c.fillRect(x + d, bas - 41, 1, 41)); c.fillStyle = '#e0b050'; c.fillRect(x + 5, bas - 20, 3, 3); c.fillStyle = vitre()[0]; c.fillRect(x - 4, bas - 36, 8, 6); }
-  /** Facade peinte : crepi, soubassement de pierre, poutres, hublots de part et d'autre de la porte. seulLueur : ce qui brille la nuit. */
-  function facade({ l, h, k, porte, teintePorte = '#8a5a34' }, seulLueur) {
-    const L = Math.round(l * PX), H = Math.round(h * PX), b = X.bruit(k + 60, 7), t = X.peindre(L, H, CREPIS[k], (u, v) => 0.62 + (b(u * l / 3 % 1, v) - 0.5) * 0.55 - v * 0.24), c = t.getContext('2d'); if (seulLueur) { c.fillStyle = '#000'; c.fillRect(0, 0, L, H); }
-    const poutre = (x, y, w, hh) => { if (seulLueur) return; c.fillStyle = '#3f2a24'; c.fillRect(x, y, w, hh); c.fillStyle = '#6d4c3a'; c.fillRect(x, y, w > hh ? w : 1, w > hh ? 1 : hh); }; poutre(0, 0, L, 5); poutre(0, 0, 4, H); poutre(L - 4, 0, 4, H);
-    if (!seulLueur) { c.drawImage(X.MOTIFS.roche(['#4d4640', '#6f675f', '#958a7b', '#b8ab95'], 27), 0, 0, 32, 9, 0, H - 9, 32, 9); for (let x = 32; x < L; x += 32) c.drawImage(t, 0, H - 9, 32, 9, x, H - 9, 32, 9); }
-    const px = porte === undefined ? -99 : Math.round((porte + 0.5) * PX - 1.6), n = Math.round(l); for (let i = 0; i < n; i++) { const x = Math.round((i + 0.5) * PX - 1.6); if (Math.abs(x - px) < 20 || x < 14 || x > L - 14) continue; hublot(c, x, Math.round(H * 0.46), 8, seulLueur); }
-    if (porte !== undefined && !seulLueur) { porteEn(c, px, H, teintePorte); } return t;
-  }
-  function murs(o) {
-    const cle = [o.l, o.h, o.k, o.porte, o.teintePorte].join('_'), front = matiereFacade('facade' + cle, (lueurSeule) => facade(o, lueurSeule)), cote = K.matiere('crepi' + o.k, () => { const b = X.bruit(o.k + 60, 7); return X.peindre(PX, PX, CREPIS[o.k], (u, v) => 0.5 + (b(u, v) - 0.5) * 0.5); });
-    const f = maille(`face${o.l},${o.h}`, () => { const q = new T.PlaneGeometry(o.l, o.h); q.translate(0, o.h / 2, 0); return q; }, front); f.position.z = o.p / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.l, o.h, o.p, cote), f);
-  }
-  function cheminee(x, y, z) { const conduit = new T.Group(); conduit.userData.fumee = [x, y + 1.25, z]; const b = K.matiere('brique', () => X.flanc(['#3c2a2c', '#5e3f3d', '#7d5750', '#9d7468'], 4, null, true)); return groupe(bloc(0.36, 1.15, 0.36, b, x, y, z), bloc(0.46, 0.1, 0.46, couleur('#5e3f3d'), x, y + 1.1, z), conduit); }
-  /** Seuil de pierre, auvent et petite lanterne au-dessus d'une porte. */
-  function seuil(x, z, k) { const a = bloc(1.02, 0.07, 0.52, K.matiere('auvent' + k, () => X.bordage(COQUES[k], 5)), x, 1.62, z + 0.2); a.rotation.x = 0.32; return groupe(bloc(0.92, 0.09, 0.34, pierre(), x, 0, z + 0.14), a, bloc(0.06, 0.05, 0.3, fer(), x + 0.62, 1.5, z + 0.12), bloc(0.15, 0.2, 0.15, lueur('#ffc46b', 1.6), x + 0.62, 1.28, z + 0.24)); }
-  const bacFleuri = (x, z) => groupe(bloc(0.62, 0.15, 0.2, bois(), x, 0.42, z + 0.1), ...[-0.2, 0, 0.2].map((d, i) => boule(0.09, couleur(['#e8604c', '#f4c04a', '#e88ab0'][i]), x + d, 0.64, z + 0.12)));
-
-  // --- batiments ----------------------------------------------------------------------------
-  /** o : { l, p, porte, teinte }. Le pied du modele est au centre de sa place. */
-  function maison({ l, p, porte, teinte = 0 }) {
-    const L = l - 0.14, P = p - 0.3, h = 1.72, z = P / 2, x = porte - l / 2 + 0.5, toit = coque(l + 0.7, p + 0.75, 1.42, teinte); toit.position.y = h - 0.16; const cote = x > 0 ? -1 : 1;
-    const g = groupe(murs({ l: L, h, p: P, k: teinte % 3, porte, teintePorte: ['#4f8a8a', '#d08a3c', '#a8503c'][teinte % 3] }), toit, seuil(x, z, teinte), cheminee(cote * l * 0.24, h + 0.55, -0.35), bacFleuri(x + cote * 1.05, z)); if (teinte === 1) g.add(girouette(-l * 0.26, h + 1.15)); return g;
-  }
-  const girouette = (x, y) => groupe(bloc(0.05, 0.95, 0.05, fer(), x, y), bloc(0.5, 0.05, 0.05, laiton(), x + 0.05, y + 0.72), rond(0, 0.09, 0.16, laiton(), x, y + 0.95, 0, 5), bloc(0.16, 0.14, 0.03, laiton(), x - 0.2, y + 0.68));
-  function taverne({ l, p, porte }) {
-    const L = l - 0.1, P = p - 0.3, h = 1.95, z = P / 2, x = porte - l / 2 + 0.5, toit = coque(l + 0.9, p + 0.8, 1.7, 3); toit.position.y = h - 0.18;
-    const lucarne = groupe(bloc(0.92, 0.72, 0.6, K.matiere('crepi0', () => X.peindre(PX, PX, CREPIS[0], () => 0.5))), rond(0.24, 0.24, 0.05, laiton(), 0, 0, 0)); const oeil = lucarne.children[1]; oeil.rotation.x = Math.PI / 2; oeil.position.set(0, 0.36, 0.3); const vitre = rond(0.18, 0.18, 0.05, lueur('#ffc766', 1.3)); vitre.rotation.x = Math.PI / 2; vitre.position.set(0, 0.36, 0.33); const casquette = bloc(1.1, 0.08, 0.85, boisSombre(), 0, 0.72, 0.06); lucarne.add(vitre, casquette); lucarne.position.set(-1.05, h + 0.42, 0.95);
-    const enseigne = groupe(bloc(0.08, 0.08, 0.7, boisSombre(), 0, 0.72, 0), bloc(0.06, 0.62, 0.62, bois(), 0, 0.06, 0.04)), petite = ancre(0.24, laiton()); petite.rotation.y = Math.PI / 2; petite.position.set(0.05, 0.1, 0.04); enseigne.add(petite); enseigne.position.set(x + 0.95, 1.25, z + 0.38);
-    return groupe(murs({ l: L, h, p: P, k: 3, porte, teintePorte: '#a8503c' }), toit, lucarne, seuil(x, z, 3), cheminee(1.45, h + 0.7, -0.4), enseigne, poser(K.tonneau(), -1.75, 0, z + 0.36), bacFleuri(1.65, z));
-  }
-  /** Hangar du charpentier : une grande coque sur quatre poteaux, une membrure en chantier dessous. */
-  function atelier({ l, p }) {
-    const toit = coque(l + 0.6, p + 0.5, 1.2, 1), b = bois(), s = boisSombre(), c = [-1, 1]; toit.position.y = 1.9;
-    const cotes = [-0.9, -0.45, 0, 0.45, 0.9].map((x) => { const q = maille('membrure', () => boyau(arc(0, 0.62, 0.52, 185, 355, 9).map(([a, y]) => [a, y, 0]), 0.055, 5), b); q.rotation.y = Math.PI / 2; q.position.x = x; return q; });
-    return groupe(toit, ...c.flatMap((x) => c.map((z) => bloc(0.18, 1.95, 0.18, s, x * (l / 2 - 0.25), 0, z * (p / 2 - 0.25)))), bloc(l - 0.4, 1.6, 0.1, b, 0, 0, -p / 2 + 0.2), poser(groupe(bloc(2.2, 0.09, 0.12, s, 0, 0.1), ...cotes), -0.35, 0.05, -0.15), bloc(0.95, 0.1, 0.5, b, 1.35, 0.68, 0.75), bloc(0.1, 0.68, 0.4, s, 0.98, 0, 0.75), bloc(0.1, 0.68, 0.4, s, 1.72, 0, 0.75), bloc(0.3, 0.07, 0.1, couleur('#7f8a96'), 1.3, 0.78, 0.72), bloc(1.1, 0.1, 0.24, b, -1.3, 0, 1), bloc(1, 0.1, 0.24, b, -1.25, 0.1, 1.02));
-  }
-  /** Poste de garde : pierre, creneaux, tourelle et banniere a chevrons. */
-  function poste({ l, p }) {
-    const gris = ['#4c5260', '#697081', '#8a92a1', '#b0b6bf'], m = K.matiere('fortin', () => X.flanc(gris, 8, null, true), K.parer('blocs', gris)), g = groupe(bloc(l - 0.1, 1.9, p - 0.1, m)), n = Math.round(l * 1.6); for (let i = 0; i < n; i++) g.add(bloc(0.34, 0.3, 0.3, m, -l / 2 + 0.3 + i * (l - 0.6) / (n - 1), 1.9, p / 2 - 0.22));
-    [-1.35, 1.35].forEach((x) => g.add(banniere(x, 1.7, p / 2 - 0.02))); g.add(bloc(0.8, 1.25, 0.08, boisSombre(), 0, 0, p / 2 - 0.04), bloc(0.94, 0.12, 0.14, pierre(), 0, 1.25, p / 2 - 0.02), bloc(1.3, 1.2, 1.2, m, l / 2 - 0.85, 1.9, -0.1), bloc(0.5, 0.4, 0.06, lueur('#ffc766', 1.2), l / 2 - 0.85, 2.35, 0.52)); const toit = rond(0, 1.02, 0.75, K.matiere('auvent1', () => X.bordage(COQUES[1], 5)), l / 2 - 0.85, 3.1, -0.1, 4); toit.rotation.y = Math.PI / 4; g.add(toit); return g;
-  }
-  function banniere(x, y, z) { const b = DRAPEAUX3D.peint('banniere', 22, 44, (c) => { c.fillStyle = '#2b4a86'; c.fillRect(1, 0, 20, 34); c.beginPath(); c.moveTo(1, 34); c.lineTo(11, 43); c.lineTo(21, 34); c.fill(); c.strokeStyle = '#e8ecf4'; c.lineWidth = 3; [10, 18].forEach((q) => { c.beginPath(); c.moveTo(5, q); c.lineTo(11, q + 6); c.lineTo(17, q); c.stroke(); }); c.fillStyle = '#c9a24a'; c.fillRect(0, 0, 22, 2); }, { tenue: 'haut' }); b.position.set(x, y + 0.27, z + 0.1); return b; }
-
-  // --- ancres et cordages ----------------------------------------------------------------------
-  /** Ancre debout, pied au sol. k : taille (1 : une case de large). */
-  function ancre(k, m) {
-    const q = groupe(maille('ancrebras', () => boyau(arc(0, 0.72, 0.62, 188, 352, 14), Array.from({ length: 15 }, (_, i) => 0.075 + 0.035 * Math.sin(i / 14 * Math.PI)), 7), m), bloc(0.15, 1.55, 0.15, m, 0, 0.12), bloc(0.86, 0.12, 0.14, m, 0, 1.32), maille('ancreanneau', () => boyau(arc(0, 1.82, 0.16, 0, 360, 12), 0.04, 5), m));
-    [-1, 1].forEach((s) => { const f = maille('ancrepatte', () => new T.ConeGeometry(0.2, 0.42, 4), m); f.position.set(s * 0.62, 0.74, 0); f.rotation.z = s * -0.24; f.scale.z = 0.5; q.add(f); }); q.scale.setScalar(k); return q;
-  }
-  function ancreGeante() { const a = ancre(1.75, rouille()); a.rotation.z = 0.16; a.position.y = -0.1; return groupe(rond(0.62, 0.74, 0.3, pierre(), 0, 0, 0, 12), rond(0.5, 0.56, 0.14, pierre(), 0, 0.3, 0, 12), poser(a, 0.1, 0.18, 0), bloc(0.5, 0.28, 0.05, laiton(), 0, 0.08, 0.66)); }
-  const ancreRouillee = (o) => { const a = ancre(0.72, rouille()); a.rotation.z = o.x % 2 ? 0.55 : -0.42; a.rotation.y = (o.y % 3 - 1) * 0.4; a.position.set(0, -0.12, 0); return groupe(a); };
-  function petiteAncre() { const a = ancre(0.46, laiton()); a.rotation.z = 0.7; a.position.set(0.12, -0.06, 0); return groupe(a, K.rocher(['#b98a52', '#d2a566', '#e4c080', '#f1d69b'], 1, 0.34)); }
-  /** Chaine tendue en travers de la crique, portee par des tonneaux. l : longueur en cases. */
-  function chaine() {
-    const l = 34, n = 170, pts = Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [(u - 0.5) * l, 0.34 - Math.abs(Math.sin(u * 5 * Math.PI)) * 0.3, 0]; }), g = groupe(ATELIER3D.chaine(pts, rouille(), 0.3));
-    for (let i = 0; i <= 5; i++) { const t = K.tonneau(); t.scale.setScalar(1.35); t.position.set((i / 5 - 0.5) * l, -0.22, 0); g.add(t); } return g;
-  }
-  function treuil() { const b = bois(), s = boisSombre(), t = rond(0.28, 0.28, 0.72, s); t.rotation.z = Math.PI / 2; t.position.set(0.36, 0.55, 0); const c = rond(0.33, 0.33, 0.42, rouille()); c.rotation.z = Math.PI / 2; c.position.set(0.21, 0.55, 0); return groupe(bloc(1, 0.12, 0.66, b), bloc(0.14, 0.8, 0.5, b, -0.42), bloc(0.14, 0.8, 0.5, b, 0.42), t, c, bloc(0.05, 0.62, 0.07, fer(), 0.56, 0.26), bloc(0.2, 0.06, 0.06, fer(), 0.66, 0.82)); }
-
-  // --- rue ----------------------------------------------------------------------------------------
-  function panneauBois() { const b = bois(), s = boisSombre(), f1 = bloc(0.78, 0.22, 0.06, b, 0.12, 0.86, 0.06), f2 = bloc(0.7, 0.2, 0.06, b, -0.1, 0.58, 0.06); f1.rotation.y = -0.1; f2.rotation.y = 0.16; return groupe(bloc(0.1, 1.24, 0.1, s), f1, f2, bloc(0.2, 0.04, 0.02, s, 0.14, 0.95, 0.1), bloc(0.3, 0.04, 0.02, s, -0.08, 0.66, 0.1)); }
-  function lampadaire() { return K.lanterne(1.62); }
-  /** Barriere, le long de x, ou de z si `debout`. */
-  function barriere({ debout }) { const b = bois(), g = groupe(bloc(0.1, 0.62, 0.1, b, -0.5), bloc(0.1, 0.62, 0.1, b, 0), bloc(1.04, 0.07, 0.06, b, 0, 0.42, 0), bloc(1.04, 0.07, 0.06, b, 0, 0.2, 0)); if (debout) g.rotation.y = Math.PI / 2; return g; }
-  function etendoir() { const drap = DRAPEAUX3D.peint('draps', 78, 34, (c) => { [['#e8604c', 2, 18, 26], ['#f3ead2', 23, 24, 31], ['#4f9aa8', 50, 14, 22], ['#f4c04a', 67, 10, 17]].forEach(([t, x, l, h]) => { c.fillStyle = t; c.fillRect(x, 1, l, h); c.fillStyle = 'rgba(40,20,40,.28)'; for (let k = 3; k < l; k += 6) c.fillRect(x + k, 4, 2, h - 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, 1, l, 2); }); }, { k: 0.76, tenue: 'haut' }); drap.position.y = 1.36; return groupe(bloc(0.09, 1.42, 0.09, boisSombre(), -0.98), bloc(0.09, 1.42, 0.09, boisSombre(), 0.98), bloc(1.96, 0.03, 0.03, corde(), 0, 1.34), drap); }
-  function filets() { const f = panneau('filet', 38, 34, (c) => { c.strokeStyle = '#c9b27a'; c.lineWidth = 1.4; for (let k = -34; k < 40; k += 6) { c.beginPath(); c.moveTo(k, 1); c.lineTo(k + 34, 33); c.moveTo(k + 34, 1); c.lineTo(k, 33); c.stroke(); } c.fillStyle = '#e8604c'; [4, 16, 28].forEach((x) => c.fillRect(x, 0, 5, 4)); }); f.position.set(0, 0.24, 0.07); return groupe(bloc(0.08, 1.12, 0.08, bois(), -0.44), bloc(0.08, 1.12, 0.08, bois(), 0.44), bloc(1, 0.07, 0.07, bois(), 0, 1.04), f); }
-  const banc = () => groupe(bloc(0.94, 0.08, 0.32, bois(), 0, 0.3), bloc(0.94, 0.2, 0.06, bois(), 0, 0.48, -0.14), bloc(0.08, 0.5, 0.3, boisSombre(), -0.38), bloc(0.08, 0.5, 0.3, boisSombre(), 0.38));
-  const puits = () => { const t = rond(0, 0.62, 0.42, K.matiere('auvent0', () => X.bordage(COQUES[0], 5)), 0, 1.28, 0, 4); t.rotation.y = Math.PI / 4; return groupe(rond(0.42, 0.46, 0.5, pierre(), 0, 0, 0, 12), rond(0.32, 0.32, 0.02, couleur('#17323f'), 0, 0.5, 0, 12), bloc(0.09, 0.9, 0.09, bois(), -0.38, 0.45), bloc(0.09, 0.9, 0.09, bois(), 0.38, 0.45), t, bloc(0.78, 0.07, 0.07, boisSombre(), 0, 1.1), rond(0.11, 0.09, 0.18, bois(), 0, 0.62, 0, 8)); };
-  function massif(o) { const d = X.des(o.x * 7 + o.y), g = groupe(bloc(0.9, 0.16, 0.7, pierre()), bloc(0.78, 0.18, 0.58, couleur('#5b3f2c'))); for (let i = 0; i < 3; i++) { const f = panneau('fleurs' + (o.x + i) % 3, 30, 22, (c) => bouquet(c, (o.x + i) % 3)); f.position.set((i - 1) * 0.24, 0.16, (d() - 0.5) * 0.3); g.add(f); } return g; }
-  const FLEURS = [['#e8604c', '#ffb09a'], ['#f4c04a', '#fff0b0'], ['#c98ae0', '#f0d0ff']];
-  function bouquet(c, k) { const d = X.des(k * 9 + 4); for (let i = 0; i < 12; i++) { const x = 3 + d() * 24, h = 6 + d() * 11; c.fillStyle = i % 2 ? '#3f7440' : '#649a4a'; c.fillRect(x, 22 - h, 1, h); if (i % 2) { c.fillStyle = FLEURS[k][0]; c.fillRect(x - 1, 20 - h, 3, 3); c.fillStyle = FLEURS[k][1]; c.fillRect(x, 20 - h, 1, 1); } } }
-  function casiers() { const cage = (cle) => panneau(cle, 30, 20, (c) => { c.fillStyle = '#6f4722'; c.fillRect(0, 0, 30, 20); c.clearRect(3, 3, 24, 14); c.strokeStyle = '#b98a4c'; c.lineWidth = 1.5; for (let k = 3; k < 28; k += 5) { c.beginPath(); c.moveTo(k, 2); c.lineTo(k, 18); c.stroke(); } c.beginPath(); c.moveTo(2, 10); c.lineTo(28, 10); c.stroke(); }); const b = (x, y, z, r) => { const f = cage('casier'), q = groupe(poser(f, 0, 0, 0.21), bloc(0.72, 0.05, 0.42, bois(), 0, 0.44), bloc(0.72, 0.04, 0.42, boisSombre())); return poser(q, x, y, z, r); }; return groupe(b(-0.08, 0, 0, 0.1), b(0.06, 0.49, 0, -0.14)); }
-  /** Etal du marche : auvent raye, fruits en tas. */
-  function etal() {
-    const b = bois(), t = panneau('auventraye', 88, 26, (c) => { for (let x = 0; x < 88; x++) { c.fillStyle = Math.floor(x / 11) % 2 ? '#f3ead2' : '#e8604c'; c.fillRect(x, 0, 1, 20 + Math.round(Math.abs(Math.sin(x / 11 * Math.PI)) * 5)); } c.fillStyle = 'rgba(60,20,30,.3)'; c.fillRect(0, 0, 88, 2); }); t.rotation.x = -0.95; t.position.set(0, 1.5, 0.62);
-    const fruits = [['#f08a2e', -0.62], ['#e8c23c', -0.18], ['#c8402e', 0.26], ['#7fae44', 0.68]].flatMap(([c, x]) => [[-0.1, 0], [0.1, 0], [0, 0.12], [0, -0.1]].map(([dx, dz], i) => boule(0.085, couleur(c), x + dx, 0.72 + (i === 3 ? 0.1 : 0), 0.12 + dz)));
-    return groupe(bloc(1.9, 0.62, 0.62, b, 0, 0, 0.05), bloc(1.98, 0.06, 0.72, boisSombre(), 0, 0.6, 0.05), bloc(0.08, 1.55, 0.08, boisSombre(), -0.92, 0, -0.2), bloc(0.08, 1.55, 0.08, boisSombre(), 0.92, 0, -0.2), t, ...fruits);
-  }
-  const galets = (o) => groupe(...[[-0.2, 0.05, 0.3], [0.16, -0.12, 0.22], [0.08, 0.2, 0.16]].map(([x, z, k], i) => { const r = K.rocher(['#8d8478', '#aba190', '#c9bfa9', '#e6dcc4'], o.x + i, k); r.position.set(x, 0, z); return r; }));
-  function tableCartes() { const c = bloc(0.8, 0.02, 0.5, couleur('#f1e5c9'), 0, 0.62); c.rotation.y = 0.1; return groupe(bloc(0.96, 0.07, 0.64, bois(), 0, 0.55), ...[[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]].map(([x, z]) => bloc(0.08, 0.55, 0.08, boisSombre(), x, 0, z)), c, bloc(0.08, 0.1, 0.08, laiton(), 0.24, 0.64, 0.1), bloc(0.3, 0.02, 0.02, couleur('#c8483a'), -0.1, 0.642, 0)); }
-
-  // --- choses a examiner -----------------------------------------------------------------------------
-  const lianes = () => { const f = panneau('lianes', 46, 48, (c) => { const d = X.des(29); for (let k = 0; k < 13; k++) { let x = 3 + d() * 40; const long = 30 + d() * 17; for (let y = 0; y < long; y++) { x += Math.sin(y * 0.3 + k) * 0.3; c.fillStyle = ['#1f4a33', '#2f6338', '#4a8443'][k % 3]; c.fillRect(x, y, 2, 1); if ((y + k * 3) % 5 === 0) { c.fillStyle = ['#4a8443', '#649a4a', '#94bf5c'][(y + k) % 3]; c.fillRect(x + (y % 2 ? -3 : 1), y, 4, 3); } } } }, 1.06); f.position.set(0, -0.06, 0.08); return groupe(f); };
-  function barrage() { const g = groupe(bloc(0.2, 0.96, 0.16, couleur('#e8ecf4'), 0, 0, -0.42), bloc(0.2, 0.96, 0.16, couleur('#e8ecf4'), 0, 0, 0.42)); [0, 1, 2, 3, 4].forEach((i) => g.add(bloc(0.1, 0.16, 0.2, couleur(i % 2 ? '#e8ecf4' : '#2b4a86'), 0, 0.56, -0.4 + i * 0.2), bloc(0.08, 0.1, 0.2, couleur(i % 2 ? '#2b4a86' : '#e8ecf4'), 0, 0.26, -0.4 + i * 0.2))); return g; }
-  const DEVANT = 0.46; // de la case de falaise jusqu'a sa paroi
-  /** Entree de grotte, collee a la paroi d'une falaise : arche de pierres, fond noir, une lampe. */
-  function grotte() { const r = ['#5b5048', '#7a6d60', '#9a8b79', '#bcae98'], fond = maille('fondgrotte', () => { const s = new T.CircleGeometry(0.5, 14, 0, Math.PI); s.translate(0, 0.72, 0); return s; }, lueur('#0b0a12', 1)); fond.castShadow = false; fond.position.z = 0.05; const bas = bloc(1, 0.74, 0.02, lueur('#0b0a12', 1), 0, 0, 0.04); bas.castShadow = false; const pierres = [[-0.66, 0, 0.5], [-0.64, 0.45, 0.42], [-0.48, 0.9, 0.42], [-0.16, 1.14, 0.44], [0.2, 1.14, 0.42], [0.5, 0.88, 0.44], [0.66, 0.42, 0.42], [0.68, 0, 0.5]].map(([x, y, k], i) => { const q = K.rocher(r, i, k * 1.25); q.position.set(x, y - 0.04, 0.1); return q; }); const g = groupe(fond, bas, ...pierres, poser(K.lanterne(1.15), 1.02, 0, 0.3)); g.position.z = DEVANT; return groupe(g); }
-  function rocheAimant() { const s = ['#1d2238', '#2c3554', '#41507a', '#6478a6'], roc = K.rocher(s, 2, 2.1), veine = lueur('#7fd8ff', 1.7), g = groupe(roc); roc.position.y = 0.1; [[-0.62, 0.5, 0.55, 0.5], [0.66, 0.62, 0.45, -0.7], [0.12, 1.2, 0.5, 2.6], [-0.36, 0.2, 0.86, 1.2], [0.46, 0.12, 0.8, -1.9]].forEach(([x, y, z, r], i) => { const a = ancre(i === 2 ? 0.5 : 0.4, rouille()); a.position.set(x, y, z); a.rotation.set(0.2, 0, r); g.add(a); }); [[-0.2, 0.8, 0.78], [0.3, 0.62, 0.84], [0.02, 0.36, 0.96], [-0.5, 1.02, 0.5]].forEach(([x, y, z], i) => { const q = bloc(0.07, 0.26 - i * 0.03, 0.05, veine, x, y, z); q.rotation.z = i % 2 ? 0.6 : -0.5; q.castShadow = false; g.add(q); }); g.userData.lampe = [0, 1, 1, '#7fd8ff', 7]; return g; }
-  const flamme = (k, depart) => FEUX3D.flamme(k, depart);
-  function brasero() { const f = flamme(1.15), g = groupe(...[0, 2.1, 4.2].map((a) => { const p = bloc(0.07, 0.72, 0.07, fer(), Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); return p; }), rond(0.34, 0.18, 0.24, fer(), 0, 0.62, 0, 8), rond(0.29, 0.29, 0.04, couleur('#2a1a16'), 0, 0.84, 0, 8), f); f.position.y = 0.82; f.visible = false; g.userData = { flamme: f, allumer: (oui) => { f.visible = Boolean(oui); }, lampe: [0, 1.1, 0.3, '#ff9a40', 9], selon: true }; return g; }
-  function portePierre() { const m = K.matiere('dallegravee', () => { const t = X.MOTIFS.roche(['#3a4058', '#555d78', '#767f98', '#9aa2b6'], 33), c = t.getContext('2d'); c.fillStyle = '#ffd98a'; [[7, 0], [25, 0]].forEach(([x]) => { [[0, 6, 1], [-1, 5, 3], [-2, 3, 5], [-1, 1, 3], [0, -1, 1]].forEach(([dx, dy, w]) => c.fillRect(x + dx, 20 - dy - 6, w, 2)); }); c.fillStyle = '#e0a060'; for (let i = 0; i < 14; i++) c.fillRect(16 + Math.round(Math.sin(i / 14 * 2) * 2), 24 - i, i > 4 ? 3 : 1, 1); return t; }); return groupe(bloc(1.02, 1.34, 0.42, m), bloc(1.1, 0.16, 0.5, pierre(), 0, 1.3)); }
-  function autel() { const p = panneau('plumecuivre', 18, 26, (c) => { for (let i = 0; i < 22; i++) { const l = Math.sin(i / 22 * Math.PI) * 5 + 1, x = 9 + Math.sin(i / 22 * 2) * 2; c.fillStyle = i % 4 === 3 ? '#a85f2c' : '#e08a44'; c.fillRect(x - l, 24 - i, l, 1); c.fillStyle = i % 4 === 3 ? '#c97a3a' : '#ffbe78'; c.fillRect(x, 24 - i, l * 0.8, 1); } c.fillStyle = '#7a4422'; c.fillRect(8, 2, 1, 24); }); p.material = K.materiau('plumelum', () => new T.MeshBasicMaterial({ map: p.material.map, alphaTest: 0.5, color: new T.Color('#ffffff').multiplyScalar(1.35) })); p.position.set(0, 0.78, 0.05); const g = groupe(bloc(0.9, 0.5, 0.6, pierre()), bloc(0.7, 0.2, 0.46, pierre(), 0, 0.5), bloc(0.5, 0.03, 0.34, couleur('#e9d9ea'), 0, 0.7, 0.04), p); g.userData = { flotteur: p, allumer: (oui) => { p.visible = Boolean(oui); }, lampe: [0, 1.2, 0.5, '#ffce8a', 8], selon: true }; return g; }
-  function longueVue() { const t = rond(0.07, 0.1, 0.72, laiton()); t.rotation.z = -1.32; t.position.set(-0.3, 0.86, 0); return groupe(...[0, 2.1, 4.2].map((a) => { const p = bloc(0.05, 0.86, 0.05, bois(), Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14); p.rotation.z = Math.cos(a) * -0.16; p.rotation.x = Math.sin(a) * 0.16; return p; }), t); }
-  function gouffre({ sens } = {}) { const b = bois(), s = boisSombre(), poteaux = [[-0.4, -0.52], [0.4, -0.52], [-0.4, 0.52], [0.4, 0.52]].map(([x, z]) => bloc(0.1, 0.62, 0.1, s, x, -0.05, z)), lattes = groupe(...[-0.42, -0.21, 0, 0.21, 0.42].map((z) => bloc(0.84, 0.06, 0.18, b, 0, -0.04, z)), bloc(0.03, 0.03, 1.04, corde(), -0.4, 0.46), bloc(0.03, 0.03, 1.04, corde(), 0.4, 0.46)), pend = groupe(bloc(0.03, 0.5, 0.03, corde(), -0.4, -0.05, -0.5), bloc(0.3, 0.05, 0.16, b, -0.24, -0.3, -0.42)); lattes.visible = false; const g = groupe(...poteaux, lattes, pend); g.userData = { ouvrir: (oui) => { lattes.visible = Boolean(oui); pend.visible = !oui; } }; if (sens === 'est') g.children.forEach((q) => { const { x, z } = q.position; q.position.set(z, q.position.y, -x); q.rotation.y += Math.PI / 2; }); return g; }
-
-  // --- sous terre ---------------------------------------------------------------------------------------
-  const cristaux = (o) => { const g = K.cristal(o.x + o.y); g.userData.lampe = [0, 0.7, 0.3, '#8fdcff', 3.4]; return g; };
-  const lampeMine = () => { const g = K.lanterne(1.3); return g; };
-  const rochers = (o) => groupe(poser(K.rocher(['#262b40', '#39405c', '#525b7c', '#7681a3'], o.x, 0.95), -0.1, 0, 0), poser(K.rocher(['#262b40', '#39405c', '#525b7c', '#7681a3'], o.x + 1, 0.5), 0.38, 0, 0.22));
-
-  const MODELES = {
-    maison, taverne, atelier, poste, tonneau: () => K.tonneau(), caisses: (o) => K.pileCaisses(o.x), lampadaire, ancre_rouillee: ancreRouillee, barriere, etendoir, filets, banc, puits, massif, casiers, barque: (o) => K.barque(o.x * 3 + o.y), etal, galets, canon: () => { const c = K.canon(); c.rotation.y = -Math.PI / 2; c.scale.setScalar(1.25); return groupe(c); }, table_cartes: tableCartes, cristaux, lampe_mine: lampeMine, rochers,
-    ancre_geante: ancreGeante, petite_ancre: petiteAncre, chaine, panneau: panneauBois, lianes, barrage, grotte, roche_aimant: rocheAimant, brasero, porte_pierre: portePierre, autel, treuil, longue_vue: longueVue, gouffre,
-  };
-  return { MODELES, coque, maille, poser, rond, boule, boyau, arc, ancre, flamme, pierre, fer, laiton, rouille, corde, toile, bouquet, COQUES, CREPIS, enveloppe, grandJour, eclairer, allumees: () => allumees, vitre, matiereFacade };
-})(THREE, TEXTURES, KIT);
-
-;
 // Les fenetres des grands batiments : un cadre taille, des carreaux qui prennent le ciel le jour et la lumiere des lampes la nuit, un appui en relief. Globale CROISEES3D.
 var CROISEES3D = (function (T, X, K, B) {
   'use strict';
@@ -1299,11 +710,11 @@ var FOULES3D = (function (T, X, K) {
     ids.forEach((id) => { const { anims } = planche(id); POSES.forEach(([nom, k]) => { const pose = (anims[nom] && anims[nom][k]) || anims.attente[0]; places.push({ x, y: MARGE, pose, id }); x += pose[2] + MARGE * 2; h = Math.max(h, pose[3]); }); });
     return { l: x, h: h + MARGE * 2, places };
   }
-  /** L'image commune : vide d'abord, chacun s'y dessine des que sa planche est lue. */
+  /** L'image commune : vide d'abord, chacun s'y dessine des que sa planche est lue. Une planche sans son image la demande a part (images.js). */
   function image(cle, ids, plan) {
     return X.texture('foule' + cle, () => {
       const toile = X.creerToile(plan.l, plan.h); if (typeof Image === 'undefined') return toile;
-      ids.forEach((id) => { const im = new Image(), attente = new Promise((ok) => { im.onload = () => { const c = toile.getContext('2d'); plan.places.filter((p) => p.id === id).forEach(({ x, y, pose }) => c.drawImage(im, pose[0], pose[1], pose[2], pose[3], x, y, pose[2], pose[3])); X.texture('foule' + cle).needsUpdate = true; ok(); }; im.onerror = () => { console.warn('Habitant illisible : ' + id); ok(); }; }); encours.add(attente); attente.then(() => encours.delete(attente)); im.src = planche(id).src; });
+      ids.forEach((id) => { const im = new Image(), attente = new Promise((ok) => { im.onload = () => { const c = toile.getContext('2d'); plan.places.filter((p) => p.id === id).forEach(({ x, y, pose }) => c.drawImage(im, pose[0], pose[1], pose[2], pose[3], x, y, pose[2], pose[3])); X.texture('foule' + cle).needsUpdate = true; ok(); }; im.onerror = () => { console.warn('Habitant illisible : ' + id); ok(); }; }); encours.add(attente); attente.then(() => encours.delete(attente)); const { src } = planche(id); if (src) im.src = src; else IMAGES.parScript('v_' + id).then((s) => { im.src = s; }).catch(() => im.onerror()); });
       return toile;
     }, { repete: false, net: true });
   }
@@ -1313,17 +724,17 @@ var FOULES3D = (function (T, X, K) {
     m.onBeforeCompile = (s) => { s.uniforms.foule = temps; s.vertexShader = 'uniform float foule;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float rythme = fract(color.r * 91.7 + color.g * 47.3); transformed.y += max(0., sin(foule * (4.2 + rythme * 2.4) + rythme * 40.)) * .1 * step(.4, rythme);'); };
     m.customProgramCacheKey = () => 'foule'; m.onBeforeRender = () => { temps.value = secondes(); }; return m;
   });
-  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. */
+  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. Un rang en ovale : [y, rayon en z, longueur, rayon en x, jusqu'ou il tourne, en degres], autour de l'origine. */
   function rangs(cle, rangees, { graine = 0, ecart = 0.62 } = {}) {
     const ids = GENS[cle], plan = ranger(ids);
     const m = new T.Mesh(K.geo(['foule', cle, graine, ecart, ...rangees.flat()].join('_'), () => {
       const d = X.des(graine * 53 + 11), pos = [], uv = [], nor = [], ton = [], idx = []; let avant = -1;
-      rangees.forEach(([y, z, large], r) => {
+      rangees.forEach(([y, z, large, rayon, tour], r) => {
         const n = Math.floor(large / ecart);
         for (let i = 0; i < n; i++) {
           let q = Math.floor(d() * ids.length); if (q === avant) q = (q + 1) % ids.length; avant = q; const crie = d() < 0.4 ? 1 : 0, { x, y: haut, pose } = plan.places[q * 2 + crie], [, , l, h, ax, ay] = pose, sens = d() < 0.5 ? -1 : 1, clair = SOURDINE - r * 0.02 + d() * 0.1, chaud = (d() - 0.5) * 0.08, k = pos.length / 3;
-          const X0 = (i + 0.5 - n / 2) * ecart + (r % 2 ? ecart * 0.25 : -ecart * 0.25) + (d() - 0.5) * 0.14, envers = sens < 0, [g, e] = (envers ? [ax - l, ax] : [-ax, l - ax]).map((v) => v / UNITE), [ug, ue] = envers ? [x + l, x] : [x, x + l], [t, b] = [ay / UNITE * ETIRE, (ay - h) / UNITE * ETIRE];
-          [[g, t, ug, haut], [e, t, ue, haut], [g, b, ug, haut + h], [e, b, ue, haut + h]].forEach(([a, c, u, v]) => { pos.push(X0 + a, y + c, z + (i % 2) * 0.02); uv.push(u / plan.l, 1 - v / plan.h); nor.push(0, 0.85, 0.53); ton.push(clair + chaud, clair, clair - chaud); });
+          const X0 = (i + 0.5 - n / 2) * ecart + (r % 2 ? ecart * 0.25 : -ecart * 0.25) + (d() - 0.5) * 0.14, envers = sens < 0, [g, e] = (envers ? [ax - l, ax] : [-ax, l - ax]).map((v) => v / UNITE), [ug, ue] = envers ? [x + l, x] : [x, x + l], [t, b] = [ay / UNITE * ETIRE, (ay - h) / UNITE * ETIRE], angle = rayon ? X0 / large * 2 * tour * Math.PI / 180 : 0, [px, pz] = rayon ? [Math.sin(angle) * rayon, -Math.cos(angle) * z] : [X0, z];
+          [[g, t, ug, haut], [e, t, ue, haut], [g, b, ug, haut + h], [e, b, ue, haut + h]].forEach(([a, c, u, v]) => { pos.push(px + a, y + c, pz + (i % 2) * 0.02); uv.push(u / plan.l, 1 - v / plan.h); nor.push(0, 0.85, 0.53); ton.push(clair + chaud, clair, clair - chaud); });
           idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
         }
       });
@@ -6876,6 +6287,61 @@ var REPERES_RIRE = (function (T, X, K, B, LOGIS, DECOUPE3D) {
 })(THREE, TEXTURES, KIT, BATI, LOGIS, DECOUPE3D);
 
 ;
+// Le Colisee Corrida vu du sable : des tribunes en ovale pleines de monde, la loge du roi, la herse, le colosse de Kyros, et le lot du tournoi sur le dos d'un poisson. Lieu : ../arene_corrida.js.
+var CORRIDA3D = (function (T, X, K, B, LOGIS, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { maille, rond, boule, poser, boyau, arc, enveloppe } = B, { surface } = LOGIS, { oeuf } = DECOUPE3D;
+  const repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i)), RAD = Math.PI / 180;
+  const ocre = (g = 0) => surface('blocs', [['#a87c54', '#c49a6c', '#dcb88c', '#f4dcb4'], ['#b89474', '#d0b08c', '#e4ccaa', '#f8ecd0']][g % 2], 390 + g % 2), crepi = () => surface('crepi', ['#c47c4c', '#dc9c64', '#f0bc84', '#fce0b4'], 393), tuile = () => surface('tuiles', ['#8c3424', '#b04c30', '#d06c44', '#ec9c6c'], 394), or = () => surface('poli', ['#8c6420', '#b88c34', '#dcb454', '#f8e09c'], 256), fer = () => surface('poli', ['#3c4048', '#585e68', '#7c848c', '#b0b8bc'], 384), noir = () => couleur('#1c1a24');
+  /** Un rang de l'ovale : son mur, de y0 a y1, puis son dessus, profond de p. A : jusqu'ou il tourne, en degres. */
+  const rang = (cle, rx, rz, y0, y1, p, A, m, plis = 40) => maille(`rangcor${cle}`, () => {
+    const pos = [], uv = [], idx = []; let long = 0, avant = null;
+    for (let i = 0; i <= plis; i++) { const a = (-A + 2 * A * i / plis) * RAD, s = Math.sin(a), c = Math.cos(a), ici = [rx * s, -rz * c]; if (avant) long += Math.hypot(ici[0] - avant[0], ici[1] - avant[1]); avant = ici; const loin = [(rx + p) * s, -(rz + p) * c]; [[ici, y0, 0], [ici, y1, y1 - y0], [ici, y1, 0], [loin, y1, p]].forEach(([[x, z], y, v]) => { pos.push(x, y, z); uv.push(long, v); }); }
+    for (let i = 0; i < plis; i++) [0, 2].forEach((d) => { const a = i * 4 + d, b = a + 4; idx.push(a, b, b + 1, a, b + 1, a + 1); }); return enveloppe(pos, null, uv, idx);
+  }, m);
+
+  // --- les tribunes --------------------------------------------------------------------------------------------------
+  const A = 104, RX = 9.6, RZ = 6.7, PAS = 0.86, HAUT = 0.5, PIED = 0.62, RANGS = 8, MILIEU = 13; // MILIEU : du centre du modele au centre du sable
+  const bord = (r, a) => [(RX + r * PAS) * Math.sin(a * RAD), -(RZ + r * PAS) * Math.cos(a * RAD)];
+  /** L'ovale : le mur au bord de l'eau, sept rangs de monde, des colonnes et des drapeaux tout en haut. */
+  function tribune_corrida() {
+    const haut = PIED + RANGS * HAUT, cime = RANGS + 0.2, angles = repeter(17, (i) => -96 + i * 12);
+    const marches = repeter(RANGS, (r) => rang(`m${r}`, RX + r * PAS, RZ + r * PAS, r ? PIED + (r - 1) * HAUT : -1.2, PIED + r * HAUT, PAS, A, ocre(r)));
+    const lisse = [rang('lisse', RX - 0.1, RZ - 0.1, PIED - 0.06, PIED + 0.1, 0.26, A, or()), rang('plinthe', RX - 0.14, RZ - 0.14, -1.2, 0.06, 0.2, A, ocre(1))];
+    const tentures = repeter(16, (i) => { const a = -90 + i * 12, [x, z] = bord(-0.12, a), q = poser(DRAPEAUX3D.uni(i % 2 ? '#c8343c' : '#e8b030', 0.8, 0.5, { bande: i % 2 ? '#f8d858' : '#c8343c', tenue: 'haut' }), x, PIED, z); q.rotation.y = -a * RAD; return q; });
+    const colonnes = angles.flatMap((a) => { const [x, z] = bord(cime, a); return [rond(0.17, 0.2, 1.9, ocre(1), x, haut - HAUT, z, 10), rond(0.28, 0.2, 0.16, ocre(), x, haut + 1.24, z, 10)]; });
+    const toit = [rang('fond', RX + (cime + 0.5) * PAS, RZ + (cime + 0.5) * PAS, haut - HAUT, haut + 1.4, 0.3, A, crepi()), rang('linteau', RX + (cime - 0.3) * PAS, RZ + (cime - 0.3) * PAS, haut + 1.36, haut + 1.74, 1.1, A, ocre()), rang('tuiles', RX + (cime - 0.42) * PAS, RZ + (cime - 0.42) * PAS, haut + 1.74, haut + 1.94, 1.4, A, tuile())];
+    const mats = angles.filter((_, i) => i % 2).map((a, i) => { const [x, z] = bord(cime, a); return poser(groupe(rond(0.04, 0.05, 1.9, fer(), 0, 0, 0, 6), poser(DRAPEAUX3D.uni(i % 2 ? '#e8b030' : '#c8343c', 1.2, 0.7, { bande: i % 2 ? '#c8343c' : '#f8d858' }), 0.04, 1.2, 0)), x, haut + 1.9, z); });
+    const monde = FOULES3D.rangs('dressrosa', repeter(RANGS, (r) => [PIED + r * HAUT, RZ + r * PAS + 0.34, (RX + r * PAS) * 3, RX + r * PAS + 0.34, A - 4]), { graine: 31, ecart: 0.6 });
+    const flambeaux = [-66, -42, 42, 66].map((a) => { const [x, z] = bord(-0.35, a); return groupe(rond(0.16, 0.08, 0.24, fer(), x, PIED + 0.2, z, 10), poser(FEUX3D.flamme(0.7, a), x, PIED + 0.42, z)); });
+    const tout = groupe(...marches, ...lisse, ...tentures, ...colonnes, ...toit, ...mats, monde, ...flambeaux); tout.position.z = MILIEU; return groupe(tout);
+  }
+  /** La loge du roi, au-dessus de la herse : un balcon de marbre et un dais rouge. Sept cases sur trois. */
+  function loge_corrida() {
+    const rideau = (s) => maille(`rideaucor${s}`, () => boyau([[s * 1.5, 0, 0], [s * 1.34, 0.9, 0.06], [s * 1.56, 1.7, 0], [s * 1.2, 2.3, 0.02]], [0.24, 0.12, 0.2, 0.3], 8), couleur('#a8242c'));
+    return groupe(poser(herse(), 0, 0, 1.5), bloc(4.6, 3, 2.2, ocre(1), 0, 0, 0), bloc(5, 0.2, 2.6, ocre(), 0, 3, 0), ...repeter(9, (i) => rond(0.09, 0.13, 0.46, couleur('#fbf0dc'), -2.2 + i * 0.55, 3.2, 1.14, 8)), bloc(4.9, 0.12, 0.26, or(), 0, 3.66, 1.14), bloc(4, 2.5, 0.2, couleur('#5c1c2c'), 0, 3.2, -0.6), ...[-1, 1].map((s) => rond(0.13, 0.15, 2.5, or(), s * 1.9, 3.2, 0.9, 10)), poser(rideau(-1), 0, 3.2, 0.7), poser(rideau(1), 0, 3.2, 0.7), bloc(4.4, 0.36, 1.9, couleur('#c8343c'), 0, 5.6, 0.1), bloc(4.5, 0.1, 2, or(), 0, 5.56, 0.1), rond(0.02, 0.9, 0.7, couleur('#c8343c'), 0, 5.96, 0.1, 4), boule(0.16, or(), 0, 6.74, 0.1), bloc(0.9, 1.5, 0.24, or(), 0, 3.2, -0.3), bloc(0.7, 0.24, 0.6, couleur('#a8242c'), 0, 3.6, 0), ...[-1, 1].map((s) => poser(DRAPEAUX3D.uni('#7c1c24', 0.8, 1.9, { bande: '#f8d858', tenue: 'haut' }), s * 1.86, 2.8, 1.16)));
+  }
+  /** La herse par ou entrent les gladiateurs. Trois cases. */
+  function herse() {
+    const voute = maille('voutecor', () => boyau(arc(0, 0, 1.02, 0, 180, 14), Array(15).fill(0.17), 8), ocre()); voute.position.set(0, 1.2, 0.3);
+    return groupe(bloc(3.4, 2.5, 0.5, crepi(), 0, 0, -0.1), bloc(3.6, 0.2, 0.7, ocre(1), 0, 2.5, -0.1), bloc(2, 1.2, 0.1, noir(), 0, 0, 0.12), poser(rond(1, 1, 0.1, noir(), 0, 0, 0, 20), 0, 1.2, 0.12).rotateX(Math.PI / 2), voute, ...[-1, 1].flatMap((s) => [bloc(0.32, 1.24, 0.34, ocre(), s * 1.02, 0, 0.26), boule(0.2, lueur('#ffcf7c', 1.6), s * 1.46, 1.8, 0.34)]), ...repeter(5, (i) => bloc(0.07, 1.1 + Math.sin((i + 1) * Math.PI / 6) * 0.8, 0.07, fer(), -0.7 + i * 0.35, 0.3, 0.24)), ...[0.9, 1.5].map((y) => bloc(1.8, 0.07, 0.05, fer(), 0, y, 0.26)));
+  }
+  /** Kyros, trois mille victoires, plus grand que les tribunes. Il a les pieds dans l'eau. */
+  const colosse_corrida = () => groupe(rond(1, 1.2, 1.2, ocre(), 0, -1, 0, 20), rond(1.1, 1, 0.14, ocre(1), 0, 0.2, 0, 20), rond(0.8, 0.9, 0.3, ocre(1), 0, 0.32, 0, 20), poser(STATUES3D.tailler('kyros', STATUES3D.BRONZE, { haut: 2.5, fissures: 1 }), 0, 0.6, 0), poser(EAUX3D.remous(1.7), 0, 0.02, 0));
+  /** Le lot : un fruit qui brule dans un coffre de verre, sanglé sur le dos d'un enorme poisson. Trois cases. */
+  function trophee_corrida() {
+    const dos = couleur('#4c6c94'), ventre = couleur('#e8dcc8'), oeil = (s) => [boule(0.17, couleur('#fbf6ec'), 1.02, 0.36, s * 0.52), boule(0.08, noir(), 1.12, 0.36, s * 0.6)];
+    const fruit = groupe(oeuf(0.26, couleur('#f07820'), [1, 1.1, 1], 0, 0.24, 0), ...repeter(6, (i) => { const a = i * Math.PI / 3; return oeuf(0.13, couleur(i % 2 ? '#f8a030' : '#e85018'), [1, 1.3, 1], Math.cos(a) * 0.2, 0.22 + (i % 2) * 0.12, Math.sin(a) * 0.2); }), boule(0.4, K.materiau('halomera', () => new T.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: 0.28, depthWrite: false })), 0, 0.28, 0), poser(FEUX3D.flamme(0.62, 2), 0, 0.4, 0.05));
+    const verre = K.materiau('verrecor', () => new T.MeshLambertMaterial({ color: '#dff4ff', transparent: true, opacity: 0.22, depthWrite: false })), coffre = groupe(bloc(1.3, 0.16, 0.9, or(), 0, 0, 0), bloc(1.16, 0.86, 0.78, verre, 0, 0.16, 0), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => bloc(0.08, 0.86, 0.08, or(), s * 0.58, 0.16, t * 0.39))), bloc(1.3, 0.1, 0.9, or(), 0, 1.02, 0), poser(fruit, 0, 0.18, 0));
+    const corps = groupe(oeuf(0.95, dos, [1.6, 0.8, 0.9], 0, 0, 0), oeuf(0.6, ventre, [1.5, 0.6, 1], 0.62, -0.16, 0.16), rond(0.02, 0.16, 0.9, or(), 1.1, 0.6, 0, 8), rond(0.02, 0.5, 0.9, dos, -1.5, 0.1, 0, 4), ...oeil(1), ...oeil(-1), ...[-0.5, 0.4].map((x) => { const q = maille(`sangle${x}`, () => boyau(arc(0, 0, 0.8, 0, 180, 12), Array(13).fill(0.06), 6), couleur('#5c4030')); q.position.set(x, 0, 0); q.rotation.y = Math.PI / 2; return q; }), poser(coffre, -0.06, 0.66, 0));
+    const g = groupe(corps, poser(EAUX3D.remous(2.1), 0, 0.02, 0)); g.userData = { tourner: (t) => { corps.position.y = 0.1 + Math.sin(t * 1.1) * 0.12; corps.rotation.z = Math.cos(t * 1.1) * 0.05; } }; return g;
+  }
+
+  return { tribune_corrida, loge_corrida, colosse_corrida, trophee_corrida };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, DECOUPE3D);
+
+;
 // Modeles des cachettes (originaux) : les enclos batis rangee par rangee, dans neuf familles, et le petit decor pose autour de chaque coffre. Qui va ou : js/cachettes.js.
 var CACHETTES3D = (function (T, X, K, BATI, ILE3D) {
   'use strict';
@@ -7805,10 +7271,10 @@ var HORIZONS3D = (function (T, X, AMERS) {
 
 ;
 // Monte une zone ecrite a la main : relief, mer, vegetation, maisons ou piece, meubles, objets et lumieres. Meme interface que ILE3D.
-var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
+var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
   'use strict';
 
-  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
+  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...CORRIDA3D, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
   /** Un modele du jeu, avec des images aussi fines que le sol, quelle que soit sa taille. */
   const batir = (nom, o) => FINESSE3D.affiner(MODELES[nom](o));
   const VENT = { value: 0 }, teintees = new WeakMap(), VARIANTES = 6;
@@ -7980,7 +7446,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   /** Pour le rendu classique : un meuble, une maison ou un objet, seul, sans rien autour. */
   const modele = (a, o) => (o.meuble ? batir(o.meuble, o) : o.genre ? modeler(a, o) : batir(o.modele, o));
   return { construire, dresser, preparer, brille, fondre, modele, FEUILLAGES, teindre, semer, varianteEn, parcourirCollines, VARIANTES };
-})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
+})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
 
 ;
 // L'arene d'un combat dans le vrai lieu ou il se passe : la zone ou l'on marchait, une place degagee au milieu. Meme interface que DECOR3D.construire.
@@ -8144,4 +7610,357 @@ var FLOTTE3D = (function (T, X, K, B, PAVILLONS, fondre) {
 
   return { V, BOIS, CLAIR, RECETTES, NEUTRE, ajouter, monter, miniature, galbe, chateau, sabords, haubans, lanterne, planche, mur, peinte, nappe, tube, tendre, suivre, debout, deLivree, mix, borne };
 })(THREE, TEXTURES, KIT, BATI, PAVILLONS, ZONE3D.fondre);
+
+;
+// Les recettes des navires : douze que l'on peut mener, d'apres One Piece, et neuf que l'on croise. Voir flotte3d.js pour les outils.
+(function (T, F, K, B, DECOUPE3D) {
+  'use strict';
+
+  const { ajouter, BOIS, CLAIR, planche, peinte, nappe, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V } = F, { bloc, groupe, couleur, lueur } = K, { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI;
+  const NOIR = '#1c1922', OS = '#f2ecdc', OR = '#e2ac3c', OR_VIF = ['#a8741e', '#d29a34', '#ecbf52', '#fbdf86'], BLANC = ['#c9c3b4', '#e2ddd0', '#f1ede2', '#fbf9f2'], ACIER = [['#5b6a7a', '#7c8c9c', '#94a4b2', '#aebcc6'], ['#526070', '#718192', '#8898a8', '#a2b0bc']];
+  const deux = (faire) => groupe(...[-1, 1].map(faire)), cone = (r, h, m, n = 9) => rond(0.004, r, h, m, 0, 0, 0, n), gemme = (r, x, y, z, m) => boule(r, m, x, y, z);
+  const yeux = (x, y, z, r, iris = NOIR, blanc = '#ffffff') => deux((s) => groupe(oeuf(r, couleur(blanc), [0.6, 1.1, 0.8], x, y, s * z), oeuf(r * 0.56, couleur(iris), [0.6, 1.1, 0.8], x + r * 0.42, y - r * 0.05, s * (z + r * 0.12))));
+  const coeur = (k) => Array.from({ length: 22 }, (_, i) => { const t = -PI + i / 22 * 2 * PI; return [k * 16 * Math.sin(t) ** 3 / 17, k * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 17]; });
+  /** Pose un motif sur les deux flancs de la coque, a plat. */
+  const surFlancs = (g, places, faire, dehors = 0.06) => groupe(...[-1, 1].flatMap((cote) => places.map(([u, v], i) => { const p = g.point(u, v, cote, dehors), a = g.point(u - 0.02, v, cote), b = g.point(u + 0.02, v, cote); return debout(faire(i), p.x, p.y, p.z, [0, Math.atan2(a.z - b.z, b.x - a.x) + (cote < 0 ? PI : 0), 0]); })));
+  // Des lettres de cinq pixels, pour ce qui s'ecrit sur une coque.
+  const LETTRES = { M: '1...1 11.11 1.1.1 1...1 1...1', A: '.111. 1...1 11111 1...1 1...1', R: '1111. 1...1 1111. 1..1. 1...1', I: '11111 ..1.. ..1.. ..1.. 11111', N: '1...1 11..1 1.1.1 1..11 1...1', E: '11111 1.... 1111. 1.... 11111', D: '1111. 1...1 1...1 1...1 1111.', T: '11111 ..1.. ..1.. ..1.. ..1..', H: '1...1 1...1 11111 1...1 1...1' };
+  function inscription(mot, h, encre, fond = null) {
+    const q = new T.Group(), pas = h / 5; if (fond) q.add(bloc(pas * (mot.length * 6 + 1), h + pas * 2, 0.02, couleur(fond), 0, -h / 2 - pas, -0.015));
+    [...mot].forEach((l, n) => LETTRES[l].split(' ').forEach((r, y) => { for (let x = 0; x < 5; x++) if (r[x] === '1') { let k = 1; while (r[x + k] === '1') k += 1; q.add(bloc(pas * k, pas, 0.03, couleur(encre), (n * 6 + x + k / 2 - mot.length * 3 + 0.5) * pas, h / 2 - (y + 1) * pas, 0)); x += k; } })); return q;
+  }
+  /** Une voile en pointe, tendue sur une vergue penchee. */
+  const latine = (cle, x, z, y, l, h, m, creux = 0.24) => nappe('latine' + cle, 14, 10, (u, v) => { const a = V(mix(x - l * 0.56, x + l * 0.44, u), mix(y, y + 0.12, u), z), s = V(x - l * 0.2, y + h, z); const p = a.lerp(s, v); p.z += Math.sin(PI * u) * Math.sin(PI * Math.min(1, v * 0.8 + 0.1)) * creux; return p; }, m);
+  const raye = (cle, a, b, l = 88, pas = 11) => peinte(`raye${cle}${a}${b}`, l, 60, (c) => { for (let x = 0; x < l; x++) { c.fillStyle = Math.floor(x / pas) % 2 ? a : b; c.fillRect(x, 0, 1, 60); } });
+  const proue = (g) => g.point(1, 1, 1);
+  /** Les lanternes de poupe, posees sur le toit du chateau. */
+  const feux = (g, ch, zs, k, cage) => groupe(...zs.map((z) => lanterne(g.point(0.012, 1, 1).x, ch.userData.haut, z, k, cage)));
+
+  // --- la barque ---------------------------------------------------------------------------------
+  const PEINT = ['#8c2f28', '#b5443a', '#c4544a', '#a83a32'];
+  ajouter('barque', { long: 4.6, pavillon: [-0.02, 4.3, -0.12], drapeau: [0.86, 0.56], coque: { l: 4.3, w: 0.74, h: 0.9, avant: 0.5, arriere: 0.2, nez: 0.62, eau: 0.22, virures: 5, bandes: { 4: PEINT }, pont: 0.4 }, mats: [{ x: -0.05, z: -0.12, y: 0.3, h: 4.25, r: 0.085, ton: BOIS[0], voiles: [{ y: 1.45, h: 2.15, l: 3.05, l2: 2.45, signe: true }] }],
+    garnir: ({ corps, g }) => corps.add(rond(0.24, 0.21, 0.5, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 18), -1.6, 0.5, -0.1, 12), oeuf(0.24, couleur('#a88e62'), [1.1, 0.8, 1], -1.15, 0.62, 0.1), lanterne(-2.08, 0.98, 0.05), tendre('b1', [-0.05, 4.4, -0.12], [2.3, 1.42, 0], couleur('#d8c08a')), tendre('b2', [-0.05, 4.4, -0.12], [-2.18, 1.1, 0], couleur('#d8c08a')), debout(bloc(0.26, 0.06, 1.3, planche(CLAIR, 80, 8)), 0.75, 0.72, 0), debout(rond(0.03, 0.03, 2.2, planche(CLAIR, 60, 6)), 1.2, g.point(0.62, 1, 1).y + 0.03, 0.72, [0, 0, PI / 2 + 0.05])) });
+
+  // --- le Miss Love Duck : une figure de proue en canard, et des coeurs partout ----------------------------
+  const ROSE = [['#a8506e', '#cf7390', '#dc87a2', '#ea9fb6'], ['#a04a68', '#c66b88', '#d47e9a', '#e395ae']], PALE = ['#c98ca0', '#f0c4d0', '#f8d8e0', '#fdeaef'];
+  ajouter('miss_love_duck', { long: 6, pavillon: [-0.35, 4.75], coque: { l: 5, w: 1.02, h: 1.32, avant: 0.3, arriere: 0.35, poupe: 0.82, nez: 0.52, rentre: 0.14, eau: 0.32, bois: ROSE, bandes: { 0: BOIS[2], 1: BOIS[1], 5: BLANC }, lisse: BLANC, plancher: ['#a87440', '#c99a62', '#d8ac74', '#e4bd88'] },
+    mats: [{ x: -0.35, y: 1, h: 3.8, r: 0.085, ton: ['#9a5a68', '#c98a94', '#d89ca6', '#e6b0b8'], haubans: [0.32, 0.4, 0.5], voiles: [{ y: 0.72, h: 1.65, l: 2.5, tons: PALE, signe: true, noir: '#8a2f4e' }, { y: 2.45, h: 0.95, l: 1.95, tons: PALE }] }, { x: 1.2, y: 1, h: 2.9, r: 0.065, ton: ['#9a5a68', '#c98a94', '#d89ca6', '#e6b0b8'], voiles: [{ y: 0.75, h: 1.2, l: 1.55, tons: PALE, ventre: 0.3 }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), blanc = couleur('#fbf7f0'), bec = couleur('#f2a32c'), rouge = couleur('#e0355a'), motif = (k, c, e = 0.05) => decoupe(`coeur${k}`, coeur(k), e, c);
+      const ch = chateau('ld', { l: 5 }, g, { de: 0.0, a: 0.27, h: 0.72, tons: ['#d99aac', '#f3cdd7', '#f9dde4', '#fff0f3'], vitres: [[0.3, 8], [0.7, 8]], toit: ['#a8385a', '#cc4a70', '#dc5f84', '#ec7d9c'], garde: '#fbf3ee', cadre: '#c04a6a' }); corps.add(ch, surFlancs(g, [[0.2, 0.66], [0.36, 0.66], [0.52, 0.66], [0.68, 0.66]], () => groupe(motif(0.23, couleur('#ffffff')), debout(motif(0.165, rouge), 0, 0, 0.03))));
+      corps.add(debout(motif(0.3, rouge, 0.12), -0.35, 5.02, -0.1), feux(g, ch, [0], 1.4, '#c04a6a'));
+      const cou = suivre([[p.x - 0.62, p.y - 0.5, 0], [p.x + 0.02, p.y - 0.4, 0], [p.x + 0.2, p.y + 0.02, 0], [p.x + 0.06, p.y + 0.44, 0], [p.x + 0.16, p.y + 0.86, 0]]), X = p.x + 0.26, Y = p.y + 1.04;
+      corps.add(oeuf(0.56, blanc, [1.12, 0.9, 0.96], p.x - 0.12, p.y - 0.36, 0), tube('ldcou', cou, (u) => mix(0.52, 0.27, Math.min(1, u * 1.2)), blanc, 24), oeuf(0.44, blanc, [1.06, 0.98, 0.94], X, Y + 0.04, 0), oeuf(0.3, bec, [1.45, 0.36, 0.95], X + 0.54, Y - 0.06, 0), oeuf(0.24, couleur('#d4821c'), [1.25, 0.28, 0.9], X + 0.46, Y - 0.18, 0), yeux(X + 0.26, Y + 0.2, 0.25, 0.12), deux((s) => oeuf(0.09, rouge, [0.8, 0.7, 0.5], X + 0.22, Y - 0.06, s * 0.36)),
+        deux((s) => debout(decoupe('aile', [[0.3, 0.1], [0.12, -0.24], [-0.3, -0.3], [-0.42, -0.14], [-0.66, -0.12], [-0.62, 0.04], [-0.86, 0.12], [-0.6, 0.26], [-0.1, 0.3]], 0.12, blanc), p.x - 0.36, p.y - 0.24, s * 0.6, [0, s * -0.5, 0])), debout(motif(0.2, rouge, 0.08), X - 0.06, Y + 0.6, 0));
+    } });
+
+  // --- le Vogue Merry ------------------------------------------------------------------------------------
+  ajouter('merry', { long: 5.6, pavillon: [0.42, 4.7], coque: { l: 4.8, w: 1, h: 1.28, avant: 0.26, arriere: 0.24, poupe: 0.84, nez: 0.5, rentre: 0.12, eau: 0.34, bois: [['#7c4e2a', '#a66c3c', '#b97e4a', '#ca925c'], ['#744826', '#9c6436', '#b07644', '#c28a56']], bandes: { 0: BOIS[2], 5: BLANC, 7: ['#7e2c22', '#a8402c', '#b84e38', '#c86048'] }, lisse: BLANC, plancher: CLAIR },
+    mats: [{ x: 0.42, y: 1, h: 3.75, r: 0.09, nid: 0.27, haubans: [0.48, 0.55, 0.64], voiles: [{ y: 0.74, h: 1.95, l: 2.75, l2: 2.5, signe: true, haut: 0.52 }] }],
+    garnir: ({ corps, g, tour }) => {
+      const p = proue(g), blanc = couleur('#fbf8ee'), corne = couleur('#d8b878'), rouge = couleur('#a8402c'), feuille = couleur('#4e8a3c'), raies = raye('merry', '#d8584a', '#f7efdc'), ch = chateau('gm', { l: 4.8 }, g, { de: 0.0, a: 0.31, h: 0.74, tons: BLANC, vitres: [[0.26, 9], [0.66, 9]], toit: ['#7a4a28', '#9c6238', '#b07646', '#c48c58'], garde: '#fbf8ee', cadre: '#8a5a34' }), y = ch.userData.haut; corps.add(ch);
+      corps.add(debout(rond(0.055, 0.07, 2.2, planche(BOIS[0], 12, 60)), -1.55, y, -0.1), debout(rond(0.03, 0.03, 2.35, planche(CLAIR, 60, 6)), -0.62, y + 0.62, 0.02, [0, 0, PI / 2 - 0.45 + 0.36])); const v = groupe(latine('merry', -1.45, 0.06, y + 0.55, 1.9, 1.65, raies)); tour.push(v);
+      [[-2.05, 0.36], [-1.5, 0.44], [-2, -0.34]].forEach(([x, z], i) => corps.add(rond(0.05, 0.06, 0.3, planche(BOIS[0], 12, 20), x, y, z), oeuf(0.24, feuille, [1, 0.9, 1], x, y + 0.44, z), ...[[0.16, 0.5, 0.16], [-0.14, 0.4, 0.2], [0.04, 0.58, 0.2], [0.2, 0.36, 0.08]].map(([a, h, b]) => boule(0.055, couleur('#f28a26'), x + a, y + h, z + b))));
+      const X = p.x + 0.12, Y = p.y + 0.36; corps.add(tube('gmcou', suivre([[X - 0.62, Y - 0.62, 0], [X - 0.2, Y - 0.3, 0], [X, Y, 0]]), (u) => mix(0.3, 0.24, u), blanc, 12), oeuf(0.38, blanc, [1.12, 0.98, 0.95], X + 0.1, Y + 0.12, 0), oeuf(0.24, blanc, [1.2, 0.82, 0.92], X + 0.45, Y - 0.02, 0), ...Array.from({ length: 9 }, (_, i) => boule(0.13, blanc, X - 0.02 + Math.cos(i * 0.7) * 0.18, Y + 0.44 + (i % 2) * 0.05, Math.sin(i * 0.7) * 0.22)), yeux(X + 0.42, Y + 0.22, 0.21, 0.085), oeuf(0.05, couleur('#e8a0a0'), [0.6, 0.8, 1.2], X + 0.73, Y + 0.02, 0),
+        deux((s) => groupe(tube('gmcorne' + s, suivre([[X + 0.02, Y + 0.34, s * 0.3], [X - 0.2, Y + 0.42, s * 0.42], [X - 0.36, Y + 0.18, s * 0.46], [X - 0.16, Y - 0.06, s * 0.5], [X + 0.08, Y + 0.02, s * 0.54]]), (u) => mix(0.105, 0.03, u), corne, 18), oeuf(0.13, blanc, [0.5, 0.5, 1.3], X - 0.02, Y + 0.08, s * 0.4))), debout(bloc(0.05, 0.05, 0.2, rouge), X + 0.66, Y - 0.15, 0), lanterne(-2.44, y + 0.3, 0));
+      corps.add(tendre('gm1', [0.42, 4.5, -0.1], [X - 0.2, Y + 0.3, 0]), tendre('gm2', [0.42, 4.5, -0.1], [-1.55, y + 2.1, -0.1]), sabords(g, [0.42, 0.56], 0.5, { cadre: '#f6efdc', volet: '#a8402c' }));
+    }, pivots: [[0.42, -0.1], [-1.45, 0]] });
+
+  // --- le Big Top : un cirque qui flotte, un elephant dont la trompe est un canon -----------------------------------
+  const CIRQUE = [['#8e2a2a', '#bc3c38', '#cb4c46', '#da625a'], ['#84262a', '#b03634', '#c04642', '#d05a54']], JAUNE = ['#b07a1c', '#e0a62c', '#efbb44', '#f9d368'], AZUR = ['#24508a', '#3470b4', '#4482c4', '#5c98d6'];
+  const chapiteau = (x, y, z, r, h, a, b) => debout(groupe(rond(r, r, h * 0.42, raye('drum' + a, a, b, 96, 8), 0, 0, 0, 18), rond(0.02, r * 1.14, h * 0.62, raye('cone' + a, a, b, 96, 8), 0, h * 0.4, 0, 18), rond(r * 1.16, r * 1.16, 0.05, couleur(OR), 0, h * 0.39, 0, 18), rond(0.02, 0.02, 0.34, couleur('#6a4a28'), 0, h, 0, 6), debout(decoupe('fanionbt', [[0, 0], [0.32, -0.08], [0, -0.17]], 0.02, couleur(b === '#fff4dc' ? '#3f7cc8' : '#f0c040')), 0, h + 0.33, 0)), x, y, z);
+  ajouter('big_top', { long: 6.8, pavillon: [0.05, 5.15], coque: { l: 5.7, w: 1.14, h: 1.46, avant: 0.34, arriere: 0.42, poupe: 0.88, nez: 0.5, rentre: 0.14, eau: 0.36, bois: CIRQUE, bandes: { 0: BOIS[2], 1: AZUR, 5: JAUNE, 7: AZUR }, lisse: JAUNE, plancher: CLAIR },
+    mats: [{ x: 0.05, y: 1.1, h: 4.1, r: 0.095, nid: 0.27, ton: ['#b9b2a2', '#e8e0d0', '#f4eee0', '#fffaf0'], haubans: [0.42, 0.5, 0.58], voiles: [{ y: 0.86, h: 1.75, l: 2.7, raies: '#d9574a', tons: ['#c9a888', '#f0dfc4', '#f9edd6', '#fff8e8'], signe: true }, { y: 2.7, h: 0.9, l: 2.05, raies: '#4a86c8', tons: ['#9fb0c0', '#e4e6e4', '#f2f2ea', '#fffdf4'] }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), peau = couleur('#7f95b4'), clair = couleur('#9db1cb'), creux = couleur('#d98aa0'), X = p.x + 0.1, Y = p.y + 0.42, ch = chateau('bt', { l: 5.7 }, g, { de: 0, a: 0.3, h: 0.62, tons: ['#b88a3a', '#f2d488', '#f8e2a4', '#fff0c4'], vitres: [[0.2, 7], [0.5, 7], [0.8, 7]], toit: AZUR, garde: '#f4c84a', cadre: '#b03634' }), y = ch.userData.haut;
+      corps.add(ch, chapiteau(-2.02, y, 0, 0.62, 1.5, '#d8483e', '#fff4dc'), chapiteau(1.62, g.point(0.78, 0.84, 1).y, 0, 0.42, 1.02, '#3f7cc8', '#fff4dc'), surFlancs(g, [[0.16, 0.42], [0.3, 0.42], [0.44, 0.42], [0.58, 0.42], [0.72, 0.42]], (i) => decoupe('losange', [[0, 0.17], [0.13, 0], [0, -0.17], [-0.13, 0]], 0.05, couleur(i % 2 ? '#f4c84a' : '#fff4dc'))));
+      corps.add(oeuf(0.52, peau, [1, 1.02, 0.95], X, Y, 0), oeuf(0.32, peau, [1, 0.8, 1], X + 0.1, Y + 0.42, 0), deux((s) => groupe(debout(oeuf(0.5, peau, [0.75, 1.05, 0.2]), X - 0.24, Y + 0.06, s * 0.62, [0, s * -0.7, s * 0.12]), debout(oeuf(0.38, creux, [0.72, 1, 0.16]), X - 0.2, Y + 0.04, s * 0.69, [0, s * -0.7, s * 0.12]), tube('defense' + s, suivre([[X + 0.34, Y - 0.28, s * 0.26], [X + 0.64, Y - 0.4, s * 0.32], [X + 0.86, Y - 0.24, s * 0.3]]), (u) => mix(0.075, 0.02, u), couleur(OS), 10))), yeux(X + 0.4, Y + 0.16, 0.26, 0.1),
+        tube('trompe', suivre([[X + 0.34, Y - 0.02, 0], [X + 0.68, Y - 0.22, 0], [X + 0.96, Y - 0.1, 0], [X + 1.12, Y + 0.24, 0]]), (u) => mix(0.24, 0.15, u), clair, 20), debout(rond(0.2, 0.17, 0.26, couleur('#33313c'), 0, 0, 0, 14), X + 1.08, Y + 0.18, 0, [0, 0, -0.5]), debout(rond(0.215, 0.215, 0.06, couleur(OR), 0, 0, 0, 14), X + 1.2, Y + 0.4, 0, [0, 0, -0.5]), debout(rond(0.02, 0.26, 0.42, raye('chapeau', '#d8483e', '#f4c84a', 40, 5), 0, 0, 0, 12), X + 0.02, Y + 0.68, 0, [0, 0, 0.1]), boule(0.08, couleur('#ffffff'), X - 0.03, Y + 1.12, 0));
+      const a = [0.05, 4.7, 0], fil = (u, de, vers) => V(mix(de[0], vers[0], u), mix(de[1], vers[1], u) - Math.sin(PI * u) * 0.4, 0); [[[-2.02, y + 1.8, 0], a], [a, [X, Y + 1.1, 0]]].forEach(([de, vers], n) => { corps.add(tube('guirlande' + n, (u) => fil(u, de, vers), 0.012, couleur('#5a4632'), 14)); for (let k = 1; k < 9; k++) { const q = fil(k / 9, de, vers); corps.add(debout(decoupe('fanionbt2', [[-0.08, 0], [0.08, 0], [0, -0.19]], 0.02, couleur(['#d8483e', '#f4c84a', '#3f7cc8', '#fff4dc'][k % 4])), q.x, q.y, 0)); } });
+      corps.add(sabords(g, [0.36, 0.5, 0.64], 0.72, { cadre: '#f4c84a', volet: '#3f7cc8' }));
+    } });
+
+  // --- le Dreadnaught Sabre : le galion amiral de Krieg --------------------------------------------------------------
+  const GUERRE = [['#3b3a2a', '#575640', '#66654c', '#78765a'], ['#35342a', '#4f4e3c', '#5e5c48', '#706e56']];
+  ajouter('dreadnaught', { long: 7.4, pavillon: [0.35, 5.6], coque: { l: 6.2, w: 1.2, h: 1.75, avant: 0.42, arriere: 0.7, poupe: 0.9, nez: 0.46, rentre: 0.18, eau: 0.42, virures: 9, bois: GUERRE, bandes: { 0: BOIS[2], 3: OR_VIF, 7: OR_VIF }, lisse: OR_VIF, plancher: BOIS[1] },
+    mats: [{ x: 0.35, y: 1.3, h: 4.4, r: 0.1, nid: 0.27, haubans: [0.48, 0.55, 0.63], voiles: [{ y: 0.8, h: 1.7, l: 2.35, signe: true }, { y: 2.6, h: 1.05, l: 1.85 }] }, { x: -1.55, y: 1.5, h: 3.65, r: 0.08, voiles: [{ y: 0.92, h: 1.2, l: 1.55 }, { y: 2.2, h: 0.85, l: 1.25 }] }, { x: 1.95, y: 1.5, h: 3.1, r: 0.07, voiles: [{ y: 0.62, h: 1.15, l: 1.4 }, { y: 1.85, h: 0.75, l: 1.1 }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), poil = couleur('#d99a3a'), fonce = couleur('#8a5a24'), X = p.x + 0.12, Y = p.y + 0.2, ch = chateau('ds', { l: 6.2 }, g, { de: 0, a: 0.27, h: 0.8, tons: ['#3a3428', '#5a5140', '#6c6250', '#807660'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#c98f3a' }); corps.add(ch, sabords(g, [0.24, 0.36, 0.48, 0.6, 0.72], 0.5, { cadre: OR, volet: '#4a4836', r: 0.085 }));
+      corps.add(surFlancs(g, [[0.42, 0.72], [0.66, 0.72]], () => groupe(debout(cone(0.18, 0.28, couleur('#f8e6ac'), 12), 0, 0.27, 0, [PI, 0, 0]), debout(cone(0.18, 0.28, couleur('#f8e6ac'), 12), 0, -0.27, 0), bloc(0.46, 0.07, 0.2, couleur(OR), 0, 0.26), bloc(0.46, 0.07, 0.2, couleur(OR), 0, -0.33)))); // les sabliers de son pavillon
+      corps.add(...Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 2 * PI; return debout(cone(0.17, 0.42, fonce, 6), X - 0.18, Y + 0.12 + Math.cos(a) * 0.36, Math.sin(a) * 0.36, [Math.sin(a) * 0 + a, 0, 0.55]); }), oeuf(0.46, poil, [1.02, 0.94, 0.95], X, Y + 0.1, 0), oeuf(0.27, couleur('#f0d9a4'), [1.1, 0.72, 1.1], X + 0.42, Y - 0.04, 0), oeuf(0.22, couleur('#f0d9a4'), [1, 0.5, 0.9], X + 0.34, Y - 0.32, 0), bloc(0.34, 0.12, 0.34, couleur('#7a2426'), X + 0.34, Y - 0.28), oeuf(0.08, couleur(NOIR), [0.7, 0.6, 1.2], X + 0.7, Y + 0.08, 0), yeux(X + 0.34, Y + 0.26, 0.22, 0.09, NOIR, '#f8e060'), deux((s) => groupe(debout(cone(0.075, 0.62, couleur(OS), 8), X + 0.52, Y - 0.12, s * 0.17, [PI, 0, -0.12]), debout(oeuf(0.15, poil, [0.5, 1, 0.9]), X - 0.1, Y + 0.52, s * 0.3))));
+      corps.add(tendre('ds1', [0.35, 5.3, -0.1], [X, Y + 0.6, 0]), tendre('ds2', [0.35, 5.3, -0.1], [-1.55, 5, -0.1]), feux(g, ch, [0.4, -0.4], 1.5, '#8a6420'));
+    } });
+
+  // --- le cuirasse de Garp : une tete de chien qui tient un os ---------------------------------------------------------
+  ajouter('cuirasse', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.14, h: 1.6, avant: 0.36, arriere: 0.36, poupe: 0.9, nez: 0.46, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
+    mats: [{ x: 0.1, y: 1.2, h: 4.2, r: 0.095, nid: 0.27, ton: ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.75, l: 2.6, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'], signe: true, noir: '#1f3a6a' }, { y: 2.72, h: 0.95, l: 2, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'] }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'] }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), blanc = couleur('#f4f1e8'), brun = couleur('#8a5c38'), X = p.x + 0.1, Y = p.y + 0.32, acier = couleur('#5a6878'); corps.add(chateau('cg', { l: 6 }, g, { de: 0, a: 0.33, h: 0.82, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: ['#24497e', '#3460a0', '#4070b2', '#5484c4'], garde: '#ffffff', cadre: '#34588e' }), surFlancs(g, [[0.5, 0.68]], () => inscription('MARINE', 0.27, '#1f3a6a')));
+      const y = g.point(0.72, 0.84, 1).y; corps.add(rond(0.34, 0.4, 0.3, acier, 1.45, y, 0, 14), oeuf(0.32, couleur('#6c7a8a'), [1, 0.7, 1], 1.45, y + 0.34, 0), deux((s) => debout(rond(0.075, 0.095, 0.8, couleur('#3a4048'), 0, 0, 0, 10), 1.6, y + 0.4, s * 0.13, [0, 0, -1.35])), sabords(g, [0.2, 0.32, 0.7, 0.8], 0.5, { cadre: '#eef0ee', volet: '#34588e' }));
+      corps.add(oeuf(0.48, blanc, [1, 0.98, 0.96], X, Y + 0.12, 0), oeuf(0.3, blanc, [1.15, 0.78, 1.04], X + 0.42, Y - 0.04, 0), oeuf(0.13, couleur(NOIR), [0.8, 0.75, 1.1], X + 0.76, Y + 0.12, 0), deux((s) => groupe(debout(oeuf(0.3, brun, [0.62, 1.2, 0.34]), X - 0.12, Y + 0.08, s * 0.5, [s * -0.18, 0, 0.12]), oeuf(0.19, brun, [0.6, 0.8, 0.5], X + 0.3, Y + 0.3, s * 0.27))), yeux(X + 0.4, Y + 0.28, 0.2, 0.085)); // l'os, en travers de la gueule
+      corps.add(debout(rond(0.075, 0.075, 1.25, couleur(OS), 0, -0.625, 0, 10), X + 0.6, Y - 0.24, 0, [PI / 2, 0, 0]), ...[-1, 1].flatMap((s) => [-1, 1].map((k) => boule(0.13, couleur(OS), X + 0.6 + k * 0.08, Y - 0.24 + k * 0.08, s * 0.66))), oeuf(0.24, blanc, [1.1, 0.4, 0.95], X + 0.38, Y - 0.38, 0));
+    } });
+
+  // --- le croiseur de la Marine : trois mats de toile blanche, une etrave d'acier et deux tourelles ----------------------
+  const TOILE = ['#b4bcc4', '#e4e8ea', '#f3f5f5', '#ffffff'], MAT = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], BLEU_MER = ['#24497e', '#3460a0', '#4070b2', '#5484c4'];
+  ajouter('croiseur', { long: 7.4, pavillon: [0.1, 5.75], coque: { l: 6.4, w: 1.12, h: 1.66, avant: 0.46, arriere: 0.4, poupe: 0.88, nez: 0.42, rentre: 0.12, eau: 0.42, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU_MER, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
+    mats: [{ x: 0.1, y: 1.3, h: 4.5, r: 0.1, nid: 0.29, ton: MAT, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.84, h: 1.85, l: 2.55, tons: TOILE, signe: true, noir: '#1f3a6a' }, { y: 2.78, h: 1.05, l: 2.05, tons: TOILE }] }, { x: -1.8, y: 2, h: 3.2, r: 0.075, ton: MAT, voiles: [{ y: 0.72, h: 1.25, l: 1.5, tons: TOILE }, { y: 2.05, h: 0.8, l: 1.2, tons: TOILE }] }, { x: 1.62, y: 1.55, h: 3.3, r: 0.075, ton: MAT, voiles: [{ y: 0.95, h: 1.2, l: 1.4, tons: TOILE }, { y: 2.22, h: 0.75, l: 1.1, tons: TOILE }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), acier = couleur('#5a6878'), clair = couleur('#8a99a8'), fut = couleur('#3a4048'), or = couleur(OR), haut = chateau('cm', { l: 6.4 }, g, { de: 0, a: 0.3, h: 0.86, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU_MER, garde: '#ffffff', cadre: '#34588e' });
+      corps.add(haut, surFlancs(g, [[0.44, 0.7]], () => inscription('MARINE', 0.27, '#1f3a6a')), sabords(g, [0.2, 0.3, 0.58, 0.68, 0.78], 0.46, { cadre: '#eef0ee', volet: '#34588e' }), feux(g, haut, [0.4, 0, -0.4], 1.5, '#c98f3a'));
+      const tourelle = (x, y, r) => groupe(rond(r, r * 1.14, r * 0.8, acier, x, y, 0, 14), oeuf(r * 0.94, clair, [1, 0.62, 1], x, y + r * 0.92, 0), deux((s) => debout(rond(r * 0.2, r * 0.26, r * 2.5, fut, 0, 0, 0, 10), x + r * 0.45, y + r * 1.05, s * r * 0.42, [0, 0, -1.32]))); corps.add(tourelle(0.92, g.point(0.64, 0.84, 1).y, 0.33), tourelle(2.36, g.point(0.86, 0.9, 1).y, 0.27));
+      corps.add(debout(decoupe('eperon', [[-0.34, 0.52], [0.16, 0.62], [0.86, 0.1], [0.3, -0.16], [-0.1, -0.86], [-0.4, -0.8]], 0.26, acier), p.x, p.y - 0.18, 0), debout(decoupe('eperonor', [[-0.3, 0.62], [0.14, 0.72], [0.98, 0.1], [0.84, 0.04], [0.12, 0.58], [-0.3, 0.5]], 0.32, or), p.x, p.y - 0.18, 0)); // l'etrave
+      corps.add(deux((s) => debout(decoupe('aile', [[0, 0], [0.34, 0.2], [0.82, 0.16], [0.52, 0.02], [0.3, -0.06], [0.1, -0.2]], 0.05, couleur('#f6f8f8')), p.x - 0.5, p.y + 0.02, s * 0.34, [0, s * -0.5, 0.1]))); // les ailes de la mouette
+      corps.add(tendre('cm1', [0.1, 5.6, -0.1], [1.62, 4.85, -0.1]), tendre('cm2', [0.1, 5.6, -0.1], [-1.8, 5.2, -0.1]), tendre('cm3', [1.62, 4.75, -0.1], [p.x + 0.5, p.y + 0.1, 0]));
+    } });
+
+  // --- le Polar Tang : le sous-marin jaune de Law -------------------------------------------------------------------------
+  const TOLE = ['#c08a14', '#e8b422', '#f3c438', '#fbd65a'], tole = (l, h, cle = '') => peinte('tole' + cle, l, h, (c) => { const d = TEXTURES.des(l); for (let x = 0; x < l; x++) for (let y = 0; y < h; y++) { c.fillStyle = TOLE[d() < 0.08 ? 1 : 2]; c.fillRect(x, y, 1, 1); } c.fillStyle = TOLE[0]; for (let y = 0; y < h; y += 15) c.fillRect(0, y, l, 1); for (let y = 0; y < h; y += 15) for (let x = (y / 15) % 2 * 13 + 6; x < l; x += 26) c.fillRect(x, y, 1, 15); c.fillStyle = TOLE[3]; for (let y = 1; y < h; y += 15) c.fillRect(0, y, l, 1); });
+  ajouter('polar_tang', { long: 6.2, eau: 0.62, pavillon: [0.62, 4.5], drapeau: [0.86, 0.56], pivots: [], signe: { x: -0.1, y: 1.05, z: 0.98, h: 0.72 },
+    garnir: ({ corps }) => {
+      const L = 5.8, R = 1.02, r = (u) => R * Math.pow(Math.sin(PI * Math.min(0.999, Math.max(0.001, u * 0.93 + 0.05))), 0.46), peau = nappe('sousmarin', 36, 28, (u, v) => { const a = v * 2 * PI; return V(-L / 2 + L * u, 0.98 + Math.sin(a) * r(u) * 0.95, Math.cos(a) * r(u)); }, tole(160, 90)), noir = couleur('#2a2a32'), gris = planche(['#4c4f58', '#6a6e78', '#787c86', '#888c96'], 90, 12);
+      corps.add(peau, oeuf(0.6, tole(60, 45, 'nez'), [0.8, 0.95, 1], L / 2 - 0.26, 0.98, 0), oeuf(0.4, tole(60, 45, 'nez'), [1, 1, 1], -L / 2 + 0.18, 0.98, 0), bloc(4.3, 0.12, 1.1, gris, -0.05, 1.86), deux((s) => groupe(...Array.from({ length: 11 }, (_, i) => bloc(0.035, 0.32, 0.035, noir, -2.1 + i * 0.41, 1.96, s * 0.54)), bloc(4.2, 0.035, 0.035, noir, -0.05, 2.27, s * 0.54), bloc(4.2, 0.025, 0.025, noir, -0.05, 2.12, s * 0.54))));
+      corps.add(rond(0.56, 0.62, 0.98, tole(90, 45, 'tour'), 0.3, 1.94, 0, 18), rond(0.62, 0.62, 0.08, noir, 0.3, 2.9, 0, 18), rond(0.5, 0.5, 0.05, gris, 0.3, 2.96, 0, 18), deux((s) => groupe(debout(rond(0.15, 0.15, 0.06, couleur('#b8bcc4'), 0, 0, 0, 14), 0.42, 2.46, s * 0.56, [PI / 2, 0, 0]), debout(rond(0.1, 0.1, 0.08, lueur('#fff0b4', 1.15), 0, 0, 0, 14), 0.42, 2.46, s * 0.56, [PI / 2, 0, 0]))), ...[...Array(8)].map((_, i) => { const a = i / 8 * 2 * PI; return bloc(0.03, 0.3, 0.03, noir, 0.3 + Math.cos(a) * 0.52, 2.98, Math.sin(a) * 0.52); }), rond(0.025, 0.035, 1.7, couleur('#3a3a44'), 0.6, 2.9, -0.1, 8), tube('periscope', suivre([[0.02, 2.96, 0], [0.02, 3.7, 0], [0.08, 3.86, 0], [0.32, 3.88, 0]]), 0.06, couleur('#787c86'), 14), debout(rond(0.085, 0.085, 0.05, lueur('#a8e4ff', 1.1), 0, 0, 0, 12), 0.36, 3.88, 0, [0, 0, -PI / 2]));
+      corps.add(...[-1, 1].flatMap((s) => [-1.9, -1.45, 1.35, 1.8, 2.2].map((x) => { const u = (x + L / 2) / L, z = r(u); return groupe(debout(rond(0.15, 0.15, 0.08, couleur('#8a6410'), 0, 0, 0, 14), x, 1.14, s * (z - 0.05), [s * PI / 2, 0, 0]), debout(rond(0.1, 0.1, 0.1, lueur('#bfeaff', 1.05), 0, 0, 0, 14), x, 1.14, s * (z - 0.05), [s * PI / 2, 0, 0])); })), deux((s) => { const q = inscription('DEATH', 0.2, '#24242c'); q.position.set(-0.1, 1.68, s * 0.8); q.rotation.set(s * -0.72, s < 0 ? PI : 0, 0); return q; }));
+      corps.add(debout(rond(0.4, 0.4, 0.1, noir, 0, 0, 0, 16), -L / 2 - 0.12, 0.92, 0, [0, 0, PI / 2]), ...[0, 1, 2, 3].map((k) => debout(bloc(0.05, 0.42, 0.2, couleur('#c08a14')), -L / 2 - 0.26, 0.92, 0, [k * PI / 2 + 0.4, 0, 0])), debout(decoupe('derive', [[0, 0], [-0.75, 0], [-0.98, 0.95], [-0.5, 0.95]], 0.1, tole(60, 45, 'nez')), -1.75, 1.8, 0), deux((s) => debout(decoupe('aileron', [[0.2, 0], [-0.5, 0], [-0.66, 0.42], [-0.2, 0.42]], 0.07, couleur('#d8a21c')), 1.7, 1, s * 0.86, [s * 1.4, 0, 0])));
+    } });
+
+  // --- le Thousand Sunny ----------------------------------------------------------------------------------------------------
+  ajouter('sunny', { long: 6.6, pavillon: [0.35, 5.35], coque: { l: 5.5, w: 1.16, h: 1.52, avant: 0.36, arriere: 0.36, poupe: 0.9, nez: 0.46, rentre: 0.12, eau: 0.4, virures: 8, bois: [['#a8641c', '#d88a30', '#e59c42', '#f0b05a'], ['#9e5c18', '#cc802a', '#dc923a', '#e8a650']], bandes: { 0: ['#7e2a22', '#a43a30', '#b4483c', '#c45a4c'], 1: ['#7e2a22', '#a43a30', '#b4483c', '#c45a4c'], 2: BLANC, 6: BLANC }, lisse: ['#8c3a28', '#b04a34', '#c05a42', '#d06e54'], plancher: ['#3f7a34', '#549444', '#62a450', '#74b660'] },
+    mats: [{ x: 0.35, y: 1.2, h: 4.15, r: 0.1, nid: 0.32, haubans: [0.48, 0.56, 0.64], voiles: [{ y: 0.86, h: 1.9, l: 2.75, l2: 2.45, signe: true, haut: 0.52 }] }, { x: -1.5, y: 2, h: 2.75, r: 0.075, voiles: [{ y: 0.62, h: 1.45, l: 1.75, raies: '#e8b04a' }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), X = p.x + 0.2, Y = p.y + 0.34, face = couleur('#f6c93e'), crin = couleur('#ec7f26'), os = couleur(OS), ch = chateau('ts', { l: 5.5 }, g, { de: 0, a: 0.32, h: 0.86, tons: BLANC, vitres: [[0.2, 8], [0.5, 8], [0.8, 8]], toit: ['#8c3a28', '#b04a34', '#c05a42', '#d06e54'], garde: '#fbf8ee', cadre: '#c8742c' }); corps.add(ch);
+      corps.add(debout(rond(0.08, 0.08, 1.7, os, 0, -0.85, 0, 9), X - 0.3, Y + 0.06, 0, [PI / 2 + 0.75, 0, 0]), debout(rond(0.08, 0.08, 1.7, os, 0, -0.85, 0, 9), X - 0.3, Y + 0.06, 0, [PI / 2 - 0.75, 0, 0]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].flatMap(([a, b]) => [[0.08, -0.05], [-0.08, 0.06]].map(([c, d]) => boule(0.13, os, X - 0.3, Y + 0.06 + a * 0.57 + c * b, b * 0.62 + d * a))));
+      corps.add(...Array.from({ length: 13 }, (_, i) => { const a = i / 13 * 2 * PI; return debout(oeuf(0.2, crin, [0.55, 1.25, 0.8]), X - 0.1, Y + 0.06 + Math.cos(a) * 0.55, Math.sin(a) * 0.55, [a, 0, 0]); }), oeuf(0.47, face, [0.86, 1, 1], X + 0.06, Y + 0.06, 0), yeux(X + 0.42, Y + 0.16, 0.17, 0.075), oeuf(0.07, couleur('#8a4a1c'), [0.9, 0.7, 1.1], X + 0.52, Y + 0.02, 0), tube('sourire', suivre([[X + 0.38, Y - 0.06, -0.24], [X + 0.44, Y - 0.2, -0.1], [X + 0.44, Y - 0.2, 0.1], [X + 0.38, Y - 0.06, 0.24]]), 0.024, couleur('#6a3214'), 14));
+      corps.add(surFlancs(g, [[0.44, 0.5]], () => groupe(debout(rond(0.42, 0.42, 0.06, couleur('#fbf8ee'), 0, 0, 0, 22), 0, 0, 0, [PI / 2, 0, 0]), debout(rond(0.34, 0.34, 0.09, couleur('#a43a30'), 0, 0, 0, 22), 0, 0, 0, [PI / 2, 0, 0]), bloc(0.16, 0.36, 0.03, couleur('#fbf8ee'), 0, -0.18, 0.1))), sabords(g, [0.22, 0.68], 0.52, { cadre: '#fbf8ee', volet: '#a43a30' }), feux(g, ch, [0], 1.4, '#8a4a2c'));
+      const y = 2.6; [[-2.35, 0.42], [-2.3, -0.42]].forEach(([x, z]) => corps.add(rond(0.05, 0.06, 0.26, planche(BOIS[0], 12, 20), x, y, z), oeuf(0.24, couleur('#4e8a3c'), [1, 0.9, 1], x, y + 0.4, z), ...[[0.15, 0.46, 0.16], [-0.14, 0.36, 0.2], [0.03, 0.54, 0.19]].map(([a, h, b]) => boule(0.055, couleur('#f28a26'), x + a, y + h, z + b)))); corps.add(tendre('ts1', [0.35, 5.1, -0.1], [X - 0.2, Y + 0.6, 0]), tendre('ts2', [0.35, 5.1, -0.1], [-1.5, 4.7, -0.1]));
+    } });
+
+  // --- le Moby Dick : la baleine blanche de Barbe Blanche ----------------------------------------------------------------------
+  const NACRE = [['#b9c3ca', '#dbe2e4', '#e9eeee', '#f8fbfa'], ['#b2bcc4', '#d3dbde', '#e2e8e8', '#f2f6f5']], NUIT = ['#1c2c48', '#2a4064', '#344c72', '#425c84'];
+  ajouter('moby_dick', { long: 7.8, pavillon: [0.1, 5.75], coque: { l: 6.4, w: 1.26, h: 1.66, avant: 0.2, arriere: 0.62, poupe: 0.9, nez: 0.42, rentre: 0.14, eau: 0.42, virures: 9, bois: NACRE, bandes: { 0: NUIT, 1: NUIT, 2: NUIT, 3: OR_VIF, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
+    mats: [{ x: 0.1, y: 1.3, h: 4.55, r: 0.1, nid: 0.28, haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.82, h: 1.75, l: 2.35, signe: true }, { y: 2.68, h: 1.15, l: 1.9 }] }, { x: -1.75, y: 1.6, h: 3.7, r: 0.08, voiles: [{ y: 0.96, h: 1.25, l: 1.5 }, { y: 2.3, h: 0.85, l: 1.2 }] }, { x: 1.78, y: 1.4, h: 3.45, r: 0.075, voiles: [{ y: 0.86, h: 1.2, l: 1.45 }, { y: 2.16, h: 0.8, l: 1.15 }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), blanc = couleur('#f4f7f6'), ombre = couleur('#d3dcdf'), X = p.x - 0.12, Y = p.y - 0.42, ch = chateau('md', { l: 6.4 }, g, { de: 0, a: 0.25, h: 0.84, tons: ['#b8bfc4', '#e0e5e6', '#eef2f1', '#fbfdfc'], vitres: [[0.2, 7], [0.5, 7], [0.8, 7]], toit: OR_VIF, garde: OR, cadre: '#c98f3a' }); corps.add(ch, sabords(g, [0.26, 0.38, 0.5, 0.62], 0.6, { cadre: OR, volet: '#2a4064' }));
+      corps.add(oeuf(0.92, blanc, [1.12, 0.86, 1.02], X, Y + 0.12, 0), oeuf(0.8, ombre, [1.12, 0.5, 0.98], X + 0.02, Y - 0.38, 0), deux((s) => groupe(tube('gueule' + s, suivre([[X + 0.98, Y - 0.2, s * 0.1], [X + 0.66, Y - 0.28, s * 0.66], [X + 0.1, Y - 0.22, s * 0.93], [X - 0.34, Y - 0.02, s * 0.92]]), 0.03, couleur('#24405e'), 20), oeuf(0.1, couleur('#ffffff'), [1, 1, 0.5], X + 0.3, Y + 0.12, s * 0.89), oeuf(0.065, couleur(NOIR), [1, 1, 0.6], X + 0.33, Y + 0.12, s * 0.925), debout(decoupe('nageoire', [[0, 0], [-0.2, -0.5], [-0.62, -0.72], [-0.6, -0.3], [-0.42, 0.04]], 0.1, blanc), X - 0.36, Y - 0.16, s * 0.94, [0, s * 0.2, 0]))), tube('souffle', suivre([[X - 0.1, Y + 0.86, 0], [X - 0.12, Y + 1.12, 0], [X - 0.34, Y + 1.32, 0]]), (u) => mix(0.07, 0.05, u), couleur(OR), 10));
+      corps.add(tendre('md1', [0.1, 5.5, -0.1], [X - 0.2, Y + 0.95, 0]), tendre('md2', [0.1, 5.5, -0.1], [-1.75, 5.1, -0.1]), feux(g, ch, [0.4, -0.4], 1.5, '#8a6420'));
+    } });
+
+  // --- le Red Force : le dragon rouge de Shanks --------------------------------------------------------------------------------------
+  const SANG = [['#6e1a1c', '#97282a', '#a83634', '#ba4842'], ['#66181a', '#8c2426', '#9e302e', '#b0423c']], DRAGON = '#c2342e';
+  ajouter('red_force', { long: 7.6, pavillon: [0.2, 5.6], coque: { l: 6, w: 1.16, h: 1.62, avant: 0.62, arriere: 0.56, poupe: 0.88, nez: 0.48, rentre: 0.16, eau: 0.42, virures: 9, bois: SANG, bandes: { 0: BOIS[2], 1: BOIS[1], 4: OR_VIF, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
+    mats: [{ x: 0.2, y: 1.3, h: 4.4, r: 0.1, nid: 0.28, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 0.82, h: 1.75, l: 2.4, signe: true }, { y: 2.68, h: 1.05, l: 1.9 }] }, { x: 1.72, y: 1.6, h: 3.2, r: 0.075, voiles: [{ y: 0.7, h: 1.2, l: 1.4 }, { y: 1.98, h: 0.8, l: 1.12 }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), rouge = couleur(DRAGON), or = couleur(OR), X = p.x + 0.5, Y = p.y + 0.62, ch = chateau('rf', { l: 6 }, g, { de: 0, a: 0.3, h: 0.84, tons: ['#5a2420', '#8a3c30', '#9c4a3a', '#b05c48'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), y = ch.userData.haut; corps.add(ch, sabords(g, [0.34, 0.46, 0.58, 0.7], 0.66, { cadre: OR, volet: '#97282a' }));
+      [[-2.45, 0.3, 1.5, 0.24], [-1.95, -0.3, 1.25, -0.16]].forEach(([x, z, h, d], n) => { const t = suivre([[x, y, z], [x + d * 0.3, y + h * 0.5, z], [x + d, y + h, z]]); corps.add(tube('palmierrf' + n, t, (u) => mix(0.085, 0.055, u), planche(['#6a4a28', '#8a6438', '#a07a48', '#b48e5a'], 40, 6), 12), ...Array.from({ length: 8 }, (_, i) => { const a = i / 8 * 2 * PI + n; return tube(`palme${n}${i}`, suivre([[x + d, y + h, z], [x + d + Math.cos(a) * 0.34, y + h + 0.16, z + Math.sin(a) * 0.34], [x + d + Math.cos(a) * 0.66, y + h - 0.14, z + Math.sin(a) * 0.66]]), (u) => 0.095 * Math.sin(PI * (0.15 + u * 0.85)) + 0.01, couleur(i % 2 ? '#4f9444' : '#3f7e3a'), 8); })); });
+      const cou = [[p.x - 0.6, p.y - 0.75, 0], [p.x + 0.1, p.y - 0.42, 0], [p.x + 0.18, p.y + 0.12, 0], [p.x + 0.06, p.y + 0.56, 0], [X - 0.2, Y + 0.18, 0]]; corps.add(tube('rfcou', suivre(cou), (u) => mix(0.4, 0.23, u), rouge, 28), ...Array.from({ length: 7 }, (_, i) => { const q = suivre(cou)(0.2 + i * 0.12); return debout(cone(0.085, 0.26, or, 6), q.x - 0.24 + i * 0.02, q.y + 0.1, 0, [0, 0, 1 - i * 0.05]); }));
+      corps.add(oeuf(0.34, rouge, [1.15, 0.86, 0.95], X, Y + 0.16, 0), oeuf(0.25, rouge, [1.6, 0.6, 0.9], X + 0.42, Y + 0.12, 0), oeuf(0.2, couleur('#a02824'), [1.7, 0.44, 0.86], X + 0.36, Y - 0.12, 0), bloc(0.56, 0.1, 0.24, couleur('#5a1216'), X + 0.36, Y - 0.08), oeuf(0.06, or, [1, 0.8, 1], X + 0.8, Y + 0.22, 0.09), oeuf(0.06, or, [1, 0.8, 1], X + 0.8, Y + 0.22, -0.09), yeux(X + 0.24, Y + 0.32, 0.2, 0.08, NOIR, '#fbe070'), deux((s) => groupe(tube('cornerf' + s, suivre([[X - 0.06, Y + 0.38, s * 0.18], [X - 0.36, Y + 0.6, s * 0.28], [X - 0.72, Y + 0.62, s * 0.34]]), (u) => mix(0.08, 0.015, u), or, 14), tube('moustacherf' + s, suivre([[X + 0.72, Y + 0.12, s * 0.16], [X + 0.86, Y - 0.12, s * 0.36], [X + 0.6, Y - 0.34, s * 0.46]]), (u) => mix(0.035, 0.012, u), or, 12), ...[0.2, 0.36, 0.52, 0.66].map((a) => debout(cone(0.035, 0.12, couleur(OS), 6), X + a, Y + 0.04, s * 0.16, [PI, 0, 0])), debout(decoupe('oreillerf', [[0, 0], [-0.36, 0.16], [-0.14, -0.14]], 0.05, or), X - 0.16, Y + 0.2, s * 0.33, [0, s * 0.5, 0]))));
+      corps.add(tendre('rf1', [0.2, 5.4, -0.1], [X - 0.3, Y + 0.4, 0]), feux(g, ch, [0], 1.6, '#8a6420'));
+    } });
+
+  // --- le Victoria Punk : un crane de dinosaure, de la ferraille et des pointes -------------------------------------------------------------
+  const FERRAILLE = [['#2a2530', '#3f3846', '#4b4352', '#5a5262'], ['#262230', '#393242', '#453d4e', '#544b5e']], BRAISE = ['#5e1c1e', '#84282a', '#963432', '#a8443e'];
+  ajouter('victoria_punk', { long: 7.4, pavillon: [0.1, 5.35], coque: { l: 5.9, w: 1.18, h: 1.58, avant: 0.46, arriere: 0.5, poupe: 0.9, nez: 0.46, rentre: 0.1, eau: 0.42, virures: 8, bois: FERRAILLE, bandes: { 4: ['#6a5a4a', '#8c7862', '#a08c74', '#b4a088'], 7: BRAISE }, lisse: ['#6e6a74', '#8e8a94', '#a4a0a8', '#bcb8be'], plancher: ['#4a3830', '#64503f', '#745e4a', '#866e58'] },
+    mats: [{ x: 0.1, y: 1.2, h: 4.2, r: 0.1, nid: 0.27, ton: FERRAILLE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.55, tons: ['#1c1822', '#312b39', '#3c3546', '#4a4256'], signe: true, noir: '#120f16', blanc: '#f2ead8' }, { y: 2.76, h: 0.9, l: 1.95, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -1.7, y: 1.8, h: 2.8, r: 0.075, ton: FERRAILLE[0], voiles: [{ y: 0.76, h: 1.25, l: 1.45, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), os = couleur('#efe6cf'), use = couleur('#cdbf9e'), vide = couleur('#17121a'), fer = couleur('#a4a0a8'), X = p.x + 0.02, Y = p.y + 0.12, ch = chateau('vp', { l: 5.9 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#2e2834', '#463e4c', '#544a5a', '#64596a'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: ['#6e6a74', '#8e8a94', '#a4a0a8', '#bcb8be'], garde: '#8e8a94', cadre: '#c8443a' }); corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.68, { cadre: '#a4a0a8', volet: '#84282a' }));
+      corps.add(...[-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => { const q = g.point(0.32 + i * 0.065, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })), ...[-1, 1].flatMap((s) => [0.2, 0.3, 0.76, 0.86].map((u) => tube(`cote${s}${u}`, (t) => g.point(u + t * 0.02, mix(0.98, 0.34, t), s, 0.09), (t) => 0.06 * (1 - t * 0.5), os, 12))));
+      corps.add(oeuf(0.6, os, [1.02, 0.86, 1], X, Y + 0.24, 0), oeuf(0.36, os, [1.75, 0.62, 0.92], X + 0.62, Y + 0.12, 0), oeuf(0.3, use, [1.9, 0.42, 0.86], X + 0.5, Y - 0.34, 0), bloc(0.9, 0.26, 0.42, vide, X + 0.48, Y - 0.27), deux((s) => groupe(oeuf(0.19, vide, [1, 1, 0.5], X + 0.28, Y + 0.34, s * 0.46), oeuf(0.075, lueur('#ff6a3a', 1.2), [1, 1, 0.6], X + 0.32, Y + 0.32, s * 0.5), oeuf(0.07, vide, [1.3, 0.8, 0.5], X + 1.1, Y + 0.24, s * 0.17), tube('cornevp' + s, suivre([[X - 0.02, Y + 0.6, s * 0.34], [X + 0.2, Y + 0.98, s * 0.56], [X + 0.66, Y + 1.12, s * 0.62]]), (u) => mix(0.13, 0.02, u), use, 16), ...[0.3, 0.52, 0.74, 0.94, 1.1].map((a, i) => debout(cone(0.055, 0.2 + (i === 3 ? 0.08 : 0), os, 6), X + a, Y - 0.02, s * (0.3 - i * 0.03), [PI, 0, 0])), ...[0.4, 0.62, 0.84].map((a) => debout(cone(0.05, 0.16, os, 6), X + a, Y - 0.32, s * 0.2)))), debout(cone(0.1, 0.36, use, 7), X + 1, Y + 0.32, 0, [0, 0, -0.3]), ...Array.from({ length: 7 }, (_, i) => { const a = (i / 6 - 0.5) * 2.5; return debout(cone(0.13, 0.42, use, 6), X - 0.34, Y + 0.3 + Math.cos(a) * 0.52, Math.sin(a) * 0.6, [a, 0, 0.5]); }));
+      corps.add(tendre('vp1', [0.1, 5.2, -0.1], [X - 0.2, Y + 0.8, 0]), feux(g, ch, [0], 1.5, '#4a4452'));
+    } });
+
+  // --- l'Oro Jackson : voiles rouges, dorures et sirenes, le navire de Roger ----------------------------------------------------------------------
+  const ACAJOU = [['#5e2a18', '#843e24', '#965030', '#a8623e'], ['#562616', '#7a3820', '#8c482c', '#9e5a38']], POURPRE = ['#6e1418', '#a82428', '#ba3230', '#cc4640'];
+  /** Une sirene doree qui ouvre la route. s : son cote. */
+  function sirene(x, y, s) {
+    const or = couleur('#eab540'), clair = couleur('#ffdf8c'), sombre = couleur('#a86f1c'), z = s * 0.34;
+    return groupe(tube('queue' + s, suivre([[x - 1.35, y - 0.5, s * 0.74], [x - 0.95, y - 0.72, s * 0.66], [x - 0.42, y - 0.5, s * 0.5], [x - 0.04, y - 0.02, z]]), (u) => mix(0.05, 0.23, u), or, 20), debout(decoupe('nageoiresirene', [[0, 0], [-0.34, 0.36], [-0.5, 0.14], [-0.38, 0], [-0.5, -0.12], [-0.3, -0.26]], 0.07, clair), x - 1.3, y - 0.48, s * 0.76, [0, 0, -0.5]),
+      oeuf(0.23, clair, [0.82, 1.35, 0.85], x + 0.06, y + 0.24, z), oeuf(0.2, clair, [0.95, 1.05, 0.9], x + 0.2, y + 0.72, z), oeuf(0.24, sombre, [0.9, 1, 1], x + 0.08, y + 0.78, z), tube('cheveux' + s, suivre([[x + 0.02, y + 0.86, z], [x - 0.2, y + 0.6, z + s * 0.04], [x - 0.26, y + 0.2, z + s * 0.06], [x - 0.42, y - 0.08, z + s * 0.1]]), (u) => mix(0.19, 0.05, u), sombre, 14), tube('bras' + s, suivre([[x + 0.12, y + 0.42, z + s * 0.1], [x + 0.46, y + 0.44, z], [x + 0.84, y + 0.66, s * 0.08]]), 0.065, clair, 12), oeuf(0.035, couleur(NOIR), [0.6, 1, 0.6], x + 0.37, y + 0.75, z + s * 0.08));
+  }
+  ajouter('oro_jackson', { long: 7.6, pavillon: [0.2, 5.85], coque: { l: 6.3, w: 1.22, h: 1.7, avant: 0.6, arriere: 0.62, poupe: 0.9, nez: 0.46, rentre: 0.18, eau: 0.44, virures: 9, bois: ACAJOU, bandes: { 0: BOIS[2], 4: OR_VIF, 7: POURPRE, 8: OR_VIF }, lisse: OR_VIF, plancher: CLAIR },
+    mats: [{ x: 0.2, y: 1.35, h: 4.6, r: 0.105, nid: 0.29, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 0.82, h: 1.8, l: 2.4, tons: POURPRE, signe: true, noir: '#3a0a10', blanc: '#fbf0d8' }, { y: 2.72, h: 1.15, l: 1.95, tons: POURPRE }] }, { x: -1.62, y: 2.1, h: 3.35, r: 0.085, voiles: [{ y: 0.72, h: 1.25, l: 1.5, tons: POURPRE }, { y: 2.06, h: 0.85, l: 1.2, tons: POURPRE }] }, { x: 1.88, y: 1.6, h: 3.4, r: 0.08, voiles: [{ y: 0.7, h: 1.25, l: 1.45, tons: POURPRE }, { y: 2.05, h: 0.85, l: 1.15, tons: POURPRE }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), or = couleur(OR); const bas = chateau('oj', { l: 6.3 }, g, { de: 0, a: 0.3, h: 0.7, tons: ['#5a3018', '#8a5230', '#9c643e', '#b0784e'], vitres: [[0.14, 7], [0.38, 7], [0.62, 7], [0.86, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }); corps.add(bas, sabords(g, [0.24, 0.35, 0.46, 0.57, 0.68], 0.6, { cadre: OR, volet: '#a82428', r: 0.08 }));
+      corps.add(sirene(p.x + 0.05, p.y - 0.12, 1), sirene(p.x + 0.05, p.y - 0.12, -1), debout(rond(0.05, 0.1, 1.05, or, 0, 0, 0, 10), p.x + 0.2, p.y + 0.12, 0, [0, 0, -1.05]), oeuf(0.15, lueur('#fff0b0', 1.15), [1, 1, 1], p.x + 1.2, p.y + 0.7, 0), ...[0, 1, 2, 3, 4, 5].map((k) => debout(cone(0.05, 0.24, or, 6), p.x + 1.2, p.y + 0.7, 0, [k * PI / 3, 0, 0]).translateY(0.14)));
+      corps.add(feux(g, bas, [0.42, 0, -0.42], 1.6, '#c98f3a'), tendre('oj1', [0.2, 5.7, -0.1], [p.x + 0.4, p.y + 0.4, 0]), tendre('oj2', [0.2, 5.7, -0.1], [-1.62, 5.2, -0.1]));
+    } });
+
+  // --- ceux que l'on croise au large -----------------------------------------------------------------------------------------------------------------
+  const GRIS = ['#9c8f74', '#d2c6a8', '#dfd4b8', '#ece3cb'], SUIE = [['#1e1a20', '#332c34', '#3e363e', '#4c434a'], ['#1b181e', '#2e282f', '#393139', '#463d45']];
+  const passant = (cle, k, sombre = false) => { const [l, w, h, mats] = [[4, 0.86, 1.05, 1], [4.8, 0.98, 1.25, 2], [5.6, 1.1, 1.45, 2], [6.2, 1.2, 1.65, 3]][k], tons = sombre ? ['#2a2630', '#454049', '#524c56', '#615a65'] : GRIS;
+    ajouter(cle, { long: l * 1.14, pavillon: [0, h * 0.8 + 3.52 + k * 0.08], drapeau: [0.7, 0.4], coque: { l, w, h, avant: 0.42, arriere: 0.4, poupe: 0.84, nez: 0.5, eau: 0.32, virures: 6, bois: sombre ? SUIE : BOIS, bandes: { 5: sombre ? BRAISE : CLAIR }, plancher: BOIS[1] }, mats: [{ x: 0, y: h * 0.8, h: 3.7 + k * 0.08, r: 0.09, voiles: [{ y: 0.8, h: 1.6, l: l * 0.47, tons, signe: true, ...(sombre ? { noir: '#120f16', blanc: '#f2ead8' } : {}) }, ...(k ? [{ y: 2.55, h: 0.95, l: l * 0.37, tons }] : [])] }, ...[-0.3, 0.3].slice(0, mats - 1).map((x) => ({ x: x * l, y: h * 0.9, h: 3 + k * 0.1, r: 0.07, voiles: [{ y: 0.75, h: 1.25, l: l * 0.27, tons }] }))], garnir: ({ corps, g }) => { if (k) corps.add(chateau(cle, { l }, g, { de: 0, a: 0.26, h: 0.6, tons: sombre ? SUIE[0] : ['#6a4a2c', '#94683e', '#a8794c', '#ba8c5e'], vitres: [[0.3, 7], [0.7, 7]], toit: sombre ? BRAISE : CLAIR, garde: sombre ? '#6a5a4a' : '#e0b070' }), sabords(g, [0.36, 0.5, 0.64].slice(0, k + 1), 0.6, { cadre: sombre ? '#7a2a28' : '#d9b578' })); const p = proue(g); corps.add(tendre(cle + '1', [0, h * 0.8 + 3.5, -0.1], [p.x + 0.4, p.y + 0.24, 0]), debout(rond(0.035, 0.06, 0.9, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.18, p.y - 0.06, 0, [0, 0, -1.15])); } }); };
+  ['cotre', 'brick', 'trois_mats', 'vaisseau'].forEach((cle, k) => { passant(cle, k); passant(cle + '_noir', k, true); });
+  F.charpente = { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux }; // pour les navires amarres dans les iles : js/hd/rade3d.js
+})(THREE, FLOTTE3D, KIT, BATI, DECOUPE3D);
+
+;
+// Les navires amarres dans les iles : le Bezan Black, les cuirasses de la Marine, un marchand, l'arche Maxim, le navire des geants, le Mammouth, le Queen Mama Chanter et la barque-corbeau.
+// Memes outils que la flotte du joueur (flotte3d.js, flotte_recettes.js). RADE3D.mouiller met n'importe quel navire a l'ancre. Globale RADE3D.
+var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
+  'use strict';
+
+  const { ajouter, planche, peinte, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V, CLAIR, BOIS } = F, { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux } = F.charpente;
+  const { bloc, couleur, lueur } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+  const CHANVRE = '#b09c78';
+
+  // --- ce que portent les voiles ----------------------------------------------------------------------------
+  /** Une forme pleine, pixel par pixel : pts, son contour. */
+  function remplir(c, pts, ton) {
+    c.fillStyle = ton; const ys = pts.map((p) => p[1]);
+    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const xs = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }); xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(Math.round(xs[i]), y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1); }
+  }
+  const miroirs = (x, pts) => [-1, 1].map((s) => pts.map(([a, b]) => [x + s * a, b])), CRAIE = '#ece4d2', ENCRE = '#120f16';
+  /** Le Chat Noir : une tete de mort aux oreilles pointues. */
+  const chatNoir = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; miroirs(x, [[17 * z, y - 7 * z], [18 * z, y - 31 * z], [3 * z, y - 17 * z]]).forEach((p) => remplir(c, p, CRAIE)); miroirs(x, [[14.5 * z, y - 13 * z], [15.5 * z, y - 24 * z], [8 * z, y - 17 * z]]).forEach((p) => remplir(c, p, ENCRE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
+  /** Les Cent Betes : une tete de mort et deux grandes cornes. */
+  const centBetes = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.6), z = h * 0.58 / 46; miroirs(x, [[10 * z, y - 14 * z], [22 * z, y - 18 * z], [28 * z, y - 30 * z], [25 * z, y - 42 * z], [35 * z, y - 28 * z], [31 * z, y - 12 * z], [17 * z, y - 4 * z]]).forEach((p) => remplir(c, p, CRAIE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
+  /** Big Mom : une tete de mort aux levres rouges, sous un bicorne rose. */
+  const mama = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; PAVILLONS.crane(c, x, y, z, '#5a1c3c', '#fff6ee'); remplir(c, [[x - 24 * z, y - 13 * z], [x - 20 * z, y - 25 * z], [x - 7 * z, y - 21 * z], [x, y - 32 * z], [x + 7 * z, y - 21 * z], [x + 20 * z, y - 25 * z], [x + 24 * z, y - 13 * z]], '#e0487c'); c.fillStyle = '#ffd35a'; c.fillRect(Math.round(x - 22 * z), Math.round(y - 14 * z), Math.round(44 * z), Math.max(1, Math.round(2 * z))); remplir(c, [[x - 11 * z, y + 13 * z], [x - 4 * z, y + 9 * z], [x, y + 11 * z], [x + 4 * z, y + 9 * z], [x + 11 * z, y + 13 * z], [x + 5 * z, y + 18 * z], [x - 5 * z, y + 18 * z]], '#d8283c'); };
+
+  // --- le Bezan Black ------------------------------------------------------------------------------------------
+  const SUIE = [['#15121b', '#282330', '#332d3b', '#423b4b'], ['#110f16', '#221e29', '#2c2733', '#3a3342']], NUIT = ['#1c1822', '#312b39', '#3c3546', '#4a4256'], PONT = ['#4a3830', '#64503f', '#745e4a', '#866e58'];
+  ajouter('bezan_black', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.1, h: 1.5, avant: 0.5, arriere: 0.55, poupe: 0.88, nez: 0.48, rentre: 0.12, eau: 0.4, virures: 8, bois: SUIE, bandes: { 2: ['#5c3c10', '#8c6420', '#a87c2c', '#c49a44'], 7: OR_VIF }, lisse: OR_VIF, plancher: PONT },
+    mats: [{ x: 0.1, y: 1.15, h: 4.25, r: 0.1, nid: 0.27, ton: SUIE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.88, h: 1.8, l: 2.6, tons: NUIT, signe: chatNoir }, { y: 2.8, h: 0.9, l: 2, tons: NUIT }] }, { x: -1.7, y: 1.7, h: 2.9, r: 0.075, ton: SUIE[0], voiles: [{ y: 0.76, h: 1.3, l: 1.5, tons: NUIT }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), poil = couleur('#2a2532'), clair = couleur('#443c4e'), or = couleur(OR), griffe = couleur(OS), X0 = p.x + 0.14, Y = p.y + 0.34, ch = chateau('bb', { l: 6 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#17141c', '#2c2734', '#38323f', '#48414f'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), dos = g.point(0, 1, 1);
+      corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.62, { cadre: OR, volet: '#3a3442' }), feux(g, ch, [0.36, -0.36], 1.4, '#8a6420'), tendre('bb1', [0.1, 5.2, -0.1], [X0 - 0.2, Y + 0.6, 0], couleur(CHANVRE)), tendre('bb2', [0.1, 5.2, -0.1], [-1.7, 4.5, -0.1], couleur(CHANVRE)));
+      corps.add(tube('bbcou', suivre([[X0 - 0.9, Y - 0.78, 0], [X0 - 0.36, Y - 0.46, 0], [X0 - 0.02, Y, 0]]), (u) => mix(0.4, 0.3, u), poil, 14), oeuf(0.47, poil, [0.98, 0.92, 1.08], X0 + 0.1, Y + 0.14, 0), oeuf(0.2, clair, [1, 0.72, 1.4], X0 + 0.5, Y - 0.02, 0), oeuf(0.06, couleur('#d0707c'), [0.8, 0.7, 1.2], X0 + 0.7, Y + 0.08, 0));
+      corps.add(deux((s) => groupe(debout(cone(0.18, 0.44, poil, 6), X0 + 0.04, Y + 0.44, s * 0.28, [s * 0.3, 0, 0.1]), debout(cone(0.1, 0.28, couleur('#a84858'), 6), X0 + 0.12, Y + 0.48, s * 0.285, [s * 0.3, 0, 0.1]), oeuf(0.13, lueur('#f4d03c', 1.1), [0.5, 0.92, 0.9], X0 + 0.44, Y + 0.22, s * 0.21), oeuf(0.06, couleur(NOIR), [0.5, 1.7, 0.42], X0 + 0.49, Y + 0.22, s * 0.225), ...[0.14, 0, -0.14].map((a, i) => tendre(`bbmous${s}${i}`, [X0 + 0.52, Y - 0.02 + a * 0.2, s * 0.18], [X0 + 0.58, Y + 0.02 + a * 1.5, s * 0.78], couleur('#e4dccc'), 0.012)))));
+      corps.add(tube('bbcollier', (u) => V(X0 - 0.2 + Math.cos(u * 2 * PI) * 0.2, Y - 0.22 + Math.cos(u * 2 * PI) * -0.24, Math.sin(u * 2 * PI) * 0.37), 0.05, couleur('#a82c34'), 24), oeuf(0.13, or, [1, 1, 1], X0 + 0.08, Y - 0.5, 0), deux((s) => groupe(tube('bbpatte' + s, suivre([[X0 - 0.8, Y - 0.5, s * 0.5], [X0 - 0.3, Y - 0.44, s * 0.46], [X0 + 0.1, Y - 0.66, s * 0.38]]), 0.12, poil, 12), oeuf(0.16, clair, [1.1, 0.8, 1], X0 + 0.14, Y - 0.7, s * 0.37), ...[-1, 0, 1].map((k) => debout(cone(0.03, 0.14, griffe, 5), X0 + 0.27, Y - 0.72, s * 0.37 + k * 0.07, [0, 0, -2])))));
+      corps.add(tube('bbqueue', suivre([[dos.x + 0.1, dos.y - 0.3, 0], [dos.x - 0.42, dos.y + 0.2, 0], [dos.x - 0.5, dos.y + 1, 0], [dos.x - 0.16, dos.y + 1.66, 0], [dos.x - 0.44, dos.y + 2.1, 0]]), (u) => mix(0.13, 0.06, u), poil, 26));
+    } });
+
+  // --- un cuirasse de la Marine --------------------------------------------------------------------------------
+  const BLEU = ['#1c3a66', '#2c5890', '#3a6ca8', '#5084c0'], VOILE_M = ['#a4aeb8', '#d8dee2', '#e6eaea', '#f4f6f4'], MAT_M = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], CANON = '#3a4048', AFFUT = '#5a6878';
+  /** Une tourelle et ses trois canons, tournes vers la proue (sens 1) ou la poupe. */
+  const tourelle = (x, y, sens = 1, k = 1) => debout(groupe(rond(0.36, 0.42, 0.2, couleur(AFFUT), 0, 0, 0, 16), rond(0.3, 0.35, 0.3, couleur('#e8ecec'), 0, 0.2, 0, 16), rond(0.31, 0.31, 0.05, couleur('#2c5890'), 0, 0.36, 0, 16), oeuf(0.29, couleur('#c8d0d4'), [1, 0.42, 1], 0, 0.5, 0), ...[-0.17, 0, 0.17].map((z) => debout(rond(0.055, 0.07, 0.8, couleur(CANON), 0, 0, 0, 9), 0.16 * sens, 0.36, z, [0, 0, -sens * 1.4]))), x, y, 0);
+  ajouter('marine', { long: 6.8, pavillon: [0.1, 5.4], coque: { l: 6, w: 1.16, h: 1.55, avant: 0.4, arriere: 0.4, poupe: 0.9, nez: 0.44, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
+    mats: [{ x: 0.1, y: 1.2, h: 4.25, r: 0.095, nid: 0.27, ton: MAT_M, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.7, l2: 2.5, tons: VOILE_M, signe: DRAPEAUX3D.mouette }, { y: 2.78, h: 0.95, l: 2, tons: VOILE_M }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: MAT_M, voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: VOILE_M }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), ch = chateau('mar', { l: 6 }, g, { de: 0, a: 0.32, h: 0.84, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU, garde: '#ffffff', cadre: '#34588e' }), y = g.point(0.7, 0.84, 1).y, fer = couleur('#2e343c');
+      corps.add(ch, sabords(g, [0.2, 0.32, 0.44, 0.56, 0.68], 0.42, { cadre: '#eef0ee', volet: '#34588e' }), tourelle(1.05, y - 0.02), tourelle(1.95, y + 0.02), feux(g, ch, [0.4, -0.4], 1.4, '#34588e'), tendre('mar1', [0.1, 5.2, -0.1], [p.x, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mar2', [0.1, 5.2, -0.1], [-1.75, 4.6, -0.1], couleur(CHANVRE)));
+      corps.add(debout(rond(0.05, 0.08, 1.1, planche(MAT_M, 12, 60), 0, 0, 0, 9), p.x - 0.24, p.y - 0.08, 0, [0, 0, -1.2]), oeuf(0.1, couleur(OR), [1, 1, 1], p.x + 0.8, p.y + 0.34, 0), deux((s) => { const q = g.point(0.86, 0.66, s, 0.08); return groupe(tube('marancre' + s, suivre([[q.x, q.y + 0.1, q.z], [q.x, q.y - 0.42, q.z + s * 0.03]]), 0.035, fer, 4), tube('marpattes' + s, (u) => V(q.x + Math.cos(PI + u * PI) * 0.24, q.y - 0.24 + Math.sin(PI + u * PI) * 0.2, q.z + s * 0.03), 0.035, fer, 12), bloc(0.26, 0.05, 0.05, fer, q.x, q.y - 0.02, q.z)); }));
+    } });
+
+  // --- le marchand de Dressrosa --------------------------------------------------------------------------------
+  const MIEL = [['#7c4c24', '#a66c38', '#bc8248', '#d09a5c'], ['#74441f', '#9c6232', '#b07840', '#c48e52']], PRUNE = ['#5c2850', '#80406c', '#945080', '#ac6898'];
+  ajouter('marchand', { long: 6.2, pavillon: [0.2, 4.9], drapeau: [0.7, 0.4], coque: { l: 5.2, w: 1.2, h: 1.4, avant: 0.5, arriere: 0.5, poupe: 0.92, nez: 0.42, rentre: 0.16, eau: 0.42, virures: 7, bois: MIEL, bandes: { 4: PRUNE, 6: ['#a87824', '#d4a03c', '#e8b850', '#f8d070'] }, plancher: CLAIR },
+    mats: [{ x: 0.2, y: 1.1, h: 3.8, r: 0.095, nid: 0.26, haubans: [0.46, 0.54, 0.62], voiles: [{ y: 0.84, h: 1.75, l: 2.7, l2: 2.4, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }, { y: 2.7, h: 0.7, l: 1.9, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), ch = chateau('mch', { l: 5.2 }, g, { de: 0, a: 0.32, h: 0.72, tons: ['#b89468', '#e4cca0', '#f0dcb4', '#fcecc8'], vitres: [[0.24, 8], [0.7, 8]], toit: ['#8c3c28', '#b4543c', '#c8684c', '#dc8060'], garde: '#f0dcb4', cadre: '#a05c8c' }), y = g.point(0.6, 0.84, 1).y, caisse = (a, h, b, k, t) => debout(groupe(bloc(k, k, k, planche(t, 22, 22)), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, 0, 0), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, k - 0.05, 0)), a, h, b);
+      corps.add(ch, feux(g, ch, [0], 1.4, '#7a4a28'), caisse(1, y, 0.36, 0.48, CLAIR), caisse(1.02, y + 0.48, 0.32, 0.36, MIEL[1]), caisse(1.5, y, 0.16, 0.42, MIEL[0]), caisse(1.24, y, -0.34, 0.5, CLAIR), ...[[0.62, 0.5], [0.66, -0.46], [1.86, 0]].map(([a, b], i) => groupe(rond(0.17, 0.17, 0.42, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 16), a, y, b, 12), ...[0.08, 0.3].map((h) => rond(0.18, 0.18, 0.04, couleur('#4a4648'), a, y + h, b, 12)))));
+      corps.add(debout(rond(0.04, 0.07, 1, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.2, p.y - 0.06, 0, [0, 0, -1.1]), surFlancs(g, [[0.5, 0.62]], () => groupe(...repeter(10, (i) => debout(oeuf(0.1, couleur('#f0b030'), [0.5, 1.5, 0.3]), Math.cos(i * PI / 5) * 0.2, Math.sin(i * PI / 5) * 0.2, 0, [0, 0, i * PI / 5 - PI / 2])), debout(rond(0.13, 0.13, 0.08, couleur('#6c3c1c'), 0, 0, 0, 14), 0, 0, 0, [PI / 2, 0, 0]))), tendre('mch1', [0.2, 4.7, -0.1], [p.x + 0.4, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mch2', [0.2, 4.7, -0.1], [-2.3, ch.userData.haut + 0.3, 0], couleur(CHANVRE)));
+    } });
+
+  // --- l'arche Maxim -------------------------------------------------------------------------------------------
+  const DORE = ['#8c5c14', '#c08c24', '#dcae3e', '#f6d674'], LAITON = [['#8c5c14', '#bc8820', '#d4a236', '#ecc258'], ['#80520f', '#b07e1c', '#c89630', '#e0b44c']], METAL = ['#2c2832', '#443e4c', '#5c5564', '#7c7484'];
+  /** Des plaques d'or rivetees. */
+  const plaques = (cle, l, h, tons = DORE) => peinte('plaques' + cle, l, h, (c) => {
+    const d = X.des(l + h); for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const k = d(); c.fillStyle = tons[k < 0.1 ? 1 : k > 0.95 ? 3 : 2]; c.fillRect(x, y, 1, 1); }
+    for (let y = 0; y < h; y += 14) { c.fillStyle = tons[0]; c.fillRect(0, y, l, 1); c.fillStyle = tons[3]; c.fillRect(0, y + 1, l, 1); for (let x = y / 14 % 2 * 12; x < l; x += 24) { c.fillStyle = tons[0]; c.fillRect(x, y, 1, 14); c.fillStyle = tons[3]; [[3, 4], [21, 4], [3, 11], [21, 11]].forEach(([a, b]) => c.fillRect((x + a) % l, y + b, 1, 1)); } }
+  });
+  /** Un tambour d'Eneru : une peau claire, trois virgules, un cercle d'or. */
+  const tambour = (x, y, z, r) => { const peau = peinte('tomoe', 34, 34, (c) => { c.fillStyle = '#efe8d8'; c.fillRect(0, 0, 34, 34); c.fillStyle = '#201c28'; for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; PAVILLONS.disque(c, Math.round(17 + Math.cos(a) * 6.4), Math.round(17 + Math.sin(a) * 6.4), 4, 4, '#201c28'); for (let i = 0; i < 16; i++) { const b = a + i * 0.09, q = 7 + i * 0.36; c.fillStyle = '#201c28'; c.fillRect(Math.round(17 + Math.cos(b) * q) - 1, Math.round(17 + Math.sin(b) * q) - 1, i < 9 ? 3 : 2, i < 9 ? 3 : 2); } } }); return debout(groupe(debout(rond(r, r, 0.24, plaques('tambour', 60, 14), 0, 0, 0, 20), 0, 0, -0.12, [PI / 2, 0, 0]), ...[-1, 1].map((k) => { const m = new T.Mesh(K.geo('peautambour', () => new T.CircleGeometry(1, 20)), peau); m.scale.setScalar(r * 0.9); return debout(m, 0, 0, k * 0.126, [0, k > 0 ? 0 : PI, 0]); })), x, y, z); };
+  const PALES = [[-3.2, 1.72], [-3.2, -1.72], [1.5, 1.78], [1.5, -1.78]], HAUT_PALES = 3.3, IDOLE = [4.2, 3.02]; // IDOLE : le milieu du visage d'or, a la proue
+  /** Le visage d'or d'Eneru : le bonnet noue, les yeux mi-clos, les longs lobes, et ses quatre tambours derriere la nuque. */
+  function idole() {
+    const [x, y] = IDOLE, clair = LOGIS.surface('poli', ['#a87420', '#d8a436', '#f2c858', '#fff2b4'], 611), or = LOGIS.surface('poli', ['#7c4e10', '#a87420', '#c8942c', '#ecc458'], 612), trait = couleur('#6c420c'), bout = couleur('#ffe9a0');
+    const cercle = (a) => [x - 0.98, y + 0.16 + Math.sin(a) * 1.36, Math.cos(a) * 1.36], tete = groupe(rond(0.62, 1.04, 0.95, or, x - 0.12, y - 1.86, 0, 18), oeuf(0.95, or, [0.78, 0.42, 1.16], x - 0.12, y - 1.02, 0), rond(0.36, 0.44, 0.6, clair, x - 0.04, y - 1.24, 0, 14), oeuf(0.86, clair, [0.92, 1.06, 0.88], x, y, 0), oeuf(0.5, clair, [0.96, 0.8, 0.96], x + 0.22, y - 0.5, 0));
+    tete.add(oeuf(0.92, or, [0.97, 0.74, 0.96], x - 0.07, y + 0.4, 0), tube('idolebandeau', (u) => { const a = u * 2 * PI; return V(x - 0.03 + Math.cos(a) * 0.84, y + 0.33 + Math.cos(a) * 0.09, Math.sin(a) * 0.82); }, 0.085, or, 30), oeuf(0.17, or, [0.8, 1, 1.1], x - 0.94, y + 0.24, 0), oeuf(0.11, clair, [1.1, 1.9, 0.82], x + 0.82, y - 0.04, 0), oeuf(0.1, clair, [1.05, 0.8, 1.2], x + 0.9, y - 0.18, 0), tube('idolebouche', suivre([[x + 0.7, y - 0.36, -0.27], [x + 0.81, y - 0.45, 0], [x + 0.72, y - 0.33, 0.29]]), 0.032, trait, 12), oeuf(0.1, clair, [0.6, 0.42, 1.9], x + 0.76, y - 0.53, 0));
+    tete.add(deux((k) => groupe(tube('idolesourcil' + k, suivre([[x + 0.76, y + 0.2, k * 0.1], [x + 0.75, y + 0.29, k * 0.3], [x + 0.57, y + 0.21, k * 0.54]]), 0.04, trait, 10), oeuf(0.15, bout, [0.6, 0.56, 1.2], x + 0.7, y + 0.04, k * 0.31), oeuf(0.06, trait, [0.6, 0.8, 0.9], x + 0.775, y + 0.02, k * 0.29), oeuf(0.17, clair, [0.7, 0.42, 1.2], x + 0.69, y + 0.13, k * 0.31), oeuf(0.21, clair, [0.6, 1.2, 0.42], x - 0.06, y - 0.02, k * 0.8), tube('idolelobe' + k, suivre([[x - 0.06, y - 0.18, k * 0.83], [x - 0.02, y - 0.76, k * 0.9], [x + 0.1, y - 1.24, k * 0.86], [x + 0.22, y - 1.5, k * 0.78]]), (u) => mix(0.075, 0.11, u), clair, 14), oeuf(0.17, or, [1, 1, 1], x + 0.24, y - 1.64, k * 0.78))));
+    tete.add(tube('idolecercle', (u) => V(...cercle(PI * (-0.1 + u * 1.2))), 0.07, or, 30), ...[0.1, 0.37, 0.63, 0.9].map((k) => { const [a, b, c] = cercle(k * PI), t = tambour(0, 0, 0, 0.36); return debout(groupe(t), a, b, c, [0, PI / 2, 0]); })); return tete;
+  }
+  ajouter('maxim', { long: 9.4, pavillon: [0, 6.4], drapeau: [0.02, 0.02], pivots: [...PALES, [IDOLE[0], 0]], helices: PALES.length, tetes: 1, coque: { l: 8.4, w: 1.55, h: 2.1, avant: 0.2, arriere: 0.42, poupe: 0.94, nez: 0.4, rentre: 0.2, eau: 0, virures: 9, bois: LAITON, bandes: { 0: METAL, 3: DORE, 8: DORE }, lisse: DORE, plancher: ['#6c4a24', '#8c6434', '#a07844', '#b48c58'] },
+    garnir: ({ corps, g, tour }) => {
+      const p = proue(g), or = plaques('mur', 96, 42), dome = plaques('dome', 96, 28), fer = planche(METAL, 40, 20), y = g.point(0.5, 0.84, 1).y, eclair = lueur('#fff2a0', 1.5);
+      const tours = [[1.25, 1.35, 0.9], [0.95, 1.02, 0.8], [0.62, 0.7, 0.7]]; let h = y; tours.forEach(([a, b, k], i) => { corps.add(rond(a, b, k, or, 0, h, 0, 20), rond(a + 0.12, a + 0.12, 0.12, planche(DORE, 60, 6), 0, h + k - 0.06, 0, 20), ...repeter(8, (n) => { const w = n / 8 * 2 * PI + 0.2 + i * 0.2; return debout(groupe(bloc(0.22, 0.4, 0.06, couleur('#5c3c10')), bloc(0.15, 0.32, 0.08, lueur('#ffe08a', 1.1), 0, 0.03)), Math.sin(w) * (a + 0.03), h + 0.2, Math.cos(w) * (a + 0.03), [0, w, 0]); })); h += k; });
+      corps.add(oeuf(0.66, dome, [1, 0.7, 1], 0, h + 0.04, 0), debout(cone(0.16, 0.9, planche(DORE, 20, 30), 10), 0, h + 0.4, 0));
+      corps.add(rond(0.4, 0.52, 2.5, fer, -2.35, y, -0.5, 14), rond(0.5, 0.5, 0.14, planche(DORE, 40, 6), -2.35, y + 2.36, -0.5, 14), rond(0.32, 0.42, 1.9, fer, 2.3, y, -0.6, 14), rond(0.4, 0.4, 0.12, planche(DORE, 40, 6), 2.3, y + 1.8, -0.6, 14));
+      const orage = (x, h0, k) => { const q = AMAS3D.nuage([[0.62, 0, 0.34, 0], [0.5, -0.56, 0.5, 0.1], [0.54, 0.52, 0.62, -0.1], [0.46, -0.1, 0.98, 0.05], [0.34, 0.9, 0.36, 0.1]].map((b) => b.map((v) => v * k)), ['#16141f', '#282636', '#3c3a50', '#58566e', '#7c7a94']); q.position.set(x, h0, -0.5); return q; }; corps.add(orage(-2.35, y + 2.5, 1.15), orage(2.3, y + 1.95, 0.8));
+      const zig = [[0, 0], [0.16, -0.34], [0.05, -0.32], [0.2, -0.74], [-0.1, -0.28], [0.01, -0.3], [-0.12, 0]]; [[-2.9, y + 2.9, 0.35, 0.2], [-1.8, y + 3.2, 0.3, -0.3], [2.86, y + 2.3, 0.2, 0.1]].forEach(([a, b, z, r]) => corps.add(debout(decoupe('zigmaxim', zig, 0.05, eclair), a, b, z, [0, 0, r])));
+      PALES.forEach(([x, z], i) => { const c = Math.sign(z); corps.add(tendre('perche' + i, [x, 1.5, c * 1.36], [x, HAUT_PALES, z], planche(DORE, 60, 8), 0.075), tendre('jambe' + i, [x + 0.7, 1.7, c * 1.36], [x, HAUT_PALES - 0.6, z - c * 0.1], planche(DORE, 60, 6), 0.045)); tour.push(groupe(debout(oeuf(0.15, planche(DORE, 20, 20), [1, 0.8, 1], 0, 0, 0), x, HAUT_PALES, z), ...repeter(4, (k) => debout(decoupe('pale', [[0.1, -0.07], [0.92, -0.17], [0.99, 0], [0.92, 0.17], [0.1, 0.07]], 0.05, planche(k % 2 ? DORE : ['#7c4e1c', '#a4702c', '#bc863c', '#d49e54'], 40, 12)), x, HAUT_PALES, z, [PI / 2 - 0.16, 0, k * PI / 2 + i * 0.4])))); }); tour.push(idole());
+      corps.add(deux((s) => groupe(...[[-2.5, 0.72, 12], [-1.1, 0.5, 9], [0.3, 0.66, 12], [1.55, 0.46, 9]].map(([x, r, n], i) => { const u = (x + 4.2) / 8.4, q = g.point(u, 0.5, s, 0.06), w = ATELIER3D.rouage('maxim' + i, r, plaques('rouage', 60, 60, i % 2 ? DORE : ['#6c4410', '#9c6c1c', '#b8862c', '#d4a444']), { dents: n, e: 0.22 }); return debout(w, x, 0.92 + (i % 2) * 0.34, q.z, [0, s < 0 ? PI : 0, i * 0.3]); }), tambour(-3.3, 2.7, s * 1.24, 0.42), tambour(2.9, 2.66, s * 1.02, 0.38))));
+      corps.add(rond(1.06, 1.3, 0.5, plaques('socle', 90, 20), IDOLE[0] - 0.12, 0.8, 0, 18), rond(1.16, 1.16, 0.14, planche(DORE, 60, 6), IDOLE[0] - 0.12, 1.2, 0, 18));
+    } });
+
+  // --- le navire des geants, Dorry et Broggy -------------------------------------------------------------------
+  const CHENE = [['#4c3220', '#6c4a2e', '#805a3a', '#946c48'], ['#442c1c', '#604028', '#745032', '#886240']], BOUCLIERS = ['#b8402c', '#2c6488', '#d8a03c', '#3c7c54'];
+  ajouter('eirik', { long: 8, pavillon: [0, 5.95], drapeau: [0.8, 0.46], coque: { l: 7, w: 1.15, h: 1.05, avant: 1.05, arriere: 1.05, poupe: 0.06, nez: 0.7, rentre: 0, elan: 0.4, quille: 0.5, eau: 0.16, virures: 7, bois: CHENE, bandes: { 5: ['#7c5430', '#a47444', '#b88856', '#cc9c6a'] }, lisse: CLAIR, plancher: BOIS[1], pont: 0.62 },
+    mats: [{ x: 0, y: 0.5, h: 5.3, r: 0.13, ton: CHENE[0], ventre: 0.5, voiles: [{ y: 1.7, h: 2.7, l: 4.3, l2: 4, tons: ['#b8a078', '#ecdfc0', '#f6eed8', '#fffaec'], raies: '#c0402f', signe: true, haut: 0.5 }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), q = g.point(0, 1, 1), bois = planche(CHENE[0], 60, 14), or = couleur('#d8a848'), X0 = p.x, Y = p.y;
+      const cou = suivre([[X0 - 0.16, Y - 0.3, 0], [X0 + 0.2, Y + 0.3, 0], [X0 + 0.14, Y + 0.86, 0], [X0 + 0.34, Y + 1.26, 0]]); corps.add(tube('eircou', cou, (u) => mix(0.2, 0.15, u), bois, 20), ...repeter(6, (i) => { const c = cou(0.12 + i * 0.15); return debout(cone(0.07, 0.24, or, 5), c.x - 0.14, c.y + 0.02, 0, [0, 0, 1.1 - i * 0.06]); }));
+      corps.add(oeuf(0.24, bois, [1.2, 0.84, 0.86], X0 + 0.44, Y + 1.36, 0), oeuf(0.17, bois, [1.9, 0.6, 0.84], X0 + 0.78, Y + 1.3, 0), oeuf(0.13, bois, [1.9, 0.42, 0.8], X0 + 0.72, Y + 1.12, 0), yeux(X0 + 0.58, Y + 1.46, 0.14, 0.06, NOIR, '#fbe070'), deux((s) => groupe(tube('eircorne' + s, suivre([[X0 + 0.36, Y + 1.5, s * 0.1], [X0 + 0.16, Y + 1.74, s * 0.18], [X0 + 0.2, Y + 2, s * 0.2]]), (u) => mix(0.055, 0.015, u), couleur(OS), 10), oeuf(0.035, or, [1, 0.8, 1], X0 + 1.06, Y + 1.38, s * 0.07), ...[0.62, 0.78, 0.94].map((a) => debout(cone(0.024, 0.1, couleur(OS), 5), X0 + a, Y + 1.24, s * 0.09, [PI, 0, 0])))));
+      corps.add(tube('eirqueue', suivre([[q.x + 0.14, q.y - 0.3, 0], [q.x - 0.24, q.y + 0.3, 0], [q.x - 0.2, q.y + 0.9, 0], [q.x + 0.12, q.y + 1.16, 0], [q.x + 0.32, q.y + 0.92, 0], [q.x + 0.14, q.y + 0.72, 0], [q.x + 0.04, q.y + 0.88, 0]]), (u) => mix(0.18, 0.06, u), bois, 34));
+      corps.add(deux((s) => groupe(...repeter(9, (i) => { const c = g.point(0.2 + i * 0.075, 0.94, s, 0.09), t = BOUCLIERS[i % 4]; return groupe(debout(rond(0.29, 0.29, 0.06, planche(CHENE[1], 30, 30), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(rond(0.24, 0.24, 0.075, couleur(t), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(bloc(0.05, 0.02, 0.5, couleur('#f0e4c4')), c.x, c.y - 0.06, c.z + s * 0.08, [s * PI / 2, 0, 0]), oeuf(0.075, couleur('#c8ccd0'), [1, 1, 0.8], c.x, c.y - 0.06, c.z + s * 0.09)); }), ...repeter(5, (i) => { const c = g.point(0.28 + i * 0.11, 0.7, s, 0.04); return groupe(tendre(`eirrame${s}${i}`, [c.x, c.y, c.z - s * 0.3], [c.x - 0.36, c.y - 0.62, c.z + s * 1.15], planche(CLAIR, 40, 4), 0.026), debout(bloc(0.05, 0.36, 0.15, planche(CLAIR, 10, 16)), c.x - 0.4, c.y - 0.86, c.z + s * 1.2, [s * 0.9, 0, -0.2])); }))));
+      corps.add(tendre('eir1', [0, 5.6, -0.1], [X0 - 0.1, Y + 0.4, 0], couleur('#c8b080')), tendre('eir2', [0, 5.6, -0.1], [q.x + 0.1, q.y + 0.4, 0], couleur('#c8b080')));
+    } });
+
+  // --- le Mammouth, le navire de Jack --------------------------------------------------------------------------
+  const EBENE = [['#1d1618', '#33272a', '#403236', '#524246'], ['#181214', '#2b2023', '#382b2f', '#483a3e']], FER = ['#3c3c46', '#5a5c68', '#6e707c', '#888a96'];
+  ajouter('mammouth', { long: 8.6, pavillon: [0.1, 6.5], coque: { l: 7.2, w: 1.34, h: 1.9, avant: 0.42, arriere: 0.66, poupe: 0.92, nez: 0.42, rentre: 0.14, eau: 0.5, virures: 9, bois: EBENE, bandes: { 2: FER, 5: FER, 8: ['#6c1c1c', '#94302c', '#a83e38', '#bc504a'] }, lisse: FER, plancher: PONT },
+    mats: [{ x: 0.1, y: 1.5, h: 5, r: 0.12, nid: 0.3, ton: EBENE[0], haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.92, h: 2, l: 3, l2: 2.7, tons: NUIT, signe: centBetes }, { y: 3.1, h: 1.1, l: 2.2, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -2, y: 2.2, h: 3.7, r: 0.09, ton: EBENE[0], voiles: [{ y: 0.8, h: 1.45, l: 1.7, tons: NUIT }, { y: 2.38, h: 0.8, l: 1.3, tons: NUIT }] }, { x: 2.05, y: 1.8, h: 3.5, r: 0.085, ton: EBENE[0], voiles: [{ y: 0.86, h: 1.35, l: 1.6, tons: NUIT }, { y: 2.34, h: 0.75, l: 1.2, tons: NUIT }] }],
+    garnir: ({ corps, g }) => {
+      const p = proue(g), laine = LOGIS.surface('poil', ['#3a2418', '#5c3c28', '#80583c', '#a87c58'], 602), sombre = LOGIS.surface('poil', ['#28180f', '#42291b', '#5f3f2a', '#80583c'], 603), ivoire = couleur('#efe6cf'), fer = couleur('#5a5c68'), X0 = p.x + 0.16, Y = p.y + 0.02, ch = chateau('mam', { l: 7.2 }, g, { de: 0, a: 0.28, h: 0.92, tons: ['#1d1618', '#382b2f', '#46363b', '#584649'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: FER, garde: '#888a96', cadre: '#a83e38' });
+      corps.add(ch, sabords(g, [0.32, 0.42, 0.52, 0.62], 0.44, { cadre: '#6e707c', volet: '#94302c', r: 0.09 }), feux(g, ch, [0.42, -0.42], 1.6, '#3c3c46'), ...[-1, 1].flatMap((s) => repeter(8, (i) => { const q = g.point(0.32 + i * 0.066, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })));
+      corps.add(oeuf(0.78, laine, [0.98, 1.05, 1], X0, Y + 0.2, 0), oeuf(0.5, sombre, [0.9, 0.8, 0.96], X0 - 0.04, Y + 0.86, 0), oeuf(0.44, laine, [1, 1.1, 0.86], X0 + 0.52, Y - 0.02, 0), tube('mamtrompe', suivre([[X0 + 0.6, Y - 0.02, 0], [X0 + 1.02, Y - 0.46, 0], [X0 + 1.08, Y - 1.06, 0], [X0 + 1.36, Y - 1.44, 0], [X0 + 1.72, Y - 1.3, 0]]), (u) => mix(0.3, 0.11, u), laine, 26));
+      corps.add(deux((s) => groupe(tube('mamdef' + s, suivre([[X0 + 0.4, Y - 0.3, s * 0.42], [X0 + 0.94, Y - 0.92, s * 0.62], [X0 + 1.66, Y - 0.98, s * 0.72], [X0 + 2.2, Y - 0.4, s * 0.66], [X0 + 2.26, Y + 0.26, s * 0.48]]), (u) => mix(0.17, 0.025, u), ivoire, 28), debout(rond(0.2, 0.2, 0.12, fer, 0, 0, 0, 12), X0 + 0.5, Y - 0.42, s * 0.45, [0, 0, -2.3]), oeuf(0.5, sombre, [0.62, 1.15, 0.24], X0 - 0.2, Y + 0.02, s * 0.86), oeuf(0.1, lueur('#ff5a3c', 1.25), [0.7, 0.8, 0.6], X0 + 0.66, Y + 0.34, s * 0.32), debout(bloc(0.24, 0.07, 0.16, sombre), X0 + 0.68, Y + 0.44, s * 0.32, [s * 0.3, 0, -0.3]))));
+      corps.add(tendre('mam1', [0.1, 6.3, -0.1], [X0, Y + 1.1, 0], couleur(CHANVRE)), tendre('mam2', [0.1, 6.3, -0.1], [-2, 5.7, -0.1], couleur(CHANVRE)));
+    } });
+
+  // --- le Queen Mama Chanter -----------------------------------------------------------------------------------
+  const BISCUIT = [['#a86c34', '#cc9050', '#dca464', '#eebc80'], ['#9c6430', '#c08448', '#d2985c', '#e4b078']], CREME = ['#d8c4b8', '#f4e8dc', '#fcf4ea', '#ffffff'], ROSE = ['#c86088', '#e88cac', '#f4a4c0', '#fcc4d8'], CHOCO = ['#3c2018', '#5c3626', '#70442f', '#885840'], VOILE_R = ['#d890ac', '#f8d4e0', '#fde6ee', '#fff6fa'];
+  /** Un tour de creme qui coule, le long d'un rond. */
+  const napper = (r, y, n, m, x = 0, z = 0) => repeter(n, (i) => { const a = i / n * 2 * PI, long = 0.9 + (i * 7 % 5) * 0.42; return oeuf(r * PI / n * 1.16, m, [1, long, 0.8], x + Math.cos(a) * r, y - r * PI / n * (long - 0.9) * 0.9, z + Math.sin(a) * r); });
+  const fraise = (x, y, z, k = 1) => groupe(oeuf(0.16 * k, LOGIS.surface('lisse', ['#8c1420', '#c02838', '#dc4450', '#f88088'], 604), [1, 1.2, 1], x, y + 0.14 * k, z), oeuf(0.12 * k, couleur('#5ca044'), [1.1, 0.3, 1.1], x, y + 0.32 * k, z));
+  ajouter('mama_chanter', { long: 9, pavillon: [0.2, 6.9], pivots: [[0.2, -0.1], [2, -0.1], [4.24, 0]], tetes: 1, coque: { l: 7.4, w: 1.42, h: 1.95, avant: 0.36, arriere: 0.5, poupe: 0.94, nez: 0.42, rentre: 0.12, eau: 0.5, virures: 8, bois: BISCUIT, bandes: { 0: CHOCO, 3: ROSE, 6: CREME, 7: CREME }, lisse: CREME, plancher: ['#c08c5c', '#dcb080', '#ecc494', '#f8d8ac'] },
+    mats: [{ x: 0.2, y: 1.6, h: 5.2, r: 0.13, nid: 0.32, ton: ROSE, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 1, h: 2, l: 3.1, l2: 2.8, tons: VOILE_R, signe: mama }, { y: 3.2, h: 1.1, l: 2.3, tons: VOILE_R, raies: '#f08cb0' }] }, { x: 2, y: 1.7, h: 3.7, r: 0.09, ton: ROSE, voiles: [{ y: 0.96, h: 1.4, l: 1.7, tons: VOILE_R, raies: '#f08cb0' }, { y: 2.5, h: 0.8, l: 1.3, tons: VOILE_R }] }],
+    garnir: ({ corps, g, tour }) => {
+      const tete = groupe(), p = proue(g), blanc = LOGIS.surface('lisse', ['#d8c8c0', '#f0e4dc', '#fdf6f0', '#ffffff'], 605), rose = LOGIS.surface('lisse', ['#d06890', '#ec90b0', '#f8b0c8', '#ffd4e2'], 606), brun = LOGIS.surface('lisse', ['#3c2018', '#583024', '#784634', '#a06c50'], 607), X0 = p.x + 0.2, Y = p.y + 0.24, y = g.point(0.14, 0.84, 1).y;
+      corps.add(...[-1, 1].flatMap((s) => repeter(22, (i) => { const q = g.point(0.03 + i * 0.043, 0.99, s, 0.03); return oeuf(0.13, blanc, [1.05, 1.3 + (i * 5 % 3) * 0.5, 0.62], q.x, q.y - 0.1 - (i * 5 % 3) * 0.05, q.z); })), ...[-1, 1].flatMap((s) => [0.3, 0.42, 0.54, 0.66].map((u, i) => { const q = g.point(u, 0.5, s, 0.05); return groupe(debout(rond(0.2, 0.2, 0.08, brun, 0, 0, 0, 16), q.x, q.y, q.z, [s * PI / 2, 0, 0]), debout(rond(0.13, 0.13, 0.1, lueur('#ffe6a0', 1), 0, 0, 0, 14), q.x, q.y, q.z, [s * PI / 2, 0, 0])); })));
+      const x = -2.5, etages = [[1.12, 0.62, blanc, rose], [0.86, 0.56, brun, blanc], [0.58, 0.5, rose, blanc]]; let h = y; etages.forEach(([r, k, m, c], i) => { corps.add(rond(r, r, k, m, x, h, 0, 22), rond(r + 0.02, r + 0.02, 0.1, c, x, h + k - 0.06, 0, 22), ...napper(r + 0.01, h + k - 0.04, 30 - i * 6, c, x)); h += k; });
+      corps.add(...repeter(6, (i) => fraise(x + Math.cos(i * 1.047) * 0.72, h - 0.5, Math.sin(i * 1.047) * 0.72, 0.8)), ...repeter(5, (i) => { const a = i * 1.257 + 0.3, cx = x + Math.cos(a) * 0.36, cz = Math.sin(a) * 0.36; return groupe(rond(0.045, 0.045, 0.42, couleur(['#f0607c', '#64b4dc', '#f4c84c', '#84c468', '#b48cdc'][i]), cx, h, cz, 8), debout(FEUX3D.flamme(0.36, i), cx, h + 0.4, cz)); }), fraise(x, h, 0, 1.3));
+      tete.add(oeuf(0.82, blanc, [0.92, 1, 1.02], X0, Y + 0.16, 0), ...repeter(9, (i) => { const a = i / 9 * 2 * PI; return oeuf(0.34, rose, [1, 0.9, 1], X0 - 0.18 + Math.cos(a) * 0.46, Y + 0.72 + (i % 2) * 0.1, Math.sin(a) * 0.62); }), oeuf(0.46, rose, [1, 0.8, 1], X0 - 0.16, Y + 1.06, 0), oeuf(0.24, blanc, [1, 0.8, 1], X0 - 0.16, Y + 1.42, 0), fraise(X0 - 0.16, Y + 1.52, 0, 1.3));
+      tete.add(deux((s) => groupe(oeuf(0.22, couleur('#ffffff'), [0.5, 1.2, 0.9], X0 + 0.66, Y + 0.38, s * 0.3), oeuf(0.12, couleur('#4c2c54'), [0.5, 1.3, 0.8], X0 + 0.75, Y + 0.38, s * 0.29), oeuf(0.045, couleur('#ffffff'), [0.5, 1, 1], X0 + 0.81, Y + 0.45, s * 0.27), ...[0, 1, 2].map((k) => tendre(`mamacil${s}${k}`, [X0 + 0.7, Y + 0.58, s * (0.2 + k * 0.1)], [X0 + 0.76, Y + 0.78 - k * 0.03, s * (0.2 + k * 0.17)], couleur('#4c2c54'), 0.022)), oeuf(0.15, couleur('#f890b0'), [0.4, 0.7, 1], X0 + 0.68, Y + 0.02, s * 0.5), ...[0, 1, 2].map((k) => oeuf(0.24 - k * 0.03, rose, [1, 1, 1], X0 - 0.2 - k * 0.1, Y + 0.24 - k * 0.32, s * (0.82 + k * 0.06))))), oeuf(0.1, couleur('#f8a0b8'), [1, 0.9, 1], X0 + 0.84, Y + 0.18, 0));
+      tour.push(tete); tete.add(oeuf(0.26, couleur('#5a1020'), [0.5, 0.86, 1.1], X0 + 0.66, Y - 0.24, 0), oeuf(0.13, couleur('#f07088'), [0.7, 0.6, 1.2], X0 + 0.74, Y - 0.36, 0), tube('mamalevres', (u) => { const a = u * 2 * PI; return V(X0 + 0.76 - Math.abs(Math.sin(a)) * 0.05, Y - 0.24 + Math.sin(a) * 0.25 - (Math.sin(a) > 0.86 ? 0.05 : 0), Math.cos(a) * 0.32); }, 0.07, couleur('#e02848'), 30));
+      corps.add(tendre('qmc1', [0.2, 6.6, -0.1], [X0 - 0.2, Y + 1.3, 0], couleur(CHANVRE)), tendre('qmc2', [0.2, 6.6, -0.1], [x, h + 0.4, 0], couleur(CHANVRE)), debout(sucette(0.5, '#e85c84'), g.point(0.36, 1, 1).x, g.point(0.36, 1, 1).y, 0.9), debout(sucette(0.42, '#64b4dc'), g.point(0.72, 1, 1).x, g.point(0.72, 1, 1).y, 0.62));
+    } });
+
+  // --- la barque-corbeau, celle des epreuves -------------------------------------------------------------------
+  const JAIS = [['#15131a', '#26222c', '#322d39', '#423c4a'], ['#110f15', '#201d26', '#2b2731', '#3a3441']];
+  ajouter('corbeau', { long: 3.1, pavillon: [0, 1.6], drapeau: [0.02, 0.02], coque: { l: 2.5, w: 0.5, h: 0.56, avant: 0.42, arriere: 0.36, poupe: 0.5, nez: 0.5, rentre: 0, elan: 0.24, quille: 0.4, eau: 0.14, virures: 5, bois: JAIS, bandes: { 4: ['#8c6420', '#b8882c', '#d4a43c', '#ecc45c'] }, lisse: OR_VIF, plancher: PONT, pont: 0.5 },
+    garnir: ({ corps, g }) => {
+      const p = proue(g), q = g.point(0, 1, 1), jais = couleur('#24202a'), or = couleur('#d8a43c'), X0 = p.x, Y = p.y;
+      corps.add(tube('corbcou', suivre([[X0 - 0.2, Y - 0.2, 0], [X0 + 0.02, Y + 0.14, 0], [X0 + 0.02, Y + 0.46, 0], [X0 + 0.14, Y + 0.62, 0]]), (u) => mix(0.17, 0.14, u), jais, 16), oeuf(0.2, jais, [1.15, 0.92, 0.9], X0 + 0.18, Y + 0.7, 0), debout(cone(0.1, 0.42, or, 7), X0 + 0.32, Y + 0.7, 0, [0, 0, -1.75]), debout(cone(0.075, 0.3, couleur('#a87824'), 7), X0 + 0.32, Y + 0.63, 0, [0, 0, -1.95]), deux((s) => groupe(oeuf(0.055, couleur('#f4f0e4'), [1, 1, 0.5], X0 + 0.26, Y + 0.77, s * 0.15), oeuf(0.026, couleur(NOIR), [1, 1, 0.6], X0 + 0.28, Y + 0.77, s * 0.175))), ...[0, 1, 2].map((i) => debout(cone(0.045, 0.24, jais, 5), X0 + 0.06 - i * 0.07, Y + 0.82 - i * 0.05, 0, [0, 0, 0.7 + i * 0.3])));
+      corps.add(deux((s) => groupe(...repeter(5, (i) => { const c = g.point(0.74 - i * 0.1, 0.8, s, 0.05); return debout(decoupe('plume' + i, [[0, 0], [-0.16, 0.1], [-0.62 + i * 0.03, 0.05], [-0.7 + i * 0.03, -0.06], [-0.3, -0.12], [0, -0.09]], 0.03, couleur(i % 2 ? '#2e2935' : '#242029')), c.x + 0.1, c.y + 0.06 - i * 0.012, c.z, [s * 0.5, s * -0.16, 0.1]); }))), ...[-0.3, 0, 0.3].map((a) => debout(decoupe('plumequeue', [[0, -0.07], [-0.56, -0.12], [-0.66, 0], [-0.56, 0.12], [0, 0.07]], 0.03, jais), q.x + 0.1, q.y - 0.04, 0, [PI / 2, a, 0.5])));
+      corps.add(bloc(0.24, 0.05, 0.72, planche(PONT, 10, 30), -0.2, 0.42), bloc(0.24, 0.05, 0.62, planche(PONT, 10, 30), 0.42, 0.42), tendre('corbrame', [0.5, 0.5, -0.2], [-0.8, 0.62, 0.3], planche(CLAIR, 60, 4), 0.024));
+    } });
+  /** Une sucette geante : un baton, une spirale. */
+  function sucette(r, ton) {
+    const spirale = peinte('sucette' + ton, 40, 40, (c) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const a = Math.atan2(y - 19.5, x - 19.5), d = Math.hypot(x - 19.5, y - 19.5), k = ((a / PI + 1 + d * 0.13) % 1 + 1) % 1; c.fillStyle = k < 0.5 ? ton : k < 0.58 ? '#e8d8dc' : '#fff8f8'; c.fillRect(x, y, 1, 1); } }), face = (s) => { const m = new T.Mesh(K.geo('facesucette', () => new T.CircleGeometry(1, 22)), spirale); m.scale.setScalar(r); return debout(m, 0, 1.1 + r, s * 0.075, [0, s > 0 ? 0 : PI, 0]); };
+    return groupe(rond(0.04, 0.04, 1.2, couleur('#fff8f0'), 0, 0, 0, 8), debout(rond(r, r, 0.14, couleur('#fff8f8'), 0, 0, 0, 22), 0, 1.1 + r, -0.07, [PI / 2, 0, 0]), face(1), face(-1));
+  }
+
+  // --- a l'ancre -----------------------------------------------------------------------------------------------
+  const SOBRE = F.NEUTRE, ROSEE = { teinte: '#e0487c', embleme: 'aucun' }, MARINE_L = { teinte: '#2c5890', embleme: 'aucun' }, GEANTS = { teinte: '#a8342c', embleme: 'aucun' };
+  /** Le modele d'un lieu, et le navire qui s'y trouve : sa recette, sa longueur en cases, sa livree. */
+  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE], oro_rire: ['oro_jackson', 7.6, SOBRE] };
+  const regard = (cap) => { const e = -PI / 2 - cap; return Math.atan2(Math.sin(e), Math.cos(e)) * 0.64; }; // une figure de proue tourne la tete vers nous
+  const face = (cap) => Math.atan2(Math.cos(cap) * 0.3, 0.85 - 0.3 * Math.sin(cap)) - cap; // les voiles restent tournees vers nous, quel que soit le cap
+  /** Un navire, sa flottaison a la hauteur 0. cap : ou regarde sa proue, en radians, 0 pour la droite ; gite et assiette : sa pente s'il est pris ; fixe : plus rien ne bouge que son pavillon. */
+  function mouiller(modele, { cap = 0, gite = 0, assiette = 0, fixe = false, houle = 1, phase = 0, long = null } = {}) {
+    const [cle, l, livree] = NAVIRES[modele], { corps, vergues, flamme, l: taille } = F.miniature(cle, livree), k = (long || l) / taille, pose = new T.Group(), g = new T.Group(), { helices = 0, tetes = 0 } = F.RECETTES[cle], tours = vergues.slice(0, helices);
+    corps.scale.setScalar(k); corps.position.multiplyScalar(k); pose.add(corps); pose.rotation.set(gite, 0, assiette); g.add(pose); g.rotation.y = cap; vergues.slice(helices).forEach((v, i, l) => { v.rotation.y = i >= l.length - tetes ? regard(cap) : face(cap); });
+    pose.userData.tourner = (t) => { flamme.rotation.y = Math.sin(t * 2.6 + phase) * 0.3 - cap * 0.9; tours.forEach((v, i) => { v.rotation.y = t * (i % 2 ? -4 : 4); }); if (fixe) return; pose.position.y = Math.sin(t * 0.9 + phase) * 0.035 * houle; pose.rotation.set(gite + Math.sin(t * 0.7 + phase) * 0.022 * houle, 0, assiette + Math.sin(t * 0.55 + phase) * 0.012 * houle); };
+    pose.userData.tourner(0); return groupe(g);
+  }
+  /** Ce navire du plan est-il a flot : a-t-il plus d'eau que de quai sous lui ? R : le releve du lieu. */
+  const aFlot = (R, o) => !!NAVIRES[o.modele] && repeter((o.l || 1) * (o.p || 1), (i) => R.haut(o.x + i % (o.l || 1), o.y + Math.floor(i / (o.l || 1)))).filter((h) => h === null).length * 2 > (o.l || 1) * (o.p || 1);
+  /** Le tour de la coque sur l'eau, pour l'ecume : [x1, z1, x2, z2], en cases du plan. */
+  function flottaison(o, cap = 0) {
+    const [cle, l] = NAVIRES[o.modele], { coque: c, long } = F.RECETTES[cle], k = l / long, n = 18, X0 = o.x + ((o.l || 1) - 1) / 2, Y0 = o.y + ((o.p || 1) - 1) / 2, bout = (a) => { const u = Math.cos(a), x = u * c.l * k * 0.47, z = Math.sin(a) * c.w * k * 0.82 * (u > 0 ? Math.sqrt(1 - u * u * 0.4) : 1); return [X0 + x * Math.cos(cap) + z * Math.sin(cap), Y0 - x * Math.sin(cap) + z * Math.cos(cap)]; }, p = repeter(n + 1, (i) => bout(i / n * 2 * PI)); return repeter(n, (i) => [...p[i], ...p[i + 1]]);
+  }
+
+  return { NAVIRES, mouiller, aFlot, flottaison };
+})(THREE, TEXTURES, KIT, BATI, FLOTTE3D, PAVILLONS, DRAPEAUX3D, DECOUPE3D);
 
