@@ -87,9 +87,11 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     GLISSER.brancher(page, { portrait: (id) => el('div', {}, ctx.moteur().vignette(EVOLUTIONS.image(P.membre(p, id)), 120, 122)), utile: (id, sur) => P.deposer(p, id, sur) !== p, poser: gestes.deposer }); return page;
   }
 
-  /** Ce que demande un sacre qui passe par Impel Down : le niveau et les etages, tant qu'il en manque. Une ligne, pas plus : la carte est deja pleine. */
-  const epreuves = (m, { niveau, descente: { faits, but } }) => `Souverain : ${[m.niveau < niveau ? `niv. ${niveau}` : null, faits < but ? `Impel Down ${faits}/${but}` : null].filter(Boolean).join(', ')}`;
+  /** Ce que demande un sacre qui passe par un exploit : le niveau, puis les etages d'Impel Down ou l'ile a gagner, tant qu'il en manque. Une ligne, pas plus : la carte est deja pleine. */
+  const epreuves = (m, { niveau, epreuve: { genre, faits, but, lieu } }) => `Souverain : ${[m.niveau < niveau ? `niv. ${niveau}` : null, faits >= but ? null : genre === 'ile' ? `gagner ${lieu}` : `Impel Down ${faits}/${but}`].filter(Boolean).join(', ')}`;
+  /** La meme chose en une phrase entiere, sous le doigt ou la souris. */
+  const exigence = ({ niveau, epreuve: { genre, but, lieu } }) => (genre === 'ile' ? `Il faut le niveau ${niveau}, et avoir gagné ${lieu}.` : `Il faut le niveau ${niveau}, et ${but} étages du donjon d'Impel Down pris en une seule descente.`);
 
-  return { epreuves, VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
+  return { epreuves, exigence, VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;

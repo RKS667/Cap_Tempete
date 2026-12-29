@@ -2640,6 +2640,25 @@ dialog > .pad-legende { position: fixed; }
 .reglages:has([data-champ="commandes"]) { padding: 24px 44px 20px; } .reglages:has([data-champ="commandes"])[open] { gap: 9px; } .reglages:has([data-champ="commandes"]) .reglage { min-height: 46px; padding: 3px 0; } .reglages:has([data-champ="commandes"]) section + section:not(.a-droite) { padding-top: 9px; } /* un theme de plus : la fenetre tient toujours sans defiler */
 [data-pad].au-pad .hud-conseil button::before { content: '✕ '; } [data-pad="xbox"].au-pad .hud-conseil button::before { content: 'A '; }
 
+/* L'annonce d'un chef (js/bandeau.js) : la toile porte la bande et lui, les mots sont a gauche, dans la pente. */
+.bandeau { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.bandeau.sort { opacity: 0; transform: translateX(-90px); transition: opacity .2s, transform .2s ease-in; }
+.bandeau-toile { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bandeau-mots { position: absolute; left: 62px; top: 50%; width: 610px; display: grid; gap: 8px; justify-items: start; transform: translateY(-50%) rotate(-4.01deg); transform-origin: 0 50%; visibility: hidden; }
+.bandeau.montre .bandeau-mots, .bandeau.montre .bandeau-lignes { visibility: visible; }
+.bandeau-lieu { display: inline-flex; align-items: center; gap: 12px; padding: 5px 20px 7px 12px; font: 400 22px/1.1 var(--titre); color: #fff3d6; background: linear-gradient(90deg, color-mix(in srgb, var(--halo) 70%, #1a0a08), color-mix(in srgb, var(--halo) 28%, #1a0a08)); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%); text-shadow: 0 2px 0 rgba(20, 8, 4, .7); }
+.bandeau-lieu b { font-weight: 400; color: #ffe08a; }
+.bandeau h2 { margin: 0; font: 400 92px/.96 var(--titre); color: #fff3d6; text-shadow: 0 3px 0 #120805, 0 7px 0 rgba(18, 8, 5, .75), 0 0 34px var(--halo); }
+.bandeau h2.long { font-size: 66px; } .bandeau h2.tres-long { font-size: 50px; }
+.bandeau-surnom { font: 400 27px/1.1 var(--titre); color: #ffe08a; text-shadow: 0 2px 0 #120805; }
+.bandeau-lignes { position: absolute; left: 0; right: 0; bottom: 112px; display: grid; gap: 7px; justify-items: center; text-align: center; visibility: hidden; }
+.bandeau-lignes p { max-width: 1000px; font: 500 21px/1.35 var(--texte); color: var(--craie); text-shadow: 0 2px 0 rgba(20, 8, 4, .9); } .bandeau-lignes .annonce-objectif { font: 400 25px/1.25 var(--titre); color: #ffe08a; }
+.bandeau.montre .bandeau-mots > * { animation: bandeau-mot .3s cubic-bezier(.2, 1.3, .4, 1) both; } .bandeau.montre .bandeau-mots > :nth-child(2) { animation-delay: .05s; } .bandeau.montre .bandeau-mots > :nth-child(3) { animation-delay: .16s; }
+.bandeau.montre .bandeau-lignes > * { animation: bandeau-ligne .3s ease-out .3s both; } .bandeau.montre .bandeau-lignes > :nth-child(2) { animation-delay: .48s; }
+@keyframes bandeau-mot { from { opacity: 0; transform: translateX(-120px) scale(1.12); } }
+@keyframes bandeau-ligne { from { opacity: 0; transform: translateY(14px); } }
+[data-animations="calmes"] .bandeau * { animation: none !important; }
+
 /* La version telephone : tout ce qui change par rapport a la page web. Ces styles viennent apres ceux du jeu.
    base.css : la page, le grossissement et les menus. jeu.css : le combat, les iles et la carte.
    Mesures posees par telephone/cadre.js, en px du jeu : --bx, --by : la bande libre autour du cadre ; --z : de combien grossir ce qui se lit ; --fond : de combien agrandir le decor ; --e, --c, --x0, --y0, --m : la scene.
@@ -2940,6 +2959,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .petit .attente { font-size: calc(14 * var(--p)); padding-top: calc(14 * var(--p)); }
 
 /* --- combat : annonces, conseils, bulles --- */
+.mobile .bandeau { inset: calc(-1 * var(--by)) calc(-1 * var(--bx)); } .mobile .bandeau-mots { left: calc(40px + var(--ga) * var(--z)); } .petit .bandeau-mots { scale: 1.2; } .petit .bandeau-lignes { bottom: 74px; } .petit .bandeau-lignes p { font-size: 27px; } .petit .bandeau-lignes .annonce-objectif { font-size: 31px; } /* l'annonce d'un chef (js/bandeau.js) va jusqu'aux bords, ses mots s'arretent a l'encoche */
 .mobile #scene > .annonce { --p: calc(1px / var(--k)); --ha: calc(-1 * var(--by)); left: calc(-1 * var(--bx)); right: calc(-1 * var(--bx)); } /* hors du .hud : elle n'est pas agrandie avec lui, son px d'ecran n'est pas le meme */
 .petit .annonce { font-size: calc(34 * var(--p)); } .petit .annonce p { font-size: calc(14 * var(--p)); } .petit .annonce .annonce-objectif { font-size: calc(15 * var(--p)); }
 .petit .annonce:is(.colere, .ordre) { top: calc(var(--ha) + 60 * var(--p)); font-size: calc(24 * var(--p)); } .petit .annonce:is(.colere, .ordre) p { font-size: calc(12.5 * var(--p)); }

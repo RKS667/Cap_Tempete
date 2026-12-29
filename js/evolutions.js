@@ -90,10 +90,10 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     const fin = A_PART[id] || (n < NIVEAU.longue && NIVEAU.courte[rarete]) || NIVEAU.dernier[rarete]; return Math.round(NIVEAU.premier + (fin - NIVEAU.premier) * ((rang - 1) / (n - 1)) ** NIVEAU.allure);
   }
   // --- le sacre --------------------------------------------------------------------------------------
-  // Deux personnes peuvent finir Souverain sans l'etre nees : Luffy, le heros, par ses evolutions ; Dragon, le criminel le plus recherche du monde, par son niveau et une descente a Impel Down.
-  // forme : celle qui ouvre ce rang, avec toutes les suivantes ; niveau : celui qu'il faut, sinon celui de PROMOTIONS (partie.js) ; etages : ceux du donjon a prendre en une descente ;
+  // Trois personnes peuvent finir Souverain sans l'etre nees : Luffy, le heros, par ses evolutions ; Dragon, le criminel le plus recherche du monde, par son niveau et une descente a Impel Down ; Loki, a qui son pere a laisse le trone d'Elbaf, par son niveau et la victoire sur Imu, son pire ennemi.
+  // forme : celle qui ouvre ce rang, avec toutes les suivantes ; niveau : celui qu'il faut, sinon celui de PROMOTIONS (partie.js) ; etages : ceux du donjon a prendre en une descente ; ile : celle qu'il faut avoir gagnee ;
   // grade : le nombre de promotions qui en font un Souverain ; part : ce que coutent ses evolutions a cote de celles des autres ; teinte : la couleur de son aura. Sa force de Souverain est dans regles.js, son pouvoir dans pouvoirs.js.
-  const SACRES = Object.freeze({ luffy: { forme: 'tambour', grade: 2, part: 0.5, teinte: '#ff5f78' }, dragon: { niveau: 60, etages: 7, grade: 1, teinte: '#46d694' } }), SACRE = 'sacre';
+  const SACRES = Object.freeze({ luffy: { forme: 'tambour', grade: 2, part: 0.5, teinte: '#ff5f78' }, dragon: { niveau: 60, etages: 7, grade: 1, teinte: '#46d694' }, loki: { niveau: 60, ile: 'col', grade: 1, teinte: '#a98bff' } }), SACRE = 'sacre';
   /** Ce rang lui est-il ouvert ? */
   const sacrable = (id) => Object.hasOwn(SACRES, id);
   /** Est-il devenu Souverain ? */

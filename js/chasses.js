@@ -38,7 +38,7 @@ var CHASSES = (function (D, R, SAISON) {
     return { jour, faits: paris.map((k, i) => (ici && Array.isArray(c.faits) && entier(c.faits[i], PARIS[k].but) ? c.faits[i] : 0)), prises, tout: ici && c.tout === true, total: entier(c.total, 1e6) ? c.total : 0 };
   }
   /** Ce que paie une prime. niveau : celui de l'equipage. */
-  const paie = (niveau, cle) => { const n = cle === 'chasse' ? 5 : 3; return { ecus: Math.round((40 + 13 * niveau) * n / 10) * 10, pieces: cle === 'chasse' ? 8 : 4, offertes: 0 }; }, BONUS = { ecus: 0, pieces: 10, offertes: 1 };
+  const paie = (niveau, cle) => { const n = cle === 'chasse' ? 5 : 3; return { ecus: Math.round((40 + 13 * niveau) * n / 10) * 10, pieces: cle === 'chasse' ? 14 : 6, offertes: 0 }; }, BONUS = { ecus: 0, pieces: 20, offertes: 2 };
   /** Compte un combat. Renvoie { chasses, payes: [{ cle, nom, ecus, planches, pieces, offertes }] } ; chasse : vrai si c'etait la chasse du jour, gagnee. */
   function avancer(p, x, niveau, { chasse = false, ms } = {}) {
     const l = lire(p, ms), paris = parisDu(l.jour), faits = l.faits.map((n, i) => (l.prises.includes(paris[i]) ? n : Math.min(PARIS[paris[i]].but, n + PARIS[paris[i]].compte(x)))), neuves = [...paris.filter((k, i) => !l.prises.includes(k) && faits[i] >= PARIS[k].but), ...(chasse && !l.prises.includes('chasse') ? ['chasse'] : [])], prises = [...l.prises, ...neuves], tout = prises.length > OUVERTES;

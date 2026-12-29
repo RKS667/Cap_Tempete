@@ -48,7 +48,7 @@ var AIDE = (function (MEMENTO) {
     { nom: 'Le Log Pose', regles: [
       ['Le Log Pose fou', 'Dans l\'onglet Log Pose, une fois Elbaf finie. Le voyage : dix îles au hasard, un Souverain au bout. Emmène dix personnes. À chaque étape, suis une aiguille : plus elle s\'affole, plus l\'île est dure et plus elle rapporte.'],
       ['Bonus et blessures', 'Chaque victoire donne un bonus à choisir, valable jusqu\'au retour. Entre deux îles, les PV ne reviennent qu\'un peu, et qui tombe K.O. ne se relève plus du voyage. Avant chaque combat, change d\'équipe en bas de l\'écran.'],
-      ['Le sac et les paliers', 'Au bout du voyage, le sac est à toi. Rentrer avant, ou perdre tout le monde, n\'en laisse que la moitié. Un palier gagné ouvre le suivant, plus dur, avec une contrainte de plus. Il n\'y a pas de dernier palier.'],
+      ['Le sac et les paliers', 'Au bout du voyage, le sac est à toi. Rentrer avant, ou perdre tout le monde, n\'en laisse que les trois quarts. Un palier gagné ouvre le suivant, plus dur, avec une contrainte de plus. Il n\'y a pas de dernier palier.'],
       ['Le boss de la semaine', 'Un Souverain géant, dix manches, et tout le monde au niveau 40 sans le navire. Seuls les dégâts comptent. Essaie autant que tu veux : ton meilleur assaut entre au classement, remis à zéro chaque lundi.'],
       ['Les primes du jour', 'Dès le Nouveau Monde. Deux paris à tenir dans n\'importe quel combat de l\'aventure, et une tête à prendre en un nombre de manches. Trois nouvelles primes à minuit. Les trois dans la journée paient en plus.'],
       ['La maîtrise', 'Dès le Nouveau Monde. Chaque personnage a trois défis : un titre pour ton affiche, une couleur de contour, une pose de combat. Rien de tout cela ne rend plus fort.'],

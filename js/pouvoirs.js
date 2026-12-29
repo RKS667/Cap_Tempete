@@ -15,12 +15,18 @@ var POUVOIRS = (function () {
   const adverses = (e, u, O) => O.vivants(e).filter((v) => v.camp !== u.camp), siens = (e, u, O) => O.vivants(e, u.camp).filter((v) => v.uid !== u.uid);
   const parDistance = (u, O) => (a, b) => O.distance(u, a) - O.distance(u, b);
   const enVie = (e, uid, O) => { const c = O.unite(e, uid); return c && O.vivant(c) ? c : null; };
+  /** L'orage de Loki : un coup sur `tous` fait tomber la foudre sur tous les ennemis, pour `part` du coup. gel : elle les ralentit aussi. */
+  function foudroyer(e, u, { touches, montant }, O, { tous, part, gel = false }) {
+    if (!touches.length) return e; const n = (u.memo.charge || 0) + 1; if (n < tous) return retenir(e, u, { charge: n }, O);
+    const f = O.montrer(retenir(e, u, { charge: 0 }, O), u); return adverses(f, u, O).reduce((s, c) => { const q = O.infliger(s, u, c.uid, montant * part); return gel && enVie(q, c.uid, O) ? O.poser(q, u, c.uid, 'ralenti') : q; }, f);
+  }
   /** Les PV dont on prend un pourcentage : ceux du combattant, sauf pour un colosse, dont les PV sont demesures (masse, voir colosse.js). */
   const assise = (u) => u.pvMax / (u.masse || 1);
   /** Une fois par manche, pas plus. */
   const uneFois = (e, u) => u.memo.manche !== e.manche;
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
 
+  const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
   const TEMPETE = 0.2; // ce que la tempete de Dragon fait a chacun, en part d'une attaque simple : a 0,4 il depasse tout le monde de dix niveaux
   const TOUS = {
     // --- legendes
@@ -39,7 +45,7 @@ var POUVOIRS = (function () {
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !O.terrain(e, c.x, c.y)); return l.length ? l.reduce((s, c) => O.poserSol(s, c.x, c.y, 'piege'), O.montrer(e, u)) : e; } },
     loki: { nom: 'L\'orage de Ragnir', texte: 'Tous les 3 coups portés, la foudre tombe sur tous les ennemis pour 30 % des dégâts du dernier coup.', compte: { nom: 'Orage', sur: 3 },
-      apres: (e, u, { touches, montant }, O) => { if (!touches.length) return e; const n = (u.memo.charge || 0) + 1; if (n < 3) return retenir(e, u, { charge: n }, O); const f = O.montrer(retenir(e, u, { charge: 0 }, O), u); return adverses(f, u, O).reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.3), f); } },
+      apres: (e, u, x, O) => foudroyer(e, u, x, O, { tous: 3, part: 0.3 }) },
     aokiji: { nom: 'Glace jusqu\'au cœur', texte: 'Tous ses coups ralentissent. Frapper un ennemi déjà Ralenti le gèle : Sonné à coup sûr, une fois par ennemi.',
       apres: (e0, u, { touches, avant }, O) => touches.filter((uid) => enVie(e0, uid, O) && O.unite(avant, uid).etats.ralenti && !(u.memo.vus || []).includes(uid)).reduce((s, uid) => O.poser(O.montrer(retenir(s, u, { vus: [...(O.unite(s, u.uid).memo.vus || []), uid] }, O), u), u, uid, 'sonne'), touches.reduce((s, uid) => (enVie(s, uid, O) && !O.unite(s, uid).etats.ralenti ? O.poser(s, u, uid, 'ralenti') : s), O.montrer(e0, u))) },
     kizaru: { nom: 'Vitesse de la lumière', texte: 'À la première manche, puis une manche sur trois, il joue une seconde fois après tout le monde.',
@@ -120,6 +126,8 @@ var POUVOIRS = (function () {
     // --- ceux qui le deviennent
     dragon_sacre: { sacre: true, nom: 'Tempête de la révolution', texte: 'À chaque manche, il efface tous les malus des alliés, repousse d\'une case les deux ennemis les plus proches et leur inflige 20 % d\'une attaque simple.', plus: 'le vent efface tous les malus, repousse deux ennemis et les blesse.', // les ralentir en plus le mettait vingt niveaux au-dessus de tous
       manche: (e, u, x, O) => { const libere = O.vivants(e, u.camp).reduce((s, v) => O.purger(s, v.uid), e), proches = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2); return proches.reduce((s, c) => { const q = O.pousser(s, u, c.uid, 1), la = enVie(q, c.uid, O); return la ? O.infliger(q, u, c.uid, O.estimer(q, O.unite(q, u.uid), la, 'attaque').montant * TEMPETE) : q; }, O.montrer(libere, u)); } },
+    loki_sacre: { sacre: true, nom: 'La colère de Nidhogg', texte: 'Tous les 2 coups portés, la foudre glacée tombe sur tous les ennemis : 30 % des dégâts du dernier coup, et ils sont Ralentis.', plus: 'la foudre tombe tous les 2 coups au lieu de 3, et ralentit tous les ennemis.', compte: { nom: 'Orage', sur: 2 },
+      apres: (e, u, x, O) => foudroyer(e, u, x, O, { tous: COLERE.tous, part: COLERE.part, gel: true }) },
     luffy: { sacre: true, nom: 'Tout devient caoutchouc', texte: 'Une fois par manche, le coup qu\'il reçoit rebondit : il n\'en sent que la moitié, l\'attaquant prend l\'autre. Chaque rebond : +8 % de dégâts, cinq fois au plus.',
       subit: (e, u) => (uneFois(e, u) ? 0.5 : 1), inflige: (e, u) => 1 + 0.08 * (u.memo.charge || 0),
       touche: (e, u, { a, montant }, O) => (uneFois(e, u) ? O.infliger(O.montrer(retenir(e, u, { manche: e.manche, charge: Math.min(5, (u.memo.charge || 0) + 1) }, O), u), u, a.uid, montant) : e) },

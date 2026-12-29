@@ -697,11 +697,19 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   /** Titre de l'ile, puis la rencontre et l'objectif s'il y en a : le temps de les lire. */
-  async function ouvrirCombat(racine, { titre, rencontre, objectif }) {
+  async function ouvrirCombat(racine, { titre, rencontre, objectif, presenter }) {
+    if (presenter) { await presenterChef(racine, { titre, rencontre, objectif, presenter }); await commencer(); return; }
     const lignes = [rencontre, objectif].filter(Boolean), annonce = el('div', 'annonce', titre); annonce.setAttribute('role', 'status'); annonce.append(...lignes.map((l, i) => el('p', i || !rencontre ? 'annonce-objectif' : '', l)));
     racine.append(annonce); S.passer = false; await animer(TEMPO.titre + lignes.length * TEMPO.ligne, () => S.passer, true); S.passer = true; // un clic ou une touche suffit pour passer
-    if (S.vue.prete && !S.vue.prete()) await animer(TEMPO.decor, () => S.vue.prete(), true); annonce.remove(); // un telephone lent dresse encore le decor : on ne commence pas dans le vide
-    if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis); if (!S.quitte) await montrerPouvoirs();
+    await decorPret(); annonce.remove(); await commencer();
+  }
+  /** Un telephone lent dresse encore le decor : on ne commence pas dans le vide. */
+  const decorPret = async () => { if (S.vue.prete && !S.vue.prete()) await animer(TEMPO.decor, () => S.vue.prete(), true); };
+  const commencer = async () => { if (S.e.saisis.length && !S.quitte) await plier(S.e.saisis); if (!S.quitte) await montrerPouvoirs(); };
+  /** Un chef a sa bande, a la place de l'annonce : voir bandeau.js. Un clic ou une touche la passe aussi. */
+  async function presenterChef(racine, { titre, rencontre, objectif, presenter }) {
+    const u = R.unite(S.e, 'e0'), bande = presenter({ id: u.id, image: EVOLUTIONS.image(u), nom: nomDe(u), niveau: u.niveau, lieu: titre, lignes: [rencontre, objectif].map((texte, i) => ({ texte, classe: i ? 'annonce-objectif' : '' })).filter((l) => l.texte) }, racine);
+    S.passer = false; await animer(bande.duree, () => S.passer, true); S.passer = true; await decorPret(); await bande.fermer();
   }
 
   /** Le Haki des Rois d'un combattant plie les plus faibles d'en face, avant le premier tour. */
@@ -732,6 +740,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
    * config : { joueurs, ennemis, biome, graine, titre, options, vigueur, suivre, surOption, moteur }
    * but : objectif des regles ; objectif et rencontre : phrases a afficher.
    * suivre : (etat) => [{ nom, texte, statut }], les defis a afficher.
+   * presenter : (chef, racine) => { duree, fermer }, la bande qui annonce le premier ennemi ; sans elle, une annonce simple.
    * tuto : memoire de TUTORIEL, pour un combat explique pas a pas.
    * moteur : RENDU (classique) ou VUEHD, tous deux avec creerVue(S, config).
    * boss : un chef d'ile, un amiral ou une bete : Auto y est bien moins fort.

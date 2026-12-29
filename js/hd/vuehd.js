@@ -201,7 +201,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   // Ceux a leur apogee ont un contour d'or. Celui qu'on a sacre bat du blanc a sa couleur (EVOLUTIONS.SACRES), avec une lueur dans le dos.
   const OR_APOGEE = [1.5, 1.12, 0.32], BLANC_SACRE = new T.Color(1.7, 1.6, 1.45), BATTEMENT = 520, LUEUR = { large: 1.75, haut: 1.6, force: 0.62 }; // LUEUR : large et haut, en hauteurs de corps
   /** De la plus claire a la plus sombre, pour le halo ; vive : celle du contour. */
-  const TONS_SACRE = { luffy: { halo: ['255,226,206', '255,138,128', '232,48,84', '168,16,62'], vive: new T.Color(1.7, 0.36, 0.42) }, dragon: { halo: ['232,255,236', '142,240,184', '40,186,124', '14,112,92'], vive: new T.Color(0.3, 1.6, 0.92) } }, sacreDe = (id) => Object.keys(TONS_SACRE).find((k) => id.startsWith(k));
+  const TONS_SACRE = { luffy: { halo: ['255,226,206', '255,138,128', '232,48,84', '168,16,62'], vive: new T.Color(1.7, 0.36, 0.42) }, dragon: { halo: ['232,255,236', '142,240,184', '40,186,124', '14,112,92'], vive: new T.Color(0.3, 1.6, 0.92) }, loki: { halo: ['242,236,255', '196,170,255', '126,88,232', '64,40,150'], vive: new T.Color(0.95, 0.62, 1.8) } }, sacreDe = (id) => Object.keys(TONS_SACRE).find((k) => id.startsWith(k));
   // Un halo de sa couleur aux bords trames, comme le reste du dessin : plein au milieu, puis de moins en moins de points.
   const halo = (cle, TONS) => X.texture(`halo_${cle}`, () => X.sprite(144, 144, (c) => {
     const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];

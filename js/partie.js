@@ -42,7 +42,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], col: [1.1, 1.3] },
+    chefs: { miroirs: [1.1, 1.25], golfe: [1.05, 1.12], marche: [1.05, 1.15], plateau: [1.1, 1.25], fonderie: [1.1, 1.35], quilles: [1.05, 1.3], balise: [1, 1.45], col: [2.3, 1.27] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -160,17 +160,19 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const rudesse = (difficulte, niveau, gardien) => 1 + (lireLigne(RUDESSE[gardien ? 'chef' : 'bande'], niveau) - 1) * (RUDESSE.part[difficulte] ?? 1);
   // L'alerte : sur les iles gagnees, chaque revanche reussie prepare les suivants, chaque revanche perdue les rassure. A l'equilibre, on en gagne chute sur chute + 1, deux sur trois, qu'on joue bien ou moins bien. p.alerte : de min a max, 0 au depart.
   const ALERTE = { cran: 0.035, chute: 2, min: -14, max: 30 }, alerte = (p) => (Number.isInteger(p.alerte) ? Math.min(ALERTE.max, Math.max(ALERTE.min, p.alerte)) : 0), partAlerte = (p) => alerte(p) * ALERTE.cran;
-  /** Ce que ce gardien-la a gagne de plus au Nouveau Monde : [PV, attaque]. Chaque defaite contre lui en ronge une part. */
-  const laBas = (difficulte, idIle, defaites) => (LA_BAS.chefs[idIle] || [1, 1]).map((x) => 1 + (x - 1) * (RUDESSE.part[difficulte] ?? 1) * usure(idIle, defaites));
+  /** Ce que ce gardien-la a gagne de plus au Nouveau Monde : [PV, attaque]. Chaque defaite contre lui en ronge une part, sauf s'il se bat seul : voir LASSITUDE. */
+  const seul = (idIle) => Boolean((ile(idIle) || {}).seul), laBas = (difficulte, idIle, defaites) => (LA_BAS.chefs[idIle] || [1, 1]).map((x) => 1 + (x - 1) * (RUDESSE.part[difficulte] ?? 1) * (seul(idIle) ? 1 : usure(idIle, defaites)));
+  // Un chef qui se bat seul (Imu) faiblit moins vite que les autres pendant `des` crans, puis plus vite : ses deux tours par manche ne s'usent pas, et une equipe sans grand nom restait bloquee. Mesures : recherche/71-imu-dernier-combat.md.
+  const LASSITUDE = { des: 3, part: 0.14 }, lassitude = (idIle, defaites) => (seul(idIle) ? 1 - LASSITUDE.part * Math.max(0, Math.min(faiblesseMax(idIle), faiblesse(defaites)) - LASSITUDE.des) : 1);
   /** crans : la reputation du joueur, pour un gardien. gardien : l'ile dont on affronte le gardien, ou rien. defaites : combien de fois il nous a deja repousses. Meme use, il garde plus de PV qu'une bande de son niveau. */
-  const vigueurDe = (difficulte, niveau, gardien = null, defaites = 0, crans = 0) => { const d = D.DIFFICULTES[difficulte] || D.DIFFICULTES.houle, a = ARDEUR[difficulte] || ARDEUR.houle, h = surEchelle(niveau), n = Math.min(h, ARDEUR_MAX) - 1, b = bande(difficulte, h), m = gardien ? mur(difficulte, gardien, defaites) : b, r = (gardien ? 1 + partReputation(difficulte, crans) : 1) * rudesse(difficulte, niveau, gardien), [pv, atk] = laBas(difficulte, gardien, defaites); return { ...d, pv: d.pv * (1 + a.pv * n) * Math.max(m.pv, b.pv) * r * pv, atk: d.atk * (1 + a.atk * n) * m.atk * r * atk }; };
+  const vigueurDe = (difficulte, niveau, gardien = null, defaites = 0, crans = 0) => { const d = D.DIFFICULTES[difficulte] || D.DIFFICULTES.houle, a = ARDEUR[difficulte] || ARDEUR.houle, h = surEchelle(niveau), n = Math.min(h, ARDEUR_MAX) - 1, b = bande(difficulte, h), m = gardien ? mur(difficulte, gardien, defaites) : b, r = (gardien ? 1 + partReputation(difficulte, crans) : 1) * rudesse(difficulte, niveau, gardien), [pv, atk] = laBas(difficulte, gardien, defaites).map((x) => x * lassitude(gardien, defaites)); return { ...d, pv: d.pv * (1 + a.pv * n) * Math.max(m.pv, b.pv) * r * pv, atk: d.atk * (1 + a.atk * n) * m.atk * r * atk }; };
 
   // chaque fois qu'un gardien faiblit, on a aussi un peu plus de PV contre lui : on ne reste jamais coince
   const revanche = (p, idIle) => (p.gagnees.includes(idIle) ? 0 : REVANCHE.part * Math.min(REVANCHE.max, faiblesse(defaitesContre(p, idIle)))); // une ile gagnee a son alerte
 
   /** Tout ce qu'il faut pour lancer le combat d'une ile, sauf les reglages du joueur. */
   function combatDe(p, idIle) {
-    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour ? { mot: motDeRevanche(p, i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, retour, haki: hakiDe(p, idIle), boss: !retour, defaites: defaitesContre(p, idIle), crans: retour ? 0 : cransContre(p, idIle), but: i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
+    const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle); return { ...(retour ? { mot: motDeRevanche(p, i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), gardien: retour ? null : idIle, retour, haki: hakiDe(p, idIle), boss: !retour, defaites: defaitesContre(p, idIle), crans: retour ? 0 : cransContre(p, idIle), but: retour && i.seul ? null : i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, ...(i.orage && !retour ? { orage: i.orage } : {}), terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
   const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
   /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
@@ -208,7 +210,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     if (p.gagnees.includes(idIle)) return ennemisDeRetour(p, i, max);
     const inconnus = i.ennemis.filter((id) => i.ennemis.length <= max || !possede(p, id));
     const liste = inconnus.length >= max || i.ennemis.length <= max ? inconnus : i.ennemis.filter((id) => id !== p.capitaine);
-    return niveaux(liste.slice(0, max), palier(i)).map((m, n) => habiller(i, marquer(nomSurPlace(i, n) ? { ...m, surnom: nomSurPlace(i, n) } : m, (i.marques || [])[n], n))); // chef : le nom du premier adversaire, quand il en a un a lui
+    return niveaux(liste.slice(0, max), palier(i)).map((m, n) => habiller(i, marquer({ ...m, ...(nomSurPlace(i, n) ? { surnom: nomSurPlace(i, n) } : {}), ...(i.seul ? { seul: true } : {}) }, (i.marques || [])[n], n))); // chef : le nom du premier adversaire, quand il en a un a lui
   }
 
   /** Sur une ile gagnee, un grand nom du lieu attend sa revanche avec les siens (voir rivaux.js), au niveau de l'equipe. Il peut etre a bord ; mais personne de l'equipe de combat n'est en face. */
@@ -308,15 +310,15 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Les etages d'Impel Down pris en une seule descente, au mieux. Une partie d'avant le 27/12/2026 en comptait six, qui en valent sept : voir donjon.js. */
   const etagesPris = (p) => { const { record = 0, etages } = p.donjon || {}; return !etages && record === 6 ? 7 : record; };
   /** Ce qu'un sacre demande au donjon : { faits, but }, ou null. */
-  const descenteDuSacre = (p, id) => { const { etages: but } = EVOLUTIONS.SACRES[id] || {}; return but ? { faits: Math.min(but, etagesPris(p)), but } : null; };
-  /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, les etages d'Impel Down, ou deux Souverains deja au combat avec lui. null si rien. */
-  const freinSacre = (p, m, niveau, descente) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : descente && descente.faits < descente.but ? 'etages' : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
+  const epreuveDuSacre = (p, id) => { const { etages: but, ile: lieu } = EVOLUTIONS.SACRES[id] || {}; return but ? { genre: 'etages', faits: Math.min(but, etagesPris(p)), but } : lieu ? { genre: 'ile', faits: p.gagnees.includes(lieu) ? 1 : 0, but: 1, lieu: ile(lieu).nom } : null; };
+  /** Ce qui empeche encore un sacre : la forme a atteindre, le niveau, les etages d'Impel Down ou l'ile a gagner, ou deux Souverains deja au combat avec lui. null si rien. */
+  const freinSacre = (p, m, niveau, epreuve) => (EVOLUTIONS.avantSacre(m) ? 'forme' : m.niveau < niveau ? 'niveau' : epreuve && epreuve.faits < epreuve.but ? epreuve.genre : p.equipe.includes(m.id) && !R.equipePermise(p.equipe, (id) => gradeDe(p)(id) + (id === m.id ? 1 : 0)) ? 'place' : null);
   /** Ce qui empeche encore une promotion ordinaire : des evolutions, ou le niveau. Qui a deja ete promu avant cette regle garde son rang. */
   const freinRang = (m, rang, niveau) => (EVOLUTIONS.avantRang(m, rang) ? 'forme' : m.niveau < niveau ? 'niveau' : null);
-  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions, descente } ou null. attend : ce qui manque, « niveau », « forme », « etages » ou « place ». descente : { faits, but }, pour un sacre qui passe par Impel Down. forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
+  /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions, epreuve } ou null. attend : ce qui manque, « niveau », « forme », « etages », « ile » ou « place ». epreuve : { genre, faits, but, lieu }, pour un sacre qui demande un exploit : des etages d'Impel Down, ou une ile gagnee. forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, niveau = (roi && EVOLUTIONS.SACRES[m.id].niveau) || PROMOTIONS[rang].niveau, descente = roi ? descenteDuSacre(p, m.id) : null, attend = roi ? freinSacre(p, m, niveau, descente) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
-    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang), descente };
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, niveau = (roi && EVOLUTIONS.SACRES[m.id].niveau) || PROMOTIONS[rang].niveau, epreuve = roi ? epreuveDuSacre(p, m.id) : null, attend = roi ? freinSacre(p, m, niveau, epreuve) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
+    return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang), epreuve };
   }
   /** Le rang, en rarete, qu'une forme ouvre a quelqu'un : « elite », « legende », « souverain », ou null. */
   function rangOuvert(id, f) {

@@ -116,6 +116,7 @@ var RIVAUX = (function (D, DOSSIERS, RECRUES) {
       { qui: ['lucci:eveil', 'kaku:eveil', 'stussy'], mot: 'Le CP0 cherche encore un dossier dans les décombres. Lucci a décidé que le dossier, c\'était toi.' },
     ],
     col: [
+      { qui: ['imu', 'sommers', 'killingham', 'gunko'], mot: 'Imu revient au pied de l\'arbre, et ses Chevaliers marchent devant. Cette fois encore, personne ne s\'agenouille.' },
       { qui: ['sommers', 'killingham', 'gunko'], mot: 'Les Chevaliers divins sont revenus au pied de l\'arbre. Ils n\'aiment pas qu\'une île fasse de beaux rêves.' },
       { qui: ['shamrock:elbaf', 'gunko:elbaf', 'sommers', 'killingham'], mot: 'Shamrock descend sur la plage sans se presser. Cerbère, lui, n\'a rien mangé depuis hier.' },
     ],

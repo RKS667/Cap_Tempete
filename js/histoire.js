@@ -186,7 +186,7 @@ var HISTOIRE = (function (D, GENS) {
    */
   function objectif(but, ennemis, vagues = 1, chef = '', enjeu = '') {
     const [genre, n] = (but || '').split(':'), lui = chef || D.PERSOS[ennemis[0]].nom;
-    if (genre === 'chef') return `Bats ${lui} : les autres se rendront.`;
+    if (genre === 'chef') return ennemis.length > 1 ? `Bats ${lui} : les autres se rendront.` : `Bats ${lui}.`;
     if (genre === 'chrono') return `Bats ${lui} avant la fin de la manche ${n}. ${enjeu}`.trim();
     if (genre === 'garde') return `Bats ${lui}. Un ennemi dans ${enjeu || 'la place'}, derrière toi, en fin de manche : à ${n}, c'est perdu.`;
     if (genre === 'sortie') return `Le navire accoste à la manche ${n}. Dès lors, finis une manche avec tous les tiens sur ${enjeu || 'le quai'}, derrière eux.`;

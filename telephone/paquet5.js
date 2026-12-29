@@ -1,66 +1,3 @@
-// Couleurs, lumiere et vegetation de chaque type d'ile (decors originaux de Cap Tempete).
-var AMBIANCES = (function (K) {
-  'use strict';
-  const BLES = ['#7a6a3a', '#a08a47', '#c9b25c', '#e6d58a'], PRES = ['#2c4a2a', '#3c6632', '#54823a', '#7fa84a'];
-  // Zones ecrites a la main : `sols` donne un motif et des couleurs a chaque matiere du sol peint (voir js/hd/sols.js).
-  const ROCHE = ['#5b5048', '#7a6d60', '#9a8b79', '#bcae98'], NUIT = ['#0a0c18', '#10142a', '#171d38', '#212a4c'], GROTTE = ['#232840', '#343c5c', '#4a5478', '#6a769c'];
-  /** Une piece : la lumiere vient d'en haut, le dehors reste noir. */
-  const piece = (plancher, tapis, murs, soleil, ciel) => ({ dedans: true, sol: 'planche', dessus: plancher, cote: ['#2a1a18', '#3d2822', '#54382c', '#6e4b38'], dalle: plancher, bois: true, sols: { nu: ['planche', plancher], herbe: ['planche', plancher], terre: ['planche', plancher], dalle: ['carreau', tapis], crete: ['planche', plancher] }, murs,
-    soleil, ciel, voute: ['#0d0a12', '#120d16', '#19111a', '#22161e'], astre: ['#ffffff', 0.5, 0.5, 1], nuages: ['#22161e', '#19111a', '#120d16'], loin: '#19111a', brume: ['#0d0a12', 40, 80], eau: ['#0d0a12', '#120d16', '#19111a', '#22161e'], air: ['#ffe2ac', 'poussiere', 16], bord: '#ffd9a0', props: RIEN });
-  /** soleil/ciel : lumiere ; brume : couleur, debut, fin ; eau : creux, corps, crete, ecume. */
-  const RIEN = { grand: [], moyen: [], petit: [] }, PONT = { navire: true, sol: 'planche', dessus: ['#4f3524', '#6d4a30', '#8a6240', '#a97f52'], cote: ['#33211a', '#4d3225', '#684632', '#835c40'], dalle: ['#5d3f29', '#7d5839', '#9b714a', '#b98d5e'], bois: true, coque: true, props: RIEN };
-  return {
-    // abordages : pas une ile, deux ponts bord a bord
-    large: { ...PONT, soleil: ['#ffefd0', 3, [-5, 8, 3]], ciel: ['#bfe6ff', '#7d9a9c', 1.45], voute: ['#2b7fb4', '#5fb0d2', '#a6dbe2', '#eef6dc'], astre: ['#fff6d8', 0.7, 0.5, 8], nuages: ['#ffffff', '#dfeff2', '#b3d5e0'], loin: '#7fb3bd', brume: ['#bfe4e6', 17, 40], eau: ['#155a7a', '#24819b', '#7fd6d0', '#f5fffb'], air: ['#f2ffff', 'poussiere', 34], bord: '#fff0c8' },
-    largesoir: { ...PONT, soleil: ['#ff9c62', 2.7, [-7, 5, 1.5]], ciel: ['#8f86cc', '#5b4658', 1.4], voute: ['#241f50', '#6a4580', '#d9706a', '#ffc27a'], astre: ['#ffd79a', 0.3, 0.84, 9], nuages: ['#ffb38c', '#c46f86', '#6b4a80'], loin: '#5b4270', brume: ['#d98a78', 16, 40], eau: ['#1c2150', '#3f3f78', '#e58c74', '#ffe2b4'], air: ['#ffd9a0', 'poussiere', 40], bord: '#ffbe84', etoiles: true },
-    plage: { sol: 'sable', dessus: ['#b98a52', '#d2a566', '#e4c080', '#f1d69b', '#fae7b8'], cote: ['#6e4a34', '#8e6444', '#ab7f56', '#c49b6c'], dalle: ['#8a6844', '#ab8655', '#c5a268', '#dcbf87'],
-      sols: { nu: ['sable', ['#c39455', '#dbb06d', '#ecc98a', '#f6dda9', '#fdefca']], herbe: ['herbe', ['#4a7a3a', '#679a42', '#8fbb50', '#bcd669', '#dfe98c']], terre: ['terre', ['#a87a48', '#c4955a', '#d9b074', '#ebcb95']], dalle: ['planche', ['#6b4a30', '#8c6540', '#ad8355', '#cba16f']], crete: ['herbe', ['#3f6e3a', '#588b40', '#7dab4a', '#a8c75c', '#cfdf7f']] },
-      soleil: ['#ffe9c0', 3.1, [-5, 8, 3.5]], ciel: ['#bfe9ff', '#d8b88c', 1.5], voute: ['#2f86b8', '#63b4cf', '#a9dcd9', '#fbe9bd'], astre: ['#fff3cf', 0.24, 0.6, 9], nuages: ['#ffffff', '#dcecee', '#b4d3dc'], loin: '#7fb6b8', brume: ['#bfe6e2', 15, 34], eau: ['#1b6f8c', '#2f9fae', '#8fe0d2', '#f7fff6'], air: ['#fff6d0', 'poussiere', 40], bord: '#fff0c4',
-      props: { grand: [K.palmier, K.palmier], moyen: [(g) => K.rocher(['#6b5a50', '#8a7565', '#a8937d', '#c4b197'], g, 0.9), (g) => K.barque(g), (g) => K.pileCaisses(g)], petit: [(g) => K.herbes(g, BLES), () => K.tonneau(), (g) => K.rocher(['#6b5a50', '#8a7565', '#a8937d', '#c4b197'], g, 0.4)] } },
-    mouillage: { sol: 'herbe', dessus: ['#2f6b3c', '#4a8a42', '#6faa49', '#97c457', '#c3da77'], cote: ['#5f4a3c', '#7f6450', '#a08066', '#c2a282'], dalle: ['#8d8374', '#ab9f8b', '#c8bca5', '#e2d8c2'],
-      sols: { nu: ['sable', ['#c39a62', '#dcb77b', '#ecd097', '#f7e3b3', '#fdf0cc']], herbe: ['herbe', ['#2f6b3c', '#4a8a42', '#6faa49', '#97c457', '#c3da77']], terre: ['terre', ['#a5794c', '#c0935f', '#d6ad77', '#e8c795']], dalle: ['dalle', ['#8a7f72', '#b0a491', '#cdc1aa', '#e6dcc6']], crete: ['herbe', ['#27583a', '#3b7340', '#588f45', '#7fae50', '#a9c965']] },
-      soleil: ['#fff0cf', 3.1, [-5, 8, 4]], ciel: ['#cdeaff', '#c9b48a', 1.5], voute: ['#2a86c0', '#5cb4d8', '#a5dde2', '#f2f2cf'], astre: ['#fff6d8', 0.26, 0.56, 9], nuages: ['#ffffff', '#e2f0f2', '#b9d8e2'], loin: '#74b0a8', brume: ['#c4ebe6', 20, 46], eau: ['#17759c', '#2aa6b8', '#8fe4d6', '#f7fff8'], air: ['#fffbe0', 'poussiere', 34], bord: '#fff4cc',
-      props: { grand: [K.arbre, K.arbre, K.palmier], moyen: [K.buisson, (g) => K.rocher(ROCHE, g, 0.9), (g) => K.barque(g)], petit: [(g) => K.herbes(g, PRES), () => K.tonneau(), (g) => K.rocher(ROCHE, g, 0.4)] } },
-    grotte: { sol: 'roche', dessus: GROTTE, cote: ['#141830', '#1f2542', '#2d3558', '#414b74'], dalle: ['#39415f', '#4f5979', '#6b7697', '#8f9ab8'],
-      sols: { nu: ['roche', GROTTE], herbe: ['herbe', ['#1f4a4a', '#2c6258', '#418068', '#66a57c', '#96c993']], terre: ['terre', ['#3a3a54', '#4d4d6a', '#666784', '#8687a2']], dalle: ['dalle', ['#474f6e', '#616b8c', '#7f8aab', '#a4afca']], crete: ['roche', NUIT] },
-      soleil: ['#9fb8ff', 1.15, [-3, 9, 4]], ciel: ['#6a7cd0', '#302c56', 1.55], voute: ['#070914', '#0c1022', '#141a34', '#1e2648'], astre: ['#7fd8ff', 0.72, 0.4, 2], nuages: ['#1e2648', '#141a34', '#0c1022'], loin: '#10152c', brume: ['#0c1022', 22, 48], eau: ['#0b1a36', '#14406a', '#3f9fce', '#c8f2ff'], air: ['#8fdcff', 'poussiere', 46], bord: '#9fd8ff', lampes: 3, ferme: true,
-      props: { grand: [(g) => K.rocher(GROTTE, g, 2.2), K.cristal, (g) => K.rocher(GROTTE, g, 1.7)], moyen: [K.cristal, (g) => K.rocher(GROTTE, g, 1)], petit: [(g) => K.rocher(GROTTE, g, 0.45), K.cristal] } },
-    taverne: piece(['#4c2f24', '#69432f', '#875a3d', '#a5734e'], ['#6e2a26', '#8f3a2f', '#b0503d', '#cf6f52'], { haut: '#a5543f', clair: '#bd6a4e', bas: ['#3a221c', '#52322a', '#6e4636', '#8a5c46'] }, ['#ffd9a0', 1.5, [-3, 9, 5]], ['#e0a070', '#5a3428', 1.25]),
-    entrepont: piece(['#4a2f20', '#66432d', '#83593a', '#a2744c'], ['#24505a', '#2f6b73', '#418a8e', '#6cb0ac'], { haut: '#6b4731', clair: '#7d5539', bas: ['#33201a', '#4a3024', '#644332', '#805a42'] }, ['#ffdca8', 1.7, [-3, 9, 5]], ['#d8b48c', '#4e3630', 1.25]),
-    cartes: piece(['#54402f', '#715640', '#8f7053', '#ad8d6b'], ['#24505a', '#2f6b73', '#418a8e', '#6cb0ac'], { haut: '#3f7f84', clair: '#549a9b', bas: ['#3a2c24', '#54402f', '#715640', '#8f7053'] }, ['#fff0cf', 1.9, [-3, 9, 5]], ['#d0e2dc', '#6a5240', 1.35]),
-    maison: piece(['#6a4a32', '#8a6343', '#aa7f56', '#c79d70'], ['#a8662c', '#c98540', '#e0a45a', '#f0c684'], { haut: '#d0a55a', clair: '#e2bd76', bas: ['#4a3224', '#6a4a32', '#8a6343', '#aa7f56'] }, ['#fff0c8', 2, [-3, 9, 5]], ['#f0dcb4', '#7a5638', 1.35]),
-    jungle: { sol: 'herbe', dessus: ['#2c4a2a', '#3c6632', '#54823a', '#749d45', '#9bb957'], cote: ['#3b2a22', '#553b2b', '#704f37', '#8a6647'], dalle: ['#46523f', '#5f6d50', '#7b8963', '#99a67c'],
-      sols: { nu: ['terre', ['#4f4a30', '#696139', '#857b48', '#a39a5e']], herbe: ['herbe', ['#24452c', '#336035', '#4a7f3b', '#6fa045', '#9cc05a']], terre: ['terre', ['#5b4530', '#77593b', '#93714a', '#b08d61']], dalle: ['dalle', ['#4a5644', '#657359', '#83916d', '#a5b18b']], crete: ['herbe', ['#1f3d2a', '#2c5631', '#407238', '#5f9140', '#87ad50']] },
-      soleil: ['#fff0b8', 3, [-4, 8, 2]], ciel: ['#a9cfe0', '#66703c', 1.2], voute: ['#3d8a86', '#79b896', '#bcdca2', '#f0f0be'], astre: ['#fbf6c8', 0.3, 0.62, 7], nuages: ['#f4fbe0', '#cfe6c0', '#a4cba8'], loin: '#5f9a7e', brume: ['#b5d8ae', 13, 30], eau: ['#1d5a58', '#2f8478', '#7fcfae', '#eafff0'], air: ['#e8f2a0', 'poussiere', 60], bord: '#f4ffb8', rayons: 0.5,
-      props: { grand: [K.arbre, K.arbre, K.arbre], moyen: [K.buisson, K.cloche, K.buisson], petit: [(g) => K.herbes(g, PRES), K.buisson, (g) => K.rocher(['#3c4640', '#56625a', '#737f70', '#919c86'], g, 0.45)] } },
-    port: { sol: 'pave', dessus: ['#2f2c3a', '#4a4553', '#655d69', '#83777c'], cote: ['#33293a', '#4e3d4a', '#6b5359', '#876a66'], dalle: ['#4b3429', '#684735', '#865d42', '#a47653'], bois: true, brique: true,
-      sols: { nu: ['dalle', ['#3a3648', '#585065', '#776b7b', '#978a90']], herbe: ['herbe', ['#33493f', '#456354', '#5e8061', '#83a072', '#adbd8a']], terre: ['terre', ['#4f4152', '#6b5866', '#8a7378', '#a99190']], dalle: ['planche', ['#4b3429', '#684735', '#865d42', '#a47653']], crete: ['roche', ['#2c2838', '#443c4d', '#5f5361', '#7d6d74']] },
-      soleil: ['#ff9d6e', 1.9, [-7, 5.5, -1]], ciel: ['#6f7fc4', '#5a4150', 1.35], voute: ['#1d2550', '#51407a', '#b4617c', '#ffb27a'], astre: ['#ffcf9a', 0.22, 0.8, 6], nuages: ['#f0a08c', '#a8668a', '#604a7c'], loin: '#5b4574', brume: ['#a0657f', 14, 36], eau: ['#1a2348', '#33406f', '#e08a7a', '#ffd9b0'], air: ['#ffd9a0', 'poussiere', 26], bord: '#ffb27a', etoiles: true, lampes: 3,
-      props: { grand: [K.maison, K.maison, K.maison], moyen: [(g) => K.pileCaisses(g), () => K.tonneau(), (g) => K.barque(g)], petit: [() => K.tonneau(), () => K.caisse(0.5)] } },
-    neige: { sol: 'neige', dessus: ['#a9c3d6', '#c5dae6', '#dcebf2', '#eef6f9', '#ffffff'], cote: ['#43586f', '#5c748b', '#7a94a9', '#9db4c4'], dalle: ['#6d889e', '#8ba5b8', '#a9c0ce', '#c9dae4'],
-      sols: { nu: ['neige', ['#a9c3d6', '#c5dae6', '#dcebf2', '#eef6f9', '#ffffff']], herbe: ['neige', ['#9ab7cd', '#b7cfdf', '#d0e2ec', '#e6f0f5', '#fbfdfe']], terre: ['terre', ['#8fa9bc', '#a9c0cf', '#c1d4de', '#d8e6ec']], dalle: ['dalle', ['#5f7a91', '#7f9aae', '#a2b9c8', '#c7d8e2']], crete: ['neige', ['#8eacc3', '#adc7d8', '#cbdee9', '#e4eff5', '#ffffff']], glace: ['glace', ['#7fb4d2', '#9ccbe2', '#bfe0ee', '#dcf0f7', '#ffffff']] },
-      soleil: ['#ffe4c8', 2.1, [-6, 6, 2]], ciel: ['#aecdf0', '#8098b8', 1.3], voute: ['#5f8fbd', '#93bbd6', '#cfe2ea', '#fdeee0'], astre: ['#ffffff', 0.7, 0.62, 7], nuages: ['#ffffff', '#dde9f0', '#b3cbdb'], loin: '#9dbccf', brume: ['#d3e4ec', 13, 31], eau: ['#2f5f85', '#5089a8', '#b4dcea', '#ffffff'], air: ['#ffffff', 'neige', 260], bord: '#ffffff',
-      props: { grand: [K.sapin, K.sapin, K.cristal], moyen: [K.cristal, K.sapin, (g) => K.rocher(['#4d6278', '#6b8297', '#93aaba', '#dfeaf0'], g, 0.9)], petit: [K.cristal, (g) => K.rocher(['#4d6278', '#6b8297', '#93aaba', '#dfeaf0'], g, 0.4)] } },
-    ruines: { sol: 'herbe', dessus: ['#4f5a34', '#6b743f', '#8a8a4e', '#aaa264', '#c9bd80'], cote: ['#54463f', '#726152', '#927d66', '#b19a7c'], dalle: ['#75665a', '#93806a', '#b09c7d', '#cdbb98'],
-      sols: { nu: ['terre', ['#8a7a4a', '#a59459', '#bfae6e', '#d8c88d']], herbe: ['herbe', ['#4f5a34', '#6b743f', '#8a8a4e', '#aaa264', '#c9bd80']], terre: ['terre', ['#8d6f4e', '#a88761', '#c3a37a', '#dabf98']], dalle: ['dalle', ['#75665a', '#93806a', '#b09c7d', '#cdbb98']], crete: ['herbe', ['#434d30', '#5a6338', '#767845', '#968f58', '#b5a972']] },
-      soleil: ['#ffc98a', 3, [-7, 6, 1.5]], ciel: ['#a99ad0', '#7d6a4c', 1.3], voute: ['#4a4b88', '#8d6c98', '#dd9a8a', '#ffdba0'], astre: ['#fff0c0', 0.28, 0.74, 8], nuages: ['#ffd9b4', '#d99a96', '#93749c'], loin: '#8b749c', brume: ['#e0b098', 14, 34], eau: ['#33406f', '#5b6a94', '#f0b59a', '#fff0d0'], air: ['#ffe6a8', 'poussiere', 44], bord: '#ffd79a', rayons: 0.4,
-      props: { grand: [(g) => K.colonne(['#75665a', '#93806a', '#b09c7d', '#cdbb98'], g, 1.4 + g % 3 * 0.5), () => K.arche(['#75665a', '#93806a', '#b09c7d', '#cdbb98']), (g) => K.colonne(['#75665a', '#93806a', '#b09c7d', '#cdbb98'], g, 2.3)], moyen: [(g) => K.colonne(['#75665a', '#93806a', '#b09c7d', '#cdbb98'], g + 1, 0.7), K.buisson, (g) => K.rocher(['#75665a', '#93806a', '#b09c7d', '#cdbb98'], g, 0.8)], petit: [(g) => K.herbes(g, BLES), (g) => K.rocher(['#75665a', '#93806a', '#b09c7d', '#cdbb98'], g, 0.4)] } },
-    desert: { sol: 'sable', dessus: ['#b9743a', '#d08f4b', '#e2aa61', '#efc37b', '#f8d998'], cote: ['#7a3c28', '#9a5234', '#b86b42', '#cf8654'], dalle: ['#96603a', '#b47a49', '#cd965d', '#e2b277'],
-      sols: { nu: ['sable', ['#c98545', '#dda05a', '#ebb971', '#f5d08e', '#fce6b3']], herbe: ['herbe', ['#8a7a3a', '#a89748', '#c6b45c', '#dfcd7c', '#f0e2a0']], terre: ['terre', ['#b06d3c', '#c6864e', '#d9a166', '#eabd85']], dalle: ['dalle', ['#96603a', '#b47a49', '#cd965d', '#e2b277']], crete: ['roche', ['#8a4a2e', '#a9633a', '#c67f4c', '#e0a068']], glace: ['glace', ['#d9b8a2', '#ecd3bf', '#f6e5d6', '#fdf4ea', '#ffffff']] },
-      soleil: ['#ffeccb', 2.9, [-5, 7.5, 2.5]], ciel: ['#cfe0f0', '#b87a48', 1.2], voute: ['#4f9cc0', '#8fc4c4', '#f2dca4', '#ffe9b8'], astre: ['#fffbe0', 0.72, 0.4, 8], nuages: ['#fff6dc', '#f3dcb0', '#e0bd8c'], loin: '#d3a070', brume: ['#f3d6a0', 13, 32], eau: ['#1f7f8c', '#3fa7a4', '#a8e6cc', '#fffbe8'], air: ['#ffe9b4', 'sable', 110], bord: '#fff3c8',
-      props: { grand: [K.cactus, (g) => K.rocher(['#7a3c28', '#9a5234', '#b86b42', '#cf8654'], g, 2.1), K.palmier], moyen: [K.cactus, (g) => K.rocher(['#7a3c28', '#9a5234', '#b86b42', '#cf8654'], g, 1)], petit: [(g) => K.herbes(g, BLES), (g) => K.rocher(['#7a3c28', '#9a5234', '#b86b42', '#cf8654'], g, 0.4)] } },
-    volcan: { volcan: true, sol: 'roche', dessus: ['#1e171b', '#2e2328', '#42333a', '#5a484d'], cote: ['#181115', '#271c21', '#38292e', '#4b3a3d'], dalle: ['#3a2f34', '#51444a', '#695b5f', '#837477'],
-      sols: { nu: ['roche', ['#241b20', '#382b31', '#50414a', '#6b5b61']], herbe: ['herbe', ['#3f2a22', '#5b3a28', '#7a4f31', '#9c6a3d', '#bd8a50']], terre: ['terre', ['#3b2b2e', '#533e40', '#6d5555', '#8a706c']], dalle: ['dalle', ['#3a2f34', '#574850', '#756469', '#948286']], crete: ['roche', ['#1a1317', '#2a1f25', '#3d3036', '#54454b']] },
-      soleil: ['#ffa468', 1.9, [-5, 7, 1]], ciel: ['#a0586a', '#a03c1c', 1.25], voute: ['#1b0f1e', '#4a1c2a', '#a63a26', '#ff9a4a'], astre: ['#ffb868', 0.7, 0.86, 5], nuages: ['#7a3436', '#4b2230', '#2b1624'], loin: '#4e2230', brume: ['#7c3026', 13, 32], eau: ['#5a1408', '#d8431a', '#ffb347', '#fff0a0'], lave: true, air: ['#ff9a40', 'braise', 130], bord: '#ff9a58',
-      props: { grand: [(g) => K.rocher(['#1e171b', '#33272c', '#4b3b40', '#66555a'], g, 2.3), (g) => K.rocher(['#1e171b', '#33272c', '#4b3b40', '#66555a'], g, 1.8)], moyen: [(g) => K.rocher(['#1e171b', '#33272c', '#4b3b40', '#66555a'], g, 1.1)], petit: [(g) => K.rocher(['#1e171b', '#33272c', '#4b3b40', '#66555a'], g, 0.5)] } },
-    tempete: { sol: 'roche', dessus: ['#262c44', '#363e5a', '#4c5676', '#69749a'], cote: ['#1d2136', '#2b314b', '#3c4462', '#525c7e'], dalle: ['#33303f', '#4a4552', '#645b63', '#807476'], bois: true,
-      sols: { nu: ['roche', ['#2a3150', '#3d4768', '#556086', '#7480a8']], herbe: ['herbe', ['#26424a', '#34595c', '#48766f', '#6b9885', '#97b9a0']], terre: ['terre', ['#3b3f5c', '#525775', '#6d7390', '#8d94ae']], dalle: ['planche', ['#33303f', '#4f4855', '#6d6168', '#8d7f80']], crete: ['roche', ['#1f2440', '#2f3755', '#434c70', '#5d678f']] },
-      soleil: ['#b4ccff', 2.5, [-4, 8, -1.5]], ciel: ['#6d82d0', '#30385c', 1.35], voute: ['#0d1230', '#222c5c', '#4a5a94', '#97a8d8'], astre: ['#eef4ff', 0.34, 0.42, 5], nuages: ['#6474ac', '#3e4a80', '#262f5c'], loin: '#33406e', brume: ['#5363a0', 13, 33], eau: ['#141c40', '#2a3b70', '#8fa8e8', '#e8f0ff'], air: ['#cfdcff', 'pluie', 300], bord: '#c4d6ff', etoiles: true, spirale: true, lampes: 1,
-      props: { grand: [K.epave, K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 1.8)], moyen: [(g) => K.pileCaisses(g), K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.9)], petit: [() => K.tonneau(), (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.4)] } },
-  };
-})(KIT);
-
-;
 // Le greement des abordages : deux ponts cote a cote, leurs mats, leurs voiles. Les navires de la carte : flottille3d.js.
 var NAVIRE3D = (function (T, X, K, N) {
   'use strict';
@@ -8006,4 +7943,183 @@ var HORIZONS3D = (function (T, X, AMERS) {
 
   return { GENRES, monter, peindre, appreter, L, H, LIGNE, PAS, HAUT_MER };
 })(THREE, TEXTURES, AMERS);
+
+;
+// Monte une zone ecrite a la main : relief, mer, vegetation, maisons ou piece, meubles, objets et lumieres. Meme interface que ILE3D.
+var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
+  'use strict';
+
+  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
+  /** Un modele du jeu, avec des images aussi fines que le sol, quelle que soit sa taille. */
+  const batir = (nom, o) => FINESSE3D.affiner(MODELES[nom](o));
+  const VENT = { value: 0 }, teintees = new WeakMap(), VARIANTES = 6;
+  /** Couleurs d'un lieu : celles de son climat, retouchees par l'ile, a son heure (js/heures.js). nom : sous lequel ranger ses images. */
+  function teindre(ile) {
+    const climat = ile.interieur || ile.biome, a = AMBIANCES[climat]; if (!ile.teintes && !ile.tenue && !ile.heure) return { nom: climat, a };
+    if (!teintees.has(ile)) teintees.set(ile, { nom: ile.teintes ? climat + '_' + (ile.palette || ile.semis) : climat, a: vetir({ ...a, ...ile.teintes, ...ile.heure, sols: { ...a.sols, ...(ile.teintes || {}).sols } }, ile.tenue) }); return teintees.get(ile);
+  }
+  /** La tenue du lieu (js/tenues.js) : le motif de ses paves, dans ses couleurs a lui, et l'habit de la piece. */
+  function vetir(a, tenue) { if (!tenue) return a; const { paves, mousse, mosaiques, murs, habit } = tenue; return { ...a, sols: Object.fromEntries(Object.entries(a.sols).map(([k, [motif, tons, ...plus]]) => [k, [paves[k] || motif, tons, ...plus]])), mousse, mosaiques, murs: murs || a.murs, habit }; }
+  /** Un decor du semis de l'ile. genre : 'grand' ou 'moyen' ; v : sa variante. La meme place donne toujours le meme. */
+  const semer = (nom, genre, v) => { const l = SEMIS[nom][genre]; return FINESSE3D.affiner(l[v % l.length](v)); }, varianteEn = (x, y) => (((x * 7 + y * 13 + (x * y) % 5) % VARIANTES) + VARIANTES) % VARIANTES;
+
+  // --- fondre : une seule figure par matiere ---------------------------------------------
+  /** Regroupe les morceaux immobiles d'un decor : moins de figures a dessiner. */
+  function fondre(racine) {
+    racine.updateMatrixWorld(true); const lots = new Map(), g = new T.Group();
+    racine.traverse((o) => { if (!o.isMesh) return; const cle = o.material.uuid + o.castShadow; if (!lots.has(cle)) lots.set(cle, []); lots.get(cle).push(o); });
+    lots.forEach((l) => { const m = new T.Mesh(coudre(l), l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; g.add(m); }); return g;
+  }
+  /** Toutes les figures en une seule, chacune a sa place dans le monde. Tableaux a leur taille d'avance : un lieu en coud des milliers. */
+  function coudre(figures) {
+    let points = 0, coins = 0; figures.forEach(({ geometry: g }) => { const n = g.attributes.position.count; points += n; coins += g.index ? g.index.count : n; });
+    const pos = new Float32Array(points * 3), nor = new Float32Array(points * 3), uv = new Float32Array(points * 2), idx = points > 65535 ? new Uint32Array(coins) : new Uint16Array(coins), ton = figures.some((o) => o.geometry.attributes.color) ? new Float32Array(points * 3).fill(1) : null; let v = 0, c = 0;
+    figures.forEach((o) => {
+      const { attributes: a, index } = o.geometry, p = a.position.array, q = a.normal.array, n = a.position.count, e = o.matrixWorld.elements, det = o.matrixWorld.determinant(), miroir = det < 0, sens = miroir ? -1 : 1, f = [[4, 8], [8, 0], [0, 4]].flatMap(([i, j]) => [e[i + 1] * e[j + 2] - e[i + 2] * e[j + 1], e[i + 2] * e[j] - e[i] * e[j + 2], e[i] * e[j + 1] - e[i + 1] * e[j]].map((k) => k * sens)); // f : ce que deviennent les normales, a un facteur pres
+      for (let k = 0, i = v * 3; k < n * 3; k += 3, i += 3) {
+        const x = p[k], y = p[k + 1], z = p[k + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]), r = q[k], s = q[k + 1], t = q[k + 2], nx = f[0] * r + f[3] * s + f[6] * t, ny = f[1] * r + f[4] * s + f[7] * t, nz = f[2] * r + f[5] * s + f[8] * t, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        pos[i] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[i + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[i + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; nor[i] = nx / l; nor[i + 1] = ny / l; nor[i + 2] = nz / l;
+      }
+      if (a.uv) uv.set(a.uv.array.subarray(0, n * 2), v * 2); if (ton && a.color) ton.set(a.color.array.subarray(0, n * 3), v * 3); // une figure unie n'a pas toujours de reperes d'image
+      const total = index ? index.count : n, i = index ? index.array : null; for (let k = 0; k < total; k++) { const j = miroir && k % 3 ? k - k % 3 + 3 - k % 3 : k; idx[c + k] = v + (i ? i[j] : j); } v += n; c += total; // une figure en miroir a ses faces retournees : on les remet a l'endroit, sinon elles sont dans le noir
+    });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('normal', new T.BufferAttribute(nor, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2)); if (ton) g.setAttribute('color', new T.BufferAttribute(ton, 3)); g.setIndex(new T.BufferAttribute(idx, 1)); return g;
+  }
+
+  // --- ce qui bouge dans le decor : ailes de moulin, fumees, drapeaux, tetes de tournesol ---------------
+  const ESSAIS = [0.3, 1.7]; // deux instants, en secondes : une piece qui bouge n'y est pas au meme endroit
+  const toursDe = (q) => { const l = []; q.traverse((o) => { if (o.userData.tourner) l.push(o.userData.tourner); }); return l; };
+  /** Sort d'un modele les pieces qui bougent, pour fondre le reste avec le decor. Renvoie { tours, porteurs, cousus } : ce qu'il faut rejouer a chaque image, et ce qu'il faut poser dans la scene. */
+  function detacher(q, tours = toursDe(q)) {
+    if (!tours.length) return { tours, porteurs: [], cousus: [] };
+    const releve = (t) => { tours.forEach((f) => f(t)); const l = new Map(); q.traverse((o) => { o.updateMatrix(); l.set(o, o.matrix.elements.join() + (o.isMesh ? '/' + o.geometry.attributes.position.version : '')); }); return l; }, [a, b] = ESSAIS.map(releve), bouge = (o) => a.get(o) !== b.get(o), mobiles = [], voir = (o) => { if (bouge(o)) mobiles.push(o); else o.children.slice().forEach(voir); };
+    voir(q); tours.forEach((f) => f(0)); q.updateMatrixWorld(true); const cousus = [];
+    const porteurs = mobiles.filter((o) => o !== q).map((o) => {
+      const g = new T.Group(); o.parent.matrixWorld.decompose(g.position, g.quaternion, g.scale); o.removeFromParent(); g.add(o); let seul = !o.isMesh; o.traverse((e) => { if (e !== o && bouge(e)) seul = false; });
+      if (seul && o.children.length > 1) { const l = new T.Group(); o.children.slice().forEach((e) => l.add(e)); fondre(l).children.slice().forEach((e) => { cousus.push(e.geometry); o.add(e); }); } return g;
+    }); return { tours, porteurs, cousus };
+  }
+
+  // --- herbes folles ---------------------------------------------------------------------------
+  const CASES_TOUFFE = 8, COTE_TOUFFE = 16;
+  /** Huit petits dessins cote a cote : quatre herbes, trois fleurs, une touffe de sable. */
+  function imageTouffes(herbe, sable) {
+    const FLEURS = [['#e8604c', '#ffc2b0'], ['#f4c84a', '#fff2b8'], ['#b98ae6', '#ecd6ff']];
+    return X.sprite(CASES_TOUFFE * COTE_TOUFFE, COTE_TOUFFE, (c) => { for (let k = 0; k < CASES_TOUFFE; k++) { const d = X.des(k * 11 + 5), r = k === 7 ? sable : herbe, x0 = k * COTE_TOUFFE; for (let i = 0; i < 9; i++) { const x = 3 + d() * 10, h = 5 + d() * (k > 3 && k < 7 ? 6 : 8), penche = (d() - 0.5) * 5; for (let y = 0; y < h; y++) { c.fillStyle = r[Math.min(r.length - 1, Math.floor(y / h * r.length))]; c.fillRect(x0 + Math.max(0, Math.min(15, Math.round(x + (y / h) ** 2 * penche))), 15 - y, 1, 1); } } if (k > 3 && k < 7) for (let i = 0; i < 4; i++) { const x = x0 + 2 + Math.floor(d() * 11), y = 2 + Math.floor(d() * 6), [t, clair] = FLEURS[k - 4]; c.fillStyle = t; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = clair; c.fillRect(x, y, 1, 1); } } });
+  }
+  /** Fait onduler les brins : le pied ne bouge pas. */
+  function onduler(m) {
+    m.onBeforeCompile = (s) => { s.uniforms.vent = VENT; s.vertexShader = 'uniform float vent;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.x += sin(vent * 1.7 + position.x * 1.3 + position.z * .8) * .05 * uv.y;'); };
+    m.customProgramCacheKey = () => 'herbes'; return m;
+  }
+  function gazon(R, a, biome, alea) {
+    const pos = [], uv = [], nor = [], idx = [], piquer = (x, y, k, taille) => { const X0 = R.versX(x), Z0 = R.versZ(y), h = R.cime(x, y), n = pos.length / 3; [[-0.5, 1], [0.5, 1], [-0.5, 0], [0.5, 0]].forEach(([u, v]) => { pos.push(X0 + u * taille, h - 0.02 + v * taille, Z0); uv.push((k + 0.5 + u) / CASES_TOUFFE, v); nor.push(0, 0.9, 0.44); }); idx.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); };
+    for (let y = R.y0; y < R.y1; y++) for (let x = R.x0; x < R.x1; x++) {
+      const c = R.signe(x, y), vert = a.sols.crete[0] === 'herbe' && c === '^', n = c === ';' ? 4 : c === '"' ? (alea() < 0.4 ? 1 + Math.floor(alea() * 2) : 0) : c === ',' ? 2 : vert && alea() < 0.4 ? 1 : 0; if (R.haut(x, y) === null) continue;
+      for (let i = 0; i < n; i++) piquer(x + (alea() - 0.5) * 0.86, y + (alea() - 0.5) * 0.8, c === ',' ? 7 : c === ';' && i ? 4 + Math.floor((alea() * 1.6 + x * 0.7 + y * 0.4) % 3) : Math.floor(alea() * 4), 0.36 + alea() * 0.16);
+    }
+    if (!idx.length) return null; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new T.Mesh(g, onduler(new T.MeshLambertMaterial({ map: X.texture('touffes' + biome, () => imageTouffes(a.sols.herbe[1], ['#8a7a42', '#b09a55', '#d6c27c']), { repete: false }), alphaTest: 0.5, side: T.DoubleSide }))); m.receiveShadow = true; m.frustumCulled = false; return m;
+  }
+
+  // --- grands decors --------------------------------------------------------------------------------
+  const FEUILLAGES = [['#1f4a33', '#2d6238', '#478542', '#76ab4c', '#abd062'], ['#23503a', '#336b3e', '#539147', '#86b84f', '#bfdb6c'], ['#2a4d30', '#437036', '#6a9740', '#97b94c', '#c6d368']];
+  /** T et m du plan, puis les collines autour, avec les decors propres a l'ile. */
+  function* planterSemis(R, alea, semis) {
+    const l = [], prises = new Set(), places = [], noter = (...x) => places.push(x), poser = (genre, x, y) => { const q = K.groupe(semer(semis, genre, varianteEn(x, y))); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); l.push({ g: q, l: genre === 'grand' ? 2.2 : 1, p: 0, h: genre === 'grand' ? 2.6 : 0.8 }); };
+    R.lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (c === 'T') noter('grand', x, y); else if (c === 'm') noter('moyen', x, y); })); const { foret } = SEMIS[semis];
+    if (foret) parcourirCollines(R, alea, foret, prises, (x, y, grand) => noter(grand ? 'grand' : 'moyen', x, y)); for (const place of places) { yield; poser(...place); } return l;
+  }
+  /** Places boisees des falaises, assez loin les unes des autres. Les deux rendus les tirent de la meme facon. */
+  function parcourirCollines(R, alea, part, prises, f) { const cache = CACHETTES.masque(R.lue.objets); for (let y = R.y0 + 1; y < R.y1; y++) for (let x = R.x0; x < R.x1; x++) { if (R.signe(x, y) !== '^' || [-1, 0, 1].some((i) => prises.has(x + i + ',' + y) || prises.has(x + i + ',' + (y - 1)))) continue; if (alea() < part) { prises.add(x + ',' + y); const grand = alea() < 0.7; if (!cache(x, y)) f(x, y, grand); } } }
+  /** Arbres du plan et de la foret autour ; e : la place que chacun cache derriere lui. */
+  function* planter(R, a, alea, semis) {
+    if (semis) return yield* planterSemis(R, alea, semis); const l = [], ajouter = (o, x, y, e) => { const q = K.groupe(o); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); l.push({ g: q, ...e }); }, vert = a.sols.crete[0] === 'herbe', ARBRE = { l: 2.6, p: 0, h: 3 };
+    const arbre = (x, y) => { const k = Math.floor(alea() * 5), o = K.arbre(k, FEUILLAGES[(x + y * 3 + 99) % 3]); o.scale.setScalar(0.92 + alea() * 0.22); return o; };
+    for (const m of R.lue.meubles) if (m.meuble === 'arbre') { yield; ajouter(arbre(m.x, m.y), m.x, m.y, ARBRE); } for (const [y, ligne] of R.lue.plan.entries()) { yield; [...ligne].forEach((c, x) => { if (c === 'T') ajouter(vert ? K.palmier(Math.floor(alea() * 4)) : K.rocher(a.dessus, x, 1.8), x, y, { l: 2.4, p: 0, h: 3 }); }); }
+    if (!vert) return l; const prises = new Set(), cache = CACHETTES.masque(R.lue.objets);
+    for (let y = R.y0; y < R.y1; y++) { yield; for (let x = R.x0; x < R.x1; x++) {
+      const dans = x >= 0 && y >= 0 && x < R.lue.l && y < R.lue.h, c = R.signe(x, y); if ((dans && c !== '^') || !'^";'.includes(c) || (y >= R.lue.h - 1)) continue; if ([-1, 0, 1].some((i) => prises.has(x + i + ',' + y) || prises.has(x + i + ',' + (y - 1)))) continue;
+      if (alea() < (c === '^' ? 0.3 : 0.2)) { prises.add(x + ',' + y); if (!cache(x, y)) ajouter(alea() < 0.75 ? arbre(x, y) : K.buisson(Math.floor(alea() * 4), FEUILLAGES[(x + 50) % 3]), x, y, ARBRE); }
+    } }
+    return l;
+  }
+
+  // --- objets ---------------------------------------------------------------------------------------------
+  const centre = (R, o) => [R.versX(o.x) + ((o.l || 1) - 1) / 2, R.versZ(o.y) + ((o.p || 1) - 1) / 2];
+  const HAUT_CACHETTE = 1.7; // ce que le mur du fond d'une cachette peut cacher derriere lui
+  /** Hauteur ou poser un objet : une chaine et une barque a flot sont sur l'eau, une barque tiree au sec est sur sa quille. */
+  const altitude = (R, o) => (RADE3D.aFlot(R, o) ? EAU : o.modele === 'chaine' || o.meuble === 'chaine' ? EAU + 0.06 : !BARQUES3D.embarcation(o) ? R.sousPieds(o.x, o.y) : R.haut(o.x, o.y) === null ? EAU + 0.06 : R.sousPieds(o.x, o.y) + BARQUES3D.CALE);
+  /** Fleche au sol, vers une autre zone. */
+  function fleche(sens) { const m = new T.Mesh(K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), K.materiau('fleche', () => new T.MeshBasicMaterial({ map: X.texture('chevron', X.chevron, { repete: false }), transparent: true, opacity: 0.75, depthWrite: false, color: new T.Color('#fff2c4').multiplyScalar(1.3) }))), q = K.groupe(m); m.position.y = 0.03; m.rotation.y = { nord: 0, sud: Math.PI, est: -Math.PI / 2, ouest: Math.PI / 2 }[sens] || 0; q.userData = { fleche: m }; return q; }
+  function murCreux(a) { const q = K.groupe(K.bloc(1, 1.72, 0.96, K.matiere('creux', () => X.MOTIFS.roche(a.cote, 77)))); for (let i = 0; i < 4; i++) q.add(K.bloc(0.03, 0.3 - i * 0.04, 0.02, K.lueur('#8fdcff', 1.1), -0.24 + i * 0.16, 0.36 + i * 0.27, 0.49)); return q; }
+  const NEUTRES = ['porte', 'repere'];
+  /** Le modele d'un objet du plan, ou null s'il n'y a rien a montrer. */
+  function modeler(a, o) {
+    if (NEUTRES.includes(o.genre) && !o.modele) return null; if (o.genre === 'coffre' && !o.modele) return CACHETTES3D.coffre(a, o); if (o.genre === 'passage') return fleche(o.sens); if (o.type === 'mur') return murCreux(a);
+    const lettre = { rocher: 'R', ronces: 'V', grille: 'S' }[o.type]; if (lettre) return ILE3D.OBSTACLES[lettre](a); if (o.genre === 'bateau') { const q = ILE3D.OBJETS.bateau(a); q.position.y = 0; return q; } const faire = MODELES[o.modele || o.type] || ILE3D.OBJETS[o.genre]; if (!faire) throw new Error(`Objet sans modele : ${o.cle}`); return FINESSE3D.affiner(faire(o.modele || o.type ? o : a));
+  }
+
+  // --- assemblage ---------------------------------------------------------------------------------------------
+  const TEINTE_LAMPE = '#ffb45e', FORCE_LAMPE = 9;
+  const clarte = (hex) => { const [r, v, b] = X.rvb(hex); return (0.3 * r + 0.59 * v + 0.11 * b) / 255; };
+  /** Part de la force des lampes dans un lieu : selon l'heure, et selon la clarte de son sol. */
+  function eclairement(a) {
+    const heure = a.dedans || a.ferme ? 1 : BATI.grandJour(a) ? DEHORS.jour : DEHORS.nuit, tons = (a.sols.dalle && !a.dedans ? a.sols.dalle : a.sols.nu)[1], moyenne = tons.reduce((n, c) => n + clarte(c), 0) / tons.length;
+    return heure * Math.max(PALEUR.moins, Math.min(PALEUR.plus, PALEUR.de - PALEUR.perte * moyenne));
+  }
+  /** Points lumineux d'un modele pose. cle : l'objet qui les porte ; selon : il faut encore qu'on l'ait allume. */
+  function eclats(q, cle, part) { q.updateMatrixWorld(true); const l = []; q.traverse((o) => { const d = o.userData.lampe; if (d) l.push({ lieu: o.localToWorld(new T.Vector3(d[0], d[1], d[2])).toArray(), teinte: d[3] || TEINTE_LAMPE, force: (d[4] || FORCE_LAMPE) * part, cle, selon: Boolean(o.userData.selon) }); }); return l; }
+  /** Une lampe n'eclaire que si l'objet qui la porte est la, et allume quand il peut s'eteindre. */
+  const brille = ({ cle, selon }, etats) => { const e = cle && etats[cle]; return !cle || Boolean(e && (selon ? e.allume : e.visible)); };
+
+  /** A faire avant de batir quoi que ce soit dans un lieu : ses pierres et ses vitres suivent son climat et son heure. */
+  function preparer(a) { PIERRES3D.climat(a.dedans || a.ferme ? null : a.sols || null); BATI.eclairer(!BATI.grandJour(a)); }
+  const RECUL = { mer: 2, terre: -1.5 }, reculDe = (a) => (a.horizon.mer === false ? RECUL.terre : RECUL.mer); // en cases, du bout de la terre au tableau du lointain ; au milieu des terres, il la touche
+  /** La mer va jusqu'au pied du tableau du lointain, s'il y en a un ; sinon elle se perd dans la brume. */
+  const etendue = (R, a) => { if (!a.horizon) return { p: R.lue.h + 50, z: 0 }; const nord = R.versZ(R.y0) - reculDe(a), sud = R.lue.h / 2 + 25; return { p: sud - nord, z: (nord + sud) / 2 }; };
+  const cielDe = (a) => ({ brume: a.brume[0], voute: a.voute, ...a.horizon });
+  /** Batit un lieu, morceau par morceau. objets : ceux du plan qui ne sont pas des personnages. */
+  function* dresser(ile, objets, graine) { const { a } = teindre(ile), travail = assembler(ile, objets, graine); for (;;) { preparer(a); const p = travail.next(); if (p.done) return p.value; yield; } } // entre deux morceaux, un autre lieu a pu changer le climat des pierres et l'heure des vitres
+  const construire = (...x) => X.finir(dresser(...x));
+  function* assembler(ile, objets, graine) {
+    const lue = PLANS.lire(ile), { nom: biome, a } = teindre(ile), dedans = Boolean(a.dedans); if (a.horizon && !dedans) yield* HORIZONS3D.appreter(cielDe(a));
+    const alea = X.des(graine), R = RELIEF3D.relever(lue, graine, dedans, !RELIEF3D.sauvage(a), a.nord); yield; const scene = new T.Scene(), sol = yield* RELIEF3D.dresser(R, a, biome), jour = DECOR3D.lumieres(a), poses = new Map(), fixe = K.groupe(sol.gradins), vifs = [], pendus = [], lampes = [], cheminees = [], part = eclairement(a);
+    const fumer = (q) => !ile.sansFumee && q.traverse((o) => { const f = o.userData.fumee, v = f && o.localToWorld(new T.Vector3(...f)).toArray(); if (v && !cheminees.some((w) => Math.hypot(w[0] - v[0], w[2] - v[2]) < 1)) cheminees.push(v); }); // les etats d'un meme objet se partagent une cheminee
+    const cousus = [], mouvants = [], coller = (racine) => { const g = fondre(racine); cousus.push(...g.children.map((m) => m.geometry)); return g; }, degager = (q) => { const d = detacher(q); mouvants.push(...d.tours); cousus.push(...d.cousus); return d.porteurs; }; // les formes propres a ce lieu, a rendre en partant
+    yield; const distance = dedans ? null : RELIEF3D.distance(R, sol.rive); yield; const mer = dedans ? null : DECOR3D.construireMer(a, (x, z) => distance(x, z) * ECUME, { cadre: { x: R.versX(R.x0) - BORDURE, z: R.versZ(R.y0) - BORDURE, l: R.x1 - R.x0 + BORDURE * 2, p: R.y1 - R.y0 + BORDURE * 2 }, l: lue.l + 60, ...etendue(R, a), niveau: EAU, astre: a.horizon && a.horizon.astre }); yield; const horizon = a.horizon && !dedans ? HORIZONS3D.monter({ ciel: cielDe(a), z: R.versZ(R.y0) - reculDe(a), niveau: EAU, eau: a.eau, brume: a.brume }) : null;
+    scene.fog = new T.Fog(a.brume[0], a.brume[1], a.brume[2]); scene.background = new T.Color(a.voute[0]); scene.add(jour.groupe, sol.groupe); if (mer) scene.add(mer); if (horizon) { scene.background = new T.Color(a.brume[0]); scene.add(horizon.groupe); } yield; if (dedans) fixe.add(MURS3D.murer(R, a, biome)); (ile.tapis || []).forEach((t) => { const q = MOBILIER.tapis(t), [x, z] = centre(R, t); q.position.set(x, 0, z); fixe.add(q); });
+    yield; const herbes = gazon(R, a, biome, alea); if (herbes) scene.add(herbes); yield; if (!dedans) R.falaises.eboulis().forEach(({ x, y, tour, taille }) => { const q = K.rocher(a.cote, tour, taille); q.position.set(R.versX(x), EAU - 0.12, R.versZ(y)); fixe.add(q); });
+
+    lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (R.signe(x, y) !== '=' ) return; const q = ILE3D.ponton(); q.position.set(R.versX(x), 0, R.versZ(y)); q.rotation.y = R.signe(x - 1, y) === '=' || R.signe(x + 1, y) === '=' ? 0 : Math.PI / 2; fixe.add(q); }));
+    for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else { degager(q).forEach((o) => scene.add(o)); fixe.add(q); } }
+    const grands = yield* planter(R, a, alea, ile.semis); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: 3.1, x, z, y: q.position.y }); }
+    for (const m of lue.meubles) { if (!m.voile) continue; yield; const q = K.groupe(batir(m.meuble, m)), [x, z] = centre(R, m), y = R.sousPieds(m.x, m.y); q.position.set(x, y, z); lampes.push(...eclats(q, null, part)); grands.push({ g: coller(q), l: m.l, p: 1, h: HAUT_CACHETTE, x, z, y }); } grands.forEach((v) => scene.add(v.g));
+    for (const o of objets) { yield; const modele = modeler(a, o), barque = BARQUES3D.embarcation(o), flotte = barque && R.haut(o.x, o.y) === null; if (!modele) continue; if (barque) BARQUES3D.ranger(R, o, modele); const pose = K.groupe(modele), [x, z] = centre(R, o); pose.position.set(x, altitude(R, o), z); lampes.push(...eclats(pose, o.cle, part)); fumer(pose); const { aplomb } = modele.userData, fond = o.fige && !aplomb, mobiles = fond ? degager(pose) : [], q = fond ? coller(pose) : pose; if (fond) mobiles.forEach((v) => q.add(v)); else mouvants.push(...toursDe(modele).filter((f) => f !== modele.userData.tourner)); if (aplomb) pendus.push(aplomb); q.userData = { ...modele.userData, depart: { x: o.x, y: o.y, px: x, pz: z } }; scene.add(q); poses.set(o.cle, q); if (flotte) vifs.push({ q, u: {}, base: q.position.y, flotte }); } yield; scene.add(coller(fixe)); yield;
+
+    const base = jour.soleil.position.clone(), suivre = (x, z) => { const px = Math.round(x * 4) / 4, pz = Math.round(z * 4) / 4; jour.soleil.position.set(base.x + px, base.y, base.z + pz); jour.soleil.target.position.set(px, 0, pz); };
+    let eclat = 0; const plantes = grands.filter((v) => v.x === undefined).map((v) => v.g), vivre = dedans || a.ferme ? null : VIE3D.peupler(scene, { cheminees, large: auLarge(largeDe(R), horizon, R), fleurs: fleursDe(R) });
+    const animer = (t, calme) => {
+      const tt = calme ? 0 : t; if (horizon) eclat = horizon.animer(t, calme); VENT.value = tt; DRAPEAUX3D.souffler(tt); if (mer) mer.material.uniforms.temps.value = tt; if (vivre) vivre.animer(tt); mouvants.forEach((f) => f(tt)); if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.018; });
+      vifs.forEach(({ q, u, base: y, flotte }, i) => { if (flotte) { q.position.y = y + Math.sin(tt * 1.3 + i * 2) * 0.05; q.rotation.z = Math.sin(tt * 0.9 + i) * 0.03; } danser(u, t, calme); }); poses.forEach((q) => { const u = q.userData; if (u.tourner) u.tourner(tt); if (u.fleche && !calme) u.fleche.scale.setScalar(0.94 + Math.sin(t * 3) * 0.06); danser(u, t, calme); });
+    };
+    const liberer = () => { scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose(); }); if (horizon) horizon.liberer(); if (mer) { mer.geometry.dispose(); mer.material.uniforms.rive.value.dispose(); mer.material.dispose(); } if (herbes) { herbes.geometry.dispose(); herbes.material.dispose(); } if (vivre) vivre.liberer(); sol.liberer(); cousus.forEach((g) => g.dispose()); poses.forEach((q) => q.userData.liberer && q.userData.liberer()); };
+    return { scene, ambiance: a, poses, grands, pendus, lampes, suivre, animer, liberer, horizon, eclat: () => eclat, fond: dedans ? 0 : R.versZ(R.y0), versX: R.versX, versZ: R.versZ, hauteur: R.sousPieds, surface: R.surface, etages: etagesDe(R), cadre: ile.cadre || cadrer(lue, dedans, ile.pente !== undefined, horizon) };
+  }
+  function danser(u, t, calme) { if (u.flotteur && !calme) u.flotteur.position.y = 0.78 + Math.sin(t * 1.6) * 0.05; }
+  /** Un coin de mer au-dessus duquel tournent les oiseaux, ou null. */
+  /** Avec un horizon, des mouettes passent aussi dans le ciel, au bout de la terre. */
+  const auLarge = (large, horizon, R) => (large && horizon ? { ...large, nord: R.versZ(R.y0) } : large);
+  function largeDe(R) { const l = R.lue.plan.flatMap((ligne, y) => [...ligne].map((c, x) => ({ c, x, y }))).filter(({ c }) => c === '~'); if (l.length < 40) return null; const m = (k) => l.reduce((n, q) => n + q[k], 0) / l.length; return { x: R.versX(m('x')), z: R.versZ(m('y')) - 2 }; }
+  const fleursDe = (R) => [...R.lue.meubles.filter((m) => m.meuble === 'massif'), ...R.lue.plan.flatMap((ligne, y) => [...ligne].map((c, x) => ({ c, x, y }))).filter(({ c, x, y }) => c === ';' && (x + y * 3) % 5 === 0)].map((m) => [R.versX(m.x), R.haut(m.x, m.y) || 0, R.versZ(m.y)]);
+  /** Hauteurs de sol presentes, de la plus haute a la plus basse : pour savoir quelle case est sous le pointeur. */
+  const etagesDe = (R) => [...new Set((R.lue.relief || ['0']).flatMap((l) => [...l].map(Number)))].sort((a, b) => b - a).map((n) => n * DECOR3D.MARCHE);
+  const COURSE_PENCHEE = 0.6; // en cases : une image qui penche pousse les coins dehors, la camera va donc un peu plus loin
+  /** Camera d'une zone : angle, distance, et limites de son trajet pour ne pas sortir du decor. */
+  function cadrer({ l, h }, dedans, penche, horizon) { const serre = (n, marge) => Math.max(0, n / 2 - marge), cote = 5.6 - (penche ? COURSE_PENCHEE : 0); return dedans ? { angle: 36, y: 0.85, z: 0.1, d: 13.6, x0: -serre(l, cote), x1: serre(l, cote), z0: -serre(h, 3.6), z1: serre(h, 3.6) } : { angle: 33, y: 0.8, z: -0.7, d: 15, x0: -serre(l, 5), x1: serre(l, 5), z0: -serre(h, 3), z1: serre(h, 2.5), ...(horizon ? { nord: { angle: 15, y: 1.7, d: 0.8, part: 0.8 } } : {}) }; }
+
+  /** Pour le rendu classique : un meuble, une maison ou un objet, seul, sans rien autour. */
+  const modele = (a, o) => (o.meuble ? batir(o.meuble, o) : o.genre ? modeler(a, o) : batir(o.modele, o));
+  return { construire, dresser, preparer, brille, fondre, modele, FEUILLAGES, teindre, semer, varianteEn, parcourirCollines, VARIANTES };
+})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
 

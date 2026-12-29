@@ -1,9 +1,9 @@
-// Le sacre : le jour ou quelqu'un devient Souverain. L'ecran s'eteint, les tambours montent, ou le vent pour Dragon, puis lui, en grand, avec ce qu'il y gagne. Les regles sont dans evolutions.js, regles.js et partie.js.
+// Le sacre : le jour ou quelqu'un devient Souverain. L'ecran s'eteint, les tambours montent, ou le vent pour Dragon, ou l'orage pour Loki, puis lui, en grand, avec ce qu'il y gagne. Les regles sont dans evolutions.js, regles.js et partie.js.
 var SACRE = (function (D, R, DONS, ENTREE) {
   'use strict';
 
   /** mot : ce que le monde en dit ; battement : le son qui monte, de plus en plus vite. */
-  const SCENES = { luffy: { mot: 'Le monde a un nouvel Empereur', battement: 'coeur' }, dragon: { mot: 'Le vent tourne, et le monde l\'entend', battement: 'vent' } };
+  const SCENES = { luffy: { mot: 'Le monde a un nouvel Empereur', battement: 'coeur' }, dragon: { mot: 'Le vent tourne, et le monde l\'entend', battement: 'vent' }, loki: { mot: 'Elbaf a de nouveau un roi', battement: 'orage' } };
   const forces = (m) => R.statsAuNiveau(m.id, m.niveau, DONS.actifs(m), m.grade);
   /** Ce qu'il y gagne, en clair : [[quoi, combien]]. */
   function gains(avant, apres) { const a = forces(avant), b = forces(apres); return [['Force', `${a.pvMax} à ${b.pvMax} PV, ${a.atk} à ${b.atk} att., ${a.def} à ${b.def} déf.`]]; }

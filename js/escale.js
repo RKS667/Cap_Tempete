@@ -219,8 +219,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(p, l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresser(p, l, 1) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
+  // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
   function renforts(p, o) {
-    const seule = estSeul(o) || o.genre === 'gardien' || o.but || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o); if (seule || haki < RENFORTS.des) return [];
+    const seule = estSeul(o) || o.genre === 'gardien' || o.but || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
+    if (o.renfort) return [o.renfort.map((x) => { const [id, forme, marque] = x.split(':'); return P.aguerrir({ ...P.marquer({ id, niveau: niveauDuel(p, o) }, marque), ...(forme ? { forme } : {}) }, haki, P.LA_BAS.bandes); })]; if (seule || haki < RENFORTS.des) return [];
     const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n); return [Array.from({ length: RENFORTS.nombre }, (_, k) => { const { id, surnom, forme } = liste[(g + k + 1) % liste.length], niveau = Math.max(1, n - 1); return P.aguerrir(P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau, grade: P.gradeAttendu(id, niveau) }, null, g + k + 2), haki, P.LA_BAS.bandes); })];
   }
   const venir = (p, o) => (o.troupe ? troupe(p, o) : o.genre === 'gardien' ? P.ennemisDe(p, p.escale.ile) : o.genre === 'rencontre' ? [P.marquer({ id: recrue(p, o), niveau: P.palier(P.ile(p.escale.ile)) })] : bande(p, o));

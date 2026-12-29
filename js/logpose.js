@@ -5,11 +5,11 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
   'use strict';
 
   const ILES = 10, PLACES = 10, CHEFS = [4], PART_PRET = 0.5, EGAL = { pv: 1, atk: 1 }; // CHEFS : les etapes ou un gardien barre toutes les routes ; PART_PRET : a bord, chacun a au moins la moitie de ses evolutions et de ses talents
-  const SOINS = { combat: 0.08, reserve: 0.15 }, FUITE = 0.25, PERDU = 0.5; // ce que les PV reprennent entre deux iles ; ce que coute un combat rompu ; la part du sac qu'on garde sans atteindre la derniere ile
+  const SOINS = { combat: 0.08, reserve: 0.15 }, FUITE = 0.25, PERDU = 0.75; // ce que les PV reprennent entre deux iles ; ce que coute un combat rompu ; la part du sac qu'on garde sans atteindre la derniere ile
   // le danger voulu a chaque etape, face a la meilleure equipe du depart, reposee : voir DANGER. Mesures : recherche/52-log-pose.md
   const VISE = [0.22, 0.245, 0.265, 0.285, 0.295, 0.31, 0.33, 0.35, 0.37, 0.4], FOLLE = 1.25, PAR_PALIER = 0.022, TREMPE = [0.2, 40], CORPS = 1.15;
-  const NAVIRE = { ecus: (n) => 40 + 13 * n, pieces: 4.5 }, PARTS = { calme: 1, folle: 2.2, gardien: 4, boss: 16 }, PAR_PALIER_GAIN = 0.12, OFFERTES = { gardien: 1, boss: 3 }, XP = 0.35; // les gains se comptent en navires, comme au donjon
-  const PREMIERE = { offertes: 3, pieces: 20 }; // la premiere victoire a chaque palier
+  const NAVIRE = { ecus: (n) => 40 + 13 * n, pieces: 7 }, PARTS = { calme: 1, folle: 2.2, gardien: 4, boss: 16 }, PAR_PALIER_GAIN = 0.12, OFFERTES = { gardien: 2, boss: 5 }, XP = 0.35; // les gains se comptent en navires, comme au donjon
+  const PREMIERE = { offertes: 5, pieces: 40 }; // la premiere victoire a chaque palier
 
   /** Chaque palier garde les contraintes d'avant. Au-dela du dernier, seule la force des ennemis monte encore. */
   const PALIERS = [

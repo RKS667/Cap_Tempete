@@ -58,7 +58,7 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
     }
     async function combattre() {
       const p = DONJON.engager(jeu.partie()), x = DONJON.etage(p), k = x.rang - 1; jeu.avancer(p, true);
-      const r = await jeu.livrer({ id: DONJON.ILE, biome: x.biome }, DONJON.combat(p), { titre: x.dernier ? x.nom : `${majuscule(nomEtage(k))} : ${x.nom}`, note: 'Si tu perds ou si tu abandonnes, le sac est perdu.', air: 'gardien', lieu: DONJON.lieu(k), fiche: { genre: 'donjon', lieu: `etage${x.rang}` } });
+      const r = await jeu.livrer({ id: DONJON.ILE, biome: x.biome }, DONJON.combat(p), { titre: x.dernier ? x.nom : `${majuscule(nomEtage(k))} : ${x.nom}`, note: 'Si tu perds ou si tu abandonnes, le sac est perdu.', air: 'gardien', lieu: DONJON.lieu(k), fiche: { genre: 'donjon', lieu: `etage${x.rang}` }, chef: x.dernier });
       if (r.issue !== 'victoire') { perdu(p, x, r.issue); return; }
       const g = DONJON.gagner(p, r); jeu.avancer(g.p, true); jeu.noter.contrats(g.payes);
       if (g.fini) { fond(g); return; } jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); palier({ arrivee: g.gain });

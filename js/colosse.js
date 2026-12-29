@@ -21,7 +21,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS) {
   ];
   /** Les paliers : la part de ses PV qu'il faut lui prendre, et ce que cela paie, une fois par semaine. */
   const PALIERS = [
-    { part: 0.05, nom: 'Une égratignure', gain: { ecus: 3, pieces: 8, offertes: 0 } }, { part: 0.12, nom: 'Il t\'a remarqué', gain: { ecus: 4, pieces: 12, offertes: 1 } }, { part: 0.25, nom: 'Il recule', gain: { ecus: 5, pieces: 16, offertes: 1 } }, { part: 0.42, nom: 'Il pose un genou', gain: { ecus: 6, pieces: 22, offertes: 2 } }, { part: 0.65, nom: 'La mer s\'en souviendra', gain: { ecus: 8, pieces: 30, offertes: 3 } },
+    { part: 0.05, nom: 'Une égratignure', gain: { ecus: 4, pieces: 12, offertes: 1 } }, { part: 0.12, nom: 'Il t\'a remarqué', gain: { ecus: 6, pieces: 18, offertes: 1 } }, { part: 0.25, nom: 'Il recule', gain: { ecus: 8, pieces: 26, offertes: 2 } }, { part: 0.42, nom: 'Il pose un genou', gain: { ecus: 10, pieces: 36, offertes: 3 } }, { part: 0.65, nom: 'La mer s\'en souviendra', gain: { ecus: 14, pieces: 50, offertes: 4 } },
   ];
   const semaine = (ms) => SAISON.semaine(ms), entier = (n, max = 1e9) => Number.isInteger(n) && n >= 0 && n <= max;
   const duJour = (ms) => LISTE[semaine(ms) % LISTE.length];
