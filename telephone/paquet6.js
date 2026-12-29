@@ -5316,7 +5316,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, EPREUVES, ARBIT
     /** Note la case ou l'on se tient. Vrai si elle mene ailleurs. */
     function suivreCase() { const c = MARCHE.caseDe(P.ici); if (cle(c) === cle(jeu.pos())) return false; jeu.poser(c); P.refus = null; const o = jeu.lire().objets.find((q) => q.genre === 'passage' && q.x === c.x && q.y === c.y && jeu.actif(q)); if (o) sortir(o); return Boolean(o); }
     /** Marcher contre une porte suffit pour entrer. */
-    function pousser() { const c = MARCHE.caseDe(P.ici), o = P.ici.y < c.y - 0.12 && Math.abs(P.ici.x - c.x) < 0.42 && jeu.lire().objets.find((q) => q.genre === 'porte' && q.x === c.x && q.y === c.y - 1 && jeu.actif(q)); if (!o || P.refus === o.cle) return false; P.refus = o.cle; franchirPorte(o); return Boolean(o.vers); }
+    function pousser() { const o = MARCHE.porteDevant(jeu.lire().objets.filter((q) => q.genre === 'porte' && jeu.actif(q)), P.ici, jeu.passe); if (!o || P.refus === o.cle) return false; P.refus = o.cle; franchirPorte(o); return Boolean(o.vers); }
 
     /** Une bande touche l'equipage : le combat commence. */
     function guetter() {
@@ -10437,7 +10437,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-29 23:02' };
+var EDITION = { version: '2026-12-29 23:21' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

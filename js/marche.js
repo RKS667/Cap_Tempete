@@ -53,6 +53,18 @@ var MARCHE = (function () {
     const fin = trace[trace.length - 1]; return { x: fin.x, y: fin.y, dx: 0 };
   }
 
-  return { RAYON, caseDe, glisser, droite, cheminer, marquer, derriere };
+  // Jusqu'ou, de cote, on peut pousser une porte : celle d'une maison, un peu plus que son battant ; une arche ou un portail (modele), toute son ouverture, piliers compris. seuil : il faut s'etre avance d'autant dans la case d'en bas ; dessous : deja sous l'arche, a cote du battant.
+  const PORTES = { maison: 0.65, arche: 1.1, seuil: 0.12, dessous: 0.1 };
+  /** La porte que l'on pousse en montant depuis `ici`, la plus proche de cote, ou null. passe(a, b) : va-t-on d'une case a sa voisine ? */
+  function porteDevant(portes, ici, passe) {
+    const c = caseDe(ici), devant = portes.filter((o) => {
+      const ecart = Math.abs(ici.x - o.x), arche = Boolean(o.modele), bas = o.y + 1; if (ecart > (arche ? PORTES.arche : PORTES.maison)) return false;
+      const pousse = c.y === bas ? ici.y < bas - PORTES.seuil : arche && c.y === o.y && c.x !== o.x && ici.y > o.y - PORTES.dessous;
+      return pousse && (c.x === o.x || passe({ x: c.x, y: bas }, { x: o.x, y: bas }));
+    });
+    return devant.reduce((a, o) => (a && Math.abs(ici.x - a.x) <= Math.abs(ici.x - o.x) ? a : o), null);
+  }
+
+  return { RAYON, PORTES, caseDe, glisser, droite, cheminer, marquer, derriere, porteDevant };
 })();
 if (typeof module !== 'undefined') module.exports = MARCHE;
