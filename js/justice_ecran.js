@@ -15,14 +15,14 @@ var JUSTICE_ECRAN = (function (D, P, JUSTICE, ROKUSHIKI, DONS, EVOLUTIONS) {
     const carte = (p, c, art) => el('article', { classe: 'serie-carte' }, el('h3', {}, nomArt(art)), el('p', {}, texteDe(art)), el('div', { classe: 'serie-pour' }, el('small', {}, 'Pour qui ?'), el('div', {}, ...siens(p, c).map((m) => el('button', { classe: 'nu', disabled: m.arts.includes(art), title: m.arts.includes(art) ? `${D.PERSOS[m.id].nom} l'a déjà` : `Donner à ${D.PERSOS[m.id].nom}`, 'aria-label': `Donner ${nomArt(art)} à ${D.PERSOS[m.id].nom}`, clic: () => poursuivre(JUSTICE.prendre(p, art, m.id)) }, tete(m.image, D.PERSOS[m.id].rang, 50))))));
     return {
       M: JUSTICE, cle: 'justice', titre: 'Le tribunal d\'Enies Lobby', sorte: 'La grande porte', bouton: 'Passer la porte', regles: REGLES, zone: (k) => JUSTICE.TOURS[k].ou[0], images: (p) => p.equipe.map((id) => P.imageDe(p, id)), entrer: JUSTICE.entrer,
-      prix: () => [['haki armement', 'Haki de l\'Armement', 'Au bout, à chaque fois : +12 % d\'attaque pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque combat']],
+      prix: () => [['haki armement', 'Éveil du Haki de l\'Armement', 'Au bout, à chaque fois : +12 % d\'attaque pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque combat']],
       noeuds: (p, c) => JUSTICE.TOURS.map((t, k) => ({ nom: t.nom, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && k <= c.fait ? image(c.gens[k][0]) : null })),
       equipe: (p, c) => el('ul', { classe: 'serie-gens' }, ...siens(p, c).map((m) => el('li', {}, tete(m.image, D.PERSOS[m.id].rang, 54), el('div', {}, el('b', {}, D.PERSOS[m.id].nom), el('span', {}, ...(m.arts.length ? m.arts.map((a) => el('i', { title: texteDe(a) }, nomArt(a))) : [el('small', {}, 'Pas encore d\'amélioration')])))))),
       palier: (p, c) => ({ k: c.fait, titre: JUSTICE.TOURS[c.fait].nom, texte: MOTS[c.fait] }),
       choix: (p, c) => (c.choix.length ? { k: Math.max(0, c.fait - 1), titre: 'Une amélioration', mots: 'Touche celui ou celle qui la reçoit. Elle dure jusqu\'au dernier combat.', cartes: c.choix.map((a) => carte(p, c, a)) } : null),
       combat: (p, c) => ({ k: c.fait, titre: `${JUSTICE.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 6 }),
       perdu: (c) => `${nomDe(c.gens[c.fait][0])} referme le dossier. Vous avez tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${JUSTICE.TOTAL}. On vous jette dehors par la grande porte.`,
-      fin: (g) => ({ titre: 'Le tribunal est tombé !', mots: 'Dix fois, on a lu votre condamnation. Dix fois, il a fallu refaire la feuille. Là-haut, le drapeau brûle.', lots: g.eveil ? [['Haki de l\'Armement', 'choisis chez qui il s\'éveille.']] : [] }),
+      fin: (g) => ({ titre: 'Le tribunal est tombé !', mots: 'Dix fois, on a lu votre condamnation. Dix fois, il a fallu refaire la feuille. Là-haut, le drapeau brûle.', lots: g.eveil ? [['Éveil du Haki de l\'Armement', 'choisis chez qui il s\'éveille.']] : [] }),
     };
   };
   return { fiche };

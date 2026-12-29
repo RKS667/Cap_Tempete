@@ -24,6 +24,8 @@ var LEVEE = (function (T, LUEURS) {
   const demiTours = (haut) => (haut >= SEUIL_SCENE ? 5 : 1);
 
   const teinte = (n) => T.RARETES[T.ORDRE[Math.max(0, Math.min(T.ORDRE.length - 1, n))]].couleur;
+  /** Ce que l'affiche montre de sa rarete a cet instant : son halo et sa gemme. Avant le premier rang, la meme chose pour toutes. pres : le rang suivant palpite. */
+  const couleurs = (q, pres = false) => (q.rang < 0 ? { halo: teinte(0), gemme: '' } : { halo: teinte(q.rang + (pres ? 1 : 0)), gemme: teinte(q.rang + (pres ? 1 : 0)) });
   /** La salle derriere l'affiche. Des Élite, elle se tait et s'eteint avant chaque rang : tout se joue dans le noir. */
   function peindre(c, ms, q) {
     c.fillStyle = `rgba(9,3,4,${0.86 * q.vol})`; c.fillRect(0, 0, LUEURS.L, LUEURS.H); if (q.rang < 0) return;
@@ -51,7 +53,8 @@ var LEVEE = (function (T, LUEURS) {
       const etoiles = T.ORDRE.map(() => el('i', {})), mot = el('p', { classe: 'levee-mot' }), eclair = el('i', { classe: 'levee-eclair' }), garde = scene ? 0 : TEMPS.garde * (vite ? VITE : 1), apres = d.fin + garde, tours = demiTours(d.haut);
       const cadre = dans.getBoundingClientRect(), echelle = cadre.width / dans.offsetWidth || 1, r = source.getBoundingClientRect(), depart = { x: (r.left + r.width / 2 - cadre.left - cadre.width / 2) / echelle, y: (r.top + r.height / 2 - cadre.top - cadre.height / 2) / echelle, s: r.width / echelle / TAILLE.large };
       let debut = null, avance = 0, heure = 0, vu = -1, coeur = 0, tourne = false, montre = false, sorti = false; carte.tabIndex = -1; carte.classList.add('la'); source.classList.add('partie');
-      const tenter = (q) => { const pres = q.essai > 0.5 && Math.sin(heure / 34) > 0.1, ton = teinte(q.rang + (pres ? 1 : 0)); if (q.rang >= 0) { carte.style.setProperty('--gemme', ton); carte.style.setProperty('--halo', ton); } etoiles.forEach((e, n) => { e.className = n <= q.rang ? 'prise' : n === q.rang + 1 && q.essai > 0.15 ? `tente${pres ? ' vive' : ''}` : ''; }); };
+      const tenter = (q) => { const pres = q.essai > 0.5 && Math.sin(heure / 34) > 0.1, ton = couleurs(q, pres); carte.style.setProperty('--gemme', ton.gemme); carte.style.setProperty('--halo', ton.halo); etoiles.forEach((e, n) => { e.className = n <= q.rang ? 'prise' : n === q.rang + 1 && q.essai > 0.15 ? `tente${pres ? ' vive' : ''}` : ''; }); };
+      tenter(etat(d, 0)); // l'affiche arrive avec la couleur de sa vraie rarete : elle la perd avant de se montrer
       const prendre = (q) => { vu = q.rang; coeur = 0; const cle = T.ORDRE[vu]; n.dataset.rang = cle; n.style.setProperty('--halo', teinte(vu)); mot.textContent = T.RARETES[cle].nom; mot.classList.remove('prend'); void mot.offsetWidth; mot.classList.add('prend'); fissurer(fentes, vu, LUEURS.eclaircir(teinte(vu), 0.35)); jouer(`cran_${cle}`); };
       /** Place l'affiche : le vol, le tremblement avant un rang, le sursaut quand il cede, le tour, puis le retour. */
       function placer(q) {
@@ -74,6 +77,6 @@ var LEVEE = (function (T, LUEURS) {
     });
   }
 
-  return { TEMPS, VITE, deroule, etat, demiTours, montrer };
+  return { TEMPS, VITE, deroule, etat, couleurs, demiTours, montrer };
 })(typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'));
 if (typeof module !== 'undefined') module.exports = LEVEE;

@@ -4,8 +4,8 @@ var HAKI_EVEILLE = (function () {
   'use strict';
 
   const LISTE = {
-    armement: { nom: 'Haki de l\'Armement éveillé', court: 'l\'Armement', effet: { atk: 1.12 }, lieu: 'Enies Lobby' },
-    observation: { nom: 'Haki de l\'Observation éveillé', court: 'l\'Observation', effet: { def: 1.2 }, lieu: 'Skypiea' },
+    armement: { nom: 'Éveil du Haki de l\'Armement', court: 'l\'Armement', effet: { atk: 1.12 }, lieu: 'Enies Lobby' },
+    observation: { nom: 'Éveil du Haki de l\'Observation', court: 'l\'Observation', effet: { def: 1.2 }, lieu: 'Skypiea' },
   };
   /** Les eclairs qu'on peut montrer. il : les Hakis qu'il faut avoir eveilles ; rois : il faut le Haki des Rois, voir rire.js. */
   const ECLAIRS = {

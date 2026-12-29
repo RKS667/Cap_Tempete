@@ -7815,6 +7815,8 @@ var LEVEE = (function (T, LUEURS) {
   const demiTours = (haut) => (haut >= SEUIL_SCENE ? 5 : 1);
 
   const teinte = (n) => T.RARETES[T.ORDRE[Math.max(0, Math.min(T.ORDRE.length - 1, n))]].couleur;
+  /** Ce que l'affiche montre de sa rarete a cet instant : son halo et sa gemme. Avant le premier rang, la meme chose pour toutes. pres : le rang suivant palpite. */
+  const couleurs = (q, pres = false) => (q.rang < 0 ? { halo: teinte(0), gemme: '' } : { halo: teinte(q.rang + (pres ? 1 : 0)), gemme: teinte(q.rang + (pres ? 1 : 0)) });
   /** La salle derriere l'affiche. Des Élite, elle se tait et s'eteint avant chaque rang : tout se joue dans le noir. */
   function peindre(c, ms, q) {
     c.fillStyle = `rgba(9,3,4,${0.86 * q.vol})`; c.fillRect(0, 0, LUEURS.L, LUEURS.H); if (q.rang < 0) return;
@@ -7842,7 +7844,8 @@ var LEVEE = (function (T, LUEURS) {
       const etoiles = T.ORDRE.map(() => el('i', {})), mot = el('p', { classe: 'levee-mot' }), eclair = el('i', { classe: 'levee-eclair' }), garde = scene ? 0 : TEMPS.garde * (vite ? VITE : 1), apres = d.fin + garde, tours = demiTours(d.haut);
       const cadre = dans.getBoundingClientRect(), echelle = cadre.width / dans.offsetWidth || 1, r = source.getBoundingClientRect(), depart = { x: (r.left + r.width / 2 - cadre.left - cadre.width / 2) / echelle, y: (r.top + r.height / 2 - cadre.top - cadre.height / 2) / echelle, s: r.width / echelle / TAILLE.large };
       let debut = null, avance = 0, heure = 0, vu = -1, coeur = 0, tourne = false, montre = false, sorti = false; carte.tabIndex = -1; carte.classList.add('la'); source.classList.add('partie');
-      const tenter = (q) => { const pres = q.essai > 0.5 && Math.sin(heure / 34) > 0.1, ton = teinte(q.rang + (pres ? 1 : 0)); if (q.rang >= 0) { carte.style.setProperty('--gemme', ton); carte.style.setProperty('--halo', ton); } etoiles.forEach((e, n) => { e.className = n <= q.rang ? 'prise' : n === q.rang + 1 && q.essai > 0.15 ? `tente${pres ? ' vive' : ''}` : ''; }); };
+      const tenter = (q) => { const pres = q.essai > 0.5 && Math.sin(heure / 34) > 0.1, ton = couleurs(q, pres); carte.style.setProperty('--gemme', ton.gemme); carte.style.setProperty('--halo', ton.halo); etoiles.forEach((e, n) => { e.className = n <= q.rang ? 'prise' : n === q.rang + 1 && q.essai > 0.15 ? `tente${pres ? ' vive' : ''}` : ''; }); };
+      tenter(etat(d, 0)); // l'affiche arrive avec la couleur de sa vraie rarete : elle la perd avant de se montrer
       const prendre = (q) => { vu = q.rang; coeur = 0; const cle = T.ORDRE[vu]; n.dataset.rang = cle; n.style.setProperty('--halo', teinte(vu)); mot.textContent = T.RARETES[cle].nom; mot.classList.remove('prend'); void mot.offsetWidth; mot.classList.add('prend'); fissurer(fentes, vu, LUEURS.eclaircir(teinte(vu), 0.35)); jouer(`cran_${cle}`); };
       /** Place l'affiche : le vol, le tremblement avant un rang, le sursaut quand il cede, le tour, puis le retour. */
       function placer(q) {
@@ -7865,7 +7868,7 @@ var LEVEE = (function (T, LUEURS) {
     });
   }
 
-  return { TEMPS, VITE, deroule, etat, demiTours, montrer };
+  return { TEMPS, VITE, deroule, etat, couleurs, demiTours, montrer };
 })(typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof LUEURS !== 'undefined' ? LUEURS : require('./lueurs.js'));
 if (typeof module !== 'undefined') module.exports = LEVEE;
 
@@ -9095,14 +9098,14 @@ var JUSTICE_ECRAN = (function (D, P, JUSTICE, ROKUSHIKI, DONS, EVOLUTIONS) {
     const carte = (p, c, art) => el('article', { classe: 'serie-carte' }, el('h3', {}, nomArt(art)), el('p', {}, texteDe(art)), el('div', { classe: 'serie-pour' }, el('small', {}, 'Pour qui ?'), el('div', {}, ...siens(p, c).map((m) => el('button', { classe: 'nu', disabled: m.arts.includes(art), title: m.arts.includes(art) ? `${D.PERSOS[m.id].nom} l'a déjà` : `Donner à ${D.PERSOS[m.id].nom}`, 'aria-label': `Donner ${nomArt(art)} à ${D.PERSOS[m.id].nom}`, clic: () => poursuivre(JUSTICE.prendre(p, art, m.id)) }, tete(m.image, D.PERSOS[m.id].rang, 50))))));
     return {
       M: JUSTICE, cle: 'justice', titre: 'Le tribunal d\'Enies Lobby', sorte: 'La grande porte', bouton: 'Passer la porte', regles: REGLES, zone: (k) => JUSTICE.TOURS[k].ou[0], images: (p) => p.equipe.map((id) => P.imageDe(p, id)), entrer: JUSTICE.entrer,
-      prix: () => [['haki armement', 'Haki de l\'Armement', 'Au bout, à chaque fois : +12 % d\'attaque pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque combat']],
+      prix: () => [['haki armement', 'Éveil du Haki de l\'Armement', 'Au bout, à chaque fois : +12 % d\'attaque pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque combat']],
       noeuds: (p, c) => JUSTICE.TOURS.map((t, k) => ({ nom: t.nom, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && k <= c.fait ? image(c.gens[k][0]) : null })),
       equipe: (p, c) => el('ul', { classe: 'serie-gens' }, ...siens(p, c).map((m) => el('li', {}, tete(m.image, D.PERSOS[m.id].rang, 54), el('div', {}, el('b', {}, D.PERSOS[m.id].nom), el('span', {}, ...(m.arts.length ? m.arts.map((a) => el('i', { title: texteDe(a) }, nomArt(a))) : [el('small', {}, 'Pas encore d\'amélioration')])))))),
       palier: (p, c) => ({ k: c.fait, titre: JUSTICE.TOURS[c.fait].nom, texte: MOTS[c.fait] }),
       choix: (p, c) => (c.choix.length ? { k: Math.max(0, c.fait - 1), titre: 'Une amélioration', mots: 'Touche celui ou celle qui la reçoit. Elle dure jusqu\'au dernier combat.', cartes: c.choix.map((a) => carte(p, c, a)) } : null),
       combat: (p, c) => ({ k: c.fait, titre: `${JUSTICE.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 6 }),
       perdu: (c) => `${nomDe(c.gens[c.fait][0])} referme le dossier. Vous avez tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${JUSTICE.TOTAL}. On vous jette dehors par la grande porte.`,
-      fin: (g) => ({ titre: 'Le tribunal est tombé !', mots: 'Dix fois, on a lu votre condamnation. Dix fois, il a fallu refaire la feuille. Là-haut, le drapeau brûle.', lots: g.eveil ? [['Haki de l\'Armement', 'choisis chez qui il s\'éveille.']] : [] }),
+      fin: (g) => ({ titre: 'Le tribunal est tombé !', mots: 'Dix fois, on a lu votre condamnation. Dix fois, il a fallu refaire la feuille. Là-haut, le drapeau brûle.', lots: g.eveil ? [['Éveil du Haki de l\'Armement', 'choisis chez qui il s\'éveille.']] : [] }),
     };
   };
   return { fiche };
@@ -9162,14 +9165,14 @@ var ORDALIES_ECRAN = (function (D, P, ORDALIES, EVOLUTIONS) {
     const porte = (p, c, n) => { const s = ORDALIES.SALLES[n], faite = c.ordre.includes(n), chef = c.gens[n][0]; return el('article', { classe: `serie-carte porte ${s.cle}${faite ? ' faite' : ''}` }, el('small', {}, `Salle de ${s.de}`), el('h3', {}, s.nom), el('p', {}, s.regle), el('div', { classe: 'serie-garde' }, tete(image(chef), D.PERSOS[chef.id].rang, 50), el('span', {}, faite ? 'Franchie' : `Gardée par ${D.PERSOS[chef.id].nom}`)), b(faite ? 'Franchie' : 'Pousser la porte', () => poursuivre(ORDALIES.pousser(p, n), 'porte'), '', { disabled: faite })); };
     return {
       M: ORDALIES, cle: 'ordalies', titre: 'Les épreuves de Skypiea', sorte: 'Upper Yard', bouton: 'Monter dans la barque', regles: REGLES, zone: (n) => ORDALIES.SALLES[n].ou[0], images: (p) => p.equipe.map((id) => P.imageDe(p, id)), entrer: ORDALIES.entrer,
-      prix: () => [['haki observation', 'Haki de l\'Observation', 'Au bout, à chaque fois : +20 % de défense pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque salle']],
+      prix: () => [['haki observation', 'Éveil du Haki de l\'Observation', 'Au bout, à chaque fois : +20 % de défense pour toujours, à qui tu veux'], ['ecus', 'Des berrys', 'À chaque salle']],
       noeuds: (p, c) => ORDALIES.TOURS.map((_, k) => { const n = k === ORDALIES.DIEU ? k : c && (c.ordre[k] ?? (k === c.fait ? c.porte : null)), s = typeof n === 'number' ? ORDALIES.SALLES[n] : null; return { nom: s ? s.nom : `Salle ${k + 1}`, etat: !c || k > c.fait ? 'ferme' : k < c.fait ? 'fait' : 'ici', image: c && s && k <= c.fait ? image(c.gens[n][0]) : null }; }),
       equipe: (p, c) => el('ul', { classe: 'serie-gens' }, ...c.equipe.map((id) => el('li', {}, tete(P.imageDe(p, id), D.PERSOS[id].rang, 54), el('div', {}, el('b', {}, D.PERSOS[id].nom), el('small', {}, `Niveau ${P.membre(p, id).niveau}`))))),
       choix: (p, c) => (ORDALIES.salle(c) === null ? { k: 0, titre: 'Quelle porte ?', mots: c.fait ? 'La suivante sera plus dure, quelle qu\'elle soit.' : 'Garde pour la fin celle qui t\'arrange : la dernière est toujours la plus dure.', cartes: [0, 1, 2, 3].map((n) => porte(p, c, n)) } : null),
       palier: (p, c) => { const n = ORDALIES.salle(c), s = ORDALIES.SALLES[n]; return { k: n, titre: s.nom, texte: MOTS[s.cle], regle: s.regle, plus: n === ORDALIES.DIEU ? null : b('Une autre porte', () => poursuivre(ORDALIES.pousser(p, null), 'clic'), '') }; },
       combat: (p, c) => { const n = ORDALIES.salle(c), s = ORDALIES.SALLES[n]; return { k: n, titre: `${s.nom} : ${nomDe(c.gens[n][0])}`, note: s.regle, chef: true }; },
       perdu: (c) => `Un nuage vous dépose sur la plage, sans un mot. ${c.fait ? `Vous avez franchi ${c.fait} salle${c.fait > 1 ? 's' : ''} sur ${ORDALIES.TOTAL}.` : 'La première porte est restée fermée.'} La barque attend déjà.`,
-      fin: (g) => ({ titre: 'Le ciel se tait !', mots: 'Ener regarde ses mains, puis toi, avec la même tête que la première fois. En bas, la cloche d\'or sonne.', lots: g.eveil ? [['Haki de l\'Observation', 'choisis chez qui il s\'éveille.']] : [] }),
+      fin: (g) => ({ titre: 'Le ciel se tait !', mots: 'Ener regarde ses mains, puis toi, avec la même tête que la première fois. En bas, la cloche d\'or sonne.', lots: g.eveil ? [['Éveil du Haki de l\'Observation', 'choisis chez qui il s\'éveille.']] : [] }),
     };
   };
   return { fiche };
@@ -10434,7 +10437,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-29 22:23' };
+var EDITION = { version: '2026-12-29 23:02' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
