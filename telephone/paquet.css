@@ -2608,6 +2608,38 @@ dialog.bloc-notes::backdrop { background: none; }
 .une.posee.la :is(.une-rang, .une-nom, .une-accroche, .une-accroche b, .une-atouts li, .une-eclat, .une-cartes li, .une-pied) { animation-delay: 0s; animation-duration: .3s; animation-name: une-monte; }
 [data-animations="calmes"] :is(.une, .une *, .une-nom::after) { animation: none !important; }
 
+/* Manette en main (js/pad.js) : ce qui est choisi se voit de loin, les touches du clavier laissent la place aux boutons, et la souris s'efface. */
+html.au-pad:not(.pad-souris), .au-pad:not(.pad-souris) * { cursor: none !important; }
+.au-pad :is(button, input, a, summary, [tabindex="0"]):not(canvas):focus { outline: none; box-shadow: 0 0 0 3px #2b1209, 0 0 0 7px #ffd95e, 0 0 16px 8px rgba(255, 176, 40, .75) !important; animation: pad-choisi 1.1s ease-in-out infinite; } /* un trait sombre puis un trait d'or : il se voit sur le bois, le papier et la mer */
+@keyframes pad-choisi { 50% { box-shadow: 0 0 0 3px #2b1209, 0 0 0 8px #fff1b8, 0 0 22px 12px rgba(255, 176, 40, .55); } }
+html[data-animations="calmes"].au-pad :focus { animation: none !important; }
+
+/* --- les boutons : un rond noir et son signe, comme sur la manette --- */
+.pad-legende kbd, .au-pad :is(.hud, .invite) kbd { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; font: 700 15px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: #f4ecdc; background: radial-gradient(circle at 50% 30%, #4a4550, #1d1a22 72%); box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: none; }
+.au-pad :is(.hud, .invite) kbd { font-size: 0; } .au-pad :is(.hud, .invite) kbd::before { font-size: 15px; }
+.au-pad .hud [data-action]:not([data-action="attaque"], [data-action="garde"], [data-action="bousculer"], :has(+ [data-action="garde"])) kbd { display: none; } /* L1 sur la premiere attaque, R1 sur la derniere */
+[data-pad="ps"] :is(.pad-croix, .invite kbd, .retour kbd, .pad-rond, .pad-carre, .pad-triangle, [data-action="garde"] kbd, [data-action="bousculer"] kbd) { width: 25px; padding: 0; border-radius: 50%; }
+[data-pad="ps"] :is(.pad-croix, .invite kbd) { color: #8fbcf2; } [data-pad="ps"] :is(.pad-rond, .retour kbd) { color: #ff7d78; } [data-pad="ps"] :is(.pad-carre, [data-action="garde"] kbd) { color: #f0a3d2; } [data-pad="ps"] :is(.pad-triangle, [data-action="bousculer"] kbd) { color: #5fe3bd; }
+[data-pad="xbox"] :is(.pad-croix, .invite kbd) { color: #8fe08a; } [data-pad="xbox"] :is(.pad-rond, .retour kbd) { color: #ff8078; } [data-pad="xbox"] :is(.pad-carre, [data-action="garde"] kbd) { color: #85b8ff; } [data-pad="xbox"] :is(.pad-triangle, [data-action="bousculer"] kbd) { color: #ffd95e; }
+[data-pad="ps"].au-pad .invite kbd::before { content: '✕'; } [data-pad="ps"].au-pad .hud .retour kbd::before { content: '○'; } [data-pad="ps"].au-pad .hud [data-action="garde"] kbd::before { content: '□'; } [data-pad="ps"].au-pad .hud [data-action="bousculer"] kbd::before { content: '△'; }
+[data-pad="ps"].au-pad .hud-percer kbd::before { content: 'L2'; } [data-pad="ps"].au-pad .hud-ordre kbd::before { content: 'R3'; } [data-pad="ps"].au-pad .hud-transe kbd::before { content: 'L3'; }
+[data-pad="xbox"].au-pad .invite kbd::before { content: 'A'; } [data-pad="xbox"].au-pad .hud .retour kbd::before { content: 'B'; } [data-pad="xbox"].au-pad .hud [data-action="garde"] kbd::before { content: 'X'; } [data-pad="xbox"].au-pad .hud [data-action="bousculer"] kbd::before { content: 'Y'; }
+[data-pad="xbox"].au-pad .hud-percer kbd::before { content: 'LT'; } [data-pad="xbox"].au-pad .hud-ordre kbd::before { content: 'RS'; } [data-pad="xbox"].au-pad .hud-transe kbd::before { content: 'LS'; }
+
+[data-pad="ps"].au-pad .hud [data-action="attaque"] kbd::before { content: 'L1'; } [data-pad="ps"].au-pad .hud [data-action]:has(+ [data-action="garde"]) kbd::before { content: 'R1'; } [data-pad="xbox"].au-pad .hud [data-action="attaque"] kbd::before { content: 'LB'; } [data-pad="xbox"].au-pad .hud [data-action]:has(+ [data-action="garde"]) kbd::before { content: 'RB'; }
+
+/* --- L1 et R1, de chaque cote des onglets du bord --- */
+.au-pad .hud-reglages::before, .au-pad .barre nav::before, .au-pad .barre nav::after { align-self: center; flex: none; min-width: 27px; padding: 4px 5px 5px; border-radius: 9px; font: 700 13px/1 "Segoe UI", sans-serif; text-align: center; color: #f4ecdc; background: #1d1a22; box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); }
+[data-pad="ps"].au-pad .hud-reglages::before { content: 'Options'; } [data-pad="xbox"].au-pad .hud-reglages::before { content: 'Menu'; } [data-pad="ps"].au-pad .barre nav::before { content: 'L1'; } [data-pad="ps"].au-pad .barre nav::after { content: 'R1'; } [data-pad="xbox"].au-pad .barre nav::before { content: 'LB'; } [data-pad="xbox"].au-pad .barre nav::after { content: 'RB'; }
+
+/* --- la legende : ce que font les boutons ici --- */
+.pad-legende { position: absolute; z-index: 40; right: 14px; bottom: 10px; display: flex; gap: 14px; padding: 5px 13px 6px; border-radius: 17px; font: 700 15px/1 var(--texte); color: #fff3d6; background: rgba(18, 11, 8, .72); pointer-events: none; }
+.pad-legende:empty { display: none; } .pad-legende span { display: inline-flex; align-items: center; gap: 6px; }
+.pad-legende.en-combat { right: auto; left: 50%; bottom: 112px; translate: -50% 0; } .pad-legende.en-ile { top: 76px; bottom: auto; } .une > .pad-legende { right: auto; left: 14px; }
+dialog > .pad-legende { position: fixed; }
+.reglages:has([data-champ="commandes"]) { padding: 24px 44px 20px; } .reglages:has([data-champ="commandes"])[open] { gap: 9px; } .reglages:has([data-champ="commandes"]) .reglage { min-height: 46px; padding: 3px 0; } .reglages:has([data-champ="commandes"]) section + section:not(.a-droite) { padding-top: 9px; } /* un theme de plus : la fenetre tient toujours sans defiler */
+[data-pad].au-pad .hud-conseil button::before { content: '✕ '; } [data-pad="xbox"].au-pad .hud-conseil button::before { content: 'A '; }
+
 /* La version telephone : tout ce qui change par rapport a la page web. Ces styles viennent apres ceux du jeu.
    base.css : la page, le grossissement et les menus. jeu.css : le combat, les iles et la carte.
    Mesures posees par telephone/cadre.js, en px du jeu : --bx, --by : la bande libre autour du cadre ; --z : de combien grossir ce qui se lit ; --fond : de combien agrandir le decor ; --e, --c, --x0, --y0, --m : la scene.

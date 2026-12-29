@@ -316,9 +316,11 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     }
   }
 
+  /** Ceux que cette action peut toucher ou soigner, d'ici. */
+  const utiles = (u, cle) => (cle === 'bousculer' ? R.bousculables(S.e, u) : R.viseesUtiles(S.e, u, cle));
   /** Au clavier, le curseur saute sur la cible la plus proche, sauf s'il en montre deja une. */
   function viserPremier(u, cle) {
-    const l = cle === 'bousculer' ? R.bousculables(S.e, u) : R.viseesUtiles(S.e, u, cle), h = S.survol; if (!l.length || (h && l.some((v) => v.x === h.x && v.y === h.y))) return;
+    const l = utiles(u, cle), h = S.survol; if (!l.length || (h && l.some((v) => v.x === h.x && v.y === h.y))) return;
     const [{ x, y }] = [...l].sort((a, b) => R.distance(u, a) - R.distance(u, b)); S.survol = { x, y };
   }
 
@@ -664,7 +666,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const point = (ev) => { const b = toile.getBoundingClientRect(); return [(ev.clientX - b.left) / b.width * RENDU.L, (ev.clientY - b.top) / b.height * RENDU.H]; };
     const viser = (ev) => { const [px, py] = point(ev), montree = S.guide && S.guide.sous(px, py); if (montree) return montree; const c = S.vue.caseSous(px, py); if (S.cases) return c; const u = S.vue.uniteSous(S, px, py); return !u || (c && caseAvantPerso(c, u, !S.vue.uniteSous(S, px, py, true))) ? c : { x: u.x, y: u.y }; };
     const survoler = (c) => { if ((c && cleCase(c)) === (S.survol && cleCase(S.survol))) return; S.survol = c; majSurbrillance(); majInfos(); };
-    let souris = null; S.reviser = () => { if (souris) survoler(viser(souris)); }; // la souris n'a pas bouge, mais ce qu'elle montre a change
+    let souris = null; S.viser = (c) => { souris = null; survoler(c); }; S.aViser = () => { const u = unite(S.e.actif), cle = S.tour && S.tour.cle; return cle ? utiles(u, cle) : R.vivants(S.e).filter((x) => x.uid !== u.uid); }; /* la manette montre une case, et saute de l'un a l'autre : voir pad.js */ S.reviser = () => { if (souris) survoler(viser(souris)); }; // la souris n'a pas bouge, mais ce qu'elle montre a change
     toile.addEventListener('pointermove', (ev) => { souris = { clientX: ev.clientX, clientY: ev.clientY }; survoler(viser(ev)); }, { signal }); toile.addEventListener('pointerleave', () => { souris = null; survoler(null); }, { signal });
     const lettre = (ev, l) => String(ev.key).toLowerCase() === l && !ev.ctrlKey && !ev.altKey && !ev.metaKey, estA = (ev) => lettre(ev, 'a'); let tenue = null; // la lettre, et non la place : A et Z ne sont pas au meme endroit sur tous les claviers
     window.addEventListener('pointerdown', (ev) => { S.passer = true; S.appui = Boolean(S.tour || S.marche); if (!ev.target.closest('button')) appuyer(heureDe(ev)); }, { signal });

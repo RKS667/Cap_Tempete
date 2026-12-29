@@ -5,9 +5,9 @@ var REGLAGES = (function (SONS) {
   const phrase = (t) => t[0].toUpperCase() + t.slice(1) + '.';
   /**
    * Les themes et leurs lignes ; aDroite : ouvre la seconde colonne. Une ligne a des choix, un curseur (de 0 a 1), un bouton, ou sinon un interrupteur ; envers : l'option vaut vrai quand il est coupe.
-   * @param {{ difficultes: object, hd: boolean, notes: boolean, envoi: boolean, plein: boolean, releve: { nombre: () => number, garder: () => void } }} permis hd : la carte graphique suit. notes : quelqu'un les recoit. envoi : les statistiques peuvent partir toutes seules. plein : le navigateur sait donner tout l'ecran.
+   * @param {{ difficultes: object, hd: boolean, notes: boolean, envoi: boolean, plein: boolean, manette: boolean, branchee: () => boolean, releve: { nombre: () => number, garder: () => void } }} permis hd : la carte graphique suit. notes : quelqu'un les recoit. envoi : les statistiques peuvent partir toutes seules. plein : le navigateur sait donner tout l'ecran. manette : le navigateur sait en lire une. branchee() : elle est la.
    */
-  const themes = ({ difficultes, hd, notes, envoi, plein, releve }) => [
+  const themes = ({ difficultes, hd, notes, envoi, plein, manette, branchee, releve }) => [
     { nom: 'Combat', lignes: [
       { champ: 'difficulte', nom: 'Difficulté', choix: Object.entries(difficultes).map(([cle, d]) => [cle, d.nom]), texte: (o) => phrase(difficultes[o.difficulte].texte) },
       { champ: 'vitesse', nom: 'Vitesse', choix: [[1, '1'], [2, '2'], [3, '3']], texte: () => 'Se change aussi en plein combat.' },
@@ -24,6 +24,10 @@ var REGLAGES = (function (SONS) {
       { champ: 'volMusique', nom: 'Musique', curseur: true }, { champ: 'volBruits', nom: 'Bruitages', curseur: true, essai: 'coup' },
       { champ: 'airsAnciens', nom: 'Airs joués', choix: [[false, 'Du jeu'], [true, 'D\'origine']] },
     ] },
+    ...(manette ? [{ nom: 'Commandes', lignes: [
+      { champ: 'commandes', nom: 'Jouer avec', choix: [['clavier', 'Clavier'], ['manette', 'Manette']], texte: (o) => (o.commandes === 'clavier' ? 'Clavier et souris.' : branchee() ? 'Ta manette est branchée.' : 'Branche ta manette, puis appuie sur un bouton.') },
+      { champ: 'vibrations', nom: 'Vibrations', texte: () => 'La manette tremble quand un coup porte.' },
+    ] }] : []),
     { nom: 'Image', lignes: [
       ...(plein ? [{ champ: 'pleinEcran', nom: 'Plein écran', texte: () => 'Le jeu prend tout l\'écran dès le premier clic.' }] : []),
       { champ: 'animations', nom: 'Animations', texte: () => 'La mer, les décors et les cartes bougent.' },

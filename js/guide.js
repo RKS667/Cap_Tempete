@@ -102,7 +102,9 @@ var GUIDE = (function (TUTORIEL) {
       if (!attente || document.querySelector('dialog[open]')) return false; if (ev.code !== 'Enter' && ev.code !== 'Space') return false;
       ev.preventDefault(); if (ev.repeat) return true; const b = document.activeElement; (b && bulle.contains(b) ? b : bulle.querySelector('.principal')).click(); return true;
     }
-    return { actif, ouvrir, tour, permet, sous, anneau, apresAnneau, dessiner, touche };
+    /** Ce que la lecon attend, { type: 'cle', cle } ou { type: 'case', x, y }, ou null : la manette va droit dessus. */
+    const veut = () => (geste && actif() ? geste.attend : null);
+    return { actif, veut, ouvrir, tour, permet, sous, anneau, apresAnneau, dessiner, touche };
   }
 
   return { creer };

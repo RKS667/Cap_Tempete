@@ -1,19 +1,19 @@
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD) {
   'use strict';
 
   const CLE_OPTIONS = 'localgameop.options.v1';
   const EN_LIGNE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol); // en ligne, personne ne recoit les notes : la touche N se tait
-  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.7, volBruits: 1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
+  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.7, volBruits: 1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
   const scene = document.getElementById('scene');
-  let options = lireOptions(), hdPossible = false;
+  let options = lireOptions(), hdPossible = false, reveillerManette = () => {};
 
   // --- outils ----------------------------------------------------------------
   function volumeLu(v, defaut) { return typeof v === 'number' && v >= 0 && v <= 1 ? v : defaut; }
   function lireOptions() {
     try {
       const o = JSON.parse(localStorage.getItem(CLE_OPTIONS)) || {};
-      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
+      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, commandes: o.commandes === 'manette' ? 'manette' : 'clavier', vibrations: o.vibrations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
     } catch (err) { console.warn('Options illisibles', err); return OPTIONS_BASE; }
   }
   const animees = () => options.animations; // actives d'office, meme si Windows a coupe les siennes : le joueur choisit dans les reglages
@@ -83,8 +83,8 @@
   // --- reglages --------------------------------------------------------------
   /** Ce qu'un reglage change a l'ecran titre, derriere la fenetre. */
   const REDESSINENT = ['animations', 'hd'];
-  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats') choisirEnvoi(options.stats); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); }
-  const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, plein: PLEIN_ECRAN.possible(), releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
+  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats') choisirEnvoi(options.stats); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); if (champ === 'commandes') reveillerManette(); }
+  const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, plein: PLEIN_ECRAN.possible(), manette: PAD.possible(), branchee: PAD.branchee, releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
   /** Le bouton de l'ecran titre : prend tout l'ecran, ou rend sa place au bureau. Il change aussi le reglage. */
   function basculerPlein() { const oui = !PLEIN_ECRAN.actif(); changerOption({ pleinEcran: oui }); PLEIN_ECRAN.vouloir(oui); }
   function direPlein() { const b = scene.querySelector('.plein'), mot = PLEIN_ECRAN.actif() ? 'Quitter le plein écran' : 'Plein écran'; if (!b) return; b.classList.toggle('dedans', PLEIN_ECRAN.actif()); b.setAttribute('aria-label', mot); b.title = mot; }
@@ -193,7 +193,8 @@
   const LIEU_TEMOIN = ['ancres', 'village'], lieuTemoin = () => ({ ile: ESCALE.lieu(...LIEU_TEMOIN), objets: PROMENADE.decors(ESCALE.lire(...LIEU_TEMOIN).objets) }); // le premier village ou l'on debarque
   const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(0.5 + p * 0.45)); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
+  reveillerManette = PAD.veiller({ scene, cadre: document.getElementById('cadre'), combat: () => (enCombat() ? COMBAT.lire() : null), avertir, voulue: () => options.commandes === 'manette', vibre: () => options.vibrations });
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
   RENDU.charger((p) => avancement(p / 2)).then(() => ESCALE.preparer(BATI2D.charger)).then(chargerHd).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD);

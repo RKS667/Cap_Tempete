@@ -71,7 +71,7 @@ var HUBLOT = (function (CAP) {
         const c = COTES[ev.code]; if (!c || !n.isConnected || ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return; ev.preventDefault(); if (!animees()) { aller(x + (c === 'droite' ? 1 : -1) * CRAN * 60); return; } touches.add(c); lancer();
       }, { signal });
       window.addEventListener('keyup', (ev) => touches.delete(COTES[ev.code]), { signal }); window.addEventListener('blur', () => touches.clear(), { signal });
-      n.addEventListener('focusin', (ev) => { const v = noeuds.find((k) => k.n === ev.target); if (v && ev.target.matches(':focus-visible')) viser(v.q); }, { signal }); // au clavier, la vue suit l'ile ou l'on passe
+      n.addEventListener('focusin', (ev) => { const v = noeuds.find((k) => k.n === ev.target); if (v && (ev.target.matches(':focus-visible') || document.documentElement.classList.contains('au-pad'))) viser(v.q); }, { signal }); // au clavier ou a la manette, la vue suit l'ile ou l'on passe
     }
     function fleche(cote, nom) { const mot = el('span', {}), n = el('button', { classe: 'vers ' + cote, 'aria-label': nom, title: nom, clic: () => { const b = bords[cote]; if (b.vers) aller(b.vers.x); else aller((but === null ? x : but) + (cote === 'droite' ? PAGE : -PAGE)); } }, mot); return { n, mot, dit: '', vers: null }; }
     /** La mer entiere, en un trait : un point par ile, et la fenetre de ce qu'on voit. On clique ou on glisse pour y aller. */

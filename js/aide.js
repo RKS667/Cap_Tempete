@@ -6,6 +6,7 @@ var AIDE = (function (MEMENTO) {
   const themes = (annonces, notes = true) => [
     { nom: 'Les bases', regles: [
       ['Déplace-toi', 'Clique une case bleue. Tu peux annuler tant que tu n\'as pas agi.'], ['Attaque', 'Clique un ennemi : ton combattant s\'approche tout seul s\'il peut l\'atteindre.'],
+      ...(typeof PAD !== 'undefined' && PAD.possible() ? [['Clavier ou manette', 'Une manette PS5, PS4 ou Xbox marche aussi. Branche-la, puis choisis « Manette » dans les Réglages.']] : []), // jamais sur un telephone
       ['Bon moment', 'Clique ou appuie sur Espace quand le cercle entre dans la bande dorée de l\'anneau, pour frapper plus fort ou pour parer.'], ['Auto', 'L\'équipage se débrouille seul, et ça suffit contre une bande de la première mer. Face à un chef, un amiral ou une bête, et partout dans le Nouveau Monde, il se bat beaucoup moins bien sans tes ordres.'], ['Élan', 'Toute l\'équipe partage la même jauge. Elle paie les techniques. Attaques simples, garde et coups parfaits la remplissent.'],
       ['Styles', 'Poigne bat Lame, Lame bat Ruse, Ruse bat Poigne.'], ['Ta formation', 'Écran Équipage, bouton « Préparer les combats » : pose chacun où tu veux sur tes trois premières colonnes. Ça vaut pour tous les combats.'], ['Place-toi bien', 'Dans le dos : +30 %. En hauteur : +20 %. Derrière un abri : 25 % de dégâts en moins. Les braises blessent.'],
     ] },
