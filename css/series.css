@@ -69,3 +69,13 @@
 @keyframes serie-carte { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
 @keyframes serie-pris { 0% { opacity: 0; transform: translateY(-14px); } 9%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 :is([data-animations="calmes"], .calme) :is(.serie-carte, .serie-pris) { animation: none; }
+
+/* --- le Haki a eveiller : l'equipage a gauche, l'elu au milieu, sous ses eclairs --- */
+.serie-prix.haki { background: radial-gradient(circle, rgba(16, 10, 28, .9) 30%, transparent 72%); position: relative; } .serie-prix.haki::before, .comp-eclair i::before { content: ''; position: absolute; inset: 3px; background: var(--fil, #0b0a12); clip-path: polygon(58% 0, 16% 56%, 45% 56%, 32% 100%, 84% 38%, 54% 38%, 78% 0); }
+.serie-prix.haki { filter: drop-shadow(0 0 1px #cfccff) drop-shadow(0 0 3px #8f8bc4); } .serie-prix.haki.observation { --fil: #ffd23f; filter: drop-shadow(0 0 1px #7a4c00) drop-shadow(0 0 4px #ffc21c); }
+.serie-prix.cauchemar { border-radius: 50%; background: radial-gradient(circle at 50% 45%, #1c1140 30%, #8a62ff 56%, transparent 72%); }
+.serie-promis { margin: 0; padding: 8px 11px 9px; font-weight: 700; background: rgba(245, 192, 74, .3); box-shadow: inset 0 0 0 2px #b0781c; }
+.serie.eveil .serie-qui { width: 330px; top: 14px; }
+.eveil-lui { position: absolute; left: 360px; right: 14px; top: 26px; bottom: 26px; display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; align-items: end; gap: 10px; text-align: center; color: var(--craie); text-shadow: var(--relief); }
+.eveil-lui h2 { font-size: 40px; line-height: 1; color: var(--lieu); } .eveil-lui h3 { font-size: 34px; line-height: 1; } .eveil-lui p { margin: 0; font-size: 18px; } .eveil-lui p b { color: #ffe08a; } .eveil-lui .rangee { display: flex; gap: 12px; }
+.serie-banc em { position: absolute; left: -4px; top: -5px; padding: 1px 4px 2px; font: 700 12px/1 var(--texte); font-style: normal; color: #fff; background: #6a3fe0; box-shadow: 0 0 0 1px #150b0c; }

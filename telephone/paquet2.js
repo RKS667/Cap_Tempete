@@ -1799,6 +1799,9 @@ var BONUS = (function (GENS) {
     transe_eclair: { nom: 'Zone éclair', type: 'transe', duree: 6, double: 1, inflige: 1.4, subit: 0.7, mouvement: 1, couleur: '#ffe45c', texte: '+40 % de dégâts, 30 % reçus en moins, +1 case, joue deux fois par manche' },
   };
 
+  /** Le malus que pose Gunko, voir pouvoirs.js. Il ne se compte pas en tours : il part avec la prochaine attaque de qui le porte. */
+  const FLECHE = { cle: 'fleche', nom: 'Flèche', type: 'malus', couleur: '#f4f0e4', texte: 'À sa prochaine attaque, un tiers des dégâts qu\'il inflige va aussi à son allié le plus proche', duree: 'Jusqu\'à sa prochaine attaque', seul: 'S\'il est seul, pas de flèche : Gunko lui renvoie 30 % du dernier coup qu\'elle a subi' };
+
   // Une force et une faiblesse par personnage. si : condition, voir CONDITIONS.
   const TRAITS = {
     caoutchouc: { nom: 'Corps élastique', type: 'force', subit: { si: 'nature', natures: ['choc', 'foudre'], facteur: 0.7 }, texte: 'Chocs et foudre : 30 % de dégâts en moins.' },
@@ -1970,7 +1973,7 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;
 
@@ -1980,6 +1983,7 @@ if (typeof module !== 'undefined') module.exports = BONUS;
 // texte : ce que lit le joueur ; il doit dire exactement ce que fait le code a cote.
 // Chaque reaction est une fonction pure (e, u, x, O) => e : u porte le pouvoir, x dit ce qui vient d'arriver, O sont les outils de regles.js.
 //   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
+//   riposte : un adversaire (x.a) vient de finir une attaque qui a blesse les siens, de x.total en tout.
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
 //   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
 // compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche. son : ce qu'on entend quand il agit, a la place du cristal.
@@ -2067,12 +2071,12 @@ var POUVOIRS = (function () {
         const pris = adverses(e, u, O).sort(parDistance(u, O)).slice(0, 2).map((c) => c.uid), f = pris.reduce((s, uid) => O.volerBonus(O.attirer(s, u, uid, 1), u, uid), O.montrer(e, u)), colles = pris.filter((uid) => enVie(f, uid, O) && O.distance(O.unite(f, u.uid), O.unite(f, uid)) === 1).length;
         return retenir(f, u, { charge: Math.min(5, (u.memo.charge || 0) + colles) }, O); }, inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
-    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché porte une flèche : à sa prochaine attaque, son allié le plus proche prend un tiers des dégâts. S\'il est seul, elle lui renvoie 30 % du dernier coup subi.',
+    gunko: { nom: 'Demi-tour', texte: 'Un ennemi touché prend le malus Flèche : un tiers de sa prochaine attaque va à son allié le plus proche. S\'il est seul, elle lui renvoie 30 % du dernier coup subi.',
       touche: (e, u, { montant }, O) => retenir(e, u, { subi: montant }, O), // le dernier coup ennemi qu'elle a pris
       apres: (e, u, { touches }, O) => {
         const vus = touches.map((uid) => enVie(e, uid, O)).filter(Boolean), seul = vus.find((c) => !siens(e, c, O).length); if (seul) return u.memo.subi ? O.infliger(O.montrer(e, u), u, seul.uid, RENVOI * u.memo.subi) : e;
         const l = vus.filter((c) => !c.fleche).map((c) => c.uid); return l.length ? l.reduce((s, uid) => O.maj(s, uid, { fleche: u.uid }), O.montrer(e, u, l.map((uid) => ({ uid, fleche: true })))) : e; },
-      allieTouche: (e, u, { a, montant }, O) => { const lui = enVie(e, a.uid, O); if (!lui || lui.fleche !== u.uid) return e; const c = siens(e, lui, O).sort(parDistance(lui, O))[0]; return !c ? e : O.infliger(O.maj(O.montrer(e, u), lui.uid, { fleche: null }), u, c.uid, montant / 3); } },
+      riposte: (e, u, { a, total }, O) => { if (a.fleche !== u.uid) return e; const c = siens(e, a, O).sort(parDistance(a, O))[0]; return !c ? e : O.infliger(O.maj(O.montrer(e, u), a.uid, { fleche: null }), u, c.uid, total / 3); } }, // une attaque de zone compte en entier
 
     // --- souverains
     garp: { nom: 'Le poing du héros', texte: 'Chaque coup de suite sur le même ennemi fait 20 % de dégâts de plus, jusqu\'à +80 %. Au troisième coup de suite, le Haki des rois le sonne, une fois par ennemi.',
@@ -4126,9 +4130,68 @@ var ROKUSHIKI = (function () {
 if (typeof module !== 'undefined') module.exports = ROKUSHIKI;
 
 ;
+// Le Haki eveille : un bonus pour toujours, qu'on donne a quelqu'un de l'equipage au bout du tribunal d'Enies Lobby (l'Armement) ou des epreuves de Skypiea (l'Observation, le « mantra » de l'ile). Il compte dans tous les modes, au Classe aussi.
+// Un membre porte `haki` : les Hakis eveilles chez lui ; et `eclair` : les eclairs qu'il montre, s'il a choisi (page Maitrise, compagnons.js). Le dessin : foudres.js. Fonctions pures. Mesures : recherche/84-haki-eveille.md.
+var HAKI_EVEILLE = (function () {
+  'use strict';
+
+  const LISTE = {
+    armement: { nom: 'Haki de l\'Armement éveillé', court: 'l\'Armement', effet: { atk: 1.12 }, lieu: 'Enies Lobby' },
+    observation: { nom: 'Haki de l\'Observation éveillé', court: 'l\'Observation', effet: { def: 1.2 }, lieu: 'Skypiea' },
+  };
+  /** Les eclairs qu'on peut montrer. il : les Hakis qu'il faut avoir eveilles ; rois : il faut le Haki des Rois, voir rire.js. */
+  const ECLAIRS = {
+    armement: { nom: 'Noirs', il: ['armement'] }, observation: { nom: 'Jaunes', il: ['observation'] }, deux: { nom: 'Noirs et jaunes', il: ['armement', 'observation'] }, rois: { nom: 'Rouges, les Rois', il: [], rois: true }, aucun: { nom: 'Aucun', il: [] },
+  };
+  const CLES = Object.keys(LISTE), lire = (cle) => (Object.hasOwn(LISTE, cle || '') ? LISTE[cle] : null), don = (cle) => `haki@${cle}`;
+  const de = (m) => (Array.isArray(m && m.haki) ? m.haki : []), a = (m, cle) => de(m).includes(cle);
+  const valide = (m) => m.haki === undefined || (Array.isArray(m.haki) && m.haki.every((c) => CLES.includes(c)) && new Set(m.haki).size === m.haki.length);
+  /** Lui, avec ce Haki de plus. Ses eclairs montrent tout de suite le nouveau. */
+  function eveiller({ eclair, ...m }, cle) { return a(m, cle) || !lire(cle) ? { ...m, ...(eclair ? { eclair } : {}) } : { ...m, haki: CLES.filter((c) => c === cle || a(m, c)) }; }
+  /** A-t-il de quoi montrer ces eclairs-la ? rayonne : l'equipage a le Haki des Rois. */
+  const peut = (m, eclair, rayonne = false) => { const x = Object.hasOwn(ECLAIRS, eclair || '') ? ECLAIRS[eclair] : null; return Boolean(x && x.il.every((c) => a(m, c)) && (!x.rois || rayonne)); };
+  /** Ceux qu'il montre : ceux qu'il a choisis, sinon les siens, sinon ceux des Rois. */
+  const montre = (m, rayonne = false) => (peut(m, m.eclair, rayonne) ? m.eclair : de(m).length > 1 ? 'deux' : de(m)[0] || (rayonne ? 'rois' : 'aucun'));
+  /** De quoi les dessiner en combat : { eclairs }, { rois } ou rien. */
+  const porter = (m, rayonne = false) => { const x = montre(m, rayonne); return x === 'aucun' ? {} : x === 'rois' ? { rois: true } : { eclairs: x }; };
+  /** Change les eclairs de quelqu'un. La meme partie s'il ne peut pas les montrer. */
+  const choisir = (p, id, eclair, rayonne = false) => { const m = p.equipage.find((x) => x.id === id); return m && peut(m, eclair, rayonne) ? { ...p, equipage: p.equipage.map((x) => (x.id === id ? { ...x, eclair } : x)) } : p; };
+
+  return { LISTE, CLES, ECLAIRS, lire, don, de, a, valide, eveiller, peut, montre, porter, choisir };
+})();
+if (typeof module !== 'undefined') module.exports = HAKI_EVEILLE;
+
+;
+// Le cauchemar : ce que les ombres de Thriller Bark pretent a qui va au bout, seul (ombres.js). Un passif de plus, pour vingt-quatre heures ; il change chaque lundi, le meme pour tous les joueurs. Refaire le donjon le rend. Comme dans l'histoire : cent ombres dans un seul corps, cela ne tient pas longtemps.
+// Un membre porte `cauchemar` : { cle, fin }, fin en millisecondes. Il compte dans tous les modes, au Classe aussi. Fonctions pures.
+var CAUCHEMAR = (function () {
+  'use strict';
+
+  const HEURE = 36e5, DUREE = 24 * HEURE;
+  const LISTE = {
+    cent: { nom: 'La force de cent ombres', effet: { atk: 1.2 } }, ryuma: { nom: 'Le sabre de Ryuma', effet: { vit: 3, enchaine: true } }, oars: { nom: 'La carrure d\'Oars', effet: { pv: 1.25 } }, absalom: { nom: 'L\'invisibilité d\'Absalom', effet: { depart: ['esquive'], retour: ['esquive'] } },
+    brook: { nom: 'Les os de Brook', effet: { sursaut: 0.35 } }, perona: { nom: 'Les fantômes de Perona', effet: { atk: 1.08, pose: ['affaibli'] } }, moria: { nom: 'La faim de Moria', effet: { vol: 0.18 } }, zombies: { nom: 'La marche des zombies', effet: { def: 1.1, regen: 0.06 } },
+  };
+  const CLES = Object.keys(LISTE), lire = (cle) => (Object.hasOwn(LISTE, cle || '') ? LISTE[cle] : null), don = (cle) => `cauchemar@${cle}`;
+  const calendrier = () => (typeof SAISON !== 'undefined' ? SAISON : require('./saison.js')); // charge apres ce fichier dans la page
+  /** Celui de cette semaine. */
+  const duMoment = (ms = Date.now()) => CLES[calendrier().semaine(ms) % CLES.length];
+  /** Celui qu'il a encore, ou null. Une horloge reculee ne le fait pas durer. */
+  function actif(m, ms = Date.now()) { const { cle, fin } = (m && m.cauchemar) || {}; return lire(cle) && fin > ms && fin - ms <= DUREE ? cle : null; }
+  const dons = (m, ms) => { const cle = actif(m, ms); return cle ? [don(cle)] : []; };
+  /** Lui, avec le cauchemar de la semaine, pour vingt-quatre heures. */
+  const hanter = (m, ms = Date.now()) => ({ ...m, cauchemar: { cle: duMoment(ms), fin: ms + DUREE } });
+  /** Le temps qu'il lui reste : « 23 h », « 40 min ». */
+  function reste(m, ms = Date.now()) { if (!actif(m, ms)) return ''; const n = m.cauchemar.fin - ms; return n >= HEURE ? `${Math.floor(n / HEURE)} h` : `${Math.max(1, Math.floor(n / 6e4))} min`; }
+
+  return { DUREE, LISTE, CLES, lire, don, duMoment, actif, dons, hanter, reste };
+})();
+if (typeof module !== 'undefined') module.exports = CAUCHEMAR;
+
+;
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -4199,7 +4262,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
   const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR].flatMap((M) => M.CLES.map((cle) => { const { nom, effet } = M.lire(cle); return [M.don(cle), { nom, effet, texte: raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || BIENFAITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
@@ -4238,8 +4302,9 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
   const garder = (m) => ({ ...m, choix: [...(m.choix || []), ...ANCIENS_PALIERS.flatMap((n, i) => (m.niveau >= n && m.niveau < PALIERS[i] && !(m.choix || []).some((c) => c[0] === String(i + 1)) ? [`${i + 1}a`] : []))] });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
-  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, et du fruit qu'il a mange. */
-  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : [])];
+  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, du fruit qu'il a mange, de ses Hakis eveilles et de son cauchemar, tant qu'il dure. */
+  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m)];
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ haki, cauchemar })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-7][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -4247,8 +4312,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'));
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
 if (typeof module !== 'undefined') module.exports = DONS;
 
 ;
@@ -4701,7 +4766,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -5115,7 +5180,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function conclure(avant, e0, uid, cle, impacts, aSonTour) {
     const u = unite(avant, uid), autre = u.camp === 'joueur' ? 'ennemi' : 'joueur', debout = vivants(avant, autre).map((c) => c.uid), tombes = (e) => debout.filter((id) => !vivant(unite(e, id))).length;
     const touches = [...new Set(impacts.filter((i) => i.montant > 0 && debout.includes(i.uid) && !i.baril).map((i) => i.uid))], montant = Math.max(0, ...impacts.filter((i) => touches.includes(i.uid)).map((i) => i.montant));
-    let e = reagir(e0, uid, 'apres', { cle, touches, montant, ko: tombes(e0), avant });
+    const total = impacts.filter((i) => touches.includes(i.uid) && !i.baril).reduce((s, i) => s + (i.montant || 0), 0), rendu = total ? porteurs(e0, autre).reduce((s, v) => reagir(s, v.uid, 'riposte', { a: unite(s, uid), total }), e0) : e0;
+    let e = reagir(rendu, uid, 'apres', { cle, touches, montant, ko: tombes(e0), avant });
     if (touches.length) e = porteurs(e, u.camp).filter((v) => v.uid !== uid).reduce((s, v) => reagir(s, v.uid, 'allieFrappe', { c: touches[0] }), e);
     const ko = tombes(e), t = technique(cle, u); if (ko && t.prime) e = gagnerElan(e, u.camp, t.prime);
     const { touches: compte, ...net } = e, prime = recompenser(net, uid, ko, aSonTour); return { etat: verifierFin(prime.etat), impacts: prime.impacts };
@@ -7394,7 +7460,7 @@ if (typeof module !== 'undefined') module.exports = ETOILES;
 
 ;
 // Partie en cours : equipage, ecus, iles ouvertes, recrutement, sauvegarde. Fonctions pures sauf la sauvegarde.
-var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES) {
+var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES, HAKI_EVEILLE) {
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
@@ -7579,7 +7645,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const permise = (p, ids) => R.equipePermise(ids, gradeDe(p));
   /** Il est alle a Laugh Tale (rire.js), et n'a pas cache son aura : toute son equipe la porte. */
   const rayonne = (p) => { const { jour, eteint } = p.rire || {}; return Number.isInteger(jour) && jour > 0 && eteint !== true; };
-  const combattant = (p, id) => { const m = membre(p, id), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...(rayonne(p) ? { rois: true } : {}) }; };
+  const combattant = (p, id) => { const m = membre(p, id), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, rayonne(p)) }; };
 
   // --- la formation : ou chacun commence, dans tous les combats ---------------------------------------
   // p.formation : { id: [colonne, ligne] }, ce que le joueur a choisi. Absente tant qu'il n'a rien change. Sur le terrain, regles.js decale celui dont la case est prise par un rocher.
@@ -7637,8 +7703,8 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** L'image de quelqu'un tel qu'il est a bord : celle de la forme qu'il porte. */
   const imageDe = (p, id) => EVOLUTIONS.image(membre(p, id) || { id });
   const changer = (p, id, champs) => ({ ...p, equipage: p.equipage.map((x) => (x.id === id ? { ...x, ...champs } : x)) });
-  // Pieces d'evolution : ce que rapporte un double, selon sa rarete, et chaque ile prise.
-  const PIECES = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
+  // Pieces d'evolution : ce que rapporte un double, selon sa rarete, et chaque ile prise. CADEAUX : ce que laisse quelqu'un dans l'histoire, une seule fois ; c'est l'ancienne valeur d'un double, gardee quand celle de la taverne a baisse (recherche/84-haki-eveille.md).
+  const PIECES = { recrue: 2, veteran: 4, elite: 8, legende: 25, souverain: 60 }, CADEAUX = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
   const gagnerPieces = (p, n) => (n ? { ...p, pieces: (p.pieces || 0) + n } : p);
   /** Quelqu'un monte a bord. S'il y est deja, il donne des pieces d'evolution, et s'eveille d'un cran s'il le peut. Renvoie { p, neuf, eveil, pieces }. eveil : son cran, ou 0 s'il n'a pas bouge. */
   function accueillir(p, id, niveau) {
@@ -7827,7 +7893,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function liberer(p) {
     const bete = (id) => !D.jouable(id), parties = p.equipage.filter((m) => bete(m.id)); if (!parties.length) return p.croises && p.croises.some(bete) ? { ...p, croises: p.croises.filter((id) => !bete(id)) } : p;
     const restes = p.equipage.filter((m) => !bete(m.id)), equipage = restes.length ? restes : [embarquer('luffy', Math.max(...parties.map((m) => m.niveau)))], garde = p.equipe.filter((id) => !bete(id)), equipe = garde.length ? garde : equipage.slice(0, TAILLE_EQUIPE).map((m) => m.id);
-    return { ...p, equipage, equipe, capitaine: bete(p.capitaine) ? equipe[0] : p.capitaine, pieces: (p.pieces || 0) + parties.reduce((s, m) => s + PIECES[D.PERSOS[m.id].rarete] * (1 + (m.eveil || 0)), 0), ...(p.croises ? { croises: p.croises.filter((id) => !bete(id)) } : {}) };
+    return { ...p, equipage, equipe, capitaine: bete(p.capitaine) ? equipe[0] : p.capitaine, pieces: (p.pieces || 0) + parties.reduce((s, m) => s + CADEAUX[D.PERSOS[m.id].rarete] * (1 + (m.eveil || 0)), 0), ...(p.croises ? { croises: p.croises.filter((id) => !bete(id)) } : {}) };
   }
   function moderniser(p1) {
     const p = limiterEquipe(SAGA.rejoindre(liberer(p1)));
@@ -7850,7 +7916,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const donjonValide = (d) => d === undefined || (!!d && ['faites', 'record', 'reussies'].every((k) => Number.isInteger(d[k]) && d[k] >= 0) && Number.isFinite(d.derniere) && (d.cours === null || typeof d.cours === 'object'));
   const coffreValide = (c) => Array.isArray(c) && c.length === 2 && Number.isInteger(c[0]) && c[0] > 0 && Number.isFinite(c[1]); // [fois ouvert, quand] : voir escale.js
   /** Un membre d'equipage qui tient debout : niveau, talents, maitrise, rang, eveil, evolutions. Sert aussi a relire l'equipe d'un autre joueur, voir classe.js. */
-  const membreValide = (m) => Boolean(m) && Boolean(D.PERSOS[m.id]) && m.niveau >= 1 && Number.isFinite(m.xp) && talentsValides(m) && MAITRISE.valide(m.maitrise) && gradeValide(m) && eveilValide(m) && EVOLUTIONS.valide(m);
+  const membreValide = (m) => Boolean(m) && Boolean(D.PERSOS[m.id]) && m.niveau >= 1 && Number.isFinite(m.xp) && talentsValides(m) && MAITRISE.valide(m.maitrise) && gradeValide(m) && eveilValide(m) && HAKI_EVEILLE.valide(m) && EVOLUTIONS.valide(m);
   function valide(p) {
     const liste = (l) => Array.isArray(l), table = (t, bon) => t === undefined || (!!t && typeof t === 'object' && Object.values(t).every(bon)), mots = (l) => l === undefined || (liste(l) && l.every((x) => typeof x === 'string'));
     return !!p && liste(p.equipage) && p.equipage.length > 0 && p.equipage.every(membreValide) && comptoirValide(p.comptoir)
@@ -7884,16 +7950,16 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, rayonne, permise, auBout, passeAuNouveauMonde, situer, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;
 
 ;
 // Le danger d'un combat en mer, et ce qu'il rapporte : plus il est dur, plus il paie. Fonctions pures, lues par abordage.js et monstres.js.
 // Le danger compare les adversaires, tels qu'ils seront en Houle, a l'equipe du joueur telle qu'elle est : 1, c'est une chance sur deux. Cale sur 1 350 situations simulees, voir recherche/32-danger-et-evolutions.md.
-var DANGER = (function (R, P, N) {
+var DANGER = (function (R, P, N, DONS) {
   'use strict';
 
   const NOMS = ['Facile', 'Correct', 'Corsé', 'Dangereux', 'Terrible'], SEUILS = [0.6, 0.8, 1, 1.25]; // de quel danger on passe au suivant
@@ -7901,8 +7967,10 @@ var DANGER = (function (R, P, N) {
   const GRADINS = 5; // un debutant dans l'equipe ne fait pas monter les prix : on ne compte personne a plus de GRADINS niveaux sous le meilleur
   const EGALITE = 1.65, METIER = 0.0178, BETE = 1.15; // EGALITE : l'ecart de chiffres qu'une equipe bien menee rattrape ; METIER : ce que les talents et les pouvoirs y ajoutent a chaque niveau ; BETE : elle ne se repousse pas, et elle est chez elle dans l'eau
 
+  /** Un Haki eveille et un cauchemar ne comptent pas ici : ceux d'en face monteraient avec, et l'on n'y gagnerait rien. */
+  const nus = (dons) => (dons || []).filter((c) => !DONS.estBienfait(c));
   /** Force d'un camp : tous ses PV fois tous ses degats, sous la racine. fois : ce qui les multiplie, { pv, atk }. */
-  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
+  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, nus(m.dons), m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
   /** L'equipe du joueur, evolutions, talents et rangs compris. */
   function equipeDe(p) { const l = p.equipe.map((id) => P.combattant(p, id)), plancher = Math.max(...l.map((m) => m.niveau)) - GRADINS; return l.map((m) => ({ ...m, niveau: Math.max(plancher, m.niveau) })); }
 
@@ -7930,7 +7998,7 @@ var DANGER = (function (R, P, N) {
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
   return { NOMS, SEUILS, force, peser, mesurer, dresser, durcir, relever, payer, partDe, jauge };
-})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
+})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;
 
 ;
@@ -8560,9 +8628,7 @@ var RENOMMEE = (function (EXPLOITS) {
     { cle: 'roi', nom: 'Roi des Pirates', texte: 'Finir une saison au dernier rang', but: 1, de: (c) => c.souvenirs.filter((s) => s.rang >= 6).length },
     { cle: 'rire', nom: 'Le Dernier Rire', texte: 'Atteindre Laugh Tale', but: 1, de: (c) => (c.rire ? 1 : 0) },
     { cle: 'colisee', nom: 'L\'Idole du Colisée', texte: 'Gagner le tournoi du Colisée', but: 1, de: (c) => c.corrida || 0 },
-    { cle: 'drapeau', nom: 'Le Drapeau Brûlé', texte: 'Faire tomber le tribunal d\'Enies Lobby', but: 1, de: (c) => c.justice || 0 },
     { cle: 'ombres', nom: 'Le Maître des Ombres', texte: 'Sortir de Thriller Bark au lever du jour', but: 1, de: (c) => c.ombres || 0 },
-    { cle: 'tonnerre', nom: 'Le Tonnerre Muet', texte: 'Finir les épreuves de Skypiea', but: 1, de: (c) => c.ordalies || 0 },
     { cle: 'aiguille', nom: 'L\'Aiguille Folle', texte: 'Finir un Log Pose fou', but: 1, de: (c) => c.voyage || 0 },
     { cle: 'tempetes', nom: 'Le Dompteur de Tempêtes', texte: 'Gagner le palier 5 du Log Pose fou', but: 5, de: (c) => c.voyage || 0 },
     { cle: 'nouveau_monde', nom: 'Le Fléau du Nouveau Monde', texte: 'Gagner le palier 10 du Log Pose fou', but: 10, de: (c) => c.voyage || 0 },
@@ -8684,7 +8750,7 @@ if (typeof module !== 'undefined') module.exports = PAIE;
 // p.classe : { id, nom, pts, haut, gagnes, perdus, serie, record, tirage, enCours, duels, bande, stats, prime, surnom, fetiche, fete, saison, souvenirs, coffres }. haut : le plus de points jamais eus ; enCours : le duel commence, s'il n'a pas fini ; duels : les derniers ; bande : les joueurs deja croises ; stats : le detail des duels, pour la page Statistiques (palmares.js).
 // prime, surnom, fetiche, fete : son avis de recherche (renommee.js). saison : { n, duels }, celle en cours (saison.js) ; souvenirs : [{ n, rang, pts }], les saisons finies ; coffres : [{ n, rang }], ceux qui attendent d'etre ouverts (coffres.js).
 // L'equipe est celle de l'onglet PVP (p.arene.equipe) : les vrais personnages de la partie, tous ramenes au niveau 40. Leurs evolutions, leur rang, leurs talents choisis, leur maitrise et leur fruit du demon comptent ; le navire, jamais.
-var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE, MONDIAL, SAISON, LOI, RENOMMEE, COFFRES, PAIE, EXPLOITS, TRANSE) {
+var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, RENCONTRE, MONDIAL, SAISON, LOI, RENOMMEE, COFFRES, PAIE, EXPLOITS, TRANSE, HAKI_EVEILLE, CAUCHEMAR) {
   'use strict';
 
   const NIVEAU = 40; // celui de tout le monde, joueurs et ordinateur : on se bat avec ses choix, pas avec ses heures de jeu
@@ -8746,7 +8812,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     const c = p.classe || {}, pts = compte(c.pts), e = c.enCours, haut = Math.max(pts, compte(c.haut)), gagnes = compte(c.gagnes), s = c.saison;
     return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut, gagnes, perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null, souverain: e.souverain === true } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats),
       prime: c.prime === undefined ? RENOMMEE.estimer(gagnes, indexDe(haut)) : compte(c.prime, 1e12), surnom: RENOMMEE.surnom(c.surnom) ? c.surnom : null, fetiche: typeof c.fetiche === 'string' && Object.hasOwn(D.PERSOS, c.fetiche) ? c.fetiche : null, fete: typeof c.fete === 'string' ? c.fete : null,
-      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), ...Object.fromEntries(['corrida', 'justice', 'ombres', 'ordalies'].map((cle) => [cle, compte(((p.series || {})[cle] || {}).reussies)])), // ce que les autres modes ont fait gagner : des titres pour l'affiche
+      titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), ...Object.fromEntries(['corrida', 'ombres'].map((cle) => [cle, compte(((p.series || {})[cle] || {}).reussies)])), // ce que les autres modes ont fait gagner : des titres pour l'affiche
       saison: s && Number.isInteger(s.n) && s.n > 0 ? { n: s.n, duels: compte(s.duels) } : null, souvenirs: liste(c.souvenirs).map(lireFin).filter(Boolean).slice(-SOUVENIRS_MAX), coffres: liste(c.coffres).map(lireFin).filter(Boolean).slice(0, 12) };
   }
   const ranger = (p, plus) => ({ ...p, classe: { ...lire(p), ...plus } });
@@ -8812,13 +8878,13 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const favoris = (p) => Object.entries(lire(p).stats.persos).map(([id, [g, d]]) => ({ id, duels: g + d, gagnes: g, part: g / (g + d) })).filter((x) => x.duels).sort((a, b) => b.duels - a.duels || b.part - a.part);
 
   // --- l'equipe qui voyage --------------------------------------------------------------------------
-  const CHAMPS = ['id', 'stade', 'forme', 'gardees', 'grade', 'choix', 'eveil', 'fruit', 'maitrise'];
+  const CHAMPS = ['id', 'stade', 'forme', 'gardees', 'grade', 'choix', 'eveil', 'fruit', 'maitrise', 'haki'];
   const PART_PRET = 0.5; // ou en sont ceux que le Colisee prete, dans leurs evolutions
   /** Ceux qui se battront cette semaine : son equipe, sans ceux que la regle ecarte, et completee par ceux que le Colisee prete (`prete`). */
   function engages(p, loi = LOI.du()) { const l = X.lire(p).equipe.map((id) => P.membre(p, id)).filter((m) => LOI.permis(loi, m)); return [...l, ...LOI.prets(loi, l).map((id, k) => ({ ...X.monter(id, NIVEAU, PART_PRET, k), prete: true }))]; }
   /** Pourquoi son equipe ne peut pas se battre cette semaine, ou null. */
   const refus = (p, loi = LOI.du()) => LOI.refus(loi, loi.prete ? engages(p, loi) : X.lire(p).equipe.map((id) => P.membre(p, id)));
-  const PAR_STYLE = 5, RARETES = Object.keys(D.RANGS), valoir = (m) => RARETES.indexOf(R.rareteAu(m.id, m.grade || 0)) * 10 + (EVOLUTIONS.max(m.id) ? 6 * (m.stade || 0) / EVOLUTIONS.max(m.id) : 3) + (m.eveil || 0) / 2 + (m.fruit ? 2 : 0);
+  const PAR_STYLE = 5, RARETES = Object.keys(D.RANGS), valoir = (m) => RARETES.indexOf(R.rareteAu(m.id, m.grade || 0)) * 10 + (EVOLUTIONS.max(m.id) ? 6 * (m.stade || 0) / EVOLUTIONS.max(m.id) : 3) + (m.eveil || 0) / 2 + (m.fruit ? 2 : 0) + HAKI_EVEILLE.de(m).length;
   /** La meilleure equipe de son bord qui respecte la regle : la meme partie s'il n'y en a pas. */
   function composer(p, loi = LOI.du()) {
     const l = Object.keys(D.STYLES).flatMap((s) => p.equipage.filter((m) => D.PERSOS[m.id].style === s && LOI.permis(loi, m)).sort((a, b) => valoir(b) - valoir(a)).slice(0, PAR_STYLE)), n = Math.min(R.TAILLE_EQUIPE, l.length); let mieux = null, note = 0;
@@ -8828,13 +8894,13 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Ce qu'on envoie de son equipe : le strict necessaire pour la refaire chez l'autre. Ni niveau, ni navire. */
   function emballer(p, loi = LOI.du()) {
     const { equipe } = X.lire(p), places = p.formation ? P.placesDe({ ...p, equipe }) : {};
-    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}), ...(P.rayonne(p) ? { rois: true } : {}) }; });
+    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}), ...HAKI_EVEILLE.porter(m, P.rayonne(p)), ...(CAUCHEMAR.actif(m) ? { cauchemar: CAUCHEMAR.actif(m) } : {}) }; }); // le cauchemar part sans son heure de fin : les deux horloges ne sont jamais d'accord
   }
   /** Un membre recu, refait a partir des donnees du jeu : ses talents et ses chiffres sont recalcules, jamais crus. null si quoi que ce soit cloche. */
   function relire(recu) {
     if (!recu || typeof recu !== 'object' || typeof recu.id !== 'string' || !Object.hasOwn(D.PERSOS, recu.id) || !D.jouable(recu.id)) return null; const { maitrise } = recu, m = { ...Object.fromEntries(CHAMPS.filter((k) => recu[k] !== undefined).map((k) => [k, recu[k]])), niveau: NIVEAU, xp: 0 };
     if (!P.membreValide(m) || (maitrise && Object.keys(maitrise).length > 12)) return null; if (m.fruit !== undefined && (typeof m.fruit !== 'string' || !FRUITIER.lire(m.fruit) || !FRUITIER.libre(m.id))) return null;
-    return { ...m, dons: DONS.actifs(m), ...(P.placeValide(recu.place) ? { place: recu.place } : {}), ...(recu.rois === true ? { rois: true } : {}) };
+    return { ...m, dons: [...DONS.actifs(m), ...(typeof recu.cauchemar === 'string' && CAUCHEMAR.lire(recu.cauchemar) ? [CAUCHEMAR.don(recu.cauchemar)] : [])], ...(P.placeValide(recu.place) ? { place: recu.place } : {}), ...(recu.rois === true ? { rois: true } : typeof recu.eclairs === 'string' && recu.eclairs !== 'rois' && recu.eclairs !== 'aucun' && HAKI_EVEILLE.peut(m, recu.eclairs) ? { eclairs: recu.eclairs } : {}) };
   }
   /** Toute l'equipe recue, ou null : une a quatre personnes, chacune une fois, deux Souverains au plus. loi : la regle qu'elle doit suivre, si on en veut une. */
   function deballer(recue, loi = null) {
@@ -8865,10 +8931,10 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const resumer = (texte) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < texte.length; i++) { const c = texte.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   let version = null;
   /** L'empreinte des personnages et des regles de ce jeu, et la regle de la semaine. Deux joueurs ne se battent que s'ils ont la meme : sinon, leurs deux combats ne seraient pas le meme. */
-  function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, TRANSE, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
+  function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, TRANSE, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE, HAKI_EVEILLE.LISTE, CAUCHEMAR.LISTE], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
 
   return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, descendre, enJeu, lire, ouvert, tourner, ouvrirCoffre, visage, carte, lireCarte, signerAffiche, engages, refus, composer, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof TRANSE !== 'undefined' ? TRANSE : require('./transe.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof TRANSE !== 'undefined' ? TRANSE : require('./transe.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
 if (typeof module !== 'undefined') module.exports = CLASSE;
 
 ;
@@ -9748,7 +9814,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
     gain: (b, x) => { const r = P.trouver(b.p, x); return { ...b, p: r.partie, payes: [...b.payes, ...r.payes], montees: [...b.montees, ...r.montees], notes: [...b.notes, dire(x)], son: 'cristal' }; },
     paie: (b, x, contexte) => EFFETS.gain(b, salaire(contexte.ile, x), contexte),
     recrue: (b, x, { effet }) => { const { p, neuf, eveil, pieces } = P.accueillir(b.p, x, Math.max(effet.niveau || 1, P.niveauMoyen(b.p) - 1)); return neuf ? apres({ ...b, p, recrues: [...b.recrues, x], notes: [...b.notes, `${nomDe(x)} rejoint l'équipage`], son: 'recrue' }, { embarque: x }) : { ...b, p, notes: [...b.notes, `${nomDe(x)} est déjà à bord : ${eveil ? `éveil ${eveil} sur ${P.EVEIL_MAX}, ` : ''}${direPieces(pieces)}`], son: 'recrue' }; },
-    pieces: (b, x) => { const n = (x === 'equipe' ? b.p.equipe : [x]).reduce((s, id) => s + P.PIECES[D.PERSOS[id].rarete], 0); return { ...b, p: P.gagnerPieces(b.p, n), notes: [...b.notes, direPieces(n)], son: 'cristal' }; }, // autant qu'un doublon de cette personne ; « equipe » : de chacun de l'equipe
+    pieces: (b, x) => { const n = (x === 'equipe' ? b.p.equipe : [x]).reduce((s, id) => s + P.CADEAUX[D.PERSOS[id].rarete], 0); return { ...b, p: P.gagnerPieces(b.p, n), notes: [...b.notes, direPieces(n)], son: 'cristal' }; }, // selon sa rarete ; « equipe » : de chacun de l'equipe
     lieu: (b, x, { I, ile }) => ({ ...b, p: noterLieu(I, b.p, ile, x) }),
     piece: (b, x) => (BORD.possede(b.p, x) ? b : { ...b, p: BORD.trouver(b.p, x), notes: [...b.notes, `Pièce de navire : ${BORD.PIECES[x].nom}`], son: 'recrue' }),
     ouvre: (b, x) => ({ ...b, p: { ...b.p, ouvertes: [...new Set([...b.p.ouvertes, x])] } }),

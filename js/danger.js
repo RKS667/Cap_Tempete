@@ -1,6 +1,6 @@
 // Le danger d'un combat en mer, et ce qu'il rapporte : plus il est dur, plus il paie. Fonctions pures, lues par abordage.js et monstres.js.
 // Le danger compare les adversaires, tels qu'ils seront en Houle, a l'equipe du joueur telle qu'elle est : 1, c'est une chance sur deux. Cale sur 1 350 situations simulees, voir recherche/32-danger-et-evolutions.md.
-var DANGER = (function (R, P, N) {
+var DANGER = (function (R, P, N, DONS) {
   'use strict';
 
   const NOMS = ['Facile', 'Correct', 'Corsé', 'Dangereux', 'Terrible'], SEUILS = [0.6, 0.8, 1, 1.25]; // de quel danger on passe au suivant
@@ -8,8 +8,10 @@ var DANGER = (function (R, P, N) {
   const GRADINS = 5; // un debutant dans l'equipe ne fait pas monter les prix : on ne compte personne a plus de GRADINS niveaux sous le meilleur
   const EGALITE = 1.65, METIER = 0.0178, BETE = 1.15; // EGALITE : l'ecart de chiffres qu'une equipe bien menee rattrape ; METIER : ce que les talents et les pouvoirs y ajoutent a chaque niveau ; BETE : elle ne se repousse pas, et elle est chez elle dans l'eau
 
+  /** Un Haki eveille et un cauchemar ne comptent pas ici : ceux d'en face monteraient avec, et l'on n'y gagnerait rien. */
+  const nus = (dons) => (dons || []).filter((c) => !DONS.estBienfait(c));
   /** Force d'un camp : tous ses PV fois tous ses degats, sous la racine. fois : ce qui les multiplie, { pv, atk }. */
-  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
+  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, nus(m.dons), m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
   /** L'equipe du joueur, evolutions, talents et rangs compris. */
   function equipeDe(p) { const l = p.equipe.map((id) => P.combattant(p, id)), plancher = Math.max(...l.map((m) => m.niveau)) - GRADINS; return l.map((m) => ({ ...m, niveau: Math.max(plancher, m.niveau) })); }
 
@@ -37,5 +39,5 @@ var DANGER = (function (R, P, N) {
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
   return { NOMS, SEUILS, force, peser, mesurer, dresser, durcir, relever, payer, partDe, jauge };
-})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'));
+})(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;

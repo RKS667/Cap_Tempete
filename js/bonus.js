@@ -24,6 +24,9 @@ var BONUS = (function (GENS) {
     transe_eclair: { nom: 'Zone éclair', type: 'transe', duree: 6, double: 1, inflige: 1.4, subit: 0.7, mouvement: 1, couleur: '#ffe45c', texte: '+40 % de dégâts, 30 % reçus en moins, +1 case, joue deux fois par manche' },
   };
 
+  /** Le malus que pose Gunko, voir pouvoirs.js. Il ne se compte pas en tours : il part avec la prochaine attaque de qui le porte. */
+  const FLECHE = { cle: 'fleche', nom: 'Flèche', type: 'malus', couleur: '#f4f0e4', texte: 'À sa prochaine attaque, un tiers des dégâts qu\'il inflige va aussi à son allié le plus proche', duree: 'Jusqu\'à sa prochaine attaque', seul: 'S\'il est seul, pas de flèche : Gunko lui renvoie 30 % du dernier coup qu\'elle a subi' };
+
   // Une force et une faiblesse par personnage. si : condition, voir CONDITIONS.
   const TRAITS = {
     caoutchouc: { nom: 'Corps élastique', type: 'force', subit: { si: 'nature', natures: ['choc', 'foudre'], facteur: 0.7 }, texte: 'Chocs et foudre : 30 % de dégâts en moins.' },
@@ -195,6 +198,6 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;

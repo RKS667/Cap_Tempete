@@ -1,6 +1,6 @@
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -71,7 +71,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
   const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
-  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
+  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR].flatMap((M) => M.CLES.map((cle) => { const { nom, effet } = M.lire(cle); return [M.don(cle), { nom, effet, texte: raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour
+  const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || BIENFAITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
   function reunir(cles) {
@@ -110,8 +111,9 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
   const garder = (m) => ({ ...m, choix: [...(m.choix || []), ...ANCIENS_PALIERS.flatMap((n, i) => (m.niveau >= n && m.niveau < PALIERS[i] && !(m.choix || []).some((c) => c[0] === String(i + 1)) ? [`${i + 1}a`] : []))] });
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
-  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, et du fruit qu'il a mange. */
-  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : [])];
+  /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, du fruit qu'il a mange, de ses Hakis eveilles et de son cauchemar, tant qu'il dure. */
+  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m)];
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ haki, cauchemar })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-7][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -119,6 +121,6 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI) 
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'));
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

@@ -10,9 +10,10 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /**
    * Les reglages d'un ordinateur. Un appareil plus modeste donne les siens par `adapter`, avant la premiere image ; sinon rien ne change.
    * depart : la finesse de la premiere image ; lisse : au-dessus de cette finesse, les bords sont lisses ; calque : la finesse des textes poses sur l'image ; ombres : les ombres portees se refont toutes les tant d'images ;
-   * juger(echelle) : a chaque image, menus compris, dit a quelle finesse passer, 0 si plus rien n'aide, null pour ne rien changer ; souffler() : promet un moment libre, et tout se prepare alors en coulisses, morceau par morceau ; appreter : prepare les programmes d'une scene par petits pas, il va avec souffler ; ordre : dans quel ordre.
+   * juger(echelle) : a chaque image, menus compris, dit a quelle finesse passer, 0 si plus rien n'aide, null pour ne rien changer ; souffler() : promet un moment libre, et tout se prepare alors en coulisses, morceau par morceau ; appreter : prepare les programmes d'une scene par petits pas, il va avec souffler ; ordre : dans quel ordre ;
+   * regard(pos) : d'ou l'on regarde un combat, quand l'ecran n'a pas la forme prevue.
    */
-  let reglages = { depart: FINESSES[0], lisse: 1, calque: 1.5, ombres: 1, juger: null, souffler: null, appreter: null, reposer: null, ordre: ['combat', 'cartes', 'ile', 'village'] };
+  let reglages = { depart: FINESSES[0], lisse: 1, calque: 1.5, ombres: 1, juger: null, souffler: null, appreter: null, reposer: null, ordre: ['combat', 'cartes', 'ile', 'village'], regard: (pos) => pos };
   const adapter = (r) => { reglages = { ...reglages, ...r }; };
   let moteur = null, fondActif = null, perdue = false, tropLente = false, temoin = null, cadence = FLUIDITE.creer(1000 / 60);
 
@@ -212,9 +213,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const m = new T.Mesh(K.geo('lueurSacree', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: halo(qui, tons), transparent: true, depthWrite: false, opacity: LUEUR.force, fog: false })); m.position.set(0, haut * 0.5, -0.09); m.scale.set(haut * LUEUR.large, haut * LUEUR.haut, 1); m.renderOrder = 1; return m;
   }
 
-  /** L'aura du Haki des Rois (foudres.js) : une image derriere lui, une devant, qui claquent. */
-  function porterFoudres(mesh, haut, rois) {
-    const force = FOUDRES.forceDe(rois), f = haut / UNITE / FOUDRES.TETE * FOUDRES.FORCES[force].taille, map = X.texture(`foudres${force}`, () => FOUDRES.planche(force), { repete: false });
+  /** Les eclairs du Haki (foudres.js) : une image derriere lui, une devant, qui claquent. */
+  function porterFoudres(mesh, haut, { force, sorte }) {
+    const f = haut / UNITE / FOUDRES.TETE * FOUDRES.FORCES[force].taille, map = X.texture(`foudres${force}${sorte}`, () => FOUDRES.planche(force, sorte), { repete: false });
     return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
   }
   function claquer(o, v, ms, presence) {
@@ -310,9 +311,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
+    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0, u.eclairs || ''].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
     /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
-    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } if (u.rois) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, u.rois); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } const eclairs = FOUDRES.de(u); if (eclairs) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, eclairs); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
@@ -322,7 +323,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const hisser = (t) => { DRAPEAUX3D.souffler(S.calme ? 0 : t); socle.userData.bornes.forEach(({ x, y, drapeau }) => { const c = RENDU.DRAPEAUX[RENDU.tenant(S, x, y)]; drapeau.material.color.set(c); drapeau.material.emissive.set(c); }); };
     const surface = () => (S.e.large ? DECOR3D.MER : decor.mare), solEffet = (x, z) => (R.estMer(S.e, Math.round(x + 3.5), Math.round(z + 1.5)) ? surface() : hauteurSol(x, z));
     const lieuSol = (x, sol, y) => { const p = lieu(x, sol, y); return p.setY(p.y + solEffet(p.x, p.z)); };
-    lierTerrain(); installerCamera(camera, S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 }); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null;
+    lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null;
     /** Une fois le combat a l'ecran, on prepare en douce ce qu'il montrera plus tard : un effet de chaque sorte, quelqu'un que l'on voit a travers, et la lueur de la Zone. */
     function prevoir() {
       effets.prevoir(); prevu = creerPerso(persos[S.e.unites[0].uid].id, decor.ambiance, versSoleil); percer(prevu, 0.5); prevu.mesh.add(new T.Mesh(prevu.mesh.geometry, new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, fog: false }))); prevu.mesh.visible = false; decor.scene.add(prevu.mesh);
@@ -333,7 +334,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const cible = () => { if (!S.devant || S.calme) return REPOS; const p = persos[S.devant].mesh.position; return { x: p.x * 0.16, y: 0.56, z: REPOS.z + (p.z + 0.3) * 0.1, d: 12.4 }; }; // un leger rapprochement : la scene doit rester lisible
 
     function dessiner(ms, dt) {
-      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, cible(), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
+      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, reglages.regard(cible()), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });

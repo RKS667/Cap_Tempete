@@ -6,16 +6,16 @@ var CORRIDA = (function (D, P, SERIES, FRUITIER, COFFRES, TAVERNE, ARENES) {
   const ILE = 'marche', CASES = 32, COFFRES_MAX = 3, VOISINS = ['imu']; // VOISINS : ceux qui ne s'inscriraient jamais ; personne ne doit voir son visage
   /** rangs : ceux d'en face, le chef d'abord, de 0, une recrue, a 4, un Souverain ; suite : la seconde vague du bloc. vise : le danger voulu ; part : les berrys, en navires ; xp : la part d'experience. */
   const TOURS = [
-    { nom: 'Le bloc', court: 'Bloc', rangs: [1, 1, 0, 0], suite: [1, 1, 0], vise: 0.42, part: 0.3, xp: 0.5, plan: ['..n.....', '....n...', '...n....', '.....n..'], texte: 'Tout le monde se bat en même temps. Seuls les derniers debout entrent dans le tableau.' },
-    { nom: 'Seizième de finale', court: '16e', rangs: [2, 1, 1], vise: 0.62, part: 0.4, xp: 0.55, plan: ['...n....', '.....#..', '..#.....', '....n...'], texte: 'Le sable est encore chaud du bloc d\'avant. Les poissons de combat tournent dans l\'eau.' },
-    { nom: 'Huitième de finale', court: '8e', rangs: [2, 2, 1, 1], vise: 0.68, part: 0.6, xp: 0.65, plan: ['..n..#..', '...^....', '....^...', '..#..n..'], texte: 'Les paris montent. Quelqu\'un a mis sa maison sur toi, et il ne l\'a pas dit à sa femme.' },
-    { nom: 'Quart de finale', court: 'Quart', rangs: [3, 2, 1, 1], vise: 0.66, part: 0.9, xp: 0.8, plan: ['.n..#...', '...n..#.', '.#..n...', '...#..n.'], texte: 'Huit équipes. Le public tape des pieds, et la poussière tombe du plafond.' },
-    { nom: 'Demi-finale', court: 'Demie', rangs: [3, 3, 2, 1], vise: 0.68, part: 1.4, xp: 1, plan: ['..^..n..', '.n...^..', '..^...n.', '..n..^..'], texte: 'On a vidé la moitié des vestiaires. Dans l\'autre moitié, on entend respirer.' },
-    { nom: 'Finale', court: 'Finale', rangs: [4, 3, 2, 2], vise: 0.74, part: 3, xp: 1.6, plan: ['...n....', '.#....#.', '.#....#.', '....n...'], texte: 'Toute l\'île est là. Sur son socle, dans le petit coffre de verre, quelque chose brûle sans se consumer.' },
+    { nom: 'Le bloc', court: 'Bloc', rangs: [1, 1, 0, 0], suite: [1, 1, 0], vise: 0.45, part: 0.3, xp: 0.5, plan: ['..n.....', '....n...', '...n....', '.....n..'], texte: 'Tout le monde se bat en même temps. Seuls les derniers debout entrent dans le tableau.' },
+    { nom: 'Seizième de finale', court: '16e', rangs: [2, 1, 1], vise: 0.67, part: 0.4, xp: 0.55, plan: ['...n....', '.....#..', '..#.....', '....n...'], texte: 'Le sable est encore chaud du bloc d\'avant. Les poissons de combat tournent dans l\'eau.' },
+    { nom: 'Huitième de finale', court: '8e', rangs: [2, 2, 1, 1], vise: 0.73, part: 0.6, xp: 0.65, plan: ['..n..#..', '...^....', '....^...', '..#..n..'], texte: 'Les paris montent. Quelqu\'un a mis sa maison sur toi, et il ne l\'a pas dit à sa femme.' },
+    { nom: 'Quart de finale', court: 'Quart', rangs: [3, 2, 1, 1], vise: 0.71, part: 0.9, xp: 0.8, plan: ['.n..#...', '...n..#.', '.#..n...', '...#..n.'], texte: 'Huit équipes. Le public tape des pieds, et la poussière tombe du plafond.' },
+    { nom: 'Demi-finale', court: 'Demie', rangs: [3, 3, 2, 1], vise: 0.73, part: 1.4, xp: 1, plan: ['..^..n..', '.n...^..', '..^...n.', '..n..^..'], texte: 'On a vidé la moitié des vestiaires. Dans l\'autre moitié, on entend respirer.' },
+    { nom: 'Finale', court: 'Finale', rangs: [4, 3, 2, 2], vise: 0.8, part: 3, xp: 1.6, plan: ['...n....', '.#....#.', '.#....#.', '....n...'], texte: 'Toute l\'île est là. Sur son socle, dans le petit coffre de verre, quelque chose brûle sans se consumer.' },
   ];
-  const TOTAL = TOURS.length, CHANCES = { souverain: 0.1, legende: 0.2, elite: 0.7 }, BOURSE = 9; // BOURSE : ce que vaut la victoire quand il n'y a plus de coffre, en navires
+  const TOTAL = TOURS.length, CHANCES = { souverain: 0.1, legende: 0.2, elite: 0.7 }, BOURSE = 9, DOUBLE = { elite: 3, legende: 5, souverain: 9 }; // en navires. BOURSE : la victoire quand il n'y a plus de coffre. DOUBLE : quelqu'un du coffre deja a bord ; aucun donjon ne donne de pieces d'evolution
 
-  const S = SERIES.creer({ cle: 'corrida', ile: ILE, total: TOTAL, plus: (s) => ({ coffres: SERIES.entier(s.coffres, COFFRES_MAX) ? s.coffres : 0 }), valide: (p, c) => SERIES.entier(c.place, CASES - 1) && SERIES.gensValides(c.suite) && Array.isArray(c.tableau) && c.tableau.length === CASES && c.tableau.every((id, i) => (i === c.place ? id === null : Object.hasOwn(D.PERSOS, id))) });
+  const S = SERIES.creer({ cle: 'corrida', ile: ILE, total: TOTAL, divin: 1.1, plus: (s) => ({ coffres: SERIES.entier(s.coffres, COFFRES_MAX) ? s.coffres : 0 }), valide: (p, c) => SERIES.entier(c.place, CASES - 1) && SERIES.gensValides(c.suite) && Array.isArray(c.tableau) && c.tableau.length === CASES && c.tableau.every((id, i) => (i === c.place ? id === null : Object.hasOwn(D.PERSOS, id))) });
   const { lire, garder, ouvert } = S;
 
   // --- le tableau ------------------------------------------------------------------------------
@@ -48,8 +48,8 @@ var CORRIDA = (function (D, P, SERIES, FRUITIER, COFFRES, TAVERNE, ARENES) {
   }
   /** Ouvre le coffre n : toujours le meme pour une partie, meme recopiee. Renvoie { p, tirage }. */
   function ouvrirCoffre(p, n) {
-    const u = (S.graineDe(p, `coffre${n}`) % 1e6) / 1e6, rarete = u < CHANCES.souverain ? 'souverain' : u < CHANCES.souverain + CHANCES.legende ? 'legende' : 'elite', id = COFFRES.quelquun(p, rarete, { graine: S.graineDe(p, 'qui'), n, rang: 0 }), r = P.accueillir(p, id, TAVERNE.niveauDe(p)), { forme, niveau } = P.membre(r.p, id);
-    return { p: r.p, tirage: { id, rarete, forme, niveau, neuf: r.neuf, eveil: r.eveil, pieces: r.pieces, chance: CHANCES[rarete] } };
+    const u = (S.graineDe(p, `coffre${n}`) % 1e6) / 1e6, rarete = u < CHANCES.souverain ? 'souverain' : u < CHANCES.souverain + CHANCES.legende ? 'legende' : 'elite', id = COFFRES.quelquun(p, rarete, { graine: S.graineDe(p, 'qui'), n, rang: 0 }), r = P.accueillir(p, id, TAVERNE.niveauDe(p)), { forme, niveau } = P.membre(r.p, id), commun = { id, rarete, forme, niveau, neuf: r.neuf, eveil: r.eveil, pieces: 0, chance: CHANCES[rarete] }; if (r.neuf) return { p: r.p, tirage: commun };
+    const v = P.trouver({ ...r.p, pieces: p.pieces }, { ecus: SERIES.enNavires(P.niveauMoyen(p), DOUBLE[rarete]), planches: 0 }).partie; return { p: v, tirage: { ...commun, ecus: v.ecus - p.ecus } };
   }
   /** Un combat gagne. Au sixieme, le lot. Renvoie ce que dit SERIES, plus { lot, tirage }. */
   function gagner(p0, r) {

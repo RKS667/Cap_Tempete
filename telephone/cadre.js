@@ -21,6 +21,25 @@ var CADRE_MOBILE = (function () {
   /** La place du jeu dans la fenetre f, en px de l'ecran. choix : la taille voulue par le joueur (telephone/resolution.js), ou null. Plus petite que la fenetre, elle se met au milieu ; plus grande, elle part du coin en haut a gauche, comme l'ecran. */
   const placer = (f, choix) => { const { l, h } = choix || f; return { l, h, x: Math.max(0, (f.l - l) / 2), y: Math.max(0, (f.h - h) / 2) }; };
 
+  // --- d'ou l'on regarde un combat ---------------------------------------------------------------
+  // Un telephone couche est plus large que haut : la scene y perd son ciel, et la tete de ceux du fond passe sous les boutons. La camera recule donc, juste assez pour qu'une tete ordinaire du fond se voie.
+  const REGARD = { d: 13.2, y: 0.62, z: -1.15 }, PENTE = 27 * Math.PI / 180, FOYER = H / 2 / Math.tan(14.5 * Math.PI / 180), RECUL_MAX = 16.5; // la camera de js/hd/vuehd.js au repos ; RECUL_MAX : au-dela, on ne distingue plus les corps
+  const BOUTONS = 79, DESSOUS = 74, TETE = 1.7 / Math.cos(PENTE), DEVANT = 2, FOND = -1.5; // en px de l'ecran : ou finissent les boutons du haut, la place de ceux du bas ; en cases : une tete ordinaire, le devant de la grille, sa rangee du fond
+  /** La hauteur a l'ecran, en px du jeu, d'un point haut de h cases, pose en z. */
+  const hauteurDe = ({ y, z, d }, h, ou) => { const a = h - y, b = ou - z; return H / 2 - FOYER * (a * Math.cos(PENTE) - b * Math.sin(PENTE)) / (d - a * Math.sin(PENTE) - b * Math.cos(PENTE)); };
+  /** Le point a viser pour que le devant de la grille tombe a la hauteur s, vu de d. */
+  const viserSol = (d, s) => { const t = (H / 2 - s) / FOYER, b = DEVANT - REGARD.z, si = Math.sin(PENTE), co = Math.cos(PENTE); return -(t * (d - b * co) + b * si) / (co + t * si); };
+  /** m : ce que rend `mesurer` ; h : la hauteur de l'ecran. Renvoie { d, y } : la camera au repos, et haut : la ou une barre de vie s'arrete de monter, en px du jeu. */
+  function regarder(m, h) {
+    if (!m.petit) return { d: REGARD.d, y: REGARD.y, haut: 106 }; const jeu = (px) => m.y0 + m.m + px / m.e, sol = Math.min(SOL + 4, jeu(h - DESSOUS));
+    let d = REGARD.d, y = viserSol(d, sol); while (d < RECUL_MAX && hauteurDe({ y, z: REGARD.z, d }, TETE, FOND) < jeu(BOUTONS + 14)) { d += 0.1; y = viserSol(d, sol); }
+    return { d, y, haut: Math.max(106, jeu(BOUTONS + 5)) };
+  }
+
+  let vue = { d: REGARD.d, y: REGARD.y, haut: 106 };
+  /** La place de la camera, telle que le jeu la demande, corrigee pour cet ecran. */
+  const regard = (pos) => ({ ...pos, d: pos.d * vue.d / REGARD.d, y: pos.y + vue.y - REGARD.y });
+
   let choisir = () => null, sonde = null, posee = '', bords = { x: 0, y: 0 }; // bords : la bande libre autour du cadre, en px du jeu
   /** Ce qui mesure la fenetre : un element invisible, grand comme elle. */
   function temoin() { if (!sonde) { sonde = document.createElement('i'); sonde.className = 'sonde'; document.body.append(sonde); } return sonde; }
@@ -37,9 +56,9 @@ var CADRE_MOBILE = (function () {
       '--part-l': part(p.l / f.l), '--part-h': part(p.h / f.h), '--bord-g': part(p.x / f.l), '--bord-h': part(p.y / f.h), '--bord-d': part(1 - (p.x + p.l) / f.l), '--bord-b': part(1 - (p.y + p.h) / f.h),
     }).forEach(([nom, v]) => style.setProperty(nom, v));
     document.getElementById('cadre').style.transform = `translate(-50%, -50%) scale(${m.k})`;
-    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); classList.toggle('sur-mesure', Boolean(choix)); classList.toggle('deborde', p.l > f.l + 1 || p.h > f.h + 1); posee = cle; bords = { x: m.bx, y: m.by }; return m;
+    classList.toggle('petit', m.petit); classList.toggle('debout', m.debout); classList.toggle('sur-mesure', Boolean(choix)); classList.toggle('deborde', p.l > f.l + 1 || p.h > f.h + 1); posee = cle; bords = { x: m.bx, y: m.by }; vue = regarder(m, p.h); return m;
   }
 
-  return { mesurer, placer, temoin, fenetre, poser, bords: () => bords, aChange: () => lire().cle !== posee, choisirAvec: (f) => { choisir = f; } };
+  return { mesurer, regarder, regard, vue: () => vue, placer, temoin, fenetre, poser, bords: () => bords, aChange: () => lire().cle !== posee, choisirAvec: (f) => { choisir = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = CADRE_MOBILE;

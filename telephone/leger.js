@@ -84,7 +84,7 @@ var LEGER = (function () {
   function installer() {
     const juge = creerJuge(cransPour(Math.max(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1)));
     let mots = MOTS; const alleger = (e) => { if (e) { mots = e <= FAIBLE ? 1 : MOTS; VUEHD.adapter({ calque: mots }); } return e; }, { animer } = LUEURS; LUEURS.animer = (el, classe, peindre, finesse = MOTS) => animer(el, classe, peindre, Math.min(finesse, mots));
-    VUEHD.adapter({ depart: DEPART, lisse: LISSE, juger: (echelle) => { const t = performance.now(); return alleger(juge.juger(echelle, t, t - tranche < TRAINE)); }, reposer: () => performance.now() - touche > REPOSER, souffler, appreter: PROGRAMMES.appreter, ordre: ['cap', 'cartes', 'ile', 'village', 'combat'], ombres: 2 });
+    VUEHD.adapter({ depart: DEPART, lisse: LISSE, juger: (echelle) => { const t = performance.now(); return alleger(juge.juger(echelle, t, t - tranche < TRAINE)); }, reposer: () => performance.now() - touche > REPOSER, souffler, appreter: PROGRAMMES.appreter, ordre: ['cap', 'cartes', 'ile', 'village', 'combat'], ombres: 2, regard: (pos) => CADRE_MOBILE.regard(pos) });
     allegerLancement(); ['pointerdown', 'pointermove', 'click'].forEach((n) => window.addEventListener(n, () => { touche = performance.now(); }, { capture: true, passive: true }));
     /** On jauge l'appareil une fois, sur l'image de l'ecran-titre. */
     const jauger = () => { if (!document.querySelector('.titre')) return; const j = VUEHD.jauger(); if (j) juge.jauger(j); else setTimeout(jauger, JAUGER); };

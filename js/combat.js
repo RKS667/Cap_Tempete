@@ -187,7 +187,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const vie = el('span', 'vie' + (u.pv < u.pvMax * PV_BAS ? ' basse' : '')), plein = el('i'); plein.style.width = `${u.pv / u.pvMax * 100}%`; vie.append(plein);
     infos.append(el('strong', '', nomDe(u)), ...(u.stade ? [el('span', 'style forme', EVOLUTIONS.trouver(u.id, u.forme).nom)] : []), el('span', 'style', `Niveau ${u.niveau}. ${D.STYLES[u.style].nom} bat ${D.STYLES[D.STYLES[u.style].bat].nom}.`), vie, el('span', 'pv', u.pvMax < 1000 ? `${u.pv} / ${u.pvMax} PV` : `${u.pv}/${u.pvMax}`));
     const signe = SOIGNEURS.insigne(u.id); if (signe) { const n = el('i', `insigne ${signe.classe}`); n.title = signe.nom; infos.firstChild.append(n); }
-    infos.append(FICHES.resume(u, R.liens(S.e, u)));
+    infos.append(FICHES.resume(u, R.liens(S.e, u), R.flechee(S.e, u)));
     fiche.append(S.vignette(EVOLUTIONS.image(u), 78, 78, 'tete'), infos); S.hud.bas.replaceChildren(fiche, actions);
     if (!T) { actions.append(el('p', 'attente', mien(u) ? 'En action…' : S.duel ? `${S.duel.nom} choisit son coup…` : 'Tour de l\'adversaire… Maintiens Espace pour accélérer.')); return; }
     const choix = (cle, titre, detail, touche, bloque) => { const b = bouton('action' + (T.cle === cle ? ' choisi' : ''), titre, detail, () => commander({ type: 'cle', cle }), touche); b.disabled = bloque; b.setAttribute('aria-pressed', T.cle === cle); b.dataset.action = cle; return b; };
@@ -583,7 +583,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     if (i.suites) i.suites.forEach((s) => annoncerEtat({ ...s, uid: i.uid }));
     if (i.enchaine) { flotter(i.uid, 'Rejoue !', '#ffe06b', 30, 150); eclats(S.vis[i.uid].x, S.vis[i.uid].y, '#ffe06b', 22); SONS.jouer('cri'); }
     if (i.muet) flotter(i.uid, 'Sans techniques', VIOLET, 22);
-    if (i.fleche) flotter(i.uid, 'Porte une flèche', '#f4f0e4', 20);
+    if (i.fleche) flotter(i.uid, B.FLECHE.nom, B.FLECHE.couleur, 20);
     if (i.discorde && !i.ko) flotter(i.uid, 'Discorde !', VIOLET, 28);
     if (i.sauve) flotter(i.uid, 'Dernier souffle !', '#ffe06b', 26);
     if (i.releve) seRelever(i.uid);

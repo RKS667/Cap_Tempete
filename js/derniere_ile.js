@@ -14,10 +14,10 @@ var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS
     for (let i = 0; i < n; i++) { const x = 5 + (i % SIGNES.colonnes) * 8, y = 13 + Math.floor(i / SIGNES.colonnes) * 10, traits = Array.from({ length: 4 }, () => (de() < 0.5 ? [Math.floor(de() * 4), Math.floor(de() * 5), 3, 1] : [Math.floor(de() * 5), Math.floor(de() * 4), 1, 3])); if (i < allumes) { c.fillStyle = 'rgba(255, 150, 80, .28)'; c.fillRect(x - 1, y - 1, 8, 8); } c.fillStyle = i < allumes ? '#ffe6b0' : '#52131a'; traits.forEach((q) => c.fillRect(x + q[0], y + q[1], q[2], q[3])); }
     return t;
   }
-  let planche = null;
+
   /** Quelqu'un, avec l'aura du Haki des Rois autour de lui. */
   function aureole(el, image, vignette, haut = 150) {
-    if (!planche) planche = `url(${FOUDRES.planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `eclair-rois r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'rire-aura', style: `--foudres: ${planche}; --images: ${FOUDRES.N}` }, voile(0), vignette(image, Math.round(haut * 0.8), haut, 'corps'), voile(1));
+    return FOUDRES.autour(el, vignette(image, Math.round(haut * 0.8), haut, 'corps'), 'rois');
   }
 
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix, barre(), nommer(), embarquer(id), retour() }. */

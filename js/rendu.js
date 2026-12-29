@@ -176,7 +176,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (actif) { c.strokeStyle = u.camp === S.moi ? '#ffe08a' : '#ff8d76'; c.lineWidth = 3.5; c.beginPath(); c.ellipse(v.x, v.y + 2, (48 + Math.sin(t / 180) * 4) * z, (14 + Math.sin(t / 180) * 1.5) * z, 0, 0, 7); c.stroke(); }
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
     if (v.transe) dessinerHalo(c, v, hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, S.calme ? 0 : t);
-    const foudre = u.rois && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence, force: FOUDRES.forceDe(u.rois) } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
+    const eclairs = FOUDRES.de(u), foudre = eclairs && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence, ...eclairs } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
     dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1)); if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 1 });
   }
 
@@ -204,9 +204,11 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   }
 
   /** Au fond du terrain, la tete d'un colosse passe derriere le bandeau du haut : sa barre reste juste en dessous. */
-  const SOUS_BANDEAU = 106;
+  let sousBandeau = () => 106; // une barre de vie ne monte pas plus haut : la commencent les boutons
+  /** Un ecran d'une autre forme dit lui-meme ou s'arretent ses boutons. lire() => hauteur, en px du jeu. */
+  const degager = (lire) => { sousBandeau = lire; };
   function dessinerBarre(c, S, u, v, q) {
-    const x = q.x - 36, y = Math.max(SOUS_BANDEAU, q.y - q.h - 15), ap = S.apercu.find((a) => a.uid === u.uid);
+    const x = q.x - 36, y = Math.max(sousBandeau(), q.y - q.h - 15), ap = S.apercu.find((a) => a.uid === u.uid);
     c.globalAlpha = v.alpha; c.fillStyle = 'rgba(14,22,28,.88)'; c.fillRect(x - 13, y - 3, 88, 13);
     c.fillStyle = D.STYLES[u.style].couleur; c.fillRect(x - 11, y - 1, 9, 9);
     if (SOIGNEURS.de(u.id)) { c.fillStyle = '#ffffff'; c.fillRect(x - 8, y, 3, 7); c.fillRect(x - 10, y + 2, 7, 3); } // une croix blanche : il soigne
@@ -381,5 +383,5 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Planche d'un personnage, pour l'animer hors combat. */
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
-  return { L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
+  return { degager, L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
 })(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES);
