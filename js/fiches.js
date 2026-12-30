@@ -24,9 +24,11 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     n.style.setProperty('--teinte', e.couleur); n.title = `${e.nom} : ${e.texte} (${tours(restants)})`; return n;
   }
 
+  /** Un lien en toutes lettres. nombre : ils sont trois ou quatre, et le lien vaut plus. */
+  const direLien = (l) => `${l.nom}${l.nombre ? `, ${l.nombre} membres` : ''} : ${B.texteLien(l)}`;
   function lien(l) {
-    const n = noeud('span', 'pastille ' + (l.rancune ? 'malus' : 'lien'), (l.rancune ? FLECHES.malus + ' ' : '') + l.nom);
-    n.title = typo(`${l.nom} : ${B.texteLien(l)}`); return n;
+    const n = noeud('span', 'pastille ' + (l.rancune ? 'malus' : 'lien'), (l.rancune ? FLECHES.malus + ' ' : '') + l.nom + (l.nombre ? ` ×${l.nombre}` : ''));
+    n.title = typo(direLien(l)); return n;
   }
 
   /** Ligne « force » ou « faiblesse » avec son explication. */
@@ -62,7 +64,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   const liensActifs = (ids) => [...new Set(ids.flatMap((id) => B.liensDe(ids, id)))];
 
   /** Noms de ceux qui profitent vraiment du lien, ou que la rancune gene. */
-  const concernes = (l, ids) => ids.filter((id) => B.liensDe(ids, id).includes(l)).map((id) => D.PERSOS[id].nom).join(', ');
+  const concernes = (l, ids) => (l.nombre === R.TAILLE_EQUIPE ? 'toute l\'équipe' : ids.filter((id) => B.liensDe(ids, id).includes(l)).map((id) => D.PERSOS[id].nom).join(', '));
 
   /** Le malus de Gunko, en jeton ou en toutes lettres. */
   function jetonFleche(serre) { const f = B.FLECHE, p = noeud('span', 'pastille ' + f.type, serre ? '↩' : `${FLECHES[f.type]} ${f.nom}`); p.style.setProperty('--teinte', f.couleur); p.title = typo(`${f.texte}.`); return p; }
@@ -70,7 +72,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   function resume(u, liens, fleche = false) {
     const etats = Object.entries(u.etats), serre = etats.length + (liens.length ? 1 : 0) + (fleche ? 1 : 0) > 1, rang = noeud('span', 'pastilles' + (serre ? ' serrees' : '')); // serre : a deux, les noms entiers passent sous les boutons
     rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (serre) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; })); if (fleche) rang.append(jetonFleche(serre));
-    if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(`${l.nom} : ${B.texteLien(l)}`)).join('\n'); rang.append(p); }
+    if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(direLien(l))).join('\n'); rang.append(p); }
     return rang;
   }
 

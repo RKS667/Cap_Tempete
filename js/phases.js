@@ -60,9 +60,9 @@ var PHASES = (function () {
   // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regles un par un contre cinq equipes : recherche/79-boss-en-trois-phases.md.
   const PARTS = {
     akainu: 0.64, arlong: 1.6, barbe_blanche: 0.29, big_mom: 0.4, buggy: 1.5, caesar: 0.9, crocodile: 0.78, doflamingo: 0.9, eneru: 0.77,
-    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.4, jack: 1.35, kaido: 0.87, katakuri: 0.46, kid: 0.78, king: 0.8,
+    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.385, jack: 1.35, kaido: 0.87, katakuri: 0.46, kid: 0.78, king: 0.8,
     kizaru: 0.8, krieg: 1.4, kuro: 0.68, loki: 0.78, lucci: 0.95, 'lucci:eveil': 0.85, 'kizaru:mission': 0.77, magellan: 0.36, mihawk: 0.84, moria: 0.69,
-    rayleigh: 1.1, roger: 0.6, saturn: 0.58, sengoku: 0.85, shamrock: 1.2, shanks: 0.69, smoker: 1.2, sommers: 0.74, teach: 0.38,
+    rayleigh: 1.1, roger: 0.6, saturn: 0.3, sengoku: 0.85, shamrock: 1.2, shanks: 0.69, smoker: 1.2, sommers: 0.74, teach: 0.38,
   }, CORPS = 2, REVANCHES = Object.fromEntries(Object.entries(PARTS).map(([cle, part]) => [cle, { part, corps: CORPS }])), ORDINAIRE = { part: 0.5, corps: CORPS }, TROUPE = { part: 1, corps: 1 };
   // Ils s'endurcissent : chacune de nos victoires sur l'un d'eux les prepare, chacune de nos defaites les rassure, avant comme apres la fin de l'histoire. Seuls, ils tiennent tout entiers a l'equipe d'en face : sans cela, le meme reglage se gagnait toujours avec l'une et jamais avec l'autre.
   // p.rage : le compte, de min a max. Il s'appelait p.furie avant le 30/12/2026 ; tout le monde repart de zero depuis que les chefs avancent et que la tempete les epargne : il etait monte sur des victoires donnees.

@@ -60,7 +60,7 @@ var BONUS = (function (GENS) {
     galant: { nom: 'Galant', type: 'faiblesse', inflige: { si: 'contre', ids: ['nami', 'big_mom'], facteur: 0.5 }, texte: 'Moitié moins de dégâts contre Nami et Big Mom.' },
   };
 
-  // Actif des que deux membres differents sont debout dans la meme equipe. titre : ils partagent un rang, pas une amitie.
+  // Actif des que deux membres differents sont debout dans la meme equipe, et plus fort a trois ou quatre (PALIERS). titre : ils partagent un rang, pas une amitie.
   const rejoindre = (l) => (GENS.liens.rejoint[l.nom] ? { ...l, membres: [...l.membres, ...GENS.liens.rejoint[l.nom]] } : l);
   const LIENS = [...[
     { nom: 'Chapeaux de paille', membres: ['luffy', 'zoro', 'nami', 'prince'], inflige: 1.08 },
@@ -90,6 +90,12 @@ var BONUS = (function (GENS) {
     subit: (v) => Math.round((1 - v) * 100) + ' % de dégâts reçus en moins',
     regen: (v) => '+' + Math.round(v * 100) + ' % des PV par tour',
   };
+  // Un lien grandit avec le nombre des siens encore debout. PALIERS : ce que vaut a trois, puis a quatre, l'effet ecrit pour deux. Le soin monte moins vite : il revient a chaque tour.
+  const PALIERS = { inflige: [1.5, 2], subit: [1.5, 2], regen: [4 / 3, 5 / 3] };
+  const arrondi = (v) => Math.round(v * 1000) / 1000;
+  const elargir = (l, k) => ({ ...l, nombre: k + 3, ...Object.fromEntries(Object.keys(PALIERS).filter((e) => l[e]).map((e) => [e, arrondi(e === 'regen' ? l[e] * PALIERS[e][k] : 1 + (l[e] - 1) * PALIERS[e][k])])) });
+  // Faits une fois pour toutes : deux membres d'un meme lien recoivent le meme objet, et les ecrans ne le montrent qu'une fois.
+  const TAILLES = new Map(LIENS.map((l) => [l, [l, elargir(l, 0), elargir(l, 1)]]));
   const texteLien = (l) => Object.keys(EFFETS_LIEN).filter((k) => l[k]).map((k) => EFFETS_LIEN[k](l[k])).join(', ');
 
   // moi : celui qui porte le trait. autre : son adversaire dans cet echange.
@@ -126,10 +132,11 @@ var BONUS = (function (GENS) {
   const immunise = (u, etat) => traitsDe(u).some((t) => (t.immunise || []).includes(etat));
   const raison = (texte, facteur) => ({ texte, facteur, bon: facteur > 1 });
 
-  /** Liens actifs pour `id` quand les personnages `ids` sont debout dans son equipe. */
-  function liensDe(ids, id) {
-    const presents = new Set(ids);
-    const liens = LIENS.filter((l) => l.membres.includes(id) && l.membres.filter((m) => presents.has(m)).length > 1).slice(0, LIENS_MAX);
+  /** Liens actifs pour `id` quand les personnages `ids` sont debout dans son equipe. grandit : ils comptent davantage a trois et a quatre, et ceux qui reunissent le plus de monde passent devant ; sinon ils valent toujours ce qu'ils valent a deux, et les liens `allie` ne comptent pas. */
+  function liensDe(ids, id, grandit = true) {
+    const presents = new Set(ids), nombre = (l) => l.membres.filter((m) => presents.has(m)).length;
+    const siens = LIENS.filter((l) => l.membres.includes(id) && (grandit || !l.allie) && nombre(l) > 1);
+    const liens = grandit ? siens.map((l) => [l, nombre(l)]).sort((a, b) => b[1] - a[1]).slice(0, LIENS_MAX).map(([l, n]) => TAILLES.get(l)[Math.min(n, 4) - 2]) : siens.slice(0, LIENS_MAX);
     const fache = RANCUNES.some((paire) => paire.includes(id) && paire.every((m) => presents.has(m)));
     return fache ? [...liens, RANCUNE] : liens;
   }

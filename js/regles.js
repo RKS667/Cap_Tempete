@@ -85,7 +85,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -160,7 +160,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false, bande = false }) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but, 'e' + meneur); // meneur : son rang dans l'ordre ou ils arrivent, quand le chef vient apres les siens
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
@@ -172,7 +172,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
-      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), ...(egal ? { egal } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), ...(egal ? { egal } : {}), ...(bande ? { bande } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
     return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
   }
@@ -208,7 +208,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const vitesseDe = (u) => u.vit + B.somme(u, 'vit');
   const voisins = (e, u) => vivants(e, u.camp).filter((v) => v.uid !== u.uid && distance(u, v) === 1);
   const tombes = (e, camp) => e.unites.filter((v) => v.camp === camp && !vivant(v)).length;
-  const liens = (e, u) => B.liensDe(vivants(e, u.camp).map((v) => v.id), u.id);
+  /** Les liens grandissent pour l'equipage, et des deux cotes d'un vrai duel. En face, une bande de l'ordinateur garde ceux de deux personnes : ses combats sont regles comme ca. */
+  const liens = (e, u) => B.liensDe(vivants(e, u.camp).map((v) => v.id), u.id, u.camp === 'joueur' || Boolean(e.egal && !e.bande));
 
   /** Cases atteignables : { "x,y": {x, y, chemin} }, depart compris. Qui vole survole tout, mais ne se pose que sur une case libre. */
   function deplacements(e, u) {
@@ -394,8 +395,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** Etats que garde c quand il recoit le soin t. */
   const etatsGardes = (t, c) => (t.purge ? B.sansType(c, 'malus') : c.etats);
 
-  /** PV rendus par le soin t a l'unite c. */
-  const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round(POUVOIRS.assise(c) * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
+  /** PV rendus par le soin t a l'unite c. pvNus : qui se bat seul contre une equipe a jusqu'a douze fois ses PV ; son attaque simple, gratuite, ne le soigne que sur les siens, sinon il se rendait plus que ce qu'une equipe lui prend. */
+  const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round((t.mixte && c.pvNus ? Math.min(c.pvNus, c.pvMax) : POUVOIRS.assise(c)) * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
 
   /** Case ou remonte celui qui tombe a l'eau en (x, y) : la plus proche dans sa moitie du terrain, au sec si possible. */
   function berge(e0, u, x, y) {

@@ -347,7 +347,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function ecranEquipage() {
       const ancienne = scene.querySelector('.page.equipage'), liste = ancienne && ancienne.querySelector('.reserve'), haut = liste ? liste.scrollTop : 0, actif = ancienne && marqueDe(document.activeElement), deDos = ancienne && ancienne.querySelector('.retournee'), avant = ancienne && ancienne.dataset.choisi, lu = ancienne && ancienne.querySelector('.carte-texte'), ligne = lu ? lu.scrollTop : 0;
       vueEquipage = EQUIPAGE.accorder(partie, ancienne ? vueEquipage : { ...vueEquipage, echange: null }); const id = vueEquipage.choisi, regler = (champs) => { vueEquipage = { ...vueEquipage, ...champs }; ecranEquipage(); };
-      const page = EQUIPAGE.creer(ctx, partie, vueEquipage, carteDe(P.membre(partie, id), Boolean(deDos && deDos.dataset.id === id)), FICHES.ligneLiens(partie.equipe, 'Deux membres d\'un même groupe au combat se renforcent.'), {
+      const page = EQUIPAGE.creer(ctx, partie, vueEquipage, carteDe(P.membre(partie, id), Boolean(deDos && deDos.dataset.id === id)), FICHES.ligneLiens(partie.equipe, 'Deux membres d\'un même groupe se renforcent. À trois ou quatre, encore plus.'), {
         choisir: (qui) => regler({ choisi: qui, echange: null }), regler, chercher: (cherche) => { vueEquipage = { ...vueEquipage, cherche }; },
         prendre: (sortant) => { const entrant = vueEquipage.echange; avancer(P.remplacer(partie, sortant, entrant)); SONS.jouer('recrue'); regler({ echange: null, choisi: entrant }); const n = scene.querySelector(`[data-membre="${entrant}"]`); if (n) n.focus(); },
         mener: (qui) => { avancer(P.mener(partie, qui)); SONS.jouer('pas'); ecranEquipage(); },

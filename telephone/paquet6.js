@@ -1309,9 +1309,11 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     n.style.setProperty('--teinte', e.couleur); n.title = `${e.nom} : ${e.texte} (${tours(restants)})`; return n;
   }
 
+  /** Un lien en toutes lettres. nombre : ils sont trois ou quatre, et le lien vaut plus. */
+  const direLien = (l) => `${l.nom}${l.nombre ? `, ${l.nombre} membres` : ''} : ${B.texteLien(l)}`;
   function lien(l) {
-    const n = noeud('span', 'pastille ' + (l.rancune ? 'malus' : 'lien'), (l.rancune ? FLECHES.malus + ' ' : '') + l.nom);
-    n.title = typo(`${l.nom} : ${B.texteLien(l)}`); return n;
+    const n = noeud('span', 'pastille ' + (l.rancune ? 'malus' : 'lien'), (l.rancune ? FLECHES.malus + ' ' : '') + l.nom + (l.nombre ? ` ×${l.nombre}` : ''));
+    n.title = typo(direLien(l)); return n;
   }
 
   /** Ligne « force » ou « faiblesse » avec son explication. */
@@ -1347,7 +1349,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   const liensActifs = (ids) => [...new Set(ids.flatMap((id) => B.liensDe(ids, id)))];
 
   /** Noms de ceux qui profitent vraiment du lien, ou que la rancune gene. */
-  const concernes = (l, ids) => ids.filter((id) => B.liensDe(ids, id).includes(l)).map((id) => D.PERSOS[id].nom).join(', ');
+  const concernes = (l, ids) => (l.nombre === R.TAILLE_EQUIPE ? 'toute l\'équipe' : ids.filter((id) => B.liensDe(ids, id).includes(l)).map((id) => D.PERSOS[id].nom).join(', '));
 
   /** Le malus de Gunko, en jeton ou en toutes lettres. */
   function jetonFleche(serre) { const f = B.FLECHE, p = noeud('span', 'pastille ' + f.type, serre ? '↩' : `${FLECHES[f.type]} ${f.nom}`); p.style.setProperty('--teinte', f.couleur); p.title = typo(`${f.texte}.`); return p; }
@@ -1355,7 +1357,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   function resume(u, liens, fleche = false) {
     const etats = Object.entries(u.etats), serre = etats.length + (liens.length ? 1 : 0) + (fleche ? 1 : 0) > 1, rang = noeud('span', 'pastilles' + (serre ? ' serrees' : '')); // serre : a deux, les noms entiers passent sous les boutons
     rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (serre) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; })); if (fleche) rang.append(jetonFleche(serre));
-    if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(`${l.nom} : ${B.texteLien(l)}`)).join('\n'); rang.append(p); }
+    if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(direLien(l))).join('\n'); rang.append(p); }
     return rang;
   }
 
@@ -9329,7 +9331,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function ecranEquipage() {
       const ancienne = scene.querySelector('.page.equipage'), liste = ancienne && ancienne.querySelector('.reserve'), haut = liste ? liste.scrollTop : 0, actif = ancienne && marqueDe(document.activeElement), deDos = ancienne && ancienne.querySelector('.retournee'), avant = ancienne && ancienne.dataset.choisi, lu = ancienne && ancienne.querySelector('.carte-texte'), ligne = lu ? lu.scrollTop : 0;
       vueEquipage = EQUIPAGE.accorder(partie, ancienne ? vueEquipage : { ...vueEquipage, echange: null }); const id = vueEquipage.choisi, regler = (champs) => { vueEquipage = { ...vueEquipage, ...champs }; ecranEquipage(); };
-      const page = EQUIPAGE.creer(ctx, partie, vueEquipage, carteDe(P.membre(partie, id), Boolean(deDos && deDos.dataset.id === id)), FICHES.ligneLiens(partie.equipe, 'Deux membres d\'un même groupe au combat se renforcent.'), {
+      const page = EQUIPAGE.creer(ctx, partie, vueEquipage, carteDe(P.membre(partie, id), Boolean(deDos && deDos.dataset.id === id)), FICHES.ligneLiens(partie.equipe, 'Deux membres d\'un même groupe se renforcent. À trois ou quatre, encore plus.'), {
         choisir: (qui) => regler({ choisi: qui, echange: null }), regler, chercher: (cherche) => { vueEquipage = { ...vueEquipage, cherche }; },
         prendre: (sortant) => { const entrant = vueEquipage.echange; avancer(P.remplacer(partie, sortant, entrant)); SONS.jouer('recrue'); regler({ echange: null, choisi: entrant }); const n = scene.querySelector(`[data-membre="${entrant}"]`); if (n) n.focus(); },
         mener: (qui) => { avancer(P.mener(partie, qui)); SONS.jouer('pas'); ecranEquipage(); },
@@ -9531,12 +9533,12 @@ var SAVOIR = (function (MEMENTO) {
         ['Bonus et malus', 'Ils s\'annulent tour pour tour. 3 tours de malus contre 2 de bonus : il reste 1 tour de malus.', 'effets'],
       ] },
       { nom: 'Reconnaître qui est en face', regles: [
-        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont dix-sept. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
+        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont dix-huit. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
         ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.', 'etoile'],
         ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain a le sien. Il agit tout seul, et son nom doré s\'affiche.', 'foudre'],
       ] },
       { nom: 'Bien composer son équipe', regles: [
-        ['Liens', 'Deux membres d\'un même groupe se renforcent : Chapeaux de paille, Marine, Supernovas… Deux liens au plus par personnage.', 'equipage'],
+        ['Liens', 'Deux membres d\'un même groupe se renforcent : Chapeaux de paille, Marine, Supernovas… À trois, c\'est moitié plus fort. À quatre, le double. Deux liens au plus par personnage.', 'equipage'],
         ['Ennemis jurés', 'Deux ennemis jurés dans la même équipe font 10\u00a0% de dégâts en moins.', 'coeur'],
       ] },
     ] },
@@ -10769,7 +10771,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 17:23' };
+var EDITION = { version: '2026-12-30 17:56' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

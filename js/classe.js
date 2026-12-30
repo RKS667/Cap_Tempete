@@ -176,7 +176,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Personne en vue : un equipage du manga au niveau 40, ramene a la force du notre, puis renforce selon le rang. { nom, combat }. */
   function bot(p, loi = LOI.du()) {
     const { pts, tirage } = lire(p), nous = equipe(p, loi), graine = FRUITIER.melanger(`${p.graine}|classe|${tirage}`) % 1e9, tous = X.bandesAu(nous, NIVEAU, graine, (m) => LOI.permis(loi, m), loi.prete  && [{ nom: loi.nomBande, ids: loi.prete }] || undefined), bons = tous.filter((x) => !LOI.refus(loi, x.gens)), l = (bons.length ? bons : X.bandesAu(nous, NIVEAU, graine)).slice(0, VARIETE), { nom, gens, rapport } = l[graine % l.length], plus = rapport * RANGS[indexDe(pts)].bot;
-    return { nom, combat: { ...COMMUN, ...loi.combat, joueurs: nous, ennemis: gens, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } } };
+    return { nom, combat: { ...COMMUN, ...loi.combat, bande: true, joueurs: nous, ennemis: gens, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } } };
   }
 
   // --- les memes regles des deux cotes ------------------------------------------------------------------

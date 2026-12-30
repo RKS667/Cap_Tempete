@@ -443,7 +443,7 @@ var GENS_LEGENDES = {
     camp: "MADS, ancienne du CP0", alias: "Miss Buckingham Stussy, le clone", p: "Agent double, reine de la nuit et tout premier clone humain réussi. A gardé son secret plus de vingt ans.", v: "Oh, vous saignez du cou ? Quelle maladresse. Laissez-moi m'en occuper.", m: ["cartes", "Elle connaît un secret sur chaque port."] },
   vegapunk: { n: "Vegapunk", r: 4, role: "soin", k: "#a0ffe0", f: "dosage", w: "craintLame", a: ["Soins de poche", "foudre", "soin"], t: [["Nano-soins", "foudre", "grandsoin"], ["Rayon pacifista", "feu", "rayon"]], s: ["Cinq cents ans d'avance", { soins: 1.15, elan: 1 }],
     camp: "Savant, île d'Egghead", alias: "Le plus grand savant du monde", fruit: "Nomi Nomi no Mi", p: "Son cerveau ne cesse de grossir, alors il l'a mis dehors. Voulait donner de l'énergie gratuite au monde entier.", v: "Une petite expérience ! Rien de dangereux ! Enfin, statistiquement ! Tire la langue ?", m: ["infirmerie", "Il a inventé un remède ce matin. Il cherche la maladie."] },
-  saturn: { n: "Saint Saturn", r: 4, role: "colosse", y: "ruse", k: "#a060d0", f: "phenix", w: "orgueil", a: ["Patte d'araignée", "lame"], t: [["Regard du doyen", "souffle", "ligne:brise"], ["Pluie de pattes", "lame", "deluge:affaibli"]],
+  saturn: { n: "Saint Saturn", r: 4, role: "colosse", y: "ruse", k: "#a060d0", f: "phenix", w: "orgueil", a: ["Régénération du Doyen", "lame", "soin10x3"], t: [["Regard du doyen", "souffle", "ligne:brise"], ["Pluie de pattes", "lame", "deluge:affaibli"]],
     camp: "Cinq Doyens, Gouvernement mondial", alias: "Saint Jaygarcia Saturn", p: "Doyen chargé de la science et de la défense. Se change en bœuf-araignée et parle des gens comme d'insectes.", v: "As-tu déjà compté les fourmis sous ton pied ? Non. Moi non plus.", m: ["infirmerie", "Il note les résultats. On n'aime pas le mot « résultats »."] },
   ju_peter: { n: "Saint Jupiter", r: 4, role: "colosse", k: "#b08aff", f: "colosse", w: "craintFeu", a: ["Gueule du ver", "choc"], t: [["Grande aspiration", "souffle", "ligne:affaibli"], ["Sandworm", "choc", "marteau"]],
     camp: "Cinq Doyens, Gouvernement mondial", alias: "Saint Shepherd Jupiter", p: "Doyen chargé de l'agriculture. Devient un ver des sables qui aspire maisons, navires et mauvaises réponses.", v: "(Le sol tremble. Une bouche s'ouvre, grande comme une grange. Elle a l'air de t'écouter.)", m: ["cale", "La cale est vide et propre. Très vide."] },
@@ -461,7 +461,7 @@ var GENS_LEGENDES = {
     camp: "Chevaliers divins", alias: "Saint Rimoshifu Killingham", fruit: "Ryu Ryu no Mi, modèle kirin", p: "Chevalier divin à l'allure de kirin. Endort les gens et fait sortir leurs cauchemars dans la rue.", v: "Dors un peu. J'ai très envie de voir de quoi tu as peur.", m: ["hamacs", "On dort bien. On rêve mal."] },
   sommers: { n: "Saint Sommers", r: 3, role: "garde", k: "#8a70c0", f: "opportuniste", w: "craintFeu", a: ["Fouet de ronces", "lame"], t: [["Guren Jigoku", "lame", "zone:saigne"], ["Ibarrier", "lame", "cri:bouclier"]], s: ["Qui s'y frotte", { epines: 0.18 }],
     camp: "Chevaliers divins", alias: "Saint Shepherd Sommers", fruit: "Iba Iba no Mi", p: "Chevalier divin aux ronces invisibles. Trouve l'amour très amusant, tant que c'est celui des autres qui souffre.", v: "Avance, je t'en prie. Tu ne vois pas les épines ? C'est justement ce qui est drôle.", m: ["coque", "Une haie de ronces autour du bord. Personne ne monte."] },
-  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame", "monte5x30"], t: [["Domi Reversi", "souffle", "aura:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
+  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame", "monte5x30:130"], t: [["Domi Reversi", "souffle", "aura:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
     camp: "Gouvernement mondial, Trône vide", p: "S'assoit sur un trône que tout le monde croit vide. Raye des îles d'une carte, et les îles disparaissent.", v: "(Deux yeux rouges, sous une couronne. Le silence te regarde. Il n'aime pas ton nom.)", m: ["cartes", "On lui cache les cartes. Il ne faut surtout pas de plume."] },
 
   // --- Elbaf
@@ -512,30 +512,36 @@ if (typeof module !== 'undefined') module.exports = GENS_LEGENDES;
 
 ;
 // Les gens : qui connait qui. Se joint aux liens, aux rancunes et aux proches de bonus.js.
-// rejoint : ceux qui entrent dans un lien deja ecrit. liens : les nouveaux, dans l'ordre ou ils comptent. titre : un rang partage, pas une amitie.
+// rejoint : ceux qui entrent dans un lien deja ecrit. liens : les nouveaux, dans l'ordre ou ils comptent. titre : un rang partage, pas une amitie. allie : ne compte jamais pour une bande de l'ordinateur, dont les combats sont deja regles.
 var GENS_LIENS = {
   rejoint: {
     'Chapeaux de paille': ['usopp', 'chopper', 'robin', 'franky', 'brook', 'jinbe'],
     'Fils de Barbe Blanche': ['oden', 'jozu', 'vista', 'izo', 'thatch', 'rakuyo', 'curiel', 'squard', 'whitey_bay', 'oars_jr'],
     'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden', 'crocus'],
-    Marine: ['morgan', 'coby', 'helmeppo', 'tashigi', 'hina', 'kizaru', 'fujitora', 'sentomaru', 'doll', 'drake'],
+    Marine: ['morgan', 'coby', 'helmeppo', 'tashigi', 'hina', 'kizaru', 'fujitora', 'sentomaru', 'doll', 'drake', 'corazon'],
     'Armée révolutionnaire': ['koala', 'hack', 'inazuma', 'belo_betty', 'morley', 'ginny'],
     Supernovas: ['kid', 'killer', 'hawkins', 'apoo', 'drake', 'bonney', 'bege'],
     'Grands corsaires': ['jinbe', 'hancock', 'doflamingo', 'moria', 'teach', 'buggy'],
     'Famille Charlotte': ['smoothie', 'cracker', 'amande', 'brulee', 'pudding'],
-    Empereurs: ['teach'],
+    Empereurs: ['teach', 'luffy', 'buggy'],
     'Anciens de Rocks': ['xebec', 'shiki', 'john'],
   },
   liens: [
     { nom: 'Équipage du Roux', membres: ['shanks', 'beckman', 'lucky_roux', 'yasopp', 'hongo', 'gab_snake', 'bonk_monster', 'uta'], inflige: 1.08 },
-    { nom: 'Cent bêtes', membres: ['kaido', 'king', 'queen', 'jack', 'ulti', 'page_one', 'black_maria', 'whos_who'], inflige: 1.08 },
+    { nom: 'Cent bêtes', membres: ['kaido', 'king', 'queen', 'jack', 'ulti', 'page_one', 'black_maria', 'whos_who', 'hawkins', 'apoo', 'drake'], inflige: 1.08 },
     { nom: 'Équipage de Barbe Noire', membres: ['teach', 'burgess', 'shiryu', 'devon', 'lafitte', 'van_augur', 'doc_q', 'aokiji'], inflige: 1.08 },
     { nom: 'Équipage du Kid', membres: ['kid', 'killer'], inflige: 1.1 },
     { nom: 'Équipage du Heart', membres: ['law', 'bepo'], subit: 0.92 },
-    { nom: 'Famille Donquixote', membres: ['doflamingo', 'trebol', 'diamante', 'pica', 'vergo', 'monet', 'sugar', 'baby5', 'buffalo', 'senor_pink', 'lao_g', 'machvise', 'gladius', 'dellinger', 'violet'], inflige: 1.08 },
+    { nom: 'Famille Donquixote', membres: ['doflamingo', 'trebol', 'diamante', 'pica', 'vergo', 'monet', 'sugar', 'baby5', 'buffalo', 'senor_pink', 'lao_g', 'machvise', 'gladius', 'dellinger', 'violet', 'bellamy'], inflige: 1.08 },
     { nom: 'Un sourire et un gamin', membres: ['corazon', 'law'], regen: 0.03 },
-    { nom: 'Baroque Works', membres: ['crocodile', 'mr1', 'mr2', 'mr3', 'mr5', 'miss_valentine'], inflige: 1.08 },
+    { nom: 'Baroque Works', membres: ['crocodile', 'mr1', 'mr2', 'mr3', 'mr5', 'miss_valentine', 'robin'], inflige: 1.08 },
     { nom: 'Équipage de Buggy', membres: ['buggy', 'mohji', 'cabaji', 'alvida', 'mr3'], inflige: 1.08 },
+    { nom: 'Cross Guild', membres: ['mihawk', 'crocodile', 'buggy', 'mr1', 'mr3', 'alvida', 'mohji', 'cabaji'], inflige: 1.08, allie: true },
+    { nom: 'Famille Monkey', membres: ['garp', 'dragon', 'luffy'], inflige: 1.08, allie: true },
+    { nom: 'Famille de Kuma', membres: ['kuma', 'ginny', 'bonney'], regen: 0.03, allie: true },
+    { nom: 'Amiraux', membres: ['sengoku', 'zephyr', 'akainu', 'aokiji', 'kizaru', 'fujitora'], inflige: 1.06, titre: true, allie: true },
+    { nom: 'Évadés d\'Impel Down', membres: ['luffy', 'jinbe', 'ivankov', 'inazuma', 'crocodile', 'buggy', 'mr1', 'mr2', 'mr3'], subit: 0.94, titre: true, allie: true },
+    { nom: 'Raid d\'Onigashima', membres: ['luffy', 'law', 'kid', 'killer', 'kinemon', 'yamato', 'marco', 'izo', 'carrot', 'wanda'], inflige: 1.06, titre: true, allie: true },
     { nom: 'Équipage du Chat noir', membres: ['kuro', 'django'], inflige: 1.1 },
     { nom: 'Armada de Krieg', membres: ['krieg', 'gin', 'pearl'], subit: 0.92 },
     { nom: 'Le Baratie', membres: ['zeff', 'prince'], regen: 0.03 },
@@ -1259,13 +1265,14 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     const [forme, portee, puissance, cout, plus, texte] = PATRONS[patron](etat); return { nom, nature, forme, portee, puissance, cout, ...plus, texte };
   }
   const SIMPLES = { choc: 'Un coup franc, à bout portant.', lame: 'Une taille nette.', feu: 'Ça brûle un peu.', foudre: 'Une décharge brève.', tir: 'Un tir, de loin.', souffle: 'Un souffle bref.' };
-  // Une attaque simple qui soigne : [nom, nature, 'soin']. Gratuite, elle rapporte un elan comme les autres. mixte : elle blesse aussi les ennemis de la zone, sinon un soigneur seul ne pourrait jamais gagner.
-  const SOIN_SIMPLE = { forme: 'soin', etendue: 'autour', portee: 2, soin: 0.15, mixte: true, puissance: 0.35, geste: 'soin_simple', texte: 'Rend 15 % des PV aux alliés à 2 cases, lui compris, et frappe les ennemis au même endroit, au tiers de sa force.' };
-  /** Une attaque simple qui monte : 'monte5x30', chaque utilisation donne 5 % de degats de plus a tout ce qu'il fait, jusqu'a 30 %, pour le combat. Voir montee, regles.js. */
+  // Une attaque simple qui soigne : [nom, nature, 'soin'], ou 'soin10x3' pour 10 % des PV a 3 cases. Gratuite, elle rapporte un elan comme les autres. mixte : elle blesse aussi les ennemis de la zone, sinon un soigneur seul ne pourrait jamais gagner.
+  const soinSimple = (part, portee) => ({ forme: 'soin', etendue: 'autour', portee, soin: part / 100, mixte: true, puissance: 0.35, geste: 'soin_simple', texte: `Rend ${part} % des PV aux alliés à ${portee} cases, lui compris, et frappe les ennemis au même endroit, au tiers de sa force.` });
+  /** Une attaque simple qui monte : 'monte5x30', chaque utilisation donne 5 % de degats de plus a tout ce qu'il fait, jusqu'a 30 %, pour le combat. 'monte5x30:130' : et elle vaut 130 % d'une attaque simple. Voir montee, regles.js. */
   function simple([, nature, code]) {
-    if (code === 'soin') return SOIN_SIMPLE; if (!code) return { texte: SIMPLES[nature] };
-    const m = /^monte(\d+)x(\d+)$/.exec(code); if (!m) throw new Error(`Attaque simple inconnue : ${code}`);
-    return { monte: { part: m[1] / 100, max: m[2] / 100 }, texte: `${SIMPLES[nature]} Chaque utilisation augmente son attaque de ${m[1]} %, jusqu'à ${m[2]} %.` };
+    if (code === 'soin') return soinSimple(15, 2); if (!code) return { texte: SIMPLES[nature] };
+    const s = /^soin(\d+)x(\d+)$/.exec(code); if (s) return soinSimple(Number(s[1]), Number(s[2]));
+    const m = /^monte(\d+)x(\d+)(?::(\d+))?$/.exec(code), fort = m && m[3] ? Number(m[3]) : 0; if (!m) throw new Error(`Attaque simple inconnue : ${code}`);
+    return { monte: { part: m[1] / 100, max: m[2] / 100 }, ...(fort ? { puissance: fort / 100 } : {}), texte: `${fort ? `${SIMPLES[nature].slice(0, -1)}, ${fort - 100} % plus forte que les autres attaques de base.` : SIMPLES[nature]} Chaque utilisation augmente son attaque de ${m[1]} %, jusqu'à ${m[2]} %.` };
   }
   const attaques = map((x) => [{ nom: x.a[0], nature: x.a[1], ...simple(x.a) }, ...x.t.map(technique)]);
 
@@ -2029,7 +2036,7 @@ var BONUS = (function (GENS) {
     galant: { nom: 'Galant', type: 'faiblesse', inflige: { si: 'contre', ids: ['nami', 'big_mom'], facteur: 0.5 }, texte: 'Moitié moins de dégâts contre Nami et Big Mom.' },
   };
 
-  // Actif des que deux membres differents sont debout dans la meme equipe. titre : ils partagent un rang, pas une amitie.
+  // Actif des que deux membres differents sont debout dans la meme equipe, et plus fort a trois ou quatre (PALIERS). titre : ils partagent un rang, pas une amitie.
   const rejoindre = (l) => (GENS.liens.rejoint[l.nom] ? { ...l, membres: [...l.membres, ...GENS.liens.rejoint[l.nom]] } : l);
   const LIENS = [...[
     { nom: 'Chapeaux de paille', membres: ['luffy', 'zoro', 'nami', 'prince'], inflige: 1.08 },
@@ -2059,6 +2066,12 @@ var BONUS = (function (GENS) {
     subit: (v) => Math.round((1 - v) * 100) + ' % de dégâts reçus en moins',
     regen: (v) => '+' + Math.round(v * 100) + ' % des PV par tour',
   };
+  // Un lien grandit avec le nombre des siens encore debout. PALIERS : ce que vaut a trois, puis a quatre, l'effet ecrit pour deux. Le soin monte moins vite : il revient a chaque tour.
+  const PALIERS = { inflige: [1.5, 2], subit: [1.5, 2], regen: [4 / 3, 5 / 3] };
+  const arrondi = (v) => Math.round(v * 1000) / 1000;
+  const elargir = (l, k) => ({ ...l, nombre: k + 3, ...Object.fromEntries(Object.keys(PALIERS).filter((e) => l[e]).map((e) => [e, arrondi(e === 'regen' ? l[e] * PALIERS[e][k] : 1 + (l[e] - 1) * PALIERS[e][k])])) });
+  // Faits une fois pour toutes : deux membres d'un meme lien recoivent le meme objet, et les ecrans ne le montrent qu'une fois.
+  const TAILLES = new Map(LIENS.map((l) => [l, [l, elargir(l, 0), elargir(l, 1)]]));
   const texteLien = (l) => Object.keys(EFFETS_LIEN).filter((k) => l[k]).map((k) => EFFETS_LIEN[k](l[k])).join(', ');
 
   // moi : celui qui porte le trait. autre : son adversaire dans cet echange.
@@ -2095,10 +2108,11 @@ var BONUS = (function (GENS) {
   const immunise = (u, etat) => traitsDe(u).some((t) => (t.immunise || []).includes(etat));
   const raison = (texte, facteur) => ({ texte, facteur, bon: facteur > 1 });
 
-  /** Liens actifs pour `id` quand les personnages `ids` sont debout dans son equipe. */
-  function liensDe(ids, id) {
-    const presents = new Set(ids);
-    const liens = LIENS.filter((l) => l.membres.includes(id) && l.membres.filter((m) => presents.has(m)).length > 1).slice(0, LIENS_MAX);
+  /** Liens actifs pour `id` quand les personnages `ids` sont debout dans son equipe. grandit : ils comptent davantage a trois et a quatre, et ceux qui reunissent le plus de monde passent devant ; sinon ils valent toujours ce qu'ils valent a deux, et les liens `allie` ne comptent pas. */
+  function liensDe(ids, id, grandit = true) {
+    const presents = new Set(ids), nombre = (l) => l.membres.filter((m) => presents.has(m)).length;
+    const siens = LIENS.filter((l) => l.membres.includes(id) && (grandit || !l.allie) && nombre(l) > 1);
+    const liens = grandit ? siens.map((l) => [l, nombre(l)]).sort((a, b) => b[1] - a[1]).slice(0, LIENS_MAX).map(([l, n]) => TAILLES.get(l)[Math.min(n, 4) - 2]) : siens.slice(0, LIENS_MAX);
     const fache = RANCUNES.some((paire) => paire.includes(id) && paire.every((m) => presents.has(m)));
     return fache ? [...liens, RANCUNE] : liens;
   }
@@ -4539,7 +4553,7 @@ var SOIGNEURS = (function (D, DIVINS) {
   };
   const CONSEIL = 'Garde-le derrière, mais à portée des siens : il les remet debout.';
   const soins = (id) => D.PERSOS[id].techniques.filter((cle) => D.TECHNIQUES[cle].forme === 'soin').length;
-  const sorteDe = (id) => { const n = soins(id); return !n ? (D.ATTAQUES[id].secours ? 'simple' : null) : n === D.PERSOS[id].techniques.length ? 'grand' : 'simple'; };
+  const sorteDe = (id) => { const n = soins(id); return !n ? (D.ATTAQUES[id].secours || D.ATTAQUES[id].forme === 'soin' ? 'simple' : null) : n === D.PERSOS[id].techniques.length ? 'grand' : 'simple'; };
   const TOUS = Object.fromEntries(Object.keys(D.PERSOS).filter((id) => D.jouable(id) && sorteDe(id)).map((id) => [id, { cle: sorteDe(id), ...SORTES[sorteDe(id)] }]));
 
   /** { cle, nom, texte } s'il soigne, sinon null. */
@@ -4887,9 +4901,9 @@ var PHASES = (function () {
   // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regles un par un contre cinq equipes : recherche/79-boss-en-trois-phases.md.
   const PARTS = {
     akainu: 0.64, arlong: 1.6, barbe_blanche: 0.29, big_mom: 0.4, buggy: 1.5, caesar: 0.9, crocodile: 0.78, doflamingo: 0.9, eneru: 0.77,
-    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.4, jack: 1.35, kaido: 0.87, katakuri: 0.46, kid: 0.78, king: 0.8,
+    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.385, jack: 1.35, kaido: 0.87, katakuri: 0.46, kid: 0.78, king: 0.8,
     kizaru: 0.8, krieg: 1.4, kuro: 0.68, loki: 0.78, lucci: 0.95, 'lucci:eveil': 0.85, 'kizaru:mission': 0.77, magellan: 0.36, mihawk: 0.84, moria: 0.69,
-    rayleigh: 1.1, roger: 0.6, saturn: 0.58, sengoku: 0.85, shamrock: 1.2, shanks: 0.69, smoker: 1.2, sommers: 0.74, teach: 0.38,
+    rayleigh: 1.1, roger: 0.6, saturn: 0.3, sengoku: 0.85, shamrock: 1.2, shanks: 0.69, smoker: 1.2, sommers: 0.74, teach: 0.38,
   }, CORPS = 2, REVANCHES = Object.fromEntries(Object.entries(PARTS).map(([cle, part]) => [cle, { part, corps: CORPS }])), ORDINAIRE = { part: 0.5, corps: CORPS }, TROUPE = { part: 1, corps: 1 };
   // Ils s'endurcissent : chacune de nos victoires sur l'un d'eux les prepare, chacune de nos defaites les rassure, avant comme apres la fin de l'histoire. Seuls, ils tiennent tout entiers a l'equipe d'en face : sans cela, le meme reglage se gagnait toujours avec l'une et jamais avec l'autre.
   // p.rage : le compte, de min a max. Il s'appelait p.furie avant le 30/12/2026 ; tout le monde repart de zero depuis que les chefs avancent et que la tempete les epargne : il etait monte sur des victoires donnees.
@@ -5016,7 +5030,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
-      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
+      uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
@@ -5091,7 +5105,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false, bande = false }) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but, 'e' + meneur); // meneur : son rang dans l'ordre ou ils arrivent, quand le chef vient apres les siens
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
@@ -5103,7 +5117,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
-      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), ...(egal ? { egal } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), ...(egal ? { egal } : {}), ...(bande ? { bande } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
     return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
   }
@@ -5139,7 +5153,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const vitesseDe = (u) => u.vit + B.somme(u, 'vit');
   const voisins = (e, u) => vivants(e, u.camp).filter((v) => v.uid !== u.uid && distance(u, v) === 1);
   const tombes = (e, camp) => e.unites.filter((v) => v.camp === camp && !vivant(v)).length;
-  const liens = (e, u) => B.liensDe(vivants(e, u.camp).map((v) => v.id), u.id);
+  /** Les liens grandissent pour l'equipage, et des deux cotes d'un vrai duel. En face, une bande de l'ordinateur garde ceux de deux personnes : ses combats sont regles comme ca. */
+  const liens = (e, u) => B.liensDe(vivants(e, u.camp).map((v) => v.id), u.id, u.camp === 'joueur' || Boolean(e.egal && !e.bande));
 
   /** Cases atteignables : { "x,y": {x, y, chemin} }, depart compris. Qui vole survole tout, mais ne se pose que sur une case libre. */
   function deplacements(e, u) {
@@ -5325,8 +5340,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** Etats que garde c quand il recoit le soin t. */
   const etatsGardes = (t, c) => (t.purge ? B.sansType(c, 'malus') : c.etats);
 
-  /** PV rendus par le soin t a l'unite c. */
-  const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round(POUVOIRS.assise(c) * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
+  /** PV rendus par le soin t a l'unite c. pvNus : qui se bat seul contre une equipe a jusqu'a douze fois ses PV ; son attaque simple, gratuite, ne le soigne que sur les siens, sinon il se rendait plus que ce qu'une equipe lui prend. */
+  const soinDe = (t, c) => Math.min(c.pvMax - c.pv, Math.round((t.mixte && c.pvNus ? Math.min(c.pvNus, c.pvMax) : POUVOIRS.assise(c)) * t.soin * B.produit({ etats: etatsGardes(t, c) }, 'soins')));
 
   /** Case ou remonte celui qui tombe a l'eau en (x, y) : la plus proche dans sa moitie du terrain, au sec si possible. */
   function berge(e0, u, x, y) {
@@ -7770,7 +7785,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
+    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.43, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.285], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -9214,7 +9229,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Personne en vue : un equipage du manga au niveau 40, ramene a la force du notre, puis renforce selon le rang. { nom, combat }. */
   function bot(p, loi = LOI.du()) {
     const { pts, tirage } = lire(p), nous = equipe(p, loi), graine = FRUITIER.melanger(`${p.graine}|classe|${tirage}`) % 1e9, tous = X.bandesAu(nous, NIVEAU, graine, (m) => LOI.permis(loi, m), loi.prete  && [{ nom: loi.nomBande, ids: loi.prete }] || undefined), bons = tous.filter((x) => !LOI.refus(loi, x.gens)), l = (bons.length ? bons : X.bandesAu(nous, NIVEAU, graine)).slice(0, VARIETE), { nom, gens, rapport } = l[graine % l.length], plus = rapport * RANGS[indexDe(pts)].bot;
-    return { nom, combat: { ...COMMUN, ...loi.combat, joueurs: nous, ennemis: gens, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } } };
+    return { nom, combat: { ...COMMUN, ...loi.combat, bande: true, joueurs: nous, ennemis: gens, graine, terrain: X.TERRAINS[graine % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } } };
   }
 
   // --- les memes regles des deux cotes ------------------------------------------------------------------

@@ -96,12 +96,12 @@ var SAVOIR = (function (MEMENTO) {
         ['Bonus et malus', 'Ils s\'annulent tour pour tour. 3 tours de malus contre 2 de bonus : il reste 1 tour de malus.', 'effets'],
       ] },
       { nom: 'Reconnaître qui est en face', regles: [
-        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont dix-sept. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
+        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont dix-huit. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
         ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.', 'etoile'],
         ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain a le sien. Il agit tout seul, et son nom doré s\'affiche.', 'foudre'],
       ] },
       { nom: 'Bien composer son équipe', regles: [
-        ['Liens', 'Deux membres d\'un même groupe se renforcent : Chapeaux de paille, Marine, Supernovas… Deux liens au plus par personnage.', 'equipage'],
+        ['Liens', 'Deux membres d\'un même groupe se renforcent : Chapeaux de paille, Marine, Supernovas… À trois, c\'est moitié plus fort. À quatre, le double. Deux liens au plus par personnage.', 'equipage'],
         ['Ennemis jurés', 'Deux ennemis jurés dans la même équipe font 10\u00a0% de dégâts en moins.', 'coeur'],
       ] },
     ] },
