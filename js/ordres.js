@@ -18,8 +18,9 @@ var ORDRES = (function (R, B, DONS) {
   /** Une vague pousse tout le camp adverse : vers la droite a terre, en travers du pont sur un navire. Le plus loin bouge d'abord, pour laisser la place aux autres. */
   function balayer(e0) {
     const [dx, dy] = e0.large ? [0, 1] : [1, 0], loin = (u) => u.x * dx + u.y * dy;
+    const nous = equipe(e0), atk = nous.reduce((s, u) => s + u.atk, 0) / Math.max(1, nous.length); // la vague a la force moyenne de l'equipe
     const r = eux(e0).sort((a, b) => loin(b) - loin(a)).reduce(({ etat, impacts }, c) => {
-      const p = R.repousser(etat, { x: c.x - dx, y: c.y - dy, camp: 'joueur', dons: DONS.NEUTRE }, c, 1), { etat: apres, ...suite } = p;
+      const p = R.repousser(etat, { x: c.x - dx, y: c.y - dy, camp: 'joueur', dons: DONS.NEUTRE, atk }, c, 1), { etat: apres, ...suite } = p;
       return { etat: apres, impacts: [...impacts, { uid: c.uid, montant: 0, notes: [], allie: false, ...suite, ko: R.unite(apres, c.uid).pv <= 0 }] };
     }, { etat: e0, impacts: [] });
     const feu = R.exploser(r.etat, r.impacts.map((i) => i.contre).filter(Boolean), 'joueur'); return { ...feu, impacts: [...r.impacts, ...feu.impacts] };

@@ -49,7 +49,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Il ne gagne presque plus d\'expérience', 'Il est trop fort pour cette mer. Gagne l\'île suivante de l\'histoire, et il recommencera à progresser.', 'fleche'],
       ] },
       { nom: 'En combat', regles: [
-        ['L\'Auto perd tout le temps', 'L\'Auto vise mal. Il suffit contre les petites bandes. Contre un boss, et au Nouveau Monde, joue toi-même.', 'foudre'],
+        ['L\'Auto perd tout le temps', 'L\'Auto vise mal. Il suffit contre les petites bandes. Contre un boss, à la 3e étoile et dans les donjons, il est affaibli : joue toi-même.', 'foudre'],
         ['Un personnage cache une case', 'Le bouton A, sur le côté, rend tout le monde transparent : tu ne vises plus que les cases.', 'portraits'],
         ['C\'est quoi, cette icône ?', 'Le petit bouton aux deux flèches, en haut à droite, explique chaque bonus et chaque malus en cours.', 'effets'],
       ] },
@@ -72,7 +72,7 @@ var SAVOIR = (function (MEMENTO) {
       { nom: 'Tes autres actions', regles: [
         ['Techniques', 'Bien plus fortes que l\'attaque simple. Certaines touchent plusieurs cases, d\'autres soignent.', 'etoile'],
         ['Garde', 'Elle finit ton tour. Tu prends 40\u00a0% de dégâts en moins jusqu\'au prochain, et tu gagnes 1 élan.', 'bouclier'],
-        ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, contre un mur, devant un canon. Les colosses ne bougent pas.', 'botte'],
+        ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, ou devant un canon. Contre un mur, il se cogne : c\'est un petit bonus. Les colosses ne bougent pas.', 'botte'],
         ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.', 'menu'],
         ['La Zone', 'Quinze très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
       ] },
@@ -110,7 +110,7 @@ var SAVOIR = (function (MEMENTO) {
     ] },
     { nom: 'Le terrain', ico: 'drapeau', bref: 'Sers-toi du décor : il fait parfois plus mal que tes attaques.', parties: [
       { nom: 'Le décor', regles: [
-        ['L\'eau', 'Qui tombe à l\'eau perd des PV et remonte ralenti. Avec un fruit du démon, il en perd deux fois plus.', 'salle_coque'],
+        ['L\'eau', 'Qui tombe à l\'eau perd des PV et remonte ralenti. Plus celui qui pousse est fort, plus il en perd. Avec un fruit du démon, c\'est pire.', 'salle_coque'],
         ['Canons', 'Frappe un canon chargé depuis la case d\'à côté : le boulet traverse sa rangée. Un seul tir chacun.', 'salle_canons'],
         ['Barils', 'Un baril frappé explose et blesse tout le monde autour, amis compris.', 'fruit_magu'],
         ['Glace', 'Poussé dessus, on glisse jusqu\'au premier obstacle.', 'fruit_hie'],
@@ -245,7 +245,7 @@ var SAVOIR = (function (MEMENTO) {
       ] },
       { nom: 'Les cinq donjons', regles: [
         ['Impel Down', 'Huit étages, de plus en plus durs. Après chacun, remonte avec ton sac ou continue. Perdu, le sac aussi. Trois descentes, puis une heure d\'attente.', 'verrou'],
-        ['Le Colisée, à Dressrosa', 'Un tournoi de six combats. La première victoire donne un fruit du démon, les trois suivantes un coffre avec un personnage, ensuite des berrys.', 'trophee'],
+        ['Le Colisée, à Dressrosa', 'Un tournoi de six combats. La première victoire donne un fruit du démon. Toutes les suivantes, un coffre avec un personnage, et des berrys.', 'trophee'],
         ['Enies Lobby', 'Dix combats. Après chacun, tu choisis une amélioration. Au bout : l\'Éveil du Haki de l\'Armement.', 'pvp'],
         ['Skypiea', 'Quatre salles qui changent les règles, puis Ener. Au bout : l\'Éveil du Haki de l\'Observation.', 'divin'],
         ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],

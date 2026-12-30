@@ -17,6 +17,8 @@
 .preparer small { font: 700 13.5px/1.1 var(--texte); letter-spacing: 0; color: #f6dfae; text-shadow: none; }
 .effectif .liens { justify-content: flex-end; padding: 6px 14px 7px; font-size: 15px; background: rgba(36, 19, 12, .82); }
 .effectif .liens:empty { display: none; }
+.effectif .liens.nombreux { align-self: flex-start; gap: 1px 14px; padding: 3px 10px 4px; font-size: 13px; line-height: 16px; background: rgba(36, 19, 12, .9); }
+.effectif .liens.nombreux .lien-detail, .effectif .liens.nombreux .lien-detail > * { padding-block: 0; line-height: 16px; }
 .postes, .reserve { list-style: none; margin: 0; padding: 0; display: grid; }
 .postes { align-self: end; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .poste { position: relative; display: grid; align-items: end; min-height: 290px; }

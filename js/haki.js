@@ -21,9 +21,12 @@ var HAKI = (function () {
   /** Le meme en Auto. ordres : ce que perd deja l'equipage face a un chef (SANS_ORDRES, regles.js), ou rien. */
   const enAuto = (geste, ordres, h = 0, difficulte = 'houle') => AUTO[geste] * (ordres ? ordres[geste] : 1) * meler(1, de(SEULS, difficulte)[geste], h);
 
-  /** Ce qu'on en dit sur la carte, ou rien la ou il ne souffle jamais. */
-  const dire = (h) => (h >= 1 ? 'Ici, tout le monde maîtrise le Haki. L\'Auto n\'y suffit pas.' : h > 0 ? 'Ton avance fait plier leur Haki, mais pas assez pour l\'Auto.' : 'Ta grosse avance de niveau fait taire leur Haki : l\'Auto suffit contre leurs bandes.');
+  /** L'Auto n'y perd que face a un boss, a la troisieme etoile d'une revanche, qui vaut un boss, et dans un donjon. Contre une bande ou aux autres revanches, meme au Nouveau Monde, il se bat a plein. */
+  const auto = (geste, { boss, troisieme, donjon, haki = 0 }, ordres, difficulte = 'houle') => { const dur = boss || troisieme || donjon; return enAuto(geste, dur ? ordres : null, dur ? haki : 0, difficulte); };
 
-  return { dire, PRECISION, PLEIN, SEULS, AUTO, PART, TIENT, LACHE, force, justesse, enAuto };
+  /** Ce qu'on en dit sur la carte, ou rien la ou il ne souffle jamais. */
+  const dire = (h) => (h >= 1 ? 'Ici, tout le monde maîtrise le Haki. Contre un boss, l\'Auto n\'y suffit pas.' : h > 0 ? 'Ton avance fait plier leur Haki, mais pas assez pour l\'Auto contre un boss.' : 'Ta grosse avance de niveau fait taire leur Haki.');
+
+  return { dire, PRECISION, PLEIN, SEULS, AUTO, PART, TIENT, LACHE, force, justesse, enAuto, auto };
 })();
 if (typeof module !== 'undefined') module.exports = HAKI;

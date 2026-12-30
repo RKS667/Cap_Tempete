@@ -48,7 +48,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     return [`${t.nom} (${D.NATURES[t.nature].nom}).`, t.texte, ...effets].map(typo).join(' ');
   }
   /** Ligne « fruit du demon » : l'eau lui coute plus cher. Rien pour les autres. */
-  const fruit = (oui) => (oui ? [(() => { const n = noeud('p', 'trait faiblesse fruit'); n.append(noeud('b', '', '▼\u00a0Fruit du démon'), typo(` ne sait plus nager : tomber à l'eau lui coûte ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV, contre ${Math.round(R.PLONGEON.nage * 100)} %.`)); return n; })()] : []);
+  const fruit = (oui) => (oui ? [(() => { const n = noeud('p', 'trait faiblesse fruit'); n.append(noeud('b', '', '▼\u00a0Fruit du démon'), typo(` ne sait plus nager : tomber à l'eau lui coûte jusqu'à ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV, contre ${Math.round(R.PLONGEON.nage * 100)} %.`)); return n; })()] : []);
   /** Le fruit du demon qu'il a mange en route, et ce qu'il lui donne. Rien pour les autres. */
   function mange(cle) { if (!cle) return []; const x = DONS.lire(FRUITIER.don(cle)), n = noeud('p', 'trait force fruit-mange'); n.append(noeud('b', '', `▲\u00a0${x.nom}`), ' ' + typo(x.texte)); return [n]; }
   /** Ses Hakis eveilles, et son cauchemar avec le temps qui lui reste quand on le connait. */
@@ -76,9 +76,9 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
 
   /** court : sans les noms, qui passent dans la bulle ; pour les lignes qui n'ont la place que d'une. */
   function ligneLiens(ids, vide, court = false) {
-    const actifs = liensActifs(ids), n = noeud('p', 'liens');
+    const actifs = liensActifs(ids), n = noeud('p', 'liens' + (actifs.length > 2 ? ' nombreux' : '')); // nombreux : trois ou quatre a la fois, on serre les lignes ; a quatre, les noms passent dans la bulle
     if (!actifs.length) { n.textContent = vide; return n; }
-    actifs.forEach((l) => { const g = noeud('span', 'lien-detail'); const qui = concernes(l, ids); if (court) g.title = qui; g.append(lien(l), ` ${court ? '' : qui + ' : '}${B.texteLien(l)}`.replace(/ (?=[%:])/g, '\u00a0')); n.append(g); });
+    actifs.forEach((l) => { const g = noeud('span', 'lien-detail'); const qui = concernes(l, ids), bref = court || actifs.length > 3; if (bref) g.title = qui; g.append(lien(l), ` ${bref ? '' : qui + ' : '}${B.texteLien(l)}`.replace(/ (?=[%:])/g, '\u00a0')); n.append(g); });
     return n;
   }
 

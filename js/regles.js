@@ -29,7 +29,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const CHANCE_SONNER = 0.55, PERTES_TERRAIN = { piege: [0.08, 'Braises'], eau: [0.12, 'Marée'] };
   const BORNES = ['3,1', '4,2']; // symetriques : aucune equipe n'est plus pres
   const MACHINES = { baril: { part: 0.17 }, canon: { part: 0.2, reste: 'affut' } }; // part : PV perdus par ceux qui sont touches ; reste : ce que devient la case
-  const PLONGEON = { nage: 0.12, fruit: 0.26 }; // PV perdus en tombant a l'eau, sans ou avec un fruit du demon
+  const PLONGEON = { nage: 0.12, fruit: 0.26 }; // PV perdus en tombant a l'eau, sans ou avec un fruit du demon, au plus
+  const CHOC = 0.08; // PV perdus contre un obstacle, au plus
+  /** Contre un chef aux PV demesures, une part de ses PV vaudrait plus que toutes les techniques : le choc et la chute ne depassent donc jamais un coup de cette puissance, donne par celui qui pousse. L'attaque simple vaut 1. */
+  const ELANCE = { choc: 0.75, nage: 1.6, fruit: 2.6 };
+  const TECHNIQUE = { force: 1.4 }; // ce que vaut en plus un coup que l'equipage paye en elan ; ses adversaires ne l'ont pas, sauf en duel, ou tout est pareil des deux cotes (egal, creerCombat)
   /** Pousser quelqu'un avec les mains : ni degats, ni elan. Se lit comme une technique que tout le monde connait. */
   const BOUSCULADE = { nom: 'Bousculer', forme: 'cible', nature: 'choc', portee: 1, cout: 0, puissance: 0, pousse: 1, texte: 'Pousse un voisin d\'une case, sans le blesser : à l\'eau, contre un mur, devant un canon.' };
   const MANCHE_TEMPETE = 25, PART_TEMPETE = 0.03; // passe cette manche, chacun perd une part de PV qui grandit : aucun combat ne dure toujours. Qui se bat seul n'en perd pas : avec ses PV enormes et ses deux tours par manche, elle le tuait a la place du joueur
@@ -156,7 +160,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0 }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false }) {
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but, 'e' + meneur); // meneur : son rang dans l'ordre ou ils arrivent, quand le chef vient apres les siens
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
@@ -168,7 +172,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
       elan: { joueur: ELAN_DEPART + faveurs.elan, ennemi: ELAN_DEPART + faveurs.elanEnnemi }, saisis: [], signes: [], // signes : les pouvoirs uniques qui viennent d'agir, dans l'ordre, voir montrer
       file: [], actif: null, fini: null, faits: { chocs: 0, retournes: 0, barils: 0, plongeons: 0 }, usages: {}, // faits : comptes pour les defis ; usages : attaques reussies, par personnage
-      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
+      ...(ouvre ? { ouvre } : {}), ...(orage ? { orage } : {}), ...(egal ? { egal } : {}), vagues, vague: 1, vaguesTotal: vagues.length + 1, vigueur, prise: { joueur: 0, ennemi: 0 },
     };
     return tourSuivant(['joueur', 'ennemi'].reduce((e, camp) => dominer(gagnerElan(e, camp, vivants(e, camp).reduce((s, u) => s + u.dons.elan, 0)), camp), etat)).etat;
   }
@@ -358,13 +362,15 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** Case d'arrivee d'une charge : la derniere case libre avant la cible. */
   const arriveeCharge = (u, x, y) => ({ x: x - Math.sign(x - u.x), y: y - Math.sign(y - u.y) });
 
+  /** Ce que vaut une attaque : ce qui coute de l'elan frappe plus fort. */
+  const puissanceDe = (e, u, t) => t.puissance * (t.cout > 0 && (e.egal || u.camp === 'joueur') ? TECHNIQUE.force : 1);
   /** Calcule les degats sans hasard, avec les raisons a afficher : [{texte, facteur, bon}]. Une charge frappe depuis sa case d'arrivee. */
   function estimer(e, depart, c, cle) {
     const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
     if (!t.puissance) return { montant: 0, notes: [] };
     const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
     const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
-    const brut = a.atk * t.puissance * (70 / (70 + c.def));
+    const brut = a.atk * puissanceDe(e, a, t) * (70 / (70 + c.def));
     return { montant: plafonner(c, Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut)))), notes };
   }
 
@@ -397,10 +403,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const libres = Array.from({ length: COLS / 2 * LIGNES }, (_, i) => ({ x: dx + i % (COLS / 2), y: Math.floor(i / (COLS / 2)) })).filter((c) => libre(e, c.x, c.y));
     return libres.reduce((a, b) => (!a || note(b) < note(a) ? b : a), null) || { x: u.x, y: u.y };
   }
-  /** Tombe a l'eau : perd des PV, surtout avec un fruit du demon, perd le coup prepare, remonte Ralenti de son cote. L'eau eteint les flammes. */
-  function plonger(e, uid, x, y) {
+  /** Ce que perd c, pousse ou attire par a : une part de ses PV, sans depasser ce que la force de a peut faire. */
+  const heurt = (a, c, part, puissance) => Math.min(POUVOIRS.assise(c) * part, a.atk * puissance * (70 / (70 + c.def)));
+  /** Tombe a l'eau, pousse ou attire par a : perd des PV, surtout avec un fruit du demon, perd le coup prepare, remonte Ralenti de son cote. L'eau eteint les flammes. */
+  function plonger(e, a, uid, x, y) {
     const u = unite(e, uid); if (u.dons.nage) return { etat: maj(e, uid, { ...berge(e, u, x, y), annonce: null, etats: sansEtat(u, 'brule') }), choc: 0, bu: 0, plouf: { x, y } };
-    const bu = Math.min(u.pv, Math.max(1, Math.round(POUVOIRS.assise(u) * (u.fruit ? PLONGEON.fruit : PLONGEON.nage))));
+    const bu = Math.min(u.pv, Math.max(1, Math.round(u.fruit ? heurt(a, u, PLONGEON.fruit, ELANCE.fruit) : heurt(a, u, PLONGEON.nage, ELANCE.nage))));
     const sorti = maj(e, uid, { ...berge(e, u, x, y), pv: u.pv - bu, annonce: null, etats: sansEtat(u, 'brule') });
     return { etat: u.pv > bu ? poserEtat(sorti, u, uid, 'ralenti').etat : sorti, choc: 0, bu, plouf: { x, y } };
   }
@@ -412,9 +420,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const dx = Math.sign(depart.x - a.x), dy = dx ? 0 : Math.sign(depart.y - a.y);
     let x = depart.x, y = depart.y;
     for (let i = 0; i < n || (i > 0 && terrainEn(e, x, y) === 'glace'); i++) {
-      if (estMer(e, x + dx, y + dy)) return plonger(e, uid, x + dx, y + dy);
+      if (estMer(e, x + dx, y + dy)) return plonger(e, a, uid, x + dx, y + dy);
       if (!libre(e, x + dx, y + dy)) {
-        const choc = Math.round(POUVOIRS.assise(depart) * 0.08 * a.dons.choc * (a.camp === 'joueur' && depart.camp === 'ennemi' ? e.faveurs.choc : 1));
+        const choc = Math.round(heurt(a, depart, CHOC, ELANCE.choc) * a.dons.choc * (a.camp === 'joueur' && depart.camp === 'ennemi' ? e.faveurs.choc : 1));
         return { etat: maj(e, uid, { x, y, pv: Math.max(0, depart.pv - choc) }), choc, contre: MACHINES[terrainEn(e, x + dx, y + dy)] ? { x: x + dx, y: y + dy } : null };
       }
       x += dx; y += dy;
@@ -428,7 +436,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     let { x, y } = c;
     for (let i = 0; i < n; i++) {
       const versX = Math.abs(a.x - x) >= Math.abs(a.y - y), dx = versX ? Math.sign(a.x - x) : 0, dy = versX ? 0 : Math.sign(a.y - y);
-      if (estMer(e, x + dx, y + dy)) return { ...plonger(e, uid, x + dx, y + dy), sauve: false };
+      if (estMer(e, x + dx, y + dy)) return { ...plonger(e, a, uid, x + dx, y + dy), sauve: false };
       if (!libre(e, x + dx, y + dy)) break; x += dx; y += dy;
     }
     return { etat: maj(e, uid, { x, y }) };
@@ -865,7 +873,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const ids = Object.keys(D.PERSOS), def = ids.reduce((s, k) => s + statsAuNiveau(k, niveau).def, 0) / ids.length;
     return {
       lanceur: DEMO, cible, allie, portee: casesAtteignables(e, u, cle), touchees: casesTouchees(e, u, cle, cible.x, cible.y),
-      degats: t.puissance && !allie ? Math.max(1, Math.round(u.atk * t.puissance * (70 / (70 + def)))) : 0,
+      degats: t.puissance && !allie ? Math.max(1, Math.round(u.atk * puissanceDe(e, u, t) * (70 / (70 + def)))) : 0,
     };
   }
 
@@ -877,7 +885,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   return {
-    COLS, LIGNES, PLACES, ZONE, FAVEURS, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
+    COLS, LIGNES, PLACES, ZONE, FAVEURS, CHOC, ELANCE, TECHNIQUE, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
     terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, franchir, revetir, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };

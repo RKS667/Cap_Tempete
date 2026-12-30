@@ -178,7 +178,7 @@
 
   async function lancerDuel(camps) {
     const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
-    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], moteur: moteur(), surOption: changerOption });
+    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }
     SONS.musique('victoire'); SONS.jouer('victoire'); afficher(fondDecor(biome, 3, camps.toi, 'victoire', lieu), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, 'Le duel est à toi.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Revanche'), el('button', { clic: ecranDuel }, 'Changer les équipes'))));

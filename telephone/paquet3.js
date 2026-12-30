@@ -1917,7 +1917,7 @@ var PROLOGUE = (function (P, SCENES, ARENES, N, FLOTTE) {
   const MOMENT = 'partie:nouvelle', APRES = 'alvida_vaincue', PORT_ATTEINT = 'shells_arrivee', NAVIRE = 'miss_love_duck'; // MOMENT : l'ouverture, puis l'abordage. Les deux autres : la scene qui suit la victoire, et celle qui clot le prologue
   const NIVEAU = 2, GRAINE = 4, BUTIN = { ecus: 60, planches: 6, part: 0.6 }; // les six planches paient de quoi construire son navire, le premier du jeu
   const DEVANT = [1, 3]; // la place du capitaine : au premier plan, pour que rien ne cache la case ou le tutoriel l'envoie
-  const BANDE = [{ id: 'alvida', plus: 0 }, { id: 'hache', surnom: 'Costaud d\'Alvida', plus: -1, coriace: 0.8 }, { id: 'pirate_recrue', surnom: 'Pirate d\'Alvida', plus: 0, case: [2, 2], coriace: 1.4 }]; // il a deja saute sur ton pont, dos a la mer : le tutoriel s'en sert, et il doit tenir debout jusqu'a la lecon « a la mer »
+  const BANDE = [{ id: 'alvida', plus: 0 }, { id: 'hache', surnom: 'Costaud d\'Alvida', plus: -1, coriace: 0.8 }, { id: 'pirate_recrue', surnom: 'Pirate d\'Alvida', plus: 0, case: [2, 2], coriace: 1.7 }]; // il a deja saute sur ton pont, dos a la mer : le tutoriel s'en sert, et il doit tenir debout jusqu'a la lecon « a la mer »
 
   /** Le prologue n'est pas fini : on n'a pas encore pose le pied a Shells Town. */
   const enCours = (p) => !SCENES.vue(p, PORT_ATTEINT);

@@ -1,5 +1,5 @@
 // Vue HD-2D : place les personnages en pixel art dans l'ile en relief, gere camera, clics et fonds de menu.
-var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES) {
+var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES, AURA_OMBRE) {
   'use strict';
 
   const L = 1280, H = 720, UNITE = 70, PENTE = 27 * Math.PI / 180, ETIRE = 1 / Math.cos(PENTE); // UNITE : pixels de perso par case
@@ -218,6 +218,24 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const f = haut / UNITE / FOUDRES.TETE * FOUDRES.FORCES[force].taille, map = X.texture(`foudres${force}${sorte}`, () => FOUDRES.planche(force, sorte), { repete: false });
     return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
   }
+  /** L'aura d'Ombre (aura_ombre.js) : des flammes derriere lui, d'autres devant, et une flaque couchee sous ses pieds, avant les marques des cases. */
+  const OMBRE_VIVE = [new T.Color('#4a26d8').multiplyScalar(1.5), new T.Color('#c4acff').multiplyScalar(1.5)], BATTRE_OMBRE = 640, ORDINAIRE = 86; // ORDINAIRE : la hauteur d'un corps, en pixels, voir statures.js
+  function porterOmbre({ mesh, id, carrure }) {
+    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre', () => AURA_OMBRE.planche(true), { repete: false });
+    return [-0.06, 0.06, 0].map((z, rang) => {
+      const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * f, (sol ? AURA_OMBRE.L : AURA_OMBRE.H) * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
+      if (sol) m.rotation.x = -Math.PI / 2; else m.position.set(0, (AURA_OMBRE.PIEDS - AURA_OMBRE.H / 2) * f, z); m.renderOrder = [1.5, 4, 0.5][rang]; m.userData = { rang, n: -1 }; mesh.add(m); return m;
+    });
+  }
+  /** La flaque reste au sol quand il saute. Dans la Zone, l'aura laisse la place a la sienne. */
+  function flamber(o, v, ms, presence) {
+    const calme = document.documentElement.dataset.animations === 'calmes', la = v.anim !== 'ko' && !v.transe, n = AURA_OMBRE.image(ms, v.decalage, calme), bas = 1 / AURA_OMBRE.RANGS, plein = AURA_OMBRE.L / AURA_OMBRE.H;
+    o.ombre.forEach((m) => {
+      const { rang } = m.userData, sol = rang === 2; m.visible = la && !(sol && v.plonge); m.material.opacity = v.alpha * presence; if (sol) m.position.y = 0.004 - (v.vol || 0) / UNITE / ETIRE; if (!m.visible || m.userData.n === n) return; m.userData.n = n;
+      const { uv } = m.geometry.attributes, a = n / AURA_OMBRE.N, b = (n + 1) / AURA_OMBRE.N, haut = 1 - rang * bas, pied = haut - bas * (sol ? plein : 1); [[a, haut], [b, haut], [a, pied], [b, pied]].forEach(([x, y], i) => uv.setXY(i, x, y)); uv.needsUpdate = true;
+    });
+    if (!la) return; if (o.sacree) o.sacree.visible = false; o.uniformes.lueur.value.copy(OMBRE_VIVE[0]).lerp(OMBRE_VIVE[1], calme ? 0.3 : 0.5 + 0.5 * Math.sin(ms / BATTRE_OMBRE * Math.PI));
+  }
   function claquer(o, v, ms, presence) {
     const debout = v.anim !== 'ko', n = FOUDRES.image(ms, v.decalage, document.documentElement.dataset.animations === 'calmes');
     o.foudres.forEach((m) => { m.visible = debout; m.material.opacity = v.alpha * presence; if (!debout || m.userData.n === n) return; m.userData.n = n; const { uv } = m.geometry.attributes, a = n / FOUDRES.N, b = (n + 1) / FOUDRES.N, haut = 1 - m.userData.rang / 2; [[a, haut], [b, haut], [a, haut - 0.5], [b, haut - 0.5]].forEach(([x, y], i) => uv.setXY(i, x, y)); uv.needsUpdate = true; });
@@ -311,9 +329,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const { gl } = preparer(), alea = X.des(config.graine + 5), camera = creerCamera(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, alea, plancheDe), marques = creerMarques(decor.scene);
     const c = dessus.getContext('2d'), versSoleil = Math.sign(decor.ambiance.soleil[2][0]), persos = {}, bulles = {};
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
-    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0, u.eclairs || ''].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
+    const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0, u.eclairs || ''].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || []), ...(o.ombre || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
     /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
-    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } const eclairs = FOUDRES.de(u); if (eclairs) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, eclairs); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } const eclairs = FOUDRES.de(u); if (eclairs) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, eclairs); if (AURA_OMBRE.de(u)) o.ombre = porterOmbre(o); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
@@ -334,7 +352,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const cible = () => { if (!S.devant || S.calme) return REPOS; const p = persos[S.devant].mesh.position; return { x: p.x * 0.16, y: 0.56, z: REPOS.z + (p.z + 0.3) * 0.1, d: 12.4 }; }; // un leger rapprochement : la scene doit rester lisible
 
     function dessiner(ms, dt) {
-      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, reglages.regard(cible()), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
+      if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); if (persos[u.uid].ombre) flamber(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, reglages.regard(cible()), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
       const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
@@ -347,7 +365,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       for (const h of [0.32, 0]) { sol.constant = -h; if (!rayon.ray.intersectPlane(sol, impact)) continue; const x = Math.round(impact.x + 3.5), y = Math.round(impact.z + 1.5); if (x >= 0 && x < R.COLS && y >= 0 && y < R.LIGNES && hauteurCase(x, y) === h) return { x, y }; } return null;
     }
     const uniteSous = (S2, px, py, pres) => RENDU.designer(R.vivants(S.e), px, py, (u) => ({ ...tete(u.uid), carrure: persos[u.uid].carrure }), pres);
-    const liberer = () => { rangerDrapeaux(); Object.values(persos).flatMap((o) => o.foudres || []).forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
+    const liberer = () => { rangerDrapeaux(); Object.values(persos).flatMap((o) => [...(o.foudres || []), ...(o.ombre || [])]).forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); if (prevu) prevu.mesh.children.forEach((q) => q.material.dispose()); [...Object.values(persos), prevu].filter(Boolean).forEach((o) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); Object.values(bulles).forEach((b) => b.material.dispose()); marques.liberer(); effets.liberer(); decor.liberer(); gl.renderLists.dispose(); };
     return { dessiner, caseSous, uniteSous, liberer, tete, sol: solEcran, prete };
   }
 
@@ -529,4 +547,4 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const planche = (id) => ({ anims: PIXELS[id].anims, get image() { return images.prendre(id).im; }, pixel: true });
 
   return { adapter, jauger, disponible, enPanne: () => perdue, rame: () => tropLente, planche, charger, appreter, prechauffer, creerVue, explorer, fond, paysage, cap, carte, arreterFond, vignette, versMonde };
-})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES);
+})(THREE, DONNEES, REGLES, RENDU, TEXTURES, KIT, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, EVOLUTIONS.avecApogees(PIXELS), MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES, AURA_OMBRE);

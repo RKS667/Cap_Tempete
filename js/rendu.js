@@ -1,5 +1,5 @@
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -177,7 +177,8 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (u.garde || u.etats.bouclier) { c.strokeStyle = 'rgba(150,215,255,.8)'; c.lineWidth = 3; c.beginPath(); c.ellipse(v.x, v.y - 58 * z, 52 * z, 72 * z, 0, 0, 7); c.stroke(); }
     if (v.transe) dessinerHalo(c, v, hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, S.calme ? 0 : t);
     const eclairs = FOUDRES.de(u), foudre = eclairs && v.anim !== 'ko' ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, n: FOUDRES.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence, ...eclairs } : null; if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 0 });
-    dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1)); if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 1 });
+    const noire = AURA_OMBRE.de(u) && v.anim !== 'ko' && !v.transe ? { x: v.x, y: v.y + v.dy - (v.vol || 0), haut: hauteur(EVOLUTIONS.image(u)) * (u.carrure || 1) * z, un: hauteur('luffy') * z, n: AURA_OMBRE.image(t, v.decalage, S.calme), alpha: v.alpha * S.presence } : null; if (noire) { if (!v.plonge) AURA_OMBRE.dessiner(c, { ...noire, y: v.y, rang: 2 }); AURA_OMBRE.dessiner(c, { ...noire, rang: 0 }); }
+    dessinerPerso(c, EVOLUTIONS.image(u), S.presence < 1 ? { ...v, alpha: v.alpha * S.presence } : v, t, z * (u.carrure || 1)); if (noire) AURA_OMBRE.dessiner(c, { ...noire, rang: 1 }); if (foudre) FOUDRES.dessiner(c, { ...foudre, rang: 1 });
   }
 
   /** Pied et hauteur d'une unite a l'ecran, en rendu classique. */
@@ -384,4 +385,4 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
   return { degager, L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES);
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE);

@@ -165,7 +165,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Son equipe telle qu'elle se battra ici : au niveau 40, passee par le meme chemin que celle qu'on recoit. */
   const equipe = (p, loi = LOI.du()) => deballer(JSON.parse(JSON.stringify(emballer(p, loi))));
   const MAREE = 6; // la manche ou l'eau du bassin commence a gagner le sable : on finit par se battre au milieu, et aucun duel ne s'eternise
-  const COMMUN = { vagues: [], but: null, barils: 0, maree: MAREE, ordre: null, faveurs: {}, annonces: false, sansAuto: true };
+  const COMMUN = { vagues: [], but: null, barils: 0, maree: MAREE, ordre: null, faveurs: {}, annonces: false, sansAuto: true, egal: true };
   /** Le combat, le meme chez les deux : `a` est a gauche, `b` a droite. `a` a gagne le lancer de piece : il ouvre le combat. graine : tiree du numero du duel. */
   function combat(a, b, graine, loi = LOI.du()) {
     const miroir = b.map(({ place, ...m }) => (place ? { ...m, case: [R.COLS - 1 - place[0], place[1]] } : m));

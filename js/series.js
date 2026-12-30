@@ -41,7 +41,7 @@ var SERIES = (function (D, R, P, N, E, X, DANGER, DONS, FRUITIER, SOIGNEURS, HAK
     const avec = (p) => ({ ...p, equipe: lire(p).cours.equipe });
     const ennemis = (p, k = lequel(lire(p).cours)) => lire(p).cours.gens[k].map(relire);
     /** De quoi lancer le combat. La force d'en face ne depend pas de la difficulte des reglages. */
-    function combat(p, plusCombat = {}) { const { cours } = lire(p), q = avec(p); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: ennemis(p), boss: false, vagues: [], but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, vigueur: P.vigueurDe('houle', cours.niveau), ...plusCombat }; }
+    function combat(p, plusCombat = {}) { const { cours } = lire(p), q = avec(p); return { joueurs: q.equipe.map((id) => P.combattant(q, id)), ennemis: ennemis(p), boss: false, donjon: true, vagues: [], but: null, barils: 0, faveurs: N.faveurs(p), ordre: p.ordre || null, vigueur: P.vigueurDe('houle', cours.niveau), ...plusCombat }; }
     /** Le combat commence : si le jeu se ferme maintenant, on le saura. */
     const engager = (p) => suivre(p, { engage: true });
     /** Battus, ou partis : l'essai est fini, ce qu'on a deja touche reste. */
