@@ -51,13 +51,13 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   function basculer(p, k, id) {
     const { equipes, fait } = lire(p); if (k < fait || !equipes[k] || !P.possede(p, id) || equipes.some((q, i) => i < fait && q.includes(id))) return p;
     const sans = equipes.map((q, i) => (i < fait ? q : q.filter((x) => x !== id))); if (equipes[k].includes(id)) return garder(p, { equipes: sans });
-    if (sans[k].length >= PLACES || !P.permise(p, [...sans[k], id])) return p; return garder(p, { equipes: sans.map((q, i) => (i === k ? [...q, id] : q)) });
+    if (sans[k].length >= PLACES || !P.permise(p, [...sans[k], id]) || P.double(p, sans.flat(), id)) return p; return garder(p, { equipes: sans.map((q, i) => (i === k ? [...q, id] : q)) });
   }
   /** Les meilleurs du bord, en trois equipes de force egale, avec un soigneur chacune si l'on peut ; celles qui ont deja combattu ne bougent pas. */
   function conseiller(p) {
     const { equipes, fait } = lire(p), pris = new Set(equipes.slice(0, fait).flat()), l = p.equipage.map((m) => m.id).filter((id) => !pris.has(id)).map((id) => [id, vaut(p, id)]).sort((a, b) => b[1] - a[1]), soins = l.filter(([id]) => SOIGNEURS.de(id)).slice(0, TOTAL - fait);
     let neuves = equipes.map((q, i) => (i < fait ? q : [])); const poids = neuves.map(() => 0);
-    for (const [id, v] of [...soins, ...l.filter((x) => !soins.includes(x))]) { const soigne = SOIGNEURS.de(id), k = neuves.map((q, i) => i).filter((i) => i >= fait && neuves[i].length < PLACES && !(soigne && neuves[i].some((x) => SOIGNEURS.de(x))) && P.permise(p, [...neuves[i], id])).sort((a, b) => poids[a] - poids[b] || b - a)[0]; if (k === undefined) continue; neuves = neuves.map((q, i) => (i === k ? [...q, id] : q)); poids[k] += v; }
+    for (const [id, v] of [...soins, ...l.filter((x) => !soins.includes(x))]) { if (P.double(p, neuves.flat(), id)) continue; const soigne = SOIGNEURS.de(id), k = neuves.map((q, i) => i).filter((i) => i >= fait && neuves[i].length < PLACES && !(soigne && neuves[i].some((x) => SOIGNEURS.de(x))) && P.permise(p, [...neuves[i], id])).sort((a, b) => poids[a] - poids[b] || b - a)[0]; if (k === undefined) continue; neuves = neuves.map((q, i) => (i === k ? [...q, id] : q)); poids[k] += v; }
     return garder(p, { equipes: neuves });
   }
   /** Chaque equipe qui doit encore se battre a au moins quelqu'un. */

@@ -1,53 +1,3 @@
-// Marques au sol et jets des epreuves, rendu HD. Memes teintes que js/marques2d.js. Les figures sont gardees d'une image a l'autre.
-var MARQUES3D = (function (T, X, K, MARQUES2D) {
-  'use strict';
-
-  const { TONS, JETS, branches, elan } = MARQUES2D, ECLAT = 1.5;
-  const RAYON = [{ haut: 0.045, large: 1.15, force: 0.5 }, { haut: 0.6, large: 0.44, force: 0.55 }, { haut: 0.6, large: 0.14, force: 1.7 }]; // un rayon : sa lueur au sol, son halo et son trait, a hauteur des miroirs ; en cases
-  const hex = (rgb) => { const [r, g, b] = rgb.split(',').map(Number); return new T.Color(r / 255, g / 255, b / 255).convertSRGBToLinear(); };
-  const DESSINS = {
-    pave: (c, n) => { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(0, 0, n, n); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, n - 3, n - 3); }, bouche: (c, n) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(n / 2, n / 2, n * 0.36, 0, 7); c.fill(); },
-    anneau: (c, n) => { c.strokeStyle = '#fff'; c.lineWidth = 4; [0.42, 0.26].forEach((r) => { c.beginPath(); c.arc(n / 2, n / 2, n * r, 0, 7); c.stroke(); }); }, trait: (c, n) => { const g = c.createLinearGradient(0, 0, 0, n); [[0, 0], [0.2, 0.14], [0.36, 0.52], [0.5, 1], [0.64, 0.52], [0.8, 0.14], [1, 0]].forEach(([k, v]) => g.addColorStop(k, `rgba(255,255,255,${v})`)); c.fillStyle = g; c.fillRect(0, 0, n, n); },
-  };
-  DESSINS.nappe = (c, n) => { const d = X.des(43); c.fillStyle = 'rgba(255,255,255,.82)'; c.fillRect(0, 0, n, n); for (let k = 0; k < 16; k++) { c.fillStyle = `rgba(255,255,255,${0.5 + d() * 0.5})`; c.fillRect(d() * n, Math.floor(d() * n), 3 + d() * 9, 1); } }; // de l'eau, sans bord : des reflets couches
-  DESSINS.frange = (c, n) => { c.fillStyle = '#fff'; for (let x = 0; x < n; x += 2) { const a = x / n * Math.PI * 2, haut = n * (0.3 + 0.14 * Math.sin(a * 2) + 0.1 * Math.sin(a * 5 + 1)), bas = n * (0.7 + 0.12 * Math.sin(a * 3 + 2) + 0.08 * Math.sin(a * 7)); c.fillRect(x, haut, 2, bas - haut); if (x % 6 === 0) c.fillRect(x, bas + 3 + (x * 7) % 6, 2, 2); } }; // le bord d'ecume : une dentelle qui se raccorde d'une case a l'autre
-  const dessin = (forme) => X.texture('marque' + forme, () => { const t = X.creerToile(48, 48); DESSINS[forme](t.getContext('2d'), 48); return t; }, { repete: false });
-  const plat = () => K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), debout = () => K.geo('jet', () => { const p = new T.PlaneGeometry(1, 1); p.translate(0, 0.5, 0); return p; });
-  function colonne(brise) {
-    const t = X.creerToile(48, 96), c = t.getContext('2d'), d = X.des(brise ? 31 : 17); if (brise) { [[9, 'rgba(255,255,255,.4)'], [4, '#fff']].forEach(([l, s]) => { const q = X.des(31); c.strokeStyle = s; c.lineWidth = l; c.beginPath(); c.moveTo(24, 96); for (let y = 82; y >= 0; y -= 14) c.lineTo(y < 10 ? 24 : 8 + q() * 32, y); c.stroke(); }); return t; }
-    for (let y = 0; y < 96; y++) { const v = y / 96, l = 7 + (1 - v) * 15 + Math.sin(y * 0.5) * 2; for (let x = 0; x < 48; x += 2) { const e = Math.abs(x - 24) / l; if (e > 1 || d() < 0.18 * (1 - v)) continue; c.fillStyle = `rgba(255,255,255,${(1 - e * e) * (0.25 + v * 0.75)})`; c.fillRect(x, y, 2, 1); } } return t;
-  }
-  /** Le rayon de lumiere, d'un seul tenant d'un miroir a l'autre. Sa forme n'est refaite que s'il change de route. */
-  function rayonner(scene, point) {
-    const teinte = hex(TONS.rayon.teinte), m = new T.MeshBasicMaterial({ map: dessin('trait'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexColors: true }), q = new T.Mesh(new T.BufferGeometry(), m); let route = ''; q.frustumCulled = false; q.renderOrder = 3; q.visible = false; scene.add(q);
-    function tracer(cases) {
-      const pos = [], uv = [], ton = [], idx = [];
-      cases.forEach((k) => branches(k).forEach(([dx, dy]) => RAYON.forEach(({ haut, large, force }) => {
-        const a = point(k.x, k.y, haut), n = pos.length / 3, wx = dy * large / 2, wz = dx * large / 2; [[0, -1], [0, 1], [0.5, -1], [0.5, 1]].forEach(([u, s]) => { pos.push(a.x + dx * u + wx * s, a.y, a.z + dy * u + wz * s); uv.push(u, (s + 1) / 2); ton.push(teinte.r * force, teinte.g * force, teinte.b * force); }); idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
-      })));
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(ton, 3)); g.setIndex(idx); return g;
-    }
-    const maj = (cases, t, calme) => { const cle = cases.map((k) => k.x + ',' + k.y).join(' '); q.visible = cases.length > 0; if (cle !== route) { route = cle; q.geometry.dispose(); q.geometry = tracer(cases); } m.opacity = calme ? 0.92 : 0.9 + Math.sin(t * 5) * 0.08; };
-    return { maj, liberer: () => { scene.remove(q); q.geometry.dispose(); m.dispose(); } };
-  }
-  /** point(x, y, haut) : place d'un point du plan dans la scene. */
-  function creer(scene, point) {
-    const mats = new Map(), sols = [], jets = [], rayon = rayonner(scene, point);
-    const matiere = (cle, map, teinte, plus) => { if (!mats.has(cle)) mats.set(cle, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: hex(teinte).multiplyScalar(ECLAT), ...plus })); return mats.get(cle); };
-    const prendre = (l, i, geo) => { if (!l[i]) { l[i] = new T.Mesh(geo(), undefined); l[i].renderOrder = 3; scene.add(l[i]); } l[i].visible = true; return l[i]; }, cacher = (l, n) => { for (let i = n; i < l.length; i++) l[i].visible = false; };
-    function maj(toutes, colonnes, t, calme) {
-      const marques = toutes.filter((m) => m.ton !== 'rayon'); rayon.maj(toutes.filter((m) => m.ton === 'rayon'), t, calme);
-      marques.forEach((m, i) => { const q = TONS[m.ton], o = prendre(sols, i, plat); o.material = matiere('s' + m.ton, dessin(q.forme), q.teinte, { opacity: q.part }); o.position.copy(point(m.x, m.y, q.haut || 0.035)); o.scale.set(m.l || 1, 1, (m.p || 1) * (q.forme === 'frange' && !calme ? 1 + 0.22 * Math.sin(t * 1.7 + m.x * 1.9) : 1)); }); cacher(sols, marques.length);
-      Object.entries(TONS).forEach(([ton, q]) => { const m = mats.get('s' + ton); if (m) m.opacity = q.part * (calme || ton === 'calme' || q.forme === 'nappe' || q.forme === 'frange' ? 1 : 0.84 + Math.sin(t * 6) * 0.16); });
-      colonnes.forEach((j, i) => { const q = JETS[j.genre] || JETS.vapeur, o = prendre(jets, i, debout), e = elan(j.part); o.material = matiere('j' + j.genre, X.texture('jet' + (q.brise ? 'brise' : ''), () => colonne(q.brise), { repete: false }), q.brise ? q.coeur : q.bord, { side: T.DoubleSide, opacity: 0.92 }); o.position.copy(point(j.x, j.y, 0)); o.scale.set(q.brise ? (!calme && Math.floor(t * 18) % 2 ? 1.1 : -1.1) : 1.25, Math.max(0.01, q.haut * (q.brise ? 1 : e)), 1); }); cacher(jets, colonnes.length);
-    }
-    const liberer = () => { rayon.liberer(); [...sols, ...jets].forEach((o) => scene.remove(o)); mats.forEach((m) => m.dispose()); };
-    return { maj, liberer };
-  }
-  return { creer };
-})(THREE, TEXTURES, KIT, MARQUES2D);
-
-;
 // Les iles de la grande carte, vues du large : une cote rongee par la mer, une plage qui descend dans l'eau, des monts de roche, et le sol de la vraie ile peint en miniature. La Terre Rouge aussi. Globale ILES3D.
 var ILES3D = (function (T, X, K, PLANS, SOLS, SILHOUETTES, TERRAINS, PIERRES3D, FALAISES3D) {
   'use strict';
@@ -1861,7 +1811,7 @@ var TRANSE_SCENE = (function (LUEURS) {
   const PLACES = {
     akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
     barbe_blanche: { x: 866, pied: 738 }, kaido: { x: 920, pied: 712 }, big_mom: { x: 925, pied: 710 }, imu: { x: 930, pied: 748 }, sommers: { x: 915, pied: 753 },
-    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }
+    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 }
   };
   const borne = (v) => Math.max(0, Math.min(1, v)), freine = (p) => 1 - (1 - borne(p)) ** 3, hasard = (n) => { const x = Math.sin(n * 91.7 + 47.3) * 24634.6345; return x - Math.floor(x); };
 
@@ -5904,11 +5854,11 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
 
   // --- a bord --------------------------------------------------------------------------------------------
   /** Quelqu'un de l'equipage tel qu'il se bat ici : au niveau du voyage, avec au moins la moitie de ses evolutions et de ses talents. Le navire n'aide pas. */
-  function matelot(p, id, niveau) {
-    const m = P.membre(p, id), type = X.monter(id, niveau, PART_PRET, id.length), miens = m.choix || [], prete = (type.stade || 0) > (m.stade || 0), palierDe = (c) => c.slice(0, -1);
+  function matelot(p, id, niveau, ids = []) {
+    const m = EVOLUTIONS.sansDouble(P.membre(p, id), ids), type = X.monter(id, niveau, PART_PRET, id.length), miens = m.choix || [], prete = (type.stade || 0) > (m.stade || 0), palierDe = (c) => c.slice(0, -1);
     const q = { ...m, niveau, grade: Math.max(m.grade || 0, type.grade || 0), choix: [...miens, ...type.choix.filter((c) => !miens.some((x) => palierDe(x) === palierDe(c)))], ...(prete ? { stade: type.stade, forme: type.forme } : {}) }; const { couleur } = EXPLOITS.tenue(p, id); return { ...q, dons: DONS.actifs(q), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, P.rayonne(p)) };
   }
-  const gradesDe = (l) => (id) => (l.find((m) => m.id === id) || {}).grade || 0, permise = (l, regles) => R.equipePermise(l.map((m) => m.id), gradesDe(l)) && compter(l, grand) <= regles.grands;
+  const gradesDe = (l) => (id) => (l.find((m) => m.id === id) || {}).grade || 0, permise = (l, regles) => R.equipePermise(l.map((m) => m.id), gradesDe(l), (id) => (l.find((m) => m.id === id) || {}).forme) && compter(l, grand) <= regles.grands;
   const peser = (l) => DANGER.force(l, EGAL);
   /** Les meilleurs d'abord, quatre au plus, en respectant les regles de l'equipe. */
   const composer = (l, regles) => [...l].sort((a, b) => peser([b]) - peser([a])).reduce((e, m) => (e.length < R.TAILLE_EQUIPE && permise([...e, m], regles) ? [...e, m] : e), []);
@@ -5969,7 +5919,7 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
     return tracer(p, c);
   }
   const vieDe = (c, id) => c.vies[id] ?? 1, debout = (c) => c.cale.filter((id) => vieDe(c, id) > 0);
-  const gensDe = (p, c = lire(p).cours) => c.equipe.map((id) => matelot(p, id, c.niveau));
+  const gensDe = (p, c = lire(p).cours) => c.equipe.map((id) => matelot(p, id, c.niveau, c.equipe));
   /** Fait entrer ou sortir quelqu'un de l'equipe qui se battra. */
   function basculer(p, id) {
     const { cours: c } = lire(p); if (!c || c.engage || !c.cale.includes(id) || !vieDe(c, id)) return p; if (c.equipe.includes(id)) return c.equipe.length > 1 ? suivre(p, { equipe: c.equipe.filter((x) => x !== id) }) : p;
@@ -6244,7 +6194,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     }
     let redessiner = () => {};
     function basculer(id) {
-      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDu(c).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.'); return; }
+      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : P.direDouble(p, c.equipe, id) || (c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDu(c).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.')); return; }
       jeu.avancer(q, true); redessiner(); const b = ctx.scene.querySelector(`[data-homme="${id}"]`); if (b) b.focus({ preventScroll: true });
     }
     const bord = (c) => el('div', { classe: 'lp-bord ardoise', role: 'group', 'aria-label': 'À bord' }, ...c.cale.map((id) => matelot(c, id)));
@@ -6469,13 +6419,13 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   function basculer(p, k, id) {
     const { equipes, fait } = lire(p); if (k < fait || !equipes[k] || !P.possede(p, id) || equipes.some((q, i) => i < fait && q.includes(id))) return p;
     const sans = equipes.map((q, i) => (i < fait ? q : q.filter((x) => x !== id))); if (equipes[k].includes(id)) return garder(p, { equipes: sans });
-    if (sans[k].length >= PLACES || !P.permise(p, [...sans[k], id])) return p; return garder(p, { equipes: sans.map((q, i) => (i === k ? [...q, id] : q)) });
+    if (sans[k].length >= PLACES || !P.permise(p, [...sans[k], id]) || P.double(p, sans.flat(), id)) return p; return garder(p, { equipes: sans.map((q, i) => (i === k ? [...q, id] : q)) });
   }
   /** Les meilleurs du bord, en trois equipes de force egale, avec un soigneur chacune si l'on peut ; celles qui ont deja combattu ne bougent pas. */
   function conseiller(p) {
     const { equipes, fait } = lire(p), pris = new Set(equipes.slice(0, fait).flat()), l = p.equipage.map((m) => m.id).filter((id) => !pris.has(id)).map((id) => [id, vaut(p, id)]).sort((a, b) => b[1] - a[1]), soins = l.filter(([id]) => SOIGNEURS.de(id)).slice(0, TOTAL - fait);
     let neuves = equipes.map((q, i) => (i < fait ? q : [])); const poids = neuves.map(() => 0);
-    for (const [id, v] of [...soins, ...l.filter((x) => !soins.includes(x))]) { const soigne = SOIGNEURS.de(id), k = neuves.map((q, i) => i).filter((i) => i >= fait && neuves[i].length < PLACES && !(soigne && neuves[i].some((x) => SOIGNEURS.de(x))) && P.permise(p, [...neuves[i], id])).sort((a, b) => poids[a] - poids[b] || b - a)[0]; if (k === undefined) continue; neuves = neuves.map((q, i) => (i === k ? [...q, id] : q)); poids[k] += v; }
+    for (const [id, v] of [...soins, ...l.filter((x) => !soins.includes(x))]) { if (P.double(p, neuves.flat(), id)) continue; const soigne = SOIGNEURS.de(id), k = neuves.map((q, i) => i).filter((i) => i >= fait && neuves[i].length < PLACES && !(soigne && neuves[i].some((x) => SOIGNEURS.de(x))) && P.permise(p, [...neuves[i], id])).sort((a, b) => poids[a] - poids[b] || b - a)[0]; if (k === undefined) continue; neuves = neuves.map((q, i) => (i === k ? [...q, id] : q)); poids[k] += v; }
     return garder(p, { equipes: neuves });
   }
   /** Chaque equipe qui doit encore se battre a au moins quelqu'un. */
@@ -6562,10 +6512,10 @@ var DERNIERE_ILE = (function (D, P, RIRE, LAUGH_TALE, TABLEAU, BILAN, EVOLUTIONS
     // --- la plage : trois combats, trois equipes -------------------------------------------------------------
     function colonnes() {
       const p = jeu.partie(), { equipes, fait } = RIRE.lire(p); if (choisie < fait) choisie = fait;
-      const changer = (q) => { if (q === p) { SONS.jouer('refus'); return; } SONS.jouer('clic'); jeu.avancer(q, true); refaire(); };
-      const place = (k, id) => (id ? el('button', { classe: 'rire-place', disabled: k < fait, title: D.PERSOS[id].nom, 'aria-label': `Retirer ${D.PERSOS[id].nom}`, clic: () => { choisie = k; changer(RIRE.basculer(p, k, id)); } }, vignette(image(id), 46, 46, 'tete')) : el('button', { classe: 'rire-place vide', disabled: k < fait, 'aria-label': 'Place libre', clic: () => { choisie = k; refaire(); } }, '+'));
+      const changer = (q, id) => { if (q === p) { SONS.jouer('refus'); const mot = P.direDouble(p, equipes.flat(), id); if (mot) ctx.avertir(mot); return; } SONS.jouer('clic'); jeu.avancer(q, true); refaire(); };
+      const place = (k, id) => (id ? el('button', { classe: 'rire-place', disabled: k < fait, title: D.PERSOS[id].nom, 'aria-label': `Retirer ${D.PERSOS[id].nom}`, clic: () => { choisie = k; changer(RIRE.basculer(p, k, id), id); } }, vignette(image(id), 46, 46, 'tete')) : el('button', { classe: 'rire-place vide', disabled: k < fait, 'aria-label': 'Place libre', clic: () => { choisie = k; refaire(); } }, '+'));
       const rang = (c, k) => el('li', { classe: k < fait ? 'gagne' : k === choisie ? 'choisie' : '', 'aria-current': k === fait ? 'step' : false }, el('button', { classe: 'nu rire-heure', disabled: k < fait, 'aria-pressed': String(k === choisie), clic: () => { choisie = k; refaire(); } }, el('small', {}, c.heure), el('b', {}, c.nom)), el('span', { classe: 'rire-eux' }, ...RIRE.troupe(k).map((m) => el('span', { title: D.PERSOS[m.id].nom }, vignette(EVOLUTIONS.image(m), 38, 38, 'tete')))), el('span', { classe: 'rire-nous' }, ...Array.from({ length: RIRE.PLACES }, (_, i) => place(k, equipes[k][i]))));
-      const prises = new Map(equipes.flatMap((q, k) => q.map((id) => [id, k]))), gars = ({ id, niveau }) => { const k = prises.has(id) ? prises.get(id) : -1; return el('button', { classe: `rire-gars rang${D.PERSOS[id].rang}${k === choisie ? ' choisi' : k >= 0 ? ' ailleurs' : ''}`, disabled: k >= 0 && k < fait, title: D.PERSOS[id].nom, 'aria-label': `${D.PERSOS[id].nom}, niveau ${niveau}`, 'aria-pressed': String(k === choisie), clic: () => changer(RIRE.basculer(p, choisie, id)) }, vignette(image(id), 58, 58, 'tete'), el('small', {}, String(niveau)), k >= 0 ? el('b', {}, String(k + 1)) : null); };
+      const prises = new Map(equipes.flatMap((q, k) => q.map((id) => [id, k]))), gars = ({ id, niveau }) => { const k = prises.has(id) ? prises.get(id) : -1; return el('button', { classe: `rire-gars rang${D.PERSOS[id].rang}${k === choisie ? ' choisi' : k >= 0 ? ' ailleurs' : ''}`, disabled: k >= 0 && k < fait, title: D.PERSOS[id].nom, 'aria-label': `${D.PERSOS[id].nom}, niveau ${niveau}`, 'aria-pressed': String(k === choisie), clic: () => changer(RIRE.basculer(p, choisie, id), id) }, vignette(image(id), 58, 58, 'tete'), el('small', {}, String(niveau)), k >= 0 ? el('b', {}, String(k + 1)) : null); };
       return [el('aside', { classe: 'rire-camp ardoise' }, el('p', { classe: 'rire-regle' }, REGLE), el('ol', {}, ...RIRE.COMBATS.map(rang)), b('Composer pour moi', () => changer(RIRE.conseiller(p)), 'petit')),
         el('aside', { classe: 'rire-bord ardoise' }, el('h3', {}, `Équipe ${choisie + 1} : ${RIRE.COMBATS[choisie].heure.toLowerCase()}`), el('div', { classe: 'rire-gens' }, ...RIRE.ranges(p).map(gars)))];
     }
@@ -6855,7 +6805,7 @@ var OMBRES = (function (D, R, P, N, SERIES, DANGER, SOIGNEURS, ARENES, LIEUX, CA
   /** Ceux dont on peut prendre l'ombre : les vaincus du dernier combat. */
   const vaincus = (c) => (c.choix ? c.gens[c.fait - 1] : []);
   /** Peut-on se battre avec ces ombres-la ? Les memes regles que pour une equipe : deux Souverains au plus. */
-  const permis = (p, c, ombres) => { const l = [P.membre(p, c.equipe[0]), ...ombres], de = new Map(l.map((m) => [m.id, m.grade || 0])); return de.size === l.length && R.equipePermise(l.map((m) => m.id), (id) => de.get(id) || 0); };
+  const permis = (p, c, ombres) => { const l = [P.membre(p, c.equipe[0]), ...ombres], de = new Map(l.map((m) => [m.id, m])); return de.size === l.length && R.equipePermise(l.map((m) => m.id), (id) => de.get(id).grade || 0, (id) => de.get(id).forme); };
   /** Prend l'ombre de celui-la, a la place d'une autre s'il n'y a plus de place. La meme partie si ce n'est pas possible. id null : on n'en prend pas. */
   function prendre(p, id, aLaPlace = null) {
     const { cours: c } = lire(p); if (!c || !c.choix) return p; if (id === null) return suivre(p, { choix: false }); const m = vaincus(c).find((x) => x.id === id), reste = c.ombres.filter((o) => o.id !== aLaPlace && o.id !== id); if (!m || reste.length >= PLACES) return p;
@@ -7978,8 +7928,79 @@ var VIVANT = (function (CADRER, PANTIN) {
 if (typeof module !== 'undefined') module.exports = VIVANT;
 
 ;
+// Mes equipes : jusqu'a trois equipes gardees, avec leur ordre et leurs places, a reprendre d'un clic depuis l'ecran d'equipage. Les regles d'une equipe restent dans partie.js.
+// p.equipes : [{ ids, places, duos } ou null, ...]. places : la formation, si le joueur en avait choisi une. duos : ceux qui se battaient a deux dans une seule forme, voir EVOLUTIONS.compagnon.
+var MES_EQUIPES = (function (D, P, EVOLUTIONS) {
+  'use strict';
+
+  const TOTAL = 3;
+  const nomDe = (id) => D.PERSOS[id].nom, enListe = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}` : l[0] || '');
+
+  // --- regles --------------------------------------------------------------------------------------
+  /** Ce qui est garde a cette place, ou null. Une sauvegarde abimee ne donne qu'une place vide. */
+  function relire(p, x) {
+    const ids = x && Array.isArray(x.ids) ? [...new Set(x.ids)].filter((id) => typeof id === 'string' && P.possede(p, id)).slice(0, P.TAILLE_EQUIPE) : []; if (!ids.length) return null;
+    const places = x.places && typeof x.places === 'object' ? Object.fromEntries(ids.filter((id) => P.placeValide(x.places[id])).map((id) => [id, x.places[id]])) : null;
+    return { ids, places: places && Object.keys(places).length ? places : null, duos: Array.isArray(x.duos) ? ids.filter((id) => x.duos.includes(id)) : [] };
+  }
+  /** Les trois places. */
+  const lire = (p) => { const l = Array.isArray(p.equipes) ? p.equipes : []; return Array.from({ length: TOTAL }, (_, k) => relire(p, l[k])); };
+  const compte = (p) => lire(p).filter(Boolean).length;
+  const poser = (p, k, x) => (Number.isInteger(k) && k >= 0 && k < TOTAL ? { ...p, equipes: lire(p).map((y, i) => (i === k ? x : y)) } : p);
+  const aDeux = (p, id) => { const m = P.membre(p, id); return EVOLUTIONS.compagnon(id, m && m.forme); };
+  /** Garde l'equipe du moment a cette place, a la place de celle qui y etait. */
+  const garder = (p, k) => poser(p, k, { ids: [...p.equipe], places: p.formation ? P.placesDe(p) : null, duos: p.equipe.filter((id) => aDeux(p, id)) });
+  const oublier = (p, k) => poser(p, k, null);
+
+  /** Rend a chacun la forme qu'il lui faut ici : a deux si l'equipe a ete gardee comme ca, seul si son compagnon est aussi de l'equipe. */
+  function accorder(p, { ids, duos }) {
+    return ids.reduce((q, id) => {
+      const m = P.membre(q, id), seul = EVOLUTIONS.sansDouble(m, ids); if (seul !== m) return P.montrerForme(q, id, seul.forme);
+      const duo = duos.includes(id) && EVOLUTIONS.de(id).find((f) => { const autre = EVOLUTIONS.compagnon(id, f.cle); return autre && !ids.includes(autre); }); return duo ? P.montrerForme(q, id, duo.cle) : q;
+    }, p);
+  }
+  /** Reprend cette equipe : { p, absents }. absents : ceux que les regles d'aujourd'hui laissent en reserve, un Souverain de trop par exemple. La meme partie si la place est vide. */
+  function reprendre(p, k) {
+    const x = lire(p)[k]; if (!x) return { p, absents: [] };
+    const q = accorder(p, x), equipe = x.ids.reduce((l, id) => (P.permise(q, [...l, id]) ? [...l, id] : l), []), { formation, ...reste } = q;
+    return { p: { ...reste, equipe, ...(x.places ? { formation: Object.fromEntries(Object.entries(x.places).filter(([id]) => equipe.includes(id))) } : {}) }, absents: x.ids.filter((id) => !equipe.includes(id)) };
+  }
+  /** Cette place garde-t-elle exactement l'equipe du moment ? */
+  function enPlace(p, k) {
+    const x = lire(p)[k]; if (!x || x.ids.join() !== p.equipe.join() || x.ids.some((id) => x.duos.includes(id) !== Boolean(aDeux(p, id)))) return false;
+    const places = P.placesDe(p), voulues = P.placesDe({ ...p, formation: x.places || undefined }); return x.ids.every((id) => String(places[id]) === String(voulues[id]));
+  }
+
+  // --- la fenetre -----------------------------------------------------------------------------------
+  /** @param {{ el: Function, vignette: Function, lire: () => object, changer: (p: object, son: string) => void, fermer: (absents: string[]) => void }} outils */
+  function ouvrir({ el, vignette, lire: partie, changer, fermer }) {
+    const d = el('dialog', { classe: 'mes-equipes', 'aria-label': 'Mes équipes' }), dire = el('p', { classe: 'hors-champ', role: 'status' }); let sur = null, absents = []; // sur : la place qu'on s'apprete a ecraser
+    document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); fermer(absents); });
+    function ecrire(k) { changer(garder(partie(), k), 'recrue'); sur = null; dire.textContent = `Équipe ${k + 1} enregistrée.`; remplir(k); }
+    function prendre(k) { const r = reprendre(partie(), k); absents = r.absents; changer(r.p, 'recrue'); d.close(); }
+    const visage = (q, id) => el('span', { classe: 'mes-visage', title: nomDe(id) }, vignette(P.imageDe(q, id), 96, 92), el('b', {}, nomDe(id)));
+
+    function rang(p, x, k) {
+      const la = enPlace(p, k), titre = el('h3', {}, `Équipe ${k + 1}`);
+      if (!x) return el('li', { classe: 'vide' }, titre, el('p', {}, 'Place libre'), el('div', { classe: 'mes-gestes' }, el('button', { classe: 'dore', 'data-garder': k, clic: () => ecrire(k) }, 'Enregistrer mon équipe')));
+      const gestes = sur === k ? [el('button', { classe: 'principal', 'data-garder': k, clic: () => ecrire(k) }, 'Oui, remplacer'), el('button', { 'data-non': k, clic: () => { sur = null; remplir(k); } }, 'Non')]
+        : [el('button', { classe: la ? '' : 'principal', 'data-prendre': k, disabled: la, clic: () => prendre(k) }, la ? 'Au combat' : 'Prendre'), la ? null : el('button', { 'data-ecraser': k, title: 'Mettre ton équipe du moment à cette place', clic: () => { sur = k; remplir(k); } }, 'Remplacer')];
+      return el('li', { classe: la ? 'la' : '' }, titre, el('div', { classe: 'mes-gens' }, ...x.ids.map((id) => visage(accorder(p, x), id))), el('div', { classe: 'mes-gestes' }, ...gestes));
+    }
+    function remplir(garde) {
+      const p = partie(); d.replaceChildren(el('header', {}, el('div', {}, el('h2', {}, 'Mes équipes'), el('p', {}, `Au combat : ${enListe(p.equipe.map(nomDe))}.`)), el('button', { clic: () => d.close() }, 'Fermer')), el('ol', {}, ...lire(p).map((x, k) => rang(p, x, k))), dire);
+      const b = garde !== undefined && d.querySelector(`li:nth-child(${garde + 1}) button:not(:disabled)`); if (b) b.focus({ preventScroll: true });
+    }
+    remplir(); d.showModal(); return d;
+  }
+
+  return { TOTAL, lire, compte, garder, oublier, reprendre, enPlace, enListe, ouvrir };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+if (typeof module !== 'undefined') module.exports = MES_EQUIPES;
+
+;
 // Page Équipage : les places au combat, la reserve triee, et la carte de celui qu'on regarde.
-var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER, VIVANT, DIVINS) {
+var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNEURS, FRUITIER, VIVANT, DIVINS, MES_EQUIPES) {
   'use strict';
 
   const rangDe = (m) => R.rareteAu(m.id, m.grade), place = (cle) => TAVERNE.ORDRE.indexOf(cle); // sa rarete d'aujourd'hui, promotions comprises
@@ -8029,11 +8050,11 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
 
   /**
    * ctx : { el, moteur }. p : la partie. vue : le reglage accorde. carte : la carte du membre choisi. liens : la ligne des liens.
-   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former(), portraits(), fruit(cle) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
+   * gestes : { choisir(id), regler(champs), prendre(sortant), mener(id), deposer(id, sur), former(), equipes(), portraits(), fruit(cle) }. Glisser quelqu'un a la souris le pose : voir GLISSER.
    */
   function creer(ctx, p, vue, carte, liens, gestes) {
     const { el } = ctx, rarete = (m) => TAVERNE.RARETES[rangDe(m)], style = (m) => `--style:${D.STYLES[D.PERSOS[m.id].style].couleur};--rarete:${rarete(m).couleur}`, attend = vue.echange !== null, etoiles = (m) => AFFICHE.etoiles(el, rarete(m).etoiles);
-    const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede), rival = attend && DIVINS.rival(p.equipe, vue.echange); // serres : deja deux Souverains, l'un des deux doit sortir ; rival : deja un divin, c'est lui qui sort
+    const cede = (id) => P.remplacer(p, id, vue.echange) !== p, serres = attend && !p.equipe.every(cede), rival = attend && DIVINS.rival(p.equipe, vue.echange), pris = attend && P.double(p, p.equipe, vue.echange); // pris : les deux se battent deja ensemble, sous une seule forme ; serres : deja deux Souverains, l'un des deux doit sortir ; rival : deja un divin, c'est lui qui sort
     const dire = (m) => `${nomDe(m.id)}, ${rarete(m).nom}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}` + (evolue(p, m) ? ', peut évoluer' : '');
     const jauge = (m) => el('span', { classe: 'xp', title: direXp(m) }, el('i', { style: `transform:scaleX(${part(m)})` }));
 
@@ -8058,8 +8079,8 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
     if (n > BEAUCOUP) trier(vue.cherche); else personne.hidden = true;
     const page = el('section', { classe: 'page equipage' + (attend ? ' echange' : '') + (vue.etendu && n > BEAUCOUP ? ' etendue' : '') },
       el('div', { classe: 'effectif' },
-        el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, rival ? `Un seul Divin par équipe : ${nomDe(rival)} laisse sa place à ${nomDe(vue.echange)} ?` : serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
-          : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? null : el('button', { classe: 'preparer', 'data-ico': 'portraits', 'data-action': 'portraits', title: 'Tous ceux que tu as croisés, et leur histoire', clic: gestes.portraits }, 'Portraits', el('small', {}, `${P.croises(p).length} sur ${D.JOUABLES.length}`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens, ...(attend ? [] : FRUITIER.enReserve(p).map((cle) => el('button', { classe: 'fruit-garde', 'data-fruit': cle, title: `${FRUITIER.lire(cle).nom} : choisir qui le mange`, 'aria-label': `${FRUITIER.lire(cle).nom}, fruit du démon : choisir qui le mange`, clic: () => gestes.fruit(cle) }, el('i', { classe: 'festin-fruit' }))))),
+        el('div', { classe: 'effectif-tete' }, attend ? el('h2', {}, pris ? `${nomDe(pris)} est déjà avec ${nomDe(vue.echange)} : il sort ?` : rival ? `Un seul Divin par équipe : ${nomDe(rival)} laisse sa place à ${nomDe(vue.echange)} ?` : serres ? `Deux Souverains au plus. Lequel cède sa place à ${nomDe(vue.echange)} ?` : `Qui laisse sa place à ${nomDe(vue.echange)} ?`)
+          : el('button', { classe: 'preparer', 'data-ico': 'formation', 'data-action': 'formation', title: 'Choisir où chacun se place au début des combats', clic: gestes.former }, 'Préparer les combats', el('small', {}, `${p.equipe.length} sur ${P.TAILLE_EQUIPE} au combat`)), attend ? null : el('button', { classe: 'preparer', 'data-ico': 'equipes', 'data-action': 'equipes', title: 'Enregistrer une équipe, ou en reprendre une', clic: gestes.equipes }, 'Mes équipes', el('small', {}, `${MES_EQUIPES.compte(p)} sur ${MES_EQUIPES.TOTAL}`)), attend ? null : el('button', { classe: 'preparer', 'data-ico': 'portraits', 'data-action': 'portraits', title: 'Tous ceux que tu as croisés, et leur histoire', clic: gestes.portraits }, 'Portraits', el('small', {}, `${P.croises(p).length} sur ${D.JOUABLES.length}`)), attend ? el('button', { clic: () => gestes.regler({ echange: null }) }, 'Annuler') : liens, ...(attend ? [] : FRUITIER.enReserve(p).map((cle) => el('button', { classe: 'fruit-garde', 'data-fruit': cle, title: `${FRUITIER.lire(cle).nom} : choisir qui le mange`, 'aria-label': `${FRUITIER.lire(cle).nom}, fruit du démon : choisir qui le mange`, clic: () => gestes.fruit(cle) }, el('i', { classe: 'festin-fruit' }))))),
         el('ul', { classe: 'postes' }, ...postes)),
       el('div', { classe: 'couchettes ardoise' }, el('div', { classe: 'effectif-tete' }, el('h2', {}, `Réserve : ${n}`), outils),
         n ? el('div', { classe: 'reserve-cadre' }, liste, personne) : el('p', { classe: 'reserve-vide' }, 'Paie une tournée à la taverne : quelqu\'un se lèvera pour te suivre.')),
@@ -8073,7 +8094,7 @@ var EQUIPAGE = (function (D, R, P, EVOLUTIONS, GLISSER, TAVERNE, AFFICHE, SOIGNE
   const exigence = ({ niveau, epreuve: { genre, but, lieu } }) => (genre === 'ile' ? `Il faut le niveau ${niveau}, et avoir gagné ${lieu}.` : `Il faut le niveau ${niveau}, et ${but} étages du donjon d'Impel Down pris en une seule descente.`);
 
   return { epreuves, exigence, VUE, TRIS, rangDe, reserve, repond, aFaire, filtres, accorder, milliers, direXp, tuile, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof AFFICHE !== 'undefined' ? AFFICHE : require('./affiche.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof MES_EQUIPES !== 'undefined' ? MES_EQUIPES : require('./mes_equipes.js'));
 if (typeof module !== 'undefined') module.exports = EQUIPAGE;
 
 ;
@@ -8112,7 +8133,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   /** Prend quelqu'un dans un camp, ou l'en retire s'il y est : { p, refus }. refus : pourquoi rien n'a change. */
   function basculer(p, id, camp) {
     const l = X.lire(p)[camp]; if (l.includes(id)) return { p: X.oter(p, id, camp), refus: 'Il faut au moins quelqu\'un dans ton équipe.' };
-    return { p: X.poser(p, id, camp), refus: l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `${DIVINS.rival(l, id) ? 'Un seul Divin par équipe' : 'Deux Souverains au plus'} : ${nomDe(id)} n'entre pas.` };
+    return { p: X.poser(p, id, camp), refus: P.direDouble(p, l, id) || (l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `${DIVINS.rival(l, id) ? 'Un seul Divin par équipe' : 'Deux Souverains au plus'} : ${nomDe(id)} n'entre pas.`) };
   }
   /** Affiche la page, et rend le clavier et la reserve la ou ils etaient. changer(suite) : apres un glisser. */
   function montrer(ctx, barre, page, partie, changer) {
@@ -8555,10 +8576,12 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   const etoilesDe = (rarete) => Object.keys(D.RANGS).indexOf(rarete) + 1;
 
   const BONDS = { pv: 'PV', atk: 'attaque', def: 'défense', vit: 'vitesse', mouvement: 'déplacement' };
+  /** Une forme ou ils sont deux : l'autre n'a plus de place dans la meme equipe, et comment la lui rendre. */
+  const direEnsemble = (id, f) => { const autre = EVOLUTIONS.compagnon(id, f.cle), nom = autre && D.PERSOS[autre].nom; return autre ? `${nom} se bat à ses côtés : il ne peut plus entrer à part dans ton équipe. Reprends une forme d'avant pour le libérer.` : ''; };
   /** Ce que donne une forme, en clair : son attaque, le bond de force qui reste pour toujours, et le pouvoir qui ne vaut qu'avec elle. */
   function apports(id, f) {
     const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`), forces = Object.keys(f.bond || {}).map((k) => BONDS[k]);
-    return { attaque: t ? { nom: t.nom, texte: t.texte } : null, bond: forces.length ? `Grand bond en ${forces.join(' et en ')}, gardé pour toujours.` : '', particularite: don && don.texte ? `Avec cette forme : ${don.texte}` : '' };
+    return { attaque: t ? { nom: t.nom, texte: t.texte } : null, bond: forces.length ? `Grand bond en ${forces.join(' et en ')}, gardé pour toujours.` : '', particularite: don && don.texte ? `Avec cette forme : ${don.texte}` : '', ensemble: direEnsemble(id, f) };
   }
   /** Ce que valent toutes ses evolutions reunies, en une phrase. */
   function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.pv)} de PV, ${pct(f.atk)} d'attaque, ${pct(f.def)} de défense` : ''; }
@@ -8597,7 +8620,7 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
     document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); fermer(); }); d.addEventListener('cancel', (e) => { if (occupe) e.preventDefault(); });
 
     const mot = (x) => { const m = motRang(P.membre(lire(), id), x); return m ? el('p', { classe: `evoluer-royal ${x.ouvre}` }, m) : null; };
-    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null);
+    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null, x.ensemble ? el('p', { classe: 'evoluer-ensemble' }, x.ensemble) : null);
     /** Une force qui monte : son signe, ce qu'elle vaudra, et de combien elle grimpe. */
     const gain = (g) => el('div', { classe: `gain-${g.cle}`, title: `${g.nom} : ${g.avant} avant, ${g.apres} après` }, el('dt', {}, g.nom), el('dd', {}, el('strong', {}, String(g.apres)), el('b', {}, `+${g.apres - g.avant}`)));
     const portrait = (x, classe) => el('div', { classe: `evoluer-corps ${classe}` }, vignette(x.image, 210, 200));
@@ -8958,7 +8981,7 @@ if (typeof module !== 'undefined') module.exports = DONJONS;
 
 ;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES) {
   'use strict';
 
   const DUREE_NOTE = 5200, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -9253,7 +9276,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       const c = EVOLUER.compte(partie, m); if (!c) return null; const dire = c.possible ? 'Peut évoluer !' : 'Évolutions';
       return el('button', { classe: 'talents-carte' + (c.possible ? ' a-choisir' : ''), 'data-action': 'evolutions', 'aria-label': `${dire} ${c.pris} sur ${c.total}`, clic: () => ouvrirEvolutions(m.id) }, dire, el('span', { classe: 'crans' }, `${c.pris}/${c.total}`));
     }
-    const ouvrirEvolutions = (id) => EVOLUER.ouvrir(id, { el, vignette: ctx.moteur().vignette, lire: () => partie, calme: document.documentElement.dataset.animations === 'calmes', evoluer: () => { avancer(P.evoluer(partie, id)); SONS.jouer('victoire'); }, montrer: (cle) => { avancer(P.montrerForme(partie, id, cle)); SONS.jouer('pas'); }, fermer: ecranEquipage });
+    const ouvrirEvolutions = (id) => { const avant = partie.equipe; return EVOLUER.ouvrir(id, { el, vignette: ctx.moteur().vignette, lire: () => partie, calme: document.documentElement.dataset.animations === 'calmes', evoluer: () => { avancer(P.evoluer(partie, id)); SONS.jouer('victoire'); }, montrer: (cle) => { avancer(P.montrerForme(partie, id, cle)); SONS.jouer('pas'); }, fermer: () => { ecranEquipage(); const sorti = avant.find((x) => !partie.equipe.includes(x)); if (sorti) ctx.avertir(`${nomDe(sorti)} passe en réserve : il se bat maintenant aux côtés de ${nomDe(id)}.`); } }); };
     /** Promotion possible : un bouton dore des que le niveau et les evolutions y sont, sinon ce qui manque. Un double clic n'en paie qu'une : la suivante attend que l'on ait vu la premiere. */
     /** Plus fort que tout ce que cette mer peut lui opposer : l'experience ralentit, et la carte dit pourquoi et comment la retrouver. */
     function ligneHorizon(m) {
@@ -9313,6 +9336,8 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
         deposer: (qui, sur) => { const q = P.deposer(partie, qui, sur); if (q === partie) return; avancer(q); SONS.jouer(q.equipe.includes(qui) ? 'recrue' : 'pas'); regler({ echange: null, choisi: qui }); },
         fruit: async (cle) => { const qui = await ouvrirFruit(cle, false); if (qui) vueEquipage = { ...vueEquipage, choisi: qui, echange: null }; ecranEquipage(); },
         portraits: () => ecranPortraits(),
+        equipes: () => MES_EQUIPES.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, changer: (q, son) => { avancer(q); SONS.jouer(son); },
+          fermer: (absents) => { if (!partie.equipe.includes(vueEquipage.choisi)) vueEquipage = { ...vueEquipage, choisi: partie.equipe[0] }; ecranEquipage(); if (absents.length) ctx.avertir(`${MES_EQUIPES.enListe(absents.map(nomDe))} en réserve : deux Souverains et un Divin au plus.`); } }),
         former: () => FORMATION.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, changer: (q) => { avancer(q); SONS.jouer('pas'); }, fermer: () => ecranEquipage() }),
       });
       page.dataset.choisi = id; if (avant !== id) page.querySelector('.fiche-membre').classList.add('neuve'); afficher(barre('equipage'), page);
@@ -9405,7 +9430,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES);
 
 ;
 // Tout ce qu'il faut savoir pour jouer, range par pages : ce que montre la fenetre « Comment jouer » (aide.js). Fonctions pures.
@@ -9484,7 +9509,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Garde', 'Elle finit ton tour. Tu prends 40\u00a0% de dégâts en moins jusqu\'au prochain, et tu gagnes 1 élan.', 'bouclier'],
         ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, ou devant un canon. Contre un mur, il se cogne : c\'est un petit bonus. Les colosses ne bougent pas.', 'botte'],
         ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.', 'menu'],
-        ['La Zone', 'Quinze très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
+        ['La Zone', 'Seize très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
       ] },
       { nom: 'Gagner et perdre', regles: [
         ['L\'objectif', 'Il est écrit en haut à gauche. Souvent, il faut battre tout le monde. La page « Le terrain » explique les autres.', 'drapeau'],
@@ -9579,7 +9604,9 @@ var SAVOIR = (function (MEMENTO) {
       { nom: 'Former l\'équipe', regles: [
         ['Changer l\'équipe', 'Dans l\'écran Équipage, prends quelqu\'un à la souris et pose-le sur la personne à remplacer. Échap te ramène en jeu.', 'equipage'],
         ['Ta formation', '« Préparer les combats » : choisis la case de départ de chacun. Elle sert dans tous les combats.', 'formation'],
+        ['Mes équipes', 'Garde jusqu\'à trois équipes, avec la place de chacun, et reprends-les quand tu veux.', 'drapeau'],
         ['Les limites', 'Deux Souverains au plus, et un seul Divin.', 'alerte'],
+        ['Rayleigh et Gaban', 'Leur dernière évolution les fait combattre ensemble. L\'autre ne peut alors plus entrer dans ton équipe. Reprends une forme d\'avant pour le libérer.'],
         ['La réserve', 'Elle apprend aussi, mais moins vite. Et chacun peut tenir une salle du navire.', 'salle_hamacs'],
       ] },
       { nom: 'Les raretés', regles: [
@@ -10742,7 +10769,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 05:55' };
+var EDITION = { version: '2026-12-30 17:06' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

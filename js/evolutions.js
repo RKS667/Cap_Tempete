@@ -15,6 +15,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
     brasier: { pose: ['brule'], inflige: si('cibleMalade', 1.1) }, visee: { portee: 1, inflige: si('loin', 1.15) }, pavois: { depart: ['bouclier'], def: 1.08 }, duo: { eclat: 0.4, depart: ['elan'] },
     gantelet: { def: 1.08, inflige: si('contact', 1.2) }, rempart: { abrite: 0.9, depart: ['bouclier'], regen: 0.035 }, // rempart : pour qui prend les coups des autres, et garde ce que sa forme d'avant lui rendait a chaque tour
+    dragon: { eclat: 0.35, sol: true }, // Loki en Nidhogg : ses coups eclaboussent comme ceux du prince maudit. Pas d'ailes pour passer par-dessus les gens : elles le menaient au-dessus de Luffy (recherche/101-loki-kizaru-zephyr-kaido-katakuri.md)
+    eclair: { vit: 4, mouvement: 1, portee: 1, depart: ['esquive'] }, laser: { portee: 1, depart: ['esquive'], inflige: si('loin', 1.15) }, // Kizaru : la portee gagnee en devenant amiral ne se perd pas
+    fournaise: { sol: true }, // Kaido en dragon : ses anneaux ne touchent pas le sol. Bruler a chaque coup le menait au-dessus de Luffy
+    affrontement: { depart: ['esquive'], inflige: si('grand', 1.2) }, // Katakuri a trouve quelqu'un a sa hauteur
+    bras: { eclat: 0.5, depart: ['elan'], inflige: si('contact', 1.3) }, // Rayleigh et Gaban : deux contre un des qu'ils sont au contact, et quand l'un frappe, l'autre touche a cote
+    serment: { pose: ['brise'], inflige: si('fruit', 1.2), depart: ['bouclier'] }, // Zephyr : son dernier combat, aux poings, contre ceux qui ont mange un fruit
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -33,15 +39,20 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // Une chaine qui s'est allongee depuis : l'ancienne derniere evolution vaut toujours autant, et la nouvelle vient par-dessus. Sinon, elle ne ferait que couper l'ancienne en deux.
   // stades et formes, quand la nouvelle evolution n'est pas venue au bout : le nouveau stade de quelqu'un d'avant, selon l'ancien, et la meme image, sous sa nouvelle cle. Il garde ce qu'il avait, et l'evolution ajoutee en route lui est donnee.
   // ajout, quand AJOUT menerait trop haut : Xebec finit au niveau de Roger (recherche/46-xebec-god-valley.md). Le sommet des Souverains va a la derniere : ceux qui l'avaient deja atteint recoivent la nouvelle, sinon ils perdraient des forces.
-  // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris.
+  // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris. etale : les niveaux se partagent entre toutes, les anciennes viennent plus tot.
+  // figees : combien d'evolutions gardent leur force au chiffre pres, quand la nouvelle vient au bout avec un bond a elle ; sinon, comme ancien. 1 malgre un ancien plus grand : le sommet des Souverains passe a la nouvelle. ajout peut etre une liste : ce que vaut chaque evolution ajoutee, dans l'ordre.
   const ALLONGEES = Object.freeze({
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
-    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
+    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' }, figees: 2, ajout: [0.17, 0.06] }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
-    john: { version: 4 }, harald: { version: 5 },
-  }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
+    john: { version: 4 }, harald: { version: 5 }, kizaru: { version: 6, ajout: [0.15, 0.1] }, zephyr: { version: 6 },
+    rayleigh: { version: 6, ancien: 3, etale: true, ajout: 0.3 }, gaban: { version: 6, ancien: 3, etale: true, ajout: 0.3 },
+    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true },
+  }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1, figees = (id) => (allongee(id) && ALLONGEES[id].figees) || ancienne(id);
+  /** Ce que valent les n premieres evolutions ajoutees a cette chaine. */
+  const ajoute = (id, n) => { const a = ALLONGEES[id].ajout ?? AJOUT; return Array.isArray(a) ? a.slice(0, n).reduce((t, x) => t + x, 0) : a * n; };
   /** Ce que valait la derniere evolution d'avant, en crans, et ce que valent n crans d'une chaine allongee. */
-  const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + (ALLONGEES[id].ajout || AJOUT) * Math.max(0, n - finAncienne(id));
+  const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + ajoute(id, Math.max(0, n - finAncienne(id)));
   /** Les crans d'une evolution, dans une chaine de n : une chaine trop courte finit au troisieme. */
   const cransDe = (rang, n) => (rang === n && n < CRANS_MIN ? CRANS_MIN : rang), cransAllonges = (id, rang) => (rang > ancienne(id) ? finAncienne(id) + rang - ancienne(id) : cransDe(rang, ancienne(id)));
 
@@ -85,7 +96,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const suivante = (m) => de(m.id)[(m.stade || 0) + 1] || null;
   /** Le niveau qu'il faut pour son evolution de rang donne. Une forme deja atteinte le reste, quoi qu'il arrive. */
   function niveauPour(id, rang, rarete) {
-    const suivie = ancienne(id) > 1; if (suivie && rang > ancienne(id)) return ALLONGEES[id].niveau || NIVEAU.dernier[rarete];
+    const suivie = ancienne(id) > 1 && !ALLONGEES[id].etale; if (suivie && rang > ancienne(id)) return ALLONGEES[id].niveau || NIVEAU.dernier[rarete];
     const n = suivie ? ancienne(id) : max(id); if (n < 2) return NIVEAU.seule[rarete];
     const fin = A_PART[id] || (n < NIVEAU.longue && NIVEAU.courte[rarete]) || NIVEAU.dernier[rarete]; return Math.round(NIVEAU.premier + (fin - NIVEAU.premier) * ((rang - 1) / (n - 1)) ** NIVEAU.allure);
   }
@@ -130,9 +141,9 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
    * les premieres et les grands bonds en prennent davantage, mais aucune ne se contente de miettes.
    */
   function monter(id, rarete) {
-    if (ancienne(id) === 1) return monterChaine(id, de(id), rarete);
+    if (figees(id) === 1) return monterChaine(id, de(id), rarete);
     // une chaine qui comptait deja plusieurs evolutions : les anciennes ne bougent pas d'un chiffre, chaque nouvelle multiplie la precedente
-    const l = de(id), avant = monterChaine(id, l.slice(0, ancienne(id) + 1), rarete), g = (f) => gainAllonge(id, f.crans, rarete);
+    const l = de(id), avant = monterChaine(id, l.slice(0, figees(id) + 1), rarete), g = (f) => gainAllonge(id, f.crans, rarete);
     return l.slice(avant.length).reduce((faits, f) => {
       const d = faits[faits.length - 1], a = l[faits.length - 1], x = (part, cle) => rond(d[cle] * (1 + g(f) * part) / (1 + g(a) * part) * (f.bond[cle] || 1));
       return [...faits, { pv: x(1, 'pv'), atk: x(1, 'atk'), def: x(PART_DEF, 'def'), vit: Math.max(d.vit, f.bond.vit || 0), mouvement: Math.max(d.mouvement, f.bond.mouvement || 0) }];
@@ -172,12 +183,22 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Les cles des dons d'un membre : ce que valent ses evolutions, et le pouvoir de la forme qu'il porte, avec son attaque. */
   function dons({ id, stade = 0, forme = null }) { const f = forme && trouver(id, forme); return [...(stade ? [`${id}+${stade}`] : []), ...(f && f.effet ? [`${id}@${forme}`] : [])]; }
 
+  // --- se battre a deux ---------------------------------------------------------------------------------
+  // Ces formes montrent deux personnes. Tant qu'on en porte une, l'autre est deja la : elle n'a plus de place dans la meme equipe. Reprendre une forme d'avant la libere.
+  const A_DEUX = Object.freeze({ rayleigh: { duo: 'gaban' }, gaban: { duo: 'rayleigh' } });
+  /** Avec qui il se bat dans cette forme, ou null. */
+  const compagnon = (id, forme) => (forme && Object.hasOwn(A_DEUX, id) && A_DEUX[id][forme]) || null;
+  /** Le meme, sous sa derniere forme ou il est seul si son compagnon est aussi parmi `ids` : une course deja partie avec les deux garde les deux. */
+  function sansDouble(m, ids) { if (!ids.includes(compagnon(m.id, m.forme))) return m; const l = de(m.id).filter((f) => f.rang < trouver(m.id, m.forme).rang && !compagnon(m.id, f.cle)); return { ...m, forme: l[l.length - 1].cle }; }
+  /** Combien d'evolutions il fait en restant seul : c'est la que l'ordinateur s'arrete, pour que personne ne soit deux fois en face, ni plus fort qu'avant. */
+  const seul = (id) => de(id).filter((f) => !compagnon(id, f.cle)).length - 1;
+
   /** Peut-il montrer cette forme ? Il l'a atteinte en evoluant, ou il l'avait deja avant les evolutions. */
   const atteinte = (m, cle) => { const f = trouver(m.id, cle); return Boolean(f) && (f.rang <= (m.stade || 0) || (m.gardees || []).includes(cle)); };
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 5;
+  const VERSION = 6;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -193,6 +214,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

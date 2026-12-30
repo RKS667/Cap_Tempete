@@ -77,7 +77,7 @@ var AIGUILLES = (function (D, R, P, LOGPOSE, ESCALES, CARTOUCHE, BILAN, HISTOIRE
     }
     let redessiner = () => {};
     function basculer(id) {
-      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDu(c).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.'); return; }
+      const p = jeu.partie(), c = L.lire(p).cours, q = L.basculer(p, id); if (q === p) { SONS.jouer('refus'); ctx.avertir(c.equipe.includes(id) ? 'Il faut quelqu\'un au combat.' : P.direDouble(p, c.equipe, id) || (c.equipe.length >= R.TAILLE_EQUIPE ? 'Quatre au combat, pas plus. Fais d\'abord reposer quelqu\'un.' : L.reglesDu(c).grands === 1 ? 'À ce palier, une seule Légende ou un seul Souverain au combat.' : DIVINS.rival(c.equipe, id) ? 'Un seul Divin au combat, pas plus.' : 'Deux Souverains au combat, pas plus.')); return; }
       jeu.avancer(q, true); redessiner(); const b = ctx.scene.querySelector(`[data-homme="${id}"]`); if (b) b.focus({ preventScroll: true });
     }
     const bord = (c) => el('div', { classe: 'lp-bord ardoise', role: 'group', 'aria-label': 'À bord' }, ...c.cale.map((id) => matelot(c, id)));

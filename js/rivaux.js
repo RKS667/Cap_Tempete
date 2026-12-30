@@ -112,7 +112,7 @@ var RIVAUX = (function (D, DOSSIERS, RECRUES) {
     forge: [{ qui: ['kaido', 'king', 'queen', 'jack', 'ulti', 'page_one', 'whos_who', 'black_maria'], mot: 'Kaido a ramassé son kanabo sur le toit du crâne. Il a vidé la salle, et tu es au menu.' }],
     balise: [
       { qui: ['saturn', 'ju_peter', 'nusjuro', 'warcury'], mot: 'Saturn n\'avait pas fini son expérience. Il la reprend ici, seul, et tu es sur la table.' },
-      { qui: ['kizaru:amiral', 'sentomaru', 'doll'], mot: 'Kizaru est revenu sur l\'île de son vieil ami. Il bâille, et il s\'excuse d\'avance.' },
+      { qui: ['kizaru:mission', 'sentomaru', 'doll'], mot: 'Kizaru est revenu sur l\'île de son vieil ami. Il bâille, et il s\'excuse d\'avance.' },
       { qui: ['lucci:eveil', 'kaku:eveil', 'stussy'], mot: 'Le CP0 cherche encore un dossier dans les décombres. Lucci est venu seul : le dossier, c\'est toi.' },
     ],
     col: [

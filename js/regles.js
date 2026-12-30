@@ -61,8 +61,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
   // Une equipe de combat : quatre personnes, dont deux Souverains au plus, et un seul divin.
   const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id, grade = 0) => rareteAu(id, grade) === 'souverain';
-  /** gradeDe(id) : ses promotions. */
-  const equipePermise = (ids, gradeDe = () => 0) => ids.length <= TAILLE_EQUIPE && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
+  /** gradeDe(id) : ses promotions. formeDe(id) : la forme qu'il porte ; qui se bat deja a deux ne vient pas avec l'autre. */
+  const equipePermise = (ids, gradeDe = () => 0, formeDe = () => null) => ids.length <= TAILLE_EQUIPE && !ids.some((id) => ids.includes(EVOLUTIONS.compagnon(id, formeDe(id)))) && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
   /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. */
   const traitsDe = (id) => [...(DIVINS.est(id) ? ['divin'] : []), D.PERSOS[id].force, D.PERSOS[id].faiblesse];
   function croissance(id, grade = 0) {

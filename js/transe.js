@@ -22,6 +22,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     mihawk: { profil: 'eclair', titre: 'Le meilleur sabreur du monde' },
     dragon: { profil: 'eclair', titre: 'L\'homme le plus recherché du monde' },
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
+    katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */

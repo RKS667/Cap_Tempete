@@ -1343,17 +1343,17 @@ var EVO_CHAINES = {
   sabo: ['soi|Le numéro deux de la révolution', 'lucy|Lucy du Colisée|seul|Ryu no Kagizume|choc|gros:brise|haki', 'mera|Héritier du Mera Mera|feu|Hiken|feu|rayon:brule|feu', 'poings|Dos à dos avec Ace|equipe|Otebisha|feu|marteau|feu', 'coeur|Cœur en flammes|meneur|Grand brasier de Sabo|feu|deluge:brule|lave'],
   shanks: ['mousse|Mousse de Roger', 'jeune|Le chapeau de paille|jeune|Sabre de l\'apprenti|lame|charge|lame', 'sauveur|Le sauveur|abri|Regard du Roux|souffle|aura:affaibli|haki', 'soi|Le Roux|meneur|Fente de Gryphon|lame|ligne:saigne|haki', 'chef|Capitaine du Roux|meneur|Kenbun-Goroshi|souffle|seisme:sonne|haki', 'empereur|Celui qui change le destin|roi|Gryphon chargé de Haki|lame|rayon:brise|haki', 'elbaf|Rencontre à Elbaf|elan|Grande taille de Gryphon|lame|marteau|haki'],
   roger: ['godvalley|God Valley', 'partenaire|Mots pour un ami|equipe|Serment de God Valley|souffle|cri:elan|haki', 'choc|Choc des titans|brutal|Aramitama|lame|seisme:brise|haki', 'capitaine|Le capitaine Roger|meneur|Hi-no-Kagutsuchi no Eisu|lame|rayon:saigne|lame', 'soi|Le Roi des pirates|roi|Grande taille d\'Ace|lame|marteau|haki', 'reves|Grands rêves|sursaut|Haki des rois|souffle|deluge:affaibli|or'],
-  rayleigh: ['godvalley|God Valley', 'second|Second de Roger|jeune|Taille du second|lame|ligne:brise|lame', 'coating|Revêtisseur de Sabaody|repos|Higanbana|lame|gros:saigne|vent', 'soi|Le Roi des ténèbres|technique|Haki des rois|souffle|aura:sonne|haki'],
-  gaban: ['godvalley|God Valley', 'soi|Le bras gauche du Roi|brutal|Yasotakeru|lame|tour:saigne|lame', 'ancien|Le vieux d\'Elbaf|repos|Yachitakeru|lame|rayon:brise|vent', 'cle|Mr. Ya|ombre|Kamudo|choc|marteau|or'],
+  rayleigh: ['godvalley|God Valley', 'second|Second de Roger|jeune|Taille du second|lame|ligne:brise|lame', 'coating|Revêtisseur de Sabaody|repos|Higanbana|lame|gros:saigne|vent', 'soi|Le Roi des ténèbres|technique|Haki des rois|souffle|aura:sonne|haki', 'duo|Rayleigh et Gaban|bras|Les deux bras du Roi|lame|deluge:brise|lame'],
+  gaban: ['godvalley|God Valley', 'soi|Le bras gauche du Roi|brutal|Yasotakeru|lame|tour:saigne|lame', 'ancien|Le vieux d\'Elbaf|repos|Yachitakeru|lame|rayon:brise|vent', 'cle|Mr. Ya|ombre|Kamudo|choc|marteau|or', 'duo|Gaban et Rayleigh|bras|Sabre et haches|lame|deluge:saigne|lame'],
   barbe_blanche: ['godvalley|God Valley', 'choc|Choc des titans|brutal|Kaishin|choc|seisme:brise|vent', 'avant|Avant la grande ère|jeune|Naginata Rasetsu|lame|ligne:saigne|lame', 'soi|Le père de tous|tenace|Gekishin|choc|deluge:sonne|roche', 'grand|Le grand pirate|geant|Kabutowari|choc|marteau|haki', 'fin|Fin du long voyage|sursaut|Shingen no Ichigeki|choc|seisme|roche'],
   shiki: ['godvalley|God Valley', 'soi|Le pirate volant|aile|Shishi Odoshi : Gosho Chimaki|souffle|aura:ralenti|roche', 'lion|Le Lion d\'or|technique|Zanpa|lame|rayon:saigne|or'],
   big_mom: ['pillage|Jeune pillarde', 'godvalley|God Valley|jeune|Cri de Linlin|souffle|aura:affaibli|ombre', 'soi|L\'impératrice Linlin|mur|Heavenly Feuer|feu|deluge:brule|feu', 'olin|Olin|soif|Fulgora|foudre|rayon:sonne|foudre'],
-  kaido: ['jeune|Jeune homme inquiet', 'soi|La créature la plus forte|tenace|Kosanze Ragnaraku|choc|marteau|haki', 'kanabo|Massue du châtiment|bourru|Gundari Ryuseigun|choc|deluge|haki', 'chef|Commandant suprême|meneur|Shoryu : Kaen Hakke|feu|ruee|feu'],
+  kaido: ['jeune|Jeune homme inquiet', 'soi|Le buveur du mont Onigashima|tenace|Kosanze Ragnaraku|choc|marteau|haki', 'kanabo|Massue du châtiment|bourru|Gundari Ryuseigun|choc|deluge|haki', 'chef|Commandant suprême|meneur|Shoryu : Kaen Hakke|feu|ruee|feu', 'dragon|La créature la plus forte du monde|fournaise|Kaen Daiko|feu|seisme:brule|feu'],
   marco: ['soi|Le phénix de la première flotte', 'phenix|Marco le phénix|repos|Bluebird|feu|ruee|lumiere', 'wano|Phénix sur le champ de bataille|elan|Nashi no Tsubute|feu|miracle|glace'],
   jozu: ['soi|Commandant de la troisième flotte', 'diamant|Corps de diamant|mur|Charge de diamant|choc|ruee|lumiere'],
   vista: ['soi|Commandant de la cinquième flotte', 'fleurs|Sabres aux fleurs|tranchant|Cyclone de roses|lame|seisme:saigne|petale'],
   dragon: ['ohara|Le combattant de la liberté', 'soi|Chef de l\'Armée révolutionnaire|meneur|Bourrasque de Loguetown|souffle|deluge:ralenti|vent', 'apogee|Le criminel le plus recherché|tempete|Souffle du dragon|feu|rayon:brule|feu'],
-  loki: ['enchaine|Le prince enchaîné', 'soi|Le marteau de la fin du monde|froid|Ragna Go-Arrow|foudre|deluge:ralenti|glace', 'apogee|Le prince maudit|geant|Ragna Jinheim|foudre|marteau|foudre'],
+  loki: ['enchaine|Le prince enchaîné', 'soi|Le marteau de la fin du monde|froid|Ragna Go-Arrow|foudre|deluge:ralenti|glace', 'apogee|Le prince maudit|geant|Ragna Jinheim|foudre|marteau|foudre', 'nidhogg|Nidhogg, le dragon d\'Elbaf|dragon|Thorheim|foudre|rayon|foudre'],
   shamrock: ['soi|À ses débuts', 'apogee|Commandant des Chevaliers divins|feu|Scramble|lame|deluge:saigne|feu', 'elbaf|Menace sur Elbaf|tranchant|Taille en demi-lune|lame|ruee:saigne|lame', 'duo|L\'épée et la flèche|duo|Assaut à deux|lame|deluge:brise|sang'],
   xebec: ['soi|À ses débuts', 'apogee|Davy D. Xebec|roi|Grande taille du clan Davy|lame|deluge:brise|ombre', 'monde|Je veux le monde|conquete|Lame d\'Eclipse|lame|rayon|ombre', 'valley|L\'assaut de God Valley|conquerant|Balafre de God Valley|lame|ruee|haki'],
   law: ['supernova|Supernova', 'soi|Chirurgien de la mort|technique|Injection Shot|lame|gros:saigne|lumiere', 'corsaire|Grand corsaire|technique|Counter Shock|foudre|assomme|foudre', 'wano|Chapeau de Wano|ombre|Shock Wille|foudre|rayon:brise|foudre', 'coeur|Lame qui perce les cœurs|brise|Puncture Wille|lame|marteau|foudre'],
@@ -1376,9 +1376,9 @@ var EVO_CHAINES = {
   sengoku: ['soi|Le grand stratège', 'amiral|L\'amiral en chef|meneur|Ordre de l\'amiral|souffle|cri:elan|or', 'bouddha|Le grand Bouddha|geant|Paume du Bouddha|choc|marteau|or'],
   akainu: ['soi|Le vice-amiral Sakazuki', 'amiral|L\'amiral Akainu|mur|Inugami Guren|feu|ruee|lave', 'justice|Justice sans compromis|acheve|Gansho Kenga|feu|marteau|lave', 'magma|Magma en éruption|feu|Déluge de magma|feu|deluge:brule|lave'],
   aokiji: ['velo|À bicyclette', 'soi|L\'amiral Aokiji|froid|Ice Block : Partisan|lame|gros:ralenti|glace', 'glace|Homme de glace|froid|Ice Time|souffle|aura:sonne|glace', 'errant|Kuzan l\'errant|seul|Ice Glove|choc|marteau|glace'],
-  kizaru: ['soi|Le vice-amiral Borsalino', 'amiral|L\'amiral Kizaru|allonge|Ama no Murakumo|lame|rayon:saigne|lumiere'],
+  kizaru: ['soi|Le vice-amiral Borsalino', 'amiral|L\'amiral Kizaru|allonge|Ama no Murakumo|lame|rayon:saigne|lumiere', 'justice|Une lumière sur la Justice absolue|eclair|Coup de pied éclair|feu|ruee|lumiere', 'mission|Une mission difficile|laser|Laser du bout du doigt|tir|sniper|lumiere'],
   fujitora: ['soi|L\'amiral Fujitora', 'issho|Issho|repos|Moko|souffle|aura:sonne|ombre'],
-  zephyr: ['soi|L\'instructeur aux bras noirs', 'neo|Chef de la Néo-Marine|brise|Smash Blaster|choc|marteau|poudre'],
+  zephyr: ['soi|L\'instructeur aux bras noirs', 'neo|Chef de la Néo-Marine|brise|Smash Blaster|choc|marteau|poudre', 'bras|Régler ses comptes au prix de sa vie|serment|Poings de Black Arm|choc|ruee|haki'],
   ain: ['soi|L\'élève de Zephyr', 'neo|Vice-amirale de la Néo-Marine|malaise|Modo Modo Shot|souffle|aura:affaibli|coeur'],
   crocodile: ['soi|Mr. 0', 'prison|Le détenu le plus fort|tenace|Desert Girasole|souffle|zone:ralenti|roche', 'halloween|Maître de la nuit|soif|Desert La Spada|lame|ligne:affaibli|roche', 'pardon|Celui qui pardonne tout|bourru|Ground Secco|souffle|seisme:affaibli|roche', 'utopie|Vers l\'utopie|malaise|Sables : Pesado|souffle|marteau|vent'],
   mihawk: ['mer|Seul sur sa barque', 'soi|Le meilleur sabreur du monde|tranchant|Revers de Yoru|lame|gros:saigne|lame', 'faucon|Œil de Faucon|tranchant|Sekaiichi no Zangeki|lame|rayon|vent', 'utopie|Vers l\'utopie|equipe|Grande taille de Yoru|lame|marteau|ombre'],
@@ -1405,7 +1405,7 @@ var EVO_CHAINES = {
   beckman: ['soi|Le fusil du Roux', 'second|Le second du Roux|meneur|Revers du second|choc|assomme|fer', 'officier|Officier de tête|abri|Balle de Haki|tir|rayon:brise|haki', 'elbaf|À Elbaf|allonge|Tenu en joue|tir|sniper|haki'],
   lucky_roux: ['soi|L\'homme au gigot', 'officier|Officier de tête|bourru|Boulet du Roux|choc|ruee|roche'],
   yasopp: ['soi|Le père d\'Usopp', 'elbaf|À Elbaf|brise|Shindan|tir|sniper|haki'],
-  katakuri: ['mochi|Le commandant sucré', 'soi|Sans écharpe|technique|Yanagi Mochi|choc|deluge|savon', 'serieux|Combat sérieux|brutal|Estoc de Mogura|lame|marteau|haki'],
+  katakuri: ['mochi|Le commandant sucré', 'soi|Sans écharpe|technique|Yanagi Mochi|choc|deluge|savon', 'serieux|Combat sérieux|brutal|Estoc de Mogura|lame|marteau|haki', 'homme|Un combat d\'homme|affrontement|Mochi Ginchaku|choc|balaye|haki'],
   bullet: ['soi|L\'héritier du démon', 'colosse|Le monstre d\'acier|geant|Ultimate Faust|choc|marteau|fer'],
   king: ['soi|L\'incendie', 'alber|Alber|feu|Omori Karyudon|feu|deluge:brule|lave'],
   yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace'],
@@ -1582,6 +1582,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
     brasier: { pose: ['brule'], inflige: si('cibleMalade', 1.1) }, visee: { portee: 1, inflige: si('loin', 1.15) }, pavois: { depart: ['bouclier'], def: 1.08 }, duo: { eclat: 0.4, depart: ['elan'] },
     gantelet: { def: 1.08, inflige: si('contact', 1.2) }, rempart: { abrite: 0.9, depart: ['bouclier'], regen: 0.035 }, // rempart : pour qui prend les coups des autres, et garde ce que sa forme d'avant lui rendait a chaque tour
+    dragon: { eclat: 0.35, sol: true }, // Loki en Nidhogg : ses coups eclaboussent comme ceux du prince maudit. Pas d'ailes pour passer par-dessus les gens : elles le menaient au-dessus de Luffy (recherche/101-loki-kizaru-zephyr-kaido-katakuri.md)
+    eclair: { vit: 4, mouvement: 1, portee: 1, depart: ['esquive'] }, laser: { portee: 1, depart: ['esquive'], inflige: si('loin', 1.15) }, // Kizaru : la portee gagnee en devenant amiral ne se perd pas
+    fournaise: { sol: true }, // Kaido en dragon : ses anneaux ne touchent pas le sol. Bruler a chaque coup le menait au-dessus de Luffy
+    affrontement: { depart: ['esquive'], inflige: si('grand', 1.2) }, // Katakuri a trouve quelqu'un a sa hauteur
+    bras: { eclat: 0.5, depart: ['elan'], inflige: si('contact', 1.3) }, // Rayleigh et Gaban : deux contre un des qu'ils sont au contact, et quand l'un frappe, l'autre touche a cote
+    serment: { pose: ['brise'], inflige: si('fruit', 1.2), depart: ['bouclier'] }, // Zephyr : son dernier combat, aux poings, contre ceux qui ont mange un fruit
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -1600,15 +1606,20 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // Une chaine qui s'est allongee depuis : l'ancienne derniere evolution vaut toujours autant, et la nouvelle vient par-dessus. Sinon, elle ne ferait que couper l'ancienne en deux.
   // stades et formes, quand la nouvelle evolution n'est pas venue au bout : le nouveau stade de quelqu'un d'avant, selon l'ancien, et la meme image, sous sa nouvelle cle. Il garde ce qu'il avait, et l'evolution ajoutee en route lui est donnee.
   // ajout, quand AJOUT menerait trop haut : Xebec finit au niveau de Roger (recherche/46-xebec-god-valley.md). Le sommet des Souverains va a la derniere : ceux qui l'avaient deja atteint recoivent la nouvelle, sinon ils perdraient des forces.
-  // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris.
+  // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris. etale : les niveaux se partagent entre toutes, les anciennes viennent plus tot.
+  // figees : combien d'evolutions gardent leur force au chiffre pres, quand la nouvelle vient au bout avec un bond a elle ; sinon, comme ancien. 1 malgre un ancien plus grand : le sommet des Souverains passe a la nouvelle. ajout peut etre une liste : ce que vaut chaque evolution ajoutee, dans l'ordre.
   const ALLONGEES = Object.freeze({
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
-    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
+    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' }, figees: 2, ajout: [0.17, 0.06] }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
-    john: { version: 4 }, harald: { version: 5 },
-  }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
+    john: { version: 4 }, harald: { version: 5 }, kizaru: { version: 6, ajout: [0.15, 0.1] }, zephyr: { version: 6 },
+    rayleigh: { version: 6, ancien: 3, etale: true, ajout: 0.3 }, gaban: { version: 6, ancien: 3, etale: true, ajout: 0.3 },
+    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true },
+  }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1, figees = (id) => (allongee(id) && ALLONGEES[id].figees) || ancienne(id);
+  /** Ce que valent les n premieres evolutions ajoutees a cette chaine. */
+  const ajoute = (id, n) => { const a = ALLONGEES[id].ajout ?? AJOUT; return Array.isArray(a) ? a.slice(0, n).reduce((t, x) => t + x, 0) : a * n; };
   /** Ce que valait la derniere evolution d'avant, en crans, et ce que valent n crans d'une chaine allongee. */
-  const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + (ALLONGEES[id].ajout || AJOUT) * Math.max(0, n - finAncienne(id));
+  const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + ajoute(id, Math.max(0, n - finAncienne(id)));
   /** Les crans d'une evolution, dans une chaine de n : une chaine trop courte finit au troisieme. */
   const cransDe = (rang, n) => (rang === n && n < CRANS_MIN ? CRANS_MIN : rang), cransAllonges = (id, rang) => (rang > ancienne(id) ? finAncienne(id) + rang - ancienne(id) : cransDe(rang, ancienne(id)));
 
@@ -1652,7 +1663,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   const suivante = (m) => de(m.id)[(m.stade || 0) + 1] || null;
   /** Le niveau qu'il faut pour son evolution de rang donne. Une forme deja atteinte le reste, quoi qu'il arrive. */
   function niveauPour(id, rang, rarete) {
-    const suivie = ancienne(id) > 1; if (suivie && rang > ancienne(id)) return ALLONGEES[id].niveau || NIVEAU.dernier[rarete];
+    const suivie = ancienne(id) > 1 && !ALLONGEES[id].etale; if (suivie && rang > ancienne(id)) return ALLONGEES[id].niveau || NIVEAU.dernier[rarete];
     const n = suivie ? ancienne(id) : max(id); if (n < 2) return NIVEAU.seule[rarete];
     const fin = A_PART[id] || (n < NIVEAU.longue && NIVEAU.courte[rarete]) || NIVEAU.dernier[rarete]; return Math.round(NIVEAU.premier + (fin - NIVEAU.premier) * ((rang - 1) / (n - 1)) ** NIVEAU.allure);
   }
@@ -1697,9 +1708,9 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
    * les premieres et les grands bonds en prennent davantage, mais aucune ne se contente de miettes.
    */
   function monter(id, rarete) {
-    if (ancienne(id) === 1) return monterChaine(id, de(id), rarete);
+    if (figees(id) === 1) return monterChaine(id, de(id), rarete);
     // une chaine qui comptait deja plusieurs evolutions : les anciennes ne bougent pas d'un chiffre, chaque nouvelle multiplie la precedente
-    const l = de(id), avant = monterChaine(id, l.slice(0, ancienne(id) + 1), rarete), g = (f) => gainAllonge(id, f.crans, rarete);
+    const l = de(id), avant = monterChaine(id, l.slice(0, figees(id) + 1), rarete), g = (f) => gainAllonge(id, f.crans, rarete);
     return l.slice(avant.length).reduce((faits, f) => {
       const d = faits[faits.length - 1], a = l[faits.length - 1], x = (part, cle) => rond(d[cle] * (1 + g(f) * part) / (1 + g(a) * part) * (f.bond[cle] || 1));
       return [...faits, { pv: x(1, 'pv'), atk: x(1, 'atk'), def: x(PART_DEF, 'def'), vit: Math.max(d.vit, f.bond.vit || 0), mouvement: Math.max(d.mouvement, f.bond.mouvement || 0) }];
@@ -1739,12 +1750,22 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   /** Les cles des dons d'un membre : ce que valent ses evolutions, et le pouvoir de la forme qu'il porte, avec son attaque. */
   function dons({ id, stade = 0, forme = null }) { const f = forme && trouver(id, forme); return [...(stade ? [`${id}+${stade}`] : []), ...(f && f.effet ? [`${id}@${forme}`] : [])]; }
 
+  // --- se battre a deux ---------------------------------------------------------------------------------
+  // Ces formes montrent deux personnes. Tant qu'on en porte une, l'autre est deja la : elle n'a plus de place dans la meme equipe. Reprendre une forme d'avant la libere.
+  const A_DEUX = Object.freeze({ rayleigh: { duo: 'gaban' }, gaban: { duo: 'rayleigh' } });
+  /** Avec qui il se bat dans cette forme, ou null. */
+  const compagnon = (id, forme) => (forme && Object.hasOwn(A_DEUX, id) && A_DEUX[id][forme]) || null;
+  /** Le meme, sous sa derniere forme ou il est seul si son compagnon est aussi parmi `ids` : une course deja partie avec les deux garde les deux. */
+  function sansDouble(m, ids) { if (!ids.includes(compagnon(m.id, m.forme))) return m; const l = de(m.id).filter((f) => f.rang < trouver(m.id, m.forme).rang && !compagnon(m.id, f.cle)); return { ...m, forme: l[l.length - 1].cle }; }
+  /** Combien d'evolutions il fait en restant seul : c'est la que l'ordinateur s'arrete, pour que personne ne soit deux fois en face, ni plus fort qu'avant. */
+  const seul = (id) => de(id).filter((f) => !compagnon(id, f.cle)).length - 1;
+
   /** Peut-il montrer cette forme ? Il l'a atteinte en evoluant, ou il l'avait deja avant les evolutions. */
   const atteinte = (m, cle) => { const f = trouver(m.id, cle); return Boolean(f) && (f.rang <= (m.stade || 0) || (m.gardees || []).includes(cle)); };
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 5;
+  const VERSION = 6;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -1760,7 +1781,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
 
@@ -4811,7 +4832,7 @@ var PHASES = (function () {
 
   const N = 3, MARQUE = 'c_trois', OMBRES = ['imu']; // OMBRES : ceux qui s'enfoncent dans leur ombre au lieu de tomber
   // forme, stade : l'evolution qu'il montre, voir evolutions.js ; son attaque s'ajoute aux siennes. coups : ce qui multiplie son attaque de depart. etats : ceux qu'il prend en passant. vit, mouvement, portee, elan : ce qu'il gagne en passant.
-  // Kaido garde pour la fin sa forme la plus terrible, mi-homme mi-dragon, comme sur le toit d'Onigashima : l'ordre n'est pas toujours celui des evolutions.
+  // Kaido finit en grand dragon, comme au-dessus d'Onigashima ; Katakuri passe de l'echarpe au torse nu. L'ordre n'est pas toujours celui des evolutions.
   // aura : la force de ses eclairs de Haki, de 0 a 3, voir foudres.js : seulement pour qui a le Haki des Rois. halo : la couleur de son contour. attaque : une attaque de plus, quand l'evolution qu'il montre n'en donne pas. ton : la couleur de sa bande. titre, dit : ce que la bande annonce.
   // mue : l'image de cette phase, quand l'evolution n'en a pas une a elle : sa planche repeinte et completee, voir assets/mues.js (recherche/outils/mues.py). ampleur : ce qu'il gagne de taille a l'ecran.
   // Aucune phase ne garde l'image de la precedente : quand il a assez d'evolutions il les passe, sinon il prend une mue, ou l'image d'une autre de ses formes, sans son attaque.
@@ -4831,7 +4852,8 @@ var PHASES = (function () {
     lucci: trois({ forme: 'cp9', stade: 1, titre: 'L\'agent du CP9' }, { forme: 'justice', stade: 2, ton: '#c8b070', titre: 'La justice noire', dit: 'Le pigeon est parti. Il n\'aime pas voir ce qui vient ensuite.' }, { forme: 'leopard', stade: 3, ton: '#f0b030', titre: 'Le léopard', dit: 'Dans cette peau-là, on n\'a jamais rouvert un dossier après moi.' }),
     'lucci:eveil': trois({ forme: 'justice', stade: 2, titre: 'L\'agent du CP0' }, { forme: 'leopard', stade: 3, ton: '#f0b030', titre: 'Le léopard', dit: 'Le bureau me demandait d\'être discret. Tant pis pour le bureau.' }, { forme: 'eveil', stade: 4, ton: '#3f6fe0', titre: 'Le fauve éveillé', dit: 'J\'ai mis des années à dresser cette bête. Aujourd\'hui, je lâche la laisse.' }),
     moria: trois({ forme: 'soi', stade: 0, titre: 'Le maître de Thriller Bark' }, { forme: 'ombre', stade: 1, ton: '#8a5cd0', titre: 'Le voleur d\'ombres', dit: 'Ton ombre se bat mieux que toi. Je crois que je vais la garder.' }, { forme: 'florian', stade: 2, ton: '#c04ae0', titre: 'Mille ombres dans un corps', dit: 'Toutes les ombres de l\'île, dans mon ventre ! Qui a encore besoin de soldats ?' }),
-    kizaru: trois({ forme: 'amiral', stade: 1, titre: 'L\'amiral Kizaru' }, { forme: 'amiral', stade: 1, mue: 'kizaru_eclat', halo: '#ffe04a', ton: '#ffd83a', titre: 'La vitesse de la lumière', dit: 'Oh... tu tiens encore debout ? C\'est contrariant, avec cette chaleur.' }, { forme: 'amiral', stade: 1, mue: 'kizaru_lumiere', halo: '#fff6c0', ton: '#fff0a0', titre: 'Mille soleils', dit: 'Bon. Il va falloir travailler pour de vrai. Quelle corvée...' }),
+    kizaru: trois({ forme: 'amiral', stade: 1, titre: 'L\'amiral Kizaru' }, { forme: 'amiral', stade: 1, mue: 'kizaru_eclat', halo: '#ffe04a', ton: '#ffd83a', titre: 'La vitesse de la lumière', dit: 'Oh... tu tiens encore debout ? C\'est contrariant, avec cette chaleur.' }, { forme: 'justice', stade: 2, halo: '#fff6c0', ton: '#fff0a0', titre: 'Mille soleils', dit: 'Bon. Il va falloir travailler pour de vrai. Quelle corvée...' }),
+    'kizaru:mission': trois({ forme: 'amiral', stade: 1, titre: 'L\'amiral Kizaru' }, { forme: 'justice', stade: 2, ton: '#ffd83a', titre: 'La vitesse de la lumière', dit: 'Je préférais quand cette île sentait la pizza. Pardon pour le coup de pied.' }, { forme: 'mission', stade: 3, halo: '#fff6c0', ton: '#fff0a0', titre: 'Une mission difficile', dit: 'J\'ai déjà perdu un ami ici. Finissons vite, tu veux bien ?' }),
     kid: trois({ forme: 'soi', stade: 0, titre: 'Eustass Kid' }, { forme: 'aimant', stade: 3, aura: 1, ton: '#e04a3a', titre: 'Le capitaine magnétique', dit: 'Tout le fer de cette île est à moi. Merci pour l\'ancre !' }, { forme: 'demon', stade: 4, aura: 2, ton: '#c03ad0', titre: 'La silhouette du démon', dit: 'Lève la tête. Tout ça, là-haut, c\'est mon bras.' }),
     hancock: trois({ forme: 'lily', stade: 0, titre: 'L\'impératrice d\'Amazon Lily' }, { forme: 'soi', stade: 1, aura: 1, ton: '#e0508a', titre: 'L\'impératrice pirate', dit: 'Tu ne baisses pas les yeux ? Voilà qui est nouveau.' }, { forme: 'serpent', stade: 2, aura: 2, ton: '#c0305a', titre: 'La princesse serpent', dit: 'Salomé, en garde. Ce duel a assez duré.' }),
     magellan: trois({ forme: 'soi', stade: 0, titre: 'Le directeur d\'Impel Down' }, { forme: 'soi', stade: 0, mue: 'magellan_hydre', halo: '#b04ae0', ton: '#9a4fd0', titre: 'L\'hydre de poison', dit: 'Trois têtes de poison. Choisis la tienne.' }, { forme: 'apogee', stade: 1, mue: 'magellan_demon', halo: '#ff3a4a', ton: '#d03a5a', titre: 'Le démon venimeux', dit: 'Ce poison-là ronge même la pierre. Éloignez les détenus !' }),
@@ -4844,7 +4866,7 @@ var PHASES = (function () {
     shanks: trois({ forme: 'soi', stade: 3, aura: 1, titre: 'Le Roux' }, { forme: 'chef', stade: 4, aura: 2, ton: '#d0402a', titre: 'Le capitaine se lève', dit: 'Ma coupe est encore pleine. Tu permets que je la pose ?' }, { forme: 'empereur', stade: 5, aura: 3, ton: '#ff4a2a', titre: 'L\'Empereur aux cheveux rouges', dit: 'Très bien. À partir de maintenant, je ne retiens plus rien.' }),
     rayleigh: trois({ forme: 'coating', stade: 2, aura: 1, titre: 'Le revêtisseur' }, { forme: 'soi', stade: 3, aura: 2, ton: '#c8a84a', titre: 'Le Roi des ténèbres', dit: 'Tu m\'obliges à sortir mon épée. À mon âge, c\'est un compliment.' }, { forme: 'soi', stade: 3, mue: 'rayleigh_haki', aura: 3, halo: '#ff4a5a', ton: '#e8c24a', titre: 'Le second de Roger', dit: 'Mon capitaine aurait ri. Moi, je vais frapper un peu plus fort.' }),
     roger: trois({ forme: 'capitaine', stade: 3, aura: 1, titre: 'Le capitaine Roger' }, { forme: 'soi', stade: 4, aura: 2, ton: '#e0b030', titre: 'Le Roi des pirates', dit: 'Ha ! Voilà ! Ça, c\'est un combat !' }, { forme: 'reves', stade: 5, aura: 3, ton: '#ff4a3a', titre: 'Le plus grand rêve', dit: 'J\'avais promis à mon second de ne pas trop m\'amuser. Tant pis !' }),
-    loki: trois({ forme: 'enchaine', stade: 0, aura: 1, titre: 'Le prince d\'Elbaf' }, { forme: 'soi', stade: 1, aura: 2, ton: '#8a6cf0', titre: 'Le marteau se réveille', dit: 'Bouche-toi les oreilles. Mon marteau n\'aime pas qu\'on le réveille.' }, { forme: 'apogee', stade: 2, mue: 'loki_maudit', aura: 3, halo: '#8af0ff', ton: '#b04af0', titre: 'Le prince maudit', dit: 'On m\'a maudit le jour de ma naissance. Viens voir pourquoi.' }),
+    loki: trois({ forme: 'enchaine', stade: 0, aura: 1, titre: 'Le prince d\'Elbaf' }, { forme: 'soi', stade: 1, aura: 2, ton: '#8a6cf0', titre: 'Le marteau se réveille', dit: 'Bouche-toi les oreilles. Mon marteau n\'aime pas qu\'on le réveille.' }, { forme: 'nidhogg', stade: 3, aura: 3, halo: '#8af0ff', ton: '#b04af0', titre: 'Nidhogg', dit: 'On m\'a maudit le jour de ma naissance. Viens voir pourquoi.' }),
     barbe_blanche: trois({ forme: 'soi', stade: 3, aura: 1, titre: 'Barbe Blanche' }, { forme: 'grand', stade: 4, aura: 2, ton: '#e8e0c8', titre: 'Le grand pirate', dit: 'Mes fils, écartez-vous. Ce combat-là est pour moi.' }, { forme: 'fin', stade: 5, aura: 3, ton: '#a0d8f0', titre: 'L\'homme qui fait trembler le monde', dit: 'La mer va pencher. Accroche-toi à ce que tu trouves !' }),
     // le Nouveau Monde
     hody: trois({ forme: 'soi', stade: 0, mue: 'hody_avant', titre: 'Hody Jones' }, { forme: 'soi', stade: 0, halo: '#e04a5a', ton: '#d84a5a', titre: 'Une pilule de trop', dit: 'Encore une ! Encore une ! Donnez-moi toute la boîte !' }, { forme: 'apogee', stade: 1, mue: 'hody_rage', ampleur: 1.15, halo: '#ff5a5a', ton: '#ff2a3a', titre: 'Le roi des pilules', dit: 'Je ne sens plus rien ! Ni la douleur, ni toi !' }),
@@ -4852,10 +4874,10 @@ var PHASES = (function () {
     doflamingo: trois({ forme: 'soi', stade: 2, titre: 'Le roi de Dressrosa' }, { forme: 'balles', stade: 4, aura: 1, ton: '#f07ab0', titre: 'La cage se referme', dit: 'La cage se referme sur la ville. Personne n\'en sort, pas même moi.' }, { forme: 'celeste', stade: 5, aura: 2, ton: '#ff5aa0', titre: 'Double de fil', dit: 'Un seul roi ne te suffisait pas ? En voilà deux.' }),
     fujitora: trois({ forme: 'soi', stade: 0, titre: 'L\'amiral Fujitora' }, { forme: 'issho', stade: 1, ton: '#8a6cd0', titre: 'Issho', dit: 'Je ne vois pas ton visage. J\'entends seulement que tu tiens encore.' }, { forme: 'issho', stade: 1, mue: 'fujitora_meteores', halo: '#c08aff', ton: '#a06cf0', titre: 'La pluie de météores', dit: 'Pardonne-moi. J\'ai visé un peu large : il en tombe plusieurs.' }),
     jack: trois({ forme: 'soi', stade: 0, titre: 'Jack la Sécheresse' }, { forme: 'soi', stade: 0, mue: 'jack_rage', halo: '#e05a4a', ton: '#d85a4a', titre: 'Cinq jours sans dormir', dit: 'Je me suis battu ici cinq jours et cinq nuits. Je peux recommencer.' }, { forme: 'apogee', stade: 1, mue: 'jack_mammouth', ampleur: 1.15, halo: '#ffb070', ton: '#e07a2a', titre: 'Le mammouth', dit: 'Plus rien ne restera debout. Pas même l\'éléphant.' }),
-    katakuri: trois({ forme: 'mochi', stade: 0, titre: 'Le commandant sucré' }, { forme: 'soi', stade: 1, aura: 1, ton: '#c04a7a', titre: 'Sans écharpe', dit: 'Tu as vu mon visage. Regarde bien mes poings aussi.' }, { forme: 'serieux', stade: 2, aura: 2, ton: '#e03a5a', titre: 'Le combat d\'une vie', dit: 'J\'ai regardé l\'avenir, et je ne t\'y vois plus. Montre-moi que j\'ai tort.' }),
+    katakuri: trois({ forme: 'mochi', stade: 0, titre: 'Le commandant sucré' }, { forme: 'soi', stade: 1, aura: 1, ton: '#c04a7a', titre: 'Sans écharpe', dit: 'Tu as vu mon visage. Regarde bien mes poings aussi.' }, { forme: 'homme', stade: 3, aura: 2, ton: '#e03a5a', titre: 'Le combat d\'une vie', dit: 'J\'ai regardé l\'avenir, et je ne t\'y vois plus. Montre-moi que j\'ai tort.' }),
     big_mom: trois({ forme: 'soi', stade: 2, aura: 1, titre: 'L\'impératrice Linlin' }, { forme: 'soi', stade: 2, mue: 'big_mom_fringale', aura: 2, halo: '#ffa04a', ton: '#ff6ab0', titre: 'La fringale', dit: 'Un gâteau ! J\'ai dit un GÂTEAU ! Et toi, tu es au milieu de la table !' }, { forme: 'olin', stade: 3, aura: 3, ton: '#e03a4a', titre: 'La colère de Linlin', dit: 'Le soleil, le nuage, à table ! Aujourd\'hui, on mange du pirate !' }),
     king: trois({ forme: 'soi', stade: 0, titre: 'L\'incendie' }, { forme: 'soi', stade: 0, mue: 'king_feu', halo: '#ff7a2a', ton: '#ff6a1c', titre: 'Le feu dans le dos', dit: 'Tant que ce feu brûle dans mon dos, rien ne me blesse.' }, { forme: 'alber', stade: 1, ton: '#ffb04a', titre: 'Alber', dit: 'Mon masque est tombé. Ceux qui ont vu ça ne l\'ont raconté à personne.' }),
-    kaido: trois({ forme: 'soi', stade: 1, titre: 'La créature la plus forte' }, { forme: 'chef', stade: 3, aura: 1, ton: '#ff6a2a', titre: 'Le roi des bêtes', dit: 'Worororo ! Enfin quelqu\'un qui me réveille !' }, { forme: 'kanabo', stade: 2, aura: 3, ton: '#7a5cf0', titre: 'Mi-homme, mi-dragon', dit: 'On verra lequel des deux est encore debout !' }),
+    kaido: trois({ forme: 'soi', stade: 1, titre: 'La créature la plus forte' }, { forme: 'kanabo', stade: 2, aura: 1, ton: '#7a5cf0', titre: 'Mi-homme, mi-dragon', dit: 'Worororo ! Enfin quelqu\'un qui me réveille !' }, { forme: 'dragon', stade: 4, aura: 3, ton: '#ff6a2a', titre: 'Le dragon en flammes', dit: 'Je vais chauffer jusqu\'à ce que ce toit fonde. On verra qui est encore debout !' }),
     saturn: trois({ forme: 'soi', stade: 0, titre: 'Le Doyen de la science' }, { forme: 'soi', stade: 0, mue: 'saturn_regard', halo: '#7a8aff', ton: '#a04ae0', titre: 'Un seul regard', dit: 'Un regard suffit, d\'habitude. Voyons combien il t\'en faut.' }, { forme: 'apogee', stade: 1, mue: 'saturn_gyuki', halo: '#ff4a4a', ton: '#c02a3a', titre: 'Gyuki', dit: 'Toute expérience a une fin. J\'ai déjà noté l\'heure de la tienne.' }),
     sommers: trois({ forme: 'soi', stade: 0, titre: 'Le Chevalier divin' }, { forme: 'soi', stade: 0, mue: 'sommers_ronces', ton: '#d04a6a', titre: 'Le chemin d\'épines', dit: 'Avance, si tu veux. Chaque pas est une épine de plus.' }, { forme: 'apogee', stade: 1, mue: 'sommers_buisson', halo: '#ff7a9a', ton: '#ff3a5a', titre: 'Le buisson d\'épines', dit: 'Que toute la plage fleurisse ! Des épines, rien que des épines.' }),
     shamrock: trois({ forme: 'elbaf', stade: 2, mue: 'shamrock', titre: 'Le commandant des Chevaliers' }, { forme: 'elbaf', stade: 2, ton: '#4a7af0', titre: 'Cerbère', dit: 'Debout, Cerbère. Il y a trois têtes à nourrir.' }, { forme: 'duo', stade: 3, ton: '#e03a4a', titre: 'L\'épée et la flèche', dit: 'Une épée, une flèche, et plus une minute à perdre.' }),
@@ -4865,8 +4887,8 @@ var PHASES = (function () {
   // Leur revanche se joue seul a seul aussi. part : ce qui multiplie leur danger ; danger.js ne voit ni leurs deux tours par manche, ni les phases. corps : ce qui passe de leurs coups a leurs PV ; toute la force d'une troupe dans un seul poing mettait K.O. du premier coup. Regles un par un contre cinq equipes : recherche/79-boss-en-trois-phases.md.
   const PARTS = {
     akainu: 0.64, arlong: 1.6, barbe_blanche: 0.29, big_mom: 0.4, buggy: 1.5, caesar: 0.9, crocodile: 0.78, doflamingo: 0.9, eneru: 0.77,
-    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.4, jack: 1.35, kaido: 0.87, katakuri: 0.5, kid: 0.78, king: 0.8,
-    kizaru: 0.8, krieg: 1.4, kuro: 0.68, loki: 0.78, lucci: 0.95, 'lucci:eveil': 0.85, magellan: 0.36, mihawk: 0.84, moria: 0.69,
+    fujitora: 0.38, hancock: 0.76, hody: 0.6, imu: 0.4, jack: 1.35, kaido: 0.87, katakuri: 0.46, kid: 0.78, king: 0.8,
+    kizaru: 0.8, krieg: 1.4, kuro: 0.68, loki: 0.78, lucci: 0.95, 'lucci:eveil': 0.85, 'kizaru:mission': 0.77, magellan: 0.36, mihawk: 0.84, moria: 0.69,
     rayleigh: 1.1, roger: 0.6, saturn: 0.58, sengoku: 0.85, shamrock: 1.2, shanks: 0.69, smoker: 1.2, sommers: 0.74, teach: 0.38,
   }, CORPS = 2, REVANCHES = Object.fromEntries(Object.entries(PARTS).map(([cle, part]) => [cle, { part, corps: CORPS }])), ORDINAIRE = { part: 0.5, corps: CORPS }, TROUPE = { part: 1, corps: 1 };
   // Ils s'endurcissent : chacune de nos victoires sur l'un d'eux les prepare, chacune de nos defaites les rassure, avant comme apres la fin de l'histoire. Seuls, ils tiennent tout entiers a l'equipe d'en face : sans cela, le meme reglage se gagnait toujours avec l'une et jamais avec l'autre.
@@ -4970,8 +4992,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
   // Une equipe de combat : quatre personnes, dont deux Souverains au plus, et un seul divin.
   const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id, grade = 0) => rareteAu(id, grade) === 'souverain';
-  /** gradeDe(id) : ses promotions. */
-  const equipePermise = (ids, gradeDe = () => 0) => ids.length <= TAILLE_EQUIPE && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
+  /** gradeDe(id) : ses promotions. formeDe(id) : la forme qu'il porte ; qui se bat deja a deux ne vient pas avec l'autre. */
+  const equipePermise = (ids, gradeDe = () => 0, formeDe = () => null) => ids.length <= TAILLE_EQUIPE && !ids.some((id) => ids.includes(EVOLUTIONS.compagnon(id, formeDe(id)))) && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
   /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. */
   const traitsDe = (id) => [...(DIVINS.est(id) ? ['divin'] : []), D.PERSOS[id].force, D.PERSOS[id].faiblesse];
   function croissance(id, grade = 0) {
@@ -5826,6 +5848,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     mihawk: { profil: 'eclair', titre: 'Le meilleur sabreur du monde' },
     dragon: { profil: 'eclair', titre: 'L\'homme le plus recherché du monde' },
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
+    katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */
@@ -7466,7 +7489,7 @@ var RIVAUX = (function (D, DOSSIERS, RECRUES) {
     forge: [{ qui: ['kaido', 'king', 'queen', 'jack', 'ulti', 'page_one', 'whos_who', 'black_maria'], mot: 'Kaido a ramassé son kanabo sur le toit du crâne. Il a vidé la salle, et tu es au menu.' }],
     balise: [
       { qui: ['saturn', 'ju_peter', 'nusjuro', 'warcury'], mot: 'Saturn n\'avait pas fini son expérience. Il la reprend ici, seul, et tu es sur la table.' },
-      { qui: ['kizaru:amiral', 'sentomaru', 'doll'], mot: 'Kizaru est revenu sur l\'île de son vieil ami. Il bâille, et il s\'excuse d\'avance.' },
+      { qui: ['kizaru:mission', 'sentomaru', 'doll'], mot: 'Kizaru est revenu sur l\'île de son vieil ami. Il bâille, et il s\'excuse d\'avance.' },
       { qui: ['lucci:eveil', 'kaku:eveil', 'stussy'], mot: 'Le CP0 cherche encore un dossier dans les décombres. Lucci est venu seul : le dossier, c\'est toi.' },
     ],
     col: [
@@ -7889,12 +7912,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function combatDe(p, idIle) {
     const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle), jouee = etoile(p, idIle); return { ...(retour ? { mot: motDeRevanche(p, i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), ...(i.escorte && !retour ? { meneur: i.ennemis.length - 1 } : {}), gardien: retour ? null : idIle, retour, troisieme: Boolean(jouee) && jouee.rang === ETOILES.TOTAL - 1, haki: hakiDe(p, idIle), boss: !retour, defaites: defaitesContre(p, idIle), crans: retour ? 0 : cransContre(p, idIle), but: retour && seulAuRetour(p, i) ? null : jouee ? ETOILES.but(i.but, jouee.rang) : i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, ...(i.orage && !retour ? { orage: i.orage } : {}), terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
-  const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
-  /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
-  const permise = (p, ids) => R.equipePermise(ids, gradeDe(p));
+  const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0, formeDe = (p) => (id) => (membre(p, id) || {}).forme || null;
+  /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris, et personne en double : voir EVOLUTIONS.compagnon. */
+  const permise = (p, ids) => R.equipePermise(ids, gradeDe(p), formeDe(p));
   /** Il est alle a Laugh Tale (rire.js), et n'a pas cache son aura : toute son equipe la porte. */
   const rayonne = (p) => { const { jour, eteint } = p.rire || {}; return Number.isInteger(jour) && jour > 0 && eteint !== true; };
-  const combattant = (p, id) => { const m = membre(p, id), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, rayonne(p)) }; };
+  const combattant = (p, id) => { const m = EVOLUTIONS.sansDouble(membre(p, id), p.equipe), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, rayonne(p)) }; };
 
   // --- la formation : ou chacun commence, dans tous les combats ---------------------------------------
   // p.formation : { id: [colonne, ligne] }, ce que le joueur a choisi. Absente tant qu'il n'a rien change. Sur le terrain, regles.js decale celui dont la case est prise par un rocher.
@@ -7971,10 +7994,22 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Fait evoluer un membre : il montre tout de suite sa nouvelle forme. */
   function evoluer(p, id) {
     const m = membre(p, id), o = m && prochaineEvolution(p, m); if (!o || !o.possible) return p;
-    return changer({ ...p, pieces: p.pieces - o.prix }, id, { stade: o.rang, forme: o.cle });
+    return separer(changer({ ...p, pieces: p.pieces - o.prix }, id, { stade: o.rang, forme: o.cle }), id);
+  }
+  /** Celui de `ids` qui empeche `id` d'entrer parce que l'un des deux se bat deja avec l'autre, ou undefined. Voir EVOLUTIONS.compagnon. */
+  const double = (p, ids, id) => ids.find((x) => x !== id && (EVOLUTIONS.compagnon(x, formeDe(p)(x)) === id || EVOLUTIONS.compagnon(id, formeDe(p)(id)) === x));
+  /** Pourquoi il n'entre pas, et comment l'en sortir. '' si rien ne l'en empeche de ce cote. */
+  function direDouble(p, ids, id) {
+    const x = double(p, ids, id); if (!x) return ''; const nom = (y) => D.PERSOS[y].nom, lie = EVOLUTIONS.compagnon(x, formeDe(p)(x)) === id ? x : id;
+    return `${nom(lie)} se bat déjà avec ${nom(lie === x ? id : x)} dans cette forme. Redonne à ${nom(lie)} une forme d'avant pour avoir les deux.`;
+  }
+  /** Il vient de prendre une forme ou il se bat a deux : son compagnon quitte les equipes ou ils etaient ensemble. S'il menait, il lui laisse la tete. */
+  function separer(p, id) {
+    const autre = EVOLUTIONS.compagnon(id, membre(p, id).forme); if (!autre) return p; const sans = (l) => (l.includes(id) && l.includes(autre) ? l.filter((x) => x !== autre) : l), q = p.equipe[0] === autre && p.equipe.includes(id) ? mener(p, id) : p, { arene, rire } = p;
+    return { ...q, equipe: sans(q.equipe), ...(arene && Array.isArray(arene.equipe) ? { arene: { ...arene, equipe: sans(arene.equipe), ...(Array.isArray(arene.eux) ? { eux: sans(arene.eux) } : {}) } } : {}), ...(rire && Array.isArray(rire.equipes) ? { rire: { ...rire, equipes: rire.equipes.map((l) => (Array.isArray(l) ? sans(l) : l)) } } : {}) };
   }
   /** Montre une des formes deja atteintes : son image, son attaque et sa particularite. C'est gratuit, autant de fois qu'on veut. */
-  function montrerForme(p, id, cle) { const m = membre(p, id); return m && EVOLUTIONS.atteinte(m, cle) ? changer(p, id, { forme: cle }) : p; }
+  function montrerForme(p, id, cle) { const m = membre(p, id); return m && EVOLUTIONS.atteinte(m, cle) ? separer(changer(p, id, { forme: cle }), id) : p; }
 
   function engager(p, id, niveau) {
     if (possede(p, id)) return p;
@@ -8205,7 +8240,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, rayonne, permise, auBout, suitEquipe, niveauRetour, repere, passeAuNouveauMonde, situer, retenir, surSauver, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, furie, partPaie, revientSeul, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, rayonne, permise, double, direDouble, auBout, suitEquipe, niveauRetour, repere, passeAuNouveauMonde, situer, retenir, surSauver, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, furie, partPaie, revientSeul, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'));
@@ -8276,7 +8311,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   const TERRAINS = [{}, { '3,1': 'bloc', '4,2': 'bloc' }, { '3,0': 'mer', '4,3': 'mer', '3,2': 'hauteur', '4,1': 'hauteur' }, { '3,0': 'baril', '4,3': 'baril', '2,2': 'abri', '5,1': 'abri' }, { '3,3': 'bloc', '4,0': 'bloc', '3,1': 'hauteur', '4,2': 'hauteur', '2,1': 'abri', '5,2': 'abri' }];
 
   // --- ce que la partie retient ---------------------------------------------------------------
-  const compte = (n) => (Number.isInteger(n) && n >= 0 ? n : 0), permise = (p, ids) => R.equipePermise(ids, (id) => (P.membre(p, id) || {}).grade || 0);
+  const compte = (n) => (Number.isInteger(n) && n >= 0 ? n : 0), { permise } = P;
   /** Garde ceux qui sont a bord, une fois chacun, tant que l'equipe reste permise. */
   const garder = (p, ids) => (Array.isArray(ids) ? ids : []).reduce((l, id) => (P.possede(p, id) && !l.includes(id) && permise(p, [...l, id]) ? [...l, id] : l), []);
   function lire(p) {
@@ -8309,7 +8344,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
 
   /** Quelqu'un, comme un joueur l'aurait a ce niveau : ses talents choisis, son rang, et sa part d'evolutions. part : de 0, aucune, a 1, toutes. */
   function monter(id, niveau, part, cote) {
-    const stade = Math.round(EVOLUTIONS.max(id) * part), forme = (EVOLUTIONS.de(id)[stade] || {}).cle || null, grade = part ? P.gradeAttendu(id, niveau) : 0;
+    const stade = Math.round(EVOLUTIONS.seul(id) * part), forme = (EVOLUTIONS.de(id)[stade] || {}).cle || null, grade = part ? P.gradeAttendu(id, niveau) : 0;
     const choix = DONS.PALIERS.filter((n) => n <= niveau).map((_, i) => `${i + 1}${(i + cote) % 2 ? 'b' : 'a'}`), m = { id, niveau, stade, forme, grade, choix }; return { ...m, dons: DONS.actifs(m) };
   }
   /** Ces gens au niveau ou ils valent le mieux `vise`. */
@@ -9143,7 +9178,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** La meilleure equipe de son bord qui respecte la regle : la meme partie s'il n'y en a pas. */
   function composer(p, loi = LOI.du()) {
     const l = Object.keys(D.STYLES).flatMap((s) => p.equipage.filter((m) => D.PERSOS[m.id].style === s && LOI.permis(loi, m)).sort((a, b) => valoir(b) - valoir(a)).slice(0, PAR_STYLE)), n = Math.min(R.TAILLE_EQUIPE, l.length); let mieux = null, note = 0;
-    const essayer = (pris, de) => { if (pris.length === n) { const v = pris.reduce((s, m) => s + valoir(m), 0); if (v > note && !LOI.refus(loi, pris) && R.equipePermise(pris.map((m) => m.id), (id) => pris.find((m) => m.id === id).grade || 0)) { mieux = pris; note = v; } return; } for (let k = de; k < l.length; k++) essayer([...pris, l[k]], k + 1); };
+    const essayer = (pris, de) => { if (pris.length === n) { const v = pris.reduce((s, m) => s + valoir(m), 0); if (v > note && !LOI.refus(loi, pris) && R.equipePermise(pris.map((m) => m.id), (id) => pris.find((m) => m.id === id).grade || 0, (id) => pris.find((m) => m.id === id).forme)) { mieux = pris; note = v; } return; } for (let k = de; k < l.length; k++) essayer([...pris, l[k]], k + 1); };
     if (n) essayer([], 0); return mieux ? { ...p, arene: { ...X.lire(p), equipe: mieux.map((m) => m.id) } } : p;
   }
   /** Ce qu'on envoie de son equipe : le strict necessaire pour la refaire chez l'autre. Ni niveau, ni navire. */
@@ -9160,7 +9195,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Toute l'equipe recue, ou null : une a quatre personnes, chacune une fois, deux Souverains au plus. loi : la regle qu'elle doit suivre, si on en veut une. */
   function deballer(recue, loi = null) {
     if (!Array.isArray(recue) || !recue.length || recue.length > R.TAILLE_EQUIPE) return null; const l = recue.map(relire); if (l.some((m) => !m) || LOI.refus(loi, l)) return null; const ids = l.map((m) => m.id), fruits = l.map((m) => m.fruit).filter(Boolean);
-    if (new Set(ids).size < ids.length || new Set(fruits).size < fruits.length || !R.equipePermise(ids, (id) => l.find((m) => m.id === id).grade || 0)) return null; const places = l.map((m) => m.place && m.place.join());
+    if (new Set(ids).size < ids.length || new Set(fruits).size < fruits.length || !R.equipePermise(ids, (id) => l.find((m) => m.id === id).grade || 0, (id) => l.find((m) => m.id === id).forme)) return null; const places = l.map((m) => m.place && m.place.join());
     return places.every(Boolean) && new Set(places).size === l.length ? l : l.map(({ place, ...m }) => m);
   }
 

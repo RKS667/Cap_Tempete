@@ -17,7 +17,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   const TERRAINS = [{}, { '3,1': 'bloc', '4,2': 'bloc' }, { '3,0': 'mer', '4,3': 'mer', '3,2': 'hauteur', '4,1': 'hauteur' }, { '3,0': 'baril', '4,3': 'baril', '2,2': 'abri', '5,1': 'abri' }, { '3,3': 'bloc', '4,0': 'bloc', '3,1': 'hauteur', '4,2': 'hauteur', '2,1': 'abri', '5,2': 'abri' }];
 
   // --- ce que la partie retient ---------------------------------------------------------------
-  const compte = (n) => (Number.isInteger(n) && n >= 0 ? n : 0), permise = (p, ids) => R.equipePermise(ids, (id) => (P.membre(p, id) || {}).grade || 0);
+  const compte = (n) => (Number.isInteger(n) && n >= 0 ? n : 0), { permise } = P;
   /** Garde ceux qui sont a bord, une fois chacun, tant que l'equipe reste permise. */
   const garder = (p, ids) => (Array.isArray(ids) ? ids : []).reduce((l, id) => (P.possede(p, id) && !l.includes(id) && permise(p, [...l, id]) ? [...l, id] : l), []);
   function lire(p) {
@@ -50,7 +50,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
 
   /** Quelqu'un, comme un joueur l'aurait a ce niveau : ses talents choisis, son rang, et sa part d'evolutions. part : de 0, aucune, a 1, toutes. */
   function monter(id, niveau, part, cote) {
-    const stade = Math.round(EVOLUTIONS.max(id) * part), forme = (EVOLUTIONS.de(id)[stade] || {}).cle || null, grade = part ? P.gradeAttendu(id, niveau) : 0;
+    const stade = Math.round(EVOLUTIONS.seul(id) * part), forme = (EVOLUTIONS.de(id)[stade] || {}).cle || null, grade = part ? P.gradeAttendu(id, niveau) : 0;
     const choix = DONS.PALIERS.filter((n) => n <= niveau).map((_, i) => `${i + 1}${(i + cote) % 2 ? 'b' : 'a'}`), m = { id, niveau, stade, forme, grade, choix }; return { ...m, dons: DONS.actifs(m) };
   }
   /** Ces gens au niveau ou ils valent le mieux `vise`. */

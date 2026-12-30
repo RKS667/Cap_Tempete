@@ -8,10 +8,12 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   const etoilesDe = (rarete) => Object.keys(D.RANGS).indexOf(rarete) + 1;
 
   const BONDS = { pv: 'PV', atk: 'attaque', def: 'défense', vit: 'vitesse', mouvement: 'déplacement' };
+  /** Une forme ou ils sont deux : l'autre n'a plus de place dans la meme equipe, et comment la lui rendre. */
+  const direEnsemble = (id, f) => { const autre = EVOLUTIONS.compagnon(id, f.cle), nom = autre && D.PERSOS[autre].nom; return autre ? `${nom} se bat à ses côtés : il ne peut plus entrer à part dans ton équipe. Reprends une forme d'avant pour le libérer.` : ''; };
   /** Ce que donne une forme, en clair : son attaque, le bond de force qui reste pour toujours, et le pouvoir qui ne vaut qu'avec elle. */
   function apports(id, f) {
     const t = f.attaque && D.TECHNIQUES[f.attaque], don = f.effet && DONS.lire(`${id}@${f.cle}`), forces = Object.keys(f.bond || {}).map((k) => BONDS[k]);
-    return { attaque: t ? { nom: t.nom, texte: t.texte } : null, bond: forces.length ? `Grand bond en ${forces.join(' et en ')}, gardé pour toujours.` : '', particularite: don && don.texte ? `Avec cette forme : ${don.texte}` : '' };
+    return { attaque: t ? { nom: t.nom, texte: t.texte } : null, bond: forces.length ? `Grand bond en ${forces.join(' et en ')}, gardé pour toujours.` : '', particularite: don && don.texte ? `Avec cette forme : ${don.texte}` : '', ensemble: direEnsemble(id, f) };
   }
   /** Ce que valent toutes ses evolutions reunies, en une phrase. */
   function forceDe(id, stade) { const f = EVOLUTIONS.force(id, stade, D.PERSOS[id].rarete); return f ? `${pct(f.pv)} de PV, ${pct(f.atk)} d'attaque, ${pct(f.def)} de défense` : ''; }
@@ -50,7 +52,7 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
     document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); fermer(); }); d.addEventListener('cancel', (e) => { if (occupe) e.preventDefault(); });
 
     const mot = (x) => { const m = motRang(P.membre(lire(), id), x); return m ? el('p', { classe: `evoluer-royal ${x.ouvre}` }, m) : null; };
-    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null);
+    const textes = (x) => el('div', { classe: 'evoluer-mots' }, x.ouvre ? el('p', { classe: `evoluer-rang ${x.ouvre}` }, AFFICHE.etoiles(el, etoilesDe(x.ouvre)), el('b', {}, D.RANGS[x.ouvre])) : null, el('h3', {}, x.nom), mot(x), x.attaque ? el('p', {}, el('b', {}, x.attaque.nom), ` ${x.attaque.texte}`) : null, x.bond ? el('p', { classe: 'evoluer-bond' }, x.bond) : null, x.particularite ? el('p', {}, x.particularite) : null, x.ensemble ? el('p', { classe: 'evoluer-ensemble' }, x.ensemble) : null);
     /** Une force qui monte : son signe, ce qu'elle vaudra, et de combien elle grimpe. */
     const gain = (g) => el('div', { classe: `gain-${g.cle}`, title: `${g.nom} : ${g.avant} avant, ${g.apres} après` }, el('dt', {}, g.nom), el('dd', {}, el('strong', {}, String(g.apres)), el('b', {}, `+${g.apres - g.avant}`)));
     const portrait = (x, classe) => el('div', { classe: `evoluer-corps ${classe}` }, vignette(x.image, 210, 200));

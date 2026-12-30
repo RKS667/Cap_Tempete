@@ -99,6 +99,7 @@ button.nu { border-image: none; text-shadow: none; }
 [data-ico="equipage"]::before { background-image: url(../assets/interface/ico_equipage.png) !important; }
 [data-ico="taverne"]::before { background-image: url(../assets/interface/ico_taverne.png) !important; }
 [data-ico="chantier"]::before { background-image: url(../assets/interface/ico_chantier.png) !important; }
+[data-ico="equipes"]::before { background-image: url(../assets/interface/ico_drapeau.png) !important; }
 [data-ico="portraits"]::before { background-image: url(../assets/interface/ico_portraits.png) !important; }
 [data-ico="quetes"]::before { background-image: url(../assets/interface/ico_quetes.png) !important; }
 [data-ico="aide"]::before { background-image: url(../assets/interface/ico_aide.png) !important; }

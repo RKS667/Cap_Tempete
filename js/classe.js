@@ -140,7 +140,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** La meilleure equipe de son bord qui respecte la regle : la meme partie s'il n'y en a pas. */
   function composer(p, loi = LOI.du()) {
     const l = Object.keys(D.STYLES).flatMap((s) => p.equipage.filter((m) => D.PERSOS[m.id].style === s && LOI.permis(loi, m)).sort((a, b) => valoir(b) - valoir(a)).slice(0, PAR_STYLE)), n = Math.min(R.TAILLE_EQUIPE, l.length); let mieux = null, note = 0;
-    const essayer = (pris, de) => { if (pris.length === n) { const v = pris.reduce((s, m) => s + valoir(m), 0); if (v > note && !LOI.refus(loi, pris) && R.equipePermise(pris.map((m) => m.id), (id) => pris.find((m) => m.id === id).grade || 0)) { mieux = pris; note = v; } return; } for (let k = de; k < l.length; k++) essayer([...pris, l[k]], k + 1); };
+    const essayer = (pris, de) => { if (pris.length === n) { const v = pris.reduce((s, m) => s + valoir(m), 0); if (v > note && !LOI.refus(loi, pris) && R.equipePermise(pris.map((m) => m.id), (id) => pris.find((m) => m.id === id).grade || 0, (id) => pris.find((m) => m.id === id).forme)) { mieux = pris; note = v; } return; } for (let k = de; k < l.length; k++) essayer([...pris, l[k]], k + 1); };
     if (n) essayer([], 0); return mieux ? { ...p, arene: { ...X.lire(p), equipe: mieux.map((m) => m.id) } } : p;
   }
   /** Ce qu'on envoie de son equipe : le strict necessaire pour la refaire chez l'autre. Ni niveau, ni navire. */
@@ -157,7 +157,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Toute l'equipe recue, ou null : une a quatre personnes, chacune une fois, deux Souverains au plus. loi : la regle qu'elle doit suivre, si on en veut une. */
   function deballer(recue, loi = null) {
     if (!Array.isArray(recue) || !recue.length || recue.length > R.TAILLE_EQUIPE) return null; const l = recue.map(relire); if (l.some((m) => !m) || LOI.refus(loi, l)) return null; const ids = l.map((m) => m.id), fruits = l.map((m) => m.fruit).filter(Boolean);
-    if (new Set(ids).size < ids.length || new Set(fruits).size < fruits.length || !R.equipePermise(ids, (id) => l.find((m) => m.id === id).grade || 0)) return null; const places = l.map((m) => m.place && m.place.join());
+    if (new Set(ids).size < ids.length || new Set(fruits).size < fruits.length || !R.equipePermise(ids, (id) => l.find((m) => m.id === id).grade || 0, (id) => l.find((m) => m.id === id).forme)) return null; const places = l.map((m) => m.place && m.place.join());
     return places.every(Boolean) && new Set(places).size === l.length ? l : l.map(({ place, ...m }) => m);
   }
 

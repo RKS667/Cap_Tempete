@@ -184,12 +184,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function combatDe(p, idIle) {
     const i = ile(idIle), faveurs = N.faveurs(p), retour = p.gagnees.includes(idIle), jouee = etoile(p, idIle); return { ...(retour ? { mot: motDeRevanche(p, i) } : {}), joueurs: p.equipe.map((id) => combattant(p, id)), ennemis: ennemisDe(p, idIle), vagues: vaguesDe(p, idIle), ...(i.escorte && !retour ? { meneur: i.ennemis.length - 1 } : {}), gardien: retour ? null : idIle, retour, troisieme: Boolean(jouee) && jouee.rang === ETOILES.TOTAL - 1, haki: hakiDe(p, idIle), boss: !retour, defaites: defaitesContre(p, idIle), crans: retour ? 0 : cransContre(p, idIle), but: retour && seulAuRetour(p, i) ? null : jouee ? ETOILES.but(i.but, jouee.rang) : i.but, enjeu: retour && /^chrono/.test(i.but || '') ? '' : i.enjeu || '', barils: i.barils || 0, maree: i.maree || 0, ...(i.orage && !retour ? { orage: i.orage } : {}), terrain: ARENES.pour(idIle, retour ? (p.retours || {})[idIle] || 0 : 0), ordre: p.ordre || null, faveurs: { ...faveurs, pv: faveurs.pv * (1 + revanche(p, idIle)) } };
   }
-  const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0;
-  /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris. */
-  const permise = (p, ids) => R.equipePermise(ids, gradeDe(p));
+  const gradeDe = (p) => (id) => (membre(p, id) || {}).grade || 0, formeDe = (p) => (id) => (membre(p, id) || {}).forme || null;
+  /** Cette equipe peut-elle se battre ? Quatre personnes, dont deux Souverains au plus, sacre compris, et personne en double : voir EVOLUTIONS.compagnon. */
+  const permise = (p, ids) => R.equipePermise(ids, gradeDe(p), formeDe(p));
   /** Il est alle a Laugh Tale (rire.js), et n'a pas cache son aura : toute son equipe la porte. */
   const rayonne = (p) => { const { jour, eteint } = p.rire || {}; return Number.isInteger(jour) && jour > 0 && eteint !== true; };
-  const combattant = (p, id) => { const m = membre(p, id), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, rayonne(p)) }; };
+  const combattant = (p, id) => { const m = EVOLUTIONS.sansDouble(membre(p, id), p.equipe), place = p.formation && placesDe(p)[id]; const { couleur } = EXPLOITS.tenue(p, id); return { ...m, dons: DONS.actifs(m), ...(place ? { place } : {}), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, rayonne(p)) }; };
 
   // --- la formation : ou chacun commence, dans tous les combats ---------------------------------------
   // p.formation : { id: [colonne, ligne] }, ce que le joueur a choisi. Absente tant qu'il n'a rien change. Sur le terrain, regles.js decale celui dont la case est prise par un rocher.
@@ -266,10 +266,22 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   /** Fait evoluer un membre : il montre tout de suite sa nouvelle forme. */
   function evoluer(p, id) {
     const m = membre(p, id), o = m && prochaineEvolution(p, m); if (!o || !o.possible) return p;
-    return changer({ ...p, pieces: p.pieces - o.prix }, id, { stade: o.rang, forme: o.cle });
+    return separer(changer({ ...p, pieces: p.pieces - o.prix }, id, { stade: o.rang, forme: o.cle }), id);
+  }
+  /** Celui de `ids` qui empeche `id` d'entrer parce que l'un des deux se bat deja avec l'autre, ou undefined. Voir EVOLUTIONS.compagnon. */
+  const double = (p, ids, id) => ids.find((x) => x !== id && (EVOLUTIONS.compagnon(x, formeDe(p)(x)) === id || EVOLUTIONS.compagnon(id, formeDe(p)(id)) === x));
+  /** Pourquoi il n'entre pas, et comment l'en sortir. '' si rien ne l'en empeche de ce cote. */
+  function direDouble(p, ids, id) {
+    const x = double(p, ids, id); if (!x) return ''; const nom = (y) => D.PERSOS[y].nom, lie = EVOLUTIONS.compagnon(x, formeDe(p)(x)) === id ? x : id;
+    return `${nom(lie)} se bat déjà avec ${nom(lie === x ? id : x)} dans cette forme. Redonne à ${nom(lie)} une forme d'avant pour avoir les deux.`;
+  }
+  /** Il vient de prendre une forme ou il se bat a deux : son compagnon quitte les equipes ou ils etaient ensemble. S'il menait, il lui laisse la tete. */
+  function separer(p, id) {
+    const autre = EVOLUTIONS.compagnon(id, membre(p, id).forme); if (!autre) return p; const sans = (l) => (l.includes(id) && l.includes(autre) ? l.filter((x) => x !== autre) : l), q = p.equipe[0] === autre && p.equipe.includes(id) ? mener(p, id) : p, { arene, rire } = p;
+    return { ...q, equipe: sans(q.equipe), ...(arene && Array.isArray(arene.equipe) ? { arene: { ...arene, equipe: sans(arene.equipe), ...(Array.isArray(arene.eux) ? { eux: sans(arene.eux) } : {}) } } : {}), ...(rire && Array.isArray(rire.equipes) ? { rire: { ...rire, equipes: rire.equipes.map((l) => (Array.isArray(l) ? sans(l) : l)) } } : {}) };
   }
   /** Montre une des formes deja atteintes : son image, son attaque et sa particularite. C'est gratuit, autant de fois qu'on veut. */
-  function montrerForme(p, id, cle) { const m = membre(p, id); return m && EVOLUTIONS.atteinte(m, cle) ? changer(p, id, { forme: cle }) : p; }
+  function montrerForme(p, id, cle) { const m = membre(p, id); return m && EVOLUTIONS.atteinte(m, cle) ? separer(changer(p, id, { forme: cle }), id) : p; }
 
   function engager(p, id, niveau) {
     if (possede(p, id)) return p;
@@ -500,7 +512,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   function charger() { try { return lire(localStorage.getItem(adresse)); } catch (err) { console.warn('Sauvegarde inaccessible', err); return null; } }
 
   return {
-    CLE, rayonne, permise, auBout, suitEquipe, niveauRetour, repere, passeAuNouveauMonde, situer, retenir, surSauver, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, furie, partPaie, revientSeul, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
+    CLE, rayonne, permise, double, direDouble, auBout, suitEquipe, niveauRetour, repere, passeAuNouveauMonde, situer, retenir, surSauver, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, furie, partPaie, revientSeul, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'));

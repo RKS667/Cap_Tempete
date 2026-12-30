@@ -48,7 +48,7 @@ var OMBRES = (function (D, R, P, N, SERIES, DANGER, SOIGNEURS, ARENES, LIEUX, CA
   /** Ceux dont on peut prendre l'ombre : les vaincus du dernier combat. */
   const vaincus = (c) => (c.choix ? c.gens[c.fait - 1] : []);
   /** Peut-on se battre avec ces ombres-la ? Les memes regles que pour une equipe : deux Souverains au plus. */
-  const permis = (p, c, ombres) => { const l = [P.membre(p, c.equipe[0]), ...ombres], de = new Map(l.map((m) => [m.id, m.grade || 0])); return de.size === l.length && R.equipePermise(l.map((m) => m.id), (id) => de.get(id) || 0); };
+  const permis = (p, c, ombres) => { const l = [P.membre(p, c.equipe[0]), ...ombres], de = new Map(l.map((m) => [m.id, m])); return de.size === l.length && R.equipePermise(l.map((m) => m.id), (id) => de.get(id).grade || 0, (id) => de.get(id).forme); };
   /** Prend l'ombre de celui-la, a la place d'une autre s'il n'y a plus de place. La meme partie si ce n'est pas possible. id null : on n'en prend pas. */
   function prendre(p, id, aLaPlace = null) {
     const { cours: c } = lire(p); if (!c || !c.choix) return p; if (id === null) return suivre(p, { choix: false }); const m = vaincus(c).find((x) => x.id === id), reste = c.ombres.filter((o) => o.id !== aLaPlace && o.id !== id); if (!m || reste.length >= PLACES) return p;

@@ -83,11 +83,11 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
 
   // --- a bord --------------------------------------------------------------------------------------------
   /** Quelqu'un de l'equipage tel qu'il se bat ici : au niveau du voyage, avec au moins la moitie de ses evolutions et de ses talents. Le navire n'aide pas. */
-  function matelot(p, id, niveau) {
-    const m = P.membre(p, id), type = X.monter(id, niveau, PART_PRET, id.length), miens = m.choix || [], prete = (type.stade || 0) > (m.stade || 0), palierDe = (c) => c.slice(0, -1);
+  function matelot(p, id, niveau, ids = []) {
+    const m = EVOLUTIONS.sansDouble(P.membre(p, id), ids), type = X.monter(id, niveau, PART_PRET, id.length), miens = m.choix || [], prete = (type.stade || 0) > (m.stade || 0), palierDe = (c) => c.slice(0, -1);
     const q = { ...m, niveau, grade: Math.max(m.grade || 0, type.grade || 0), choix: [...miens, ...type.choix.filter((c) => !miens.some((x) => palierDe(x) === palierDe(c)))], ...(prete ? { stade: type.stade, forme: type.forme } : {}) }; const { couleur } = EXPLOITS.tenue(p, id); return { ...q, dons: DONS.actifs(q), ...(couleur ? { halo: EXPLOITS.teinte(couleur) } : {}), ...HAKI_EVEILLE.porter(m, P.rayonne(p)) };
   }
-  const gradesDe = (l) => (id) => (l.find((m) => m.id === id) || {}).grade || 0, permise = (l, regles) => R.equipePermise(l.map((m) => m.id), gradesDe(l)) && compter(l, grand) <= regles.grands;
+  const gradesDe = (l) => (id) => (l.find((m) => m.id === id) || {}).grade || 0, permise = (l, regles) => R.equipePermise(l.map((m) => m.id), gradesDe(l), (id) => (l.find((m) => m.id === id) || {}).forme) && compter(l, grand) <= regles.grands;
   const peser = (l) => DANGER.force(l, EGAL);
   /** Les meilleurs d'abord, quatre au plus, en respectant les regles de l'equipe. */
   const composer = (l, regles) => [...l].sort((a, b) => peser([b]) - peser([a])).reduce((e, m) => (e.length < R.TAILLE_EQUIPE && permise([...e, m], regles) ? [...e, m] : e), []);
@@ -148,7 +148,7 @@ var LOGPOSE = (function (D, R, P, X, DANGER, DONS, EVOLUTIONS, TRAVERSEE, LIEUX,
     return tracer(p, c);
   }
   const vieDe = (c, id) => c.vies[id] ?? 1, debout = (c) => c.cale.filter((id) => vieDe(c, id) > 0);
-  const gensDe = (p, c = lire(p).cours) => c.equipe.map((id) => matelot(p, id, c.niveau));
+  const gensDe = (p, c = lire(p).cours) => c.equipe.map((id) => matelot(p, id, c.niveau, c.equipe));
   /** Fait entrer ou sortir quelqu'un de l'equipe qui se battra. */
   function basculer(p, id) {
     const { cours: c } = lire(p); if (!c || c.engage || !c.cale.includes(id) || !vieDe(c, id)) return p; if (c.equipe.includes(id)) return c.equipe.length > 1 ? suivre(p, { equipe: c.equipe.filter((x) => x !== id) }) : p;

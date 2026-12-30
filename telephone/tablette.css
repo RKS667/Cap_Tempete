@@ -19,7 +19,8 @@
 .mobile:not(.petit) .hud-ordre:not([hidden]) { min-height: calc(46 * var(--p)); padding: calc(5 * var(--p)) calc(14 * var(--p)) calc(8 * var(--p)) !important; } .mobile:not(.petit) .hud-ordre strong { font-size: calc(16 * var(--p)); } .mobile:not(.petit) .hud-ordre small { font-size: calc(13.5 * var(--p)); }
 
 /* --- les pages : les petits boutons de tri --- */
-.mobile:not(.petit) .equipage .reserve-outils button { min-height: 46px; padding: 6px 15px 9px; font-size: 17px; }
+.mobile:not(.petit) .page.equipage { grid-template-columns: minmax(0, 1fr) 316px; } .mobile:not(.petit) .equipage .couchettes { min-width: 0; }
+.mobile:not(.petit) .equipage .reserve-outils button { min-height: 46px; padding: 6px 10px 9px; font-size: 16px; }
 
 /* --- la carte : la barre du bas descend dans la bande libre sous la mer, et ne cache plus un bateau --- */
 .mobile:not(.petit) .ratelier { bottom: calc(-1 * var(--by)); height: 72px; }

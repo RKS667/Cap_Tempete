@@ -33,7 +33,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   /** Prend quelqu'un dans un camp, ou l'en retire s'il y est : { p, refus }. refus : pourquoi rien n'a change. */
   function basculer(p, id, camp) {
     const l = X.lire(p)[camp]; if (l.includes(id)) return { p: X.oter(p, id, camp), refus: 'Il faut au moins quelqu\'un dans ton équipe.' };
-    return { p: X.poser(p, id, camp), refus: l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `${DIVINS.rival(l, id) ? 'Un seul Divin par équipe' : 'Deux Souverains au plus'} : ${nomDe(id)} n'entre pas.` };
+    return { p: X.poser(p, id, camp), refus: P.direDouble(p, l, id) || (l.length >= R.TAILLE_EQUIPE ? 'Équipe complète : clique sur quelqu\'un pour le retirer, ou glisse le nouveau dessus.' : `${DIVINS.rival(l, id) ? 'Un seul Divin par équipe' : 'Deux Souverains au plus'} : ${nomDe(id)} n'entre pas.`) };
   }
   /** Affiche la page, et rend le clavier et la reserve la ou ils etaient. changer(suite) : apres un glisser. */
   function montrer(ctx, barre, page, partie, changer) {
