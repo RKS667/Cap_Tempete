@@ -23,9 +23,9 @@ var PUISSANCE = (function () {
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
-    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
-    king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
-    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, john: 0.9, mihawk: 1.26,
+    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.97, beckman: 1.04,
+    king: 1.01, fujitora: 0.92, kizaru: 1.31, aokiji: 1.1, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
+    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 1.1, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,

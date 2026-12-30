@@ -1603,7 +1603,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris.
   const ALLONGEES = Object.freeze({
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
-    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.06 }, shamrock: { version: 3, ajout: 0.1 },
+    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
     john: { version: 4 }, harald: { version: 5 },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
@@ -4790,9 +4790,9 @@ var PUISSANCE = (function () {
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
-    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.76, beckman: 1.04,
-    king: 1.01, fujitora: 0.75, kizaru: 1.31, aokiji: 0.83, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
-    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 0.84, john: 0.9, mihawk: 1.26,
+    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.97, beckman: 1.04,
+    king: 1.01, fujitora: 0.92, kizaru: 1.31, aokiji: 1.1, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
+    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 1.1, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,
@@ -7747,7 +7747,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { sablier: [0.68, 0.63], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.69, 0.58], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.8, 0.75] },
+    chefs: { sablier: [0.68, 0.63], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -9182,8 +9182,10 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   // --- les memes regles des deux cotes ------------------------------------------------------------------
   const resumer = (texte) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < texte.length; i++) { const c = texte.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   let version = null;
+  /** Les forces de chacun a ce niveau : nu, promu, puis a chaque evolution. Elles viennent de puissance.js et de reglages internes a evolutions.js, que l'empreinte ne verrait pas autrement. */
+  const forces = () => Object.keys(D.PERSOS).map((id) => [id, R.statsAuNiveau(id, NIVEAU, []), R.statsAuNiveau(id, NIVEAU, [], 2), EVOLUTIONS.de(id).map((f) => EVOLUTIONS.force(id, f.rang, D.PERSOS[id].rarete))]);
   /** L'empreinte des personnages et des regles de ce jeu, et la regle de la semaine. Deux joueurs ne se battent que s'ils ont la meme : sinon, leurs deux combats ne seraient pas le meme. */
-  function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, TRANSE, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE, HAKI_EVEILLE.LISTE, CAUCHEMAR.LISTE], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
+  function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, TRANSE, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE, HAKI_EVEILLE.LISTE, CAUCHEMAR.LISTE, forces()], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
 
   return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, descendre, enJeu, lire, ouvert, tourner, ouvrirCoffre, visage, carte, lireCarte, signerAffiche, engages, refus, composer, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof TRANSE !== 'undefined' ? TRANSE : require('./transe.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));

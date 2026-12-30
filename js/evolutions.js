@@ -36,7 +36,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // ancien, quand la chaine comptait deja plusieurs evolutions : combien. Celles-la gardent leur force, leur niveau et leur prix d'avant, au chiffre pres. niveau : celui de la nouvelle, si le dernier de sa rarete est deja pris.
   const ALLONGEES = Object.freeze({
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
-    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.06 }, shamrock: { version: 3, ajout: 0.1 },
+    loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.29 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
     john: { version: 4 }, harald: { version: 5 },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
