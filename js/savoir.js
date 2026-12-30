@@ -190,7 +190,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Niveau', 'Il monte en se battant. « Entraîner », sur sa carte, l\'achète avec des berrys. Le plus haut est le 70.', 'fleche'],
         ['Évolutions', 'Avec des pièces, il passe au moment suivant de son histoire : nouvelle allure, une attaque de plus (touche 7), et bien plus de force. Rien ne baisse jamais.', 'etoile'],
         ['Talents', 'Aux niveaux 5, 10, 17, 27, 40, 55 et 70, choisis un talent sur deux. Tu peux changer quand tu veux, c\'est gratuit.', 'contrat'],
-        ['Promotions', 'Contre des berrys, il monte d\'un rang. Pour passer Élite ou Légende, il doit d\'abord avoir évolué : un ruban montre la bonne forme.', 'trophee'],
+        ['Promotions', 'Contre des berrys, il monte d\'un rang. Pour passer Élite ou Légende, il doit d\'abord avoir évolué : un ruban montre la bonne forme. Un seul Vétéran finit Légende : Buggy, avec sa dernière évolution.', 'trophee'],
       ] },
       { nom: 'Les petits plus', regles: [
         ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus. En bleu, ton choix ; l\'étoile marque celui qui compte en plus.', 'taverne'],
@@ -243,7 +243,7 @@ var SAVOIR = (function (MEMENTO) {
     { nom: 'Les donjons', ico: 'verrou', bref: 'Des suites de combats sans repos. Ils s\'ouvrent quand l\'histoire de leur île est finie.', parties: [
       { nom: 'Les règles', regles: [
         ['Perdre', 'Une défaite, et tout est à refaire. Tu peux revenir autant que tu veux, sauf à Impel Down.', 'alerte'],
-        ['Perdre à Impel Down', 'Chaque défaite affaiblit tous les étages, et le sac avec : 40 % si tu tombes au 1, 20 % au 2, 10 % au 3, 5 % au 4, 3 % au 5, moins encore après. Un abandon ne compte pas. Vider le fond renforce la garde.', 'bouclier'],
+        ['Impel Down s\'adapte', 'Combat perdu : tout devient plus facile, de 40 % à l\'étage 1, 20 % au 2, 10 % au 3, 5 % au 4, 3 % au 5. Remonter avec le sac : plus dur, de 1 % par étage pris, 10 % au fond. Un abandon ne change rien.', 'bouclier'],
         ['Les gains', 'Aucun donjon ne donne de pièces d\'évolution. Chacun a sa propre récompense.', 'piece'],
       ] },
       { nom: 'Les cinq donjons', regles: [

@@ -7,13 +7,14 @@ var MEMENTO = (function (BONUS, REGLES) {
   /** Un etat, tout compris : { cle, nom, type, fleche, couleur, texte, duree, contraire }. */
   const lire = (cle) => { const e = BONUS.ETATS[cle]; return { cle, nom: e.nom, type: e.type, fleche: FLECHES[e.type], couleur: e.couleur, texte: e.texte, duree: tours(e.duree), contraire: e.contraire ? BONUS.ETATS[e.contraire].nom : null }; };
   const FLECHE = { ...BONUS.FLECHE, fleche: FLECHES[BONUS.FLECHE.type], texte: `${BONUS.FLECHE.texte}. ${BONUS.FLECHE.seul}`, contraire: null }; // le malus de Gunko n'est pas un etat a tours, mais il se lit avec les autres
-  const etats = (type) => [...Object.keys(BONUS.ETATS).filter((k) => BONUS.ETATS[k].type === type).map(lire), ...(FLECHE.type === type ? [FLECHE] : [])];
+  const PACTES = ['bonus', 'malus'].map((k) => ({ ...BONUS.PACTE[k], fleche: FLECHES[k], duree: BONUS.PACTE.duree, contraire: null })), FIXES = [FLECHE, ...PACTES]; // Domi Reversi d'Imu : pareil
+  const etats = (type) => [...Object.keys(BONUS.ETATS).filter((k) => BONUS.ETATS[k].type === type).map(lire), ...FIXES.filter((x) => x.type === type)];
   /** Ce qu'un etat pose a donne, en quelques mots : l'effet, ou ce qu'il reste de son contraire. */
   function direSuite(s) {
     const nom = (cle) => BONUS.ETATS[cle].nom; if (s.immunise) return 'Immunisé'; if (s.use) return `${nom(s.use)} : encore ${tours(s.tours)}`;
     return s.etatPose ? nom(s.etatPose) + (s.annule ? ` : ${tours(s.tours)}` : '') : s.annule ? `${nom(s.annule)} : fini` : '';
   }
-  const phrase = (x) => (x === FLECHE ? `${x.texte}.` : `${x.texte}. Dure ${x.duree}${x.contraire ? `, moins ceux de « ${x.contraire} »` : ''}.`);
+  const phrase = (x) => (x === FLECHE ? `${x.texte}.` : PACTES.includes(x) ? `${x.texte}. ${x.duree}.` : `${x.texte}. Dure ${x.duree}${x.contraire ? `, moins ceux de « ${x.contraire} »` : ''}.`);
 
   /** Le reste : ce qui n'a ni duree ni couleur, mais change un coup. annonces : les coups annonces sont actives. */
   const AUTRES = (annonces) => [
@@ -35,7 +36,7 @@ var MEMENTO = (function (BONUS, REGLES) {
   /** Ce qui agit en ce moment : [{ ...etat, sur: ['Luffy (2)', ...] }], dans l'ordre du memento. nomDe(unite) : son nom. */
   function presents(unites, nomDe) {
     const debout = unites.filter((u) => u.pv > 0);
-    return [...Object.keys(BONUS.ETATS).map((k) => ({ ...lire(k), sur: debout.filter((u) => u.etats[k]).map((u) => `${nomDe(u)} (${u.etats[k]})`) })), { ...FLECHE, sur: debout.filter((u) => REGLES.flechee({ unites }, u)).map(nomDe) }].filter((x) => x.sur.length);
+    return [...Object.keys(BONUS.ETATS).map((k) => ({ ...lire(k), sur: debout.filter((u) => u.etats[k]).map((u) => `${nomDe(u)} (${u.etats[k]})`) })), { ...FLECHE, sur: debout.filter((u) => REGLES.flechee({ unites }, u)).map(nomDe) }, ...PACTES.map((x) => ({ ...x, sur: debout.filter((u) => (x.type === 'bonus' ? u.pacte > 0 : u.pacte < 0)).map((u) => `${nomDe(u)} (${Math.round(Math.abs(u.pacte) * 100)} %)`) }))].filter((x) => x.sur.length);
   }
 
   /**

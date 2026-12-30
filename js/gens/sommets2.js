@@ -91,7 +91,7 @@ var GENS_SOMMETS2 = {
   gunko: "Une nuée de flèches=2p26 ecl27 | Aro Aro no Mi=1p28 vit7 / Princesse Shuri=atk13 def14 vit6 | Immortelle par contrat=reg4 sur30 pv10",
   killingham: "Le kirin des songes=def12 reg3 | Sabots de nuage=vit7 atk8 / Nuit de peur sur Elbaf=1p22 ecl25 atk6 | Endormir tout un village=1p23 >malade12 elan1",
   sommers: "Iba Iba no Mi=epi30 1p17 | Fouet d'épines=vol15 vit6 / Des ronces autour d'Elbaf=ecl27 epi25 atk7 | Roses sans pitié=pose:saigne 1p23 pv10",
-  imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1p40 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",
+  imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1:brise atk14 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",
   // --- Elbaf
   harald: "Le roi qui voulait la paix=def17 abri11 | Le jeune roi violent=atk14 1p27 / Souverain de tout Elbaf=atk17 pv14 aura10 | Il retient son propre bras=sur48 def15 reg3",
   loki: "Un fruit que tous convoitaient=pv14 atk9 | L'écureuil dans le marteau=2p28 1d31 / Un soleil pour Elbaf=atk13 ecl25 pv10 | Nidhoggr=def16 reg3 1p20",

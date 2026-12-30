@@ -5,7 +5,7 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
 
   const ILE = 'gueule', DESCENTES = 3, PAUSE = 60 * 60 * 1000; // trois descentes, puis une heure, comme les coffres
   const PLAFOND = 80, TREMPE = [0.3, 6], PAS = 0.02, SOINS = 1.15, DIVIN = 1.12, PLATEAU = 30, SOMMET = { des: 40, pente: 0.01 }, INONDE = 14, UN_FRUIT_SUR = 12; // SOINS, DIVIN : ce qu'un soigneur ou un Divin dans l'equipe ajoutent au danger, qui ne compte que les PV et les coups ; PLATEAU : au-dela de ce niveau, le danger voulu ne monte plus, sinon les meilleures equipes seraient punies ; SOMMET : passe le niveau `des`, il baisse un peu a chaque niveau, car les talents de maitre des gardiens ne se lisent ni dans leurs PV ni dans leurs coups ; TREMPE : ce qui peut multiplier les PV et l'attaque de tout l'etage, pour lui donner son danger ; INONDE : la manche ou la mer s'infiltre, rien ne traine. Plus tot tout en bas, voir eau ; UN_FRUIT_SUR : la premiere descente complete en donne un a coup sur, les autres une fois sur tant
-  const GARDE = { bornes: [0.45, 1.5], baisses: [0.4, 0.2, 0.1, 0.05, 0.03, 0.025, 0.02, 0.015], loin: 6, renfort: 1.04, fond: 1.1, fin: 1000 }; // la garde suit le joueur, a tous les etages a la fois. baisses : ce qu'elle perd a chaque defaite, selon l'etage ou l'on tombe, a peu pres moitie moins a chaque marche ; les defaites s'ajoutent. Remonte de loin, elle se renforce, et bien plus une fois le grand coffre vide : c'est ce qui l'arrete la ou le joueur gagne de temps en temps, sans jamais le renvoyer d'un coup aux premiers etages. Elle multiplie le danger, et le sac avec. fin : son pas, au millieme, sinon les petites baisses se perdraient dans l'arrondi
+  const GARDE = { bornes: [0.45, 1.5], baisses: [0.4, 0.2, 0.1, 0.05, 0.03, 0.025, 0.02, 0.015], pas: 0.01, fond: 1.1, fin: 1000 }; // la garde suit le joueur, a tous les etages a la fois. baisses : ce qu'elle perd a chaque defaite, selon l'etage ou l'on tombe, a peu pres moitie moins a chaque marche ; les defaites s'ajoutent. Remonter avec le sac la renforce de `pas` par etage pris : qui va jusqu'au cinquieme et s'en tient la a reussi cinq etages. fond : une fois le grand coffre vide : c'est ce qui l'arrete la ou le joueur gagne de temps en temps, sans jamais le renvoyer d'un coup aux premiers etages. Elle multiplie le danger, et le sac avec. fin : son pas, au millieme, sinon les petites baisses se perdraient dans l'arrondi
   const NAVIRE = { ecus: (n) => 40 + 13 * n, planches: 4 }, VIDE = Object.freeze({ ecus: 0, planches: 0, pieces: 0, offertes: 0 }); // NAVIRE : ce que laisse un navire ordinaire de ce niveau. Les gains se comptent en navires. Aucun donjon ne donne de pieces d'evolution : `pieces` reste dans le sac pour les descentes commencees avant
 
   const geolier = ['marine_recrue', 'Geôlier', 'geolier'], sabreur = ['marine_sabreur', 'Gardien-chef', 'geolier'], blugori = ['hache', 'Blugori', 'blugori'], detenu = ['pirate_recrue', 'Détenu'], tireur = ['pirate_tireur', 'Détenu'], brute = ['hache', 'Détenu enragé'], danseur = ['pirate_recrue', 'Newkama', 'newkama'], danseuse = ['pirate_tireur', 'Newkama', 'newkama'], oublie = ['hache', 'Sans nom', 'cauchemar'], perdue = ['pirate_tireur', 'Sans nom', 'cauchemar'];
@@ -67,8 +67,8 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   /** Combien la garde pese aujourd'hui : 1 au depart. */
   const gardeDe = (p) => { const { garde } = p.donjon || NEUF, [bas, haut] = GARDE.bornes; return garde >= bas && garde <= haut ? garde : 1; };
   const peser = (g) => { const [bas, haut] = GARDE.bornes; return Math.round(Math.min(haut, Math.max(bas, g)) * GARDE.fin) / GARDE.fin; };
-  /** La garde d'apres une remontee, quand on a pris n etages. */
-  const resserrer = (p, n) => peser(n === DERNIER ? gardeDe(p) * GARDE.fond : n >= GARDE.loin ? gardeDe(p) * GARDE.renfort : gardeDe(p));
+  /** La garde d'apres une remontee, quand on a pris n etages : chacun compte. Seul un combat perdu la fait baisser. */
+  const resserrer = (p, n) => peser(gardeDe(p) * (n === DERNIER ? GARDE.fond : 1 + GARDE.pas * n));
   /** La garde d'apres une defaite, quand on avait pris n etages : on est tombe au suivant. */
   const relacher = (p, n) => peser(gardeDe(p) * (1 - GARDE.baisses[n]));
   const garder = (p, plus) => ({ ...p, donjon: { ...lire(p), ...plus } });
@@ -86,9 +86,11 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
     return [[qui], ...chefDe(k, qui).bande].map((x, n) => { const m = n ? habiller(p, x) : { id: qui }, le = Math.max(1, niveau - (n ? 1 : 0)); return { ...P.marquer({ ...m, niveau: le }, n || k + 1 < DERNIER ? null : 'c_grand', n), grade: P.gradeAttendu(m.id, le), coriace: trempe, hargne: trempe }; });
   }
   const mesurer = (p, k, t) => DANGER.mesurer(p, troupe(p, k, t)).mesure;
+  /** Le niveau de cet etage pour cette equipe. */
+  const niveauDe = (p, k) => Math.min(PLAFOND, Math.max(1, P.niveauMoyen(p) + ETAGES[k].ecart));
   /** Son niveau suit celui de l'equipe, un peu plus haut a chaque etage. Sa trempe lui donne le danger voulu, pour cette equipe-la. */
   function doser(p, k, qui) {
-    const moyen = P.niveauMoyen(p), niveau = Math.min(PLAFOND, Math.max(1, moyen + ETAGES[k].ecart)), vise = chefDe(k, qui).vise * CHASSE.viser(Math.min(PLATEAU, moyen)) * (1 - Math.max(0, moyen - SOMMET.des) * SOMMET.pente) * (p.equipe.some((id) => SOIGNEURS.de(id)) ? SOINS : 1) * (p.equipe.some(DIVINS.est) ? DIVIN : 1) * gardeDe(p), brut = mesurer(p, k, { qui, niveau, trempe: 1 }); // le danger suit la trempe, trait pour trait
+    const moyen = P.niveauMoyen(p), niveau = niveauDe(p, k), vise = chefDe(k, qui).vise * CHASSE.viser(Math.min(PLATEAU, moyen)) * (1 - Math.max(0, moyen - SOMMET.des) * SOMMET.pente) * (p.equipe.some((id) => SOIGNEURS.de(id)) ? SOINS : 1) * (p.equipe.some(DIVINS.est) ? DIVIN : 1) * gardeDe(p), brut = mesurer(p, k, { qui, niveau, trempe: 1 }); // le danger suit la trempe, trait pour trait
     return { qui, niveau, trempe: Math.min(TREMPE[1], Math.max(TREMPE[0], Math.round(vise / brut / PAS) * PAS)) };
   }
   /** Les etages de cette descente. Ils changent de l'une a l'autre, et le chef n'est jamais quelqu'un de l'equipe s'il y a le choix. */
@@ -133,6 +135,11 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   function fruitDuFond(p, reussies) {
     const n = FRUITIER.melanger(`${p.graine}|fond|${reussies}`), l = FRUITIER.CLES.filter((c) => !FRUITIER.trouves(p).includes(c)); return l.length && (!reussies || n % UN_FRUIT_SUR === 0) ? l[Math.floor(n / UN_FRUIT_SUR) % l.length] : null;
   }
+  /** Ce qu'on vient chercher, a montrer avant de descendre : { coffre, tout, fruit }. coffre : le grand coffre du dernier etage ; tout : le sac entier, des huit etages ; fruit : « sur » la premiere fois, « rare » ensuite, null quand il n'en reste aucun a trouver. */
+  function tresor(p) {
+    const etages = ETAGES.map((_, k) => gain(p, k, niveauDe(p, k))), reste = FRUITIER.CLES.some((c) => !FRUITIER.trouves(p).includes(c));
+    return { coffre: etages[DERNIER - 1], tout: etages.reduce(ajouter, VIDE), fruit: !reste ? null : lire(p).reussies ? 'rare' : 'sur' };
+  }
   /** Verse le sac. */
   const verser = (p, sac) => { const r = P.trouver(p, { ecus: sac.ecus, planches: sac.planches }); return { ...r, partie: P.gagnerPieces(P.offrir(r.partie, sac.offertes), sac.pieces) }; };
   /** L'etage est pris. L'experience reste acquise, le reste va dans le sac. Au dernier, tout est verse. Renvoie { p, gain, sac, fini, fruit, montees, maitrises, payes, xp }. */
@@ -146,6 +153,6 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   /** Le sac reste en bas. battu : au combat, et la garde se relache. Un abandon ou un jeu ferme deux fois ne la change pas, sinon il suffirait d'entrer et de sortir pour la faire tomber. */
   const perdre = (p, maintenant = Date.now(), battu = true) => { const { cours } = lire(p); return finir(p, cours && battu ? { garde: relacher(p, cours.fait) } : {}, maintenant); };
 
-  return { ILE, DESCENTES, PAUSE, INONDE, BAISSES: GARDE.baisses, ETAGES, DERNIER, VIDE, lire, ouvert, passages, preparer, gain, entrer, etage, lieu, combat, engager, reprendre, gagner, remonter, perdre };
+  return { ILE, DESCENTES, PAUSE, INONDE, BAISSES: GARDE.baisses, UN_FRUIT_SUR, ETAGES, DERNIER, VIDE, lire, ouvert, passages, preparer, gain, tresor, entrer, etage, lieu, combat, engager, reprendre, gagner, remonter, perdre };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CHASSE !== 'undefined' ? CHASSE : require('./chasse.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = DONJON;

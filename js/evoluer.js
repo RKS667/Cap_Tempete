@@ -31,7 +31,8 @@ var EVOLUER = (function (D, R, P, DONS, EVOLUTIONS, AFFICHE) {
   }
   /** Ce que dit une forme qui ouvre un rang. '' quand il n'y a plus rien a apprendre. */
   function motRang(m, x) {
-    if (!x.ouvre) return ''; if (x.ouvre === 'souverain') return motRoyal(m, x); const o = P.promotion({ equipe: [] }, m), nom = D.PERSOS[m.id].nom, rang = D.RANGS[x.ouvre]; if (!o || o.sacre) return '';
+    if (!x.ouvre) return ''; if (x.ouvre === 'souverain') return motRoyal(m, x); const o = P.promotion({ equipe: [] }, m), nom = D.PERSOS[m.id].nom, rang = D.RANGS[x.ouvre], ordre = Object.values(D.RANGS), ecart = o ? ordre.indexOf(rang) - ordre.indexOf(o.nom) : -1; if (!o || o.sacre || ecart < 0) return ''; // un rang deja pris n'a plus rien a dire ; Buggy en a deux devant lui
+    if (ecart) return `Elle permet à ${nom} de passer ${rang}, une fois ${o.nom}.`;
     return x.etat === 'portee' || x.etat === 'acquise' ? `${nom} peut passer ${rang}, depuis sa carte d'équipage${m.niveau < o.niveau ? `, dès le niveau ${o.niveau}` : ''}.` : `Elle permet à ${nom} de passer ${rang}.`;
   }
   /** Ce que dit une forme de Souverain, selon ou en est le heros. '' quand il n'y a plus rien a apprendre. */

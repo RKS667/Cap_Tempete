@@ -120,10 +120,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // --- les promotions se meritent ---------------------------------------------------------------------
   // Le dernier rang d'une promotion ordinaire (Elite pour une Recrue ou un Veteran, Legende pour une Elite) demande d'avoir evolue. CRANS_DU_RANG : la premiere forme qui en vaut autant l'ouvre,
   // soit le meme prix pour tous ceux d'une rarete, qu'ils aient une evolution ou cinq. FORMES_DU_RANG : ceux qui evoluent bien plus que les autres attendent plus longtemps.
+  // PERCEES : une marche de plus que les autres de sa rarete, ouverte par sa derniere evolution. Buggy seul, a la demande du joueur : le clown que tout le monde prenait pour rien finit Empereur. Ce n'est pas un sacre : il devient Legende, pas Souverain.
+  const PERCEES = Object.freeze({ buggy: { forme: 'corsaire', niveau: 40, prix: 3000 } }), perce = (id) => Object.hasOwn(PERCEES, id);
   const RANG_MERITE = 3, CRANS_DU_RANG = 3, FORMES_DU_RANG = Object.freeze({ zoro: 'disciple', luffy: 'gear4' });
   /** La forme qui ouvre ce rang a quelqu'un, ou null si le niveau y suffit. */
   function formeDuRang(id, rang) {
-    if (rang > RANG_MERITE) return formeDuSacre(id); if (rang < RANG_MERITE) return null;
+    if (rang > RANG_MERITE) return perce(id) ? trouver(id, PERCEES[id].forme) : formeDuSacre(id); if (rang < RANG_MERITE) return null;
     return FORMES_DU_RANG[id] ? trouver(id, FORMES_DU_RANG[id]) : de(id).find((f) => f.crans >= CRANS_DU_RANG) || null;
   }
   /** Combien d'evolutions il lui manque encore pour ce rang. */
@@ -214,6 +216,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

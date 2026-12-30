@@ -27,6 +27,9 @@ var BONUS = (function (GENS) {
   /** Le malus que pose Gunko, voir pouvoirs.js. Il ne se compte pas en tours : il part avec la prochaine attaque de qui le porte. */
   const FLECHE = { cle: 'fleche', nom: 'Flèche', type: 'malus', couleur: '#f4f0e4', texte: 'À sa prochaine attaque, un tiers des dégâts qu\'il inflige va aussi à son allié le plus proche', duree: 'Jusqu\'à sa prochaine attaque', seul: 'S\'il est seul, pas de flèche : Gunko lui renvoie aussitôt 30 % de chaque coup qu\'elle reçoit' };
 
+  /** Ce que laisse Domi Reversi, l'attaque d'Imu : de l'attaque en plus pour les siens, en moins pour les autres. max : au bout de trois fois. Il ne se compte pas en tours. */
+  const PACTE = { max: 0.15, duree: 'Jusqu\'à la fin du combat', bonus: { cle: 'pacte_plus', nom: 'Domi Reversi', type: 'bonus', couleur: '#8be08f', texte: 'Pacte d\'Imu : +5 % d\'attaque à chaque fois, jusqu\'à 15 %' }, malus: { cle: 'pacte_moins', nom: 'Domi Reversi', type: 'malus', couleur: '#c79bff', texte: 'Pacte d\'Imu : 5 % d\'attaque en moins à chaque fois, jusqu\'à 15 %' } };
+
   // Une force et une faiblesse par personnage. si : condition, voir CONDITIONS.
   const TRAITS = {
     caoutchouc: { nom: 'Corps élastique', type: 'force', subit: { si: 'nature', natures: ['choc', 'foudre'], facteur: 0.7 }, texte: 'Chocs et foudre : 30 % de dégâts en moins.' },
@@ -205,6 +208,6 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, FLECHE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;

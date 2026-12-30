@@ -220,7 +220,9 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
   const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
   /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Law. */
-  const vaAuxSiens = (u, t, x, y) => { const v = t.secours && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && v.uid !== u.uid; };
+  const vaAuxSiens = (u, t, x, y) => { const v = (t.secours || t.pacte) && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && (Boolean(t.pacte) || v.uid !== u.uid); };
+  /** « +5 % d'attaque » : ce qu'un pacte (Domi Reversi) donne ou prend. */
+  const direPacte = (n) => `${n > 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)} % d'attaque`;
 
   /** Meilleure case d'ou frapper `cible` en se deplacant d'abord. */
   function approche(u, cible) {
@@ -265,7 +267,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
     const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: R.fouleDe(coup, u, vises) }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.pacte ? direPacte(allie ? t.pacte : -t.pacte) : (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -460,7 +462,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   function lancerEffets(u, cle, x, y) {
     S.effets = S.effets.filter((f) => !f.boucle);
     const t = R.technique(cle, u), lieux = lieuxDe(u, cle, x, y), soignes = t.secours ? R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp === u.camp).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y })) : [];
-    const secours = soignes.length ? GESTES.composer('secours', t.nature, { ...lieux, touches: soignes, planche: null }) : null, coup = vaAuxSiens(u, t, x, y) ? secours : GESTES.composer(t.geste || cle, t.nature, lieux);
+    const secours = soignes.length ? GESTES.composer('secours', t.nature, { ...lieux, touches: soignes, planche: null }) : null, coup = secours && vaAuxSiens(u, t, x, y) ? secours : GESTES.composer(t.geste || cle, t.nature, lieux);
     const m = secours && coup !== secours ? { ...coup, effets: [...coup.effets, ...secours.effets], sons: [...coup.sons, ...secours.sons].sort((a, b) => a.quand - b.quand) } : coup;
     m.effets.forEach(({ retard, ...f }) => effet(f.type, { ...f, p: -retard / f.duree })); return m;
   }
@@ -494,6 +496,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   function compterCharges() {
     S.e.unites.forEach((u) => { const { compte } = (u.pouvoir && POUVOIRS.TOUS[u.pouvoir]) || {}, n = (u.memo || {}).charge || 0; if (!compte || S.charges[u.uid] === n) return; S.charges = { ...S.charges, [u.uid]: n }; if (n && R.vivant(u)) flotter(u.uid, `${compte.nom} ${n}/${compte.sur}`, OR_POUVOIR, 22, 158); });
     S.e.unites.forEach((u) => { const m = R.montee(u), cle = u.uid + ':montee'; if (!m || S.charges[cle] === m.plus) return; S.charges = { ...S.charges, [cle]: m.plus }; if (R.vivant(u)) flotter(u.uid, `${m.nom} +${Math.round(m.plus * 100)} %`, OR_POUVOIR, 22, 158); });
+    S.e.unites.forEach((u) => { const n = u.pacte || 0, cle = u.uid + ':pacte'; if ((S.charges[cle] || 0) === n) return; S.charges = { ...S.charges, [cle]: n }; if (n && R.vivant(u)) flotter(u.uid, direPacte(n), B.PACTE[n > 0 ? 'bonus' : 'malus'].couleur, 20, 158); });
   }
   /** La mise en scene d'un pouvoir qui en a une a lui, comme la foudre de Loki : elle frappe tous ceux qu'il blesse. */
   async function jouerPouvoirs(neufs) {
@@ -561,8 +564,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** clic : la case que le joueur a montree, quand le coup est vise d'ailleurs. */
   async function executer(uid, cle, x, y, clic = { x, y }) {
     S.e = R.orienter(S.e, uid, x); const u = unite(uid), adverses = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => c.camp !== u.camp); S.vis[uid].sens = u.sens;
-    const vises = cle === 'bousculer' ? [] : rangerVises(adverses, clic), sansElan = Boolean(R.technique(cle, u).sansElan); if (S.duel && mien(u)) S.duel.dire({ t: 'geste', cle, x, y });
-    const note = await jouerGeste(uid, cle, x, y, vises); if (!note) return; // pousser ne blesse pas : pas d'anneau
+    const vises = cle === 'bousculer' || R.technique(cle, u).pacte ? [] : rangerVises(adverses, clic), sansElan = Boolean(R.technique(cle, u).sansElan); if (S.duel && mien(u)) S.duel.dire({ t: 'geste', cle, x, y });
+    const note = await jouerGeste(uid, cle, x, y, vises); if (!note) return; // pousser ou lier par un pacte ne blesse pas : pas d'anneau
     if (S.duel) { await conclureDuel(uid, cle, x, y, vises.length ? note : null, sansElan); return; }
     await conclure(uid, R.agir(S.e, uid, cle, x, y, justesse(mien(u) ? 'attaque' : 'defense', note)), note === 'parfait' && !(mien(u) && sansElan) ? ['joueur'] : []);
   }

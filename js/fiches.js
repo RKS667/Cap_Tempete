@@ -68,10 +68,12 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
 
   /** Le malus de Gunko, en jeton ou en toutes lettres. */
   function jetonFleche(serre) { const f = B.FLECHE, p = noeud('span', 'pastille ' + f.type, serre ? '↩' : `${FLECHES[f.type]} ${f.nom}`); p.style.setProperty('--teinte', f.couleur); p.title = typo(`${f.texte}.`); return p; }
+  /** Ce que Domi Reversi lui a donne ou pris, en jeton ou en toutes lettres. */
+  function jetonPacte(n, serre) { const f = B.PACTE[n > 0 ? 'bonus' : 'malus'], x = Math.round(Math.abs(n) * 100), p = noeud('span', 'pastille ' + f.type, typo(serre ? `${FLECHES[f.type]}${x} %` : `${FLECHES[f.type]} Attaque ${n > 0 ? '+' : '−'}${x} %`)); p.style.setProperty('--teinte', f.couleur); p.title = typo(`${f.nom} : ${x} % d'attaque en ${n > 0 ? 'plus' : 'moins'} jusqu'à la fin du combat.`); return p; }
   /** Version courte pour la barre du bas : un etat en toutes lettres, ou plusieurs en jetons, puis le nombre de liens. */
   function resume(u, liens, fleche = false) {
-    const etats = Object.entries(u.etats), serre = etats.length + (liens.length ? 1 : 0) + (fleche ? 1 : 0) > 1, rang = noeud('span', 'pastilles' + (serre ? ' serrees' : '')); // serre : a deux, les noms entiers passent sous les boutons
-    rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (serre) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; })); if (fleche) rang.append(jetonFleche(serre));
+    const etats = Object.entries(u.etats), serre = etats.length + (liens.length ? 1 : 0) + (fleche ? 1 : 0) + (u.pacte ? 1 : 0) > 1, rang = noeud('span', 'pastilles' + (serre ? ' serrees' : '')); // serre : a deux, les noms entiers passent sous les boutons
+    rang.append(...etats.map(([k, n]) => { const p = etat(k, n); if (serre) p.textContent = FLECHES[B.ETATS[k].type] + n; return p; })); if (fleche) rang.append(jetonFleche(serre)); if (u.pacte) rang.append(jetonPacte(u.pacte, serre));
     if (liens.length) { const p = noeud('span', 'pastille lien', liens.length + (liens.length > 1 ? ' liens' : ' lien')); p.title = liens.map((l) => typo(direLien(l))).join('\n'); rang.append(p); }
     return rang;
   }
@@ -87,7 +89,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   /** Bulle affichee quand on survole un combattant. fleche : il en porte une, posee par le pouvoir de Gunko. */
   function bulle(u, liens, fleche = false) {
     const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
-    rang.append(...etats.map(([k, t]) => etat(k, t)), ...(fleche ? [jetonFleche()] : []), ...liens.map(lien));
+    rang.append(...etats.map(([k, t]) => etat(k, t)), ...(fleche ? [jetonFleche()] : []), ...(u.pacte ? [jetonPacte(u.pacte)] : []), ...liens.map(lien));
     const attaque = R.technique('attaque', u);
     n.append(noeud('strong', '', p.nom), noeud('p', '', `${SOIGNEURS.metier(u.id)}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...(u.seul ? [(() => { const l = noeud('p', 'trait force'); l.append(noeud('b', '', `${FLECHES.force}\u00a0${u.id === 'kizaru' ? 'À la vitesse de la lumière' : 'Seul contre tous'}`), ' Joue deux fois par manche.'); return l; })()] : []), ...traits(u.id), ...(u.mange ? mange(u.mange.slice('fruit@'.length)) : []), ...bienfaits(u.bienfaits), ...fruit(u.fruit));
     if (rang.childNodes.length) n.append(rang);

@@ -8,6 +8,13 @@ var IA = (function (R, B, D, TRANSE) {
   const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
   const VALEUR_TERRAIN = { hauteur: 6, abri: 7, piege: -16, eau: -20 }, MAREE_PROCHE = -9; // l'eau arrive a la prochaine manche
 
+  // Ce que change un pacte (Domi Reversi), en points de degats : une part de ce que chacun frapperait encore. tours : ce qu'il reste a jouer ; frappe : ce que l'armure laisse passer.
+  const PACTE = { tours: 4, frappe: 0.6 };
+  function noterPacte(u, c, t) {
+    const allie = c.camp === u.camp, bouge = Math.abs(R.pacteApres(c, allie ? t.pacte : -t.pacte) - (c.pacte || 0)), malus = !allie && t.etat && R.etatUtile(c, t.etat) ? (1 - (B.ETATS[t.etat].inflige || 1)) * B.ETATS[t.etat].duree : 0;
+    return c.atk * PACTE.frappe * (bouge * PACTE.tours + malus) + (allie && t.rend ? R.soinDe({ soin: t.rend, mixte: true }, c) * POIDS.soin : 0);
+  }
+
   const valeurEtat = (c, nom) => (nom && R.etatUtile(c, nom) ? VALEUR_ETAT[nom] : 0);
 
   /** Degats a venir des coups annonces, comptes en faveur du camp : ceux de l'adversaire moins les siens. */
@@ -51,6 +58,7 @@ var IA = (function (R, B, D, TRANSE) {
     const chute = t.pousse && R.accidente(e) ? noterChute(e, u, cle, vise) : 0;
     return cibles.reduce((note, c) => {
       if ((t.forme === 'soin' || t.secours) && c.camp === u.camp) return note + noterSoin(t, c);
+      if (t.pacte) return note + noterPacte(u, c, t);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
       const { montant } = R.estimer({ ...e, touches: R.fouleDe(t, u, cibles) }, u, c, cle), ko = montant >= c.pv;

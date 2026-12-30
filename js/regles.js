@@ -53,9 +53,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   // --- creation -------------------------------------------------------------
   /** dons : cles de talents ou de marques, voir dons.js. */
   // Ce qu'un combattant gagne en passant au rang suivant, selon sa rarete : de quoi rattraper une part du retard, jamais de quoi doubler les Legendes.
-  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.2, atk: 1.15, def: 1.1 }, 4: { pv: 1.083, atk: 1.042, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises
+  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 }, 4: { pv: 1.2, atk: 1.15, def: 1.1 } }, elite: { 3: { pv: 1.2, atk: 1.15, def: 1.1 }, 4: { pv: 1.083, atk: 1.042, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises ; pour un Veteran, la percee de Buggy, qui vaut le passage d'une Elite en Legende
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
-  const rangMax = (id) => RANG_MAX + (EVOLUTIONS.sacrable(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain
+  const rangMax = (id) => RANG_MAX + (EVOLUTIONS.sacrable(id) || EVOLUTIONS.perce(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain, et pour Buggy, qui finit Legende
   const ECHELLE = Object.keys(D.RANGS);
   /** Sa rarete aujourd'hui : chaque promotion le monte d'une marche, jamais de deux. */
   const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
@@ -275,10 +275,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return res;
   }
 
+  /** Les cases a sa portee : un carre, ou un vrai cercle, sans les coins, si l'attaque est ronde. */
   function carreAutour(u, t) {
     const res = [];
     for (let dy = -t.portee; dy <= t.portee; dy++) for (let dx = -t.portee; dx <= t.portee; dx++) {
-      if ((dx || dy || t.forme !== 'tour') && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
+      if ((dx || dy || t.forme !== 'tour' || t.pacte) && !(t.rond && dx * dx + dy * dy > t.portee * (t.portee + 1)) && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
     }
     return res;
   }
@@ -385,7 +386,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   /** Ce que son attaque simple lui a deja donne, si c'est de celles qui montent : { nom, plus }, ou rien. */
   function montee(u) { const { nom, monte } = technique('attaque', u) || {}; const plus = monte ? Math.min(monte.max, Math.round(monte.part * (u.faites.attaque || 0) * 100) / 100) : 0; return plus ? { nom, plus } : null; }
-  const raisonsMontee = (a) => { const m = montee(a); return m ? [B.raison(m.nom, 1 + m.plus)] : []; };
+  const raisonsMontee = (a) => { const m = montee(a); return [...(m ? [B.raison(m.nom, 1 + m.plus)] : []), ...(a.pacte ? [B.raison(B.PACTE[a.pacte > 0 ? 'bonus' : 'malus'].nom, 1 + a.pacte)] : [])]; };
   const raisonsMaitrise = (a, cle) => { const m = (a.maitrises || {})[cle]; return m ? [B.raison(MAITRISE.NOMS[m], MAITRISE.BONUS[m])] : []; };
   /** Compte une attaque reussie par un membre de l'equipage. */
   function exercer(e, u, cle) {
@@ -532,8 +533,18 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: plus.etat, impact: { uid: c.uid, soin, allie: true, notes: [], ...p.suite, ...plus.suites } };
   }
 
+  /** Ce que vaut l'attaque de c apres un pacte de plus : entre les deux bornes, au centieme. */
+  const pacteApres = (c, part) => Math.round(Math.max(-B.PACTE.max, Math.min(B.PACTE.max, (c.pacte || 0) + part)) * 100) / 100;
+  /** Domi Reversi : les siens montent, les autres baissent et recoivent son malus. rend, efface : ce que ses talents y ajoutent, PV pour les siens et bonus perdus pour les autres. */
+  function pactiser(e0, a, c, t) {
+    const allie = a.camp === c.camp, e = maj(e0, c.uid, { pacte: pacteApres(c, allie ? t.pacte : -t.pacte), ...(!allie && t.efface ? { etats: B.sansType(c, 'bonus') } : {}) });
+    if (allie) { const moi = unite(e, c.uid), soin = t.rend ? soinDe({ soin: t.rend, mixte: true }, moi) : 0; return { etat: soin ? maj(e, c.uid, { pv: moi.pv + soin }) : e, impact: { uid: c.uid, allie, notes: [], ...(soin ? { soin } : {}) } }; }
+    const p = poserEtat(e, a, c.uid, t.etat), plus = poserTous(p.etat, a, c.uid, t.aussi); return { etat: plus.etat, impact: { uid: c.uid, allie, notes: [], ...p.suite, ...plus.suites } };
+  }
+
   function appliquer(e, uid, cid, cle, precision) {
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
+    if (t.pacte) return pactiser(e, a, c, t);
     if (t.secours && allie) return soigner(e, a, c, { soin: t.soin }, cle); // ce que ses talents posent est pour l'ennemi
     if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
@@ -887,7 +898,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, CHOC, ELANCE, TECHNIQUE, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee, pacteApres,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, franchir, revetir, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));

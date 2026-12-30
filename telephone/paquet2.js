@@ -461,7 +461,7 @@ var GENS_LEGENDES = {
     camp: "Chevaliers divins", alias: "Saint Rimoshifu Killingham", fruit: "Ryu Ryu no Mi, modèle kirin", p: "Chevalier divin à l'allure de kirin. Endort les gens et fait sortir leurs cauchemars dans la rue.", v: "Dors un peu. J'ai très envie de voir de quoi tu as peur.", m: ["hamacs", "On dort bien. On rêve mal."] },
   sommers: { n: "Saint Sommers", r: 3, role: "garde", k: "#8a70c0", f: "opportuniste", w: "craintFeu", a: ["Fouet de ronces", "lame"], t: [["Guren Jigoku", "lame", "zone:saigne"], ["Ibarrier", "lame", "cri:bouclier"]], s: ["Qui s'y frotte", { epines: 0.18 }],
     camp: "Chevaliers divins", alias: "Saint Shepherd Sommers", fruit: "Iba Iba no Mi", p: "Chevalier divin aux ronces invisibles. Trouve l'amour très amusant, tant que c'est celui des autres qui souffre.", v: "Avance, je t'en prie. Tu ne vois pas les épines ? C'est justement ce qui est drôle.", m: ["coque", "Une haie de ronces autour du bord. Personne ne monte."] },
-  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame", "monte5x30:130"], t: [["Domi Reversi", "souffle", "aura:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
+  imu: { n: "Imu", r: 5, role: "ruse", solide: 1.1, blinde: 1.1, k: "#ff3a6a", f: "volonte", w: "craintSouffle", a: ["Gram", "lame", "monte5x30:130"], t: [["Domi Reversi", "souffle", "pacte:affaibli"], ["Omen", "souffle", "deluge:sonne"]],
     camp: "Gouvernement mondial, Trône vide", p: "S'assoit sur un trône que tout le monde croit vide. Raye des îles d'une carte, et les îles disparaissent.", v: "(Deux yeux rouges, sous une couronne. Le silence te regarde. Il n'aime pas ton nom.)", m: ["cartes", "On lui cache les cartes. Il ne faut surtout pas de plume."] },
 
   // --- Elbaf
@@ -900,7 +900,7 @@ var GENS_ARBRES_LEGENDES = {
   kaido: "Écailles de dragon=def16 <feu10 / Ivresse=>blesse18 atk4 / Grand Raimei Hakke=1p14 1i15 / Kosanze Ragnaraku=1r1 1u2 / Vol du dragon=vole vit2 >choc5 / Forme hybride=atk6 pv6 / Bolo Breath total=2p12 2f15 / Souffle court et brûlant=2c1 2b18 / Haki des Rois=rois epi10 / Créature la plus forte=pv8 sur35",
   teach: "Tarte aux cerises=sko18 pv4 / Trois pistolets à la ceinture=port atk2 / Kurouzu=1t2 1p6 / Attraction=1r1 1t1 / Il ne dort jamais=im:sonne vit2 / Il encaisse deux fois=pv14 / Crâne serré=2p10 2d18 / Séisme à main nue=2c1 2:brise / Deux fruits, un seul homme=>fruit18 vol8 / Deux fruits, un seul corps=ench def6",
   xebec: "Sabre du capitaine de Rocks=>lame12 dos6 / Il rit de tout=im:sonne,affaibli pv3 / Nuit noire=1p14 1m10 / Nuit plus longue=1c1 1m15 / Équipage de monstres=>entoure12 atk3 / Il ne croit pas aux dieux=>grand12 def4 / Trône renversé=2p12 2i18 / Monde à prendre=2c1 2h18 / Rien n'est sacré=rois >grand10 atk5 / Oublié des livres=sur35 vit1 atk3",
-  imu: "Trône vide=<loin18 def3 / Papillons=vit3 dep:regen / Contrat noir=1p12 1v10 / Pacte plus vaste=1c1 1f12 / Épée plantée dans l'histoire=atk9 vit1 / Huit cents ans=pv12 def3 / Présage=2p10 2:affaibli / Présage en avance=2g 2m10 / Le Trône vide=rois >malade12 / Le monde n'a qu'une seule lumière=>grand16 reg2",
+  imu: "Trône vide=<loin18 def3 / Papillons=vit3 dep:regen / Contrat noir=1y9 / Pacte plus vaste=1c1 / Épée plantée dans l'histoire=atk9 vit1 / Huit cents ans=pv12 def3 / Présage=2p10 2:affaibli / Présage en avance=2g 2m10 / Le Trône vide=rois >malade12 / Le monde n'a qu'une seule lumière=>grand16 reg2",
   harald: "Sang des géants anciens=pv12 im:ralenti / Épée tenue vers le bas=def12 reg1 / Rocks a reculé aussi=1p13 1u1 / Coup sans haine=1c1 1x 1p5 / Main tendue à tous=abri8 soi2 / Trois mots avant l'épée=im:sonne,affaibli elan1 / Voix qui calme un banquet=2p8 2x 2e1 / Un regard, et c'est tout=2c1 2x 2p5 / Il a brisé ses cornes=rois abri10 / Marque au bras=sur40 pv2",
   garp: "Biscuits de riz=sko22 def6 / Poings nus=choc30 atk5 / Genkotsu Ryuseigun=1p16 1l14 / Boulet lancé à la main=1r2 1l12 1p5 / Poing d'amour=poussee >contact9 / Punching-ball de fer=atk6 def12 / Impact de galaxie=2p16 2d25 / Élan de vieux lion=2c1 2h15 2p5 / Haki des Rois=rois >trophee14 / Rival de Roger=>grand16 atk5 pv5",
   oden: "Trois jours dans le sillage=sur28 nage / Le dieu de la montagne=>grand17 atk3 / Lames croisées=1p15 1f12 / Tofu frit=1r1 1h17 / Cinq ans à danser pour Wano=def11 im:affaibli / Marmite sur le dos=reg2 soi2 / Fendre la montagne en deux=2p13 2d22 / Cascade de paradis=2c1 2i20 / Haki des Rois=rois >blesse20 / Lire les Ponéglyphes=aura13 vit2",
@@ -1176,7 +1176,7 @@ var GENS_SOMMETS2 = {
   gunko: "Une nuée de flèches=2p26 ecl27 | Aro Aro no Mi=1p28 vit7 / Princesse Shuri=atk13 def14 vit6 | Immortelle par contrat=reg4 sur30 pv10",
   killingham: "Le kirin des songes=def12 reg3 | Sabots de nuage=vit7 atk8 / Nuit de peur sur Elbaf=1p22 ecl25 atk6 | Endormir tout un village=1p23 >malade12 elan1",
   sommers: "Iba Iba no Mi=epi30 1p17 | Fouet d'épines=vol15 vit6 / Des ronces autour d'Elbaf=ecl27 epi25 atk7 | Roses sans pitié=pose:saigne 1p23 pv10",
-  imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1p40 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",
+  imu: "Une lumière sur Lulusia=2p32 ecl29 | Ombre du château de Pangée=dep:esquive 1:brise atk14 / Nerona Imu=atk16 pv15 def11 | Contrat d'immortalité=reg5 aura15 def11",
   // --- Elbaf
   harald: "Le roi qui voulait la paix=def17 abri11 | Le jeune roi violent=atk14 1p27 / Souverain de tout Elbaf=atk17 pv14 aura10 | Il retient son propre bras=sur48 def15 reg3",
   loki: "Un fruit que tous convoitaient=pv14 atk9 | L'écureuil dans le marteau=2p28 1d31 / Un soleil pour Elbaf=atk13 ecl25 pv10 | Nidhoggr=def16 reg3 1p20",
@@ -1239,6 +1239,8 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     tour: (e) => ['tour', 1, e ? 1.05 : 1.15, 3, avec(e), `Touche tous les ennemis autour de soi${et(e)}.`],
     seisme: (e) => ['tour', 1, 1.55, 5, { etat: e || 'sonne' }, `Tout tremble autour de lui. ${e ? `Le coup ${FAIT[e]}` : 'Peut sonner'}.`],
     aura: (e) => ['tour', 2, 0.85, 4, { etat: e }, `Écrase les ennemis à 2 cases${et(e)}.`],
+    // Sans degats, sur les deux camps : les siens et lui y gagnent de l'attaque, les autres en perdent. Voir pactiser, regles.js.
+    pacte: (e) => ['tour', 4, 0, 3, { etat: e, pacte: 0.05, mixte: true, rond: true }, `Sans dégâts, dans un cercle de 4 cases. Les alliés et lui : +5 % d'attaque. Les ennemis : −5 %, et ils sont affaiblis. Dure tout le combat et s'ajoute, jusqu'à 15 %.`],
     aspire: (e) => ['tour', 2, 1.15, 5, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
     zone: (e) => (e === 'sonne' ? ['zone', 3, 0.95, 4, { etat: e }, 'Touche une croix de 5 cases et peut sonner.'] : ['zone', e ? 3 : 4, 1.05, 3, avec(e), `Touche une croix de 5 cases${et(e)}.`]),
     deluge: (e) => ['zone', 4, 1.35, 5, avec(e), `S'abat sur une croix de 5 cases${et(e)}.`],
@@ -1694,10 +1696,12 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   // --- les promotions se meritent ---------------------------------------------------------------------
   // Le dernier rang d'une promotion ordinaire (Elite pour une Recrue ou un Veteran, Legende pour une Elite) demande d'avoir evolue. CRANS_DU_RANG : la premiere forme qui en vaut autant l'ouvre,
   // soit le meme prix pour tous ceux d'une rarete, qu'ils aient une evolution ou cinq. FORMES_DU_RANG : ceux qui evoluent bien plus que les autres attendent plus longtemps.
+  // PERCEES : une marche de plus que les autres de sa rarete, ouverte par sa derniere evolution. Buggy seul, a la demande du joueur : le clown que tout le monde prenait pour rien finit Empereur. Ce n'est pas un sacre : il devient Legende, pas Souverain.
+  const PERCEES = Object.freeze({ buggy: { forme: 'corsaire', niveau: 40, prix: 3000 } }), perce = (id) => Object.hasOwn(PERCEES, id);
   const RANG_MERITE = 3, CRANS_DU_RANG = 3, FORMES_DU_RANG = Object.freeze({ zoro: 'disciple', luffy: 'gear4' });
   /** La forme qui ouvre ce rang a quelqu'un, ou null si le niveau y suffit. */
   function formeDuRang(id, rang) {
-    if (rang > RANG_MERITE) return formeDuSacre(id); if (rang < RANG_MERITE) return null;
+    if (rang > RANG_MERITE) return perce(id) ? trouver(id, PERCEES[id].forme) : formeDuSacre(id); if (rang < RANG_MERITE) return null;
     return FORMES_DU_RANG[id] ? trouver(id, FORMES_DU_RANG[id]) : de(id).find((f) => f.crans >= CRANS_DU_RANG) || null;
   }
   /** Combien d'evolutions il lui manque encore pour ce rang. */
@@ -1788,7 +1792,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
 
@@ -2003,6 +2007,9 @@ var BONUS = (function (GENS) {
   /** Le malus que pose Gunko, voir pouvoirs.js. Il ne se compte pas en tours : il part avec la prochaine attaque de qui le porte. */
   const FLECHE = { cle: 'fleche', nom: 'Flèche', type: 'malus', couleur: '#f4f0e4', texte: 'À sa prochaine attaque, un tiers des dégâts qu\'il inflige va aussi à son allié le plus proche', duree: 'Jusqu\'à sa prochaine attaque', seul: 'S\'il est seul, pas de flèche : Gunko lui renvoie aussitôt 30 % de chaque coup qu\'elle reçoit' };
 
+  /** Ce que laisse Domi Reversi, l'attaque d'Imu : de l'attaque en plus pour les siens, en moins pour les autres. max : au bout de trois fois. Il ne se compte pas en tours. */
+  const PACTE = { max: 0.15, duree: 'Jusqu\'à la fin du combat', bonus: { cle: 'pacte_plus', nom: 'Domi Reversi', type: 'bonus', couleur: '#8be08f', texte: 'Pacte d\'Imu : +5 % d\'attaque à chaque fois, jusqu\'à 15 %' }, malus: { cle: 'pacte_moins', nom: 'Domi Reversi', type: 'malus', couleur: '#c79bff', texte: 'Pacte d\'Imu : 5 % d\'attaque en moins à chaque fois, jusqu\'à 15 %' } };
+
   // Une force et une faiblesse par personnage. si : condition, voir CONDITIONS.
   const TRAITS = {
     caoutchouc: { nom: 'Corps élastique', type: 'force', subit: { si: 'nature', natures: ['choc', 'foudre'], facteur: 0.7 }, texte: 'Chocs et foudre : 30 % de dégâts en moins.' },
@@ -2181,7 +2188,7 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, FLECHE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;
 
@@ -4419,7 +4426,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
   const SI_ART = { cibleFaible: ' sur une cible sous 40 % de PV', ciblePleine: ' sur une cible indemne', cibleMalade: ' sur une cible qui a un malus', loin: ' à 3 cases ou plus', contact: ' au contact', moitie: ' sous la moitié de ses PV', dos: ' dans le dos', premiere: ' la première fois', foule: ' par ennemi touché en plus' };
   /** Ce qui change dans une technique, en clair. */
   function direArt(a, t = {}) {
-    return [a.puissance && `+${pct(a.puissance - 1)} de dégâts`, a.si && `+${pct(a.facteur - 1)} de dégâts${SI_ART[a.si]}`, a.perce && `ignore ${pct(a.perce)} de la défense`, a.portee && `+${plusieurs(a.portee, 'case')} de portée`, a.cout && `coûte ${-a.cout} élan de moins`, a.gratuite && 'gratuite la première fois', a.pousse && `repousse de ${plusieurs(a.pousse, 'case')} de plus`, a.attire && `attire de ${plusieurs(a.attire, 'case')}`, a.etat && (POSER[a.etat] || `rend aussi ${nomEtat(a.etat)}`), a.efface && (t.puissance ? 'efface les bonus de la cible' : 'efface aussi les malus'), a.rend && `rend ${pct(a.rend)} des PV de plus`, a.vol && `rend ${pct(a.vol)} des dégâts en PV`, a.prime && `rend ${a.prime} élan si elle met K.O.`, a.siens && `puis ${nomEtat(a.siens)}`].filter(Boolean).join(', ');
+    return [a.puissance && `+${pct(a.puissance - 1)} de dégâts`, a.si && `+${pct(a.facteur - 1)} de dégâts${SI_ART[a.si]}`, a.perce && `ignore ${pct(a.perce)} de la défense`, a.portee && `+${plusieurs(a.portee, 'case')} de portée`, a.cout && `coûte ${-a.cout} élan de moins`, a.gratuite && 'gratuite la première fois', a.pousse && `repousse de ${plusieurs(a.pousse, 'case')} de plus`, a.attire && `attire de ${plusieurs(a.attire, 'case')}`, a.etat && (POSER[a.etat] || `rend aussi ${nomEtat(a.etat)}`), a.efface && (t.puissance ? 'efface les bonus de la cible' : 'efface aussi les malus'), a.rend && `rend ${pct(a.rend)} des PV ${t.pacte ? 'aux alliés touchés' : 'de plus'}`, a.vol && `rend ${pct(a.vol)} des dégâts en PV`, a.prime && `rend ${a.prime} élan si elle met K.O.`, a.siens && `puis ${nomEtat(a.siens)}`].filter(Boolean).join(', ');
   }
 
   // neutre : valeur sans don. f : les valeurs se multiplient. l : listes mises bout a bout. haut : la plus grande compte seule. Le reste s'ajoute, ou vaut vrai.
@@ -4998,9 +5005,9 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   // --- creation -------------------------------------------------------------
   /** dons : cles de talents ou de marques, voir dons.js. */
   // Ce qu'un combattant gagne en passant au rang suivant, selon sa rarete : de quoi rattraper une part du retard, jamais de quoi doubler les Legendes.
-  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.2, atk: 1.15, def: 1.1 }, 4: { pv: 1.083, atk: 1.042, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises
+  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 }, 4: { pv: 1.2, atk: 1.15, def: 1.1 } }, elite: { 3: { pv: 1.2, atk: 1.15, def: 1.1 }, 4: { pv: 1.083, atk: 1.042, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises ; pour un Veteran, la percee de Buggy, qui vaut le passage d'une Elite en Legende
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
-  const rangMax = (id) => RANG_MAX + (EVOLUTIONS.sacrable(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain
+  const rangMax = (id) => RANG_MAX + (EVOLUTIONS.sacrable(id) || EVOLUTIONS.perce(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain, et pour Buggy, qui finit Legende
   const ECHELLE = Object.keys(D.RANGS);
   /** Sa rarete aujourd'hui : chaque promotion le monte d'une marche, jamais de deux. */
   const rareteAu = (id, grade = 0) => ECHELLE[ECHELLE.indexOf(D.PERSOS[id].rarete) + rangDe(id, grade) - D.PERSOS[id].rang];
@@ -5220,10 +5227,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return res;
   }
 
+  /** Les cases a sa portee : un carre, ou un vrai cercle, sans les coins, si l'attaque est ronde. */
   function carreAutour(u, t) {
     const res = [];
     for (let dy = -t.portee; dy <= t.portee; dy++) for (let dx = -t.portee; dx <= t.portee; dx++) {
-      if ((dx || dy || t.forme !== 'tour') && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
+      if ((dx || dy || t.forme !== 'tour' || t.pacte) && !(t.rond && dx * dx + dy * dy > t.portee * (t.portee + 1)) && dansGrille(u.x + dx, u.y + dy)) res.push({ x: u.x + dx, y: u.y + dy });
     }
     return res;
   }
@@ -5330,7 +5338,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   /** Ce que son attaque simple lui a deja donne, si c'est de celles qui montent : { nom, plus }, ou rien. */
   function montee(u) { const { nom, monte } = technique('attaque', u) || {}; const plus = monte ? Math.min(monte.max, Math.round(monte.part * (u.faites.attaque || 0) * 100) / 100) : 0; return plus ? { nom, plus } : null; }
-  const raisonsMontee = (a) => { const m = montee(a); return m ? [B.raison(m.nom, 1 + m.plus)] : []; };
+  const raisonsMontee = (a) => { const m = montee(a); return [...(m ? [B.raison(m.nom, 1 + m.plus)] : []), ...(a.pacte ? [B.raison(B.PACTE[a.pacte > 0 ? 'bonus' : 'malus'].nom, 1 + a.pacte)] : [])]; };
   const raisonsMaitrise = (a, cle) => { const m = (a.maitrises || {})[cle]; return m ? [B.raison(MAITRISE.NOMS[m], MAITRISE.BONUS[m])] : []; };
   /** Compte une attaque reussie par un membre de l'equipage. */
   function exercer(e, u, cle) {
@@ -5477,8 +5485,18 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: plus.etat, impact: { uid: c.uid, soin, allie: true, notes: [], ...p.suite, ...plus.suites } };
   }
 
+  /** Ce que vaut l'attaque de c apres un pacte de plus : entre les deux bornes, au centieme. */
+  const pacteApres = (c, part) => Math.round(Math.max(-B.PACTE.max, Math.min(B.PACTE.max, (c.pacte || 0) + part)) * 100) / 100;
+  /** Domi Reversi : les siens montent, les autres baissent et recoivent son malus. rend, efface : ce que ses talents y ajoutent, PV pour les siens et bonus perdus pour les autres. */
+  function pactiser(e0, a, c, t) {
+    const allie = a.camp === c.camp, e = maj(e0, c.uid, { pacte: pacteApres(c, allie ? t.pacte : -t.pacte), ...(!allie && t.efface ? { etats: B.sansType(c, 'bonus') } : {}) });
+    if (allie) { const moi = unite(e, c.uid), soin = t.rend ? soinDe({ soin: t.rend, mixte: true }, moi) : 0; return { etat: soin ? maj(e, c.uid, { pv: moi.pv + soin }) : e, impact: { uid: c.uid, allie, notes: [], ...(soin ? { soin } : {}) } }; }
+    const p = poserEtat(e, a, c.uid, t.etat), plus = poserTous(p.etat, a, c.uid, t.aussi); return { etat: plus.etat, impact: { uid: c.uid, allie, notes: [], ...p.suite, ...plus.suites } };
+  }
+
   function appliquer(e, uid, cid, cle, precision) {
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
+    if (t.pacte) return pactiser(e, a, c, t);
     if (t.secours && allie) return soigner(e, a, c, { soin: t.soin }, cle); // ce que ses talents posent est pour l'ennemi
     if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
@@ -5832,7 +5850,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
 
   return {
     COLS, LIGNES, PLACES, ZONE, FAVEURS, CHOC, ELANCE, TECHNIQUE, PART_SOUFFLE, MANCHE_TEMPETE, SANS_ORDRES, casesMaree, auxDrapeaux, dansGrille, ELAN_MAX, CHANCE_SONNER, DISCORDE, TERRAINS, tirage, RANG_MAX, rangMax, rangDe, rareteAu, TAILLE_EQUIPE, SOUVERAINS_MAX, souverain, equipePermise, traitsDe, statsAuNiveau, creerCombat, creerTerrain, passage, PLONGEON, BOUSCULADE, bousculables, accidente, auBord, estMer, tirDe, barilsTouches, barilUtile, autourDe, vivants, vivant, unite, uniteEn,
-    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee,
+    terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee, pacteApres,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, franchir, revetir, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
@@ -6076,6 +6094,13 @@ var IA = (function (R, B, D, TRANSE) {
   const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
   const VALEUR_TERRAIN = { hauteur: 6, abri: 7, piege: -16, eau: -20 }, MAREE_PROCHE = -9; // l'eau arrive a la prochaine manche
 
+  // Ce que change un pacte (Domi Reversi), en points de degats : une part de ce que chacun frapperait encore. tours : ce qu'il reste a jouer ; frappe : ce que l'armure laisse passer.
+  const PACTE = { tours: 4, frappe: 0.6 };
+  function noterPacte(u, c, t) {
+    const allie = c.camp === u.camp, bouge = Math.abs(R.pacteApres(c, allie ? t.pacte : -t.pacte) - (c.pacte || 0)), malus = !allie && t.etat && R.etatUtile(c, t.etat) ? (1 - (B.ETATS[t.etat].inflige || 1)) * B.ETATS[t.etat].duree : 0;
+    return c.atk * PACTE.frappe * (bouge * PACTE.tours + malus) + (allie && t.rend ? R.soinDe({ soin: t.rend, mixte: true }, c) * POIDS.soin : 0);
+  }
+
   const valeurEtat = (c, nom) => (nom && R.etatUtile(c, nom) ? VALEUR_ETAT[nom] : 0);
 
   /** Degats a venir des coups annonces, comptes en faveur du camp : ceux de l'adversaire moins les siens. */
@@ -6119,6 +6144,7 @@ var IA = (function (R, B, D, TRANSE) {
     const chute = t.pousse && R.accidente(e) ? noterChute(e, u, cle, vise) : 0;
     return cibles.reduce((note, c) => {
       if ((t.forme === 'soin' || t.secours) && c.camp === u.camp) return note + noterSoin(t, c);
+      if (t.pacte) return note + noterPacte(u, c, t);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
       if (c.camp === u.camp) return note + POIDS.allie;
       const { montant } = R.estimer({ ...e, touches: R.fouleDe(t, u, cibles) }, u, c, cle), ko = montant >= c.pv;
@@ -7785,7 +7811,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.43, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.285], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
+    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.43, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.54, 0.39], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -8091,12 +8117,12 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const freinRang = (m, rang, niveau) => (EVOLUTIONS.avantRang(m, rang) ? 'forme' : m.niveau < niveau ? 'niveau' : null);
   /** Prochaine promotion d'un membre : { rang, nom, niveau, prix, sacre, attend, bloque, forme, evolutions, epreuve } ou null. attend : ce qui manque, « niveau », « forme », « etages », « ile » ou « place ». epreuve : { genre, faits, but, lieu }, pour un sacre qui demande un exploit : des etages d'Impel Down, ou une ile gagnee. forme : celle qui ouvre ce rang ; evolutions : combien il en manque. */
   function promotion(p, m) {
-    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const { prix } = PROMOTIONS[rang], roi = rang > R.RANG_MAX, niveau = (roi && EVOLUTIONS.SACRES[m.id].niveau) || PROMOTIONS[rang].niveau, epreuve = roi ? epreuveDuSacre(p, m.id) : null, attend = roi ? freinSacre(p, m, niveau, epreuve) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
+    const rang = R.rangDe(m.id, m.grade) + 1; if (rang > R.rangMax(m.id)) return null; const percee = rang > R.RANG_MAX && EVOLUTIONS.PERCEES[m.id], { prix } = percee || PROMOTIONS[rang], roi = rang > R.RANG_MAX && !percee, niveau = percee ? percee.niveau : (roi && EVOLUTIONS.SACRES[m.id].niveau) || PROMOTIONS[rang].niveau, epreuve = roi ? epreuveDuSacre(p, m.id) : null, attend = roi ? freinSacre(p, m, niveau, epreuve) : freinRang(m, rang, niveau), forme = EVOLUTIONS.formeDuRang(m.id, rang);
     return { rang, nom: D.RANGS[R.rareteAu(m.id, (m.grade || 0) + 1)], niveau, prix, sacre: roi, attend, bloque: Boolean(attend), forme, evolutions: EVOLUTIONS.avantRang(m, rang), epreuve };
   }
   /** Le rang, en rarete, qu'une forme ouvre a quelqu'un : « elite », « legende », « souverain », ou null. */
   function rangOuvert(id, f) {
-    if (EVOLUTIONS.royale(id, f.rang)) return 'souverain'; const reste = R.RANG_MAX - D.PERSOS[id].rang, ouvre = reste > 0 && EVOLUTIONS.formeDuRang(id, R.RANG_MAX);
+    if (EVOLUTIONS.royale(id, f.rang)) return 'souverain'; if (EVOLUTIONS.perce(id) && EVOLUTIONS.PERCEES[id].forme === f.cle) return R.rareteAu(id, R.rangMax(id) - D.PERSOS[id].rang); const reste = R.RANG_MAX - D.PERSOS[id].rang, ouvre = reste > 0 && EVOLUTIONS.formeDuRang(id, R.RANG_MAX);
     return ouvre && ouvre.cle === f.cle ? R.rareteAu(id, reste) : null;
   }
   function promouvoir(p, id) {
@@ -8208,7 +8234,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const eveilValide = (m) => m.eveil === undefined || (Number.isInteger(m.eveil) && m.eveil >= 0 && m.eveil <= EVEIL_MAX);
   const comptoirValide = (c) => c === undefined || (!!c && Object.keys(COMPTOIR).every((k) => (k === 'sansElite' && c[k] === undefined) || (Number.isInteger(c[k]) && c[k] >= 0)) && (c.sortis === undefined || (Array.isArray(c.sortis) && c.sortis.every((id) => typeof id === 'string')))); // les Elites sont venues plus tard
   const betesValides = (b) => b === undefined || (!!b && ['trajets', 'prochaine'].every((k) => Number.isInteger(b[k]) && b[k] >= 0) && (b.port === null || typeof b.port === 'string') && Array.isArray(b.vaincues) && b.vaincues.every((x) => typeof x === 'string') && (!b.attend || (typeof b.attend.cle === 'string' && ['niveau', 'sel'].every((k) => Number.isInteger(b.attend[k]) && b.attend[k] >= 1))));
-  const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.rangMax(m.id) && !(EVOLUTIONS.sacre(m) && EVOLUTIONS.avantSacre(m)));
+  const gradeValide = (m) => m.grade === undefined || (Number.isInteger(m.grade) && m.grade >= 0 && D.PERSOS[m.id].rang + m.grade <= R.rangMax(m.id) && !(EVOLUTIONS.sacre(m) && EVOLUTIONS.avantSacre(m)) && !(EVOLUTIONS.perce(m.id) && D.PERSOS[m.id].rang + m.grade > R.RANG_MAX && EVOLUTIONS.avantRang(m, R.rangMax(m.id))));
   /** Prises en mer, et l'ordre de bord choisi parmi ceux des amiraux battus. */
   function merValide({ abordages: a, ordre }) {
     const sans = ordre === undefined || ordre === null; if (a === undefined) return sans; if (!a || !Number.isInteger(a.faits) || a.faits < 0 || !Array.isArray(a.amiraux)) return false; const { vague: v } = a; if (v !== undefined && !(v && Number.isInteger(v.prises) && v.prises >= 0 && Number.isFinite(v.reprise) && (v.proie === undefined || (!!v.proie && typeof v.proie === 'object')))) return false; if (a.chasses !== undefined && !(Number.isInteger(a.chasses) && a.chasses >= 0)) return false; const { revers: r } = a; if (r !== undefined && !(r && typeof r.id === 'string' && Number.isInteger(r.fois) && r.fois >= 0)) return false;
