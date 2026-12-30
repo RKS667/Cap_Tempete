@@ -17,7 +17,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
     { id: 'roger', ile: 'lanterne', lieu: 'Loguetown', texte: 'La place où tout a fini. Ce soir, on dirait que tout recommence.' },
     { id: 'imu', ile: 'citadelle', lieu: 'Enies Lobby', texte: 'Personne n\'est assis sur ce trône. Tout le monde le sait. Baisse les yeux.' },
     { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.' },
-    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.' },
+    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.', doux: 0.96 }, // doux : quand on l'a remonte chez nous, le boss est reste le meme
   ];
   /** Les paliers : la part de ses PV qu'il faut lui prendre, et ce que cela paie, une fois par semaine. */
   const PALIERS = [
@@ -27,7 +27,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   /** Un nouveau personnage prend la place pendant sa semaine (nouveautes.js) ; sinon, chacun son tour. */
   const duJour = (ms) => { const neuf = NOUVEAUTES.duMoment(ms); return LISTE.find((x) => x.id === neuf) || LISTE[semaine(ms) % LISTE.length]; };
   /** Le monstre lui-meme : au niveau de tous, toutes ses evolutions, tous ses talents, et deux tours par manche (seul). */
-  const monstre = (ms) => ({ ...X.monter(duJour(ms).id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE, masse: CORIACE, hargne: HARGNE, carrure: TAILLE, seul: true });
+  const monstre = (ms) => { const { id, doux = 1 } = duJour(ms); return { ...X.monter(id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE * doux, masse: CORIACE, hargne: HARGNE * doux, carrure: TAILLE, seul: true }; };
   let retenu = null; // ses PV ne changent pas de la semaine : on ne les calcule qu'une fois
   function pvMax(ms) { const n = semaine(ms); if (!retenu || retenu.n !== n) retenu = { n, pv: R.creerCombat({ joueurs: [X.monter('luffy', CLASSE.NIVEAU, 0, 0)], ennemis: [monstre(ms)], graine: 1, vigueur: { ...D.DIFFICULTES.houle } }).unites.find((u) => u.camp === 'ennemi').pvMax }; return retenu.pv; }
   /** Ce qu'en dit la partie, a la semaine d'aujourd'hui. */
