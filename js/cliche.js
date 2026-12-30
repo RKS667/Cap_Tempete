@@ -17,7 +17,7 @@ var CLICHE = (function () {
   /** Le fond et le bord d'un element. */
   function habiller(c, cs, r) {
     const cadre = (cs.borderImageSource.match(/([a-z_]+)\.png/) || [])[1]; if (colore(cs.backgroundColor)) { c.fillStyle = cs.backgroundColor; c.fillRect(r.x, r.y, r.l, r.h); }
-    if (cadre) { c.fillStyle = TEINTES[cadre] || PLANCHE; c.fillRect(r.x, r.y, r.l, r.h); c.strokeStyle = ENCRE; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.l - 2, r.h - 2); }
+    if (cadre) { c.fillStyle = TEINTES[cadre.replace('case_', 'bouton_')] || PLANCHE; c.fillRect(r.x, r.y, r.l, r.h); c.strokeStyle = ENCRE; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.l - 2, r.h - 2); }
     else if (cs.borderTopStyle === 'solid' && parseFloat(cs.borderTopWidth) > 0 && colore(cs.borderTopColor)) { const e = parseFloat(cs.borderTopWidth); c.strokeStyle = cs.borderTopColor; c.lineWidth = e; c.strokeRect(r.x + e / 2, r.y + e / 2, r.l - e, r.h - e); }
   }
   /** Un texte, mot a mot : c'est le navigateur qui dit ou chacun est tombe. */

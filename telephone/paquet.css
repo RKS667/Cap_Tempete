@@ -808,6 +808,7 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .talents-choix li button { display: grid; align-content: center; gap: 0; min-height: 52px; padding: 3px 14px 7px; text-align: left; border-image-source: url(../assets/interface/case_bois.png); }
 .talents-choix li button b { font: 400 20px/1.1 var(--titre); }
 .talents-choix li button span { font: 500 15.5px/1.18 var(--texte); letter-spacing: 0; text-shadow: none; }
+.talents-choix li button { position: relative; } .talents-choix .par-eveil { position: absolute; right: 13px; top: 7px; font: 700 13px/1 var(--texte); letter-spacing: 0; color: #ffe08a; }
 .talents-choix li button.pris { border-image-source: url(../assets/interface/case_bleu.png); }
 .talents-choix .ferme button { border-image-source: url(../assets/interface/case_sombre.png); filter: none; opacity: .62; }
 .talents-choix .ferme .palier { opacity: .6; }

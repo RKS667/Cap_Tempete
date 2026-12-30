@@ -9306,8 +9306,8 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     function ouvrirTalents(id) {
       const d = el('dialog', { classe: 'talents-choix', 'aria-label': `Talents de ${nomDe(id)}` }); document.getElementById('cadre').append(d); d.addEventListener('close', () => { d.remove(); ecranEquipage(); });
       const remplir = () => {
-        const m = P.membre(partie, id), choix = (x, cle) => { const t = DONS.lire(`${id}:${cle}`), pris = x.eveille || x.pris === cle; return el('button', { classe: pris ? 'pris' : '', 'aria-pressed': String(pris), disabled: !x.ouvert, 'data-talent': cle, clic: () => { avancer(P.choisirTalent(partie, id, cle)); SONS.jouer('soin'); remplir(); d.querySelector(`[data-talent="${cle}"]`).focus(); } }, el('b', {}, t.nom), el('span', {}, t.texte)); };
-        d.replaceChildren(el('header', {}, ctx.moteur().vignette(EVOLUTIONS.image(m), 64, 64, 'tete'), el('div', {}, el('h2', {}, nomDe(id)), el('p', {}, `Niveau ${m.niveau} · ${SOIGNEURS.metier(id)}. Un talent par palier, à changer quand tu veux.${m.eveil ? ` Éveil ${m.eveil} : les deux talents ${m.eveil > 1 ? `des ${m.eveil} premiers paliers` : 'du premier palier'} comptent.` : ' Un double, à la taverne, éveille un palier entier.'}`)), el('button', { clic: () => d.close() }, 'Fermer')), ...[pouvoirDe(m), zoneDe(m)].filter(Boolean), el('ol', {}, ...P.arbreDe(partie, id).map((x) => el('li', { classe: x.ouvert ? '' : 'ferme' }, el('span', { classe: 'palier' }, `Niv. ${x.palier}`), ...x.choix.map((cle) => choix(x, cle))))));
+        const m = P.membre(partie, id), choix = (x, cle) => { const t = DONS.lire(`${id}:${cle}`), pris = x.pris === cle, aussi = x.eveille && x.ouvert && !pris; return el('button', { classe: pris ? 'pris' : '', 'aria-pressed': String(pris), disabled: !x.ouvert, 'data-talent': cle, clic: () => { avancer(P.choisirTalent(partie, id, cle)); SONS.jouer('soin'); remplir(); d.querySelector(`[data-talent="${cle}"]`).focus(); } }, el('b', {}, t.nom), aussi ? el('i', { classe: 'par-eveil' }, '★ Éveil : compte aussi') : null, el('span', {}, t.texte)); }; // en bleu, son choix et lui seul ; l'autre talent d'un palier eveille porte une etoile
+        d.replaceChildren(el('header', {}, ctx.moteur().vignette(EVOLUTIONS.image(m), 64, 64, 'tete'), el('div', {}, el('h2', {}, nomDe(id)), el('p', {}, `Niveau ${m.niveau} · ${SOIGNEURS.metier(id)}. En bleu, ton choix : un par palier, à changer quand tu veux.${m.eveil ? ` Éveil ${m.eveil} : ${m.eveil > 1 ? `sur les ${m.eveil} premiers paliers` : 'au premier palier'}, l'autre talent compte aussi.` : ' Un double, à la taverne, éveille un palier entier.'}`)), el('button', { clic: () => d.close() }, 'Fermer')), ...[pouvoirDe(m), zoneDe(m)].filter(Boolean), el('ol', {}, ...P.arbreDe(partie, id).map((x) => el('li', { classe: x.ouvert ? '' : 'ferme' }, el('span', { classe: 'palier' }, `Niv. ${x.palier}`), ...x.choix.map((cle) => choix(x, cle))))));
       };
       remplir(); d.showModal(); const premier = d.querySelector('li button:not(:disabled):not(.pris)'); if (premier) premier.focus();
     }
@@ -9628,7 +9628,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Promotions', 'Contre des berrys, il monte d\'un rang. Pour passer Élite ou Légende, il doit d\'abord avoir évolué : un ruban montre la bonne forme.', 'trophee'],
       ] },
       { nom: 'Les petits plus', regles: [
-        ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus.', 'taverne'],
+        ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus. En bleu, ton choix ; l\'étoile marque celui qui compte en plus.', 'taverne'],
         ['Maîtrise d\'une attaque', 'Plus elle réussit, plus elle fait mal : +6\u00a0% après 15 fois, +12\u00a0% après 45, +20\u00a0% après 120.', 'epee'],
         ['Fruits du démon', 'Dix en tout, très rares, cachés dans les coffres. Un pouvoir pour toujours, mais on ne sait plus nager. Un seul par personne.', 'fruit_gomu'],
         ['Haki éveillé', 'Deux donjons le donnent, à qui tu veux, pour toujours. Voir la page « Les donjons ».', 'foudre'],
@@ -10656,7 +10656,7 @@ var CLICHE = (function () {
   /** Le fond et le bord d'un element. */
   function habiller(c, cs, r) {
     const cadre = (cs.borderImageSource.match(/([a-z_]+)\.png/) || [])[1]; if (colore(cs.backgroundColor)) { c.fillStyle = cs.backgroundColor; c.fillRect(r.x, r.y, r.l, r.h); }
-    if (cadre) { c.fillStyle = TEINTES[cadre] || PLANCHE; c.fillRect(r.x, r.y, r.l, r.h); c.strokeStyle = ENCRE; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.l - 2, r.h - 2); }
+    if (cadre) { c.fillStyle = TEINTES[cadre.replace('case_', 'bouton_')] || PLANCHE; c.fillRect(r.x, r.y, r.l, r.h); c.strokeStyle = ENCRE; c.lineWidth = 2; c.strokeRect(r.x + 1, r.y + 1, r.l - 2, r.h - 2); }
     else if (cs.borderTopStyle === 'solid' && parseFloat(cs.borderTopWidth) > 0 && colore(cs.borderTopColor)) { const e = parseFloat(cs.borderTopWidth); c.strokeStyle = cs.borderTopColor; c.lineWidth = e; c.strokeRect(r.x + e / 2, r.y + e / 2, r.l - e, r.h - e); }
   }
   /** Un texte, mot a mot : c'est le navigateur qui dit ou chacun est tombe. */
@@ -10769,7 +10769,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 17:06' };
+var EDITION = { version: '2026-12-30 17:23' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

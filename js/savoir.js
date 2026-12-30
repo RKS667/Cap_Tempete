@@ -193,7 +193,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Promotions', 'Contre des berrys, il monte d\'un rang. Pour passer Élite ou Légende, il doit d\'abord avoir évolué : un ruban montre la bonne forme.', 'trophee'],
       ] },
       { nom: 'Les petits plus', regles: [
-        ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus.', 'taverne'],
+        ['L\'éveil', 'Recevoir un double à la Taverne : les deux talents d\'un même niveau comptent alors ensemble. Cinq fois au plus. En bleu, ton choix ; l\'étoile marque celui qui compte en plus.', 'taverne'],
         ['Maîtrise d\'une attaque', 'Plus elle réussit, plus elle fait mal : +6\u00a0% après 15 fois, +12\u00a0% après 45, +20\u00a0% après 120.', 'epee'],
         ['Fruits du démon', 'Dix en tout, très rares, cachés dans les coffres. Un pouvoir pour toujours, mais on ne sait plus nager. Un seul par personne.', 'fruit_gomu'],
         ['Haki éveillé', 'Deux donjons le donnent, à qui tu veux, pour toujours. Voir la page « Les donjons ».', 'foudre'],
