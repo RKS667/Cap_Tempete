@@ -4,12 +4,13 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   'use strict';
 
   const VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = DONS.AU_HASARD.filter((m) => m !== 'c_grand');
-  // ecus, planches, pieces et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
-  const PRIME_AMIRAL = { planches: 12, pieces: 15 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine
+  // ecus, planches et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
+  const PIECES = 15; // les pieces d'evolution d'un navire ordinaire, toujours les memes, facile ou non
+  const PRIME_AMIRAL = { planches: 12, pieces: 45 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine : trois navires ordinaires
   const GENRES = {
-    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 13], planches: 3, pieces: 4, part: 0.85, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
-    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
-    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
+    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 13], planches: 3, part: 0.85, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
+    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [34, 11], planches: 5, part: 0.85, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
+    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [34, 11], planches: 5, part: 0.85, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
   };
   const NOMS = [['Le Goéland', 'La Chandelle', 'Le Tonneau', 'La Dérive', 'Le Hareng', 'La Marmite', 'Le Cormoran', 'La Semelle', 'Le Rasoir', 'La Girouette', 'Le Gourdin', 'La Mandoline'], ['Borgne', 'en Retard', 'sans Fond', 'de Travers', 'qui Grince', 'de Minuit', 'du Dimanche', 'sans Scrupule', 'à Crédit', 'du Bout du Monde']];
 
@@ -57,7 +58,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
 
   function voile(p, mer, k, pris) {
     const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.min(P.PALIERS.plafond, Math.max(1, P.palierAuLarge(p, mer) + g.ecart)), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d).map((m) => P.aguerrir(m, P.hakiAuLarge(p, mer))), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
-    return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: payer(g.pieces), part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
+    return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: PIECES, part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
   }
 
   /** Le prochain amiral de cette mer, des que l'equipage y a gagne assez d'iles. */

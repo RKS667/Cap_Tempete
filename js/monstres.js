@@ -15,7 +15,7 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
     { cle: 'kraken_nord', id: 'kraken', carrure: 1.4, forme: 'nord', des: 19, forcee: true, titre: 'La fureur du Nord', texte: 'La mer gèle, puis se brise. Des bras barbelés crèvent la glace des deux côtés du navire à la fois.' },
   ];
   const PREMIERE = 1, ECART = [3, 3], SUITE = [6, 14]; // en trajets : la premiere surgit vite, puis une tous les 3 a 5. SUITE : niveaux ou elle vient avec une, puis deux autres betes
-  const BUTIN = { pieces: 12, premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // ce que rapporte un danger moyen ; la premiere victoire sur chacune double ses pieces. Voir danger.js
+  const BUTIN = { pieces: [20, 30, 40, 50, 60], premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // pieces : selon le cran du danger, de Facile a Terrible. Le reste : ce que rapporte un danger moyen, voir danger.js. La premiere victoire sur chacune double ses pieces, sans depasser le dernier cran
     ECART_NIVEAU = 1, MANCHE_NAUFRAGE = 14;
 
   const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom), imageDe = (b) => EVOLUTIONS.image(b);
@@ -29,12 +29,14 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   function choisir(p, niveau, sel) {
     const l = LISTE.filter((b) => b.des <= P.surEchelle(niveau)), { vaincues } = etatDe(p), neuves = l.filter((b) => !vaincues.includes(b.cle)), parmi = neuves.length ? neuves : l; return parmi[Math.floor(hasard(p, sel) * parmi.length)];
   }
+  /** Ses pieces d'evolution, de 20 a 60. neuve : jamais vaincue. */
+  const piecesDe = (danger, neuve) => Math.min(BUTIN.pieces[BUTIN.pieces.length - 1], BUTIN.pieces[danger.cran - 1] * (neuve ? BUTIN.premiere : 1));
   /** la : vrai si elle surgit au Nouveau Monde. */
   function preparer(p, b, niveau, sel, la = false) {
     const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= P.surEchelle(niveau)), nombre = SUITE.filter((n) => P.surEchelle(niveau) >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
     const chef = P.marquer({ id: b.id, niveau, carrure: b.carrure, ...(b.forme ? { surnom: nomDe(b), stade: EVOLUTIONS.trouver(b.id, b.forme).rang, forme: b.forme } : {}) }, 'b_geante');
     const meute = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], ennemis = la ? DANGER.relever(p, meute, P.LA_BAS.bete, niveau, { bete: true }) : meute, danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
-    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: payer(BUTIN.pieces) * (etatDe(p).vaincues.includes(b.cle) ? 1 : BUTIN.premiere), ennemis };
+    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: piecesDe(danger, !etatDe(p).vaincues.includes(b.cle)), ennemis };
   }
 
   /** Le navire fait route vers une ile. Renvoie { p, bete } : bete est null quand la mer reste calme. Revenir a l'ile que l'on vient de quitter ne compte pas. */

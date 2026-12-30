@@ -43,7 +43,7 @@ var SAVOIR = (function (MEMENTO) {
       ] },
       { nom: 'Il me manque quelque chose', regles: [
         ['Je n\'ai plus de berrys', 'Aborde des navires, refais des îles gagnées, vide les coffres : ils se remplissent en une heure. Les duels classés paient aussi.', 'ecu'],
-        ['Je n\'ai plus de pièces', 'Aborde les navires les plus dangereux, bats les bêtes de mer, finis toutes les quêtes d\'une île, paie des tournées.', 'piece'],
+        ['Je n\'ai plus de pièces', 'Aborde des navires (15 pièces chacun), bats les bêtes de mer (de 20 à 60), finis toutes les quêtes d\'une île, paie des tournées.', 'piece'],
         ['Il ne peut pas évoluer', 'Il faut assez de pièces, et le niveau écrit sur la forme. Les dernières demandent le niveau 40, 55 ou 60.', 'etoile'],
         ['Je veux un Souverain', 'La Taverne en donne un au plus tard à la 150e tournée. Luffy, Dragon et Loki peuvent aussi le devenir. Et il y en a un au bout de Laugh Tale.', 'affiche'],
         ['Il ne gagne presque plus d\'expérience', 'Il est trop fort pour cette mer. Gagne l\'île suivante de l\'histoire, et il recommencera à progresser.', 'fleche'],
@@ -226,7 +226,7 @@ var SAVOIR = (function (MEMENTO) {
       { nom: 'Se battre en mer', regles: [
         ['Abordages', 'Des voiles croisent sur la carte : aborde-les. La jauge dit le danger. Plus c\'est dur, plus ça rapporte.', 'pvp'],
         ['Toutes les quinze prises', 'La mer se vide dix minutes, puis un vaisseau de la Marine ou un roi des mers arrive. Il est bien plus fort et paie bien plus.', 'alerte'],
-        ['Bêtes de mer', 'Elles surgissent en route vers une île. Certaines se laissent fuir. La première victoire sur chacune donne deux fois plus de pièces.', 'salle_vigie'],
+        ['Bêtes de mer', 'Elles surgissent en route vers une île. Certaines se laissent fuir. Elles donnent de 20 à 60 pièces, selon le danger, et le double la première fois, sans dépasser 60.', 'salle_vigie'],
         ['Navires amiraux', 'Six en tout, trois par mer. Chacun garde un ordre de bord et un emblème pour tes voiles.', 'drapeau'],
         ['Naufrage', 'Un abordage qui traîne finit mal : l\'eau gagne peu à peu les ponts.', 'salle_coque'],
       ] },

@@ -4,7 +4,7 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   'use strict';
 
   const VISE = { base: 0.69, niveau: 0.02, des: 30, pente: 0.009, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = P.PALIERS.plafond, PAS = 0.05; // VISE : son danger pour cette equipe, ramenee au palier du large (PALIERS, partie.js), plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux au-dessus du palier ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus
-  const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => 16 + n, offertes: 3, part: 2 }; // selon son niveau, et jamais moins : autant que huit navires ordinaires d'un coup
+  const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => Math.max(60, 16 + n), offertes: 3, part: 2 }; // selon son niveau, et jamais moins. 60 pieces : autant que la bete de mer la plus dangereuse, ou que quatre navires
   const USURE = 0.85, PLANCHER = 0.3, MANCHE_NAUFRAGE = 14; // chaque fois qu'il faiblit, voir PARTIE.faiblesse : un niveau et des PV de moins, jusqu'au PLANCHER
   const LIVREE = { teinte: '#2f5fa8', embleme: 'mouette' }, PONT = ['..C~~C..', '.n.==.n.', '...==...', '..C~~C..'];
 

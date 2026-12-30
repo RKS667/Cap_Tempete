@@ -4218,7 +4218,7 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
     { cle: 'kraken_nord', id: 'kraken', carrure: 1.4, forme: 'nord', des: 19, forcee: true, titre: 'La fureur du Nord', texte: 'La mer gèle, puis se brise. Des bras barbelés crèvent la glace des deux côtés du navire à la fois.' },
   ];
   const PREMIERE = 1, ECART = [3, 3], SUITE = [6, 14]; // en trajets : la premiere surgit vite, puis une tous les 3 a 5. SUITE : niveaux ou elle vient avec une, puis deux autres betes
-  const BUTIN = { pieces: 12, premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // ce que rapporte un danger moyen ; la premiere victoire sur chacune double ses pieces. Voir danger.js
+  const BUTIN = { pieces: [20, 30, 40, 50, 60], premiere: 2, ecus: [45, 12], planches: 7, part: 1.1 }, // pieces : selon le cran du danger, de Facile a Terrible. Le reste : ce que rapporte un danger moyen, voir danger.js. La premiere victoire sur chacune double ses pieces, sans depasser le dernier cran
     ECART_NIVEAU = 1, MANCHE_NAUFRAGE = 14;
 
   const lire = (cle) => LISTE.find((b) => b.cle === cle) || null, nomDe = (b) => (b.forme ? EVOLUTIONS.trouver(b.id, b.forme).nom : D.PERSOS[b.id].nom), imageDe = (b) => EVOLUTIONS.image(b);
@@ -4232,12 +4232,14 @@ var MONSTRES = (function (D, R, P, N, ARENES, EVOLUTIONS, SAGA, DANGER) {
   function choisir(p, niveau, sel) {
     const l = LISTE.filter((b) => b.des <= P.surEchelle(niveau)), { vaincues } = etatDe(p), neuves = l.filter((b) => !vaincues.includes(b.cle)), parmi = neuves.length ? neuves : l; return parmi[Math.floor(hasard(p, sel) * parmi.length)];
   }
+  /** Ses pieces d'evolution, de 20 a 60. neuve : jamais vaincue. */
+  const piecesDe = (danger, neuve) => Math.min(BUTIN.pieces[BUTIN.pieces.length - 1], BUTIN.pieces[danger.cran - 1] * (neuve ? BUTIN.premiere : 1));
   /** la : vrai si elle surgit au Nouveau Monde. */
   function preparer(p, b, niveau, sel, la = false) {
     const petites = LISTE.filter((x) => x.id !== b.id && x.suite && x.des <= P.surEchelle(niveau)), nombre = SUITE.filter((n) => P.surEchelle(niveau) >= n).length, suite = Array.from({ length: Math.min(nombre, petites.length) }, (_, k) => petites[(Math.floor(hasard(p, sel + 1) * petites.length) + k) % petites.length]);
     const chef = P.marquer({ id: b.id, niveau, carrure: b.carrure, ...(b.forme ? { surnom: nomDe(b), stade: EVOLUTIONS.trouver(b.id, b.forme).rang, forme: b.forme } : {}) }, 'b_geante');
     const meute = [chef, ...suite.map((x, k) => P.marquer({ id: x.id, niveau: Math.max(1, niveau - 2), carrure: x.suite }, null, k))], ennemis = la ? DANGER.relever(p, meute, P.LA_BAS.bete, niveau, { bete: true }) : meute, danger = DANGER.mesurer(p, ennemis, { bete: true }), payer = (n) => DANGER.payer(n, danger);
-    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: payer(BUTIN.pieces) * (etatDe(p).vaincues.includes(b.cle) ? 1 : BUTIN.premiere), ennemis };
+    return { ...b, nom: nomDe(b), image: EVOLUTIONS.image(b), niveau, graine: Math.floor(hasard(p, sel + 2) * 1e9), danger, ecus: payer(BUTIN.ecus[0] + niveau * BUTIN.ecus[1]), planches: payer(BUTIN.planches), pieces: piecesDe(danger, !etatDe(p).vaincues.includes(b.cle)), ennemis };
   }
 
   /** Le navire fait route vers une ile. Renvoie { p, bete } : bete est null quand la mer reste calme. Revenir a l'ile que l'on vient de quitter ne compte pas. */
@@ -4279,7 +4281,7 @@ var CHASSE = (function (D, R, P, N, ARENES, DANGER, MONSTRES) {
   'use strict';
 
   const VISE = { base: 0.69, niveau: 0.02, des: 30, pente: 0.009, dessus: 1.15 }, AVANCE = 2, CORIACE = [0.6, 3], PLAFOND = P.PALIERS.plafond, PAS = 0.05; // VISE : son danger pour cette equipe, ramenee au palier du large (PALIERS, partie.js), plus haut a chaque niveau : une equipe avancee rattrape mieux l'ecart. Cale sur des aventures simulees, voir recherche/34 ; dessus : et toujours plus dangereux que le dernier navire pris ; AVANCE : ses niveaux au-dessus du palier ; CORIACE : ce que ses PV peuvent etre multiplies, au moins et au plus
-  const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => 16 + n, offertes: 3, part: 2 }; // selon son niveau, et jamais moins : autant que huit navires ordinaires d'un coup
+  const BUTIN = { ecus: (n) => 200 + 4 * n * n, planches: (n) => 10 + 1.1 * n, pieces: (n) => Math.max(60, 16 + n), offertes: 3, part: 2 }; // selon son niveau, et jamais moins. 60 pieces : autant que la bete de mer la plus dangereuse, ou que quatre navires
   const USURE = 0.85, PLANCHER = 0.3, MANCHE_NAUFRAGE = 14; // chaque fois qu'il faiblit, voir PARTIE.faiblesse : un niveau et des PV de moins, jusqu'au PLANCHER
   const LIVREE = { teinte: '#2f5fa8', embleme: 'mouette' }, PONT = ['..C~~C..', '.n.==.n.', '...==...', '..C~~C..'];
 
@@ -4363,12 +4365,13 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   'use strict';
 
   const VOISINES = 5, CANONS_DOUBLES = 2, NIVEAU_DEUX_CANONS = 8, PART_AMIRAL = 1.3, MANCHE_NAUFRAGE = 12, ECART_VOILES = 100, PORTS = 3, CHASSEURS = DONS.AU_HASARD.filter((m) => m !== 'c_grand');
-  // ecus, planches, pieces et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
-  const PRIME_AMIRAL = { planches: 12, pieces: 15 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine
+  // ecus, planches et part : ce que rapporte un danger moyen. Le danger du navire les multiplie, voir danger.js.
+  const PIECES = 15; // les pieces d'evolution d'un navire ordinaire, toujours les memes, facile ou non
+  const PRIME_AMIRAL = { planches: 12, pieces: 45 }; // un amiral ne paie jamais moins que ca, meme quand l'equipe le domine : trois navires ordinaires
   const GENRES = {
-    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 13], planches: 3, pieces: 4, part: 0.85, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
-    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
-    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [34, 11], planches: 5, pieces: 4, part: 0.85, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
+    marchand: { nom: 'Navire marchand', texte: 'Cales pleines, équipage nerveux. De l\'or, surtout.', ecart: -1, ecus: [40, 13], planches: 3, part: 0.85, livree: { teinte: '#c0953c', embleme: 'aucun' }, rang: 1 },
+    chasseur: { nom: 'Chasseur de primes', texte: 'C\'est lui qui te cherche. Son capitaine est un champion.', ecart: 1, ecus: [34, 11], planches: 5, part: 0.85, champion: true, livree: { teinte: '#54607a', embleme: 'etoile' }, rang: 1 },
+    poudriere: { nom: 'Poudrière flottante', texte: 'Des barils jusque dans les hamacs. Vise bien.', ecart: 0, ecus: [34, 11], planches: 5, part: 0.85, barils: 1, livree: { teinte: '#b5371f', embleme: 'eclair' }, rang: 0 },
   };
   const NOMS = [['Le Goéland', 'La Chandelle', 'Le Tonneau', 'La Dérive', 'Le Hareng', 'La Marmite', 'Le Cormoran', 'La Semelle', 'Le Rasoir', 'La Girouette', 'Le Gourdin', 'La Mandoline'], ['Borgne', 'en Retard', 'sans Fond', 'de Travers', 'qui Grince', 'de Minuit', 'du Dimanche', 'sans Scrupule', 'à Crédit', 'du Bout du Monde']];
 
@@ -4416,7 +4419,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
 
   function voile(p, mer, k, pris) {
     const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.min(P.PALIERS.plafond, Math.max(1, P.palierAuLarge(p, mer) + g.ecart)), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d).map((m) => P.aguerrir(m, P.hakiAuLarge(p, mer))), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
-    return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: payer(g.pieces), part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
+    return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: PIECES, part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
   }
 
   /** Le prochain amiral de cette mer, des que l'equipage y a gagne assez d'iles. */
