@@ -7673,7 +7673,7 @@ if (typeof module !== 'undefined') module.exports = CHASSES;
 
 ;
 // La maitrise des personnages : trois defis pour chacun, qui donnent un titre, une couleur et une pose. Rien qui change un combat. Fonctions pures.
-// p.exploits : { id: { v (combats gagnes avec lui), r (vrai : la grande victoire est faite), couleur, pose } }. Les techniques reussies sont deja comptees dans sa maitrise, voir maitrise.js.
+// p.exploits : { id: { v (combats gagnes avec lui), r (vrai : la grande victoire est faite), couleur, pose } }. couleur : celle qu'il a choisie, ou 'aucune' s'il a enleve la sienne. Les techniques reussies sont deja comptees dans sa maitrise, voir maitrise.js.
 var EXPLOITS = (function (D, R, HISTOIRE) {
   'use strict';
 
@@ -7683,10 +7683,11 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
   const titre = (id) => { const { nom, style } = D.PERSOS[id]; return `${NOMS[style]} ${VOYELLES.test(nom) ? 'd\'' : 'de '}${nom}`; };
   /** Les couleurs dont il peut s'entourer, une fois le deuxieme defi reussi. */
   const COULEURS = { or: { nom: 'Or', teinte: '#ffcf4a' }, azur: { nom: 'Azur', teinte: '#55c8ff' }, ecarlate: { nom: 'Écarlate', teinte: '#ff5a4a' }, jade: { nom: 'Jade', teinte: '#4fe08c' }, pourpre: { nom: 'Pourpre', teinte: '#c07bff' }, neige: { nom: 'Neige', teinte: '#f4fbff' }, ombre: { nom: 'Ombre', teinte: '#5a3be8', ou: 'Thriller Bark' } }; // ou : le donjon qui la donne, au lieu du defi (ombres.js)
+  const AUCUNE = 'aucune'; // il a enleve l'aura qu'il portait d'office
   /** Celui qu'il doit battre : son rival dans l'histoire, ou null ; alors, n'importe quel grand nom. */
   const rivalDe = (id) => { const r = HISTOIRE.RENCONTRES.find((x) => (x[0] === id && D.jouable(x[1])) || (x[1] === id && D.jouable(x[0]))); return r ? (r[0] === id ? r[1] : r[0]) : null; };
   const entier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
-  const brut = (p, id) => { const e = (p.exploits || {})[id] || {}; return { v: entier(e.v, VICTOIRES) ? e.v : 0, r: e.r === true, couleur: Object.hasOwn(COULEURS, e.couleur || '') ? e.couleur : null, pose: e.pose === true }; };
+  const brut = (p, id) => { const e = (p.exploits || {})[id] || {}; return { v: entier(e.v, VICTOIRES) ? e.v : 0, r: e.r === true, couleur: Object.hasOwn(COULEURS, e.couleur || '') || e.couleur === AUCUNE ? e.couleur : null, pose: e.pose === true }; };
   const coupsDe = (m) => Object.entries((m && m.maitrise) || {}).reduce((s, [cle, n]) => s + (cle === 'attaque' || cle === 'bousculer' ? 0 : n), 0);
   /** Ses trois defis : [{ cle, nom, texte, fait, but, prix, reussi }]. m : lui, dans la partie. */
   function defis(p, m) {
@@ -7707,12 +7708,15 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
     const exploits = { ...(p.exploits || {}), ...Object.fromEntries(nous.map((u) => { const e = brut(p, u.id); return [u.id, { v: Math.min(VICTOIRES, e.v + 1), ...(e.r || (u.pv > 0 && battu(u.id)) ? { r: true } : {}), ...(e.couleur ? { couleur: e.couleur } : {}), ...(e.pose ? { pose: true } : {}) }]; })) }, q = { ...p, exploits, equipage: apres };
     const de = (la, id) => { const m = la.equipage.find((y) => y.id === id); return m ? defis(la, m).filter((d) => d.reussi).map((d) => d.cle) : []; }; return { exploits, neufs: nous.flatMap((u) => { const avant = de(p, u.id); return de(q, u.id).filter((cle) => !avant.includes(cle)).map((cle) => ({ id: u.id, cle })); }) };
   }
-  /** Ce qu'il porte : { couleur, pose }, si c'est bien gagne. */
-  function tenue(p, id) { const m = p.exploits && p.exploits[id] && p.equipage.find((x) => x.id === id); if (!m) return { couleur: null, pose: false }; const e = brut(p, id); return { couleur: e.couleur && teint(p, m, e.couleur) ? e.couleur : null, pose: e.pose && e.r }; }
+  /** Ce qu'il porte : { couleur, pose }, si c'est bien gagne. L'aura d'Ombre se porte d'office des qu'elle est gagnee : la page ou l'on choisit n'ouvre qu'au Nouveau Monde, bien apres Thriller Bark. */
+  function tenue(p, id) {
+    const m = p.equipage.find((x) => x.id === id); if (!m) return { couleur: null, pose: false }; const e = brut(p, id), pose = e.pose && e.r; if (e.couleur === AUCUNE) return { couleur: null, pose };
+    return { couleur: e.couleur && teint(p, m, e.couleur) ? e.couleur : teint(p, m, 'ombre') ? 'ombre' : null, pose };
+  }
   /** Change sa tenue. La meme partie si ce n'est pas encore gagne. */
   function porter(p, id, { couleur, pose }) {
     const m = p.equipage.find((x) => x.id === id), e = brut(p, id); if (!m) return p; const c = couleur !== undefined && (couleur === null || (Object.hasOwn(COULEURS, couleur) && teint(p, m, couleur))), q = pose !== undefined && (!pose || e.r); if (!c && !q) return p;
-    const neuf = { ...e, ...(c ? { couleur } : {}), ...(q ? { pose } : {}) }; return { ...p, exploits: { ...(p.exploits || {}), [id]: { v: neuf.v, ...(neuf.r ? { r: true } : {}), ...(neuf.couleur ? { couleur: neuf.couleur } : {}), ...(neuf.pose ? { pose: true } : {}) } } };
+    const neuf = { ...e, ...(c ? { couleur: couleur || (teint(p, m, 'ombre') ? AUCUNE : null) } : {}), ...(q ? { pose } : {}) }; return { ...p, exploits: { ...(p.exploits || {}), [id]: { v: neuf.v, ...(neuf.r ? { r: true } : {}), ...(neuf.couleur ? { couleur: neuf.couleur } : {}), ...(neuf.pose ? { pose: true } : {}) } } };
   }
   /** Les titres deja gagnes : la clef de surnom de chacun. */
   const CLE = 'm_', titres = (p) => Object.keys(p.exploits || {}).filter((id) => Object.hasOwn(D.PERSOS, id) && brut(p, id).v >= VICTOIRES).map((id) => CLE + id);
@@ -8418,7 +8422,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   function face(p) {
     const a = lire(p), q = { ...p, equipe: a.equipe };
     if (a.genre === 'reflet') { const places = p.formation ? P.placesDe(q) : {}; return { nom: 'Ton reflet', gens: a.equipe.map((id) => { const { place, ...m } = P.combattant(q, id), ou = places[id]; return ou ? { ...m, case: [R.COLS - 1 - ou[0], ou[1]] } : m; }) }; }
-    if (a.genre === 'amis') return { nom: 'L\'autre bord', gens: a.eux.map((id) => ({ ...P.membre(p, id), dons: DONS.actifs(P.membre(p, id)) })) };
+    if (a.genre === 'amis') return { nom: 'L\'autre bord', gens: a.eux.map((id) => { const { place, ...m } = P.combattant({ ...p, equipe: a.eux }, id); return m; }) };
     return rival(p) || { nom: '', gens: [] };
   }
 

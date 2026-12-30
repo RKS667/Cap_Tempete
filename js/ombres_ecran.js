@@ -29,7 +29,7 @@ var OMBRES_ECRAN = (function (D, R, P, OMBRES, EVOLUTIONS, DONS, CAUCHEMAR) {
       apres: (g) => (g.tombees.length ? `${g.tombees.length > 1 ? 'Ombres effacées' : 'Ombre effacée'} : ${g.tombees.map((id) => D.PERSOS[id].nom).join(', ')}.` : ''),
       combat: (p, c) => ({ k: c.fait, titre: `${OMBRES.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 4 }),
       perdu: (c) => `La brume te recrache sur le quai. ${c.fait ? `Tu as tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${OMBRES.TOTAL}.` : 'La première tombe se referme en ricanant.'} Les ombres sont retournées à leurs corps.`,
-      fin: (g) => ({ titre: 'Le jour se lève !', mots: 'Moria tombe, et toutes les ombres s\'envolent. La tienne hésite, regarde derrière elle, et reste.', lots: [[CAUCHEMAR.lire(g.cauchemar).nom, `${texteDe(g.cauchemar)} Pour ${D.PERSOS[g.lui].nom}, pendant 24 heures.`], ...(g.teint ? [['L\'aura d\'Ombre', `Des flammes noires autour de ${D.PERSOS[g.lui].nom}, à mettre dans La maîtrise.`]] : []), ...(g.premiere ? [['Un surnom', '« Le Maître des Ombres », pour ton affiche.']] : [])] }),
+      fin: (g) => ({ titre: 'Le jour se lève !', mots: 'Moria tombe, et toutes les ombres s\'envolent. La tienne hésite, regarde derrière elle, et reste.', lots: [[CAUCHEMAR.lire(g.cauchemar).nom, `${texteDe(g.cauchemar)} Pour ${D.PERSOS[g.lui].nom}, pendant 24 heures.`], ...(g.teint ? [['L\'aura d\'Ombre', `Des flammes noires autour de ${D.PERSOS[g.lui].nom}, dès maintenant, au Classé aussi.`]] : []), ...(g.premiere ? [['Un surnom', '« Le Maître des Ombres », pour ton affiche.']] : [])] }),
     };
   };
   return { fiche };

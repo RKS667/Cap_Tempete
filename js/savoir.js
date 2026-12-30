@@ -251,7 +251,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Le Colisée, à Dressrosa', 'Un tournoi de six combats. La première victoire donne un fruit du démon. Toutes les suivantes, un coffre avec un personnage, et des berrys.', 'trophee'],
         ['Enies Lobby', 'Dix combats. Après chacun, tu choisis une amélioration. Au bout : l\'Éveil du Haki de l\'Armement.', 'pvp'],
         ['Skypiea', 'Quatre salles qui changent les règles, puis Ener. Au bout : l\'Éveil du Haki de l\'Observation.', 'divin'],
-        ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],
+        ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : l\'aura d\'Ombre, pour toujours, et un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],
       ] },
       { nom: 'Le Haki éveillé', regles: [
         ['L\'Armement', '+12\u00a0% d\'attaque, et des éclairs noirs autour du personnage.', 'epee'],

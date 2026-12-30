@@ -83,7 +83,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   function face(p) {
     const a = lire(p), q = { ...p, equipe: a.equipe };
     if (a.genre === 'reflet') { const places = p.formation ? P.placesDe(q) : {}; return { nom: 'Ton reflet', gens: a.equipe.map((id) => { const { place, ...m } = P.combattant(q, id), ou = places[id]; return ou ? { ...m, case: [R.COLS - 1 - ou[0], ou[1]] } : m; }) }; }
-    if (a.genre === 'amis') return { nom: 'L\'autre bord', gens: a.eux.map((id) => ({ ...P.membre(p, id), dons: DONS.actifs(P.membre(p, id)) })) };
+    if (a.genre === 'amis') return { nom: 'L\'autre bord', gens: a.eux.map((id) => { const { place, ...m } = P.combattant({ ...p, equipe: a.eux }, id); return m; }) };
     return rival(p) || { nom: '', gens: [] };
   }
 

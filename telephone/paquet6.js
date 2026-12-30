@@ -8799,7 +8799,7 @@ var OMBRES_ECRAN = (function (D, R, P, OMBRES, EVOLUTIONS, DONS, CAUCHEMAR) {
       apres: (g) => (g.tombees.length ? `${g.tombees.length > 1 ? 'Ombres effacées' : 'Ombre effacée'} : ${g.tombees.map((id) => D.PERSOS[id].nom).join(', ')}.` : ''),
       combat: (p, c) => ({ k: c.fait, titre: `${OMBRES.TOURS[c.fait].nom} : ${nomDe(c.gens[c.fait][0])}`, chef: c.fait >= 4 }),
       perdu: (c) => `La brume te recrache sur le quai. ${c.fait ? `Tu as tenu ${c.fait} combat${c.fait > 1 ? 's' : ''} sur ${OMBRES.TOTAL}.` : 'La première tombe se referme en ricanant.'} Les ombres sont retournées à leurs corps.`,
-      fin: (g) => ({ titre: 'Le jour se lève !', mots: 'Moria tombe, et toutes les ombres s\'envolent. La tienne hésite, regarde derrière elle, et reste.', lots: [[CAUCHEMAR.lire(g.cauchemar).nom, `${texteDe(g.cauchemar)} Pour ${D.PERSOS[g.lui].nom}, pendant 24 heures.`], ...(g.teint ? [['L\'aura d\'Ombre', `Des flammes noires autour de ${D.PERSOS[g.lui].nom}, à mettre dans La maîtrise.`]] : []), ...(g.premiere ? [['Un surnom', '« Le Maître des Ombres », pour ton affiche.']] : [])] }),
+      fin: (g) => ({ titre: 'Le jour se lève !', mots: 'Moria tombe, et toutes les ombres s\'envolent. La tienne hésite, regarde derrière elle, et reste.', lots: [[CAUCHEMAR.lire(g.cauchemar).nom, `${texteDe(g.cauchemar)} Pour ${D.PERSOS[g.lui].nom}, pendant 24 heures.`], ...(g.teint ? [['L\'aura d\'Ombre', `Des flammes noires autour de ${D.PERSOS[g.lui].nom}, dès maintenant, au Classé aussi.`]] : []), ...(g.premiere ? [['Un surnom', '« Le Maître des Ombres », pour ton affiche.']] : [])] }),
     };
   };
   return { fiche };
@@ -9578,7 +9578,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Le Colisée, à Dressrosa', 'Un tournoi de six combats. La première victoire donne un fruit du démon. Toutes les suivantes, un coffre avec un personnage, et des berrys.', 'trophee'],
         ['Enies Lobby', 'Dix combats. Après chacun, tu choisis une amélioration. Au bout : l\'Éveil du Haki de l\'Armement.', 'pvp'],
         ['Skypiea', 'Quatre salles qui changent les règles, puis Ener. Au bout : l\'Éveil du Haki de l\'Observation.', 'divin'],
-        ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],
+        ['Thriller Bark', 'Un seul des tiens entre, avec les ombres des vaincus. Au bout : l\'aura d\'Ombre, pour toujours, et un passif de plus pendant 24 heures. Il change chaque semaine.', 'fruit_yami'],
       ] },
       { nom: 'Le Haki éveillé', regles: [
         ['L\'Armement', '+12\u00a0% d\'attaque, et des éclairs noirs autour du personnage.', 'epee'],
@@ -10662,7 +10662,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 23:31' };
+var EDITION = { version: '2026-12-30 23:55' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
