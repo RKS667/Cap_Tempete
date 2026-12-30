@@ -274,7 +274,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Le voyage de la semaine', 'Les mêmes îles pour tous les joueurs, au niveau 40, et un classement. Il change chaque lundi.', 'trophee'],
       ] },
       { nom: 'Laugh Tale', regles: [
-        ['La route de Laugh Tale', 'Quatre pierres rouges à lire : 50 étoiles de revanche, 5 paliers du Log Pose fou, le fond d\'Impel Down, 3 paliers sur un boss de la semaine.', 'quetes'],
+        ['La route de Laugh Tale', 'Quatre pierres rouges à lire : 50 étoiles de revanche, 5 paliers du Log Pose fou, 3 fois le fond d\'Impel Down, 3 paliers sur un boss de la semaine.', 'quetes'],
         ['La dernière île', 'Les trois combats les plus durs du jeu, à la suite, avec trois équipes différentes. Une défaite, et on recommence tout.', 'pvp'],
         ['Au bout', 'Un Souverain au choix, et le Haki des Rois autour de ton équipe.', 'divin'],
       ] },

@@ -6266,7 +6266,7 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   const PIERRES = [
     { cle: 'etoiles', nom: 'La pierre des étoiles', faire: 'étoiles de revanche', but: 50, de: (p) => ETOILES.compter(p) },
     { cle: 'voyage', nom: 'La pierre du Log Pose', faire: 'paliers du Log Pose fou', but: 5, de: (p) => LOGPOSE.lire(p).gagnes },
-    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fond d\'Impel Down', but: 1, de: (p) => DONJON.lire(p).reussies },
+    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fonds d\'Impel Down', but: 3, de: (p) => DONJON.lire(p).reussies },
     { cle: 'geant', nom: 'La pierre du géant', faire: 'paliers sur un boss de la semaine', but: 3, de: (p) => COLOSSE.lire(p).sommet },
   ];
   /**
@@ -9601,7 +9601,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Le voyage de la semaine', 'Les mêmes îles pour tous les joueurs, au niveau 40, et un classement. Il change chaque lundi.', 'trophee'],
       ] },
       { nom: 'Laugh Tale', regles: [
-        ['La route de Laugh Tale', 'Quatre pierres rouges à lire : 50 étoiles de revanche, 5 paliers du Log Pose fou, le fond d\'Impel Down, 3 paliers sur un boss de la semaine.', 'quetes'],
+        ['La route de Laugh Tale', 'Quatre pierres rouges à lire : 50 étoiles de revanche, 5 paliers du Log Pose fou, 3 fois le fond d\'Impel Down, 3 paliers sur un boss de la semaine.', 'quetes'],
         ['La dernière île', 'Les trois combats les plus durs du jeu, à la suite, avec trois équipes différentes. Une défaite, et on recommence tout.', 'pvp'],
         ['Au bout', 'Un Souverain au choix, et le Haki des Rois autour de ton équipe.', 'divin'],
       ] },
@@ -10662,7 +10662,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 22:54' };
+var EDITION = { version: '2026-12-30 23:13' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

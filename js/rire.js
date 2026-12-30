@@ -7,7 +7,7 @@ var RIRE = (function (D, R, P, N, X, DANGER, ETOILES, LOGPOSE, COLOSSE, DONJON, 
   const PIERRES = [
     { cle: 'etoiles', nom: 'La pierre des étoiles', faire: 'étoiles de revanche', but: 50, de: (p) => ETOILES.compter(p) },
     { cle: 'voyage', nom: 'La pierre du Log Pose', faire: 'paliers du Log Pose fou', but: 5, de: (p) => LOGPOSE.lire(p).gagnes },
-    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fond d\'Impel Down', but: 1, de: (p) => DONJON.lire(p).reussies },
+    { cle: 'enfer', nom: 'La pierre des enfers', faire: 'fonds d\'Impel Down', but: 3, de: (p) => DONJON.lire(p).reussies },
     { cle: 'geant', nom: 'La pierre du géant', faire: 'paliers sur un boss de la semaine', but: 3, de: (p) => COLOSSE.lire(p).sommet },
   ];
   /**
