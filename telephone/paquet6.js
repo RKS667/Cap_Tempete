@@ -2851,9 +2851,11 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   // --- entrees ---------------------------------------------------------------
   /** Vrai si la case c, sous le pointeur, doit l'emporter sur le perso u dessine par-dessus. deborde : on ne touche de lui que ce qu'un geant a de plus qu'un homme. */
   function caseAvantPerso(c, u, deborde) {
-    const visable = (q) => S.surbrillance.cibles.has(cleCase(q)) || S.surbrillance.allies.has(cleCase(q)); if (visable(u)) return false;
-    if (visable(c)) return true;
-    const occupant = R.uniteEn(S.e, c.x, c.y), libre = !occupant && S.surbrillance.deplacements.has(cleCase(c));
+    const cle = S.tour && S.tour.cle, sert = (q) => !cle || cle === 'bousculer' || Boolean(viseePour(unite(S.e.actif), cle, q.x, q.y)); // un allie a portee d'un tir n'en est pas la cible : sa case ne compte que si le coup y touche quelqu'un
+    const visable = (q) => (S.surbrillance.cibles.has(cleCase(q)) || S.surbrillance.allies.has(cleCase(q))) && sert(q), occupant = R.uniteEn(S.e, c.x, c.y);
+    if (mien(u) && occupant && !mien(occupant) && S.surbrillance.cibles.has(cleCase(u)) && visable(c)) return true;
+    if (visable(u)) return false; if (visable(c)) return true;
+    const libre = !occupant && S.surbrillance.deplacements.has(cleCase(c));
     if (libre && deborde) return true;
     return mien(u) && Boolean(libre || (occupant && !mien(occupant)));
   }
@@ -10669,7 +10671,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 03:16' };
+var EDITION = { version: '2026-12-30 03:46' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
