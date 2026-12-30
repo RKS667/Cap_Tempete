@@ -3601,7 +3601,7 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
 
   const ILE = 'gueule', DESCENTES = 3, PAUSE = 60 * 60 * 1000; // trois descentes, puis une heure, comme les coffres
   const PLAFOND = 80, TREMPE = [0.3, 6], PAS = 0.02, SOINS = 1.15, DIVIN = 1.12, PLATEAU = 30, SOMMET = { des: 40, pente: 0.01 }, INONDE = 14, UN_FRUIT_SUR = 12; // SOINS, DIVIN : ce qu'un soigneur ou un Divin dans l'equipe ajoutent au danger, qui ne compte que les PV et les coups ; PLATEAU : au-dela de ce niveau, le danger voulu ne monte plus, sinon les meilleures equipes seraient punies ; SOMMET : passe le niveau `des`, il baisse un peu a chaque niveau, car les talents de maitre des gardiens ne se lisent ni dans leurs PV ni dans leurs coups ; TREMPE : ce qui peut multiplier les PV et l'attaque de tout l'etage, pour lui donner son danger ; INONDE : la manche ou la mer s'infiltre, rien ne traine. Plus tot tout en bas, voir eau ; UN_FRUIT_SUR : la premiere descente complete en donne un a coup sur, les autres une fois sur tant
-  const GARDE = { bornes: [0.75, 1.5], tot: 4, loin: 6, relache: 0.93, renfort: 1.04, fond: 1.1 }; // la garde suit le joueur : battu dans les premiers etages (tot), elle se relache ; alle loin, elle se renforce, et bien plus s'il a vide le grand coffre. Elle multiplie le danger, et le sac avec
+  const GARDE = { bornes: [0.45, 1.5], baisses: [0.4, 0.2, 0.1, 0.05, 0.03, 0.025, 0.02, 0.015], loin: 6, renfort: 1.04, fond: 1.1, fin: 1000 }; // la garde suit le joueur, a tous les etages a la fois. baisses : ce qu'elle perd a chaque defaite, selon l'etage ou l'on tombe, a peu pres moitie moins a chaque marche ; les defaites s'ajoutent. Remonte de loin, elle se renforce, et bien plus une fois le grand coffre vide : c'est ce qui l'arrete la ou le joueur gagne de temps en temps, sans jamais le renvoyer d'un coup aux premiers etages. Elle multiplie le danger, et le sac avec. fin : son pas, au millieme, sinon les petites baisses se perdraient dans l'arrondi
   const NAVIRE = { ecus: (n) => 40 + 13 * n, planches: 4 }, VIDE = Object.freeze({ ecus: 0, planches: 0, pieces: 0, offertes: 0 }); // NAVIRE : ce que laisse un navire ordinaire de ce niveau. Les gains se comptent en navires. Aucun donjon ne donne de pieces d'evolution : `pieces` reste dans le sac pour les descentes commencees avant
 
   const geolier = ['marine_recrue', 'Geôlier', 'geolier'], sabreur = ['marine_sabreur', 'Gardien-chef', 'geolier'], blugori = ['hache', 'Blugori', 'blugori'], detenu = ['pirate_recrue', 'Détenu'], tireur = ['pirate_tireur', 'Détenu'], brute = ['hache', 'Détenu enragé'], danseur = ['pirate_recrue', 'Newkama', 'newkama'], danseuse = ['pirate_tireur', 'Newkama', 'newkama'], oublie = ['hache', 'Sans nom', 'cauchemar'], perdue = ['pirate_tireur', 'Sans nom', 'cauchemar'];
@@ -3662,10 +3662,11 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   }
   /** Combien la garde pese aujourd'hui : 1 au depart. */
   const gardeDe = (p) => { const { garde } = p.donjon || NEUF, [bas, haut] = GARDE.bornes; return garde >= bas && garde <= haut ? garde : 1; };
-  /** La garde d'apres, quand on a pris n etages. battu : au suivant, le sac est reste en bas. */
-  function resserrer(p, n, battu) {
-    const f = n === DERNIER ? GARDE.fond : n >= GARDE.loin ? GARDE.renfort : battu && n < GARDE.tot ? GARDE.relache : 1, [bas, haut] = GARDE.bornes; return Math.round(Math.min(haut, Math.max(bas, gardeDe(p) * f)) * 100) / 100;
-  }
+  const peser = (g) => { const [bas, haut] = GARDE.bornes; return Math.round(Math.min(haut, Math.max(bas, g)) * GARDE.fin) / GARDE.fin; };
+  /** La garde d'apres une remontee, quand on a pris n etages. */
+  const resserrer = (p, n) => peser(n === DERNIER ? gardeDe(p) * GARDE.fond : n >= GARDE.loin ? gardeDe(p) * GARDE.renfort : gardeDe(p));
+  /** La garde d'apres une defaite, quand on avait pris n etages : on est tombe au suivant. */
+  const relacher = (p, n) => peser(gardeDe(p) * (1 - GARDE.baisses[n]));
   const garder = (p, plus) => ({ ...p, donjon: { ...lire(p), ...plus } });
   /** Il s'ouvre quand l'histoire de l'ile est finie. */
   const ouvert = (p) => E.contee(p, ILE);
@@ -3722,7 +3723,7 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   const finir = (p, plus, maintenant) => garder(p, { ...plus, cours: null, derniere: maintenant });
   /** Le jeu s'etait ferme en plein combat. La premiere fois, on le reprend du debut ; la seconde, c'est une defaite. Renvoie { p, issue } : issue vaut null, « reprise » ou « perdue ». */
   function reprendre(p, maintenant = Date.now()) {
-    const { cours } = lire(p); if (!cours || !cours.engage) return { p, issue: null }; return cours.coupee ? { p: perdre(p, maintenant), issue: 'perdue' } : { p: garder(p, { cours: { ...cours, engage: false, coupee: true } }), issue: 'reprise' };
+    const { cours } = lire(p); if (!cours || !cours.engage) return { p, issue: null }; return cours.coupee ? { p: perdre(p, maintenant, false), issue: 'perdue' } : { p: garder(p, { cours: { ...cours, engage: false, coupee: true } }), issue: 'reprise' };
   }
   /** Le fruit du grand coffre, tout en bas. */
   function fruitDuFond(p, reussies) {
@@ -3738,10 +3739,10 @@ var DONJON = (function (D, R, P, N, E, ARENES, DANGER, CHASSE, FRUITIER, LIEUX, 
   }
   /** On remonte avec le sac. Renvoie { p, sac, payes }. La meme partie si le combat est engage ou si personne n'est descendu. */
   function remonter(p, maintenant = Date.now()) { const { cours } = lire(p); if (!cours || cours.engage) return { p, sac: VIDE, payes: [] }; const r = verser(finir(p, { garde: resserrer(p, cours.fait) }, maintenant), cours.sac); return { p: r.partie, sac: cours.sac, payes: r.payes }; }
-  /** Battus : le sac reste en bas. */
-  const perdre = (p, maintenant = Date.now()) => { const { cours } = lire(p); return finir(p, cours ? { garde: resserrer(p, cours.fait, true) } : {}, maintenant); };
+  /** Le sac reste en bas. battu : au combat, et la garde se relache. Un abandon ou un jeu ferme deux fois ne la change pas, sinon il suffirait d'entrer et de sortir pour la faire tomber. */
+  const perdre = (p, maintenant = Date.now(), battu = true) => { const { cours } = lire(p); return finir(p, cours && battu ? { garde: relacher(p, cours.fait) } : {}, maintenant); };
 
-  return { ILE, DESCENTES, PAUSE, INONDE, ETAGES, DERNIER, VIDE, lire, ouvert, passages, preparer, gain, entrer, etage, lieu, combat, engager, reprendre, gagner, remonter, perdre };
+  return { ILE, DESCENTES, PAUSE, INONDE, BAISSES: GARDE.baisses, ETAGES, DERNIER, VIDE, lire, ouvert, passages, preparer, gain, entrer, etage, lieu, combat, engager, reprendre, gagner, remonter, perdre };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CHASSE !== 'undefined' ? CHASSE : require('./chasse.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
 if (typeof module !== 'undefined') module.exports = DONJON;
 
@@ -5606,13 +5607,15 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
 
   const TIC = 1000, GRAINE = 5, ORDRE = ['ecus', 'planches', 'pieces', 'offertes'];
   const REGLES = [
-    ['fleche', 'Plus tu descends, plus c\'est dur, et plus le sac se remplit.'], ['sac', 'Après chaque étage, tu remontes avec le sac, ou tu continues.'], ['alerte', 'Une défaite ou un abandon, et tout le sac reste en bas.'], ['equipage', 'L\'équipe ne change plus avant la remontée.'], ['cap', 'La garde te suit : va loin, elle se renforce et le sac grossit. Perds tôt, elle se relâche.'],
+    ['fleche', 'Plus tu descends, plus c\'est dur, et plus le sac se remplit.'], ['sac', 'Après chaque étage, tu remontes avec le sac, ou tu continues.'], ['alerte', 'Une défaite ou un abandon, et tout le sac reste en bas.'], ['equipage', 'L\'équipe ne change plus avant la remontée.'], ['cap', 'Chaque défaite affaiblit tous les étages, surtout si tu tombes tôt, et le sac maigrit. Va loin, et la garde se renforce.'],
   ];
   const duree = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, '0')}` : `${s} s`; };
   /** « Étage 5,5 ». Le dernier n'a pas de numero. */
   const nomEtage = (k) => (DONJON.ETAGES[k].num ? `étage ${DONJON.ETAGES[k].num}` : 'fond sans nom'), majuscule = (t) => t[0].toUpperCase() + t.slice(1);
   /** Ce que pese la garde, si elle a change : « Garde renforcée : +12 % de danger, et de butin ». */
-  const direGarde = (g) => { const n = Math.round((g - 1) * 100); return n ? `${n > 0 ? 'Garde renforcée' : 'Garde relâchée'} : ${n > 0 ? '+' : '−'}${Math.abs(n)} % de danger, et de butin.` : null; };
+  const direGarde = (g) => { const n = Math.round((g - 1) * 100); return n ? `${n > 0 ? 'Garde renforcée' : 'Garde relâchée'} : ${n > 0 ? '+' : '−'}${Math.abs(n)} % de danger à tous les étages, et de butin.` : null; };
+  /** Ce que la defaite vient de changer : « La garde se relâche : 20 % de danger en moins à tous les étages. » avant, apres : son poids. Au demi pour cent pres. */
+  const direRelache = (avant, apres) => { const n = Math.round((1 - apres / avant) * 200) / 2; return n > 0 ? `La garde se relâche : ${String(n).replace('.', ',')} % de danger en moins à tous les étages.` : 'La garde est déjà au plus bas.'; };
   const vide = (sac) => ORDRE.every((k) => !sac[k]);
 
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix: { ecus, planches, pieces, tournees }, equipage, sortir, fruit(cle), quitter }. */
@@ -5666,8 +5669,8 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
       if (g.fini) { fond(g); return; } jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); palier({ arrivee: g.gain });
     }
     function perdu(p, x, issue) {
-      const { sac } = DONJON.lire(p).cours, q = DONJON.perdre(p); jeu.avancer(issue === 'defaite' ? jeu.lecon(q, x.niveau) : q); avant = null;
-      ctx.ecranDefaite(() => grille(), jeu.sortir, `On vous remonte par le col, et on vous pose devant la grille. ${vide(sac) ? 'Le sac était vide, au moins.' : 'Le sac est resté en bas.'}`, vide(sac) ? null : el('p', { classe: 'sac-perdu' }, el('b', {}, 'Perdu : '), ...butin(sac)));
+      const { cours: { sac }, garde } = DONJON.lire(p), battu = issue === 'defaite', q = DONJON.perdre(p, Date.now(), battu); jeu.avancer(battu ? jeu.lecon(q, x.niveau) : q); avant = null;
+      ctx.ecranDefaite(() => grille(), jeu.sortir, `On vous remonte par le col, et on vous pose devant la grille. ${vide(sac) ? 'Le sac était vide, au moins.' : 'Le sac est resté en bas.'}`, el('div', {}, vide(sac) ? null : el('p', { classe: 'sac-perdu' }, el('b', {}, 'Perdu : '), ...butin(sac)), battu ? el('p', { classe: 'descente-garde' }, direRelache(garde, DONJON.lire(q).garde)) : null));
     }
 
     // --- la remontee ------------------------------------------------------------------------------------
@@ -5710,7 +5713,7 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
   function ligne(el, p, ouvrir) {
     if (!DONJON.ouvert(p)) return null; const { restantes, attente } = DONJON.passages(p); return el('div', { classe: 'donjon-ligne' }, el('p', {}, el('b', {}, 'Le donjon. '), restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}.` : `Rouvre dans ${duree(attente)}.`), el('button', { classe: 'petit', clic: ouvrir }, 'Descendre'));
   }
-  return { creer, ligne, enseigne, presenter, duree };
+  return { creer, ligne, enseigne, presenter, duree, direRelache };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONJON !== 'undefined' ? DONJON : require('./donjon.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
 if (typeof module !== 'undefined') module.exports = DESCENTE;
 
@@ -9680,6 +9683,7 @@ var SAVOIR = (function (MEMENTO) {
     { nom: 'Les donjons', ico: 'verrou', bref: 'Des suites de combats sans repos. Ils s\'ouvrent quand l\'histoire de leur île est finie.', parties: [
       { nom: 'Les règles', regles: [
         ['Perdre', 'Une défaite, et tout est à refaire. Tu peux revenir autant que tu veux, sauf à Impel Down.', 'alerte'],
+        ['Perdre à Impel Down', 'Chaque défaite affaiblit tous les étages, et le sac avec : 40 % si tu tombes au 1, 20 % au 2, 10 % au 3, 5 % au 4, 3 % au 5, moins encore après. Un abandon ne compte pas. Vider le fond renforce la garde.', 'bouclier'],
         ['Les gains', 'Aucun donjon ne donne de pièces d\'évolution. Chacun a sa propre récompense.', 'piece'],
       ] },
       { nom: 'Les cinq donjons', regles: [
@@ -10771,7 +10775,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 18:33' };
+var EDITION = { version: '2026-12-30 22:05' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

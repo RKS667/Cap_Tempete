@@ -4,13 +4,15 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
 
   const TIC = 1000, GRAINE = 5, ORDRE = ['ecus', 'planches', 'pieces', 'offertes'];
   const REGLES = [
-    ['fleche', 'Plus tu descends, plus c\'est dur, et plus le sac se remplit.'], ['sac', 'Après chaque étage, tu remontes avec le sac, ou tu continues.'], ['alerte', 'Une défaite ou un abandon, et tout le sac reste en bas.'], ['equipage', 'L\'équipe ne change plus avant la remontée.'], ['cap', 'La garde te suit : va loin, elle se renforce et le sac grossit. Perds tôt, elle se relâche.'],
+    ['fleche', 'Plus tu descends, plus c\'est dur, et plus le sac se remplit.'], ['sac', 'Après chaque étage, tu remontes avec le sac, ou tu continues.'], ['alerte', 'Une défaite ou un abandon, et tout le sac reste en bas.'], ['equipage', 'L\'équipe ne change plus avant la remontée.'], ['cap', 'Chaque défaite affaiblit tous les étages, surtout si tu tombes tôt, et le sac maigrit. Va loin, et la garde se renforce.'],
   ];
   const duree = (ms) => { const s = Math.ceil(ms / 1000), m = Math.floor(s / 60); return m ? `${m} min ${String(s % 60).padStart(2, '0')}` : `${s} s`; };
   /** « Étage 5,5 ». Le dernier n'a pas de numero. */
   const nomEtage = (k) => (DONJON.ETAGES[k].num ? `étage ${DONJON.ETAGES[k].num}` : 'fond sans nom'), majuscule = (t) => t[0].toUpperCase() + t.slice(1);
   /** Ce que pese la garde, si elle a change : « Garde renforcée : +12 % de danger, et de butin ». */
-  const direGarde = (g) => { const n = Math.round((g - 1) * 100); return n ? `${n > 0 ? 'Garde renforcée' : 'Garde relâchée'} : ${n > 0 ? '+' : '−'}${Math.abs(n)} % de danger, et de butin.` : null; };
+  const direGarde = (g) => { const n = Math.round((g - 1) * 100); return n ? `${n > 0 ? 'Garde renforcée' : 'Garde relâchée'} : ${n > 0 ? '+' : '−'}${Math.abs(n)} % de danger à tous les étages, et de butin.` : null; };
+  /** Ce que la defaite vient de changer : « La garde se relâche : 20 % de danger en moins à tous les étages. » avant, apres : son poids. Au demi pour cent pres. */
+  const direRelache = (avant, apres) => { const n = Math.round((1 - apres / avant) * 200) / 2; return n > 0 ? `La garde se relâche : ${String(n).replace('.', ',')} % de danger en moins à tous les étages.` : 'La garde est déjà au plus bas.'; };
   const vide = (sac) => ORDRE.every((k) => !sac[k]);
 
   /** ctx : outils des menus. jeu : { partie(), avancer, livrer, lecon, noter: { niveaux, maitrises, contrats }, prix: { ecus, planches, pieces, tournees }, equipage, sortir, fruit(cle), quitter }. */
@@ -64,8 +66,8 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
       if (g.fini) { fond(g); return; } jeu.noter.niveaux(g.montees); jeu.noter.maitrises(g.maitrises); SONS.jouer('parfait'); palier({ arrivee: g.gain });
     }
     function perdu(p, x, issue) {
-      const { sac } = DONJON.lire(p).cours, q = DONJON.perdre(p); jeu.avancer(issue === 'defaite' ? jeu.lecon(q, x.niveau) : q); avant = null;
-      ctx.ecranDefaite(() => grille(), jeu.sortir, `On vous remonte par le col, et on vous pose devant la grille. ${vide(sac) ? 'Le sac était vide, au moins.' : 'Le sac est resté en bas.'}`, vide(sac) ? null : el('p', { classe: 'sac-perdu' }, el('b', {}, 'Perdu : '), ...butin(sac)));
+      const { cours: { sac }, garde } = DONJON.lire(p), battu = issue === 'defaite', q = DONJON.perdre(p, Date.now(), battu); jeu.avancer(battu ? jeu.lecon(q, x.niveau) : q); avant = null;
+      ctx.ecranDefaite(() => grille(), jeu.sortir, `On vous remonte par le col, et on vous pose devant la grille. ${vide(sac) ? 'Le sac était vide, au moins.' : 'Le sac est resté en bas.'}`, el('div', {}, vide(sac) ? null : el('p', { classe: 'sac-perdu' }, el('b', {}, 'Perdu : '), ...butin(sac)), battu ? el('p', { classe: 'descente-garde' }, direRelache(garde, DONJON.lire(q).garde)) : null));
     }
 
     // --- la remontee ------------------------------------------------------------------------------------
@@ -108,6 +110,6 @@ var DESCENTE = (function (D, P, DONJON, DANGER, CARTOUCHE, BILAN, HISTOIRE, EVOL
   function ligne(el, p, ouvrir) {
     if (!DONJON.ouvert(p)) return null; const { restantes, attente } = DONJON.passages(p); return el('div', { classe: 'donjon-ligne' }, el('p', {}, el('b', {}, 'Le donjon. '), restantes ? `${CARTOUCHE.pluriel(restantes, 'descente')} sur ${DONJON.DESCENTES}.` : `Rouvre dans ${duree(attente)}.`), el('button', { classe: 'petit', clic: ouvrir }, 'Descendre'));
   }
-  return { creer, ligne, enseigne, presenter, duree };
+  return { creer, ligne, enseigne, presenter, duree, direRelache };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONJON !== 'undefined' ? DONJON : require('./donjon.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof CARTOUCHE !== 'undefined' ? CARTOUCHE : null, typeof BILAN !== 'undefined' ? BILAN : require('./bilan.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'));
 if (typeof module !== 'undefined') module.exports = DESCENTE;
