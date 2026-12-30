@@ -10742,7 +10742,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 05:46' };
+var EDITION = { version: '2026-12-30 05:55' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -11483,7 +11483,7 @@ var MOTS_MOBILE = (function () {
     ['Clique quand le cercle touche la bande', 'Touche l\'écran quand le cercle est dans la bande'],
     ['Clique une case bleue pour bouger, puis un ennemi pour le frapper.', 'Touche une case bleue pour bouger, un ennemi pour frapper. Garde le doigt posé : tu vois les dégâts avant.'],
     ['Maintiens Espace pour accélérer.', 'Garde le doigt posé pour accélérer.'],
-    ['Explore l\'île à pied : ZQSD, flèches ou clic pour marcher, E pour agir.', 'Explore l\'île à pied : le rond en bas à gauche fait marcher, et courir si tu le pousses à fond. Le bouton doré, à droite, sert à agir.'],
+    ['Explore l\'île à pied : ZQSD, flèches ou clic pour marcher, E pour agir.', 'Explore l\'île à pied : le rond en bas à gauche fait marcher. Pour courir, touche un endroit loin. Le bouton doré, à droite, sert à agir.'],
     ['Le journal de bord, touche J, garde', 'Le journal de bord garde'],
     ['prends quelqu\'un à la souris et pose-le sur la personne à remplacer. Échap te ramène en jeu.', 'garde le doigt sur quelqu\'un, puis glisse-le sur la personne à remplacer.'],
     ['Prends quelqu\'un à la souris et pose-le sur une case bleue.', 'Fais glisser quelqu\'un jusqu\'à une case bleue.'],
@@ -11503,7 +11503,7 @@ var MOTS_MOBILE = (function () {
     ['dès le premier clic.', 'dès que tu touches l\'écran.'],
     ['», avec tes téléchargements. Dans l\'autre navigateur :', '». Là où tu veux la reprendre :'],
     ['ou glisse le nouveau dessus.', 'ou garde le doigt sur le nouveau, puis glisse-le dessus.'],
-    ['Marche avec ZQSD, les flèches ou un clic. Majuscule pour courir, E pour agir.', 'Le rond en bas à gauche te fait marcher. Pousse-le à fond pour courir. Le bouton doré sert à agir.'],
+    ['Marche avec ZQSD, les flèches ou un clic. Majuscule pour courir, E pour agir.', 'Le rond en bas à gauche te fait marcher. Pour courir, touche un endroit loin. Le bouton doré sert à agir.'],
     ['Touche N : montre à Claude', 'Montre à Claude'],
     ['Recharge la page pour en profiter.', 'Touche « Recharger » pour en profiter.'],
     ['du jeu. Recharge la page, puis réessaie.', 'du jeu. Touche la flèche ronde de l\'écran titre, puis réessaie.'],
@@ -11615,11 +11615,11 @@ var DOIGT = (function () {
 if (typeof module !== 'undefined') module.exports = DOIGT;
 
 ;
-// La manette des iles : un rond en bas a gauche, sous le pouce. Elle tient les fleches du clavier a la place du joueur ; poussee a fond, elle fait courir.
+// La manette des iles : un rond en bas a gauche, sous le pouce. Elle tient les fleches du clavier a la place du joueur. On marche, meme poussee a fond : pour courir, on touche un endroit loin sur l'ile.
 var MANETTE = (function (DOIGT) {
   'use strict';
 
-  const MORTE = 0.24, COURSE = 0.84, REDITE = 110; // MORTE, COURSE : part du rayon ou l'on ne bouge pas encore, et ou l'on court ; REDITE : en ms, le jeu oublie les fleches a chaque dialogue, on les lui redit
+  const MORTE = 0.24, REDITE = 110; // MORTE : part du rayon ou l'on ne bouge pas encore ; REDITE : en ms, le jeu oublie les fleches a chaque dialogue, on les lui redit
   const FLECHES = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 
   /** Les fleches a tenir pour aller vers (x, y), le rayon valant 1 : huit directions egales, et rien pres du centre. */
@@ -11627,15 +11627,14 @@ var MANETTE = (function (DOIGT) {
     if (Math.hypot(x, y) < MORTE) return []; const angle = Math.round(Math.atan2(y, x) / (Math.PI / 4)) * Math.PI / 4, vers = [Math.round(Math.cos(angle)), Math.round(Math.sin(angle))];
     return Object.keys(FLECHES).filter((k) => FLECHES[k].some((pas, axe) => pas && pas === vers[axe]));
   }
-  const court = (x, y) => Math.hypot(x, y) >= COURSE;
 
   function creer() {
     const noeud = document.createElement('div'), bouton = document.createElement('i'); noeud.className = 'manette'; noeud.setAttribute('aria-hidden', 'true'); noeud.append(bouton); let tenue = null;
     const tenir = (voulues) => { tenue.touches.filter((k) => !voulues.includes(k)).forEach((k) => DOIGT.taper('keyup', k)); voulues.forEach((k) => DOIGT.taper('keydown', k, k, tenue.touches.includes(k))); tenue.touches = voulues; };
-    const lacher = () => { if (!tenue) return; tenir([]); clearInterval(tenue.redite); tenue.fin.abort(); tenue = null; noeud.classList.remove('tenue', 'course'); bouton.style.translate = ''; };
+    const lacher = () => { if (!tenue) return; tenir([]); clearInterval(tenue.redite); tenue.fin.abort(); tenue = null; noeud.classList.remove('tenue'); bouton.style.translate = ''; };
     const pousser = (ev) => {
-      const r = noeud.getBoundingClientRect(), rayon = r.width / 2, x = (ev.clientX - r.left) / rayon - 1, y = (ev.clientY - r.top) / rayon - 1, l = Math.max(1, Math.hypot(x, y)), vite = court(x, y);
-      bouton.style.translate = `${x / l * 62}% ${y / l * 62}%`; noeud.classList.toggle('course', vite); tenir([...fleches(x, y), ...(vite ? ['Shift'] : [])]);
+      const r = noeud.getBoundingClientRect(), rayon = r.width / 2, x = (ev.clientX - r.left) / rayon - 1, y = (ev.clientY - r.top) / rayon - 1, l = Math.max(1, Math.hypot(x, y));
+      bouton.style.translate = `${x / l * 62}% ${y / l * 62}%`; tenir(fleches(x, y));
     };
     noeud.addEventListener('pointerdown', (ev) => {
       if (tenue) return; ev.preventDefault(); ev.stopPropagation(); const fin = new AbortController(), suite = { signal: fin.signal, capture: true }, { pointerId } = ev, mien = (f) => (e) => { if (e.pointerId === pointerId) f(e); };
@@ -11650,7 +11649,7 @@ var MANETTE = (function (DOIGT) {
     const poser = () => { const hud = scene.querySelector(':scope > .ile-hud'); if (hud && !hud.querySelector('.manette')) hud.append(creer()); };
     new MutationObserver(poser).observe(scene, { childList: true }); poser();
   }
-  return { fleches, court, veiller };
+  return { fleches, veiller };
 })(typeof DOIGT !== 'undefined' ? DOIGT : require('./gestes.js'));
 if (typeof module !== 'undefined') module.exports = MANETTE;
 

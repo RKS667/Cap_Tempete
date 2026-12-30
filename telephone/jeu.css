@@ -111,7 +111,7 @@
 .manette { position: absolute; left: calc(var(--g) + 16 * var(--p)); bottom: calc(var(--sol) + 14 * var(--p)); width: calc(112 * var(--p)); height: calc(112 * var(--p)); border-radius: 50%; touch-action: none; background: radial-gradient(circle, rgba(20, 9, 4, .5) 0 54%, rgba(20, 9, 4, .28) 55% 100%); box-shadow: inset 0 0 0 calc(3 * var(--p)) rgba(255, 224, 150, .55), inset 0 0 0 calc(5 * var(--p)) rgba(36, 19, 12, .6); opacity: .82; }
 .manette::before { content: ''; position: absolute; inset: calc(-14 * var(--p)); border-radius: 50%; } /* un doigt vise large */
 .manette i { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #ffe9ae 0 12%, #f5c04a 34%, #b57a1c 74%, #6b4410); box-shadow: 0 0 0 calc(2 * var(--p)) #24130c, 0 calc(3 * var(--p)) 0 calc(1 * var(--p)) rgba(18, 8, 4, .55); pointer-events: none; }
-.manette.tenue { opacity: 1; } .manette.course { box-shadow: inset 0 0 0 calc(4 * var(--p)) #ffd95e, inset 0 0 0 calc(6 * var(--p)) rgba(36, 19, 12, .6), 0 0 calc(12 * var(--p)) rgba(255, 210, 90, .5); }
+.manette.tenue { opacity: 1; }
 .ile-hud:has(> .parole) > .manette, .ile-hud:has(> .voile-noir.ferme) > .manette { visibility: hidden; }
 
 /* --- la carte : des noms qu'on lit, et le ratelier a la taille d'un doigt --- */
