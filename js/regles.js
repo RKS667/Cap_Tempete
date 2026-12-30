@@ -5,7 +5,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const COLS = 8, LIGNES = 4, RETOUR = 3;
   const ELAN_MAX = 10, ELAN_DEPART = 3;
   const DISCORDE = 1.25; // un combattant blesse par son propre camp ne sait plus de qui se garder : il encaisse plus, jusqu'a la fin du combat
-  const SANS_ORDRES = { brise: { attaque: 0.2, defense: 2.8 }, houle: { attaque: 0.8, defense: 1.25 }, tempete: { attaque: 0.85, defense: 1.2 } }; // Auto contre un chef : sans personne pour les commander, les siens frappent moins fort et encaissent plus
+  const SANS_ORDRES = { brise: { attaque: 0.24, defense: 2.5 }, houle: { attaque: 0.88, defense: 1.14 }, tempete: { attaque: 0.9, defense: 1.13 } }; // Auto contre un chef : sans personne pour les commander, les siens frappent moins fort et encaissent plus
   const ELAN_SECONDE = 2; // elan gagne par le camp d'un grand chef qui se dechaine
   const PV_CHEF = 1.25; // le chef d'une ile encaisse plus
   // Coups annonces : les attaques d'au moins COUT_ANNONCE elan se preparent un tour a l'avance

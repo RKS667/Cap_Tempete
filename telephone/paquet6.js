@@ -2175,8 +2175,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   const ALLURE = { ennemi: 1.45, presse: 3 }; // tours ennemis un peu plus vifs ; Espace maintenu : avance rapide
   /** Ce que vaut l'equipe en Auto, face a un chef, a la difficulte choisie. */
   const sansOrdres = () => R.SANS_ORDRES[S.options.difficulte] || R.SANS_ORDRES.houle;
-  const seul = (geste) => HAKI.enAuto(geste, S.boss ? sansOrdres() : null, S.haki, S.options.difficulte), autoCoute = () => Boolean(S.boss || S.haki > 0); // ce que vaut un coup en Auto ici, et s'il y perd quelque chose
-  const coutSansOrdres = () => `−${Math.round((1 - seul('attaque')) * 100)} % de dégâts, +${Math.round((seul('defense') - 1) * 100)} % reçus`, direSansOrdres = () => `${S.haki > 0 ? 'Ici, tout le monde maîtrise le Haki. Sans tes ordres, l\'équipage se fait balayer' : 'Face à un chef, personne ne se bat bien sans tes ordres'} : ${coutSansOrdres()}.`;
+  const seul = (geste) => HAKI.enAuto(geste, S.boss ? sansOrdres() : null, S.haki, S.options.difficulte), autoCoute = () => seul('attaque') < 1 || seul('defense') > 1; // ce que vaut un coup en Auto ici, et s'il y perd quelque chose
+  const coutSansOrdres = () => [['attaque', 'de dégâts'], ['defense', 'reçus']].map(([geste, mot]) => { const n = Math.round((seul(geste) - 1) * 100); return `${n < 0 ? '−' : '+'}${Math.abs(n)} % ${mot}`; }).join(', '), direSansOrdres = () => `${S.haki > 0 ? 'Ici, tout le monde maîtrise le Haki. Sans tes ordres, l\'équipage se fait balayer' : 'Face à un chef, personne ne se bat bien sans tes ordres'} : ${coutSansOrdres()}.`;
   const { PRECISION } = HAKI;
   const TENUE = 400; // touche A gardee plus longtemps que ca, en ms : on ne voulait qu'un coup d'oeil
 
@@ -10651,7 +10651,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 00:39' };
+var EDITION = { version: '2026-12-30 01:08' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
