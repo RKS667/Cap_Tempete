@@ -262,7 +262,7 @@ var SAVOIR = (function (MEMENTO) {
     { nom: 'Le Log Pose', ico: 'boussole', bref: 'La suite de l\'aventure : de quoi jouer chaque jour, et les combats les plus durs.', parties: [
       { nom: 'Dès le Nouveau Monde', regles: [
         ['Les primes du jour', 'Trois petits défis, renouvelés à minuit. Les trois dans la journée paient en plus.', 'affiche'],
-        ['La maîtrise', 'Chaque personnage a trois défis. Ils donnent un titre, une couleur de contour et une pose. Rien de tout ça ne rend plus fort.', 'etoile'],
+        ['La maîtrise', 'Chaque personnage a trois défis. Ils donnent un titre, une couleur de contour et une pose. Tes adversaires du Classé voient ta couleur. Rien de tout ça ne rend plus fort.', 'etoile'],
         ['Les pavillons', 'Dès Marineford. Gagne une revanche avec quatre membres d\'un même équipage : son drapeau est à toi. Après Elbaf, il faut la troisième étoile.', 'drapeau'],
       ] },
       { nom: 'Après Elbaf', regles: [

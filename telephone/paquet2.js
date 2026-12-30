@@ -8675,6 +8675,9 @@ var FACE_A_FACE = (function () {
   const note = (n) => (NOTES.includes(n) ? n : 'rate'), estCase = (m) => Number.isInteger(m.x) && Number.isInteger(m.y);
   const BONS = { marche: estCase, retour: () => true, garde: () => true, transe: () => true, geste: (m) => estCase(m) && typeof m.cle === 'string' && m.cle.length < 60, parade: () => true, coup: () => true };
 
+  /** Ce que les deux combats doivent avoir de pareil : tout, sauf la couleur des contours. Ce n'est qu'un dessin, et un jeu plus ancien ne la connait pas. */
+  const comparable = (etat) => JSON.stringify(etat, (cle, v) => (cle === 'halo' ? undefined : v));
+
   /**
    * S'attable devant l'autre. canal : celui de rencontre.js. moi : 'joueur' (a gauche) ou 'ennemi'. nom : le sien. resumer(texte) : l'empreinte d'un etat.
    * issue() : null tant que rien n'interrompt le duel, puis { issue, cause }, vu d'ici. cause : 'abandon', 'silence', 'coupure', 'lent', 'desaccord', 'jamais' (il n'a jamais joue un coup).
@@ -8706,7 +8709,7 @@ var FACE_A_FACE = (function () {
         canal.envoyer({ t: 'parade', d: note(mienne), k: attaques }); const c = await attendre(['coup'], PARADE + MARGE); return c && { a: note(c.a), d: note(c.d) };
       },
       /** A la fin de chaque tour, les deux combats doivent etre les memes. */
-      verifier(n, etat) { if (issue) return; const h = resumer(JSON.stringify(etat)); miennes.set(n, h); canal.envoyer({ t: 'empreinte', n, h }); comparer(n); },
+      verifier(n, etat) { if (issue) return; const h = resumer(comparable(etat)); miennes.set(n, h); canal.envoyer({ t: 'empreinte', n, h }); comparer(n); },
       abandonner: () => arreter('defaite', 'abandon', 'abandon'), quitter: () => canal.finir(),
     };
   }
@@ -9222,16 +9225,18 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
     const essayer = (pris, de) => { if (pris.length === n) { const v = pris.reduce((s, m) => s + valoir(m), 0); if (v > note && !LOI.refus(loi, pris) && R.equipePermise(pris.map((m) => m.id), (id) => pris.find((m) => m.id === id).grade || 0, (id) => pris.find((m) => m.id === id).forme)) { mieux = pris; note = v; } return; } for (let k = de; k < l.length; k++) essayer([...pris, l[k]], k + 1); };
     if (n) essayer([], 0); return mieux ? { ...p, arene: { ...X.lire(p), equipe: mieux.map((m) => m.id) } } : p;
   }
+  /** La couleur qu'il a gagnee et mise (exploits.js), pour que l'autre la voie aussi. Ceux que le Colisee prete n'en ont pas. */
+  const couleurDe = (p, m) => { const { couleur } = m.prete ? {} : EXPLOITS.tenue(p, m.id); return couleur ? { couleur } : {}; }, halo = (couleur) => { const teinte = typeof couleur === 'string' && EXPLOITS.teinte(couleur); return teinte ? { halo: teinte } : {}; };
   /** Ce qu'on envoie de son equipe : le strict necessaire pour la refaire chez l'autre. Ni niveau, ni navire. */
   function emballer(p, loi = LOI.du()) {
     const { equipe } = X.lire(p), places = p.formation ? P.placesDe({ ...p, equipe }) : {};
-    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}), ...HAKI_EVEILLE.porter(m, P.rayonne(p)), ...(CAUCHEMAR.actif(m) ? { cauchemar: CAUCHEMAR.actif(m) } : {}) }; }); // le cauchemar part sans son heure de fin : les deux horloges ne sont jamais d'accord
+    return engages(p, loi).map((m) => { const { id } = m; return { ...Object.fromEntries(CHAMPS.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...(places[id] ? { place: places[id] } : {}), ...HAKI_EVEILLE.porter(m, P.rayonne(p)), ...couleurDe(p, m), ...(CAUCHEMAR.actif(m) ? { cauchemar: CAUCHEMAR.actif(m) } : {}) }; }); // le cauchemar part sans son heure de fin : les deux horloges ne sont jamais d'accord
   }
   /** Un membre recu, refait a partir des donnees du jeu : ses talents et ses chiffres sont recalcules, jamais crus. null si quoi que ce soit cloche. */
   function relire(recu) {
     if (!recu || typeof recu !== 'object' || typeof recu.id !== 'string' || !Object.hasOwn(D.PERSOS, recu.id) || !D.jouable(recu.id)) return null; const { maitrise } = recu, m = { ...Object.fromEntries(CHAMPS.filter((k) => recu[k] !== undefined).map((k) => [k, recu[k]])), niveau: NIVEAU, xp: 0 };
     if (!P.membreValide(m) || (maitrise && Object.keys(maitrise).length > 12)) return null; if (m.fruit !== undefined && (typeof m.fruit !== 'string' || !FRUITIER.lire(m.fruit) || !FRUITIER.libre(m.id))) return null;
-    return { ...m, dons: [...DONS.actifs(m), ...(typeof recu.cauchemar === 'string' && CAUCHEMAR.lire(recu.cauchemar) ? [CAUCHEMAR.don(recu.cauchemar)] : [])], ...(P.placeValide(recu.place) ? { place: recu.place } : {}), ...(recu.rois === true ? { rois: true } : typeof recu.eclairs === 'string' && recu.eclairs !== 'rois' && recu.eclairs !== 'aucun' && HAKI_EVEILLE.peut(m, recu.eclairs) ? { eclairs: recu.eclairs } : {}) };
+    return { ...m, dons: [...DONS.actifs(m), ...(typeof recu.cauchemar === 'string' && CAUCHEMAR.lire(recu.cauchemar) ? [CAUCHEMAR.don(recu.cauchemar)] : [])], ...(P.placeValide(recu.place) ? { place: recu.place } : {}), ...halo(recu.couleur), ...(recu.rois === true ? { rois: true } : typeof recu.eclairs === 'string' && recu.eclairs !== 'rois' && recu.eclairs !== 'aucun' && HAKI_EVEILLE.peut(m, recu.eclairs) ? { eclairs: recu.eclairs } : {}) };
   }
   /** Toute l'equipe recue, ou null : une a quatre personnes, chacune une fois, deux Souverains au plus. loi : la regle qu'elle doit suivre, si on en veut une. */
   function deballer(recue, loi = null) {

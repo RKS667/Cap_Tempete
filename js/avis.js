@@ -1,6 +1,6 @@
 // L'avis de recherche d'un joueur du classe : son affiche, montree avant un duel, au classement et sur sa page ; et la page « Mon affiche », ou il la compose.
 // Ce qu'elle dit vient de CLASSE.carte (la sienne) ou de CLASSE.lireCarte (celle d'un autre, deja relue).
-var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
+var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS, AURA_OMBRE) {
   'use strict';
 
   const TAILLES = { petite: [96, 78], moyenne: [186, 154], grande: [270, 226] }; // la photo : largeur et hauteur
@@ -10,7 +10,7 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   function affiche(el, vignette, { nom, pts, carte }, { taille = 'moyenne', clic = null, titre = '' } = {}) {
     const [l, h] = TAILLES[taille], s = C.situer(pts), surnom = RENOMMEE.surnom(carte.surnom), dit = `${nom}, ${s.titre}, ${PRIME.ecrire(carte.prime)} berrys`;
     return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(carte.rire ? { 'data-or': true } : {}), ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
-      el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps')) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
+      el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, AURA_OMBRE.parer(el, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps'), carte.teinte)) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
       el('b', { classe: `avis-nom${nom.length > 10 ? ' long' : ''}` }, nom), el('span', { classe: 'avis-surnom' }, surnom ? surnom.nom : s.titre), el('span', { classe: 'avis-prime' }, el('b', {}, PRIME.ecrire(carte.prime)), el('small', {}, 'berrys')));
   }
   /** La sienne. */
@@ -33,5 +33,5 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   }
 
   return { affiche, sienne, visages, page };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof SONS !== 'undefined' ? SONS : null);
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AURA_OMBRE !== 'undefined' ? AURA_OMBRE : require('./aura_ombre.js'));
 if (typeof module !== 'undefined') module.exports = AVIS;

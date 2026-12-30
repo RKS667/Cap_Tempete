@@ -6599,7 +6599,9 @@ var AURA_OMBRE = (function () {
   }
   /** Pour les menus : une image dans son aura. Style : horizon.css. */
   function autour(el, noeud) { adresse ||= `url(${planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}` }, voile(2), voile(0), noeud, voile(1)); }
-  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, de, echelle, dessiner, autour };
+  /** Le meme, seulement si la couleur mise est Ombre. */
+  const parer = (el, noeud, teinte) => (teinte === TEINTE ? autour(el, noeud) : noeud);
+  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, de, echelle, dessiner, autour, parer };
 })();
 if (typeof module !== 'undefined') module.exports = AURA_OMBRE;
 

@@ -1511,6 +1511,8 @@ dialog.aide.lexique[open]:not(.journal) { display: grid; grid-template-rows: aut
 .page:is(.colisee, .palmares, .col-porte, .col-face) { --colisee: url(../assets/scenes/colisee_soir.jpg); }
 .page:is(.entrainer, .col-face)::before { inset: -6px; filter: blur(1.6px) brightness(.84); } /* la foule passe au second plan : on lit d'abord les combattants */
 .page:is(.entrainer, .col-face) .ent-corps { filter: drop-shadow(0 0 2px rgba(20, 8, 4, .85)) drop-shadow(0 3px 5px rgba(20, 8, 4, .5)); }
+/* La couleur qu'il a gagnee, voir exploits.js : la meme qu'en combat. */
+.page:is(.entrainer, .col-face) .ent-corps.teint { filter: drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 7px var(--halo)); }
 @keyframes confettis { to { transform: translate(640px, 1280px); } }
 [data-animations="calmes"] .page::after { animation: none; }
 .arene-cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 560px 560px; gap: 40px; }
@@ -2229,6 +2231,8 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 /* quelqu'un dans son aura d'Ombre (aura_ombre.js) : la planche defile, une image a la fois ; r2 : la flaque, couchee sous ses pieds */
 .dans-ombre { position: relative; display: grid; place-items: end center; justify-self: center; z-index: 1; } .dans-ombre canvas { position: relative; z-index: 1; }
 .voile-ombre { position: absolute; left: 50%; bottom: -9%; width: 128%; aspect-ratio: 112 / 132; transform: translateX(-50%); background: var(--ombre) 0 0 / 2000% 300% no-repeat; image-rendering: pixelated; animation: voile-ombre 1.48s steps(20, jump-none) infinite; } .voile-ombre.r1 { z-index: 2; background-position-y: 50%; } .voile-ombre.r2 { bottom: -23%; background-position-y: 100%; transform: translateX(-50%) scaleY(.36); transform-origin: 50% 74%; }
+/* Sur l'avis de recherche, la photo est plus large que haute : l'aura se regle sur sa hauteur, sinon elle cache celui qui la porte. */
+.avis-photo .voile-ombre { width: 92%; }
 @keyframes voile-ombre { from { background-position-x: 0; } to { background-position-x: 100%; } }
 [data-animations="calmes"] :is(.voile-ombre, .comp-teinte.vive::before) { animation: none; } [data-animations="calmes"] .voile-ombre { background-position-x: 21.05%; }
 /* ses eclairs de Haki : un eclair par bouton, dans sa couleur */

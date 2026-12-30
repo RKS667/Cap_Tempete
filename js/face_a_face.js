@@ -9,6 +9,9 @@ var FACE_A_FACE = (function () {
   const note = (n) => (NOTES.includes(n) ? n : 'rate'), estCase = (m) => Number.isInteger(m.x) && Number.isInteger(m.y);
   const BONS = { marche: estCase, retour: () => true, garde: () => true, transe: () => true, geste: (m) => estCase(m) && typeof m.cle === 'string' && m.cle.length < 60, parade: () => true, coup: () => true };
 
+  /** Ce que les deux combats doivent avoir de pareil : tout, sauf la couleur des contours. Ce n'est qu'un dessin, et un jeu plus ancien ne la connait pas. */
+  const comparable = (etat) => JSON.stringify(etat, (cle, v) => (cle === 'halo' ? undefined : v));
+
   /**
    * S'attable devant l'autre. canal : celui de rencontre.js. moi : 'joueur' (a gauche) ou 'ennemi'. nom : le sien. resumer(texte) : l'empreinte d'un etat.
    * issue() : null tant que rien n'interrompt le duel, puis { issue, cause }, vu d'ici. cause : 'abandon', 'silence', 'coupure', 'lent', 'desaccord', 'jamais' (il n'a jamais joue un coup).
@@ -40,7 +43,7 @@ var FACE_A_FACE = (function () {
         canal.envoyer({ t: 'parade', d: note(mienne), k: attaques }); const c = await attendre(['coup'], PARADE + MARGE); return c && { a: note(c.a), d: note(c.d) };
       },
       /** A la fin de chaque tour, les deux combats doivent etre les memes. */
-      verifier(n, etat) { if (issue) return; const h = resumer(JSON.stringify(etat)); miennes.set(n, h); canal.envoyer({ t: 'empreinte', n, h }); comparer(n); },
+      verifier(n, etat) { if (issue) return; const h = resumer(comparable(etat)); miennes.set(n, h); canal.envoyer({ t: 'empreinte', n, h }); comparer(n); },
       abandonner: () => arreter('defaite', 'abandon', 'abandon'), quitter: () => canal.finir(),
     };
   }

@@ -9,6 +9,8 @@
 .page:is(.colisee, .palmares, .col-porte, .col-face) { --colisee: url(../assets/scenes/colisee_soir.jpg); }
 .page:is(.entrainer, .col-face)::before { inset: -6px; filter: blur(1.6px) brightness(.84); } /* la foule passe au second plan : on lit d'abord les combattants */
 .page:is(.entrainer, .col-face) .ent-corps { filter: drop-shadow(0 0 2px rgba(20, 8, 4, .85)) drop-shadow(0 3px 5px rgba(20, 8, 4, .5)); }
+/* La couleur qu'il a gagnee, voir exploits.js : la meme qu'en combat. */
+.page:is(.entrainer, .col-face) .ent-corps.teint { filter: drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 7px var(--halo)); }
 @keyframes confettis { to { transform: translate(640px, 1280px); } }
 [data-animations="calmes"] .page::after { animation: none; }
 .arene-cases { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 560px 560px; gap: 40px; }

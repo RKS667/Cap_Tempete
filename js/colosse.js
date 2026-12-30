@@ -1,6 +1,6 @@
 // Le boss de la semaine : un Souverain geant, le meme pour tous les joueurs, qu'on ne bat presque jamais. On se bat dix manches, et l'on compte les degats. Regles pures ; l'ecran est dans assaut.js.
 // L'equipe est celle du classe, au niveau 40, sans le navire : seuls les choix comptent, et les potes se comparent a armes egales. p.colosse : { n (la semaine), record, pris (les paliers payes cette semaine), sommet (le plus de paliers jamais pris en une semaine) }.
-var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
+var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   'use strict';
 
   const MANCHES = 10, TAILLE = 2.1, CORIACE = 12, HARGNE = 1.55; // ce qui multiplie ses PV et ses coups ; mesures : recherche/52-log-pose.md
@@ -36,7 +36,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
   }
   const ranger = (p, plus, ms) => ({ ...p, colosse: { ...lire(p, ms), ...plus } });
   /** L'equipe qui se bat : celle du PVP, sans lui-meme, et sans la regle de la semaine du classe. */
-  const equipe = (p, ms) => CLASSE.equipe(p, {}).filter((m) => m.id !== duJour(ms).id).map((m) => { const { couleur } = EXPLOITS.tenue(p, m.id); return couleur ? { ...m, halo: EXPLOITS.teinte(couleur) } : m; });
+  const equipe = (p, ms) => CLASSE.equipe(p, {}).filter((m) => m.id !== duJour(ms).id);
   /** Le meme combat pour tous : meme terrain, meme hasard au depart. */
   const combat = (p, ms) => ({ joueurs: equipe(p, ms), ennemis: [monstre(ms)], boss: true, vagues: [], but: `tenir:${MANCHES}`, enjeu: 'colosse', barils: 0, faveurs: {}, ordre: null, annonces: true, graine: 7001 + semaine(ms) * 131, terrain: X.TERRAINS[semaine(ms) % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle } });
   const degatsDe = (etat) => { const u = etat.unites.find((x) => x.camp === 'ennemi' && x.uid === 'e0'); return u ? Math.max(0, Math.round(u.pvMax - Math.max(0, u.pv))) : 0; };
@@ -54,5 +54,5 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
   return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = COLOSSE;

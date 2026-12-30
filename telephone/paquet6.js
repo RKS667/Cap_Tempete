@@ -5912,7 +5912,7 @@ if (typeof module !== 'undefined') module.exports = LOGPOSE;
 ;
 // Le boss de la semaine : un Souverain geant, le meme pour tous les joueurs, qu'on ne bat presque jamais. On se bat dix manches, et l'on compte les degats. Regles pures ; l'ecran est dans assaut.js.
 // L'equipe est celle du classe, au niveau 40, sans le navire : seuls les choix comptent, et les potes se comparent a armes egales. p.colosse : { n (la semaine), record, pris (les paliers payes cette semaine), sommet (le plus de paliers jamais pris en une semaine) }.
-var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
+var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   'use strict';
 
   const MANCHES = 10, TAILLE = 2.1, CORIACE = 12, HARGNE = 1.55; // ce qui multiplie ses PV et ses coups ; mesures : recherche/52-log-pose.md
@@ -5948,7 +5948,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
   }
   const ranger = (p, plus, ms) => ({ ...p, colosse: { ...lire(p, ms), ...plus } });
   /** L'equipe qui se bat : celle du PVP, sans lui-meme, et sans la regle de la semaine du classe. */
-  const equipe = (p, ms) => CLASSE.equipe(p, {}).filter((m) => m.id !== duJour(ms).id).map((m) => { const { couleur } = EXPLOITS.tenue(p, m.id); return couleur ? { ...m, halo: EXPLOITS.teinte(couleur) } : m; });
+  const equipe = (p, ms) => CLASSE.equipe(p, {}).filter((m) => m.id !== duJour(ms).id);
   /** Le meme combat pour tous : meme terrain, meme hasard au depart. */
   const combat = (p, ms) => ({ joueurs: equipe(p, ms), ennemis: [monstre(ms)], boss: true, vagues: [], but: `tenir:${MANCHES}`, enjeu: 'colosse', barils: 0, faveurs: {}, ordre: null, annonces: true, graine: 7001 + semaine(ms) * 131, terrain: X.TERRAINS[semaine(ms) % X.TERRAINS.length], vigueur: { ...D.DIFFICULTES.houle } });
   const degatsDe = (etat) => { const u = etat.unites.find((x) => x.camp === 'ennemi' && x.uid === 'e0'); return u ? Math.max(0, Math.round(u.pvMax - Math.max(0, u.pv))) : 0; };
@@ -5966,7 +5966,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, EXPLOITS, NOUVEAUTES) {
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
   return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof NOUVEAUTES !== 'undefined' ? NOUVEAUTES : require('./nouveautes.js'));
 if (typeof module !== 'undefined') module.exports = COLOSSE;
 
 ;
@@ -6208,7 +6208,7 @@ var COMPAGNONS = (function (D, P, EXPLOITS, LOGPOSE, HAKI_EVEILLE, FOUDRES, AURA
   /** outils : { vignette, retour, changer(partie), choisir() }. choisir : redessine la page. */
   function page(el, p, { vignette, retour, changer, choisir }) {
     const faits = (m) => EXPLOITS.defis(p, m).filter((d) => d.reussi).length, gens = [...p.equipage].map((m) => ({ m, n: faits(m) })).sort((a, b) => Number(p.equipe.includes(b.m.id)) - Number(p.equipe.includes(a.m.id)) || b.n - a.n || LOGPOSE.cranDe(b.m.id) - LOGPOSE.cranDe(a.m.id)); if (!vu || !P.possede(p, vu)) vu = p.equipe[0];
-    const m = P.membre(p, vu), l = EXPLOITS.defis(p, m), t = EXPLOITS.tenue(p, vu), gagne = (cle) => l.find((d) => d.cle === cle).reussi, nom = D.PERSOS[vu].nom, teinte = EXPLOITS.teinte(t.couleur), noire = (n) => (t.couleur === 'ombre' ? AURA_OMBRE.autour(el, n) : n);
+    const m = P.membre(p, vu), l = EXPLOITS.defis(p, m), t = EXPLOITS.tenue(p, vu), gagne = (cle) => l.find((d) => d.cle === cle).reussi, nom = D.PERSOS[vu].nom, teinte = EXPLOITS.teinte(t.couleur), noire = (n) => AURA_OMBRE.parer(el, n, teinte);
     const carte = ({ m: x, n }) => el('button', { classe: `comp-gars rang${LOGPOSE.cranDe(x.id)}${x.id === vu ? ' choisi' : ''}`, 'aria-pressed': String(x.id === vu), 'data-comp': x.id, title: `${D.PERSOS[x.id].nom} : ${n} sur 3`, clic: () => { vu = x.id; choisir(); } }, vignette(P.imageDe(p, x.id), 58, 58, 'tete'), el('span', { 'aria-hidden': 'true' }, ...[0, 1, 2].map((k) => el('i', { classe: k < n ? 'plein' : '' }))));
     const defi = (d) => el('li', { classe: d.reussi ? 'reussi' : '' }, el('div', {}, el('b', {}, d.nom), el('span', {}, d.texte)), el('span', { classe: 'xp', role: 'img', 'aria-label': `${d.fait} sur ${d.but}` }, el('i', { style: `width:${Math.round(100 * d.fait / d.but)}%` })), el('strong', {}, d.reussi ? 'Réussi' : `${d.fait} / ${d.but}`), el('em', {}, d.prix));
     const pastille = ([cle, c]) => el('button', { classe: `nu comp-teinte${t.couleur === cle ? ' mise' : ''}${c.ou ? ' vive' : ''}`, 'aria-pressed': String(t.couleur === cle), 'aria-label': c.nom, title: c.ou ? `${c.nom} : va au bout de ${c.ou} avec ${nom}` : c.nom, disabled: !EXPLOITS.teint(p, m, cle), 'data-couleur': cle, style: `--teinte: ${c.teinte}`, clic: () => changer(EXPLOITS.porter(p, vu, { couleur: t.couleur === cle ? null : cle })) });
@@ -7990,7 +7990,7 @@ if (typeof module !== 'undefined') module.exports = EQUIPAGE;
 
 ;
 // L'ecran de l'entrainement, dans l'onglet PVP : les deux equipes sur le sable du Colisee, la reserve en bas, ceux d'en face a droite. Regles : entrainement.js.
-var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TAVERNE, VIVANT, LIEUX_LIBRES, SOIGNEURS, SONS, AIRS, RUMEURS, DIVINS) {
+var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TAVERNE, VIVANT, LIEUX_LIBRES, SOIGNEURS, SONS, AIRS, RUMEURS, DIVINS, AURA_OMBRE) {
   'use strict';
 
   const LIEU = { ile: 'marche', zone: 'corrida', biome: 'ruines' }, OU = [22, 14], GRAINE = 3, CORPS = [112, 128]; // OU : la case autour de laquelle le sable se degage
@@ -8009,7 +8009,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   /** Une place sur le sable. camp : celui qu'on compose, null pour quelqu'un qu'on ne choisit pas. retirer(id). note : la petite ligne sous le nom, le niveau par defaut. */
   function poste(ctx, m, k, camp, retirer, note = m && `niv. ${m.niveau}`) {
     const { el } = ctx; if (!m) return el('li', { classe: 'poste vide', 'data-camp': camp || false, 'data-qui': '' }, camp ? 'Libre' : '');
-    const corps = [el('span', { classe: 'ent-corps' }, VIVANT.creer(EVOLUTIONS.image(m), ...CORPS, k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: calme() })), el('span', { classe: 'plaque' }, el('b', {}, nomDe(m.id)), el('small', {}, note))];
+    const lui = VIVANT.creer(EVOLUTIONS.image(m), ...CORPS, k, { el, vignette: ctx.moteur().vignette, planche: ctx.moteur().planche, calme: calme() }), corps = [el('span', m.halo ? { classe: 'ent-corps teint', style: `--halo: ${m.halo}` } : { classe: 'ent-corps' }, AURA_OMBRE.parer(el, lui, m.halo)), el('span', { classe: 'plaque' }, el('b', {}, nomDe(m.id)), el('small', {}, note))];
     const couleur = `--rarete:${TAVERNE.RARETES[EQUIPAGE.rangDe(m)].couleur}`, dit = `${nomDe(m.id)}, ${SOIGNEURS.metier(m.id)}, niveau ${m.niveau}`;
     return el('li', { classe: 'poste', 'data-camp': camp || false, 'data-qui': m.id }, camp ? el('button', { classe: 'poste-face', style: couleur, 'data-membre': m.id, title: 'Clique pour retirer, ou glisse pour échanger', 'aria-label': `${dit}. Retirer`, clic: () => retirer(m.id) }, ...corps) : el('div', { classe: 'poste-face', style: couleur, title: dit }, ...corps));
   }
@@ -8099,13 +8099,13 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
   }
 
   return { LIEU, OU, GRAINE, direForce, deposer, poste, reserve, basculer, montrer, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof FICHES !== 'undefined' ? FICHES : null, typeof GLISSER !== 'undefined' ? GLISSER : require('./glisser.js'), typeof TAVERNE !== 'undefined' ? TAVERNE : require('./taverne.js'), typeof VIVANT !== 'undefined' ? VIVANT : require('./vivant.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SOIGNEURS !== 'undefined' ? SOIGNEURS : require('./soigneurs.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof AURA_OMBRE !== 'undefined' ? AURA_OMBRE : require('./aura_ombre.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINER;
 
 ;
 // L'avis de recherche d'un joueur du classe : son affiche, montree avant un duel, au classement et sur sa page ; et la page « Mon affiche », ou il la compose.
 // Ce qu'elle dit vient de CLASSE.carte (la sienne) ou de CLASSE.lireCarte (celle d'un autre, deja relue).
-var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
+var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS, AURA_OMBRE) {
   'use strict';
 
   const TAILLES = { petite: [96, 78], moyenne: [186, 154], grande: [270, 226] }; // la photo : largeur et hauteur
@@ -8115,7 +8115,7 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   function affiche(el, vignette, { nom, pts, carte }, { taille = 'moyenne', clic = null, titre = '' } = {}) {
     const [l, h] = TAILLES[taille], s = C.situer(pts), surnom = RENOMMEE.surnom(carte.surnom), dit = `${nom}, ${s.titre}, ${PRIME.ecrire(carte.prime)} berrys`;
     return el(clic ? 'button' : 'div', { classe: `wanted ${taille}`, 'data-cadre': nomDuCadre(carte.cadre) || false, ...(carte.rire ? { 'data-or': true } : {}), ...(clic ? { clic, title: titre, 'aria-label': `${titre}. ${dit}`, 'data-ent': 'affiche' } : { role: 'img', 'aria-label': dit }) },
-      el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps')) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
+      el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo', 'data-rang': s.cle }, carte.image ? el('span', carte.teinte ? { classe: 'halo', style: `--halo: ${carte.teinte}` } : {}, AURA_OMBRE.parer(el, vignette(carte.image, l, h, carte.pose ? 'pose' : 'corps'), carte.teinte)) : el('i', { classe: 'avis-inconnu' }, '?')), embleme(el, s.cle, 'avis-rang'),
       el('b', { classe: `avis-nom${nom.length > 10 ? ' long' : ''}` }, nom), el('span', { classe: 'avis-surnom' }, surnom ? surnom.nom : s.titre), el('span', { classe: 'avis-prime' }, el('b', {}, PRIME.ecrire(carte.prime)), el('small', {}, 'berrys')));
   }
   /** La sienne. */
@@ -8138,7 +8138,7 @@ var AVIS = (function (D, C, P, PRIME, RENOMMEE, FETES, SONS) {
   }
 
   return { affiche, sienne, visages, page };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof SONS !== 'undefined' ? SONS : null);
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AURA_OMBRE !== 'undefined' ? AURA_OMBRE : require('./aura_ombre.js'));
 if (typeof module !== 'undefined') module.exports = AVIS;
 
 ;
@@ -9589,7 +9589,7 @@ var SAVOIR = (function (MEMENTO) {
     { nom: 'Le Log Pose', ico: 'boussole', bref: 'La suite de l\'aventure : de quoi jouer chaque jour, et les combats les plus durs.', parties: [
       { nom: 'Dès le Nouveau Monde', regles: [
         ['Les primes du jour', 'Trois petits défis, renouvelés à minuit. Les trois dans la journée paient en plus.', 'affiche'],
-        ['La maîtrise', 'Chaque personnage a trois défis. Ils donnent un titre, une couleur de contour et une pose. Rien de tout ça ne rend plus fort.', 'etoile'],
+        ['La maîtrise', 'Chaque personnage a trois défis. Ils donnent un titre, une couleur de contour et une pose. Tes adversaires du Classé voient ta couleur. Rien de tout ça ne rend plus fort.', 'etoile'],
         ['Les pavillons', 'Dès Marineford. Gagne une revanche avec quatre membres d\'un même équipage : son drapeau est à toi. Après Elbaf, il faut la troisième étoile.', 'drapeau'],
       ] },
       { nom: 'Après Elbaf', regles: [
@@ -10662,7 +10662,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 23:13' };
+var EDITION = { version: '2026-12-30 23:31' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
