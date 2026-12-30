@@ -4785,14 +4785,14 @@ var PUISSANCE = (function () {
     smoker: 0.94, ivankov: 0.88, revolutionnaire: 0.95, revo_tireur: 1.19, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, dragonfeu: 1, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
-    crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
+    crocodile: 1.07, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
     prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
-    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.01, katakuri: 0.97, beckman: 1.04,
-    king: 1.01, fujitora: 0.92, kizaru: 1.31, aokiji: 1.1, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.05, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
-    akainu: 1.45, sengoku: 0.97, garling: 1.26, shiki: 1.1, john: 0.9, mihawk: 1.26,
+    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.25, katakuri: 0.97, beckman: 1.04,
+    king: 1.21, fujitora: 0.92, kizaru: 1.31, aokiji: 1.1, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.38, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
+    akainu: 1.45, sengoku: 1.3, garling: 1.26, shiki: 1.1, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,
@@ -4962,7 +4962,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   // --- creation -------------------------------------------------------------
   /** dons : cles de talents ou de marques, voir dons.js. */
   // Ce qu'un combattant gagne en passant au rang suivant, selon sa rarete : de quoi rattraper une part du retard, jamais de quoi doubler les Legendes.
-  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.12, atk: 1.08, def: 1.1 }, 4: { pv: 1.16, atk: 1.11, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises
+  const RANG_MAX = 3, PASSAGES = { recrue: { 2: { pv: 1.24, atk: 1.16, def: 1.2 }, 3: { pv: 1.24, atk: 1.16, def: 1.2 } }, veteran: { 3: { pv: 1.25, atk: 1.17, def: 1.2 } }, elite: { 3: { pv: 1.2, atk: 1.15, def: 1.1 }, 4: { pv: 1.083, atk: 1.042, def: 1.35 } }, legende: { 4: { pv: 1.05, atk: 1.03, def: 1.08 } } }; // 4 : le sacre, qui met le heros, Dragon ou Loki a la hauteur des plus grands, dernieres evolutions comprises
   /** Rang d'un personnage apres ses promotions. grade : nombre de promotions. */
   const rangMax = (id) => RANG_MAX + (EVOLUTIONS.sacrable(id) ? 1 : 0), rangDe = (id, grade = 0) => Math.min(rangMax(id), D.PERSOS[id].rang + grade); // un cran de plus pour celui qui peut finir Souverain
   const ECHELLE = Object.keys(D.RANGS);
@@ -7747,7 +7747,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { sablier: [0.68, 0.63], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
+    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -7954,7 +7954,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const imageDe = (p, id) => EVOLUTIONS.image(membre(p, id) || { id });
   const changer = (p, id, champs) => ({ ...p, equipage: p.equipage.map((x) => (x.id === id ? { ...x, ...champs } : x)) });
   // Pieces d'evolution : ce que rapporte un double, selon sa rarete, et chaque ile prise. CADEAUX : ce que laisse quelqu'un dans l'histoire, une seule fois ; c'est l'ancienne valeur d'un double, gardee quand celle de la taverne a baisse (recherche/84-haki-eveille.md).
-  const PIECES = { recrue: 2, veteran: 4, elite: 8, legende: 25, souverain: 60 }, CADEAUX = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
+  const PIECES = { recrue: 2, veteran: 4, elite: 8, legende: 33, souverain: 78 }, CADEAUX = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
   const gagnerPieces = (p, n) => (n ? { ...p, pieces: (p.pieces || 0) + n } : p);
   /** Quelqu'un monte a bord. S'il y est deja, il donne des pieces d'evolution, et s'eveille d'un cran s'il le peut. Renvoie { p, neuf, eveil, pieces }. eveil : son cran, ou 0 s'il n'a pas bouge. */
   function accueillir(p, id, niveau) {

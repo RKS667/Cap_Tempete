@@ -1852,11 +1852,14 @@ var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   const GENERIQUE = /^(capitaine|equipe:|style:)/, nomme = (role) => role.split('|').every((r) => !GENERIQUE.test(r));
   /** Ceux que l'histoire fait monter a bord : s'ils y sont deja, ils jouent leur propre role. Tous les autres (ennemis, gens du lieu) ont le visage d'un membre de l'equipe sans etre lui. */
   const ALLIES = ['zoro', 'zoro_ans', 'nami', 'usopp', 'prince', 'vivi', 'vivi_pied', 'vivi_reine'], personne = (qui) => (ROLES[qui] && ROLES[qui].perso) || qui, etranger = (role) => nomme(role) && !ALLIES.includes(role);
-  const imageDe = (p, qui, role = 'equipe:0') => (ROLES[qui] ? ROLES[qui].id : P.possede(p, qui) && !etranger(role) ? P.imageDe(p, qui) : qui);
-  const remplir = (p, texte) => texte.replace(/\{([^}]+)\}/g, (_, role) => { const qui = tenir(p, role); if (!qui) throw new Error('Role vide : ' + role); return nomDe(qui); });
+  /** Vrai pour quelqu'un appele par sa place dans l'equipe : il porte la tenue qu'il a a bord et son propre nom, meme si l'histoire donne aussi un role a cette personne (Harald, Loki, Law...). */
+  const aSaPlace = (p, qui, role = 'equipe:0') => !nomme(role) && P.possede(p, qui);
+  const imageDe = (p, qui, role = 'equipe:0') => (aSaPlace(p, qui, role) ? P.imageDe(p, qui) : ROLES[qui] ? ROLES[qui].id : P.possede(p, qui) && !etranger(role) ? P.imageDe(p, qui) : qui);
+  const nomPour = (p, qui, role) => (aSaPlace(p, qui, role) ? D.PERSOS[qui].nom : nomDe(qui));
+  const remplir = (p, texte) => texte.replace(/\{([^}]+)\}/g, (_, role) => { const qui = tenir(p, role); if (!qui) throw new Error('Role vide : ' + role); return nomPour(p, qui, role); });
 
   // --- les pages ----------------------------------------------------------------------
-  const dite = (p, qui, texte, role) => ({ id: qui ? imageDe(p, qui, role) : null, qui, nom: qui ? nomDe(qui) : '', texte: remplir(p, texte) });
+  const dite = (p, qui, texte, role) => ({ id: qui ? imageDe(p, qui, role) : null, qui, nom: qui ? nomPour(p, qui, role) : '', texte: remplir(p, texte) });
   /** Une phrase seule, ou une page sans « qui », est dite par le narrateur. Un role vide se tait. */
   function pagesDe(p, x, joues) {
     if (typeof x === 'string') return [dite(p, null, x)];
@@ -1886,7 +1889,7 @@ var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   function preparer(partie, cle) {
     const s = LISTE[cle]; if (!s) throw new Error('Scene inconnue : ' + cle);
     const p = CHOEUR.autour(partie, s.sans), joues = etrangers(p, s), plans = presents(p, s.ile, s.plans).map((q) => ({
-      ...q, ...(q.fond && q.fond.de ? { fond: q.fond[tenir(p, q.fond.de)] || q.fond.sinon } : {}), pages: presents(p, s.ile, q.dit).flatMap((x) => pagesDe(p, x, joues)), avis: q.avis ? { montant: q.avis, qui: imageDe(p, p.equipe[0]), nom: nomDe(p.equipe[0]) } : null,
+      ...q, ...(q.fond && q.fond.de ? { fond: q.fond[tenir(p, q.fond.de)] || q.fond.sinon } : {}), pages: presents(p, s.ile, q.dit).flatMap((x) => pagesDe(p, x, joues)), avis: q.avis ? { montant: q.avis, qui: imageDe(p, p.equipe[0]), nom: nomPour(p, p.equipe[0]) } : null,
       ...(q.barques ? { barques: q.barques.map((b) => ({ ...b, ...sien(p, b.navire), monte: [...new Set((b.monte || []).map((r) => tenir(p, r)).filter(Boolean).reverse())].reverse().map((qui) => imageDe(p, qui)) })) } : {}),
       acteurs: distribuer(p, s.ile, q.acteurs),
     }));

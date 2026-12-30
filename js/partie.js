@@ -42,7 +42,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   // Passe Red Line, tout a encore durci le 28/12/2026, a la demande du joueur : de vraies equipes y gagnaient neuf bandes sur dix et presque tous les combats de boss en mer. Mesures : recherche/60-nouveau-monde-plus-dur.md.
   // chefs : ce qui multiplie les PV puis l'attaque de chaque gardien a prendre ; l'usure et la Brise l'effacent, comme son mur. bandes : ce que valent les bandes et les troupes a terre, a la place d'AGUERRIS. duel, recrue : ce que gagne le danger de qui se bat seul. amiral, bete : le danger voulu en mer, contre l'equipe a leur niveau ; chasse : ce qui multiplie celui de qui nous traque. Voir danger.js.
   const LA_BAS = {
-    chefs: { sablier: [0.68, 0.63], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
+    chefs: { sablier: [0.55, 0.51], voliere: [0.54, 0.46], citadelle: [0.58, 0.64], brumes: [0.5, 0.58], miroirs: [0.94, 0.88], golfe: [0.77, 0.66], marche: [0.77, 0.73], plateau: [0.61, 0.63], fonderie: [0.54, 0.45], quilles: [0.43, 0.65], balise: [0.48, 0.62], bastion: [0.8, 0.66], forge: [0.3, 0.45], col: [0.46, 0.31], salines: [0.92, 0.92], marmites: [0.75, 0.72], treille: [1.35, 1.2], passe: [0.6, 0.42], craie: [0.75, 0.69] },
     bandes: { pv: 2.1, atk: 2.1 }, duel: 0.6, recrue: 0.3, amiral: 0.85, bete: 1, chasse: 1.8,
   };
   /** Vrai quand l'histoire est finie : Elbaf, sa derniere ile, est gagnee. C'est la que s'ouvrent le Log Pose fou et le boss de la semaine, voir horizon.js. */
@@ -249,7 +249,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
   const imageDe = (p, id) => EVOLUTIONS.image(membre(p, id) || { id });
   const changer = (p, id, champs) => ({ ...p, equipage: p.equipage.map((x) => (x.id === id ? { ...x, ...champs } : x)) });
   // Pieces d'evolution : ce que rapporte un double, selon sa rarete, et chaque ile prise. CADEAUX : ce que laisse quelqu'un dans l'histoire, une seule fois ; c'est l'ancienne valeur d'un double, gardee quand celle de la taverne a baisse (recherche/84-haki-eveille.md).
-  const PIECES = { recrue: 2, veteran: 4, elite: 8, legende: 25, souverain: 60 }, CADEAUX = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
+  const PIECES = { recrue: 2, veteran: 4, elite: 8, legende: 33, souverain: 78 }, CADEAUX = { recrue: 6, veteran: 10, elite: 20, legende: 60, souverain: 150 }, PIECES_ILE = 5;
   const gagnerPieces = (p, n) => (n ? { ...p, pieces: (p.pieces || 0) + n } : p);
   /** Quelqu'un monte a bord. S'il y est deja, il donne des pieces d'evolution, et s'eveille d'un cran s'il le peut. Renvoie { p, neuf, eveil, pieces }. eveil : son cran, ou 0 s'il n'a pas bouge. */
   function accueillir(p, id, niveau) {

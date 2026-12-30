@@ -212,7 +212,7 @@ var SAVOIR = (function (MEMENTO) {
       ] },
       { nom: 'Bon à savoir', regles: [
         ['Son niveau', 'Il arrive au niveau du moins avancé de ta réserve.', 'fleche'],
-        ['Un double', 'Il s\'éveille, et te laisse des pièces : 2 pour une Recrue, 4 pour un Vétéran, 8 pour une Élite, 25 pour une Légende, 60 pour un Souverain.', 'piece'],
+        ['Un double', 'Il s\'éveille, et te laisse des pièces : 2 pour une Recrue, 4 pour un Vétéran, 8 pour une Élite, 33 pour une Légende, 78 pour un Souverain.', 'piece'],
         ['Contrats', 'Trois petites missions à la fois. Une finie, une autre arrive.', 'contrat'],
         ['Personnage de la semaine', 'Un nouveau venu sort plus souvent pendant sa semaine.', 'etoile'],
         ['Le bouton « Raretés »', 'Il explique chaque rareté, et qui en fait partie.', 'aide'],
