@@ -10,7 +10,7 @@ var CHEZ_EUX = (function (RECRUES) {
   const AILLEURS = {
     luffy: 'sirop_merry', roger: 'logue_echafaud', barbe_blanche: 'guerre_moby', thatch: 'guerre_moby', bellmere: 'arlong_verger', hiriluk: 'drum_rose', shiryu: 'impel_six', bullet: 'impel_six', fisher_tiger: 'poisson_rue', corazon: 'dress_champ',
     olvia: 'cake_livre', dadan: 'sirop_foret', ginny: 'logue_orage', revo_tireur: 'logue_orage', belo_betty: 'logue_orage', morley: 'logue_orage', zephyr: 'guerre_baie', ain: 'guerre_baie', shiki: 'ciel_sommet', indigo: 'ciel_sommet', uta: 'oni_scene',
-    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', oden: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
+    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', crocus: 'logue_orage', oden: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
   };
   const PORT = 'logue_quai'; // ceux qui n'ont pas d'ile a eux
 

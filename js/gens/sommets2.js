@@ -100,6 +100,7 @@ var GENS_SOMMETS2 = {
   // --- films et jeux
   tesoro: "Le Gran Tesoro=elan2 atk8 | Goru Goru no Mi=2p24 pose:affaibli / Le géant d'or=pv11 def11 2p16 | Un rêve payé en or=aura12 1p19 vit5",
   devon: "Le visage d'Absalom=dos26 vit5 | La lance de Marineford=1p20 atk8 / Titan du sixième navire=atk11 2p20 def8 | La patte de Saturn=>superieur18 vit6 pv8",
+  crocus: "Seul à calmer le mal de Roger=guer24 soi4 | Des canons contre une baleine=atk9 dos20 / Il a vu Laugh Tale=aura10 def9 pv8 | Cinquante ans de parole tenue=reg3 sur26 atk7",
   shakuyaku: "Même Gaban est tombé=1p20 atk8 | Le bar le plus cher du monde=vol14 vit6 / Le prix de God Valley=sur30 def10 atk7 | Couronne passée à Tritoma=2p21 aura10 pv8",
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",

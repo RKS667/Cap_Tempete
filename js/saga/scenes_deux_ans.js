@@ -3,7 +3,7 @@
 var SAGA_DEUX_ANS = (function () {
   'use strict';
 
-  const ROLES = { rayleigh_la: { nom: 'Rayleigh', id: 'rayleigh', perso: 'rayleigh' }, vieux_marin: { nom: 'Crocus', id: 'v_crocus' }, bete: { nom: 'Une bête de Rusukaina', id: 'b_sphinx' } };
+  const ROLES = { rayleigh_la: { nom: 'Rayleigh', id: 'rayleigh', perso: 'rayleigh' }, vieux_marin: { nom: 'Crocus', id: 'crocus', perso: 'crocus' }, bete: { nom: 'Une bête de Rusukaina', id: 'b_sphinx' } };
   // Ou chacun est tombe. Ceux dont le manga ne dit rien ont une cote, une nuit, une rue.
   const EXILS = { zoro: 'bark_cimetiere', nami: 'ciel_plage', usopp: 'sirop_foret', prince: 'impel_newkama', chopper: 'jaya_cote', robin: 'drum_cote', franky: 'eau_dock', brook: 'whisky_nuit', vivi: 'alabasta_place', jinbe: 'arlong_cap' };
   const JIN = ['chef:jinbe'], PAS_JIN = ['!chef:jinbe'], RAY = ['chef:rayleigh'], PAS_RAY = ['!chef:rayleigh'], HIVER = ['#8cb4d8', 0.24], AUTOMNE = ['#c86428', 0.26];

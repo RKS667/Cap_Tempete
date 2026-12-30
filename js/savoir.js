@@ -96,7 +96,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Bonus et malus', 'Ils s\'annulent tour pour tour. 3 tours de malus contre 2 de bonus : il reste 1 tour de malus.', 'effets'],
       ] },
       { nom: 'Reconnaître qui est en face', regles: [
-        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont seize. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
+        ['Soigneurs', 'Une croix blanche à côté des PV. Ils sont dix-sept. En face, vise-les d\'abord. Chez toi, garde-les à l\'abri.', 'salle_infirmerie'],
         ['Champions', 'Leur nom de couleur dit ce qu\'ils ont de spécial. Ils lâchent des planches.', 'etoile'],
         ['Pouvoirs uniques', 'Chaque Légende et chaque Souverain a le sien. Il agit tout seul, et son nom doré s\'affiche.', 'foudre'],
       ] },

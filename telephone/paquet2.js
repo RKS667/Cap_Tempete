@@ -496,6 +496,8 @@ var GENS_LEGENDES = {
     camp: "Équipage de Barbe Noire, capitaine du sixième navire", alias: "La Chasseuse du croissant de lune", fruit: "Inu Inu no Mi, modèle Kyubi no Kitsune", p: "Pire criminelle de son époque, sortie du niveau six par Barbe Noire. Renarde à neuf queues, elle prend l'apparence de ceux qu'elle a touchés, habits compris.", v: "Murunfuffuffu ! Quelle jolie tête ! Elle irait très bien sur mon étagère.", m: ["cale", "Elle y range des chapeaux. Personne n'ose demander pour quelles têtes."] },
   shakuyaku: { n: "Shakuyaku", r: 3, role: "vif", k: "#ff7fa6", f: "vigilant", w: "souffleCourt", a: ["Paume de l'impératrice", "choc"], t: [["Tranchant de pivoine", "choc", "balaye:brise"], ["Charme qui désarma Roger", "souffle", "aura:affaibli"]], s: ["Le trésor de tous les pirates", { subit: ["superieur", 0.84], vit: 2 }],
     camp: "Kujas, ancienne impératrice", alias: "Shakky", haki: "Armement", p: "Impératrice d'Amazon Lily bien avant Hancock, et la plus belle femme du monde en son temps. Elle a laissé son trône pour ouvrir un bar, et pour Rayleigh.", v: "Le premier verre est offert. Le deuxième coûte un navire. C'est écrit sur l'enseigne.", m: ["cuisine", "Elle en a fait un bar. Les prix sont affichés. Personne n'ose les lire."], d: { flair: "Elle sait déjà ce qu'il y a derrière. Un client le lui a raconté." } },
+  crocus: { n: "Crocus", r: 3, role: "soin", k: "#d8405c", f: "volonte", w: "encaisse", a: ["Coup de harpon", "lame"], t: [["Remède du dernier voyage", "souffle", "grandsoin"], ["Harpon au bout de sa corde", "lame", "harpon"]], s: ["Gardien du phare", { soins: 1.2, regen: 0.02 }],
+    camp: "Équipage de Roger, ancien médecin", alias: "Le gardien du phare", p: "Médecin de bord du Roi des pirates pendant trois ans, puis gardien du phare au cap des Jumeaux. Il a soigné Laboon de l'intérieur, et il attend avec lui.", v: "Respire. Tousse. Ne parle plus. ... Voilà. Tu n'as rien. C'était pour avoir la paix.", m: ["infirmerie", "Il a la réponse à toutes les questions. Il la donne le lendemain."] },
   oden: { n: "Kozuki Oden", r: 5, role: "lame", k: "#ff8a3c", f: "karma", w: "angleMort", a: ["Double tranchant d'Enma", "lame"], t: [["Gun Modoki", "lame", "ligne:brise"], ["Togen Shirataki", "lame", "rayon"]],
     camp: "Famille Kozuki, seigneur de Kuri", alias: "Le Seigneur idiot", haki: "Observation, Armement, Rois", p: "Seigneur de Kuri, deux sabres et une marmite. A navigué avec Barbe Blanche et Roger, puis a tenu une heure dans l'huile bouillante pour sauver les siens.", v: "Je suis Oden, et je suis né pour bouillir ! Ton navire est petit ? Ce n'est pas grave, la mer est grande !", m: ["cuisine", "L'oden mijote depuis l'aube. Il n'y a que ça au menu. Il n'y aura que ça demain."] },
   john: { n: "Capitaine John", r: 4, role: "lame", k: "#b79bff", f: "opportuniste", w: "encaisse", a: ["Sabre d'ivrogne", "lame"], t: [["Gantelet aimanté", "choc", "gros:brise"], ["Tous les trésors de God Valley", "choc", "deluge"]],
@@ -515,7 +517,7 @@ var GENS_LIENS = {
   rejoint: {
     'Chapeaux de paille': ['usopp', 'chopper', 'robin', 'franky', 'brook', 'jinbe'],
     'Fils de Barbe Blanche': ['oden', 'jozu', 'vista', 'izo', 'thatch', 'rakuyo', 'curiel', 'squard', 'whitey_bay', 'oars_jr'],
-    'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden'],
+    'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden', 'crocus'],
     Marine: ['morgan', 'coby', 'helmeppo', 'tashigi', 'hina', 'kizaru', 'fujitora', 'sentomaru', 'doll', 'drake'],
     'Armée révolutionnaire': ['koala', 'hack', 'inazuma', 'belo_betty', 'morley', 'ginny'],
     Supernovas: ['kid', 'killer', 'hawkins', 'apoo', 'drake', 'bonney', 'bege'],
@@ -556,6 +558,7 @@ var GENS_LIENS = {
     { nom: 'Impel Down', membres: ['magellan', 'hannyabal', 'domino', 'sadie'], subit: 0.92 },
     { nom: 'Kujas', membres: ['hancock', 'marguerite', 'shakuyaku'], inflige: 1.1 },
     { nom: 'L\'Arnaque, bosquet 13', membres: ['shakuyaku', 'rayleigh', 'hatchan'], regen: 0.03 },
+    { nom: 'Le phare du cap des Jumeaux', membres: ['crocus', 'laboon', 'brook'], regen: 0.03 },
     { nom: 'Bandits du mont Corvo', membres: ['dadan', 'luffy', 'ace', 'sabo'], subit: 0.94 },
     { nom: 'Néo-Marine', membres: ['zephyr', 'ain'], inflige: 1.1 },
     { nom: 'Équipage du Lion d\'or', membres: ['shiki', 'indigo'], inflige: 1.1 },
@@ -657,7 +660,7 @@ var GENS_ARBRES1 = {
 
   // --- Drum
   wapol: "Mâchoire de fer-blanc=<lame18 / Royal goûter=sko18 / Baku Baku Shock=1v28 / Morsure du roi=1r1 1v10 / Langue-canon=port / Digestion royale=reg3 / Triple canon=2f18 / Obus de cuisine=2:brise / Wapometal=def10 epi10",
-  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=>simple30 / Au lit, et vite=2c1 / Médecin de Roger=guer20 soi3",
+  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=>simple30 / Au lit, et vite=2c1 / La meilleure du royaume=guer20 soi3",
   hiriluk: "Chapeau haut de forme=dep:esquive / Manteau troué=vit3 / Fiole au hasard=1g / Remède à distance=1r1 1y7 / Voleur au grand cœur=dep:esquive / Drapeau de l'impossible=im:affaibli / Pétales roses=2>regen / Poussière explosive=2i28 / Quelle belle vie=soi5",
 
   // --- Skypiea
@@ -735,6 +738,7 @@ var GENS_ARBRES2 = {
 
   // --- Kujas, Dadan
   hancock: "Regarder de si haut=>pleine14 / Salome=<contact15 / Flèches d'esclave=1i28 / Pluie de cœurs=1r1 1f12 / Perfume Femur=pose:brise / Coup de talon=atk8 / Cœurs de pierre=2m28 / Mellow lointain=2r1 2m11 / Tout est permis, je suis belle=atk8 pv7",
+  crocus: "Cinquante ans de phare=pv10 / Nageur du cap des Jumeaux=nage vit2 / Ordonnance courte=1r1 1y5 / Harpon barbelé=2:saigne / Il fait attendre sa réponse=dep:esquive / Trois ans derrière Roger=>superieur16 / Dose pour baleine=1y12 / Corde plus longue=2r1 2p8 / Médecin du Roi des pirates=guer18 soi3",
   shakuyaku: "Cape des Kujas=def10 / Semer Garp=mvt / Pivoine à longue tige=1r1 1i11 / Épines sous la fleur=1a30 / Trois ivrognes à la porte=>entoure14 / Tous les journaux du matin=>superieur16 / Une file de trois mois=2p12 2m11 / Lettre à Rayleigh=2>rapide / Enchaînée, et toujours debout=sur30 atk5",
   marguerite: "Champignon Gomu Gomu=reg3 / Pas de Kuja=mvt / Flèche plus lourde=1d40 / Corde de serpent=1r1 1i11 / Guerrière d'Amazon Lily=>loin14 / Curieuse des hommes=dep:esquive / Volée de flèches=2f15 / Flèche venimeuse=2:affaibli / Statue un jour, plus jamais=im:sonne,ralenti",
   dadan: "Cigarette au coin=im:sonne / Chemise à carreaux=<contact12 / Hachette de montagne=1h35 / Battoir cloué=1:brise / Bandits du mont Corvo=>entoure14 / Trois gamins à nourrir=sko20 / On t'entend du village=2r1 2x / Allez, au boulot=2:rapide / Elle a cogné Garp=>superieur24",
@@ -1175,6 +1179,7 @@ var GENS_SOMMETS2 = {
   // --- films et jeux
   tesoro: "Le Gran Tesoro=elan2 atk8 | Goru Goru no Mi=2p24 pose:affaibli / Le géant d'or=pv11 def11 2p16 | Un rêve payé en or=aura12 1p19 vit5",
   devon: "Le visage d'Absalom=dos26 vit5 | La lance de Marineford=1p20 atk8 / Titan du sixième navire=atk11 2p20 def8 | La patte de Saturn=>superieur18 vit6 pv8",
+  crocus: "Seul à calmer le mal de Roger=guer24 soi4 | Des canons contre une baleine=atk9 dos20 / Il a vu Laugh Tale=aura10 def9 pv8 | Cinquante ans de parole tenue=reg3 sur26 atk7",
   shakuyaku: "Même Gaban est tombé=1p20 atk8 | Le bar le plus cher du monde=vol14 vit6 / Le prix de God Valley=sur30 def10 atk7 | Couronne passée à Tritoma=2p21 aura10 pv8",
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",
@@ -1219,6 +1224,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     gros: (e) => ['cible', 1, 1.75, 3, e ? { etat: e } : { pousse: 1 }, `Un coup appuyé, au contact${e ? et(e) : ', qui repousse d\'une case'}.`],
     marteau: () => ['cible', 1, 2.15, 5, { pousse: 2 }, 'Un seul coup, énorme. Repousse de 2 cases.'],
     tir: (e) => (e ? ['cible', 4, 1.25, 2, { etat: e }, `Touche à 4 cases${et(e)}.`] : ['cible', 5, 1.35, 2, {}, 'Un tir à très longue portée.']),
+    harpon: (e) => ['cible', 4, 1.2, 3, { attire: 2, ...avec(e) }, `Touche à 4 cases et ramène la cible de 2 cases${et(e)}.`],
     sniper: () => ['cible', 6, 1.8, 5, { etat: 'brise' }, 'Un seul tir, à 6 cases, qui brise la défense.'],
     sommeil: () => ['cible', 3, 0.95, 3, { etat: 'sonne' }, 'À 3 cases. Peut sonner : la cible perd son tour.'],
     ligne: (e) => ['ligne', 3, e ? 1.2 : 1.3, 3, avec(e), `Traverse 3 cases en ligne droite${et(e)}.`],
@@ -1406,6 +1412,7 @@ var EVO_CHAINES = {
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
+  harald: ['soi|À ses débuts', 'apogee|Le roi qui fit reculer Rocks|repos|Saut du haut de Red Line|choc|ruee|roche', 'roi|Le roi qui brisa ses cornes|rempart|Grande taille du roi d\'Elbaf|lame|deluge:brise|haki'],
   john: ['soi|À ses débuts', 'apogee|Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer', 'aimant|Le gantelet de God Valley|gantelet|Big Eater|choc|aspire:brise|fer'],
 };
 if (typeof module !== 'undefined') module.exports = EVO_CHAINES;
@@ -1478,6 +1485,7 @@ var EVO_APOGEES = {
   lafitte: 'Shérif démoniaque|aile|Sommeil du shérif|souffle|aura:sonne|voix',
   van_augur: 'Supersonique|allonge|Tir d\'au-delà de l\'horizon|tir|sniper|vent',
   doc_q: 'Cavalier de la mort|malaise|Antidote de la dernière heure|souffle|ronde:purge|poison',
+  crocus: 'Le médecin de l\'Oro Jackson|soin|Tournée générale du bord|souffle|grandevague|petale',
   shakuyaku: 'Impératrice des Kujas|meneur|Averse de pivoines|choc|deluge:affaibli|petale',
   marguerite: 'Guerrière d\'Amazon Lily|brise|Flèche des Kujas|tir|rayon:brise|haki',
   dadan: 'Reine du mont Corvo|abri|Colère de Dadan|choc|ruee|bois',
@@ -1545,7 +1553,6 @@ var EVO_APOGEES = {
   killingham: 'Kirin des rêves|malaise|Min\'ei-ka|souffle|aura:sonne|ombre',
   sommers: 'Buisson d\'épines|epines|Iba-ran Kiryu|lame|deluge:saigne|bois',
   imu: 'Le trône vide|roi|Tzitzimitl|souffle|seisme:brise|ombre',
-  harald: 'Le roi qui ne mourait plus|repos|Saut du haut de Red Line|choc|ruee|roche',
   dorry: 'Ogre bleu|geant|Ikoku|lame|rayon:brise|haki',
   broggy: 'Ogre rouge|geant|Taiyo Noko|lame|rayon:brise|voix',
   ripley: 'Géante d\'Elbaf|geant|Poing de Ripley|choc|marteau|bois',
@@ -1574,7 +1581,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     epines: { epines: 0.18 }, soif: { vol: 0.15 }, sursaut: { sursaut: 0.35 }, technique: { inflige: si('technique', 1.12) }, chasseur: { inflige: si('superieur', 1.24) }, rival: { inflige: si('grand', 1.15) }, // rival : pour qui n'a personne au-dessus de lui
     tempete: { rois: true, vit: 5, mouvement: 1 }, conquete: { rois: true, eclat: 0.35 }, conquerant: { rois: true, inflige: si('cibleFaible', 1.25) }, repos: { regen: 0.035 }, elan: { depart: ['elan'] }, abri: { abrite: 0.9 }, bourru: { poussee: 1, pv: 1.05 }, acheve: { inflige: si('cibleFaible', 1.25) }, brise: { pose: ['brise'] },
     brasier: { pose: ['brule'], inflige: si('cibleMalade', 1.1) }, visee: { portee: 1, inflige: si('loin', 1.15) }, pavois: { depart: ['bouclier'], def: 1.08 }, duo: { eclat: 0.4, depart: ['elan'] },
-    gantelet: { def: 1.08, inflige: si('contact', 1.2) },
+    gantelet: { def: 1.08, inflige: si('contact', 1.2) }, rempart: { abrite: 0.9, depart: ['bouclier'], regen: 0.035 }, // rempart : pour qui prend les coups des autres, et garde ce que sa forme d'avant lui rendait a chaque tour
   };
 
   // --- la force et le prix d'une evolution -----------------------------------------------------------
@@ -1598,7 +1605,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     dragon: { version: 1, stades: [0, 2], formes: { soi: 'ohara' } }, xebec: { version: 2, stades: [0, 1, 3], ajout: 0.05 },
     loki: { version: 3, stades: [0, 2], formes: { soi: 'enchaine' } }, gunko: { version: 3, stades: [0, 2], ajout: 0.06 }, shamrock: { version: 3, ajout: 0.1 },
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
-    john: { version: 4 },
+    john: { version: 4 }, harald: { version: 5 },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1;
   /** Ce que valait la derniere evolution d'avant, en crans, et ce que valent n crans d'une chaine allongee. */
   const finAncienne = (id) => Math.max(ancienne(id), CRANS_MIN), gainAllonge = (id, n, rarete) => gainDe(Math.min(n, finAncienne(id)), finAncienne(id), rarete) + (ALLONGEES[id].ajout || AJOUT) * Math.max(0, n - finAncienne(id));
@@ -1737,7 +1744,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 4;
+  const VERSION = 5;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -4003,7 +4010,7 @@ var CHOEUR = (function (D, paquets) {
   const HUMEURS = {
     feu: `luffy ace marco bellamy barbe_blanche usopp franky brook wyper foxy paulie oars kid apoo bonney ivankov thatch squard dadan bartolomeo cavendish hajrudin blue_gilly senor_pink carrot pekoms hack morley belo_betty gab_snake lucky_roux yasopp roger
       yamato oden joyboy kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
-    glace: `zoro law mihawk katakuri rayleigh robin smoker crocodile kuma aokiji fujitora beckman shiryu lucci ryuma pedro king killer hawkins drake vergo izo jozu vista van_augur sengoku kyros yonji niji ichiji reiju shamrock ripley gaban garling zephyr
+    glace: `zoro law mihawk katakuri rayleigh robin smoker crocodile kuma aokiji fujitora beckman shiryu lucci ryuma pedro king killer hawkins drake vergo izo jozu vista van_augur sengoku kyros yonji niji ichiji reiju shamrock ripley gaban crocus garling zephyr
       nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie`,
     ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy vegapunk killingham sommers indigo
       iceburg lulu kaku kalifa mr3 mr5 miss_valentine wapol hina fisher_tiger caesar monet pirate_tireur revo_tireur moria dellinger amande domino sadie judge`,
@@ -4652,6 +4659,11 @@ var HISTOIRE = (function (D, GENS) {
     ['shakuyaku', 'hancock', 'Deux impératrices d\'Amazon Lily, et un seul trône entre elles.'],
     ['shakuyaku', 'xebec', 'Rocks a rasé des îles. Devant Shakuyaku, il se recoiffe.'],
     ['shakuyaku', 'sommers', 'Sommers l\'avait gagnée d\'avance, à God Valley. Shakuyaku a gardé la facture.'],
+    ['crocus', 'laboon', 'Laboon fonce tête baissée. Crocus connaît la manœuvre. Il a même le dossier médical.'],
+    ['crocus', 'brook', 'Crocus attend des nouvelles des Rumbar depuis cinquante ans. Elles sont en face, et elles chantent.'],
+    ['crocus', 'roger', 'Roger ne toussait jamais devant son équipage. Crocus, lui, comptait.'],
+    ['crocus', 'rayleigh', 'Rayleigh et Crocus, deux vieux marins du même navire. Le premier qui a mal au dos a perdu.'],
+    ['crocus', 'buggy', 'Crocus a posé les premiers pansements de Buggy. Il a pleuré pour chacun.'],
     ['oden', 'kaido', 'Kaido a gardé la cicatrice. Oden a gardé les deux sabres qui l\'ont faite.'],
     ['oden', 'roger', 'Roger a mis le front par terre pour emmener Oden. Ce soir, il lève son sabre.'],
     ['oden', 'barbe_blanche', 'Oden s\'est accroché trois jours à son navire. Barbe Blanche en rit encore.'],
@@ -4774,7 +4786,7 @@ var PUISSANCE = (function () {
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, dragonfeu: 1, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 0.87, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
-    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
@@ -6846,6 +6858,8 @@ var RECRUES = (function (D) {
     brumes: [
       { id: 'hogback', zone: 'salon', ou: [12, 2], sens: -1, niveau: 15, ou_est: 'Hogback est resté dans la salle à manger du manoir. Il a mis le couvert pour sept, et il mange seul.',
         dit: ['Fos fos... fos. Ils sont tous repartis se coucher. Dans leurs tombes. Sans dire au revoir. J\'avais pourtant fait des points si réguliers.', 'J\'ai été le plus grand chirurgien du monde. Un VRAI. Je sauvais des vivants. Je crois que mes mains s\'en souviennent mieux que moi. Tu as des blessés ? J\'ai mon propre fil.'] },
+      { id: 'crocus', zone: 'aube', ou: [20, 12], sens: -1, niveau: 18, si: [['avec:brook', 'chef:brook']], attend: 'Il cherche quelqu\'un qui a connu les pirates Rumbar. Invite Brook à bord.', ou_est: 'Un vieil homme avec des fleurs sur la tête écoute le piano, sur le pont en ruine. Il est venu de loin pour une chanson.',
+        dit: [{ si: ['chef:brook'], texte: 'Cette chanson... (Le vieil homme pose son harpon.) J\'ai pris la mer avec Roger pour la retrouver. Trois ans. Je vous cherchais VOUS. Vous avez maigri.' }, { si: ['!chef:brook'], texte: 'Cette chanson... (Le vieil homme pose son harpon.) J\'ai pris la mer avec Roger pour la retrouver. Trois ans. Et c\'est VOTRE squelette qui la joue. Il a maigri.' }, 'Je garde le phare du cap des Jumeaux. J\'ai une patiente là-bas. Une montagne. Elle attend cet air depuis cinquante ans. Je lui ai dit que je revenais. Elle n\'a pas aimé la phrase.', 'Vous finirez le tour, et vous passerez par chez nous. Alors je monte. Il vous faut un médecin. Toi, par exemple, tu te tiens comme quelqu\'un qui n\'a pas dormi. ... Ne réponds pas. Dors.'] },
       { id: 'absalom', zone: 'manoir', ou: [28, 15], sens: -1, niveau: 16, duel: 'c_vif', ou_est: 'Absalom attend dans la cour du manoir, un bouquet à la main. Il est visible. Pour une fois.',
         dit: ['La fiancée est partie. La mariée aussi. Même Lola m\'a dit non. Lola ! Elle demande TOUT LE MONDE en mariage !', 'Une mâchoire de lion, des bras d\'ours, une peau d\'éléphant. Et pas une seule lettre ! Bats-moi à la loyale. Je resterai VISIBLE. Presque tout le temps.'],
         apres: ['Gararara... Aïe. Tu frappes là où je ne suis pas, et j\'y suis quand même. C\'est du talent.', 'D\'accord, je monte. Je peux être votre éclaireur : on ne me voit jamais. Pour les douches, je... Quoi ? Mais je n\'ai rien DIT !'] },
@@ -7276,7 +7290,7 @@ var CHEZ_EUX = (function (RECRUES) {
   const AILLEURS = {
     luffy: 'sirop_merry', roger: 'logue_echafaud', barbe_blanche: 'guerre_moby', thatch: 'guerre_moby', bellmere: 'arlong_verger', hiriluk: 'drum_rose', shiryu: 'impel_six', bullet: 'impel_six', fisher_tiger: 'poisson_rue', corazon: 'dress_champ',
     olvia: 'cake_livre', dadan: 'sirop_foret', ginny: 'logue_orage', revo_tireur: 'logue_orage', belo_betty: 'logue_orage', morley: 'logue_orage', zephyr: 'guerre_baie', ain: 'guerre_baie', shiki: 'ciel_sommet', indigo: 'ciel_sommet', uta: 'oni_scene',
-    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', oden: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
+    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', crocus: 'logue_orage', oden: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
   };
   const PORT = 'logue_quai'; // ceux qui n'ont pas d'ile a eux
 

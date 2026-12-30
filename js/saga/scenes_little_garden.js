@@ -6,7 +6,7 @@ var SAGA_LITTLE_GARDEN = (function () {
   const ROLES = {
     vivi_pied: { nom: 'Vivi', id: 'v_vivi', perso: 'vivi' }, // debout, recomposee depuis sa planche de combat, qui la montre toujours assise sur Karoo
     vivi_reine: { nom: 'Vivi', id: 'v_vivi_princesse', perso: 'vivi' },
-    crocus: { nom: 'Crocus, gardien du phare', id: 'v_crocus' }, goldenweek: { nom: 'Miss Goldenweek', id: 'v_goldenweek' }, karoo: { nom: 'Karoo', id: 'b_karoo' }, cornu: { nom: 'Un petit cornu', id: 'b_tricorne' }, poisson: { nom: 'Le mangeur d\'îles', id: 'b_poisson_ile' },
+    crocus: { nom: 'Crocus, gardien du phare', id: 'crocus', perso: 'crocus' }, zoro: { nom: 'Zoro', id: 'zoro' }, goldenweek: { nom: 'Miss Goldenweek', id: 'v_goldenweek' }, karoo: { nom: 'Karoo', id: 'b_karoo' }, cornu: { nom: 'Un petit cornu', id: 'b_tricorne' }, poisson: { nom: 'Le mangeur d\'îles', id: 'b_poisson_ile' },
     chasseur1: { nom: 'Un habitant de Whisky Peak', id: 'pirate_tireur' }, chasseur2: { nom: 'Un habitant de Whisky Peak', id: 'hache' }, chasseur3: { nom: 'Un habitant de Whisky Peak', id: 'arbalete' },
   };
   /** Les trois premiers de l'equipe, ranges a partir de x, tournes vers la droite. */

@@ -4,7 +4,7 @@ var GENS_LIENS = {
   rejoint: {
     'Chapeaux de paille': ['usopp', 'chopper', 'robin', 'franky', 'brook', 'jinbe'],
     'Fils de Barbe Blanche': ['oden', 'jozu', 'vista', 'izo', 'thatch', 'rakuyo', 'curiel', 'squard', 'whitey_bay', 'oars_jr'],
-    'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden'],
+    'Équipage de Roger': ['gaban', 'bullet', 'buggy', 'oden', 'crocus'],
     Marine: ['morgan', 'coby', 'helmeppo', 'tashigi', 'hina', 'kizaru', 'fujitora', 'sentomaru', 'doll', 'drake'],
     'Armée révolutionnaire': ['koala', 'hack', 'inazuma', 'belo_betty', 'morley', 'ginny'],
     Supernovas: ['kid', 'killer', 'hawkins', 'apoo', 'drake', 'bonney', 'bege'],
@@ -45,6 +45,7 @@ var GENS_LIENS = {
     { nom: 'Impel Down', membres: ['magellan', 'hannyabal', 'domino', 'sadie'], subit: 0.92 },
     { nom: 'Kujas', membres: ['hancock', 'marguerite', 'shakuyaku'], inflige: 1.1 },
     { nom: 'L\'Arnaque, bosquet 13', membres: ['shakuyaku', 'rayleigh', 'hatchan'], regen: 0.03 },
+    { nom: 'Le phare du cap des Jumeaux', membres: ['crocus', 'laboon', 'brook'], regen: 0.03 },
     { nom: 'Bandits du mont Corvo', membres: ['dadan', 'luffy', 'ace', 'sabo'], subit: 0.94 },
     { nom: 'Néo-Marine', membres: ['zephyr', 'ain'], inflige: 1.1 },
     { nom: 'Équipage du Lion d\'or', membres: ['shiki', 'indigo'], inflige: 1.1 },

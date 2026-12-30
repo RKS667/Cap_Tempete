@@ -32,7 +32,7 @@ var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   const sien = (p, navire) => (navire !== 'sien' ? {} : { navire: FLOTTE.choisi(p) === FLOTTE.PREMIER ? undefined : FLOTTE.choisi(p), livree: N.couleurs(p) });
   const GENERIQUE = /^(capitaine|equipe:|style:)/, nomme = (role) => role.split('|').every((r) => !GENERIQUE.test(r));
   /** Ceux que l'histoire fait monter a bord : s'ils y sont deja, ils jouent leur propre role. Tous les autres (ennemis, gens du lieu) ont le visage d'un membre de l'equipe sans etre lui. */
-  const ALLIES = ['zoro', 'nami', 'usopp', 'prince', 'vivi', 'vivi_pied', 'vivi_reine'], personne = (qui) => (ROLES[qui] && ROLES[qui].perso) || qui, etranger = (role) => nomme(role) && !ALLIES.includes(role);
+  const ALLIES = ['zoro', 'zoro_ans', 'nami', 'usopp', 'prince', 'vivi', 'vivi_pied', 'vivi_reine'], personne = (qui) => (ROLES[qui] && ROLES[qui].perso) || qui, etranger = (role) => nomme(role) && !ALLIES.includes(role);
   const imageDe = (p, qui, role = 'equipe:0') => (ROLES[qui] ? ROLES[qui].id : P.possede(p, qui) && !etranger(role) ? P.imageDe(p, qui) : qui);
   const remplir = (p, texte) => texte.replace(/\{([^}]+)\}/g, (_, role) => { const qui = tenir(p, role); if (!qui) throw new Error('Role vide : ' + role); return nomDe(qui); });
 

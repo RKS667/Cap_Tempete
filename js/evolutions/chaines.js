@@ -85,6 +85,7 @@ var EVO_CHAINES = {
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
+  harald: ['soi|À ses débuts', 'apogee|Le roi qui fit reculer Rocks|repos|Saut du haut de Red Line|choc|ruee|roche', 'roi|Le roi qui brisa ses cornes|rempart|Grande taille du roi d\'Elbaf|lame|deluge:brise|haki'],
   john: ['soi|À ses débuts', 'apogee|Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer', 'aimant|Le gantelet de God Valley|gantelet|Big Eater|choc|aspire:brise|fer'],
 };
 if (typeof module !== 'undefined') module.exports = EVO_CHAINES;

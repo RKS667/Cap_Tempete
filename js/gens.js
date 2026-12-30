@@ -34,6 +34,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     gros: (e) => ['cible', 1, 1.75, 3, e ? { etat: e } : { pousse: 1 }, `Un coup appuyé, au contact${e ? et(e) : ', qui repousse d\'une case'}.`],
     marteau: () => ['cible', 1, 2.15, 5, { pousse: 2 }, 'Un seul coup, énorme. Repousse de 2 cases.'],
     tir: (e) => (e ? ['cible', 4, 1.25, 2, { etat: e }, `Touche à 4 cases${et(e)}.`] : ['cible', 5, 1.35, 2, {}, 'Un tir à très longue portée.']),
+    harpon: (e) => ['cible', 4, 1.2, 3, { attire: 2, ...avec(e) }, `Touche à 4 cases et ramène la cible de 2 cases${et(e)}.`],
     sniper: () => ['cible', 6, 1.8, 5, { etat: 'brise' }, 'Un seul tir, à 6 cases, qui brise la défense.'],
     sommeil: () => ['cible', 3, 0.95, 3, { etat: 'sonne' }, 'À 3 cases. Peut sonner : la cible perd son tour.'],
     ligne: (e) => ['ligne', 3, e ? 1.2 : 1.3, 3, avec(e), `Traverse 3 cases en ligne droite${et(e)}.`],

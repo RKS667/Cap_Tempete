@@ -53,7 +53,7 @@ var GENS_ARBRES1 = {
 
   // --- Drum
   wapol: "Mâchoire de fer-blanc=<lame18 / Royal goûter=sko18 / Baku Baku Shock=1v28 / Morsure du roi=1r1 1v10 / Langue-canon=port / Digestion royale=reg3 / Triple canon=2f18 / Obus de cuisine=2:brise / Wapometal=def10 epi10",
-  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=>simple30 / Au lit, et vite=2c1 / Médecin de Roger=guer20 soi3",
+  kureha: "Prune de Drum=pv10 / Cent trente-neuf ans et alors ?=im:affaibli / Bistouri volant=1r1 1y5 / Honoraires doublés=1y10 / Traîneau de lune=mvt / Aucun patient ne s'enfuit=>pleine14 / Talon de la doctoresse=>simple30 / Au lit, et vite=2c1 / La meilleure du royaume=guer20 soi3",
   hiriluk: "Chapeau haut de forme=dep:esquive / Manteau troué=vit3 / Fiole au hasard=1g / Remède à distance=1r1 1y7 / Voleur au grand cœur=dep:esquive / Drapeau de l'impossible=im:affaibli / Pétales roses=2>regen / Poussière explosive=2i28 / Quelle belle vie=soi5",
 
   // --- Skypiea
