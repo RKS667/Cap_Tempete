@@ -1,0 +1,20 @@
+/* « Relier un autre appareil » : le code, l'entree d'un code, et le choix entre deux parties. Voir js/jumelage_ecran.js */
+dialog.aide.jumelage[open]:not(.journal) { display: grid; grid-template-rows: none; grid-auto-rows: max-content; align-content: start; gap: 16px; width: 880px; height: fit-content; max-height: 690px; padding: 30px 38px 32px; overflow: hidden auto; }
+.jumelage h2 { margin: 0; }
+.jumelage p { margin: 0; font-size: 19px; line-height: 1.35; }
+.jumelage > .rangee { align-items: center; margin-top: 4px; }
+.jumelage-corps { display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: center; min-height: 286px; padding: 8px; }
+.jumelage-corps > p { grid-column: 1 / -1; text-align: center; }
+.jumelage-carre { width: 270px; height: 270px; background: #fff; box-shadow: 0 0 0 4px #24130c, 0 0 0 8px #7d5527; }
+.jumelage-carre canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.jumelage-pas { display: grid; gap: 14px; }
+.jumelage-pas b { display: block; font: 400 21px/1.15 var(--titre); color: var(--rouge2); }
+.jumelage-pas small { font-size: 16px; line-height: 1.3; color: var(--encre2); }
+.jumelage-code { display: flex; align-items: center; gap: 14px; }
+.jumelage-code output { padding: 9px 16px; font: 700 29px/1 ui-monospace, Consolas, monospace; letter-spacing: 1px; white-space: nowrap; user-select: all; color: var(--encre); background: rgba(255, 246, 220, .75); box-shadow: inset 0 0 0 3px rgba(92, 54, 26, .45); }
+dialog.aide.jumelage.entrer[open]:not(.journal) { width: 620px; }
+.jumelage.entrer .chercher { width: 100%; height: 54px; font: 700 28px/1 ui-monospace, Consolas, monospace; letter-spacing: 2px; text-align: center; text-transform: uppercase; }
+.jumelage-mot { min-height: 1.35em; font-weight: 700; color: var(--rouge2); }
+.jumelage.trancher .une-partie { min-height: 0; }
+.mes-parties > header .rangee { margin: 0; }
+.une-partie .reliee { border-image-source: url(../assets/interface/bouton_bleu.png); }

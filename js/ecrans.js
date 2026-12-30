@@ -70,8 +70,11 @@
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('small', { classe: 'edition' }, `Version du ${NOUVEAUTE.dire()}`), el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
-    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir();
+    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir(); jumeau.saluer();
   }
+
+  /** Une partie reliee a un autre appareil : voir js/jumelage_ecran.js. arrive : le code porte par l'adresse, si le joueur a vise le carre. */
+  const arrive = JUMELAGE_ECRAN.codeArrive(), jumeau = JUMELAGE_ECRAN.creer({ el, avertir, telecharger: (f) => BLOC.telecharger(f), auTitre: () => Boolean(scene.querySelector('.titre')), occupe: () => enCharge || enCombat(), titre: () => ecranTitre(), parties: (o) => ecranParties(o) });
 
   // --- la une ----------------------------------------------------------------
   /** La grande annonce du moment, par-dessus l'ecran (js/une.js). Tant que le navigateur retient le son, on ne lui en garde pas en reserve. */
@@ -79,7 +82,7 @@
   /** Le premier ecran : l'annonce, puis le titre dessine dessous, puis elle s'efface. Si elle manque, le titre tout de suite. */
   async function accueillir() {
     let effacer = null; if (UNE.aVoir(options.une)) try { SONS.musique('titre'); effacer = await ouvrirUne(options.uneVue !== UNE.ANNONCE.edition); } catch (err) { console.warn('La une ne s\'ouvre pas', err); }
-    ecranTitre(); if (effacer) effacer();
+    ecranTitre(); if (effacer) effacer(); if (arrive && NUAGE.possible()) jumeau.rejoindre(arrive);
   }
 
   // --- reglages --------------------------------------------------------------
@@ -105,17 +108,19 @@
   function ecranParties({ demande = null, avis = '', repere = '' } = {}) {
     afficher(fondPaysage('parties'), PARTIES.creer({ el, vignette: (...x) => moteur().vignette(...x) }, {
       demande, avis, retour: ecranTitre, demander: (n) => ecranParties({ demande: n, repere: n ? `non-${n}` : `effacer-${demande}` }), commencer: ecranCapitaine,
-      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); },
+      ...(NUAGE.possible() ? { relier: (n) => jumeau.relier(n).then((r) => ecranParties({ avis: r === 'coupe' ? 'Le lien est coupé. Chaque appareil garde sa partie.' : '', repere: `relier-${n}` })), rejoindre: () => jumeau.rejoindre(), reliee: (n) => Boolean(JUMELAGE.lien(n)) } : {}),
+      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); if (vers) JUMELAGE.oublier(vers); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); },
       exporter: (n) => { const f = BAGAGES.fichier(n); if (f) BLOC.telecharger(f); ecranParties({ avis: f ? `Ta partie est dans « ${f.nom} », avec tes téléchargements. Dans l'autre navigateur : « Mes parties », puis « Importer un fichier ».` : 'Cette partie n\'a pas pu être exportée.', repere: `exporter-${n}` }); }, importer: importerPartie,
-      effacer: (n) => { PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
+      effacer: (n) => { JUMELAGE.oublier(n); PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
     })); const b = repere && scene.querySelector(`[data-geste="${repere}"]`); if (b) b.focus({ preventScroll: true });
   }
   /** Relit un fichier fait par « Exporter ». Aucune partie d'ici n'est remplacee. */
-  async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
+  async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); if (r.n) JUMELAGE.oublier(r.n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
+  let enRoute = false;
   /** Reprend la partie de la place en cours, relue a l'instant : un autre onglet a pu l'avancer, ou l'effacer. */
-  function poursuivre() { const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
+  async function poursuivre() { if (enRoute) return; enRoute = true; try { if (!await jumeau.avantDeJouer()) return; } finally { enRoute = false; } const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
   /** Commence une partie, si la place est encore libre. */
-  function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } PLACES.choisir(n); campagne.nouvelle(id); }
+  function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } JUMELAGE.oublier(n); PLACES.choisir(n); campagne.nouvelle(id); }
   /** Une nouvelle partie prend une place libre. Sans place, c'est au joueur de choisir laquelle liberer. */
   function nouvellePartie() { const n = PLACES.libre(); if (n) ecranCapitaine(n); else ecranParties({ avis: 'Toutes les places sont prises. Efface une partie pour en commencer une autre.' }); }
 
@@ -196,6 +201,7 @@
   const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(0.5 + p * 0.45)); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
   reveillerManette = PAD.veiller({ scene, cadre: document.getElementById('cadre'), combat: () => (enCombat() ? COMBAT.lire() : null), avertir, voulue: () => options.commandes === 'manette', vibre: () => options.vibrations });
+  jumeau.veiller();
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
   RENDU.charger((p) => avancement(p / 2)).then(() => ESCALE.preparer(BATI2D.charger)).then(chargerHd).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });

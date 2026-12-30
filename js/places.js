@@ -26,6 +26,8 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   function deposer(n, texte) {
     if (!estLibre(n)) return false; try { localStorage.setItem(adresse(n), texte); } catch (err) { console.warn('Partie non enregistree', err); return false; } ranger({ ...carnet, dates: { ...carnet.dates, [n]: Date.now() } }); return true;
   }
+  /** Remplace la partie de cette place par une autre, venue de l'autre appareil du joueur : voir jumelage.js. */
+  function remplacer(n, texte) { try { localStorage.setItem(adresse(n), texte); } catch (err) { console.warn('Partie non remplacee', err); return false; } ranger({ ...carnet, dates: { ...carnet.dates, [n]: Date.now() } }); return true; }
   /** Double une partie dans la premiere place libre. Renvoie cette place, ou null si c'est impossible. */
   function copier(n) {
     const but = libre(), { etat } = lire(n); if (!but || etat !== 'prise') return null;
@@ -46,6 +48,6 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   }
 
   ouvrir();
-  return { NOMBRE, ouvrir, active, choisir, toutes, estLibre, libre, texteDe, comprendre: P.lire, deposer, copier, effacer, resume };
+  return { NOMBRE, ouvrir, active, choisir, lire, toutes, estLibre, libre, texteDe, comprendre: P.lire, deposer, remplacer, copier, effacer, resume };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
 if (typeof module !== 'undefined') module.exports = PLACES;

@@ -1,211 +1,3 @@
-// Le ciel du large, peint en pixels : un couchant, des nuages en volume, et l'orage qui monte. Sert a l'ecran titre. Globale CIEL3D.
-var CIEL3D = (function (T, X) {
-  'use strict';
-
-  const L = 860, H = 340, LIGNE = 292; // l'image, en pixels ; LIGNE : ou tombe l'horizon
-  const BANDE = 24, GROS = 160, LARGEUR = 12, PLUS_GROS = 1.25; // BANDE, GROS : ce qu'on peint d'affilee, en lignes ou en colonnes ; on range les bouffees d'un nuage par bandes de LARGEUR pixels ; PLUS_GROS : ce que leur bord flou deborde
-  const COUCHANT = [[0, '#171334'], [0.2, '#2c2050'], [0.42, '#5c346c'], [0.6, '#a04c74'], [0.74, '#dc7464'], [0.86, '#f8a868'], [0.95, '#ffd890'], [1, '#fff0b8']];
-  const NUEES = { loin: ['#6c4074', '#94547c', '#c07080', '#e8947c', '#fcc08c', '#ffe4b0'], orage: ['#1c1634', '#2a2048', '#3e2c5c', '#5c3c70', '#8c5078', '#d07c78', '#f8b088'], pres: ['#3c2854', '#583864', '#805074', '#b46c7c', '#e89880', '#fcc89c'] };
-  const melanger = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), octet = (c) => 0xff000000 | (Math.round(c[2]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[0]);
-  const trame = (x, y) => X.BAYER[(y & 3) * 4 + (x & 3)];
-
-  /** Une toile peinte point par point. peindre : rend la main entre deux morceaux. */
-  function* toile(peindre) { const t = X.creerToile(L, H), c = t.getContext('2d'), im = c.createImageData(L, H); yield* peindre(new Uint32Array(im.data.buffer)); c.putImageData(im, 0, 0); return t; }
-  /** Le fond : des bandes tramees, le soleil a demi couche, ses rayons, et les premieres etoiles. soleil : sa place, de 0 a 1. */
-  const fond = (soleil) => toile(function* (p) {
-    const tons = COUCHANT.map(([t, c]) => [t, X.rvb(c)]), d = X.des(12), N = 26, sx = soleil * L, bandes = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, k = Math.max(1, tons.findIndex(([s]) => s >= t)), [a, ca] = tons[k - 1], [b, cb] = tons[k]; return melanger(ca, cb, (t - a) / (b - a)); }), pleins = bandes.map(octet);
-    const etaler = (y0, y1) => { for (let y = y0; y < y1; y++) for (let x = 0; x < L; x++) {
-      const r = Math.hypot((x - sx) * 0.62, y - LIGNE), halo = Math.max(0, 1 - r / 210) ** 2 * 0.2, v = Math.min(1, Math.max(0, y / LIGNE + halo)) * N, i = Math.max(0, Math.min(N, Math.round(v + trame(x, y)))); let rai = 0;
-      if (y < LIGNE && r > 34 && r < 240) { const a = Math.atan2(LIGNE - y, x - sx); if (Math.sin(a * 23) + Math.sin(a * 13 + 1) > 1.05) rai = (1 - r / 240) * 0.13; }
-      p[y * L + x] = rai ? octet(melanger(bandes[i], [255, 236, 180], rai)) : pleins[i];
-    } };
-    for (let y = 0; y < H; y += BANDE) { etaler(y, Math.min(H, y + BANDE)); yield; }
-    for (let k = 0; k < 120; k++) { const x = Math.floor(d() * L), y = Math.floor(d() ** 1.6 * 130), c = d() > 0.75 ? [255, 246, 230] : [176, 168, 216]; p[y * L + x] = octet(c); if (d() > 0.93) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const q = (y + j) * L + x + i; if (p[q] !== undefined) p[q] = octet(melanger(c, [90, 60, 120], 0.5)); }); }
-    for (let y = -30; y <= 0; y++) for (let x = -30; x <= 30; x++) if (Math.hypot(x, y) < 29) p[(LIGNE + y) * L + Math.round(sx) + x] = octet(y > -7 && (y & 1) ? [255, 214, 140] : [255, 250, 224]);
-  });
-  /** Les bouffees d'un nuage : un corps serre, puis des volutes de plus en plus petites vers le haut. Renvoie [[x, y, rayon]]. */
-  function bouffer({ x, y, l, h }, d) {
-    const pas = h * 0.17, n = Math.max(3, Math.round(l / pas)), pics = [d() * 6, d() * 6];
-    return Array.from({ length: n + 1 }, (_, i) => {
-      const t = i / n * 2 - 1, cime = Math.sqrt(Math.max(0, 1 - t * t)) * (0.7 + 0.2 * Math.sin(t * 5 + pics[0]) + 0.16 * Math.sin(t * 11 + pics[1])), u = x + t * l / 2, r = h * (0.07 + 0.25 * cime);
-      return [[u, y - r * 0.5, r], ...[0.45, 0.68, 0.86].map((k) => { const q = h * (0.07 + d() * 0.09 + 0.17 * (1 - k)) * (0.45 + cime * 0.75); return [u + (d() - 0.5) * pas * 2, y - h * cime * k * (0.86 + d() * 0.24), q]; })];
-    }).flat();
-  }
-  /** Des nuages en volume, eclaires par le soleil bas. nuees : [{ x, y, l, h }] ; tons : du creux au bord brulant. Le ciel defile : un nuage coupe par un bord reprend de l'autre cote. */
-  function* amonceler(p, nuees, tons, graine, soleil) {
-    const d = X.des(graine), b = X.bruitEnColonnes(graine + 3, 58, H), fin = X.bruitEnColonnes(graine + 4, 170, H), gros = new Float64Array(H), menu = new Float64Array(H), rvb = tons.map((t) => octet(X.rvb(t))), n = rvb.length, sx = soleil * L;
-    for (const nuee of nuees) {
-      yield; const { x, y, l, h } = nuee, B = Float64Array.from(bouffer(nuee, d).flat()), cases = new Map(), x0 = Math.floor(x - l / 2 - h * 0.3), x1 = Math.ceil(x + l / 2 + h * 0.3), y0 = Math.max(0, Math.floor(y - h * 1.5)), y1 = Math.min(H - 1, Math.round(y + h * 0.1));
-      for (let k = 0; k < B.length; k += 3) { const r = B[k + 2] * PLUS_GROS; for (let q = Math.floor((B[k] - r) / LARGEUR); q <= Math.floor((B[k] + r) / LARGEUR); q++) { if (!cases.has(q)) cases.set(q, []); cases.get(q).push(k); } }
-      const gonfler = (px) => { const ici = cases.get(Math.floor(px / LARGEUR)); if (!ici) return; b(px / L, gros, y0, y1); fin(px / L, menu, y0, y1); for (let py = y0; py <= y1; py++) {
-        const flou = (gros[py] - 0.5) * 0.7 + (menu[py] - 0.5) * 0.3; if (py > y + flou * 7) continue; let z = 0, nx = 0, ny = 0, bord = 0;
-        const large = 1 + flou * 0.7; if (large <= 0) continue; for (let m = 0; m < ici.length; m++) { const k = ici[m], r = B[k + 2], u = (px - B[k]) / r, q0 = large - u * u; if (q0 <= 0) continue; const v = (py - B[k + 1]) / r, q = q0 - v * v; if (q <= 0) continue; const fond = Math.sqrt(q) * r + B[k + 1] * 0.12; if (fond > z) { z = fond; nx = u; ny = v; bord = 1 - Math.min(1, q * 1.6); } } if (!z) continue;
-        const loin = px - sx, vers = -Math.sign(loin) * Math.min(1, Math.abs(loin) / 120), pres = Math.max(0, 1 - Math.hypot(loin * 0.7, py - LIGNE) / 300), haut = Math.min(1, (y - py) / h), eclat = 0.3 + nx * vers * 0.24 - ny * (0.2 - pres * 0.3) + pres * 0.34 + haut * 0.12 + bord * (0.1 + pres * 0.2) + flou * 0.22;
-        p[py * L + ((px % L) + L) % L] = rvb[Math.max(0, Math.min(n - 1, Math.floor(eclat * n + trame(px & 3, py) * 0.9)))];
-      } };
-      for (let px = x0; px <= x1; px++) { gonfler(px); if ((px - x0) % GROS === GROS - 1) yield; }
-    }
-  }
-  /** Les rideaux de pluie sous l'orage : des voiles obliques, plus ou moins epais. */
-  function* pleuvoir(p, { x, y, l }, ton, graine) {
-    const b = X.bruit(graine, 74), fin = X.bruit(graine + 1, 300), [r, v, u] = X.rvb(ton);
-    const tomber = (py) => { for (let px = Math.round(x - l / 2); px < x + l / 2; px++) {
-      const q = px - (py - y) * 0.2, t = (px - x) / (l / 2), force = Math.max(0, b(q / L, 0.4) * 1.5 - 0.42) * (1 - t * t) * (0.8 + (fin(q / L, py / 900) - 0.5) * 0.9), a = Math.floor(Math.max(0, Math.min(1, force)) * 6 + trame(px & 3, py)) / 6 * 0.62, k = py * L + ((px % L) + L) % L; if (a > 0 && !(p[k] >>> 24)) p[k] = (Math.round(a * 255) << 24 | Math.round(u) << 16 | Math.round(v) << 8 | Math.round(r)) >>> 0;
-    } };
-    for (let py = Math.round(y - 6); py < LIGNE; py++) { tomber(py); if (py % BANDE === 0) yield; }
-  }
-  /** De longues bandes de nuages bas, posees sur l'horizon : le soleil passe entre elles. bandes : [[x, y, l, h]], x de 0 a 1. */
-  function strier(p, bandes, tons, graine, soleil) {
-    const b = X.bruit(graine, 40), rvb = tons.map((t) => octet(X.rvb(t))), n = rvb.length;
-    bandes.forEach(([x, y, l, h]) => { for (let py = Math.floor(y - h); py <= y + h; py++) for (let px = Math.floor(x * L - l / 2); px < x * L + l / 2; px++) { const t = (px - x * L) / (l / 2), e = 1 - t * t - ((py - y) / (h * (0.5 + b(px / L * 1.6, y / 40)))) ** 2; if (e <= 0) continue; const pres = Math.max(0, 1 - Math.abs(px / L - soleil) * 3.4); p[py * L + ((px % L) + L) % L] = rvb[Math.max(0, Math.min(n - 1, Math.floor((0.12 + pres * 0.62 + (py > y ? 0.2 : 0)) * n + trame(px & 3, py))))]; } });
-  }
-  /** Un eclair : une ligne brisee qui se ramifie, dessinee sur sa propre toile. */
-  const foudre = (graine) => X.sprite(60, 150, (c) => { const d = X.des(graine), tirer = (x, y, long, force) => { let u = x, v = y; for (let k = 0; k < long; k++) { u += (d() - 0.5) * 3.4; v += 1; if (k % 9 === 0) u += (d() - 0.5) * 11; c.fillStyle = force > 1 ? '#fffdf4' : '#d8ccff'; c.fillRect(Math.round(u), Math.round(v), force > 1 ? 2 : 1, 2); if (force > 1 && d() < 0.045) tirer(u, v, 16 + d() * 26, 1); } }; tirer(32, 0, 148, 2); });
-
-  const texture = (t) => { const q = new T.CanvasTexture(t); q.colorSpace = T.SRGBColorSpace; q.magFilter = T.NearestFilter; q.minFilter = T.LinearFilter; q.generateMipmaps = false; q.wrapS = T.RepeatWrapping; return q; };
-  const PASSAGE = { loin: 0.0009, orage: 0.0005, pres: 0.0024 }, CALME = 6.5, REPLIQUE = 0.16; // PASSAGE : vitesse des nuages, en largeurs d'image par seconde ; CALME : secondes entre deux eclairs
-  let gardees = null; // ces images ne changent jamais : on ne les peint qu'une fois
-  function* peintes(soleil, orage) {
-    if (gardees) return gardees; const O = orage * L, au = (l) => l.map(([x, y, w, h]) => ({ x: x * L, y, l: w, h }));
-    return gardees = {
-      fond: yield* fond(soleil), loin: yield* toile(function* (p) { yield* amonceler(p, au([[0.03, LIGNE - 3, 190, 46], [0.2, LIGNE - 3, 150, 34], [0.4, LIGNE - 3, 210, 40], [0.74, LIGNE - 3, 240, 44], [0.95, LIGNE - 3, 200, 60]]), NUEES.loin, 5, soleil); strier(p, [[0.52, LIGNE - 40, 210, 3.4], [0.63, LIGNE - 25, 260, 3], [0.57, LIGNE - 13, 330, 2.6], [0.69, LIGNE - 52, 150, 2.6], [0.46, LIGNE - 62, 170, 2.8]], NUEES.loin, 31, soleil); }),
-      orage: yield* toile(function* (p) { const corps = [{ x: O - 118, y: 158, l: 250, h: 66 }, { x: O + 120, y: 172, l: 330, h: 104 }, { x: O, y: 166, l: 360, h: 142 }]; yield* amonceler(p, corps, NUEES.orage, 9, soleil); yield* pleuvoir(p, { x: O + 34, y: 166, l: 400 }, NUEES.orage[1], 71); }),
-      pres: yield* toile((p) => amonceler(p, au([[0.09, 84, 230, 40], [0.36, 50, 170, 28], [0.52, 104, 150, 24], [0.9, 40, 240, 34]]), NUEES.pres, 14, soleil)),
-    };
-  }
-  /**
-   * Le ciel d'un couchant, a `loin` cases de l'oeil, un morceau a la fois. soleil : sa place dans l'image, de 0 a 1 ; orage : celle de la tempete.
-   * Renvoie { groupe, animer(t, calme) : l'eclat de la foudre, de 0 a 1, liberer }. L'horizon est a la hauteur 0 du groupe.
-   */
-  function* couchant({ loin, large, soleil, orage }) {
-    const g = new T.Group(), k = large / L, S = soleil * L, O = orage * L, images = yield* peintes(soleil, orage), plan = (image, z, plus = {}) => { const m = new T.Mesh(new T.PlaneGeometry(large, H * k), new T.MeshBasicMaterial({ map: texture(image), fog: false, depthWrite: false, ...plus })); m.position.set(0, (LIGNE - H / 2) * k, -loin + z); m.renderOrder = -20 + z; g.add(m); return m; };
-    plan(images.fond, 0); const couches = Object.fromEntries(['loin', 'orage', 'pres'].map((nom, i) => [nom, plan(images[nom], [1, 2, 4][i], { transparent: true })]));
-    const eclairs = [21, 34, 55].map((n) => { const m = new T.Mesh(new T.PlaneGeometry(60 * k * 0.9, 118 * k), new T.MeshBasicMaterial({ map: texture(foudre(n)), transparent: true, fog: false, depthWrite: false, color: new T.Color('#ffffff').multiplyScalar(2.4) })); m.position.set(0, (LIGNE - 176 - 59) * k, -loin + 3); m.renderOrder = -17; m.visible = false; g.add(m); return m; }), blanc = couches.orage.material.color;
-    const animer = (t, calme) => {
-      if (calme) { eclairs.forEach((m) => { m.visible = false; }); blanc.setRGB(1, 1, 1); return 0; } Object.entries(PASSAGE).forEach(([nom, v]) => { couches[nom].material.map.offset.x = -t * v; });
-      const tour = Math.floor(t / CALME), h = Math.abs(Math.sin(tour * 91.7) * 43758.5) % 1, u = t % CALME - h * 3, coup = u > 0 && u < 0.09 ? 1 : u > REPLIQUE && u < REPLIQUE + 0.13 ? 0.7 : u > 0 && u < 0.6 ? 0.25 * (1 - u / 0.6) : 0; eclairs.forEach((m, i) => { m.visible = coup > 0.5 && tour % 3 === i; m.position.x = (O - L / 2 + (h - 0.5) * 230) * k; }); blanc.setRGB(1 + coup * 0.9, 1 + coup * 0.9, 1 + coup * 1.4); return coup;
-    };
-    const liberer = () => g.children.forEach((m) => { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });
-    return { groupe: g, animer, liberer, soleil: (S - L / 2) * k };
-  }
-
-  return { couchant };
-})(THREE, TEXTURES);
-
-;
-// L'ecran titre : le Cap Tempete au couchant. Une pointe d'herbe et de falaises, un phare qui tourne, un feu de camp, le navire du joueur a l'ancre, et l'orage au large. Globale CAP3D.
-var CAP3D = (function (T, X, K, B, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL3D, DECOUPE3D) {
-  'use strict';
-
-  const { bloc, groupe, couleur, lueur, boisSombre } = K, { maille, rond, boule, boyau, arc, poser } = B, { surface } = LOGIS, { oeuf } = DECOUPE3D, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-
-  // --- le lieu ---------------------------------------------------------------------------------------------
-  const HERBE = ['#3c4a34', '#5c6a3c', '#848648', '#b4a45c', '#e4c884'], TEINTES = {
-    soleil: ['#ffb078', 3.3, [6.4, 5.4, -4.6]], ciel: ['#a88cc8', '#6c4a50', 1.35], brume: ['#e89c80', 60, 260], bord: '#ffd09a', voute: ['#171334', '#5c346c', '#dc7464', '#ffd890'], eau: ['#2a2450', '#4c3c70', '#c87870', '#ffe4b8'], air: ['#ffd9a0', 'poussiere', 46],
-    sols: { nu: ['terre', ['#6c5040', '#8a6a50', '#a88464', '#cca47c']], herbe: ['herbe', HERBE], terre: ['terre', ['#7c5c44', '#9c7854', '#bc946c', '#dcb88c']], dalle: ['appareil', ['#64545c', '#8c7674', '#b09890', '#d4bca8']], crete: ['herbe', HERBE] },
-  };
-  // La vue part du bas du plan et regarde vers le haut : la pelouse, la cote a droite, le phare au bout, et la mer partout ailleurs.
-  const PLAN = DESSIN.tracer({ taille: [72, 62], graine: 5, traits: [
-    ['terre', 32, 53, 29, 8.6, 0.7], ['terre', 47, 40, 7.4, 8, 0.8], ['terre', 44, 24, 6.4, 8.4, 0.8],
-    ['pre', 32, 54, 30, 9], ['pre', 47, 40, 8, 8], ['pre', 44, 24, 6, 8], ['fleurs', 27, 53, 2.6, 1.5], ['fleurs', 36, 55, 3, 1.4], ['fleurs', 41, 50, 3, 1.4], ['fleurs', 45, 40, 2.4, 2],
-    ['haut', 4, 32, 54, 31, 11, 0], ['haut', 5, 48, 40, 8, 6.4, 0.6], ['haut', 6, 44, 23, 7, 8.6, 0.6], ['sentier', 33, 58, 35, 52, 41, 47, 45, 40, 44, 27] ] });
-  const LIEU = { biome: 'mouillage', teintes: TEINTES, palette: 'cap', semis: 'tourmente', ...PLAN, legende: {}, batiments: [], meubles: [] };
-
-  // --- le phare ---------------------------------------------------------------------------------------------
-  const PIEDS = 0.5, NIVEAUX = 5, ETAGE = 1.06, LAMPE = PIEDS + NIVEAUX * ETAGE + 0.72, RAYON = (y) => 1.16 - y * 0.075;
-  function phare() {
-    const pierre = surface('moellon', ['#54464e', '#7c6a6c', '#a49088', '#d0b8a0'], 580), clair = surface('crepi', ['#ac948c', '#d0b8a8', '#f0dcc8', '#fff6e8'], 581), rouge = surface('crepi', ['#702830', '#9c3a38', '#c8584a', '#ec9070'], 582), fer = couleur('#2c2834'), tuile = surface('tuiles', ['#40243c', '#643448', '#90504f', '#c07c64'], 583), vitre = lueur('#ffcc74', 1.7);
-    const fut = repeter(NIVEAUX, (i) => rond(RAYON(PIEDS + (i + 1) * ETAGE), RAYON(PIEDS + i * ETAGE), ETAGE, i % 2 ? rouge : clair, 0, PIEDS + i * ETAGE, 0, 18)), baies = [[0.5, 0], [2.6, -0.34], [3.9, 0.3]].map(([y, a], i) => { const q = groupe(bloc(0.38, 0.62, 0.1, fer, 0, 0, 0), bloc(0.26, 0.48, 0.12, i ? vitre : boisSombre(), 0, 0.06, 0.02)), r = RAYON(PIEDS + y); q.position.set(Math.sin(a) * r, PIEDS + y, Math.cos(a) * r); q.rotation.y = a; if (!i) q.scale.set(1.7, 1.7, 1); return q; });
-    const haut = PIEDS + NIVEAUX * ETAGE, garde = [0.26, 0.5].map((y) => { const q = maille('gardecap', () => boyau(arc(0, 0, 1.12, 0, 360, 26), 0.03, 5), fer); q.rotation.x = Math.PI / 2; q.position.y = haut + 0.2 + y; return q; }), poteaux = repeter(16, (i) => rond(0.026, 0.026, 0.52, fer, Math.cos(i * 0.3927) * 1.12, haut + 0.2, Math.sin(i * 0.3927) * 1.12, 5));
-    return groupe(rond(1.62, 1.86, 0.3, pierre, 0, 0, 0, 18), rond(1.34, 1.5, 0.28, pierre, 0, 0.26, 0, 18), ...fut, ...baies, rond(1.2, 0.86, 0.22, pierre, 0, haut, 0, 18), ...garde, ...poteaux, rond(0.56, 0.62, 0.2, pierre, 0, haut + 0.2, 0, 12), rond(0.5, 0.5, 0.72, lueur('#ffe6a8', 1.5), 0, haut + 0.38, 0, 12), ...repeter(8, (i) => rond(0.034, 0.034, 0.74, fer, Math.cos(i * 0.785) * 0.52, haut + 0.38, Math.sin(i * 0.785) * 0.52, 5)), rond(0.08, 0.76, 0.52, tuile, 0, haut + 1.1, 0, 14), rond(0.03, 0.05, 0.5, fer, 0, haut + 1.58, 0, 6), boule(0.1, fer, 0, haut + 1.74, 0));
-  }
-  /** Les deux faisceaux : des voiles de lumiere qui tournent, plus vifs quand ils passent devant nous. */
-  function faisceaux() {
-    const long = 34, m = new T.ShaderMaterial({ uniforms: { force: { value: 1 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 v = modelViewMatrix * vec4(position, 1.); vF = abs(dot(normalize(normalMatrix * normal), normalize(v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec2 vU; varying float vF; uniform float force; void main(){ float l = 1. - vU.y, g = fract(dot(floor(gl_FragCoord.xy / 2.), vec2(.5, .25))); float k = floor(l * l * .8 * smoothstep(.0, .9, vF) * 14. + g) / 14.; gl_FragColor = vec4(vec3(1., .82, .5) * k * force, 1.); }' });
-    const cone = new T.CylinderGeometry(2.3, 0.3, long, 14, 1, true); cone.translate(0, long / 2, 0); cone.rotateZ(-Math.PI / 2); const g = groupe(...[0, Math.PI].map((a) => { const q = new T.Mesh(cone, m); q.rotation.y = a; q.renderOrder = 5; return q; })); g.position.y = LAMPE;
-    return { g, tourner: (t) => { g.rotation.y = t * 0.42 + 0.9; m.uniforms.force.value = 0.26 + 0.3 * Math.abs(Math.sin(g.rotation.y)) ** 6; }, liberer: () => { cone.dispose(); m.dispose(); } };
-  }
-
-  // --- la mer ------------------------------------------------------------------------------------------------
-  // Peinte dans l'espace de l'ecran, pour que ses pixels gardent la taille des personnages jusqu'a l'horizon.
-  const MER_V = 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-  const MER_F = `uniform mat4 retour; uniform vec2 ecran; uniform float temps, niveau, astre, grain, foudre; uniform vec4 cadre; uniform sampler2D rive;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-    vec3 ton(float k){ return k < 1. ? vec3(.055,.045,.13) : k < 2. ? vec3(.09,.07,.19) : k < 3. ? vec3(.17,.105,.25) : k < 4. ? vec3(.33,.15,.27) : k < 5. ? vec3(.62,.27,.26) : k < 6. ? vec3(.93,.5,.31) : vec3(1.35,.95,.55); }
-    void main(){
-      vec2 s = (floor(gl_FragCoord.xy / grain) + .5) * grain / ecran * 2. - 1.; vec4 a = retour * vec4(s, -1., 1.), b = retour * vec4(s, 1., 1.); vec3 o = a.xyz / a.w, d = normalize(b.xyz / b.w - o);
-      float l = d.y < -.0002 ? (niveau - o.y) / d.y : 9999.; vec3 p = o + d * l; float loin = length(p.xz - o.xz), v = log(loin), u = (p.x - o.x) / loin;
-      float houle = n(vec2(p.x * .16 + temps * .1, p.z * .42 - temps * .34)), clapot = n(vec2(u * 46. + temps * .22, v * 46. + temps * .5)), fil = n(vec2(u * 120. - temps * .3, v * 90. + temps * .8));
-      float w = houle * .34 + clapot * .42 + fil * .24, plage = smoothstep(2.6, 5.4, v), k = 1.1 + w * 2.1 + plage * 2.5;
-      float route = exp(-pow((p.x - o.x - astre * loin) / (2.2 + loin * .055), 2.)); k += route * (1.1 + 2.6 * step(.52, w)) * smoothstep(2.2, 3.6, v); k += foudre * (.5 + step(.6, w));
-      float bord = texture2D(rive, (p.xz - cadre.xy) / cadre.zw).r; vec2 q = (p.xz - cadre.xy) / cadre.zw; bord *= step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.); float ecume = step(.86, bord + (n(p.xz * 3. + temps * .4) - .5) * .24) + step(.5, fract(bord * 3. - temps * .24)) * step(.42, bord) * step(.62, n(p.xz * 2.3 + 7.)) * .5;
-      vec3 c = ton(floor(clamp(k, 0., 6.))); c = mix(c, vec3(.95, .68, .56), min(1., ecume) * .85); gl_FragColor = vec4(c, 1.); }`;
-  const GRAIN = 480, BORD = 380; // GRAIN : lignes de pixels a l'ecran ; BORD : ou finit la mer, en cases
-  function mer(origine, pente) {
-    const { cadre, rive } = origine.material.uniforms, m = new T.ShaderMaterial({ uniforms: { retour: { value: new T.Matrix4() }, ecran: { value: new T.Vector2(1, 1) }, temps: { value: 0 }, niveau: { value: origine.position.y }, astre: { value: pente }, grain: { value: 3 }, foudre: { value: 0 }, cadre, rive }, vertexShader: MER_V, fragmentShader: MER_F }), q = new T.Mesh(new T.PlaneGeometry(760, BORD + 60), m); q.rotation.x = -Math.PI / 2; q.position.set(0, origine.position.y, 30 - BORD / 2); q.renderOrder = -10; q.frustumCulled = false; const taille = new T.Vector2();
-    q.onBeforeRender = (gl, scene, oeil) => { const cible = gl.getRenderTarget(); if (cible) taille.set(cible.width, cible.height); else gl.getDrawingBufferSize(taille); m.uniforms.ecran.value.copy(taille); m.uniforms.grain.value = Math.max(1, Math.round(taille.y / GRAIN)); m.uniforms.retour.value.multiplyMatrices(oeil.matrixWorld, oeil.projectionMatrixInverse); };
-    return q;
-  }
-
-  // --- l'ensemble -----------------------------------------------------------------------------------------------
-  const PENTE = -2.4 * Math.PI / 180, OEIL = { x: -5.5, y: 1.55, z: 20.5, d: 9.5 }, LOIN = 460, CIEL = { loin: 380, large: 400, soleil: 0.6, orage: 0.82 };
-  const PLACES = [[1.15, 0.5, 1], [2.2, -0.2, -1], [0.22, -0.4, 1], [3.1, 0.3, -1], [-0.6, 0.3, 1]]; // pas a pas depuis l'axe de la vue : le capitaine d'abord
-  const RADE = { x: 0.6, z: -60, tour: -0.5, long: 13 }; // le navire a l'ancre : sa place depuis l'oeil, et sa vraie longueur
-  /** Un camp au bord du vide : le feu, une marmite, un tronc pour s'asseoir, une vieille ancre. */
-  function camp(sol) {
-    const ecorce = surface('planche', ['#33241f', '#4a342a', '#6c4e3a', '#94705a'], 584), pierre = () => couleur('#6c6068'), feu = groupe(...repeter(9, (i) => oeuf(0.13, pierre(), [1.2, 0.8, 1], Math.cos(i * 0.698) * 0.42, 0.05, Math.sin(i * 0.698) * 0.36)), ...repeter(4, (i) => { const q = rond(0.05, 0.07, 0.62, ecorce, 0, 0.06, 0, 7); q.rotation.set(1.2, i * 1.57 + 0.4, 0, 'YXZ'); return q; }), poser(FEUX3D.flamme(1.25, 0), 0, 0.08, 0.02), poser(FEUX3D.flamme(0.8, 3), -0.16, 0.06, 0.08), poser(FEUX3D.flamme(0.7, 6), 0.17, 0.06, 0.1)), tronc = rond(0.19, 0.21, 1.7, ecorce, 0, 0, 0, 10); tronc.rotation.z = Math.PI / 2; tronc.position.set(0.85, 0.18, 0); const banc = groupe(tronc); banc.rotation.y = 0.24;
-    const ancre = B.MODELES.ancre_rouillee ? B.MODELES.ancre_rouillee({}) : groupe(); return [[feu, 3.7, 1.35], [banc, 4.5, -0.5], [ancre, -2.6, -1.6], [K.tonneau(), 4.15, -1.7]].map(([q, u, v]) => { const g = groupe(q), x = OEIL.x + u, z = OEIL.z + v; g.position.set(x, sol(x, z), z); return g; });
-  }
-  /** Des ecueils au large, la ou la mer se brise. Places depuis l'oeil : [x, z, taille]. */
-  const ECUEILS = [[-15, -44, 3.4], [-12.4, -46, 1.8], [8.6, -52, 2.6], [-24, -70, 4.6]];
-  const ecueils = (niveau) => ECUEILS.map(([u, v, n], i) => { const q = K.rocher(['#2c2038', '#4a3450', '#74505c', '#ac7468'], i, n); q.position.set(OEIL.x + u, niveau - 0.2, OEIL.z + v); q.scale.y *= 1.5; return q; });
-  /** navire, livree : ce que le joueur a a l'ancre. Meme interface que DECOR3D.construire, et de quoi placer la camera et l'equipage. Se dresse un morceau a la fois. */
-  function* dresser({ navire = 'merry', livree = FLOTTE3D.NEUTRE } = {}) {
-    const monde = yield* ZONE3D.dresser(LIEU, [], 5), ciel = yield* CIEL3D.couchant(CIEL), chezLui = () => ZONE3D.preparer(monde.ambiance); yield; chezLui(); // ses pierres suivent son climat, meme si un autre lieu est passe entre deux morceaux
-    const { scene } = monde, sol = (x, z) => monde.hauteur(x - monde.versX(0), z - monde.versZ(0)), ancienne = scene.children.find((m) => m.material && m.material.uniforms && m.material.uniforms.rive), eau = mer(ancienne, (CIEL.soleil - 0.5) * CIEL.large / CIEL.loin), base = sol(OEIL.x + 1.5, OEIL.z), PH = [monde.versX(43), monde.versZ(22)];
-    const tour = groupe(phare()), rayons = faisceaux(); yield; const { corps, l } = FLOTTE3D.miniature(navire, livree); yield; chezLui(); const bivouac = camp(sol); yield; chezLui(); const barque = groupe(corps), rade = groupe(barque), echelle = RADE.long / l;
-    scene.remove(ancienne); scene.background = new T.Color('#171334'); scene.add(eau, ciel.groupe, tour, rade, ...bivouac, ...ecueils(eau.position.y)); tour.add(rayons.g); tour.position.set(PH[0], sol(...PH), PH[1]); barque.scale.setScalar(echelle); rade.position.set(OEIL.x + RADE.x, eau.position.y, OEIL.z + RADE.z); rade.rotation.y = RADE.tour; monde.suivre(OEIL.x + 2, OEIL.z - 2);
-    let eclat = 0;
-    const animer = (t, calme) => { const tt = calme ? 0 : t; monde.animer(t, calme); eclat = ciel.animer(tt, calme); eau.material.uniforms.temps.value = tt; eau.material.uniforms.foudre.value = eclat; rayons.tourner(tt); barque.position.y = Math.sin(tt * 0.9) * 0.07 * echelle; barque.rotation.set(Math.sin(tt * 0.7) * 0.035, 0, Math.sin(tt * 0.9 + 1) * 0.02); };
-    /** Le ciel suit l'oeil, et sa ligne tombe pile au bout de la mer. */
-    const suivre = ({ position: { x, y, z } }) => { ciel.groupe.position.set(x, y - (y - eau.position.y) * CIEL.loin / (BORD + z), z); };
-    const liberer = () => { monde.liberer(); ancienne.geometry.dispose(); eau.geometry.dispose(); eau.material.dispose(); ciel.liberer(); rayons.liberer(); };
-    return { scene, ambiance: monde.ambiance, feux: [[[OEIL.x + 3.5, base + 0.75, OEIL.z + 1.9], '#ff9a48', 5.5], [[PH[0], tour.position.y + 1.4, PH[1] + 2.2], '#ffc478', 5]], base, sol, camera: { ...OEIL, y: base + OEIL.y }, pente: PENTE, loin: LOIN, places: PLACES.map(([u, v, sens]) => ({ x: OEIL.x + u, z: OEIL.z + v, sens })), suivre, eclat: () => eclat, animer, liberer };
-  }
-
-  const construire = (...x) => X.finir(dresser(...x));
-  return { dresser, construire, LIEU };
-})(THREE, TEXTURES, KIT, BATI, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL3D, DECOUPE3D);
-
-;
-// Les navires de la carte : ceux de la flotte en miniature, avec leur collier d'ecume. Leurs formes : flotte3d.js et flotte_recettes.js.
-var FLOTTILLE3D = (function (T, X, K, FLOTTE3D) {
-  'use strict';
-
-  const PETIT = 1.08, GRAND = 0.13, DRESSE = 1.5; // longueur du plus petit navire sur la carte, ce qu'y ajoute chaque case de plus, et de combien on le dresse : la carte se voit de haut, qui ecrase les voiles
-  /** Un navire de la flotte en miniature (flotte3d.js). Renvoie un groupe ; `orienter` le tourne, `tanguer` le fait vivre. */
-  function maquette(cle, livree) {
-    const { corps, vergues, flamme, l } = FLOTTE3D.miniature(cle, livree), g = new T.Group(), pose = new T.Group(), k = (PETIT + (l - 4.6) * GRAND) / l, sillage = ecume(l * k); corps.scale.set(k, k * DRESSE, k); corps.position.multiplyScalar(k * DRESSE); pose.add(corps);
-    g.add(sillage, pose); g.userData = { corps: pose, vergues, flamme, sillage, angle: 0 }; return g;
-  }
-  /** Collier d'ecume autour de la coque, a plat sur l'eau. */
-  function ecume(l) {
-    const q = new T.Mesh(K.geo('ecume-navire', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), K.materiau('ecume-navire', () => new T.MeshBasicMaterial({ map: X.texture('ecume-navire', () => X.sprite(48, 26, (c) => { const d = X.des(5); for (let i = 0; i < 150; i++) { const a = d() * 6.283, e = 0.8 + d() * 0.2; c.fillStyle = d() < 0.6 ? '#f4fff8' : '#a9e4de'; c.fillRect(Math.round(24 + Math.cos(a) * 22 * e), Math.round(13 + Math.sin(a) * 11 * e), 2 + Math.floor(d() * 3), 1); } }), { repete: false }), alphaTest: 0.5 }))); q.scale.set(l * 1.34, 1, l * 0.72); q.position.y = 0.035; return q;
-  }
-
-  /** Tourne le navire vers (dx, dz), d'un coup ou peu a peu (part de 0 a 1). Les voiles restent bien visibles de face. */
-  function orienter(g, dx, dz, part = 1) {
-    const u = g.userData, vise = Math.atan2(-dz, dx), ecart = Math.atan2(Math.sin(vise - u.angle), Math.cos(vise - u.angle)); u.angle += ecart * part; g.rotation.y = u.angle;
-    const cx = Math.cos(u.angle), cz = -Math.sin(u.angle), face = Math.atan2(cx * 0.4, 0.85 + 0.3 * cz) - u.angle; u.vergues.forEach((v) => { v.rotation.y = face; });
-  }
-  /** Roulis, tangage et flamme au vent. */
-  function tanguer(g, t, phase) { const u = g.userData; u.corps.position.y = Math.sin(t * 1.5 + phase) * 0.025; u.corps.rotation.set(Math.sin(t * 1.2 + phase) * 0.05, 0, Math.sin(t * 1.7 + phase * 2) * 0.035); u.flamme.rotation.y = Math.sin(t * 3.1 + phase) * 0.35; u.sillage.rotation.y = 0; }
-
-  return { maquette, orienter, tanguer, ecume };
-})(THREE, TEXTURES, KIT, FLOTTE3D);
-
-;
 // Marques au sol et jets des epreuves, rendu HD. Memes teintes que js/marques2d.js. Les figures sont gardees d'une image a l'autre.
 var MARQUES3D = (function (T, X, K, MARQUES2D) {
   'use strict';
@@ -9672,7 +9464,7 @@ var SAVOIR = (function (MEMENTO) {
         ['C\'est quoi, cette icône ?', 'Le petit bouton aux deux flèches, en haut à droite, explique chaque bonus et chaque malus en cours.', 'effets'],
       ] },
       { nom: 'Mon jeu', regles: [
-        ['Changer d\'appareil', 'Menu, « Mes parties », « Exporter » : le jeu fait un fichier. Sur l\'autre appareil, « Importer un fichier » le relit.', 'contrat'],
+        ['Changer d\'appareil', 'Menu, « Mes parties », « Relier » : vise le carré avec ton téléphone, ou recopie le code. Ta partie suit ensuite tes deux appareils, toute seule.', 'contrat'],
         ['Le jeu est lent', 'Dans les Réglages, coupe « Animations », puis « Graphismes HD » si ça ne suffit pas.', 'menu'],
       ] },
     ] },
@@ -9923,6 +9715,7 @@ var SAVOIR = (function (MEMENTO) {
       ] },
       { nom: 'Ta partie', regles: [
         ['Sauvegarde', 'Le jeu enregistre tout seul. « Mes parties », dans le menu, garde quatre parties côte à côte.', 'contrat'],
+        ['La suivre partout', '« Relier » donne un code. Sur l\'autre appareil : « Entrer un code ». Si tu joues des deux côtés en même temps, le jeu te demande quelle partie garder.', 'contrat'],
         ['La mettre à l\'abri', '« Exporter » en fait un fichier. « Importer un fichier » la reprend, ici ou sur un autre appareil.', 'sac'],
         ...(notes ? [['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit et écris : la note part chez Claude, et sa réponse s\'affiche dans le jeu.', 'quetes']] : []),
       ] },
@@ -10033,7 +9826,7 @@ var TELEGRAPHE = (function (MESSAGER, RENCONTRE) {
   /** Retire le pli de ce joueur de chez les relais. */
   function effacer(carnet, { courrier = () => MESSAGER.ouvrir({ adresses: MESSAGER.MEMOIRE }) } = {}) { return new Promise((ok) => { const c = courrier(); c.effacer(ETAGE + carnet); setTimeout(() => { const joints = c.ouverts(); c.fermer(); ok(joints > 0); }, PATIENCE / 2); }); }
 
-  return { CLE, ETAGE, POIDS, fermer, ouvrir, poster, effacer };
+  return { CLE, ETAGE, POIDS, coller, passer, fermer, ouvrir, poster, effacer };
 })(typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
 if (typeof module !== 'undefined') module.exports = TELEGRAPHE;
 
@@ -10436,6 +10229,8 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   function deposer(n, texte) {
     if (!estLibre(n)) return false; try { localStorage.setItem(adresse(n), texte); } catch (err) { console.warn('Partie non enregistree', err); return false; } ranger({ ...carnet, dates: { ...carnet.dates, [n]: Date.now() } }); return true;
   }
+  /** Remplace la partie de cette place par une autre, venue de l'autre appareil du joueur : voir jumelage.js. */
+  function remplacer(n, texte) { try { localStorage.setItem(adresse(n), texte); } catch (err) { console.warn('Partie non remplacee', err); return false; } ranger({ ...carnet, dates: { ...carnet.dates, [n]: Date.now() } }); return true; }
   /** Double une partie dans la premiere place libre. Renvoie cette place, ou null si c'est impossible. */
   function copier(n) {
     const but = libre(), { etat } = lire(n); if (!but || etat !== 'prise') return null;
@@ -10456,7 +10251,7 @@ var PLACES = (function (D, P, N, E, EVOLUTIONS) {
   }
 
   ouvrir();
-  return { NOMBRE, ouvrir, active, choisir, toutes, estLibre, libre, texteDe, comprendre: P.lire, deposer, copier, effacer, resume };
+  return { NOMBRE, ouvrir, active, choisir, lire, toutes, estLibre, libre, texteDe, comprendre: P.lire, deposer, remplacer, copier, effacer, resume };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
 if (typeof module !== 'undefined') module.exports = PLACES;
 
@@ -10504,6 +10299,282 @@ var BAGAGES = (function (PLACES, TRAVERSEE, CLASSE) {
 if (typeof module !== 'undefined') module.exports = BAGAGES;
 
 ;
+// Le nuage : garde une partie sur le serveur du jeu, pour la retrouver sur un autre appareil. Ici, le code, le chiffrement et les envois ; quand envoyer et quoi garder : jumelage.js.
+// Le code du joueur ne quitte jamais ses appareils. On en tire trois choses, impossibles a remonter : l'adresse de la partie, le jeton qui y donne droit, et la cle qui la chiffre. Le serveur (serveur/src/index.mjs) ne voit que les deux premieres.
+var NUAGE = (function (TELEGRAPHE) {
+  'use strict';
+
+  const SIGNES = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', LONG = 12, GROUPE = 4; // sans I, L, O ni U : on ne les confond pas en recopiant. 12 signes : 60 bits
+  const SEL = 'cap-tempete/nuage/1', TOURS = 310000, IV = 12, PATIENCE = 9000, DEPLIE = 4 * 1024 * 1024; // TOURS : ce que coute chaque essai a qui voudrait deviner un code ; PATIENCE : en ms
+  const plume = new TextEncoder(), loupe = new TextDecoder(), hasard = (n) => crypto.getRandomValues(new Uint8Array(n));
+  const enHexa = (o) => Array.from(new Uint8Array(o), (x) => x.toString(16).padStart(2, '0')).join('');
+  const enTexte = (o) => { let s = ''; for (let k = 0; k < o.length; k += 8192) s += String.fromCharCode(...o.subarray(k, k + 8192)); return btoa(s); }, enOctets = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+
+  // --- le code ----------------------------------------------------------------------------------
+  const nouveauCode = () => Array.from(hasard(LONG), (x) => SIGNES[x % SIGNES.length]).join('');
+  /** Ce que le joueur a tape, ou null si ce n'est pas un code. Les espaces, les tirets et la casse ne comptent pas. */
+  function lireCode(saisie) { const c = String(saisie || '').toUpperCase().replace(/[\s\-_.]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1'); return c.length === LONG && [...c].every((x) => SIGNES.includes(x)) ? c : null; }
+  const direCode = (code) => code.match(new RegExp(`.{${GROUPE}}`, 'g')).join('-');
+
+  /** Les cles d'un code : { id, jeton, cle }. Volontairement lent (un tiers de seconde sur un telephone) : on les garde pour la seance. */
+  async function forger(code) {
+    const mot = await crypto.subtle.importKey('raw', plume.encode(code), 'PBKDF2', false, ['deriveBits']), graine = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: plume.encode(SEL), iterations: TOURS }, mot, 256);
+    const base = await crypto.subtle.importKey('raw', graine, 'HKDF', false, ['deriveBits', 'deriveKey']), part = (nom) => ({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: plume.encode(nom) });
+    const [id, jeton, cle] = await Promise.all([crypto.subtle.deriveBits(part('adresse'), base, 128), crypto.subtle.deriveBits(part('acces'), base, 256), crypto.subtle.deriveKey(part('chiffre'), base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])]);
+    return { id: enHexa(id), jeton: enHexa(jeton), cle };
+  }
+
+  // --- le pli -----------------------------------------------------------------------------------
+  const scelle = (cles, iv, revision) => ({ name: 'AES-GCM', iv, additionalData: plume.encode(`${cles.id}|${revision}`) }); // la revision fait partie du sceau : le serveur ne peut pas rendre une vieille partie pour une neuve
+  async function fermer(cles, contenu, revision) { const iv = hasard(IV), corps = await TELEGRAPHE.passer(plume.encode(contenu), new CompressionStream('gzip')); return enTexte(TELEGRAPHE.coller(iv, new Uint8Array(await crypto.subtle.encrypt(scelle(cles, iv, revision), cles.cle, corps)))); }
+  async function ouvrir(cles, pli, revision) { const o = enOctets(pli), iv = o.slice(0, IV); return loupe.decode(await TELEGRAPHE.passer(new Uint8Array(await crypto.subtle.decrypt(scelle(cles, iv, revision), cles.cle, o.slice(IV))), new DecompressionStream('gzip'), DEPLIE)); }
+
+  // --- le serveur ---------------------------------------------------------------------------------
+  /** Une panne : raison vaut « reseau », « doucement » (trop d'envois), « panne » ou « abime ». */
+  class Panne extends Error { constructor(raison) { super(`Nuage : ${raison}`); this.raison = raison; } }
+  async function demander(cles, methode, { suite = '', corps, presse = false } = {}) {
+    const arret = new AbortController(), limite = setTimeout(() => arret.abort(), PATIENCE);
+    try {
+      const r = await fetch(`${NUAGE.ADRESSE}/v1/partie/${cles.id}${suite}`, { method: methode, headers: { Authorization: `Bearer ${cles.jeton}`, ...(corps ? { 'Content-Type': 'application/json' } : {}) }, ...(corps ? { body: JSON.stringify(corps) } : {}), keepalive: presse, signal: arret.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (r.status === 429) throw new Panne('doucement'); if (r.status >= 500 || [400, 401, 403, 405, 413].includes(r.status)) throw new Panne('panne'); return { statut: r.status, m: r.status === 204 ? null : await r.json() };
+    } catch (err) { throw err instanceof Panne ? err : new Panne('reseau'); } finally { clearTimeout(limite); }
+  }
+  /** Ce que garde le serveur. depuis : la revision qu'on a deja. { etat: 'pareil' | 'absent' | 'coupe' } ou { etat: 'neuf', revision, quand, contenu }. */
+  async function lire(cles, depuis = null) {
+    const { statut, m } = await demander(cles, 'GET', { suite: depuis === null ? '' : `?depuis=${depuis}` });
+    if (statut === 204) return { etat: 'pareil' }; if (statut === 404) return { etat: 'absent' }; if (statut === 410) return { etat: 'coupe' };
+    try { return { etat: 'neuf', revision: m.revision, quand: m.quand, contenu: await ouvrir(cles, m.corps, m.revision) }; } catch (err) { console.warn('Partie du nuage illisible', err); throw new Panne('abime'); }
+  }
+  /** Envoie la partie par-dessus la revision qu'on connait (0 : la premiere fois). presse : la page se ferme. { etat: 'fait', revision, quand } ou { etat: 'depassee' | 'absent' | 'coupe' }. */
+  async function envoyer(cles, contenu, revision, { presse = false } = {}) {
+    const { statut, m } = await demander(cles, 'PUT', { corps: { revision, corps: await fermer(cles, contenu, revision + 1) }, presse });
+    return statut === 409 ? { etat: 'depassee' } : statut === 404 ? { etat: 'absent' } : statut === 410 ? { etat: 'coupe' } : { etat: 'fait', revision: m.revision, quand: m.quand };
+  }
+  /** Efface la partie du serveur. L'autre appareil l'apprend, et garde la sienne. */
+  async function couper(cles) { await demander(cles, 'DELETE'); }
+
+  /** Faux tant que le serveur n'est pas en place, ou si ce navigateur est trop vieux : le jeu n'en parle pas. */
+  const possible = () => Boolean(NUAGE.ADRESSE && typeof fetch === 'function' && typeof CompressionStream === 'function' && typeof crypto !== 'undefined' && crypto.subtle);
+
+  return { ADRESSE: 'https://cap-tempete.rouks.workers.dev', LONG, Panne, nouveauCode, lireCode, direCode, forger, fermer, ouvrir, lire, envoyer, couper, possible };
+})(typeof TELEGRAPHE !== 'undefined' ? TELEGRAPHE : require('./telegraphe.js'));
+if (typeof module !== 'undefined') module.exports = NUAGE;
+
+;
+// Le jumelage : la meme partie sur deux appareils, sans fichier a porter. Une place reliee envoie sa partie au nuage (nuage.js) a chaque progres, et reprend celle de l'autre appareil quand il a joue.
+// localgameop.liens.v1 : { [place]: { code, revision, quand, partie, traversee, vol } }. partie et traversee : l'empreinte de ce qui est parti ou arrive en dernier ; si la partie d'ici n'est plus la meme, on a joue depuis. vol : les empreintes des envois dont on n'a pas eu de nouvelles ; si le nuage garde l'une d'elles, c'est la notre.
+// Deux appareils qui ont joue chacun de leur cote : le jeu ne choisit jamais seul, et celle qu'on ne garde pas va dans une place libre.
+var JUMELAGE = (function (NUAGE, PLACES, BAGAGES, TRAVERSEE, CLASSE) {
+  'use strict';
+
+  const CLE = 'localgameop.liens.v1', CALME = 4000, ECART = 20000, REPLI = 5; // en ms. CALME : apres un progres, on attend que ca se pose ; ECART : au moins ca entre deux envois, deux fois plus a chaque echec, REPLI fois au plus : un serveur en panne n'est pas harcele
+  const REFUS = {
+    code: `Ce n'est pas un code : il a ${NUAGE.LONG} lettres et chiffres.`, inconnu: 'Aucune partie ne répond à ce code. Vérifie-le sur ton autre appareil.', coupe: 'Ce code ne sert plus : le lien a été coupé. Crée-en un autre depuis ton autre appareil.',
+    reseau: 'Le serveur ne répond pas. Vérifie ta connexion, puis réessaie.', doucement: 'Trop d\'essais d\'un coup. Attends une minute, puis réessaie.', panne: 'Le serveur a un souci. Ta partie est bien sur cet appareil : réessaie plus tard.', abime: 'La partie reçue est abîmée. Réessaie depuis ton autre appareil.', vide: 'Il n\'y a pas de partie à relier ici.',
+    recent: 'Ton autre appareil a une version plus récente du jeu. Recharge la page, puis réessaie.',
+  };
+  const direPanne = (err) => { if (!(err instanceof NUAGE.Panne)) console.error('Jumelage', err); return REFUS[err.raison] || REFUS.panne; };
+
+  const direRefus = (raison) => (raison === BAGAGES.REFUS.recent ? REFUS.recent : raison === BAGAGES.REFUS.pris || raison === BAGAGES.REFUS.plein ? raison : REFUS.abime); // les mots de bagages.js parlent d'un fichier
+
+  // --- les liens ----------------------------------------------------------------------------------
+  function liens() { try { const l = JSON.parse(localStorage.getItem(CLE)); return l && typeof l === 'object' ? Object.fromEntries(Object.entries(l).filter(([n, x]) => Number(n) >= 1 && Number(n) <= PLACES.NOMBRE && x && NUAGE.lireCode(x.code) === x.code && Number.isInteger(x.revision))) : {}; } catch (err) { console.warn('Liens illisibles', err); return {}; } }
+  function ranger(l) { try { localStorage.setItem(CLE, JSON.stringify(l)); return true; } catch (err) { console.warn('Liens non enregistrés', err); return false; } }
+  const lien = (n) => liens()[n] || null, noter = (n, x) => ranger({ ...liens(), [n]: { ...lien(n), ...x } });
+  /** Cette place n'est plus reliee, ici seulement. */
+  function oublier(n) { const { [n]: _, ...reste } = liens(); ranger(reste); }
+
+  const forges = new Map(), cles = (code) => { if (!forges.has(code)) forges.set(code, NUAGE.forger(code)); return forges.get(code); };
+  /** Ce qu'il y a dans cette place, en empreintes. */
+  const ici = (n) => { const texte = PLACES.texteDe(n); return { texte, partie: texte ? CLASSE.resumer(texte) : '', traversee: CLASSE.resumer(JSON.stringify(TRAVERSEE.charger())) }; };
+
+  const VOLS = 8, enVol = (l, elle) => Boolean(elle) && (l.vol || []).includes(elle);
+
+  // --- une chose a la fois --------------------------------------------------------------------------
+  let file = Promise.resolve(); const aSonTour = (fn) => { const r = file.then(fn); file = r.catch(() => {}); return r; };
+
+  async function pousser(n, { presse = false, reprise = false } = {}) {
+    const l = lien(n), f = l && BAGAGES.fichier(n), la = ici(n); if (!f) return 'rien'; noter(n, { vol: [...new Set([...(l.vol || []), la.partie])].slice(-VOLS) });
+    const r = await NUAGE.envoyer(await cles(l.code), f.contenu, l.revision, { presse }); if (!lien(n)) return 'rien'; // efface entre-temps
+    if (r.etat === 'fait') { noter(n, { revision: r.revision, quand: r.quand, partie: la.partie, traversee: la.traversee, vol: [] }); return 'envoye'; }
+    if (r.etat === 'coupe') { oublier(n); return 'coupe'; }
+    if (r.etat === 'absent' && l.revision && !reprise) { noter(n, { revision: 0 }); return pousser(n, { presse, reprise: true }); } // le serveur l'a oubliee : on la lui rend
+    if (r.etat === 'depassee' && !reprise) { // peut-etre un envoi d'ici, arrive sans que sa reponse nous revienne
+      const x = await NUAGE.lire(await cles(l.code), l.revision), lu = x.etat === 'neuf' ? BAGAGES.lire(x.contenu) : null, elle = lu && !lu.refus ? CLASSE.resumer(lu.texte) : '';
+      if (lien(n) && enVol(l, elle)) { noter(n, { revision: x.revision, quand: x.quand, partie: elle }); return pousser(n, { presse, reprise: true }); }
+    }
+    return 'depassee';
+  }
+  function recevoir(n, lu, r) {
+    if (!PLACES.remplacer(n, lu.texte)) return { etat: 'refus', raison: BAGAGES.REFUS.plein }; TRAVERSEE.sauver(TRAVERSEE.reunir(TRAVERSEE.charger(), lu.traversee));
+    noter(n, { revision: r.revision, quand: r.quand, partie: CLASSE.resumer(lu.texte), traversee: CLASSE.resumer(JSON.stringify(lu.traversee)), vol: [] }); return { etat: 'recu', nom: lu.nom };
+  }
+
+  /**
+   * Met la place n d'accord avec le nuage. avant() : appele juste avant de remplacer la partie d'ici ; s'il rend faux, elle reste.
+   * { etat } : 'seul' (pas reliee), 'pareil', 'envoye', 'recu', 'retenu' (avant a dit non), 'coupe', 'refus' (avec raison), ou 'conflit' : les deux appareils ont joue, voir trancher.
+   */
+  async function accorderVraiment(n, avant, encore = true) {
+    const l = lien(n); if (!l) return { etat: 'seul' }; const r = await NUAGE.lire(await cles(l.code), l.revision); let la = ici(n); const joue = Boolean(la.texte) && la.partie !== l.partie; if (!lien(n)) return { etat: 'seul' };
+    if (r.etat === 'coupe') { oublier(n); return { etat: 'coupe' }; }
+    if (r.etat === 'neuf') {
+      const lu = BAGAGES.lire(r.contenu); if (lu.refus) return { etat: 'refus', raison: direRefus(lu.refus) }; const elle = CLASSE.resumer(lu.texte);
+      if (elle === la.partie || (joue && (elle === l.partie || enVol(l, elle)))) { // la meme partie, celle d'ou l'on est parti, ou un envoi d'ici arrive sans que sa reponse nous revienne
+        TRAVERSEE.sauver(TRAVERSEE.reunir(TRAVERSEE.charger(), lu.traversee)); la = ici(n); noter(n, { revision: r.revision, quand: r.quand, partie: elle, traversee: CLASSE.resumer(JSON.stringify(lu.traversee)), vol: [] });
+      }
+      else if (!joue && (r.revision > l.revision || !la.texte)) { if (avant && avant() === false) return { etat: 'retenu' }; return recevoir(n, lu, r); }
+      else return { etat: 'conflit', ici: PLACES.lire(n).partie, la: PLACES.comprendre(lu.texte), lu, contenu: r.contenu, revision: r.revision, quand: r.quand };
+    }
+    if (r.etat === 'absent') noter(n, { revision: 0, partie: '' }); const x = lien(n); if (r.etat !== 'absent' && la.partie === x.partie && la.traversee === x.traversee) return { etat: 'pareil' };
+    const etat = await pousser(n); return etat === 'depassee' && encore ? accorderVraiment(n, avant, false) : { etat: etat === 'depassee' ? 'pareil' : etat };
+  }
+  const accorder = (n, { avant = null } = {}) => aSonTour(async () => { const r = await accorderVraiment(n, avant); if (ecartee === n && !['conflit', 'retenu', 'refus'].includes(r.etat)) ecartee = 0; return r; });
+
+  /** Le joueur a choisi : 'ici' ou 'la'. L'autre partie va dans une place libre. { etat, rangee: la place ou elle est, ou null, perdue: ce qu'il faut proposer en fichier s'il n'y a plus de place } */
+  const trancher = (n, choix, c) => aSonTour(async () => {
+    ecartee = 0; const libre = PLACES.libre(), enTrop = choix === 'la' ? PLACES.texteDe(n) : c.lu.texte, perdue = libre ? null : choix === 'la' ? BAGAGES.fichier(n) : { ...BAGAGES.fichier(n), contenu: c.contenu }, rangee = libre && PLACES.deposer(libre, enTrop) ? libre : null;
+    if (choix === 'la') return { ...recevoir(n, c.lu, c), rangee, perdue };
+    noter(n, { revision: c.revision, partie: '' }); return { etat: await pousser(n), rangee, perdue };
+  });
+
+  // --- relier, rejoindre, couper --------------------------------------------------------------------
+  /** Relie la partie de la place n. { code } ou { refus }. */
+  const relier = (n) => aSonTour(async () => {
+    const deja = lien(n); if (deja) return { code: deja.code }; if (!BAGAGES.fichier(n)) return { refus: REFUS.vide }; const code = NUAGE.nouveauCode();
+    try { const la = ici(n), r = await NUAGE.envoyer(await cles(code), BAGAGES.fichier(n).contenu, 0); if (r.etat !== 'fait') return { refus: REFUS.panne }; if (!noter(n, { code, revision: r.revision, quand: r.quand, partie: la.partie, traversee: la.traversee, vol: [] })) return { refus: BAGAGES.REFUS.plein }; return { code }; } catch (err) { return { refus: direPanne(err) }; }
+  });
+  /** Fait venir ici la partie d'un autre appareil. { n, nom, deja } ou { refus }. */
+  const rejoindre = (saisie) => aSonTour(async () => {
+    const code = NUAGE.lireCode(saisie); if (!code) return { refus: REFUS.code }; const deja = Object.entries(liens()).find(([, x]) => x.code === code); if (deja) { const n = Number(deja[0]), { partie } = PLACES.lire(n); return { n, nom: partie ? PLACES.resume(partie).nom : '', deja: true }; }
+    try {
+      const r = await NUAGE.lire(await cles(code)); if (r.etat === 'absent') return { refus: REFUS.inconnu }; if (r.etat === 'coupe') return { refus: REFUS.coupe };
+      const lu = BAGAGES.lire(r.contenu), x = lu.refus ? lu : BAGAGES.recevoir(r.contenu); if (x.refus) return { refus: direRefus(x.refus) };
+      noter(x.n, { code, revision: r.revision, quand: r.quand, partie: CLASSE.resumer(lu.texte), traversee: CLASSE.resumer(JSON.stringify(lu.traversee)), vol: [] }); return { n: x.n, nom: x.nom };
+    } catch (err) { return { refus: direPanne(err) }; }
+  });
+  /** Coupe le lien pour tous les appareils : la partie est effacee du serveur, chacun garde la sienne. { fait } ou { refus }. */
+  const couper = (n) => aSonTour(async () => { const l = lien(n); if (!l) return { fait: true }; try { await NUAGE.couper(await cles(l.code)); oublier(n); return { fait: true }; } catch (err) { return { refus: direPanne(err) }; } });
+
+  // --- tout seul ------------------------------------------------------------------------------------
+  let minuterie = 0, dernier = 0, rates = 0, ecartee = 0, surPousse = () => {}; // ecartee : la place que l'autre appareil a avancee aussi ; on n'envoie plus avant d'avoir tranche
+  function envoi(presse) { clearTimeout(minuterie); minuterie = 0; dernier = Date.now(); return aSonTour(() => pousser(PLACES.active(), { presse })).then((etat) => { rates = 0; if (etat === 'depassee') ecartee = PLACES.active(); surPousse(etat); }, (err) => { rates = Math.min(rates + 1, REPLI); if (err instanceof NUAGE.Panne) signaler(); else direPanne(err); }); }
+  /** La partie en cours vient d'etre enregistree : elle partira bientot. */
+  function signaler() { if (!NUAGE.possible() || minuterie || !lien(PLACES.active()) || ecartee === PLACES.active()) return; minuterie = setTimeout(() => envoi(false), Math.max(CALME, dernier + ECART * 2 ** rates - Date.now())); }
+  /** La page se cache ou se ferme : ce qui attendait part tout de suite. */
+  function presser() { if (minuterie) envoi(true); }
+  /** fn(etat) : le sort de chaque envoi fait tout seul. */
+  const suivre = (fn) => { surPousse = fn; };
+
+  return { CLE, REFUS, lien, liens, oublier, accorder, trancher, relier, rejoindre, couper, signaler, presser, suivre, direPanne };
+})(typeof NUAGE !== 'undefined' ? NUAGE : require('./nuage.js'), typeof PLACES !== 'undefined' ? PLACES : require('./places.js'), typeof BAGAGES !== 'undefined' ? BAGAGES : require('./bagages.js'), typeof TRAVERSEE !== 'undefined' ? TRAVERSEE : require('./traversee.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'));
+if (typeof module !== 'undefined') module.exports = JUMELAGE;
+
+;
+// « Relier » : ce que le joueur voit du jumelage (jumelage.js). Le code et son carre a viser, l'entree d'un code, le choix quand les deux appareils ont joue, et quand le jeu se met d'accord tout seul.
+var JUMELAGE_ECRAN = (function (JUMELAGE, NUAGE, PLACES, P) {
+  'use strict';
+
+  const JEU = 'https://rks667.github.io/Cap_Tempete/mobile', ANCRE = '#lien=', LIB = 'js/lib/qrcode.js', MARGE = 4, PATIENCE = 4000, FRAIS = 8000; // MARGE : le blanc autour du carre, en cases ; PATIENCE : le plus qu'on attende avant de reprendre la partie d'ici ; FRAIS : on ne redemande pas avant. En ms
+  const MOTS = {
+    recu: 'Te voilà où tu en étais sur ton autre appareil.', coupe: 'Le lien avec ton autre appareil est coupé. Ta partie reste ici.',
+    deux: 'Ton autre appareil a joué aussi. À l\'écran titre, tu choisiras quelle partie garder.', attend: 'Ta partie a avancé sur ton autre appareil. Reviens à l\'écran titre pour la reprendre.',
+  };
+  const adresseDe = (code) => JEU + ANCRE + code;
+  /** Le code porte par l'adresse de la page, retire aussitot de la barre et de l'historique ; null s'il n'y en a pas. */
+  function codeArrive() {
+    if (typeof location === 'undefined' || !location.hash.startsWith(ANCRE)) return null; const code = NUAGE.lireCode(decodeURIComponent(location.hash.slice(ANCRE.length)).slice(0, 40));
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (err) { console.info('Adresse non nettoyée :', err.message); } return code;
+  }
+
+  let venue = null; const charger = () => { if (!venue) venue = new Promise((ok, echec) => { const s = document.createElement('script'); s.onload = () => ok(window.qrcode); s.onerror = () => { venue = null; echec(new Error('Carré absent')); }; s.src = LIB; document.head.append(s); }); return venue; };
+  /** Le carre que vise l'appareil photo : une case par point, agrandi par la feuille de style. */
+  async function carre(texte) {
+    const q = (await charger())(0, 'M'); q.addData(texte); q.make(); const n = q.getModuleCount(), toile = document.createElement('canvas'), c = toile.getContext('2d'); toile.width = toile.height = n + MARGE * 2; c.fillStyle = '#fff'; c.fillRect(0, 0, toile.width, toile.height); c.fillStyle = '#000';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect(x + MARGE, y + MARGE, 1, 1); toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Carré à viser avec l\'appareil photo du téléphone'); return toile;
+  }
+
+  /** ctx : { el, avertir, telecharger, auTitre(), occupe(), titre(), parties(o) }. auTitre : l'ecran titre est affiche ; occupe : on se bat ou le jeu charge. */
+  function creer({ el, avertir, telecharger, auTitre, occupe, titre, parties }) {
+    /** Une fenetre par-dessus le jeu. fin(resultat) la ferme ; Echap la ferme sans resultat. */
+    function fenetre(classe, nom, remplir) {
+      return new Promise((ok) => {
+        const d = el('dialog', { classe: `aide jumelage ${classe}`, 'aria-label': nom }); let rendu = null; const fin = (r = null) => { rendu = r; d.close(); };
+        d.append(...remplir(fin, d)); d.addEventListener('close', () => { d.remove(); ok(rendu); }); d.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); document.getElementById('cadre').append(d); d.showModal();
+      });
+    }
+
+    // --- relier -----------------------------------------------------------------------------------
+    /** Le code de la partie n, cree au besoin. */
+    function relier(n) {
+      return fenetre('relier', 'Relier un autre appareil', (fin) => {
+        const corps = el('div', { classe: 'jumelage-corps', role: 'status' }, el('p', {}, 'Un instant…')), pied = el('div', { classe: 'rangee' }, el('button', { classe: 'principal', 'data-geste': 'fermer', autofocus: true, clic: () => fin() }, 'Fermer'));
+        const refuser = (texte) => { corps.replaceChildren(el('p', {}, texte)); };
+        const couper = () => { const oui = el('button', { classe: 'danger', 'data-geste': 'couper-oui', clic: async () => { oui.disabled = true; const r = await JUMELAGE.couper(n); if (r.refus) refuser(r.refus); else fin('coupe'); } }, 'Couper'), demande = el('div', { classe: 'rangee confirmer', role: 'group', 'aria-label': 'Couper le lien ?' }, el('b', {}, 'Chaque appareil garde sa partie.'), oui, el('button', { 'data-geste': 'couper-non', clic: () => demande.replaceWith(pied) }, 'Garder')); pied.replaceWith(demande); demande.lastChild.focus(); };
+        (async () => {
+          const r = await JUMELAGE.relier(n); if (r.refus) { refuser(r.refus); return; } const dit = NUAGE.direCode(r.code), copier = el('button', { 'data-geste': 'copier-code', clic: () => navigator.clipboard.writeText(dit).then(() => { copier.textContent = 'Copié'; }, () => { copier.textContent = 'Recopie-le'; }) }, 'Copier'), place = el('div', { classe: 'jumelage-carre' });
+          corps.replaceChildren(place, el('div', { classe: 'jumelage-pas' }, el('p', {}, el('b', {}, 'Sur ton téléphone'), 'Vise ce carré avec l\'appareil photo.'), el('p', {}, el('b', {}, 'Sur un ordinateur, ou dans le jeu posé sur ton écran d\'accueil'), 'Ouvre « Mes parties », puis « Entrer un code ».'), el('div', { classe: 'jumelage-code' }, el('output', {}, dit), navigator.clipboard ? copier : null), el('small', {}, 'Ne le donne à personne : il ouvre ta partie. Elle part chiffrée, le serveur ne peut pas la lire.')));
+          pied.append(el('button', { 'data-geste': 'couper', clic: couper }, 'Couper le lien')); try { place.append(await carre(adresseDe(r.code))); } catch (err) { console.warn(err); place.remove(); }
+        })().catch((err) => { console.error('Relier', err); refuser(JUMELAGE.REFUS.panne); });
+        return [el('h2', {}, 'Relier un autre appareil'), corps, pied];
+      });
+    }
+    /** Le joueur tape le code de son autre appareil. saisie : deja la, s'il a vise le carre. Rend { n, nom, deja } ou null. */
+    function entrer(saisie = '') {
+      return fenetre('entrer', 'Entrer un code', (fin) => {
+        const champ = el('input', { type: 'text', classe: 'chercher', value: saisie ? NUAGE.direCode(saisie) : '', maxlength: '20', placeholder: 'XXXX-XXXX-XXXX', 'aria-label': 'Le code de ton autre appareil', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' }), mot = el('p', { classe: 'jumelage-mot', role: 'alert' });
+        const oui = el('button', { classe: 'principal', 'data-geste': 'rejoindre', clic: () => valider() }, 'Faire venir ma partie'); let enCours = false;
+        async function valider() { if (enCours) return; enCours = true; oui.disabled = true; mot.textContent = 'Un instant…'; const r = await JUMELAGE.rejoindre(champ.value); enCours = false; oui.disabled = false; if (r.refus) { mot.textContent = r.refus; champ.focus(); } else fin(r); }
+        champ.addEventListener('keydown', (e) => { if (e.key === 'Enter') valider(); }); if (!saisie) champ.setAttribute('autofocus', ''); else oui.setAttribute('autofocus', '');
+        return [el('h2', {}, saisie ? 'Ta partie est là' : 'Entrer un code'), el('p', {}, saisie ? 'Fais-la venir sur cet appareil. Tes parties d\'ici ne bougent pas.' : 'Il est sur ton autre appareil : « Mes parties », puis « Relier ».'), champ, mot, el('div', { classe: 'rangee' }, oui, el('button', { 'data-geste': 'fermer', clic: () => fin() }, 'Annuler'))];
+      });
+    }
+    /** Le code entre, on montre la partie arrivee. */
+    async function rejoindre(saisie) { const r = await entrer(saisie); if (!r) return; vus.set(r.n, Date.now()); parties({ avis: r.deja ? `Cette partie est déjà ici, à la place ${r.n}.` : `La partie de ${r.nom} est à la place ${r.n}. Elle suivra tes deux appareils.`, repere: `jouer-${r.n}` }); }
+
+    // --- les deux ont joue --------------------------------------------------------------------------
+    let remis = false; // « Plus tard » : on n'insiste pas avant le prochain passage
+    async function trancher(n, c) {
+      const libre = PLACES.libre(), carte = (cle, nom, p, fin) => { const r = PLACES.resume(p); return el('article', { classe: 'une-partie' }, el('header', {}, el('h3', {}, nom)), el('p', { classe: 'partie-fil' }, r.fil), el('p', { classe: 'partie-chiffres' }, r.chiffres), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', 'data-geste': `garder-${cle}`, clic: () => fin(cle) }, 'Continuer celle-ci'))); };
+      const choix = await fenetre('trancher', 'Quelle partie continuer ?', (fin) => [el('h2', {}, 'Tu as joué des deux côtés'), el('p', {}, libre ? `Laquelle continuer ? L'autre ira à la place ${libre}.` : 'Laquelle continuer ? L\'autre sera gardée dans un fichier, avec tes téléchargements.'), el('div', { classe: 'parties-grille' }, carte('ici', 'Sur cet appareil', c.ici, fin), carte('la', 'Sur l\'autre appareil', c.la, fin)), el('div', { classe: 'rangee' }, el('button', { 'data-geste': 'fermer', clic: () => fin() }, 'Plus tard'))]);
+      if (!choix) { remis = true; return; }
+      try { const r = await JUMELAGE.trancher(n, choix, c); if (r.perdue) telecharger(r.perdue); avertir(r.etat === 'refus' ? r.raison : r.rangee ? `C'est fait. L'autre partie est à la place ${r.rangee}.` : r.perdue ? 'C\'est fait. L\'autre partie est avec tes téléchargements.' : 'C\'est fait.'); } catch (err) { avertir(JUMELAGE.direPanne(err)); } if (auTitre()) titre();
+    }
+
+    // --- tout seul ----------------------------------------------------------------------------------
+    const vus = new Map(); let enCours = null, averti = false; // vus : quand chaque place a ete verifiee
+    const aVerifier = (n) => NUAGE.possible() && JUMELAGE.lien(n) && Date.now() - (vus.get(n) || 0) > FRAIS;
+    /** Demande au nuage, une fois a la fois. permis() : juste avant de remplacer la partie d'ici ; faux l'empeche. */
+    function verifier(n, permis) { if (!enCours) { enCours = JUMELAGE.accorder(n, { avant: permis }).then((r) => { vus.set(n, Date.now()); if (r.etat !== 'retenu') averti = false; return r; }, (err) => { JUMELAGE.direPanne(err); return { etat: 'panne' }; }).finally(() => { enCours = null; }); } return enCours; }
+
+    /** L'ecran titre vient de s'afficher : si l'autre appareil a joue, la partie arrive. */
+    async function saluer() {
+      const n = PLACES.active(); if (!aVerifier(n)) return; const r = await verifier(n, auTitre); if (!auTitre() || PLACES.active() !== n) return;
+      if (r.etat === 'recu') { titre(); avertir(MOTS.recu); } else if (r.etat === 'coupe') avertir(MOTS.coupe); else if (r.etat === 'refus') avertir(r.raison); else if (r.etat === 'conflit' && !remis) await trancher(n, r);
+    }
+    /** Avant de reprendre la partie en cours : la derniere version, si elle arrive vite. Faux : le joueur a d'abord un choix a faire. */
+    async function avantDeJouer() {
+      const n = PLACES.active(); if (!enCours && !aVerifier(n)) return true; const salue = Boolean(enCours); let passe = false; // salue : l'ecran titre attend deja cette reponse, c'est lui qui la dira const r = await Promise.race([verifier(n, () => !passe), new Promise((ok) => setTimeout(() => { passe = true; ok({ etat: 'lent' }); }, PATIENCE))]);
+      if (r.etat === 'conflit' && !remis) { if (!salue) await trancher(n, r); return false; } if (r.etat === 'recu' && !salue) avertir(MOTS.recu); return true;
+    }
+    /** Le jeu revient au premier plan, en pleine partie : si l'autre appareil l'a avancee, on repart de la. */
+    async function revenir() {
+      remis = false; const n = PLACES.active(); if (!aVerifier(n)) return; if (auTitre()) { saluer(); return; } if (document.querySelector('.mes-parties')) return;
+      const r = await verifier(n, () => { if (occupe() || auTitre()) return false; P.retenir(true); return true; });
+      if (r.etat === 'recu') { location.reload(); return; } P.retenir(false); if (r.etat === 'coupe') avertir(MOTS.coupe); else if ((r.etat === 'conflit' || r.etat === 'retenu') && !averti && !auTitre()) { averti = true; avertir(r.etat === 'conflit' ? MOTS.deux : MOTS.attend); }
+    }
+    /** A brancher une fois, au lancement. */
+    function veiller() {
+      if (!NUAGE.possible()) return; P.surSauver(() => JUMELAGE.signaler()); JUMELAGE.suivre((etat) => { if (etat === 'coupe') avertir(MOTS.coupe); if (etat === 'depassee' && !averti) { averti = true; avertir(MOTS.deux); } });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) JUMELAGE.presser(); else revenir(); }); window.addEventListener('pagehide', () => JUMELAGE.presser());
+    }
+    return { relier, rejoindre, saluer, avantDeJouer, veiller };
+  }
+
+  return { adresseDe, codeArrive, carre, creer };
+})(typeof JUMELAGE !== 'undefined' ? JUMELAGE : require('./jumelage.js'), typeof NUAGE !== 'undefined' ? NUAGE : require('./nuage.js'), typeof PLACES !== 'undefined' ? PLACES : require('./places.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'));
+if (typeof module !== 'undefined') module.exports = JUMELAGE_ECRAN;
+
+;
 // « Mes parties » : les places de sauvegarde, cote a cote. Reprendre, doubler, emporter ou effacer une partie. Les regles sont dans places.js.
 var PARTIES = (function (PLACES) {
   'use strict';
@@ -10515,7 +10586,7 @@ var PARTIES = (function (PLACES) {
   }
 
   /**
-   * L'ecran. ctx : { el, vignette }. o : { demande: place dont on confirme l'effacement, ou null, avis: texte, reprendre(n), commencer(n), doubler(n), exporter(n), importer(n | undefined), demander(n | null), effacer(n), retour() }.
+   * L'ecran. ctx : { el, vignette }. o : { relier(n) et rejoindre() ou null si le jeu ne sait pas relier, reliee(n), demande: place dont on confirme l'effacement, ou null, avis: texte, reprendre(n), commencer(n), doubler(n), exporter(n), importer(n | undefined), demander(n | null), effacer(n), retour() }.
    */
   function creer({ el, vignette }, o) {
     const active = PLACES.active(), place = PLACES.libre();
@@ -10525,12 +10596,12 @@ var PARTIES = (function (PLACES) {
     const prise = (x) => {
       const r = PLACES.resume(x.partie);
       return [el('header', {}, el('h3', {}, r.nom), el('small', {}, x.n === active ? 'Partie en cours' : quand(x.date))), el('div', { classe: 'partie-equipe', 'aria-hidden': 'true' }, ...r.equipe.map((id) => vignette(id, TETE, TETE, 'tete')), el('b', {}, r.rang)), el('p', { classe: 'partie-fil' }, r.fil), el('p', { classe: 'partie-chiffres' }, r.chiffres),
-        effacer(x) || el('div', { classe: 'rangee' }, el('button', { classe: 'principal', 'data-geste': `jouer-${x.n}`, clic: () => o.reprendre(x.n) }, 'Jouer'), el('button', { 'data-geste': `doubler-${x.n}`, disabled: !place, title: place ? `Garde une copie à la place ${place}` : 'Il faut une place libre', clic: () => o.doubler(x.n) }, 'Copier'), el('button', { 'data-geste': `exporter-${x.n}`, title: 'Fait un fichier, à ouvrir dans un autre navigateur ou sur un autre appareil', clic: () => o.exporter(x.n) }, 'Exporter'), el('button', { 'data-geste': `effacer-${x.n}`, clic: () => o.demander(x.n) }, 'Effacer'))];
+        effacer(x) || el('div', { classe: 'rangee' }, el('button', { classe: 'principal', 'data-geste': `jouer-${x.n}`, clic: () => o.reprendre(x.n) }, 'Jouer'), el('button', { 'data-geste': `doubler-${x.n}`, disabled: !place, title: place ? `Garde une copie à la place ${place}` : 'Il faut une place libre', clic: () => o.doubler(x.n) }, 'Copier'), el('button', { 'data-geste': `exporter-${x.n}`, title: 'Fait un fichier, à ouvrir dans un autre navigateur ou sur un autre appareil', clic: () => o.exporter(x.n) }, 'Exporter'), o.relier && el('button', { classe: o.reliee(x.n) ? 'reliee' : '', 'data-geste': `relier-${x.n}`, title: o.reliee(x.n) ? 'Cette partie suit tes appareils : revoir le code, ou couper le lien' : 'Continue cette partie sur ton téléphone ou un autre ordinateur', clic: () => o.relier(x.n) }, o.reliee(x.n) ? 'Reliée' : 'Relier'), el('button', { 'data-geste': `effacer-${x.n}`, clic: () => o.demander(x.n) }, 'Effacer'))];
     };
     const illisible = (x) => [el('header', {}, el('h3', {}, `Place ${x.n}`)), el('p', { classe: 'partie-fil' }, 'Cette version du jeu ne sait pas lire cette partie. Elle vient peut-être d\'une version plus récente : elle n\'est pas perdue.'), effacer(x) || el('div', { classe: 'rangee' }, el('button', { 'data-geste': `effacer-${x.n}`, clic: () => o.demander(x.n) }, 'Effacer'))];
     const libre = (x) => [el('header', {}, el('h3', {}, `Place ${x.n}`), el('small', {}, 'Libre')), el('div', { classe: 'rangee' }, el('button', { 'data-geste': `neuve-${x.n}`, clic: () => o.commencer(x.n) }, 'Nouvelle partie'), el('button', { 'data-geste': `importer-${x.n}`, title: 'Ouvre un fichier fait avec « Exporter »', clic: () => o.importer(x.n) }, 'Importer un fichier'))];
     const dessins = { prise, illisible, libre };
-    return el('section', { classe: 'panneau large mes-parties' }, el('header', {}, el('h2', {}, 'Mes parties'), el('button', { 'data-geste': 'retour', clic: o.retour }, 'Retour')), el('p', { role: 'status' }, o.avis || ('Le jeu enregistre tout seul, à chaque pas. Pour changer de navigateur ou d\'appareil : « Exporter » fait un fichier, « Importer un fichier » le relit là-bas.' + (place ? '' : ' Pour en importer un ici, efface d\'abord une partie.'))),
+    return el('section', { classe: 'panneau large mes-parties' }, el('header', {}, el('h2', {}, 'Mes parties'), el('div', { classe: 'rangee' }, o.rejoindre && el('button', { 'data-geste': 'entrer-code', disabled: !place, title: place ? 'Fait venir ici la partie d\'un autre appareil' : 'Il faut une place libre', clic: o.rejoindre }, 'Entrer un code'), el('button', { 'data-geste': 'retour', clic: o.retour }, 'Retour'))), el('p', { role: 'status' }, o.avis || ('Le jeu enregistre tout seul, à chaque pas. ' + (o.relier ? 'Pour continuer sur ton téléphone ou un autre ordinateur : «\u00a0Relier\u00a0».' : 'Pour changer de navigateur ou d\'appareil : « Exporter » fait un fichier, « Importer un fichier » le relit là-bas.') + (place ? '' : ` Pour en ${o.relier ? 'faire venir une' : 'importer un'} ici, efface d'abord une partie.`))),
       el('div', { classe: 'parties-grille' }, ...PLACES.toutes().map((x) => el('article', { classe: `une-partie ${x.etat}${x.n === active && x.etat === 'prise' ? ' active' : ''}` }, ...dessins[x.etat](x)))));
   }
 
@@ -10671,7 +10742,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-30 04:47' };
+var EDITION = { version: '2026-12-30 05:46' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -11108,8 +11179,11 @@ if (typeof module !== 'undefined') module.exports = LEGER;
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('small', { classe: 'edition' }, `Version du ${NOUVEAUTE.dire()}`), el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
-    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir();
+    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir(); jumeau.saluer();
   }
+
+  /** Une partie reliee a un autre appareil : voir js/jumelage_ecran.js. arrive : le code porte par l'adresse, si le joueur a vise le carre. */
+  const arrive = JUMELAGE_ECRAN.codeArrive(), jumeau = JUMELAGE_ECRAN.creer({ el, avertir, telecharger: (f) => BLOC.telecharger(f), auTitre: () => Boolean(scene.querySelector('.titre')), occupe: () => enCharge || enCombat(), titre: () => ecranTitre(), parties: (o) => ecranParties(o) });
 
   // --- la une ----------------------------------------------------------------
   /** La grande annonce du moment, par-dessus l'ecran (js/une.js). Tant que le navigateur retient le son, on ne lui en garde pas en reserve. */
@@ -11117,7 +11191,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   /** Le premier ecran : l'annonce, puis le titre dessine dessous, puis elle s'efface. Si elle manque, le titre tout de suite. */
   async function accueillir() {
     let effacer = null; if (UNE.aVoir(options.une)) try { SONS.musique('titre'); effacer = await ouvrirUne(options.uneVue !== UNE.ANNONCE.edition); } catch (err) { console.warn('La une ne s\'ouvre pas', err); }
-    ecranTitre(); if (effacer) effacer();
+    ecranTitre(); if (effacer) effacer(); if (arrive && NUAGE.possible()) jumeau.rejoindre(arrive);
   }
 
   // --- reglages --------------------------------------------------------------
@@ -11143,17 +11217,19 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   function ecranParties({ demande = null, avis = '', repere = '' } = {}) {
     afficher(fondPaysage('parties'), PARTIES.creer({ el, vignette: (...x) => moteur().vignette(...x) }, {
       demande, avis, retour: ecranTitre, demander: (n) => ecranParties({ demande: n, repere: n ? `non-${n}` : `effacer-${demande}` }), commencer: ecranCapitaine,
-      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); },
+      ...(NUAGE.possible() ? { relier: (n) => jumeau.relier(n).then((r) => ecranParties({ avis: r === 'coupe' ? 'Le lien est coupé. Chaque appareil garde sa partie.' : '', repere: `relier-${n}` })), rejoindre: () => jumeau.rejoindre(), reliee: (n) => Boolean(JUMELAGE.lien(n)) } : {}),
+      reprendre: (n) => { PLACES.choisir(n); poursuivre(); }, doubler: (n) => { const vers = PLACES.copier(n); if (vers) JUMELAGE.oublier(vers); ecranParties({ avis: vers ? `Copie gardée à la place ${vers}.` : 'La copie n\'a pas pu se faire.', repere: `jouer-${vers || n}` }); },
       exporter: (n) => { const f = BAGAGES.fichier(n); if (f) BLOC.telecharger(f); ecranParties({ avis: f ? `Ta partie est dans « ${f.nom} », avec tes téléchargements. Dans l'autre navigateur : « Mes parties », puis « Importer un fichier ».` : 'Cette partie n\'a pas pu être exportée.', repere: `exporter-${n}` }); }, importer: importerPartie,
-      effacer: (n) => { PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
+      effacer: (n) => { JUMELAGE.oublier(n); PLACES.effacer(n); ecranParties({ avis: `Place ${n} libérée.`, repere: `neuve-${n}` }); },
     })); const b = repere && scene.querySelector(`[data-geste="${repere}"]`); if (b) b.focus({ preventScroll: true });
   }
   /** Relit un fichier fait par « Exporter ». Aucune partie d'ici n'est remplacee. */
-  async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
+  async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); if (r.n) JUMELAGE.oublier(r.n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
+  let enRoute = false;
   /** Reprend la partie de la place en cours, relue a l'instant : un autre onglet a pu l'avancer, ou l'effacer. */
-  function poursuivre() { const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
+  async function poursuivre() { if (enRoute) return; enRoute = true; try { if (!await jumeau.avantDeJouer()) return; } finally { enRoute = false; } const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
   /** Commence une partie, si la place est encore libre. */
-  function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } PLACES.choisir(n); campagne.nouvelle(id); }
+  function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } JUMELAGE.oublier(n); PLACES.choisir(n); campagne.nouvelle(id); }
   /** Une nouvelle partie prend une place libre. Sans place, c'est au joueur de choisir laquelle liberer. */
   function nouvellePartie() { const n = PLACES.libre(); if (n) ecranCapitaine(n); else ecranParties({ avis: 'Toutes les places sont prises. Efface une partie pour en commencer une autre.' }); }
 
@@ -11234,6 +11310,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(0.5 + p * 0.45)); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
   reveillerManette = PAD.veiller({ scene, cadre: document.getElementById('cadre'), combat: () => (enCombat() ? COMBAT.lire() : null), avertir, voulue: () => options.commandes === 'manette', vibre: () => options.vibrations });
+  jumeau.veiller();
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
   RENDU.charger((p) => avancement(p / 2)).then(() => ESCALE.preparer(BATI2D.charger)).then(chargerHd).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
@@ -11585,7 +11662,7 @@ if (typeof module !== 'undefined') module.exports = MANETTE;
   const DEVANT = { capture: true }, VEILLE = 240000, ASTUCE = 'cap-tempete.astuce', PATIENCE = 2500, RELIRE = [120, 400, 1000, 2500], REVEIL = 700, CLAVIER = 80, { userAgent } = navigator; // en ms. VEILLE : sans toucher l'ecran pendant ce temps, on le laisse s'eteindre ; PATIENCE : le temps laisse a Android pour proposer d'installer ; RELIRE, REVEIL : apres un changement d'ecran ; CLAVIER : le temps que le clavier commence a descendre
   const ASTUCES = {
     pomme: 'Avant de commencer\u00a0: Partager, puis «\u00a0Sur l\'écran d\'accueil\u00a0». Tout l\'écran est au jeu, et ta partie est mieux gardée.',
-    suivre: 'Pour tout l\'écran\u00a0: exporte ta partie, puis Partager et «\u00a0Sur l\'écran d\'accueil\u00a0». Là-bas, tu l\'importes.',
+    suivre: 'Pour tout l\'écran\u00a0: Partager, puis «\u00a0Sur l\'écran d\'accueil\u00a0». Ta partie te suit avec le code de «\u00a0Mes parties\u00a0», «\u00a0Relier\u00a0».',
     android: 'Pour l\'avoir sous la main\u00a0: menu du navigateur, puis «\u00a0Ajouter à l\'écran d\'accueil\u00a0».', installer: 'Le jeu peut se poser sur ton écran d\'accueil.',
   };
   const android = /Android/.test(userAgent), pomme = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1), installee = () => navigator.standalone === true || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;

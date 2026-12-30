@@ -54,7 +54,7 @@ var SAVOIR = (function (MEMENTO) {
         ['C\'est quoi, cette icône ?', 'Le petit bouton aux deux flèches, en haut à droite, explique chaque bonus et chaque malus en cours.', 'effets'],
       ] },
       { nom: 'Mon jeu', regles: [
-        ['Changer d\'appareil', 'Menu, « Mes parties », « Exporter » : le jeu fait un fichier. Sur l\'autre appareil, « Importer un fichier » le relit.', 'contrat'],
+        ['Changer d\'appareil', 'Menu, « Mes parties », « Relier » : vise le carré avec ton téléphone, ou recopie le code. Ta partie suit ensuite tes deux appareils, toute seule.', 'contrat'],
         ['Le jeu est lent', 'Dans les Réglages, coupe « Animations », puis « Graphismes HD » si ça ne suffit pas.', 'menu'],
       ] },
     ] },
@@ -305,6 +305,7 @@ var SAVOIR = (function (MEMENTO) {
       ] },
       { nom: 'Ta partie', regles: [
         ['Sauvegarde', 'Le jeu enregistre tout seul. « Mes parties », dans le menu, garde quatre parties côte à côte.', 'contrat'],
+        ['La suivre partout', '« Relier » donne un code. Sur l\'autre appareil : « Entrer un code ». Si tu joues des deux côtés en même temps, le jeu te demande quelle partie garder.', 'contrat'],
         ['La mettre à l\'abri', '« Exporter » en fait un fichier. « Importer un fichier » la reprend, ici ou sur un autre appareil.', 'sac'],
         ...(notes ? [['Mode notes', 'Quelque chose te gêne ? Touche N, ou l\'onglet à gauche de l\'écran. Entoure l\'endroit et écris : la note part chez Claude, et sa réponse s\'affiche dans le jeu.', 'quetes']] : []),
       ] },

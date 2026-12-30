@@ -41,6 +41,6 @@ var TELEGRAPHE = (function (MESSAGER, RENCONTRE) {
   /** Retire le pli de ce joueur de chez les relais. */
   function effacer(carnet, { courrier = () => MESSAGER.ouvrir({ adresses: MESSAGER.MEMOIRE }) } = {}) { return new Promise((ok) => { const c = courrier(); c.effacer(ETAGE + carnet); setTimeout(() => { const joints = c.ouverts(); c.fermer(); ok(joints > 0); }, PATIENCE / 2); }); }
 
-  return { CLE, ETAGE, POIDS, fermer, ouvrir, poster, effacer };
+  return { CLE, ETAGE, POIDS, coller, passer, fermer, ouvrir, poster, effacer };
 })(typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
 if (typeof module !== 'undefined') module.exports = TELEGRAPHE;

@@ -5,7 +5,7 @@
   const DEVANT = { capture: true }, VEILLE = 240000, ASTUCE = 'cap-tempete.astuce', PATIENCE = 2500, RELIRE = [120, 400, 1000, 2500], REVEIL = 700, CLAVIER = 80, { userAgent } = navigator; // en ms. VEILLE : sans toucher l'ecran pendant ce temps, on le laisse s'eteindre ; PATIENCE : le temps laisse a Android pour proposer d'installer ; RELIRE, REVEIL : apres un changement d'ecran ; CLAVIER : le temps que le clavier commence a descendre
   const ASTUCES = {
     pomme: 'Avant de commencer\u00a0: Partager, puis «\u00a0Sur l\'écran d\'accueil\u00a0». Tout l\'écran est au jeu, et ta partie est mieux gardée.',
-    suivre: 'Pour tout l\'écran\u00a0: exporte ta partie, puis Partager et «\u00a0Sur l\'écran d\'accueil\u00a0». Là-bas, tu l\'importes.',
+    suivre: 'Pour tout l\'écran\u00a0: Partager, puis «\u00a0Sur l\'écran d\'accueil\u00a0». Ta partie te suit avec le code de «\u00a0Mes parties\u00a0», «\u00a0Relier\u00a0».',
     android: 'Pour l\'avoir sous la main\u00a0: menu du navigateur, puis «\u00a0Ajouter à l\'écran d\'accueil\u00a0».', installer: 'Le jeu peut se poser sur ton écran d\'accueil.',
   };
   const android = /Android/.test(userAgent), pomme = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && navigator.maxTouchPoints > 1), installee = () => navigator.standalone === true || window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
