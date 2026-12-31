@@ -53,7 +53,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   const FRUITS = new Set(['revolutionnaire', 'revo_tireur', 'luffy', 'bellamy', 'smoker', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'katakuri', 'ivankov', 'kuma', 'sengoku', 'akainu', 'barbe_blanche', 'big_mom', 'kaido', 'loki', ...GENS.fruits]);
 
   // La rarete a la taverne. Au combat, une Elite a le rang d'un Veteran et un Souverain celui d'une Legende ; la place de chacun est dans puissance.js.
-  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido', 'garp'] };
+  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'ivankov', 'revo_tireur'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido', 'garp'] };
   const rareteDe = (id, rang) => GENS.rarete[id] || Object.keys(RARES).find((r) => RARES[r].includes(id)) || ['recrue', 'veteran', 'legende'][rang - 1];
 
   const PERSOS = Object.fromEntries(Object.entries(BRUT).map(([id, b]) => [id, {

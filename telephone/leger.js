@@ -80,12 +80,16 @@ var LEGER = (function () {
     VUEHD.prechauffer = (...x) => derriere(async () => { await tracerIles(); await prechauffer(...x); });
   }
 
+  const ARBRES = 0.55; // la part des arbres gardee sur la rive d'en face
+  /** La rive d'en face garde sa cote et ses collines, avec moins d'arbres. */
+  function eclaircir() { const { tracer } = RIVES; RIVES.tracer = (lieu) => { const r = tracer(lieu); return r && { ...r, part: (x, y) => r.part(x, y) * ARBRES }; }; }
+
   const JAUGER = 500, MOTS = 1.5, FAIBLE = 0.85; // JAUGER : en ms, apres que l'ecran-titre est pose, puis entre deux essais ; MOTS : la finesse des toiles a plat, chiffres d'un combat et scenes peintes ; FAIBLE : a cette finesse ou en dessous, l'appareil peine, et elles se font moins fines aussi
   function installer() {
     const juge = creerJuge(cransPour(Math.max(window.screen.width, window.screen.height) * (window.devicePixelRatio || 1)));
     let mots = MOTS; const alleger = (e) => { if (e) { mots = e <= FAIBLE ? 1 : MOTS; VUEHD.adapter({ calque: mots }); } return e; }, { animer } = LUEURS; LUEURS.animer = (el, classe, peindre, finesse = MOTS) => animer(el, classe, peindre, Math.min(finesse, mots));
     VUEHD.adapter({ depart: DEPART, lisse: LISSE, juger: (echelle) => { const t = performance.now(); return alleger(juge.juger(echelle, t, t - tranche < TRAINE)); }, reposer: () => performance.now() - touche > REPOSER, souffler, appreter: PROGRAMMES.appreter, ordre: ['cap', 'cartes', 'ile', 'village', 'combat'], ombres: 2, regard: (pos) => CADRE_MOBILE.regard(pos) });
-    allegerLancement(); ['pointerdown', 'pointermove', 'click'].forEach((n) => window.addEventListener(n, () => { touche = performance.now(); }, { capture: true, passive: true }));
+    eclaircir(); allegerLancement(); ['pointerdown', 'pointermove', 'click'].forEach((n) => window.addEventListener(n, () => { touche = performance.now(); }, { capture: true, passive: true }));
     /** On jauge l'appareil une fois, sur l'image de l'ecran-titre. */
     const jauger = () => { if (!document.querySelector('.titre')) return; const j = VUEHD.jauger(); if (j) juge.jauger(j); else setTimeout(jauger, JAUGER); };
     const guetter = () => { ouvert = ouvert || Boolean(document.querySelector(ACCUEIL)); if (document.querySelector('.titre')) setTimeout(jauger, JAUGER); else setTimeout(guetter, REVOIR); }; guetter();

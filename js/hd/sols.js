@@ -1,5 +1,5 @@
 // Sol peint des zones ecrites a la main : une seule image, ou l'herbe, le sable et les chemins se rejoignent par des bords irreguliers. Sert aux deux rendus.
-var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
+var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES, RIVES) {
   'use strict';
 
   const N = X.N, MARGE = { x: 9, haut: 10, bas: 5 }, FLOU = 7, MASQUE = 127; // MARGE : cases peintes au-dela du plan ; FLOU : ampleur des bords irreguliers, en pixels
@@ -24,11 +24,11 @@ var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
       if (o && (flotte(o, plan) || (o.noye && (plan[y] || '')[x] === '~'))) return '~'; const voix = {}, roche = enRoche(x, y), bati = (plan[y] || '')[x] === BATI;
       VOISINES.forEach(([dx, dy, poids]) => { const c = sol(x + dx, y + dy); if (c && c !== '~' && (c !== '^' || roche) && !(bati && JAMAIS_DESSOUS.includes(c))) { const k = '/<>'.includes(c) ? '_' : c === ',' ? '.' : c === ';' ? '"' : c; voix[k] = (voix[k] || 0) + poids; } }); const [mieux] = Object.entries(voix).sort((a, b) => b[1] - a[1]); return mieux ? mieux[0] : '.';
     };
-    const g = Array.from({ length: h }, (_, y) => Array.from({ length: l }, (_, x) => sol(x, y) || vote(x, y, dessus.get(x + ',' + y)))); connues.set(lue, g); return g;
+    const g = Array.from({ length: h }, (_, y) => Array.from({ length: l }, (_, x) => sol(x, y) || vote(x, y, dessus.get(x + ',' + y)))); g.rive = lue.origine ? RIVES.tracer({ ...lue.origine, graine: l * 3 + h }) : null; connues.set(lue, g); return g; // g.rive : la terre d'en face, hors du plan des pieds
   }
   const borner = (v, n) => Math.max(0, Math.min(n - 1, v));
   /** Le signe d'une case, meme au-dela du plan : le bord se prolonge. */
-  const signeEn = (g, x, y) => { const c = g[borner(y, g.length)][borner(x, g[0].length)]; return (x < 0 || y < 0 || x >= g[0].length || y >= g.length) && c === '=' ? '~' : c; };
+  const signeEn = (g, x, y) => { const loin = g.rive && g.rive.signe(x, y); if (loin) return loin; const c = g[borner(y, g.length)][borner(x, g[0].length)]; return (x < 0 || y < 0 || x >= g[0].length || y >= g.length) && c === '=' ? '~' : c; };
 
   // --- matieres ------------------------------------------------------------------------
   const { G, ecart } = TERRAINS, TUILE = G / N, REPLI = G - 1; // TUILE : cases d'un motif ; REPLI : le motif recommence
@@ -178,4 +178,4 @@ var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES) {
   }
 
   return { MARGE, MATIERES, signes, signeEn, peindre, peindreParRangs };
-})(TEXTURES, TERRAINS, DETAILS_SOL, MOSAIQUES);
+})(TEXTURES, TERRAINS, DETAILS_SOL, MOSAIQUES, RIVES);

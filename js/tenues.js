@@ -119,11 +119,14 @@ var TENUES = (function (PLANS) {
     const { habit } = tenue, murs = tenue.murs || (z.teintes && z.teintes.murs), pale = estPale(z), vitre = (m) => (m.meuble === 'fenetre' ? vitrer(m, habit, murs, pale) : m), plus = percer(PLANS.lire(z), habit.fenetres).map((x) => ({ meuble: 'fenetre', l: LARGE, plat: true, x, y: 0 }));
     return { ...z, tenue, legende: Object.fromEntries(Object.entries(z.legende || {}).map(([c, m]) => [c, vitre(m)])), meubles: [...(z.meubles || []), ...plus].map(vitre), ...(z.tapis ? { tapis: z.tapis.map((t) => tisser(t, habit.tapis)) } : {}) };
   }
+  const AU_MILIEU = 0.8, GRANDE = 4; // une grande piece (js/garnitures.js) posee au milieu d'une rosace lui sert de coeur ; posee de travers, elle la remplace
+  /** Les rosaces qui restent, une fois les grandes pieces posees. */
+  const rosacesLibres = (mosaiques, meubles) => mosaiques.filter(({ x, y, r }) => !(meubles || []).some((m) => { if (!m.garni || m.l * m.p < GRANDE) return false; const cx = m.x + (m.l - 1) / 2, cy = m.y + (m.p - 1) / 2, d = Math.hypot(cx - x, cy - y); return d > AU_MILIEU && Math.hypot(Math.max(0, Math.abs(cx - x) - m.l / 2), Math.max(0, Math.abs(cy - y) - m.p / 2)) < r; }));
   /** Habille toutes les zones d'une ile. Une eclaircie, c'est le meme lieu sous un autre ciel. */
   function vetir(ile, zones) {
-    return Object.fromEntries(Object.entries(zones).map(([zone, z]) => { const piece = Boolean(z.interieur) && z.interieur !== 'grotte', tenue = de(ile, zone, piece); if (piece) return [zone, habiller(z, tenue)]; return [zone, { ...z, tenue, ...(z.eclaircie ? { eclaircie: { ...z.eclaircie, lieu: { ...z.eclaircie.lieu, tenue } } } : {}) }]; }));
+    return Object.fromEntries(Object.entries(zones).map(([zone, z]) => { const piece = Boolean(z.interieur) && z.interieur !== 'grotte', lisse = de(ile, zone, piece), tenue = { ...lisse, mosaiques: rosacesLibres(lisse.mosaiques, z.meubles) }; if (piece) return [zone, habiller(z, tenue)]; return [zone, { ...z, tenue, ...(z.eclaircie ? { eclaircie: { ...z.eclaircie, lieu: { ...z.eclaircie.lieu, tenue } } } : {}) }]; }));
   }
 
-  return { STYLES, LIEUX, PLACES, de, vetir, prises };
+  return { rosacesLibres, STYLES, LIEUX, PLACES, de, vetir, prises };
 })(typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'));
 if (typeof module !== 'undefined') module.exports = TENUES;

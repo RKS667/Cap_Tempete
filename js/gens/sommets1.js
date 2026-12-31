@@ -80,7 +80,7 @@ var GENS_SOMMETS1 = {
   domino: "Gardienne des six niveaux=def10 vit5 | Menottes toujours prêtes=1p18 atk6 / Discipline de fer=1p25 aura9 | Registre des entrées=elan2 abri6 def6",
   sadie: "Gardiens-bêtes éveillés=2p18 aura6 | Fouet et fourche=vit6 def8 / Le cri des damnés=1p21 atk6 ecl11 | Bêtes de garde relâchées=2p21 pv7 >malade6",
   inazuma: "Niveau cinq et demi=def11 reg2 | Choki Choki no Mi=2p20 atk7 / Papier, route et rempart=abri12 atk10 | Bras droit dans l'ombre=vit7 dos22 1p14",
-  ivankov: "Galaxy Wink=atk9 ecl18 | Death Wink=>loin12 vit5 / Le compagnon de Dragon=aura10 pv9 vit4 | Ganmen Growth Hormone=def12 guer17 reg2",
+  ivankov: "Galaxy Wink=atk10 ecl20 | Death Wink=>loin13 vit6 / Le compagnon de Dragon=aura11 pv10 vit5 | Ganmen Growth Hormone=def13 guer20 reg2",
   // --- la Marine
   smoker: "White Blow=atk8 >contact11 | White Vine=1p19 vit6 / Le cœur repris à Vergo=atk9 vigi def11 | Chef du G-5=aura10 2p17 pv6",
   sentomaru: "Loyal à Vegapunk=abri8 def9 | La meilleure défense du monde=1p19 epi22 / Ordres aux Seraphim=aura11 atk8 vit4 | Chef de l'unité scientifique=1p21 vit6 pv6",
@@ -141,7 +141,7 @@ var GENS_SOMMETS1 = {
   niji: "Dengeki à pleine vitesse=2p19 vit6 | Bottes de vol bleues=dep:rapide def14 / L'éclair bleu de Germa=1p20 atk8 dos17 | Il frappe le premier=>pleine22 2p16 pv7",
   yonji: "Winch Green=1p19 def9 | Crochet de grue=1d27 atk8 / Un treuil sans limite=2p21 pv8 atk6 | Peau qui tord les balles=<loin18 epi23 def7",
   // --- la Revolution
-  revo_tireur: "L'assaut de Marie-Joie=atk9 >superieur13 | Susu Susu no Mi=dep:esquive def14 / Une nuée sans fin=1p23 ecl19 vit4 | Corbeaux messagers=aura10 elan1 2p14",
+  revo_tireur: "L'assaut de Marie-Joie=atk10 >superieur15 | Susu Susu no Mi=dep:esquive def16 / Une nuée sans fin=1p23 ecl24 vit5 | Corbeaux messagers=aura12 elan2 2p13",
   koala: "Bras droit de Sabo=aura9 vit6 | Enquête sous Dressrosa=dos26 def9 / Libre pour de bon=sur30 atk8 2p11 | Ramenée chez elle par Tiger=abri10 1p15 pv6",
   hack: "Karaté du Colisée=2p17 def8 | Dix mille leçons de karaté=1p18 vit5 / Instructeur des révolutionnaires=aura11 atk9 | Protéger ses élèves=abri7 sur21 def6",
   belo_betty: "Le drapeau de la liberté=elan2 vit5 | Kobu Kobu no Mi=2p21 pv7 / Un peuple soulevé=aura9 atk8 elan1 | Drapeau brandi sous les balles=def12 abri7 2p13",

@@ -1,5 +1,5 @@
 // Ce qu'on voit au loin : le ciel, ses nuages en volume, la terre ou la mer jusqu'a l'horizon. Chaque lieu a le sien (js/heures.js), peint en pixels la premiere fois qu'on y va. Globale HORIZONS3D.
-var HORIZONS3D = (function (T, X, AMERS) {
+var HORIZONS3D = (function (T, X, AMERS, LOINTAINS3D) {
   'use strict';
 
   const L = 1240, H = 344, LIGNE = 286, PAS = 27, GARDES = 6, BANDE = 24; // L, H : l'image, en pixels ; LIGNE : ou tombe l'horizon ; PAS : pixels par case ; GARDES : combien de ciels restent peints ; BANDE : ce qu'on peint d'affilee, en lignes ou en colonnes
@@ -141,34 +141,52 @@ var HORIZONS3D = (function (T, X, AMERS) {
     };
     for (let x = 0; x < L; x++) { if (x % (BANDE * 4) === 0) yield; lever(x); }
   }
+  /** Une nappe d'air entre deux plans : ce qui est deja peint s'y perd, de plus en plus vers le bas. y0, y1 : ou elle commence, ou elle est pleine ; fort : ce qu'elle cache en bas, de 0 a 1. */
+  function voiler(p, air, y0, y1, fort) {
+    for (let y = Math.max(0, Math.round(y0)); y < H; y++) { const k = fort * borner((y - y0) / (y1 - y0), 0, 1); for (let x = 0; x < L; x++) { const i = y * L + x; if (!p[i]) continue; const q = Math.floor(k * 10 + trame(x, y) + 0.5) / 10; if (q > 0) p[i] = octet(melanger(lire(p[i]), air, Math.min(0.92, q))); } }
+  }
   /**
-   * Des montagnes : trois rangs de pics, chacun son arete, un versant au soleil et l'autre a l'ombre. raide : la finesse des pics ; neige : la part du haut qui est blanche ; plat : des sommets tranches net, comme a Drum.
-   * Le reste comme une ligne de terre.
+   * Des montagnes : trois plans de pics, l'air entre eux. Chaque pic a son arete, un versant au soleil, l'autre a l'ombre, et des ravins qui descendent du sommet. raide : la finesse des pics ; neige : la part du haut qui est blanche ;
+   * plat : des sommets tranches net, comme a Drum. Le reste comme une ligne de terre.
    */
   function* dresser(p, { h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, neige = 0, brume, voile = 0.4, raide = 1, plat = 0 }) {
-    const d = X.des(graine), dent = X.bruit(graine + 5, 90), fin = X.bruit(graine + 6, 200), air = X.rvb(brume), n = tons.length, dans = (x) => { if (!part) return 1; const e = Math.abs((x / L - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.5; };
-    for (let rang2 = 0; rang2 < 3; rang2++) {
-      const loin = voile + (1 - voile) * 0.5 * (2 - rang2) / 2, cs = tons.map((t) => melanger(X.rvb(t), air, loin)), blanc = melanger([255, 255, 255], air, loin * 0.75), bleu = melanger([164, 184, 216], air, loin * 0.75), combien = Math.round((8 + rang2 * 3) * raide);
-      const pics = Array.from({ length: combien }, (_, i) => { const x = (i + 0.2 + d() * 0.6) / combien * L, m = h * (0.5 + d() * 0.5) * (1.05 - rang2 * 0.24) * dans(x); return { x, m, l: m * (plat ? 0.3 + d() * 0.24 : 0.8 + d() * 0.5) / raide + 6, tord: d() * 9 }; }).filter((q) => q.m > 5).sort((q, w) => w.m - q.m);
-      const lever = ({ x, m, l, tord }) => { const y0 = LIGNE - m; for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
-        const v = (y - y0) / m, large = plat ? l * (0.8 + 0.5 * Math.min(1, v) ** 3) : l * Math.min(1.5, v) ** 0.86, arete = x + (dent(tord * 0.1, v * 0.5 + tord) - 0.5) * large * 0.7 * Math.min(1, v * 2), g0 = (dent(v * 0.16, tord * 0.3) - 0.5) * 9 * Math.min(1, v * 3), d0 = (dent(v * 0.16, tord * 0.3 + 0.5) - 0.5) * 9 * Math.min(1, v * 3);
-        for (let px = Math.floor(x - large + g0); px <= x + large + d0; px++) { const u = (px - arete) / Math.max(4, large), jour = u * cote > 0, g = trame(px & 3, y), strie = fin((px + (jour ? 1 : -1) * cote * (y - y0) * 0.8) / L, v * 0.12 + tord) - 0.5, e = (jour ? 0.7 : 0.2) + strie * 0.7 - v * 0.12, blanche = neige && v < neige + strie * 0.7 + (dent(px / L * 1.4, 0.7) - 0.5) * 0.24, c = blanche ? (jour ? blanc : bleu) : cs[borner(Math.floor(e * n + g * 0.7), 0, n - 1)]; p[y * L + tour(px)] = octet(melanger(c, air, borner(v * 0.5 + g * 0.1 - 0.1, 0, 0.6))); }
+    const d = X.des(graine), dent = X.bruit(graine + 5, 64), air = X.rvb(brume), n = tons.length, dans = (x) => { if (!part) return 1; const e = Math.abs((x / L - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.5; };
+    for (let plan = 0; plan < 3; plan++) {
+      const loin = voile + (1 - voile) * 0.56 * (2 - plan) / 2, cs = tons.map((t) => melanger(X.rvb(t), air, loin)), blanc = melanger([255, 255, 255], air, loin * 0.75), bleu = melanger([164, 184, 216], air, loin * 0.75), combien = Math.round((6 + plan * 2.4) * raide ** 0.7);
+      const pics = Array.from({ length: combien }, (_, i) => { const x = (i + 0.1 + d() * 0.8) / combien * L, m = h * (0.34 + d() ** 0.8 * 0.66) * (1.08 - plan * 0.27) * dans(x); return { x, m, l: m * (plat ? 0.3 + d() * 0.24 : 0.95 + d() * 0.6) / raide ** 0.8 + 6, tord: d() * 9, epaules: [0.3 + d() * 0.4, 0.3 + d() * 0.4] }; }).filter((q) => q.m > 5).sort((q, w) => w.m - q.m);
+      const lever = ({ x, m, l, tord, epaules }) => { const y0 = LIGNE - m, flanc = (v, s) => (plat ? 0.8 + 0.5 * Math.min(1, v) ** 3 : Math.min(1.5, v) ** 0.9 * (1 + 0.24 * Math.exp(-(((v - epaules[s]) / 0.13) ** 2)) * v)) + (dent(v * 0.13 + s * 0.5, tord * 0.11) - 0.5) * 0.44 * Math.min(1, v * 3); for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
+        const v = (y - y0) / m, gauche = l * flanc(v, 0), droite = l * flanc(v, 1), arete = x + (dent(tord * 0.1, v * 0.07 + tord) - 0.5) * l * 0.42 * Math.min(1, v * 1.6);
+        for (let px = Math.floor(x - gauche); px <= x + droite; px++) {
+          const u = (px - arete) / Math.max(5, px < arete ? gauche : droite), jour = u * cote > 0, g = trame(px & 3, y), ravin = dent(tord * 0.13 + u * 0.075, v * 0.03 + tord * 0.21) - 0.5, menu = dent(tord * 0.31 + u * 0.21 + v * 0.05, v * 0.12) - 0.5, e = (jour ? 0.72 : 0.24) + ravin * (jour ? 0.62 : 0.4) + menu * 0.3 - v * 0.1;
+          const blanche = neige && v < neige + ravin * 0.62 + menu * 0.2, c = blanche ? (jour ? (ravin < -0.26 ? bleu : blanc) : ravin > 0.27 ? blanc : bleu) : cs[borner(Math.floor(e * n + g * 0.6), 0, n - 1)]; p[y * L + tour(px)] = octet(melanger(c, air, borner(v * 0.42 + g * 0.08 - 0.12, 0, 0.5)));
+        }
       } };
       for (const pic of pics) { yield; lever(pic); }
-      yield; if (pied > 10 && rang2 === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
+      yield; if (pied > 10 && plan === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
+      yield; voiler(p, air, LIGNE - h * (0.42 - plan * 0.12), LIGNE + 10 + plan * 14, 0.62 - plan * 0.1);
     }
   }
-  /** Une foret au loin : des cimes rondes, rang apres rang. */
-  function* boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 5 }) {
-    const d = X.des(graine), air = X.rvb(brume), feuille = X.bruit(graine + 2, 260), n = tons.length, houle = X.bruit(graine + 3, 9);
+  /** Les boules de feuilles d'une cime ronde : [place sur la largeur, hauteur, rayon], en parts de sa demi-largeur. */
+  const CIMES = [[[0, 0, 0.72], [-0.55, 0.36, 0.5], [0.52, 0.42, 0.52], [-0.18, 0.62, 0.56], [0.3, 0.74, 0.46]], [[-0.2, 0.06, 0.62], [0.36, 0, 0.6], [-0.62, 0.5, 0.42], [0.66, 0.5, 0.4], [0, 0.6, 0.66]], [[0.1, -0.1, 0.58], [-0.4, 0.28, 0.56], [0.5, 0.34, 0.5], [0.02, 0.62, 0.62], [-0.66, 0.72, 0.36]]];
+  /** Une foret au loin : quatre plans de cimes, l'air entre eux, et le sous-bois sombre au pied. pointe : des sapins ; des boules de feuilles sinon. */
+  function* boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 4, pointe = false }) {
+    const d = X.des(graine), air = X.rvb(brume), feuille = X.bruit(graine + 2, 190), n = tons.length, houle = X.bruit(graine + 3, 7);
     for (let r = 0; r < rangs; r++) {
-      const k = voile * (1.2 - r / rangs), cs = tons.map((t) => octet(melanger(X.rvb(t), air, Math.min(0.9, k)))), y0 = LIGNE + 2 + r * r * 2.2, combien = Math.round(150 - r * 18);
-      const cimes = Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.42 + r * 0.05 + d() * 0.3), l: 7 + r * 1.6 + d() * 4 })), planter = ({ x, m, l }) => {
-        const haut = m * (0.7 + houle(x / L, r * 0.2) * 0.75), cx = x, cy = y0 - haut + l;
-        for (let y = Math.floor(cy - l * 1.1); y < y0 + 14 + r * 6 && y < H; y++) for (let px = Math.floor(cx - l * 1.2); px <= cx + l * 1.2; px++) { const u = (px - cx) / l, w = y < cy ? (y - cy) / l : 0, rond = 1 - u * u - w * w; if (rond < -0.45) continue; const f = feuille(px / L, y / H * 0.6) - 0.5, e = rond + f * 0.9; if (e < 0) continue; const jour = 0.5 + u * cote * 0.34 - (y - cy) / (l * 2.4) * 0.5 + f * 1.3, g = trame(px & 3, y); p[y * L + tour(px)] = cs[borner(Math.floor(jour * n + g * 0.8), 0, n - 1)]; }
+      const pres = r / (rangs - 1), k = Math.min(0.88, voile * (1.7 - pres * 0.85)), cs = tons.map((t) => octet(melanger(X.rvb(t), air, k))), nuit = octet(melanger(X.rvb(tons[0]).map((v) => v * 0.8), air, k)), sol = LIGNE + 2 + pres * 26, combien = Math.round((pointe ? 128 : 92) - r * 13);
+      const planter = ({ x, m, l, forme }) => {
+        const cime = sol - m * (0.62 + houle(x / L, r * 0.23) * 0.76), cy = cime + l * 0.7, x0 = Math.floor(x - l * 1.15), x1 = Math.ceil(x + l * 1.15), fond = Math.min(H, Math.round(sol + 10 + r * 6));
+        for (let y = Math.max(0, Math.floor(cime - l * 0.3)); y < fond; y++) for (let px = x0; px <= x1; px++) {
+          const f = feuille(px / L, y / H * 0.5) - 0.5, g = trame(px & 3, y); let e = -1;
+          if (pointe) { const v = (y - cime) / (sol - cime), etage = (v * 5.5) % 1, large = l * (0.1 + v * 0.75) * (0.62 + etage * 0.5), u = (px - x) / large; if (v < 0 || v > 1 || Math.abs(u) > 1 + f * 0.5) { if (v < 0.72 || Math.abs(px - x) > l * 0.5) continue; } else e = 0.5 + u * cote * 0.3 - (etage - 0.42) * 0.5 + f * 0.5; }
+          else { let z = 0; for (const [a, b, q] of CIMES[forme]) { const u = (px - x - a * l) / (q * l), w = (y - cy - b * l) / (q * l), s = 1 - u * u - w * w + f * 0.5; if (s <= 0 || Math.sqrt(s) * q + b * 0.55 <= z) continue; z = Math.sqrt(s) * q + b * 0.55; e = 0.48 + u * cote * 0.24 - w * 0.36 - b * 0.16 + f * 0.42; } if (e < 0 && (y < cy + l * 0.5 || Math.abs(px - x) > l * 0.72)) continue; }
+          p[y * L + tour(px)] = e < 0 ? nuit : cs[borner(Math.floor(e * n + g * 0.7), 0, n - 1)];
+        }
       };
-      for (const [k, cime] of cimes.entries()) { if (k % BANDE === 0) yield; planter(cime); }
-      if (r === rangs - 1) for (let y = LIGNE + 12; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = cs[0];
+      const cimes = Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.62 + r * 0.05 + d() * 0.5), l: (pointe ? 7 : 9.5) + r * (pointe ? 1.5 : 2.4) + d() * 5, forme: Math.floor(d() * 3) })).sort((q, w) => w.m / w.l - q.m / q.l);
+      for (let y = Math.round(sol - h * 0.34); y < Math.min(H, sol + 10 + r * 6); y++) for (let x = 0; x < L; x++) p[y * L + x] = nuit; // le sous-bois : pas de trou de ciel entre deux troncs
+      for (const [i, cime] of cimes.entries()) { if (i % BANDE === 0) yield; planter(cime); }
+      if (r === rangs - 1) for (let y = LIGNE + 12; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = nuit;
+      yield; voiler(p, air, sol - h * 0.55, sol + 16, 0.5 - pres * 0.12);
     }
   }
   /** Des toits et des fenetres allumees. */
@@ -255,10 +273,11 @@ var HORIZONS3D = (function (T, X, AMERS) {
     }
     if (q.terre) decors.terre = plan('terre', -26, NET); if (q.pres) decors.pres = plan('pres', -25, NET);
     const eclairs = ciel.foudre ? [21, 34, 55].map((n) => { const m = new T.Mesh(new T.PlaneGeometry(2.2, 5), new T.MeshBasicMaterial({ map: texture(foudre(n)), transparent: true, fog: false, depthWrite: false, depthTest: false, color: new T.Color('#ffffff').multiplyScalar(2.2) })); m.position.y = bas + 2.6; m.renderOrder = -27.5; m.visible = false; m.frustumCulled = false; g.add(m); miens.push(m); return m; }) : [];
+    const vie = LOINTAINS3D.monter(g, { l, ligne: bas, ciel, ton: ciel.brume || brume[0], part: SUIT.terre, pas: PAS }); miens.push(...vie.figures);
     g.position.set(0, niveau, z); g.scale.y = REDRESSE; let ou = 0;
     const suivre = (oeil) => { g.position.x = oeil.position.x; ou = oeil.position.x; if (large) large.material.uniforms.oeil.value = ou; }, glisser = (t) => Object.entries(decors).forEach(([nom, m]) => { m.material.map.offset.x = ou * (1 - SUIT[nom]) / l + t * (VENT[nom] || 0) * (ciel.vent || 1); });
     const animer = (t, calme) => {
-      const tt = calme ? 0 : t; glisser(tt); if (large) large.material.uniforms.temps.value = tt; if (!eclairs.length || calme) { eclairs.forEach((m) => { m.visible = false; }); return 0; }
+      const tt = calme ? 0 : t; glisser(tt); vie.animer(tt, ou); if (large) large.material.uniforms.temps.value = tt; if (!eclairs.length || calme) { eclairs.forEach((m) => { m.visible = false; }); return 0; }
       const { tour: n, h, coup } = eclairer(t); eclairs.forEach((m, i) => { m.visible = coup > 0.5 && n % 3 === i; m.position.x = (h - 0.5) * 24; }); if (decors.loin) decors.loin.material.color.setRGB(1 + coup * 0.8, 1 + coup * 0.8, 1 + coup * 1.2); return coup;
     };
     const liberer = () => miens.forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); });
@@ -266,4 +285,4 @@ var HORIZONS3D = (function (T, X, AMERS) {
   }
 
   return { GENRES, monter, peindre, appreter, L, H, LIGNE, PAS, HAUT_MER };
-})(THREE, TEXTURES, AMERS);
+})(THREE, TEXTURES, AMERS, LOINTAINS3D);

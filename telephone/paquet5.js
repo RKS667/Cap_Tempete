@@ -703,6 +703,9 @@ var FOULES3D = (function (T, X, K) {
     kuja: ['kuja_garde', 'sweetpea', 'kikyo', 'aphelandra', 'kuja_petite', 'promeneuse'],
     dressrosa: ['dress_danseuse', 'dress_gambia', 'dress_papa', 'dress_meme', 'dress_fleuriste', 'dress_ours', 'dress_joueur', 'dress_robot', 'dress_gladiatrice', 'dress_lina'],
     ryugu: ['poisson_passant', 'poisson_passante', 'ishilly', 'poisson_vieux', 'petite_sirene', 'garde_ryugu', 'poisson_petit'],
+    port: ['docker', 'lavandiere', 'sonnaille'], archipel: ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], eau: ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], garde: ['garde_enies', 'agent'], zombie: ['zombie_valet', 'zombie_mariee'], marine: ['bleu_marine', 'beret_blanc'],
+    prison: ['detenu', 'detenu_gros'], geolier: ['geolier', 'saldeath'], gaz: ['homme_gaz', 'g5'], zou: ['zou_garde', 'zou_gorille', 'zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux'], cake: ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], wano: ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'],
+    udon: ['wano_prisonnier', 'wano_gardien'], oni: ['oni_fetard', 'oni_serveuse', 'oni_masque'], egg: ['egg_chercheur', 'egg_savante', 'egg_petite', 'egg_bip'], elbaf: ['elb_chasseuse', 'elb_gamin', 'elb_gamine', 'elb_cuisiniere', 'elb_forgeron'],
   }, POSES = [['attente', 0], ['parle', 0]];
   const planche = (id) => PIXELS['v_' + id], encours = new Set(), secondes = () => (document.documentElement.dataset.animations === 'calmes' ? 0 : performance.now() / 1000);
 
@@ -6351,6 +6354,117 @@ var REPERES_BOURGS33 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);
 
 ;
+// Les grandes pieces des places qui etaient nues : fontaines, statues, autels, et de quoi fermer un lieu (gradins de cote, arcades, grilles, murs de tuyaux). Chacune n'a sa place que sur une ile. Posees par js/garnitures.js.
+var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { maille, rond, boule, poser, boyau } = B, { surface } = LOGIS, { tourner, tour } = A, { oeuf, roc, decoupe } = DECOUPE3D;
+  const repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i)), tube = (cle, points, r, m, cotes = 8) => maille('tubepiece' + cle, () => boyau(points, r, cotes), m), TOUR = Math.PI * 2;
+  const vivre = (g, f) => { g.userData = { ...g.userData, tourner: f }; return g; }, enRond = (n, r, f, de = 0) => repeter(n, (i) => { const a = de + i / n * TOUR; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); });
+  // --- les matieres : [motif, quatre tons, graine] ---------------------------------------------------------------------------
+  const TONS = {
+    ivoire: ['blocs', ['#9c9484', '#bcb4a0', '#dcd4c0', '#f8f4e4'], 700], corail: ['crepi', ['#b8586c', '#d87c88', '#f0a4a4', '#ffd4c8'], 701], nacre: ['poli', ['#8cb4c4', '#b4d4dc', '#d8ecec', '#ffffff'], 702], or: ['poli', ['#8c6420', '#b88c34', '#dcb454', '#f8e09c'], 703],
+    granit: ['blocs', ['#54586c', '#70768c', '#949cb0', '#c4ccd8'], 704], ombre: ['blocs', ['#2c2838', '#44405a', '#625c7c', '#8c86a4'], 705], fer: ['poli', ['#2c3038', '#484e58', '#6c747e', '#a0a8ac'], 706], rouille: ['tole', ['#4c2c20', '#744430', '#9c6444', '#c49068'], 707],
+    acajou: ['planche', ['#4c2420', '#6c3428', '#904c38', '#bc7854'], 708], bois: ['planche', ['#5c4030', '#7c5a40', '#a07c58', '#c8a47c'], 709], terre: ['moellon', ['#6c4c3c', '#8c6850', '#b08c6c', '#d8b894'], 710], ocre: ['blocs', ['#a87c54', '#c49a6c', '#dcb88c', '#f4dcb4'], 711],
+    mousse: ['moellon', ['#4c5c48', '#64785c', '#849874', '#b0c09c'], 712], cacao: ['poli', ['#3c2018', '#5c3424', '#7c4c34', '#a87454'], 713], creme: ['crepi', ['#d8a8a8', '#f0c8c4', '#fce4dc', '#ffffff'], 714], os: ['crepi', ['#a8946c', '#ccb88c', '#e8d8b0', '#fff8dc'], 715],
+    lave: ['moellon', ['#2c1c20', '#443030', '#604844', '#88685c'], 716], blanc: ['blocs', ['#a0a8bc', '#c0c8d8', '#dce4ec', '#fafcff'], 717], paille: ['toile', ['#6c5a28', '#94803c', '#bca458', '#e4d088'], 718], glace: ['lisse', ['#6c9cc4', '#98c4e0', '#c8e4f0', '#ffffff'], 719], laque: ['planche', ['#6c1c20', '#94282a', '#bc3c38', '#e06c5c'], 720], gres: ['blocs', ['#5c5444', '#7c7058', '#a09070', '#c8b890'], 721],
+  };
+  const m = (nom) => surface(...TONS[nom]), etoffe = (tons, g) => surface('toile', tons, g), noir = () => couleur('#1c1a24'), rouge = () => couleur('#c8343c');
+  /** Une vasque ronde pleine d'eau. */
+  const vasque = (cle, r, h, matiere, ton = 'vive') => groupe(tour('vasque' + cle, [[r * 0.94, 0], [r, h * 0.3], [r * 0.96, h * 0.7], [r * 1.05, h], [r * 0.9, h], [r * 0.88, h * 0.7]], matiere, 28), poser(EAUX3D.bassin(r * 0.9, r * 0.9, { ton }), 0, h * 0.82, 0));
+
+  // --- les fontaines, trois cases sur trois ------------------------------------------------------------------------------------
+  /** Une sirene assise : la queue, le buste, les cheveux, les bras vers le ciel. */
+  const sirene = (matiere) => groupe(tube('queue', [[0.5, 0.06, 0.34], [0.34, 0.1, 0.36], [0.08, 0.3, 0.24], [0, 0.52, 0]], [0.05, 0.12, 0.19, 0.21], matiere, 10), oeuf(0.2, matiere, [1.3, 0.34, 0.9], 0.62, 0.1, 0.32), oeuf(0.2, matiere, [0.92, 1.4, 0.72], 0, 0.78, 0), boule(0.15, matiere, 0, 1.2, 0.02), oeuf(0.2, matiere, [1.1, 1.5, 0.7], 0, 1.04, -0.12), ...[-1, 1].map((s) => tube('bras' + s, [[s * 0.16, 0.94, 0], [s * 0.36, 1.14, 0.06], [s * 0.24, 1.44, 0.06]], [0.06, 0.05, 0.04], matiere, 7)), oeuf(0.24, m('nacre'), [1.1, 0.7, 0.6], 0, 1.54, 0.04));
+  const FONTAINES = {
+    sirene: { pierre: 'corail', haut: () => poser(sirene(m('nacre')), 0, 1.02, 0), pied: () => enRond(6, 1.36, (x, z, a, i) => groupe(poser(tourner(oeuf(0.26, i % 2 ? m('nacre') : m('corail'), [1, 0.9, 0.34], 0, 0, 0), -0.3, -a + Math.PI / 2, 0), x, 0.24, z))) },
+    serpent: { pierre: 'terre', haut: () => { const p = m('mousse'); return groupe(tube('serpent', repeter(26, (i) => { const a = i * 0.5, r = 0.5 - i * 0.012; return [Math.cos(a) * r, 0.9 + i * 0.052, Math.sin(a) * r]; }), repeter(26, (i) => 0.17 - Math.abs(i - 11) * 0.0045), p, 9), oeuf(0.26, p, [1, 0.62, 1.3], 0, 2.34, 0.24), ...[-1, 1].map((s) => boule(0.05, lueur('#ffd060', 1.2), s * 0.15, 2.42, 0.44)), poser(tourner(rond(0.4, 0.05, 0.05, m('or'), 0, 0, 0, 14), 0.5), 0, 2.4, -0.1)); }, pied: () => enRond(4, 1.42, (x, z) => groupe(rond(0.17, 0.2, 0.7, m('laque'), x, 0, z, 10), rond(0.22, 0.17, 0.12, m('or'), x, 0.7, z, 10)), Math.PI / 4) },
+    bulles: { pierre: 'blanc', ton: 'ciel', haut: () => groupe(rond(0.12, 0.3, 0.9, m('blanc'), 0, 0.9, 0, 12), tour('coupebulle', [[0.1, 1.7], [0.5, 1.86], [0.6, 2], [0.5, 1.98], [0.06, 1.84]], m('or'), 20)), vie: (g) => { const l = repeter(5, (i) => { const b = boule(0.16 + (i % 3) * 0.06, K.globe('#c8f4ff', 0.5), 0, 0, 0); b.castShadow = false; g.add(b); return b; }); return (t) => l.forEach((b, i) => { const v = (t * 0.16 + i / 5) % 1; b.position.set(Math.sin(t * 0.7 + i * 2) * 0.34 * v, 2 + v * 1.9, Math.cos(t * 0.6 + i) * 0.24 * v); b.scale.setScalar(v > 0.94 ? 0.01 : 0.5 + v); }); }, pied: () => [] },
+    chocolat: { pierre: 'creme', ton: 'huile', haut: () => groupe(rond(0.1, 0.16, 2, m('or'), 0, 0.4, 0, 12), ...[[0.98, 1.02], [0.7, 1.56], [0.42, 2.04]].flatMap(([r, y], k) => [tour('assiette' + r, [[0.1, y - 0.16], [r * 0.8, y - 0.08], [r, y + 0.04], [r * 0.94, y + 0.05], [0.05, y]], m('or'), 28), rond(r * 0.9, r * 0.9, 0.04, m('cacao'), 0, y + 0.02, 0, 28), ...enRond(12 - k * 3, r * 0.97, (x, z, a, i) => tube(`goutte${r}${i}`, [[x * 0.94, y + 0.05, z * 0.94], [x * 1.03, y, z * 1.03], [x * 1.03, y - 0.16 - (i % 3) * 0.08, z * 1.03]], [0.045, 0.055, 0.03], m('cacao'), 6))]), oeuf(0.2, rouge(), [1, 1.1, 1], 0, 2.4, 0), tube('queuecerise', [[0, 2.56, 0], [0.06, 2.76, 0], [0.18, 2.86, 0]], [0.02, 0.018, 0.016], couleur('#4c7c3c'), 5)), pied: () => enRond(7, 1.4, (x, z, a, i) => oeuf(0.17, i % 2 ? rouge() : m('creme'), [1, 1, 1], x, 0.14, z)) },
+    mouette: { pierre: 'blanc', haut: () => groupe(rond(0.2, 0.34, 1, m('blanc'), 0, 0.8, 0, 12), ...[-1, 1].map((s) => tube('aile' + s, [[0, 2.02, 0], [s * 0.44, 2.36, 0], [s * 0.94, 2.3, 0], [s * 1.26, 2.02, 0]], [0.16, 0.15, 0.1, 0.03], m('blanc'), 8)), oeuf(0.24, m('blanc'), [0.9, 0.9, 1.3], 0, 2, 0.04), poser(tourner(rond(0.01, 0.07, 0.24, m('or'), 0, 0, 0, 8), Math.PI / 2), 0, 2, 0.32)), pied: () => enRond(4, 1.44, (x, z) => groupe(rond(0.06, 0.08, 0.8, m('fer'), x, 0, z, 8), boule(0.12, m('or'), x, 0.86, z)), Math.PI / 4) },
+    gargouille: { pierre: 'ombre', ton: 'chaude', haut: () => groupe(rond(0.26, 0.42, 0.9, m('ombre'), 0, 0.6, 0, 8), oeuf(0.32, m('ombre'), [0.9, 1.1, 0.8], 0, 1.78, 0), oeuf(0.22, m('ombre'), [1, 0.9, 1.1], 0, 2.2, 0.16), ...[-1, 1].flatMap((s) => [decoupe('ailegarg' + s, [[0, 0], [s * 0.4, 0.62], [s * 0.96, 0.8], [s * 0.8, 0.34], [s * 0.94, 0.06], [s * 0.56, 0.1], [s * 0.5, -0.22]], 0.07, m('ombre'))].map((q) => poser(q, s * 0.12, 1.74, -0.16)).concat([poser(tourner(rond(0.01, 0.07, 0.3, m('ombre'), 0, 0, 0, 7), 0, 0, -s * 0.4), s * 0.12, 2.32, 0.06), boule(0.045, lueur('#ff5a48', 1.5), s * 0.09, 2.24, 0.38)]))), pied: () => enRond(4, 1.4, (x, z) => groupe(rond(0.05, 0.07, 1.1, m('fer'), x, 0, z, 7), rond(0.01, 0.1, 0.24, m('fer'), x, 1.1, z, 7)), Math.PI / 4) },
+  };
+  /** Une grande fontaine. style : l'une de FONTAINES. */
+  function grande_fontaine({ style = 'mouette' } = {}) {
+    const f = FONTAINES[style], p = m(f.pierre), g = groupe(vasque(style, 1.34, 0.56, p, f.ton), rond(0.36, 0.46, 0.5, p, 0, 0.3, 0, 14), ...(style === 'chocolat' ? [] : [poser(vasque(style + 'h', 0.66, 0.24, p, f.ton), 0, 0.78, 0), ...EAUX3D.gerbe(7, [0, 1.06, 0], 0.46, 0.94, { monte: 0.16, gros: 0.045 })]), f.haut(), ...f.pied()); return f.vie ? vivre(g, f.vie(g)) : g;
+  }
+
+  // --- les statues et les monuments, deux ou trois cases -------------------------------------------------------------------------
+  /** La Justice d'Enies Lobby : une balance geante sur un socle. Trois cases sur deux. */
+  function statue_balance() {
+    const fleau = groupe(bloc(2.3, 0.1, 0.12, m('or'), 0, 0, 0), ...[-1.08, 1.08].flatMap((x) => [...[-0.2, 0.2].map((d) => tube('fil' + x + d, [[x, 0, 0], [x + d, -0.76, 0]], [0.014, 0.014], m('fer'), 5)), tour('plateau' + x, [[0.05, -0.92], [0.34, -0.82], [0.38, -0.76], [0.3, -0.78]], m('or'), 18)].map((q, i) => (i === 2 ? poser(q, x, 0, 0) : q)))); fleau.position.y = 2.5;
+    return vivre(groupe(bloc(2, 0.3, 1.4, m('granit'), 0, 0, 0), bloc(1.5, 0.36, 1, m('granit'), 0, 0.3, 0), rond(0.12, 0.24, 1.9, m('blanc'), 0, 0.66, 0, 12), boule(0.17, m('or'), 0, 2.66, 0), fleau, poser(bloc(0.9, 0.3, 0.05, m('or'), 0, 0, 0), 0, 0.34, 0.52)), (t) => { fleau.rotation.z = Math.sin(t * 0.7) * 0.05; });
+  }
+  /** Un samourai de pierre, les mains sur son sabre. Deux cases sur deux. */
+  const statue_samourai = () => { const p = m('mousse'); return groupe(bloc(1.5, 0.3, 1.5, p, 0, 0, 0), bloc(1.16, 0.34, 1.16, p, 0, 0.3, 0), rond(0.3, 0.5, 0.9, p, 0, 0.64, 0, 10), oeuf(0.4, p, [1.16, 1, 0.8], 0, 1.72, 0), ...[-1, 1].flatMap((s) => [poser(tourner(bloc(0.42, 0.09, 0.46, p, 0, 0, 0), 0, 0, -s * 0.5), s * 0.5, 1.9, 0), tube('brassam' + s, [[s * 0.46, 1.84, 0], [s * 0.4, 1.44, 0.3], [s * 0.06, 1.38, 0.46]], [0.12, 0.1, 0.09], p, 7)]), boule(0.24, p, 0, 2.24, 0.02), tour('casquesam', [[0.42, 2.26], [0.3, 2.42], [0.12, 2.56], [0.01, 2.58]], p, 16), ...[-1, 1].map((k) => tube('cornesam' + k, [[k * 0.04, 2.44, 0.26], [k * 0.24, 2.52, 0.26], [k * 0.36, 2.72, 0.24], [k * 0.38, 2.94, 0.22]], [0.05, 0.05, 0.035, 0.01], m('or'), 6)), bloc(0.09, 1.36, 0.05, m('fer'), 0, 0.64, 0.5), bloc(0.3, 0.06, 0.1, m('or'), 0, 1.36, 0.5), poser(rond(0.03, 0.03, 0.06, m('paille'), 0, 0, 0, 8), 0, 0.66, 0.66)); };
+  /** Des pierres dressees par des geants : deux debout, une couchee dessus, des runes qui luisent. Quatre cases sur deux. */
+  const dolmen = ({ teinte = 0 } = {}) => { const p = m(['granit', 'mousse', 'gres'][teinte % 3]), rune = lueur(['#7ce0ff', '#b4ff9c', '#ffd27c'][teinte % 3], 1.1); return groupe(roc(0.62, p, [0.9, 2.5, 0.8], -1.2, 0.9, 0), roc(0.6, p, [0.95, 2.4, 0.8], 1.2, 0.86, 0), roc(0.8, p, [2.5, 0.44, 0.9], 0, 2.4, 0), roc(0.36, p, [1, 0.7, 1], 1.86, 0.1, 0.5), ...[-1.2, 1.2].flatMap((x) => [0.7, 1.1, 1.5].map((y, i) => groupe(bloc(0.05, 0.26, 0.03, rune, x + (i % 2 ? 0.06 : -0.06), y, 0.5), bloc(0.18, 0.05, 0.03, rune, x + (i % 2 ? 0 : 0.03), y + 0.12, 0.5))))); };
+  /** L'autel du dos de Zunesha : une dalle, une corde sacree, des offrandes et deux lampions. Trois cases sur deux. */
+  const autel_zou = () => groupe(roc(0.8, m('mousse'), [1.7, 0.42, 0.9], 0, 0.2, 0), roc(0.6, m('mousse'), [1.1, 1.9, 0.6], 0, 0.9, -0.34), tube('cordezou', repeter(13, (i) => { const a = i / 12 * TOUR; return [Math.cos(a) * 0.68, 1.16 + Math.sin(a * 2) * 0.03, -0.34 + Math.sin(a) * 0.42]; }), Array(13).fill(0.07), m('paille'), 7), ...repeter(3, (i) => poser(decoupe('papierzou', [[-0.08, 0], [0.08, 0], [0.02, -0.16], [0.1, -0.16], [0.02, -0.34], [-0.06, -0.34], [0, -0.18], [-0.1, -0.18]], 0.02, couleur('#fffaf0')), -0.34 + i * 0.34, 1.1, 0.12)), ...[-0.5, 0, 0.46].map((x, i) => oeuf(0.13, couleur(['#e8843c', '#c8343c', '#f0c848'][i]), [1, 0.95, 1], x, 0.62, 0.42)), ...[-1.24, 1.24].map((x) => groupe(rond(0.05, 0.06, 1.3, m('bois'), x, 0, 0.3, 7), oeuf(0.2, lueur('#ffc46c', 1.1), [1, 1.25, 1], x, 1.4, 0.3), rond(0.12, 0.2, 0.06, m('acajou'), x, 1.62, 0.3, 10))));
+  /** Le kiosque de Perona : un toit pointu, des colonnes tordues, un ours au milieu. Quatre cases sur trois. */
+  const kiosque_macabre = () => groupe(rond(1.5, 1.6, 0.2, m('ombre'), 0, 0, 0, 8), ...enRond(6, 1.3, (x, z, a, i) => tube('pilier' + i, [[x, 0.2, z], [x * 1.06, 0.9, z * 1.06], [x * 0.94, 1.6, z * 0.94], [x, 2.2, z]], [0.09, 0.07, 0.07, 0.09], m('fer'), 7), Math.PI / 6), tour('toitkiosque', [[1.72, 2.16], [1.2, 2.5], [0.6, 3], [0.2, 3.7], [0.02, 4.2]], surface('tuiles', ['#4c2448', '#703860', '#985080', '#c880a4'], 722), 8), poser(tourner(rond(0.01, 0.06, 0.4, m('or'), 0, 0, 0, 6), 0, 0, 0.5), 0, 4.14, 0), ...enRond(6, 1.46, (x, z, a, i) => oeuf(0.1, lueur(i % 2 ? '#ff9cc8' : '#c89cff', 1.2), [1, 1.2, 1], x, 2.02, z), 0), rond(0.5, 0.54, 0.36, m('laque'), 0, 0.2, 0, 16), oeuf(0.3, couleur('#a8744c'), [1, 1.1, 0.9], 0, 0.84, 0), boule(0.24, couleur('#a8744c'), 0, 1.26, 0.02), ...[-1, 1].flatMap((s) => [boule(0.1, couleur('#8c5c3c'), s * 0.18, 1.46, 0), boule(0.035, noir(), s * 0.09, 1.3, 0.24)]), bloc(0.26, 0.05, 0.03, couleur('#fffaf0'), 0, 1.12, 0.24));
+  /** L'horloge de la gare et ses deux bancs. Trois cases. */
+  function horloge_gare() {
+    const aig = [0.3, 0.2].map((l, i) => { const q = poser(groupe(bloc(0.035, l, 0.02, noir(), 0, 0, 0)), 0, 2.5, 0.2 + i * 0.01); return q; }), banc = (x) => groupe(bloc(0.9, 0.07, 0.36, m('bois'), x, 0.36, 0.1), poser(tourner(bloc(0.9, 0.36, 0.06, m('bois'), 0, 0, 0), -0.14), x, 0.5, -0.08), ...[-0.36, 0.36].map((d) => bloc(0.06, 0.36, 0.34, m('fer'), x + d, 0, 0.1)));
+    return vivre(groupe(rond(0.2, 0.28, 0.24, m('fer'), 0, 0, 0, 12), rond(0.07, 0.09, 2, m('fer'), 0, 0.2, 0, 10), poser(tourner(groupe(rond(0.42, 0.42, 0.3, m('fer'), 0, -0.15, 0, 24)), Math.PI / 2), 0, 2.5, 0), poser(tourner(rond(0.36, 0.36, 0.02, lueur('#fff4d0', 0.8), 0, 0, 0, 24), Math.PI / 2), 0, 2.5, 0.16), ...enRond(12, 0.3, (x, y) => bloc(0.025, 0.05, 0.02, noir(), x, 2.475 + y, 0.18)), rond(0.02, 0.16, 0.24, m('or'), 0, 2.9, 0, 10), ...aig, banc(-0.96), banc(0.96)), (t) => { aig[0].rotation.z = -t * 0.1; aig[1].rotation.z = -t * 0.0084 - 1; });
+  }
+  /** Un miroir plus haut que les autres, fendu, dans un cadre d'or. Trois cases sur deux. */
+  const miroir_brise = () => groupe(bloc(2.2, 0.24, 1, m('ombre'), 0, 0, 0), poser(tourner(groupe(rond(1.3, 1.3, 0.16, m('or'), 0, -0.08, 0, 32)), Math.PI / 2), 0, 1.7, 0), poser(tourner(rond(1.12, 1.12, 0.06, K.materiau('glacebrisee', () => new T.MeshLambertMaterial({ color: '#a8c8ff', emissive: '#5c7ce0', emissiveIntensity: 0.7 })), 0, 0, 0, 32), Math.PI / 2), 0, 1.7, 0.07), ...[[0, 0, 0.9, 0.5], [0, 0, 1, 2.3], [0, 0, 0.84, 3.7], [0, 0, 0.94, 5.2], [0.3, 0.2, 0.5, 1.4], [-0.36, -0.2, 0.5, 4.4]].map(([x, y, l, a], i) => tube('fente' + i, [[x, 1.7 + y, 0.15], [x + Math.cos(a) * l * 0.5 + 0.06, 1.7 + y + Math.sin(a) * l * 0.5, 0.15], [x + Math.cos(a) * l, 1.7 + y + Math.sin(a) * l, 0.15]], [0.025, 0.018, 0.008], couleur('#f4f8ff'), 5)), ...[-1, 1].map((s) => oeuf(0.17, m('or'), [1, 1.3, 0.8], s * 0.92, 2.7, 0)), ...[[-0.9, 0.5], [0.4, 0.62], [1.1, 0.3]].map(([x, z], i) => poser(tourner(rond(0.01, 0.2, 0.4, m('glace'), 0, 0, 0, 4), 0.4, i, 0.7), x, 0.1, z)));
+  /** Le coeur du laboratoire d'Egghead : une planete de lumiere et ses anneaux. Trois cases sur trois. */
+  function noyau_egg() {
+    const cyan = lueur('#7cf4ff', 1.3), anneaux = [1.05, 1.24].map((r, i) => { const q = groupe(tube('anneauegg' + i, repeter(33, (k) => { const a = k / 32 * TOUR; return [Math.cos(a) * r, 0, Math.sin(a) * r]; }), Array(33).fill(0.035), i ? lueur('#ff9cf0', 1.1) : m('blanc'), 6), boule(0.1, cyan, r, 0, 0)); q.position.y = 2; return q; }), astre = groupe(boule(0.6, K.globe('#58c8f0', 0.7), 0, 0, 0), ...enRond(5, 0.5, (x, z, a, i) => oeuf(0.2, couleur('#8cf0b4'), [1, 0.7, 0.5], x, Math.sin(i * 2) * 0.24, z))); astre.position.y = 2;
+    return vivre(groupe(tour('pied_egg', [[1.3, 0], [1.36, 0.16], [1.2, 0.3], [0.7, 0.42], [0.5, 0.8], [0.76, 0.98], [0.6, 0.94]], m('blanc'), 28), ...enRond(8, 1.22, (x, z) => boule(0.06, cyan, x, 0.26, z)), astre, ...anneaux), (t) => { astre.rotation.y = t * 0.5; astre.position.y = 2 + Math.sin(t) * 0.06; anneaux.forEach((q, i) => { q.rotation.set(0.5 + i * 0.7, t * (i ? -0.7 : 0.9), 0.3 - i * 0.5); }); });
+  }
+  /** Les armes des vaincus, plantees sur le toit d'Onigashima. Trois cases sur deux. */
+  const armes_vaincues = () => groupe(roc(0.7, m('lave'), [1.8, 0.5, 1], 0, 0.06, 0), ...[[-1, 0.2, -0.3, 1.5], [-0.62, -0.2, 0.16, 1.9], [-0.2, 0.24, -0.1, 1.4], [0.24, -0.16, 0.24, 2.1], [0.6, 0.2, -0.2, 1.6], [1.04, -0.06, 0.34, 1.5]].map(([x, z, a, h], i) => poser(tourner(groupe(bloc(0.11, h, 0.035, m('fer'), 0, 0, 0), bloc(0.32, 0.06, 0.1, m('or'), 0, h, 0), rond(0.045, 0.045, 0.34, i % 2 ? m('laque') : m('ombre'), 0, h + 0.06, 0, 7)), 0, i, a), x, 0.1, z)), poser(tourner(groupe(rond(0.04, 0.04, 2.6, m('bois'), 0, 0, 0, 6), bloc(0.7, 0.9, 0.03, etoffe(['#3c1c2c', '#5c2c3c', '#843c4c', '#b0606c'], 723), 0.36, 1.6, 0)), 0, 0, -0.08), 0.1, 0, -0.4));
+  /** Une citerne d'Udon et sa grue de bois. Trois cases sur deux. */
+  const grue_udon = () => groupe(...[[-0.5, -0.4], [0.5, -0.4], [-0.5, 0.4], [0.5, 0.4]].map(([x, z], i) => tube('jambe' + i, [[x * 1.4, 0, z * 1.3], [x * 0.4, 2.4, z * 0.4]], [0.09, 0.07], m('bois'), 7)), bloc(1.2, 0.09, 0.7, m('bois'), 0, 1.1, 0), poser(tourner(bloc(3, 0.14, 0.16, m('bois'), 0, 0, 0), 0, 0, 0.16), 0.3, 2.4, 0), tube('cablegrue', [[1.7, 2.7, 0], [1.7, 1.2, 0]], [0.025, 0.025], m('fer'), 5), bloc(0.7, 0.6, 0.6, m('granit'), 1.7, 0.62, 0), poser(tourner(groupe(rond(0.26, 0.26, 0.2, m('fer'), 0, -0.1, 0, 16)), Math.PI / 2), 0, 2.5, 0.2), bloc(0.5, 0.42, 0.5, m('granit'), -1.1, 0, 0.3), bloc(0.36, 0.3, 0.4, m('granit'), -1.04, 0.42, 0.26));
+  /** Le puits d'un village de Wano, avec son toit. Deux cases sur deux. */
+  const puits_wano = () => groupe(...repeter(4, (i) => bloc(1.3 - (i % 2) * 0.04, 0.2, 1.3 - (i % 2) * 0.04, i % 2 ? m('bois') : m('acajou'), 0, i * 0.2, 0)), poser(EAUX3D.bassin(0.5, 0.5, {}), 0, 0.82, 0), ...[-0.62, 0.62].map((x) => bloc(0.1, 1.9, 0.1, m('acajou'), x, 0.5, 0)), ...[-1, 1].map((s) => poser(tourner(bloc(1.9, 0.09, 0.9, surface('tuiles', ['#2c3444', '#445060', '#64707c', '#94a0a4'], 724), 0, 0, 0), s * 0.6), 0, 2.44, s * 0.34)), rond(0.06, 0.06, 1.2, m('bois'), -0.6, 0, 0, 8).rotateZ(-Math.PI / 2).translateX(-2.1), tube('cordepuits', [[0, 2.1, 0], [0, 1.3, 0]], [0.022, 0.022], m('paille'), 5), tour('seaupuits', [[0.13, 1.04], [0.18, 1.3], [0.15, 1.28]], m('bois'), 12));
+  /** Un petit sanctuaire de Wano : le toit, la corde, le renard de pierre et ses offrandes. Trois cases sur deux. */
+  const sanctuaire_wano = () => { const t = surface('tuiles', ['#2c3444', '#445060', '#64707c', '#94a0a4'], 724); return groupe(bloc(2.6, 0.26, 1.7, m('granit'), 0, 0, 0), bloc(1.7, 1.3, 1, m('laque'), 0, 0.26, -0.2), bloc(1.2, 0.9, 0.04, m('ombre'), 0, 0.36, 0.31), ...[-0.3, 0, 0.3].map((x) => bloc(0.05, 0.9, 0.05, m('or'), x, 0.36, 0.33)), ...[-1, 1].map((s) => poser(tourner(bloc(2.5, 0.1, 1.1, t, 0, 0, 0), s * 0.56), 0, 1.7, -0.2 + s * 0.42)), bloc(2.6, 0.14, 0.14, m('or'), 0, 1.98, -0.2), tube('cordesanct', [[-0.86, 1.4, 0.44], [0, 1.24, 0.5], [0.86, 1.4, 0.44]], [0.05, 0.1, 0.05], m('paille'), 8), ...[-1.04, 1.04].flatMap((x) => [bloc(0.36, 0.34, 0.36, m('granit'), x, 0.26, 0.44), oeuf(0.15, couleur('#f4ece0'), [0.8, 1.3, 0.8], x, 0.8, 0.42), boule(0.11, couleur('#f4ece0'), x, 1.06, 0.46), ...[-0.06, 0.06].map((d) => rond(0.005, 0.045, 0.12, couleur('#f4ece0'), x + d, 1.12, 0.44, 5)), bloc(0.2, 0.05, 0.2, rouge(), x, 0.92, 0.44)])); };
+  /** Un squelette de monstre marin a demi pris dans le sol. Quatre cases sur deux. */
+  const ossements = () => groupe(tube('echine', [[-1.8, 0.3, 0], [-0.8, 1.1, 0], [0.4, 1.2, 0], [1.4, 0.7, 0], [1.9, 0.1, 0]], [0.08, 0.14, 0.14, 0.1, 0.04], m('os'), 8), ...repeter(7, (i) => { const x = -1.2 + i * 0.38, h = 1.16 - Math.abs(i - 2.6) * 0.09; return [-1, 1].map((s) => tube(`cote${i}${s}`, [[x, h, 0], [x + 0.06, h * 0.86, s * 0.5], [x + 0.1, 0, s * 0.62]], [0.06, 0.055, 0.03], m('os'), 6)); }).flat(), oeuf(0.44, m('os'), [1.3, 0.8, 1], -1.86, 0.34, 0.06), ...[-0.2, 0.2].map((z) => boule(0.1, noir(), -2.02, 0.5, 0.06 + z + 0.14)), ...repeter(4, (i) => rond(0.01, 0.05, 0.16, couleur('#fffaf0'), -2.2 + i * 0.16, 0.06, 0.4, 5)));
+  /** Un corail grand comme un arbre, et ses poissons. Quatre cases sur deux. */
+  function corail_geant({ teinte = 0 } = {}) {
+    const p = m(teinte % 2 ? 'nacre' : 'corail'), branche = (i, x, h, dx) => groupe(tube(`corailg${teinte % 2}${i}`, [[x * 0.3, 0, 0], [x * 0.7, h * 0.4, (i % 3 - 1) * 0.2], [x, h * 0.75, (i % 3 - 1) * 0.3], [x + dx, h, (i % 3 - 1) * 0.3]], [0.26, 0.2, 0.14, 0.05], p, 8), tube(`corailp${teinte % 2}${i}`, [[x * 0.8, h * 0.5, 0], [x + dx * 1.3, h * 0.6, 0.1], [x + dx * 2, h * 0.86, 0.14]], [0.12, 0.09, 0.04], p, 7), boule(0.09, lueur('#ffe8b0', 0.7), x + dx, h, (i % 3 - 1) * 0.3)), poissons = repeter(4, (i) => { const q = groupe(oeuf(0.1, couleur(['#ffb43c', '#ff6c7c', '#5cd4f0', '#fff0a0'][i]), [1.6, 1, 0.5], 0, 0, 0), poser(tourner(rond(0.01, 0.08, 0.1, couleur(['#ffb43c', '#ff6c7c', '#5cd4f0', '#fff0a0'][i]), 0, 0, 0, 4), 0, 0, -Math.PI / 2), -0.22, 0, 0)); return q; });
+    return vivre(groupe(oeuf(1, p, [1.7, 0.26, 0.8], 0, 0, 0), branche(0, -1.3, 1.7, -0.3), branche(1, -0.6, 2.5, -0.2), branche(2, 0.2, 2.9, 0.2), branche(3, 0.9, 2.2, 0.3), branche(4, 1.5, 1.5, 0.3), ...poissons), (t) => poissons.forEach((q, i) => { const a = t * 0.5 + i * 1.7; q.position.set(Math.cos(a) * (1.4 + i * 0.16), 1.3 + i * 0.36 + Math.sin(t + i) * 0.1, Math.sin(a) * 0.8); q.rotation.y = -a - Math.PI / 2; }));
+  }
+
+  // --- les passants ---------------------------------------------------------------------------------------------------------------------
+  /** Deux ou trois habitants arretes a bavarder. style : leur troupe, dans js/hd/foules3d.js. Deux cases. */
+  const badauds = ({ style = 'port', teinte = 0 } = {}) => groupe(FOULES3D.rangs(style, [[0, 0.06, teinte % 3 === 1 ? 2.1 : 1.5]], { graine: 40 + teinte, ecart: 0.7 }));
+
+  // --- Impel Down ------------------------------------------------------------------------------------------------------------------
+  /** Le grand brasier de l'Enfer brulant : une vasque de fer sur trois griffes, des chaines, le feu. Trois cases sur trois. */
+  const grand_brasier = () => groupe(tour('cuvebrasier', [[0.5, 0.7], [1.1, 1], [1.4, 1.5], [1.5, 1.72], [1.34, 1.7], [1, 1.3]], m('fer'), 24), rond(1.26, 1.1, 0.1, lueur('#ff7a2c', 1.5), 0, 1.46, 0, 24), ...enRond(3, 0.9, (x, z, a, i) => tube('griffe' + i, [[x, 0.96, z], [x * 1.5, 0.7, z * 1.5], [x * 1.3, 0, z * 1.3]], [0.13, 0.12, 0.09], m('fer'), 7), Math.PI / 6), poser(FEUX3D.flamme(1.9, 0), 0, 1.5, 0), poser(FEUX3D.flamme(1.3, 2), -0.62, 1.5, 0.1), poser(FEUX3D.flamme(1.3, 4), 0.62, 1.5, 0.1), ...enRond(8, 1.48, (x, z, a, i) => rond(0.01, 0.08, 0.3, m('rouille'), x, 1.7, z, 6)));
+  /** Une cage prise dans la glace, et celui qu'on y a oublie. Deux cases sur deux. */
+  const cage_gelee = () => groupe(bloc(1.7, 0.16, 1.5, m('fer'), 0, 0, 0), bloc(1.7, 0.14, 1.5, m('fer'), 0, 2, 0), ...repeter(6, (i) => [-0.7, 0.7].map((z) => rond(0.045, 0.045, 1.9, m('fer'), -0.78 + i * 0.31, 0.12, z, 7))).flat(), maille('blocgele', () => new T.IcosahedronGeometry(0.86, 1), K.materiau('glacecage', () => new T.MeshLambertMaterial({ color: '#b4e0f4', emissive: '#5c94bc', emissiveIntensity: 0.3, transparent: true, opacity: 0.72 }))).translateY(0.94), oeuf(0.24, couleur('#34486c'), [1, 1.5, 0.7], 0, 0.76, 0), boule(0.18, couleur('#34486c'), 0, 1.26, 0), ...repeter(6, (i) => poser(tourner(rond(0.07, 0.005, 0.36 + (i % 3) * 0.14, m('glace'), 0, 0, 0, 6), 0), -0.74 + i * 0.3, 1.66 - (i % 3) * 0.14, 0.74)));
+  /** Une grille de prison, haute, avec ses pointes et ses chaines. Six cases. */
+  const grille_impel = ({ teinte = 0 } = {}) => groupe(...repeter(3, (i) => bloc(6, 0.12, 0.12, m('fer'), 0, 0.3 + i * 1.3, 0)), ...repeter(17, (i) => groupe(rond(0.05, 0.05, 3.2, m('fer'), -2.88 + i * 0.36, 0, 0, 7), rond(0.005, 0.08, 0.26, m('rouille'), -2.88 + i * 0.36, 3.2, 0, 6))), ...[-3, 3].map((x) => bloc(0.36, 3.5, 0.4, m('granit'), x * 0.97, 0, 0)), ...(teinte % 2 ? [tube('chainegrille', [[-2.4, 2.7, 0.14], [-0.8, 1.9, 0.2], [1, 2.6, 0.14]], [0.06, 0.06, 0.06], m('rouille'), 6)] : [bloc(0.7, 0.6, 0.06, m('rouille'), 0, 1.5, 0.12), boule(0.09, noir(), 0, 1.82, 0.15)]));
+  /** Un haut mur de prison, avec ses torcheres et ses soupiraux. Huit cases sur une. */
+  const mur_geole = ({ teinte = 0 } = {}) => groupe(bloc(8, 4.2, 0.8, m('granit'), 0, 0, 0), bloc(8.1, 0.3, 1, m('ombre'), 0, 4.2, 0), bloc(8.1, 0.4, 0.94, m('ombre'), 0, 0, 0), ...repeter(5, (i) => bloc(0.44, 4.2, 0.3, m('ombre'), -3.8 + i * 1.9, 0, 0.44)), ...repeter(4, (i) => ((i + teinte) % 2 ? groupe(bloc(0.9, 0.7, 0.06, noir(), -2.85 + i * 1.9, 2.4, 0.4), ...repeter(4, (k) => rond(0.03, 0.03, 0.7, m('fer'), -3.15 + i * 1.9 + k * 0.2, 2.4, 0.44, 6))) : groupe(bloc(0.1, 0.1, 0.4, m('fer'), -2.85 + i * 1.9, 1.9, 0.5), rond(0.14, 0.06, 0.2, m('fer'), -2.85 + i * 1.9, 1.96, 0.72, 8), poser(FEUX3D.flamme(0.6, i), -2.85 + i * 1.9, 2.12, 0.74)))));
+
+  // --- fermer les arenes et les grandes salles ---------------------------------------------------------------------------------------
+  const TRIBUNES = { kuja: { pierre: 'gres', dos: 'terre', drap: ['#8c2430', '#b43840', '#d86058', '#f4a088'], gens: 'kuja' }, dress: { pierre: 'ocre', dos: 'ocre', drap: ['#a8242c', '#c83c38', '#f0d890', '#fff0c0'], gens: 'dressrosa' } };
+  /** Des gradins vus de cote : ils montent en s'eloignant du sable. sens : 1, a gauche du sable ; -1, a droite. Trois cases sur huit. */
+  function gradins_cote({ style = 'dress', sens = 1, teinte = 0 } = {}) {
+    const s = TRIBUNES[style], p = m(s.pierre), drap = surface('rayures', s.drap, 725);
+    return groupe(...repeter(3, (r) => bloc(0.92, 0.62 + r * 0.62, 8, p, sens * (0.92 - r * 0.92), 0, 0)), bloc(0.14, 0.78, 8, m(s.dos), sens * 1.44, 0, 0), bloc(0.3, 3.1, 8.1, m(s.dos), -sens * 1.5, 0, 0), ...repeter(3, (i) => bloc(0.04, 0.56, 1.2, drap, sens * 1.53, 0.1, -2.7 + i * 2.7)), ...repeter(3, (r) => poser(FOULES3D.rangs(s.gens, repeter(11, (k) => [0.62 + r * 0.62, -3.6 + k * 0.7 + (r % 2) * 0.3, 0.64]), { graine: teinte * 7 + r * 3 + (sens > 0 ? 1 : 2) }), sens * (0.92 - r * 0.92), 0, 0)), ...[-3.7, 0, 3.7].map((z, i) => groupe(rond(0.05, 0.06, 4.3, m('bois'), -sens * 1.5, 0, z, 7), bloc(0.05, 0.9, 0.7, drap, -sens * 1.5 + 0.06, 3.3, z + 0.38))));
+  }
+  /** Le haut mur a arcades qui ferme le Colisee au fond, avec ses bannieres. Huit cases sur une. */
+  const arcade_arene = ({ style = 'dress', teinte = 0 } = {}) => { const s = TRIBUNES[style], p = m(s.dos), drap = surface('rayures', s.drap, 725); return groupe(bloc(8, 5.4, 0.7, p, 0, 0, 0), bloc(8.1, 0.24, 0.9, m(s.pierre), 0, 2.6, 0), bloc(8.1, 0.3, 1, m(s.pierre), 0, 5.4, 0), ...repeter(4, (i) => { const x = -3 + i * 2; return groupe(bloc(1.1, 1.3, 0.06, noir(), x, 3.1, 0.34), poser(tourner(rond(0.55, 0.55, 0.06, noir(), 0, 0, 0, 20), Math.PI / 2), x, 4.4, 0.31), ...[-0.68, 0.68].map((d) => rond(0.11, 0.13, 2.3, m(s.pierre), x + d, 2.84, 0.42, 10)), ...((i + teinte) % 2 ? [bloc(0.8, 1.7, 0.04, drap, x, 0.7, 0.4)] : [])); }), ...[-4, 0, 4].map((x) => bloc(0.5, 5.8, 0.9, m(s.pierre), x * 0.96, 0, 0))); };
+  /** Un mur du laboratoire de Punk Hazard : plaques, tuyaux, voyants et bandes de danger. Six cases. */
+  const mur_tuyaux = ({ teinte = 0 } = {}) => { const v = lueur(teinte % 2 ? '#ff5c9c' : '#7cf0c0', 1.2); return groupe(bloc(6, 3.4, 0.5, surface('tole', ['#3c3a4c', '#545068', '#746e88', '#a09ab0'], 726), 0, 0, 0), bloc(6.05, 0.24, 0.62, surface('rayures', ['#2c2828', '#3c3430', '#d8a430', '#f4cc54'], 727), 0, 0.1, 0), ...[0.9, 1.5, 2.5].map((y, i) => poser(tourner(groupe(rond(0.13 - i * 0.02, 0.13 - i * 0.02, 5.9, i === 1 ? m('rouille') : m('fer'), 0, -2.95, 0, 10)), 0, 0, Math.PI / 2), 0, y, 0.38)), ...repeter(4, (i) => rond(0.18, 0.18, 0.14, m('or'), -2.2 + i * 1.5, 0.83 + (i % 2) * 0.6, 0.38, 10)), ...repeter(5, (i) => boule(0.07, v, -2.4 + i * 1.2, 2.9, 0.28)), poser(tourner(rond(0.26, 0.26, 0.08, couleur('#f4f0e4'), 0, 0, 0, 18), Math.PI / 2), 1.1, 2.1, 0.26), poser(tourner(bloc(0.03, 0.2, 0.02, rouge(), 0, 0, 0), 0, 0, 0.7), 1.1, 2.1, 0.36)); };
+  /** Une cloison du chateau d'Onigashima : panneaux de papier, bois noir et or, une vague peinte. Six cases. */
+  const cloison_oni = ({ teinte = 0 } = {}) => groupe(bloc(6, 0.5, 0.4, m('laque'), 0, 0, 0), bloc(6, 0.4, 0.44, m('laque'), 0, 3.3, 0), bloc(6.1, 0.1, 0.5, m('or'), 0, 3.7, 0), ...repeter(4, (i) => { const x = -2.25 + i * 1.5; return groupe(bloc(1.38, 2.8, 0.12, (i + teinte) % 2 ? lueur('#d88c3c', 0.42) : couleur('#e8c88c'), x, 0.5, 0), ...[-0.35, 0, 0.35].map((d) => bloc(0.04, 2.8, 0.05, m('ombre'), x + d, 0.5, 0.08)), ...[0.9, 1.8].map((h) => bloc(1.38, 0.04, 0.05, m('ombre'), x, 0.5 + h, 0.08)), ...((i + teinte) % 2 ? [] : [poser(tourner(rond(0.4, 0.4, 0.02, rouge(), 0, 0, 0, 20), Math.PI / 2), x, 2.2, 0.1)])); }), ...repeter(5, (i) => bloc(0.16, 3.4, 0.3, m('ombre'), -3 + i * 1.5, 0, 0.04)));
+  /** Un pan du tombeau des rois : des bas-reliefs, et un roi couche debout dans son cercueil d'or. Quatre cases. */
+  const fresque_tombeau = ({ teinte = 0 } = {}) => groupe(bloc(4, 3, 0.4, m('gres'), 0, 0, 0), bloc(4.1, 0.26, 0.56, m('or'), 0, 3, 0), ...repeter(3, (i) => { const x = -1.3 + i * 1.3; return i === 1 ? groupe(oeuf(0.42, m('or'), [0.95, 2.4, 0.5], x, 1.2, 0.2), boule(0.24, m('or'), x, 2.2, 0.32), ...[-0.08, 0.08].map((d) => boule(0.035, couleur('#2c4c8c'), x + d, 2.24, 0.54)), ...repeter(4, (k) => bloc(0.6 - k * 0.06, 0.07, 0.05, couleur(k % 2 ? '#2c4c8c' : '#a83c34'), x, 0.6 + k * 0.3, 0.42))) : groupe(...repeter(5, (k) => bloc(0.16 + ((k * 3 + teinte) % 4) * 0.14, 0.13, 0.05, couleur(['#a86c34', '#4c6c8c', '#8c4434'][(k + i + teinte) % 3]), x + ((k * 7) % 3 - 1) * 0.14, 0.5 + k * 0.44, 0.22)), poser(tourner(rond(0.2, 0.2, 0.03, m('or'), 0, 0, 0, 16), Math.PI / 2), x, 2.7, 0.2)); }));
+
+  return { badauds, grande_fontaine, statue_balance, statue_samourai, dolmen, autel_zou, kiosque_macabre, horloge_gare, miroir_brise, noyau_egg, armes_vaincues, grue_udon, puits_wano, sanctuaire_wano, ossements, corail_geant, grand_brasier, cage_gelee, grille_impel, mur_geole, gradins_cote, arcade_arene, mur_tuyaux, cloison_oni, fresque_tombeau };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D);
+
+;
 // Les reperes de Laugh Tale : une falaise taillee en visage qui rit aux larmes, l'Oro Jackson au mouillage, la pierre rouge. L'ile n'a jamais ete montree dans l'histoire : ce decor est invente, et il ne dit rien du tresor.
 var REPERES_RIRE = (function (T, X, K, B, LOGIS, DECOUPE3D) {
   'use strict';
@@ -6700,6 +6814,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
 
   const { MARCHE } = DECOR3D, { MARGE } = SOLS, EAU = -0.5, GREVE = -0.32, FOND = -1.15; // hauteurs : surface de l'eau, sable au bord de l'eau, sable noye
   const FALAISE = 3, TOUR = 16, VUE = 9, REBORD = 0.7, LEVRE = 0.02, PEND = 0.12, ECART_COTE = 0.42, ECART_BRAS = 0.22, ARRONDI = 0.28, BOUTS = [0.14, 0.46, 0.8], FIN = 3, PLI = 0.6; // BOUTS : une falaise qui finit dans la mer descend vers elle : ce qui reste de sa hauteur a une, deux et trois cases du bout ; FIN : en combien de bandes se decoupe une case de plage en pente ; PLI : deux facettes moins pliees que ca partagent leur lumiere (cosinus) ; FALAISE : hauteur d'une falaise, en marches ; TOUR : cases relevees autour du plan ; VUE : rangees devant le joueur ou la falaise reste sous le regard de la camera, une marche par rangee ; REBORD : marche basse au pied du joueur, pour qu'on voie qu'on ne passe pas ; ECART_COTE, LEVRE, PEND : de combien l'herbe d'une falaise deborde, en haut et en bas ; ECART_BRAS : la meme chose dans un bras de mer d'une case ; ARRONDI : de combien, en cases, le hasard et l'arrondi des angles deplacent le trait de cote
+  const FOND_TERRES = 4, COLLINE = 2.6; // au milieu des terres, les rangees gardees au nord du plan : le tableau se dresse tout pres ; COLLINE : la hauteur des collines d'en face, en marches
   const BORDS = [[0, 0], [1, 0], [0, 1], [1, 1]], AUTOUR = [[-1, -1], [0, -1], [-1, 0], [0, 0]]; // coins d'une case : haut gauche, haut droite, bas gauche, bas droite ; AUTOUR : les cases autour d'un coin
   const borner = (v, n) => Math.max(0, Math.min(n - 1, v));
 
@@ -6708,8 +6823,8 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
   /** Les falaises d'un lieu sont-elles de vraies falaises ? Une cloison (teintes.cloison), un mur de pave ou de fonte, eux, restent droits. */
   const sauvage = (a) => !a.fonte && !a.cloison && SAUVAGES.includes((a.sols.crete || a.sols.nu)[0]);
   /** Lit les hauteurs d'une zone, marges comprises. haut(x, y) : sol de la case, en unites ; null : de l'eau. dedans : une piece, sans rien autour ; bati : ses falaises sont des murs ; nord : les rangees de terre a garder au fond. */
-  function relever(lue, graine, dedans, bati = false, nord = MARGE.haut) {
-    const g = SOLS.signes(lue), bruit = X.bruit(graine + 3, 5), cote = X.bruit(graine + 8, 23), notes = new Map(), dansPlan = (x, y) => x >= 0 && y >= 0 && x < lue.l && y < lue.h;
+  function relever(lue, graine, dedans, bati = false, gardees = MARGE.haut) {
+    const g = SOLS.signes(lue), rive = dedans ? null : g.rive, nord = rive && rive.terres ? Math.min(gardees, FOND_TERRES) : gardees, bruit = X.bruit(graine + 3, 5), cote = X.bruit(graine + 8, 23), notes = new Map(), dansPlan = (x, y) => x >= 0 && y >= 0 && x < lue.l && y < lue.h;
     /** Le signe de chaque case, marges comprises : releve une fois, relu des dizaines de milliers de fois. */
     const lire = (x, y) => (dedans && !dansPlan(x, y) ? '~' : SOLS.signeEn(g, x, y)), LARGE = lue.l + TOUR * 2, grille = Array.from({ length: LARGE * (lue.h + TOUR * 2) }, (_, i) => lire(i % LARGE - TOUR, Math.floor(i / LARGE) - TOUR));
     const signe = (x, y) => (x >= -TOUR && y >= -TOUR && x < lue.l + TOUR && y < lue.h + TOUR ? grille[(y + TOUR) * LARGE + x + TOUR] : lire(x, y)), base = (x, y) => (lue.relief ? Number(lue.relief[borner(y, lue.h)][borner(x, lue.l)]) : 0);
@@ -6720,8 +6835,11 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
       for (const s of [-1, 1]) for (let d = 1; d <= BOUTS.length; d++) { const c = signe(x + s * d, y); if (c === '~') { pres = pres ? Math.min(pres, d) : d; break; } if (c !== '^') break; }
       return pres ? BOUTS[pres - 1] + (FALAISES3D.hasard(x, y, 11) - 0.5) * 0.26 : 1;
     }
+    /** Les hauteurs d'en face : basses, pour ne pas cacher ce qui est peint au loin, et rondes. Devant nous, a peine une marche. */
+    const colline = (x, y) => { const u = ((x + 64) % 32) / 32, v = ((y + 64) % 32) / 32; return rive.nord(x, y) ? REBORD + bruit(u, v) * COLLINE : REBORD + bruit(u, v) * 0.5; };
     /** Une falaise monte vers le fond ; juste devant un passage, elle reste basse pour ne pas cacher le joueur. */
     function falaise(x, y) {
+      if (rive && rive.signe(x, y)) return base(x, y) + colline(x, y);
       let rang = 1; while (rang < 9 && signe(x, y + rang) === '^') rang += 1; const u = ((x + 64) % 16) / 16, v = ((y + 64) % 16) / 16, libre = bati ? base(x, y) + FALAISE + 1 : base(x, y) + REBORD + (FALAISE - REBORD + Math.round((rang - 1) * 0.75 + bruit(u, v) * 1.8)) * descente(x, y); let plafond = Infinity;
       for (let d = 1; d <= VUE; d++) for (let dx = -1; dx <= 1; dx++) if (foulee(x + dx, y - d)) plafond = Math.min(plafond, base(x + dx, y - d) + (d > 1 ? d : REBORD));
       return Math.max(base(x, y) + REBORD, Math.min(libre, plafond));
@@ -6746,7 +6864,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
     /** Hauteur de ce que l'on voit en un point : le sol, ou l'eau. */
     const surface = (x, y) => (signe(Math.round(x), Math.round(y)) === '~' && !dedans ? EAU : sousPieds(x, y));
     const x0 = dedans ? 0 : -MARGE.x, y0 = dedans ? 0 : -nord, x1 = lue.l + (dedans ? 0 : MARGE.x), y1 = lue.h + (dedans ? 0 : MARGE.bas);
-    const releve = { lue, signe, haut, sable, bord, coins, ecart, sousPieds, surface, dedans, bati: bati || dedans, x0, x1, y0, y1, versX: (x) => x - lue.l / 2 + 0.5, versZ: (y) => y - lue.h / 2 + 0.5 }, falaises = FALAISES3D.sculpter(releve);
+    const releve = { lue, rive, signe, haut, sable, bord, coins, ecart, sousPieds, surface, dedans, bati: bati || dedans, x0, x1, y0, y1, versX: (x) => x - lue.l / 2 + 0.5, versZ: (y) => y - lue.h / 2 + 0.5 }, falaises = FALAISES3D.sculpter(releve);
     return { ...releve, falaises, cime: falaises.cime };
   }
 
@@ -7055,6 +7173,7 @@ var AMERS = (function (X) {
     escadre: (q) => { [[-74, 0.8], [70, 0.86], [-36, 1.1], [30, 1.3]].forEach(([x, k]) => voilier(q, x, k, { coque: ['#2c4468', '#44648c', '#7494ac', '#b4c8cc', '#f0f0e4'], voiles: ['#94a4b0', '#bcc8cc', '#e0e4dc', '#fcfaf0'], signe: 'marine', proue: x < 0 ? 1 : -1 })); },
     navire_noir: (q) => voilier(q, 0, 1.6, { coque: NUIT, voiles: NUIT, signe: '#d8d0c0' }),
     navire_clown: (q) => { voilier(q, -4, 1.7, { coque: ['#4c1430', '#8c2040', '#c83c44', '#f47c54', '#ffc878'], voiles: ['#a83440', '#e86c54', '#fff0d4', '#ffffff'], mats: 1 }); q.forme(-26, 6, 9, 25, (u, v) => { const t = (v - 9) / 16, w = 15 * (1 - t) ** 0.7; if (Math.abs(u + 10) > w) return null; return Math.floor((u + 10) / Math.max(1, w) * 3 + 9) % 2 ? 0.2 : 0.9; }, ['#c83040', '#f05c54', '#fff0d8', '#ffffff']); q.boule(22, 13, 5, VOILE); q.boule(26, 13, 2, ['#c81c2c', '#ff5c4c']); },
+    voile: (q) => voilier(q, 0, 1, { mats: 2 }), // un inconnu au large
     galion: (q) => { voilier(q, 0, 2.4, { coque: ['#2c1c1c', '#5c3820', '#94602c', '#d8a040', '#fce08c'], voiles: ['#6c6860', '#a09888', '#ccc4b0', '#ece4d0'] }); q.trait(9, 18, 30, 40, 1, BOIS); },
     manoir: (q) => { q.mur(-26, 26, 0, 17, BLANC, 0.66); q.forme(-29, 29, 17, 27, (u, v) => (Math.abs(u) > 29 - (v - 17) * 1.1 ? null : 0.5 - u / 90 * -q.cote + (v - 17) * 0.02), BLEU); q.mur(-8, 8, 0, 24, BLANC, 0.8); q.toit(0, 24, 33, 10, BLEU); q.vitres(-22, 22, 4, 12, 6, 7, '#ffd070', 2.4, 3.4); q.trait(18, 25, 18, 33, 1.4, ROCHE); [-40, 38, 46].forEach((x) => q.boule(x, 9, 8, VERT)); },
     arlong_park: (q) => { q.mur(-34, 34, 0, 9, BLANC, 0.5); const v = pagode(q, 0, 5, 40, 4, BLANC, BLEU, '#ffd88c'); q.toit(0, v - 2, v + 12, 6, BLEU); q.trait(0, v + 8, 0, v + 20, 0.8, PIERRE); q.forme(-12, 12, v + 6, v + 13, (a, b) => { const t = a / 12; return Math.abs(b - v - 9.5 - t * 1.5) > 3 * (1 - t * t) ? null : 0.6 + (b - v - 9) * 0.1; }, BLEU); q.toit(1, v + 11, v + 17, 2.6, BLEU); [-46, 44].forEach((x) => palmier(q, x, 0, 22)); },
@@ -7107,8 +7226,79 @@ var AMERS = (function (X) {
 })(TEXTURES);
 
 ;
+// Ce qui bouge au bout du monde, devant le tableau peint : la nappe de brume qui cache la couture entre le decor et la peinture, les voiles au large, et la fumee qui sort des volcans et des usines.
+// Monte par js/hd/horizons3d.js, dans le repere du tableau : l'origine au milieu, en bas ; une unite vaut PAS pixels peints.
+var LOINTAINS3D = (function (T, X, AMERS) {
+  'use strict';
+
+  // --- la brume -------------------------------------------------------------------------------------------
+  // Deux nappes : l'une au pied du tableau, l'autre plus pres, entre les collines d'en face. avance : en unites devant le tableau ; haut : sa hauteur ; fort : ce qu'elle cache au plus epais.
+  const NAPPES = [{ avance: 0.4, haut: 3.6, fort: 0.62, cours: 0.05 }, { avance: 3.6, haut: 2.5, fort: 0.3, cours: -0.085 }];
+  const LARGE = 0.45; // sans terre en face, la mer se fond deja dans le ciel : a peine un voile
+  const NAPPE_V = 'varying vec2 vU; varying float vX; void main(){ vU = uv; vec4 m = modelMatrix * vec4(position, 1.); vX = m.x; gl_Position = projectionMatrix * viewMatrix * m; }';
+  const NAPPE_F = `uniform float temps, haut, fort, cours; uniform vec3 ton; varying vec2 vU; varying float vX;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    void main(){ vec2 p = floor(vec2(vX, vU.y * haut) * 27.) / 27.; float t = temps * cours * 6., y = p.y / haut;
+      float k = n(vec2(p.x * .3 + t, p.y * .9)) * .62 + n(vec2(p.x * .95 - t * .7, p.y * 2.3 + t * .3)) * .38;
+      float a = smoothstep(0., .22, y) * (1. - smoothstep(.34, .98, y - (k - .5) * .5)) * (.62 + k * .6);
+      gl_FragColor = vec4(ton, clamp(a * fort, 0., 1.)); }`;
+  function brumer(g, l, ton, part) {
+    return NAPPES.map(({ avance, haut, fort, cours }) => {
+      const m = new T.Mesh(new T.PlaneGeometry(l, haut), new T.ShaderMaterial({ uniforms: { temps: { value: 0 }, haut: { value: haut }, fort: { value: fort * part }, cours: { value: cours }, ton: { value: new T.Color(ton) } }, vertexShader: NAPPE_V, fragmentShader: NAPPE_F, transparent: true, depthWrite: false }));
+      m.position.set(0, haut / 2 - 0.25, avance); m.frustumCulled = false; g.add(m); return m;
+    });
+  }
+
+  // --- les vignettes : de petites images peintes comme les amers --------------------------------------------
+  const texture = (c) => { const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.minFilter = T.LinearFilter; t.generateMipmaps = false; return t; };
+  const VOILIER = { l: 72, h: 52 }, BOUFFEE = 30;
+  /** Un voilier vu de loin. brume : la couleur de l'air devant lui ; k : sa taille ; voile : ce que l'air en cache. */
+  function voilier(brume, k, voile) {
+    const t = X.creerToile(VOILIER.l, VOILIER.h), c = t.getContext('2d'), im = c.createImageData(VOILIER.l, VOILIER.h);
+    AMERS.peindre(new Uint32Array(im.data.buffer), [['voile', { x: 0.5, E: k, y: 4, voile }]], { L: VOILIER.l, H: VOILIER.h, LIGNE: VOILIER.h - 2, cote: 1, brume }); c.putImageData(im, 0, 0); return t;
+  }
+  /** Une bouffee de fumee : des volutes rondes, claires d'un cote. */
+  function volute(tons, graine) {
+    const d = X.des(graine), r = BOUFFEE / 2, boules = Array.from({ length: 7 }, (_, i) => { const a = i * 0.9 + d(), e = i ? r * (0.25 + d() * 0.25) : 0; return [r + Math.cos(a) * e, r + Math.sin(a) * e, r * (i ? 0.3 + d() * 0.18 : 0.5)]; });
+    return X.sprite(BOUFFEE, BOUFFEE, (c) => { for (let y = 0; y < BOUFFEE; y++) for (let x = 0; x < BOUFFEE; x++) {
+      let z = 0, jour = 0; boules.forEach(([bx, by, q]) => { const u = (x - bx) / q, v = (y - by) / q, s = 1 - u * u - v * v; if (s > z) { z = s; jour = 0.5 - u * 0.3 - v * 0.4; } }); if (z <= 0.04) continue;
+      c.fillStyle = tons[Math.max(0, Math.min(tons.length - 1, Math.floor(jour * tons.length + (X.BAYER[(y % 4) * 4 + x % 4] - 0.5) * 0.8)))]; c.fillRect(x, y, 1, 1);
+    } });
+  }
+
+  // --- les voiles au large ----------------------------------------------------------------------------------
+  // [taille, unites par seconde et sens, depart, ce que l'air en cache]
+  const VOILES = [[0.55, 0.05, 0.4, 0.4], [0.85, -0.085, 0.6, 0.24], [0.46, 0.036, 0.74, 0.46]];
+  const plan = (map, l, h, ordre, plus) => { const m = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ map, fog: false, depthWrite: false, depthTest: false, ...plus })); m.renderOrder = ordre; m.frustumCulled = false; return m; };
+  /** Des voiliers entre la mer peinte et la terre d'en face. ligne : la hauteur de l'horizon. */
+  function naviguer(g, l, ligne, brume, pas) {
+    const flotte = VOILES.map(([k, cours, u, voile]) => { const m = plan(texture(voilier(brume, k, voile)), VOILIER.l / pas, VOILIER.h / pas, -26.5, { alphaTest: 0.5 }); m.scale.x = cours < 0 ? -1 : 1; g.add(m); return { m, cours, u, k }; }), tour = l * 0.9;
+    return { figures: flotte.map((v) => v.m), animer: (t, ou) => flotte.forEach(({ m, cours, u, k }, i) => { const x = u * tour + t * cours - ou * 0.05; m.position.set(((x % tour) + tour) % tour - tour / 2, ligne - 0.06 * k + VOILIER.h / pas / 2 - 0.2 + Math.sin(t * 0.7 + i * 2) * 0.012, 0); m.rotation.z = Math.sin(t * 0.5 + i) * 0.02; }) };
+  }
+
+  // --- la fumee ---------------------------------------------------------------------------------------------
+  // Par amer : d'ou elle sort, dans son repere (pixels) : [x, hauteur, grosseur, ce qu'elle monte] ; ses tons.
+  const FUMEES = { volcan: { sorties: [[2, 94, 34, 92]], tons: ['#4c4450', '#746870', '#a89890', '#dcc4ac'] }, usines: { sorties: [[-70, 58, 15, 50], [-38, 74, 15, 62], [2, 62, 15, 50], [40, 80, 15, 62], [74, 56, 15, 50]], tons: ['#3c3440', '#5c5058', '#887874', '#b4a498'] } };
+  const BOUFFEES = 6, DUREE = 15; // DUREE : en secondes, d'un bout a l'autre du panache
+  function fumer(g, l, ciel, ligne, pas, part) {
+    const l2 = (ciel.amers || []).filter(([nom]) => FUMEES[nom]).flatMap(([nom, { x = 0.5, E = 1, y = 0 } = {}], i) => FUMEES[nom].sorties.map(([dx, dy, r, haut], j) => ({ nom, x: x * l + dx * E / pas, y: ligne + (dy * E + y) / pas, r: r * E / pas, haut: haut * E / pas, graine: i * 7 + j })));
+    const cartes = {}, carte = (nom, k) => { const c = nom + k; if (!cartes[c]) cartes[c] = texture(volute(FUMEES[nom].tons, k * 31 + 5)); return cartes[c]; };
+    const l3 = l2.flatMap((s) => Array.from({ length: BOUFFEES }, (_, k) => { const m = plan(carte(s.nom, k % 3), 1, 1, -25.5, { transparent: true, opacity: 0 }); g.add(m); return { m, s, k }; }));
+    return { figures: l3.map((q) => q.m), animer: (t, ou) => l3.forEach(({ m, s, k }) => { const v = (t / DUREE + k / BOUFFEES + s.graine * 0.23) % 1, r = s.r * (0.7 + v * 1.5); m.position.set(s.x - ou * (1 - part) - l / 2 + v * v * s.haut * 0.7, s.y + v * s.haut, 0); m.scale.set(r, r, 1); m.rotation.z = (k % 2 ? 1 : -1) * v * 0.7; m.material.opacity = Math.min(1, v * 6) * (1 - v) ** 0.8 * 0.9; }) };
+  }
+
+  /** g : le groupe du tableau ; l : sa largeur ; ligne : la hauteur de l'horizon ; ciel : { mer, desert, amers, brume } ; part : combien la terre peinte suit l'oeil ; pas : pixels par unite. Renvoie { animer(t, ou), figures }. */
+  function monter(g, { l, ligne, ciel, ton, part, pas }) {
+    const nappes = brumer(g, l, ton, (ciel.terre || []).length ? 1 : LARGE), rien = { figures: [], animer: () => {} }, voiles = ciel.mer !== false && !ciel.desert ? naviguer(g, l, ligne, ciel.brume || ton, pas) : rien, fumees = fumer(g, l, ciel, ligne, pas, part);
+    return { figures: [...nappes, ...voiles.figures, ...fumees.figures], animer: (t, ou) => { nappes.forEach((m) => { m.material.uniforms.temps.value = t; }); voiles.animer(t, ou); fumees.animer(t, ou); } };
+  }
+  return { monter, FUMEES };
+})(THREE, TEXTURES, AMERS);
+
+;
 // Ce qu'on voit au loin : le ciel, ses nuages en volume, la terre ou la mer jusqu'a l'horizon. Chaque lieu a le sien (js/heures.js), peint en pixels la premiere fois qu'on y va. Globale HORIZONS3D.
-var HORIZONS3D = (function (T, X, AMERS) {
+var HORIZONS3D = (function (T, X, AMERS, LOINTAINS3D) {
   'use strict';
 
   const L = 1240, H = 344, LIGNE = 286, PAS = 27, GARDES = 6, BANDE = 24; // L, H : l'image, en pixels ; LIGNE : ou tombe l'horizon ; PAS : pixels par case ; GARDES : combien de ciels restent peints ; BANDE : ce qu'on peint d'affilee, en lignes ou en colonnes
@@ -7250,34 +7440,52 @@ var HORIZONS3D = (function (T, X, AMERS) {
     };
     for (let x = 0; x < L; x++) { if (x % (BANDE * 4) === 0) yield; lever(x); }
   }
+  /** Une nappe d'air entre deux plans : ce qui est deja peint s'y perd, de plus en plus vers le bas. y0, y1 : ou elle commence, ou elle est pleine ; fort : ce qu'elle cache en bas, de 0 a 1. */
+  function voiler(p, air, y0, y1, fort) {
+    for (let y = Math.max(0, Math.round(y0)); y < H; y++) { const k = fort * borner((y - y0) / (y1 - y0), 0, 1); for (let x = 0; x < L; x++) { const i = y * L + x; if (!p[i]) continue; const q = Math.floor(k * 10 + trame(x, y) + 0.5) / 10; if (q > 0) p[i] = octet(melanger(lire(p[i]), air, Math.min(0.92, q))); } }
+  }
   /**
-   * Des montagnes : trois rangs de pics, chacun son arete, un versant au soleil et l'autre a l'ombre. raide : la finesse des pics ; neige : la part du haut qui est blanche ; plat : des sommets tranches net, comme a Drum.
-   * Le reste comme une ligne de terre.
+   * Des montagnes : trois plans de pics, l'air entre eux. Chaque pic a son arete, un versant au soleil, l'autre a l'ombre, et des ravins qui descendent du sommet. raide : la finesse des pics ; neige : la part du haut qui est blanche ;
+   * plat : des sommets tranches net, comme a Drum. Le reste comme une ligne de terre.
    */
   function* dresser(p, { h = 60, pied = 4, part = null, tons, graine = 80, cote = 1, neige = 0, brume, voile = 0.4, raide = 1, plat = 0 }) {
-    const d = X.des(graine), dent = X.bruit(graine + 5, 90), fin = X.bruit(graine + 6, 200), air = X.rvb(brume), n = tons.length, dans = (x) => { if (!part) return 1; const e = Math.abs((x / L - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.5; };
-    for (let rang2 = 0; rang2 < 3; rang2++) {
-      const loin = voile + (1 - voile) * 0.5 * (2 - rang2) / 2, cs = tons.map((t) => melanger(X.rvb(t), air, loin)), blanc = melanger([255, 255, 255], air, loin * 0.75), bleu = melanger([164, 184, 216], air, loin * 0.75), combien = Math.round((8 + rang2 * 3) * raide);
-      const pics = Array.from({ length: combien }, (_, i) => { const x = (i + 0.2 + d() * 0.6) / combien * L, m = h * (0.5 + d() * 0.5) * (1.05 - rang2 * 0.24) * dans(x); return { x, m, l: m * (plat ? 0.3 + d() * 0.24 : 0.8 + d() * 0.5) / raide + 6, tord: d() * 9 }; }).filter((q) => q.m > 5).sort((q, w) => w.m - q.m);
-      const lever = ({ x, m, l, tord }) => { const y0 = LIGNE - m; for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
-        const v = (y - y0) / m, large = plat ? l * (0.8 + 0.5 * Math.min(1, v) ** 3) : l * Math.min(1.5, v) ** 0.86, arete = x + (dent(tord * 0.1, v * 0.5 + tord) - 0.5) * large * 0.7 * Math.min(1, v * 2), g0 = (dent(v * 0.16, tord * 0.3) - 0.5) * 9 * Math.min(1, v * 3), d0 = (dent(v * 0.16, tord * 0.3 + 0.5) - 0.5) * 9 * Math.min(1, v * 3);
-        for (let px = Math.floor(x - large + g0); px <= x + large + d0; px++) { const u = (px - arete) / Math.max(4, large), jour = u * cote > 0, g = trame(px & 3, y), strie = fin((px + (jour ? 1 : -1) * cote * (y - y0) * 0.8) / L, v * 0.12 + tord) - 0.5, e = (jour ? 0.7 : 0.2) + strie * 0.7 - v * 0.12, blanche = neige && v < neige + strie * 0.7 + (dent(px / L * 1.4, 0.7) - 0.5) * 0.24, c = blanche ? (jour ? blanc : bleu) : cs[borner(Math.floor(e * n + g * 0.7), 0, n - 1)]; p[y * L + tour(px)] = octet(melanger(c, air, borner(v * 0.5 + g * 0.1 - 0.1, 0, 0.6))); }
+    const d = X.des(graine), dent = X.bruit(graine + 5, 64), air = X.rvb(brume), n = tons.length, dans = (x) => { if (!part) return 1; const e = Math.abs((x / L - part[0] + 1.5) % 1 - 0.5) / (part[1] / 2); return e >= 1 ? 0 : (1 - e * e) ** 0.5; };
+    for (let plan = 0; plan < 3; plan++) {
+      const loin = voile + (1 - voile) * 0.56 * (2 - plan) / 2, cs = tons.map((t) => melanger(X.rvb(t), air, loin)), blanc = melanger([255, 255, 255], air, loin * 0.75), bleu = melanger([164, 184, 216], air, loin * 0.75), combien = Math.round((6 + plan * 2.4) * raide ** 0.7);
+      const pics = Array.from({ length: combien }, (_, i) => { const x = (i + 0.1 + d() * 0.8) / combien * L, m = h * (0.34 + d() ** 0.8 * 0.66) * (1.08 - plan * 0.27) * dans(x); return { x, m, l: m * (plat ? 0.3 + d() * 0.24 : 0.95 + d() * 0.6) / raide ** 0.8 + 6, tord: d() * 9, epaules: [0.3 + d() * 0.4, 0.3 + d() * 0.4] }; }).filter((q) => q.m > 5).sort((q, w) => w.m - q.m);
+      const lever = ({ x, m, l, tord, epaules }) => { const y0 = LIGNE - m, flanc = (v, s) => (plat ? 0.8 + 0.5 * Math.min(1, v) ** 3 : Math.min(1.5, v) ** 0.9 * (1 + 0.24 * Math.exp(-(((v - epaules[s]) / 0.13) ** 2)) * v)) + (dent(v * 0.13 + s * 0.5, tord * 0.11) - 0.5) * 0.44 * Math.min(1, v * 3); for (let y = Math.floor(y0); y < LIGNE + pied; y++) {
+        const v = (y - y0) / m, gauche = l * flanc(v, 0), droite = l * flanc(v, 1), arete = x + (dent(tord * 0.1, v * 0.07 + tord) - 0.5) * l * 0.42 * Math.min(1, v * 1.6);
+        for (let px = Math.floor(x - gauche); px <= x + droite; px++) {
+          const u = (px - arete) / Math.max(5, px < arete ? gauche : droite), jour = u * cote > 0, g = trame(px & 3, y), ravin = dent(tord * 0.13 + u * 0.075, v * 0.03 + tord * 0.21) - 0.5, menu = dent(tord * 0.31 + u * 0.21 + v * 0.05, v * 0.12) - 0.5, e = (jour ? 0.72 : 0.24) + ravin * (jour ? 0.62 : 0.4) + menu * 0.3 - v * 0.1;
+          const blanche = neige && v < neige + ravin * 0.62 + menu * 0.2, c = blanche ? (jour ? (ravin < -0.26 ? bleu : blanc) : ravin > 0.27 ? blanc : bleu) : cs[borner(Math.floor(e * n + g * 0.6), 0, n - 1)]; p[y * L + tour(px)] = octet(melanger(c, air, borner(v * 0.42 + g * 0.08 - 0.12, 0, 0.5)));
+        }
       } };
       for (const pic of pics) { yield; lever(pic); }
-      yield; if (pied > 10 && rang2 === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
+      yield; if (pied > 10 && plan === 2) for (let y = LIGNE + 6; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = octet(melanger(cs[1], air, 0.5));
+      yield; voiler(p, air, LIGNE - h * (0.42 - plan * 0.12), LIGNE + 10 + plan * 14, 0.62 - plan * 0.1);
     }
   }
-  /** Une foret au loin : des cimes rondes, rang apres rang. */
-  function* boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 5 }) {
-    const d = X.des(graine), air = X.rvb(brume), feuille = X.bruit(graine + 2, 260), n = tons.length, houle = X.bruit(graine + 3, 9);
+  /** Les boules de feuilles d'une cime ronde : [place sur la largeur, hauteur, rayon], en parts de sa demi-largeur. */
+  const CIMES = [[[0, 0, 0.72], [-0.55, 0.36, 0.5], [0.52, 0.42, 0.52], [-0.18, 0.62, 0.56], [0.3, 0.74, 0.46]], [[-0.2, 0.06, 0.62], [0.36, 0, 0.6], [-0.62, 0.5, 0.42], [0.66, 0.5, 0.4], [0, 0.6, 0.66]], [[0.1, -0.1, 0.58], [-0.4, 0.28, 0.56], [0.5, 0.34, 0.5], [0.02, 0.62, 0.62], [-0.66, 0.72, 0.36]]];
+  /** Une foret au loin : quatre plans de cimes, l'air entre eux, et le sous-bois sombre au pied. pointe : des sapins ; des boules de feuilles sinon. */
+  function* boiser(p, { h = 26, tons, graine = 90, brume, voile = 0.4, cote = 1, rangs = 4, pointe = false }) {
+    const d = X.des(graine), air = X.rvb(brume), feuille = X.bruit(graine + 2, 190), n = tons.length, houle = X.bruit(graine + 3, 7);
     for (let r = 0; r < rangs; r++) {
-      const k = voile * (1.2 - r / rangs), cs = tons.map((t) => octet(melanger(X.rvb(t), air, Math.min(0.9, k)))), y0 = LIGNE + 2 + r * r * 2.2, combien = Math.round(150 - r * 18);
-      const cimes = Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.42 + r * 0.05 + d() * 0.3), l: 7 + r * 1.6 + d() * 4 })), planter = ({ x, m, l }) => {
-        const haut = m * (0.7 + houle(x / L, r * 0.2) * 0.75), cx = x, cy = y0 - haut + l;
-        for (let y = Math.floor(cy - l * 1.1); y < y0 + 14 + r * 6 && y < H; y++) for (let px = Math.floor(cx - l * 1.2); px <= cx + l * 1.2; px++) { const u = (px - cx) / l, w = y < cy ? (y - cy) / l : 0, rond = 1 - u * u - w * w; if (rond < -0.45) continue; const f = feuille(px / L, y / H * 0.6) - 0.5, e = rond + f * 0.9; if (e < 0) continue; const jour = 0.5 + u * cote * 0.34 - (y - cy) / (l * 2.4) * 0.5 + f * 1.3, g = trame(px & 3, y); p[y * L + tour(px)] = cs[borner(Math.floor(jour * n + g * 0.8), 0, n - 1)]; }
+      const pres = r / (rangs - 1), k = Math.min(0.88, voile * (1.7 - pres * 0.85)), cs = tons.map((t) => octet(melanger(X.rvb(t), air, k))), nuit = octet(melanger(X.rvb(tons[0]).map((v) => v * 0.8), air, k)), sol = LIGNE + 2 + pres * 26, combien = Math.round((pointe ? 128 : 92) - r * 13);
+      const planter = ({ x, m, l, forme }) => {
+        const cime = sol - m * (0.62 + houle(x / L, r * 0.23) * 0.76), cy = cime + l * 0.7, x0 = Math.floor(x - l * 1.15), x1 = Math.ceil(x + l * 1.15), fond = Math.min(H, Math.round(sol + 10 + r * 6));
+        for (let y = Math.max(0, Math.floor(cime - l * 0.3)); y < fond; y++) for (let px = x0; px <= x1; px++) {
+          const f = feuille(px / L, y / H * 0.5) - 0.5, g = trame(px & 3, y); let e = -1;
+          if (pointe) { const v = (y - cime) / (sol - cime), etage = (v * 5.5) % 1, large = l * (0.1 + v * 0.75) * (0.62 + etage * 0.5), u = (px - x) / large; if (v < 0 || v > 1 || Math.abs(u) > 1 + f * 0.5) { if (v < 0.72 || Math.abs(px - x) > l * 0.5) continue; } else e = 0.5 + u * cote * 0.3 - (etage - 0.42) * 0.5 + f * 0.5; }
+          else { let z = 0; for (const [a, b, q] of CIMES[forme]) { const u = (px - x - a * l) / (q * l), w = (y - cy - b * l) / (q * l), s = 1 - u * u - w * w + f * 0.5; if (s <= 0 || Math.sqrt(s) * q + b * 0.55 <= z) continue; z = Math.sqrt(s) * q + b * 0.55; e = 0.48 + u * cote * 0.24 - w * 0.36 - b * 0.16 + f * 0.42; } if (e < 0 && (y < cy + l * 0.5 || Math.abs(px - x) > l * 0.72)) continue; }
+          p[y * L + tour(px)] = e < 0 ? nuit : cs[borner(Math.floor(e * n + g * 0.7), 0, n - 1)];
+        }
       };
-      for (const [k, cime] of cimes.entries()) { if (k % BANDE === 0) yield; planter(cime); }
-      if (r === rangs - 1) for (let y = LIGNE + 12; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = cs[0];
+      const cimes = Array.from({ length: combien }, (_, i) => ({ x: (i + d()) / combien * L, m: h * (0.62 + r * 0.05 + d() * 0.5), l: (pointe ? 7 : 9.5) + r * (pointe ? 1.5 : 2.4) + d() * 5, forme: Math.floor(d() * 3) })).sort((q, w) => w.m / w.l - q.m / q.l);
+      for (let y = Math.round(sol - h * 0.34); y < Math.min(H, sol + 10 + r * 6); y++) for (let x = 0; x < L; x++) p[y * L + x] = nuit; // le sous-bois : pas de trou de ciel entre deux troncs
+      for (const [i, cime] of cimes.entries()) { if (i % BANDE === 0) yield; planter(cime); }
+      if (r === rangs - 1) for (let y = LIGNE + 12; y < H; y++) for (let x = 0; x < L; x++) if (!p[y * L + x]) p[y * L + x] = nuit;
+      yield; voiler(p, air, sol - h * 0.55, sol + 16, 0.5 - pres * 0.12);
     }
   }
   /** Des toits et des fenetres allumees. */
@@ -7364,10 +7572,11 @@ var HORIZONS3D = (function (T, X, AMERS) {
     }
     if (q.terre) decors.terre = plan('terre', -26, NET); if (q.pres) decors.pres = plan('pres', -25, NET);
     const eclairs = ciel.foudre ? [21, 34, 55].map((n) => { const m = new T.Mesh(new T.PlaneGeometry(2.2, 5), new T.MeshBasicMaterial({ map: texture(foudre(n)), transparent: true, fog: false, depthWrite: false, depthTest: false, color: new T.Color('#ffffff').multiplyScalar(2.2) })); m.position.y = bas + 2.6; m.renderOrder = -27.5; m.visible = false; m.frustumCulled = false; g.add(m); miens.push(m); return m; }) : [];
+    const vie = LOINTAINS3D.monter(g, { l, ligne: bas, ciel, ton: ciel.brume || brume[0], part: SUIT.terre, pas: PAS }); miens.push(...vie.figures);
     g.position.set(0, niveau, z); g.scale.y = REDRESSE; let ou = 0;
     const suivre = (oeil) => { g.position.x = oeil.position.x; ou = oeil.position.x; if (large) large.material.uniforms.oeil.value = ou; }, glisser = (t) => Object.entries(decors).forEach(([nom, m]) => { m.material.map.offset.x = ou * (1 - SUIT[nom]) / l + t * (VENT[nom] || 0) * (ciel.vent || 1); });
     const animer = (t, calme) => {
-      const tt = calme ? 0 : t; glisser(tt); if (large) large.material.uniforms.temps.value = tt; if (!eclairs.length || calme) { eclairs.forEach((m) => { m.visible = false; }); return 0; }
+      const tt = calme ? 0 : t; glisser(tt); vie.animer(tt, ou); if (large) large.material.uniforms.temps.value = tt; if (!eclairs.length || calme) { eclairs.forEach((m) => { m.visible = false; }); return 0; }
       const { tour: n, h, coup } = eclairer(t); eclairs.forEach((m, i) => { m.visible = coup > 0.5 && n % 3 === i; m.position.x = (h - 0.5) * 24; }); if (decors.loin) decors.loin.material.color.setRGB(1 + coup * 0.8, 1 + coup * 0.8, 1 + coup * 1.2); return coup;
     };
     const liberer = () => miens.forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); });
@@ -7375,14 +7584,14 @@ var HORIZONS3D = (function (T, X, AMERS) {
   }
 
   return { GENRES, monter, peindre, appreter, L, H, LIGNE, PAS, HAUT_MER };
-})(THREE, TEXTURES, AMERS);
+})(THREE, TEXTURES, AMERS, LOINTAINS3D);
 
 ;
 // Monte une zone ecrite a la main : relief, mer, vegetation, maisons ou piece, meubles, objets et lumieres. Meme interface que ILE3D.
-var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
+var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
   'use strict';
 
-  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...CORRIDA3D, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
+  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...PIECES3D, ...CORRIDA3D, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
   /** Un modele du jeu, avec des images aussi fines que le sol, quelle que soit sa taille. */
   const batir = (nom, o) => FINESSE3D.affiner(MODELES[nom](o));
   const VENT = { value: 0 }, teintees = new WeakMap(), VARIANTES = 6;
@@ -7458,16 +7667,36 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   // --- grands decors --------------------------------------------------------------------------------
   const FEUILLAGES = [['#1f4a33', '#2d6238', '#478542', '#76ab4c', '#abd062'], ['#23503a', '#336b3e', '#539147', '#86b84f', '#bfdb6c'], ['#2a4d30', '#437036', '#6a9740', '#97b94c', '#c6d368']];
   /** T et m du plan, puis les collines autour, avec les decors propres a l'ile. */
+  const auLoin = (R, x, y) => Boolean(R.rive && R.rive.signe(x, y) && R.rive.nord(x, y));
+  /** Les arbres de la rive d'en face, reunis en longs bosquets : une poignee de figures au lieu de mille. Deux bosquets se melent partout, chacun a son heure dans le vent. BOSQUET : la largeur, en cases. */
+  const BOSQUET = 18;
+  /** Des plantes cousues ensemble, l'origine a leur pied. */
+  function gerbe(l, coller) {
+    const g = new T.Group(), m = (k) => l.reduce((s, q) => s + q.position[k], 0) / l.length, pied = new T.Vector3(m('x'), Math.min(...l.map((q) => q.position.y)), m('z')); l.forEach((q) => { q.position.sub(pied); g.add(q); }); const b = coller(g); b.position.copy(pied); return b;
+  }
+  /** Vrai si personne ne peut se tenir derriere cette place, d'ou qu'on la regarde : ce qui y pousse ne cachera jamais quelqu'un. A surveiller, en cases : COTES, de chaque cote ; FOND, derriere elle, ou plus rien n'est assez haut pour cacher. */
+  const COTES = 8, FOND = 8, sansDerriere = (R, x, y) => { for (let j = Math.min(y, R.lue.h - 1); j >= Math.max(0, y - FOND); j--) for (let i = Math.max(0, x - COTES); i <= Math.min(R.lue.l - 1, x + COTES); i++) if (PLANS.libre(R.lue, () => true, i, j)) return false; return true; };
+  /** Ces plantes-la sont cousues par carres de TAPIS cases, et ne bougent pas : une paroi en porte des centaines. */
+  const TAPIS = 40;
+  function tapisser(grands, coller) {
+    const lots = new Map(); grands.forEach((v) => { const c = [v.g.position.x, v.g.position.z].map((k) => Math.floor(k / TAPIS)).join(','); if (!lots.has(c)) lots.set(c, []); lots.get(c).push(v.g); }); return [...lots.values()].map((l) => gerbe(l, coller));
+  }
+  function reunir(grands, coller) {
+    const lots = new Map(); grands.filter((v) => v.loin).forEach((v) => { const { x, z } = v.g.position, c = Math.floor(x / BOSQUET) + ',' + Math.abs(Math.round(x * 3 + z * 5)) % 2; if (!lots.has(c)) lots.set(c, []); lots.get(c).push(v.g); });
+    return [...lots.values()].map((l) => { const b = gerbe(l, coller); b.matrixAutoUpdate = false; b.updateMatrix(); return b; });
+  }
+  /** Un bosquet penche sans se soulever : les cimes glissent, les pieds restent. */
+  const pencher = (b, k) => { b.matrix.makeShear(0, 0, k, 0, 0, 0).setPosition(b.position); b.matrixWorldNeedsUpdate = true; };
   function* planterSemis(R, alea, semis) {
-    const l = [], prises = new Set(), places = [], noter = (...x) => places.push(x), poser = (genre, x, y) => { const q = K.groupe(semer(semis, genre, varianteEn(x, y))); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); l.push({ g: q, l: genre === 'grand' ? 2.2 : 1, p: 0, h: genre === 'grand' ? 2.6 : 0.8 }); };
+    const l = [], prises = new Set(), places = [], noter = (...x) => places.push(x), poser = (genre, x, y) => { const q = K.groupe(semer(semis, genre, varianteEn(x, y))), loin = auLoin(R, x, y); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); if (loin) { q.scale.setScalar(0.95 + (varianteEn(x, y) % 5) * 0.09); q.rotation.y = x * 1.7 + y; } l.push({ g: q, l: genre === 'grand' ? 2.2 : 1, p: 0, h: genre === 'grand' ? 2.6 : 0.8, ...(loin ? { loin } : sansDerriere(R, x, y) ? { mur: true } : {}) }); };
     R.lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (c === 'T') noter('grand', x, y); else if (c === 'm') noter('moyen', x, y); })); const { foret } = SEMIS[semis];
-    if (foret) parcourirCollines(R, alea, foret, prises, (x, y, grand) => noter(grand ? 'grand' : 'moyen', x, y)); for (const place of places) { yield; poser(...place); } return l;
+    if (foret || R.rive) parcourirCollines(R, alea, foret, prises, (x, y, grand) => noter(grand ? 'grand' : 'moyen', x, y)); for (const place of places) { yield; poser(...place); } return l;
   }
   /** Places boisees des falaises, assez loin les unes des autres. Les deux rendus les tirent de la meme facon. */
-  function parcourirCollines(R, alea, part, prises, f) { const cache = CACHETTES.masque(R.lue.objets); for (let y = R.y0 + 1; y < R.y1; y++) for (let x = R.x0; x < R.x1; x++) { if (R.signe(x, y) !== '^' || [-1, 0, 1].some((i) => prises.has(x + i + ',' + y) || prises.has(x + i + ',' + (y - 1)))) continue; if (alea() < part) { prises.add(x + ',' + y); const grand = alea() < 0.7; if (!cache(x, y)) f(x, y, grand); } } }
+  function parcourirCollines(R, alea, part, prises, f) { const cache = CACHETTES.masque(R.lue.objets); for (let y = R.y0 + 1; y < R.y1; y++) for (let x = R.x0; x < R.x1; x++) { const rive = R.rive && R.rive.signe(x, y), c = R.signe(x, y); if ((c !== '^' && !(rive && c === '"')) || [-1, 0, 1].some((i) => prises.has(x + i + ',' + y) || prises.has(x + i + ',' + (y - 1)))) continue; if (alea() < (rive ? R.rive.part(x, y) : part)) { prises.add(x + ',' + y); const grand = alea() < (rive ? (R.rive.nord(x, y) ? 0.86 : 0) : 0.7); if (!cache(x, y)) f(x, y, grand); } } }
   /** Arbres du plan et de la foret autour ; e : la place que chacun cache derriere lui. */
   function* planter(R, a, alea, semis) {
-    if (semis) return yield* planterSemis(R, alea, semis); const l = [], ajouter = (o, x, y, e) => { const q = K.groupe(o); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); l.push({ g: q, ...e }); }, vert = a.sols.crete[0] === 'herbe', ARBRE = { l: 2.6, p: 0, h: 3 };
+    if (semis) return yield* planterSemis(R, alea, semis); const l = [], ajouter = (o, x, y, e) => { const q = K.groupe(o); q.position.set(R.versX(x), R.cime(x, y) || 0, R.versZ(y)); l.push({ g: q, ...e, ...(auLoin(R, x, y) ? { loin: true } : sansDerriere(R, x, y) ? { mur: true } : {}) }); }, vert = a.sols.crete[0] === 'herbe', ARBRE = { l: 2.6, p: 0, h: 3 };
     const arbre = (x, y) => { const k = Math.floor(alea() * 5), o = K.arbre(k, FEUILLAGES[(x + y * 3 + 99) % 3]); o.scale.setScalar(0.92 + alea() * 0.22); return o; };
     for (const m of R.lue.meubles) if (m.meuble === 'arbre') { yield; ajouter(arbre(m.x, m.y), m.x, m.y, ARBRE); } for (const [y, ligne] of R.lue.plan.entries()) { yield; [...ligne].forEach((c, x) => { if (c === 'T') ajouter(vert ? K.palmier(Math.floor(alea() * 4)) : K.rocher(a.dessus, x, 1.8), x, y, { l: 2.4, p: 0, h: 3 }); }); }
     if (!vert) return l; const prises = new Set(), cache = CACHETTES.masque(R.lue.objets);
@@ -7481,6 +7710,9 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   // --- objets ---------------------------------------------------------------------------------------------
   const centre = (R, o) => [R.versX(o.x) + ((o.l || 1) - 1) / 2, R.versZ(o.y) + ((o.p || 1) - 1) / 2];
   const HAUT_CACHETTE = 1.7; // ce que le mur du fond d'une cachette peut cacher derriere lui
+  /** Jusqu'ou monte un modele deja en place. */
+  const hauteurDe = (g) => { let h = 0; g.updateMatrixWorld(true); g.traverse((m) => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); h = Math.max(h, m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).max.y); }); return h; };
+  const GRANDE_PIECE = 4; // cases : a partir de cette taille, une piece de js/garnitures.js s'ouvre quand elle cache quelqu'un
   /** Hauteur ou poser un objet : une chaine et une barque a flot sont sur l'eau, une barque tiree au sec est sur sa quille. */
   const altitude = (R, o) => (RADE3D.aFlot(R, o) ? EAU : o.modele === 'chaine' || o.meuble === 'chaine' ? EAU + 0.06 : !BARQUES3D.embarcation(o) ? R.sousPieds(o.x, o.y) : R.haut(o.x, o.y) === null ? EAU + 0.06 : R.sousPieds(o.x, o.y) + BARQUES3D.CALE);
   /** Fleche au sol, vers une autre zone. */
@@ -7525,15 +7757,15 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
     yield; const herbes = gazon(R, a, biome, alea); if (herbes) scene.add(herbes); yield; if (!dedans) R.falaises.eboulis().forEach(({ x, y, tour, taille }) => { const q = K.rocher(a.cote, tour, taille); q.position.set(R.versX(x), EAU - 0.12, R.versZ(y)); fixe.add(q); });
 
     lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (R.signe(x, y) !== '=' ) return; const q = ILE3D.ponton(); q.position.set(R.versX(x), 0, R.versZ(y)); q.rotation.y = R.signe(x - 1, y) === '=' || R.signe(x + 1, y) === '=' ? 0 : Math.PI / 2; fixe.add(q); }));
-    for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else { degager(q).forEach((o) => scene.add(o)); fixe.add(q); } }
-    const grands = yield* planter(R, a, alea, ile.semis); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: 3.1, x, z, y: q.position.y }); }
-    for (const m of lue.meubles) { if (!m.voile) continue; yield; const q = K.groupe(batir(m.meuble, m)), [x, z] = centre(R, m), y = R.sousPieds(m.x, m.y); q.position.set(x, y, z); lampes.push(...eclats(q, null, part)); grands.push({ g: coller(q), l: m.l, p: 1, h: HAUT_CACHETTE, x, z, y }); } grands.forEach((v) => scene.add(v.g));
+    const hautes = []; for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else if (m.garni && m.l * m.p >= GRANDE_PIECE) { const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); hautes.push({ g, l: m.l, p: m.p, h: hauteurDe(g) - q.position.y, x, z, y: q.position.y }); } else { degager(q).forEach((o) => scene.add(o)); fixe.add(q); } }
+    const plantes = yield* planter(R, a, alea, ile.semis), bosquets = reunir(plantes, coller), grands = plantes.filter((v) => !v.loin && !v.mur).map((v) => ({ ...v, g: gerbe([v.g], coller) })); yield; [...bosquets, ...tapisser(plantes.filter((v) => v.mur), coller)].forEach((g) => scene.add(g)); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: 3.1, x, z, y: q.position.y }); }
+    for (const m of lue.meubles) { if (!m.voile) continue; yield; const q = K.groupe(batir(m.meuble, m)), [x, z] = centre(R, m), y = R.sousPieds(m.x, m.y); q.position.set(x, y, z); lampes.push(...eclats(q, null, part)); grands.push({ g: coller(q), l: m.l, p: 1, h: HAUT_CACHETTE, x, z, y }); } grands.push(...hautes); grands.forEach((v) => scene.add(v.g));
     for (const o of objets) { yield; const modele = modeler(a, o), barque = BARQUES3D.embarcation(o), flotte = barque && R.haut(o.x, o.y) === null; if (!modele) continue; if (barque) BARQUES3D.ranger(R, o, modele); const pose = K.groupe(modele), [x, z] = centre(R, o); pose.position.set(x, altitude(R, o), z); lampes.push(...eclats(pose, o.cle, part)); fumer(pose); const { aplomb } = modele.userData, fond = o.fige && !aplomb, mobiles = fond ? degager(pose) : [], q = fond ? coller(pose) : pose; if (fond) mobiles.forEach((v) => q.add(v)); else mouvants.push(...toursDe(modele).filter((f) => f !== modele.userData.tourner)); if (aplomb) pendus.push(aplomb); q.userData = { ...modele.userData, depart: { x: o.x, y: o.y, px: x, pz: z } }; scene.add(q); poses.set(o.cle, q); if (flotte) vifs.push({ q, u: {}, base: q.position.y, flotte }); } yield; scene.add(coller(fixe)); yield;
 
     const base = jour.soleil.position.clone(), suivre = (x, z) => { const px = Math.round(x * 4) / 4, pz = Math.round(z * 4) / 4; jour.soleil.position.set(base.x + px, base.y, base.z + pz); jour.soleil.target.position.set(px, 0, pz); };
-    let eclat = 0; const plantes = grands.filter((v) => v.x === undefined).map((v) => v.g), vivre = dedans || a.ferme ? null : VIE3D.peupler(scene, { cheminees, large: auLarge(largeDe(R), horizon, R), fleurs: fleursDe(R) });
+    let eclat = 0; const auVent = grands.filter((v) => v.x === undefined).map((v) => v.g), vivre = dedans || a.ferme ? null : VIE3D.peupler(scene, { cheminees, large: auLarge(largeDe(R), horizon, R), fleurs: fleursDe(R) });
     const animer = (t, calme) => {
-      const tt = calme ? 0 : t; if (horizon) eclat = horizon.animer(t, calme); VENT.value = tt; DRAPEAUX3D.souffler(tt); if (mer) mer.material.uniforms.temps.value = tt; if (vivre) vivre.animer(tt); mouvants.forEach((f) => f(tt)); if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.018; });
+      const tt = calme ? 0 : t; if (horizon) eclat = horizon.animer(t, calme); VENT.value = tt; DRAPEAUX3D.souffler(tt); if (mer) mer.material.uniforms.temps.value = tt; if (vivre) vivre.animer(tt); mouvants.forEach((f) => f(tt)); if (!calme) bosquets.forEach((b, i) => pencher(b, Math.sin(t * 0.9 + i * 1.9) * 0.02 + Math.sin(t * 0.37 + b.position.x * 0.1) * 0.014)); if (!calme) auVent.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.018; });
       vifs.forEach(({ q, u, base: y, flotte }, i) => { if (flotte) { q.position.y = y + Math.sin(tt * 1.3 + i * 2) * 0.05; q.rotation.z = Math.sin(tt * 0.9 + i) * 0.03; } danser(u, t, calme); }); poses.forEach((q) => { const u = q.userData; if (u.tourner) u.tourner(tt); if (u.fleche && !calme) u.fleche.scale.setScalar(0.94 + Math.sin(t * 3) * 0.06); danser(u, t, calme); });
     };
     const liberer = () => { scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose(); }); if (horizon) horizon.liberer(); if (mer) { mer.geometry.dispose(); mer.material.uniforms.rive.value.dispose(); mer.material.dispose(); } if (herbes) { herbes.geometry.dispose(); herbes.material.dispose(); } if (vivre) vivre.liberer(); sol.liberer(); cousus.forEach((g) => g.dispose()); poses.forEach((q) => q.userData.liberer && q.userData.liberer()); };
@@ -7554,7 +7786,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   /** Pour le rendu classique : un meuble, une maison ou un objet, seul, sans rien autour. */
   const modele = (a, o) => (o.meuble ? batir(o.meuble, o) : o.genre ? modeler(a, o) : batir(o.modele, o));
   return { construire, dresser, preparer, brille, fondre, modele, FEUILLAGES, teindre, semer, varianteEn, parcourirCollines, VARIANTES };
-})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
+})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
 
 ;
 // L'arene d'un combat dans le vrai lieu ou il se passe : la zone ou l'on marchait, une place degagee au milieu. Meme interface que DECOR3D.construire.
@@ -8166,167 +8398,4 @@ var CIEL3D = (function (T, X) {
 
   return { couchant };
 })(THREE, TEXTURES);
-
-;
-// L'ecran titre : le Cap Tempete au couchant. Une pointe d'herbe et de falaises, un phare qui tourne, un feu de camp, le navire du joueur a l'ancre, et l'orage au large. Globale CAP3D.
-var CAP3D = (function (T, X, K, B, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL3D, DECOUPE3D) {
-  'use strict';
-
-  const { bloc, groupe, couleur, lueur, boisSombre } = K, { maille, rond, boule, boyau, arc, poser } = B, { surface } = LOGIS, { oeuf } = DECOUPE3D, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-
-  // --- le lieu ---------------------------------------------------------------------------------------------
-  const HERBE = ['#3c4a34', '#5c6a3c', '#848648', '#b4a45c', '#e4c884'], TEINTES = {
-    soleil: ['#ffb078', 3.3, [6.4, 5.4, -4.6]], ciel: ['#a88cc8', '#6c4a50', 1.35], brume: ['#e89c80', 60, 260], bord: '#ffd09a', voute: ['#171334', '#5c346c', '#dc7464', '#ffd890'], eau: ['#2a2450', '#4c3c70', '#c87870', '#ffe4b8'], air: ['#ffd9a0', 'poussiere', 46],
-    sols: { nu: ['terre', ['#6c5040', '#8a6a50', '#a88464', '#cca47c']], herbe: ['herbe', HERBE], terre: ['terre', ['#7c5c44', '#9c7854', '#bc946c', '#dcb88c']], dalle: ['appareil', ['#64545c', '#8c7674', '#b09890', '#d4bca8']], crete: ['herbe', HERBE] },
-  };
-  // La vue part du bas du plan et regarde vers le haut : la pelouse, la cote a droite, le phare au bout, et la mer partout ailleurs.
-  const PLAN = DESSIN.tracer({ taille: [72, 62], graine: 5, traits: [
-    ['terre', 32, 53, 29, 8.6, 0.7], ['terre', 47, 40, 7.4, 8, 0.8], ['terre', 44, 24, 6.4, 8.4, 0.8],
-    ['pre', 32, 54, 30, 9], ['pre', 47, 40, 8, 8], ['pre', 44, 24, 6, 8], ['fleurs', 27, 53, 2.6, 1.5], ['fleurs', 36, 55, 3, 1.4], ['fleurs', 41, 50, 3, 1.4], ['fleurs', 45, 40, 2.4, 2],
-    ['haut', 4, 32, 54, 31, 11, 0], ['haut', 5, 48, 40, 8, 6.4, 0.6], ['haut', 6, 44, 23, 7, 8.6, 0.6], ['sentier', 33, 58, 35, 52, 41, 47, 45, 40, 44, 27] ] });
-  const LIEU = { biome: 'mouillage', teintes: TEINTES, palette: 'cap', semis: 'tourmente', ...PLAN, legende: {}, batiments: [], meubles: [] };
-
-  // --- le phare ---------------------------------------------------------------------------------------------
-  const PIEDS = 0.5, NIVEAUX = 5, ETAGE = 1.06, LAMPE = PIEDS + NIVEAUX * ETAGE + 0.72, RAYON = (y) => 1.16 - y * 0.075;
-  function phare() {
-    const pierre = surface('moellon', ['#54464e', '#7c6a6c', '#a49088', '#d0b8a0'], 580), clair = surface('crepi', ['#ac948c', '#d0b8a8', '#f0dcc8', '#fff6e8'], 581), rouge = surface('crepi', ['#702830', '#9c3a38', '#c8584a', '#ec9070'], 582), fer = couleur('#2c2834'), tuile = surface('tuiles', ['#40243c', '#643448', '#90504f', '#c07c64'], 583), vitre = lueur('#ffcc74', 1.7);
-    const fut = repeter(NIVEAUX, (i) => rond(RAYON(PIEDS + (i + 1) * ETAGE), RAYON(PIEDS + i * ETAGE), ETAGE, i % 2 ? rouge : clair, 0, PIEDS + i * ETAGE, 0, 18)), baies = [[0.5, 0], [2.6, -0.34], [3.9, 0.3]].map(([y, a], i) => { const q = groupe(bloc(0.38, 0.62, 0.1, fer, 0, 0, 0), bloc(0.26, 0.48, 0.12, i ? vitre : boisSombre(), 0, 0.06, 0.02)), r = RAYON(PIEDS + y); q.position.set(Math.sin(a) * r, PIEDS + y, Math.cos(a) * r); q.rotation.y = a; if (!i) q.scale.set(1.7, 1.7, 1); return q; });
-    const haut = PIEDS + NIVEAUX * ETAGE, garde = [0.26, 0.5].map((y) => { const q = maille('gardecap', () => boyau(arc(0, 0, 1.12, 0, 360, 26), 0.03, 5), fer); q.rotation.x = Math.PI / 2; q.position.y = haut + 0.2 + y; return q; }), poteaux = repeter(16, (i) => rond(0.026, 0.026, 0.52, fer, Math.cos(i * 0.3927) * 1.12, haut + 0.2, Math.sin(i * 0.3927) * 1.12, 5));
-    return groupe(rond(1.62, 1.86, 0.3, pierre, 0, 0, 0, 18), rond(1.34, 1.5, 0.28, pierre, 0, 0.26, 0, 18), ...fut, ...baies, rond(1.2, 0.86, 0.22, pierre, 0, haut, 0, 18), ...garde, ...poteaux, rond(0.56, 0.62, 0.2, pierre, 0, haut + 0.2, 0, 12), rond(0.5, 0.5, 0.72, lueur('#ffe6a8', 1.5), 0, haut + 0.38, 0, 12), ...repeter(8, (i) => rond(0.034, 0.034, 0.74, fer, Math.cos(i * 0.785) * 0.52, haut + 0.38, Math.sin(i * 0.785) * 0.52, 5)), rond(0.08, 0.76, 0.52, tuile, 0, haut + 1.1, 0, 14), rond(0.03, 0.05, 0.5, fer, 0, haut + 1.58, 0, 6), boule(0.1, fer, 0, haut + 1.74, 0));
-  }
-  /** Les deux faisceaux : des voiles de lumiere qui tournent, plus vifs quand ils passent devant nous. */
-  function faisceaux() {
-    const long = 34, m = new T.ShaderMaterial({ uniforms: { force: { value: 1 } }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, vertexShader: 'varying vec2 vU; varying float vF; void main(){ vU = uv; vec4 v = modelViewMatrix * vec4(position, 1.); vF = abs(dot(normalize(normalMatrix * normal), normalize(v.xyz))); gl_Position = projectionMatrix * v; }', fragmentShader: 'varying vec2 vU; varying float vF; uniform float force; void main(){ float l = 1. - vU.y, g = fract(dot(floor(gl_FragCoord.xy / 2.), vec2(.5, .25))); float k = floor(l * l * .8 * smoothstep(.0, .9, vF) * 14. + g) / 14.; gl_FragColor = vec4(vec3(1., .82, .5) * k * force, 1.); }' });
-    const cone = new T.CylinderGeometry(2.3, 0.3, long, 14, 1, true); cone.translate(0, long / 2, 0); cone.rotateZ(-Math.PI / 2); const g = groupe(...[0, Math.PI].map((a) => { const q = new T.Mesh(cone, m); q.rotation.y = a; q.renderOrder = 5; return q; })); g.position.y = LAMPE;
-    return { g, tourner: (t) => { g.rotation.y = t * 0.42 + 0.9; m.uniforms.force.value = 0.26 + 0.3 * Math.abs(Math.sin(g.rotation.y)) ** 6; }, liberer: () => { cone.dispose(); m.dispose(); } };
-  }
-
-  // --- la mer ------------------------------------------------------------------------------------------------
-  // Peinte dans l'espace de l'ecran, pour que ses pixels gardent la taille des personnages jusqu'a l'horizon.
-  const MER_V = 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-  const MER_F = `uniform mat4 retour; uniform vec2 ecran; uniform float temps, niveau, astre, grain, foudre; uniform vec4 cadre; uniform sampler2D rive;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-    vec3 ton(float k){ return k < 1. ? vec3(.055,.045,.13) : k < 2. ? vec3(.09,.07,.19) : k < 3. ? vec3(.17,.105,.25) : k < 4. ? vec3(.33,.15,.27) : k < 5. ? vec3(.62,.27,.26) : k < 6. ? vec3(.93,.5,.31) : vec3(1.35,.95,.55); }
-    void main(){
-      vec2 s = (floor(gl_FragCoord.xy / grain) + .5) * grain / ecran * 2. - 1.; vec4 a = retour * vec4(s, -1., 1.), b = retour * vec4(s, 1., 1.); vec3 o = a.xyz / a.w, d = normalize(b.xyz / b.w - o);
-      float l = d.y < -.0002 ? (niveau - o.y) / d.y : 9999.; vec3 p = o + d * l; float loin = length(p.xz - o.xz), v = log(loin), u = (p.x - o.x) / loin;
-      float houle = n(vec2(p.x * .16 + temps * .1, p.z * .42 - temps * .34)), clapot = n(vec2(u * 46. + temps * .22, v * 46. + temps * .5)), fil = n(vec2(u * 120. - temps * .3, v * 90. + temps * .8));
-      float w = houle * .34 + clapot * .42 + fil * .24, plage = smoothstep(2.6, 5.4, v), k = 1.1 + w * 2.1 + plage * 2.5;
-      float route = exp(-pow((p.x - o.x - astre * loin) / (2.2 + loin * .055), 2.)); k += route * (1.1 + 2.6 * step(.52, w)) * smoothstep(2.2, 3.6, v); k += foudre * (.5 + step(.6, w));
-      float bord = texture2D(rive, (p.xz - cadre.xy) / cadre.zw).r; vec2 q = (p.xz - cadre.xy) / cadre.zw; bord *= step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.); float ecume = step(.86, bord + (n(p.xz * 3. + temps * .4) - .5) * .24) + step(.5, fract(bord * 3. - temps * .24)) * step(.42, bord) * step(.62, n(p.xz * 2.3 + 7.)) * .5;
-      vec3 c = ton(floor(clamp(k, 0., 6.))); c = mix(c, vec3(.95, .68, .56), min(1., ecume) * .85); gl_FragColor = vec4(c, 1.); }`;
-  const GRAIN = 480, BORD = 380; // GRAIN : lignes de pixels a l'ecran ; BORD : ou finit la mer, en cases
-  function mer(origine, pente) {
-    const { cadre, rive } = origine.material.uniforms, m = new T.ShaderMaterial({ uniforms: { retour: { value: new T.Matrix4() }, ecran: { value: new T.Vector2(1, 1) }, temps: { value: 0 }, niveau: { value: origine.position.y }, astre: { value: pente }, grain: { value: 3 }, foudre: { value: 0 }, cadre, rive }, vertexShader: MER_V, fragmentShader: MER_F }), q = new T.Mesh(new T.PlaneGeometry(760, BORD + 60), m); q.rotation.x = -Math.PI / 2; q.position.set(0, origine.position.y, 30 - BORD / 2); q.renderOrder = -10; q.frustumCulled = false; const taille = new T.Vector2();
-    q.onBeforeRender = (gl, scene, oeil) => { const cible = gl.getRenderTarget(); if (cible) taille.set(cible.width, cible.height); else gl.getDrawingBufferSize(taille); m.uniforms.ecran.value.copy(taille); m.uniforms.grain.value = Math.max(1, Math.round(taille.y / GRAIN)); m.uniforms.retour.value.multiplyMatrices(oeil.matrixWorld, oeil.projectionMatrixInverse); };
-    return q;
-  }
-
-  // --- l'ensemble -----------------------------------------------------------------------------------------------
-  const PENTE = -2.4 * Math.PI / 180, OEIL = { x: -5.5, y: 1.55, z: 20.5, d: 9.5 }, LOIN = 460, CIEL = { loin: 380, large: 400, soleil: 0.6, orage: 0.82 };
-  const PLACES = [[1.15, 0.5, 1], [2.2, -0.2, -1], [0.22, -0.4, 1], [3.1, 0.3, -1], [-0.6, 0.3, 1]]; // pas a pas depuis l'axe de la vue : le capitaine d'abord
-  const RADE = { x: 0.6, z: -60, tour: -0.5, long: 13 }; // le navire a l'ancre : sa place depuis l'oeil, et sa vraie longueur
-  /** Un camp au bord du vide : le feu, une marmite, un tronc pour s'asseoir, une vieille ancre. */
-  function camp(sol) {
-    const ecorce = surface('planche', ['#33241f', '#4a342a', '#6c4e3a', '#94705a'], 584), pierre = () => couleur('#6c6068'), feu = groupe(...repeter(9, (i) => oeuf(0.13, pierre(), [1.2, 0.8, 1], Math.cos(i * 0.698) * 0.42, 0.05, Math.sin(i * 0.698) * 0.36)), ...repeter(4, (i) => { const q = rond(0.05, 0.07, 0.62, ecorce, 0, 0.06, 0, 7); q.rotation.set(1.2, i * 1.57 + 0.4, 0, 'YXZ'); return q; }), poser(FEUX3D.flamme(1.25, 0), 0, 0.08, 0.02), poser(FEUX3D.flamme(0.8, 3), -0.16, 0.06, 0.08), poser(FEUX3D.flamme(0.7, 6), 0.17, 0.06, 0.1)), tronc = rond(0.19, 0.21, 1.7, ecorce, 0, 0, 0, 10); tronc.rotation.z = Math.PI / 2; tronc.position.set(0.85, 0.18, 0); const banc = groupe(tronc); banc.rotation.y = 0.24;
-    const ancre = B.MODELES.ancre_rouillee ? B.MODELES.ancre_rouillee({}) : groupe(); return [[feu, 3.7, 1.35], [banc, 4.5, -0.5], [ancre, -2.6, -1.6], [K.tonneau(), 4.15, -1.7]].map(([q, u, v]) => { const g = groupe(q), x = OEIL.x + u, z = OEIL.z + v; g.position.set(x, sol(x, z), z); return g; });
-  }
-  /** Des ecueils au large, la ou la mer se brise. Places depuis l'oeil : [x, z, taille]. */
-  const ECUEILS = [[-15, -44, 3.4], [-12.4, -46, 1.8], [8.6, -52, 2.6], [-24, -70, 4.6]];
-  const ecueils = (niveau) => ECUEILS.map(([u, v, n], i) => { const q = K.rocher(['#2c2038', '#4a3450', '#74505c', '#ac7468'], i, n); q.position.set(OEIL.x + u, niveau - 0.2, OEIL.z + v); q.scale.y *= 1.5; return q; });
-  /** navire, livree : ce que le joueur a a l'ancre. Meme interface que DECOR3D.construire, et de quoi placer la camera et l'equipage. Se dresse un morceau a la fois. */
-  function* dresser({ navire = 'merry', livree = FLOTTE3D.NEUTRE } = {}) {
-    const monde = yield* ZONE3D.dresser(LIEU, [], 5), ciel = yield* CIEL3D.couchant(CIEL), chezLui = () => ZONE3D.preparer(monde.ambiance); yield; chezLui(); // ses pierres suivent son climat, meme si un autre lieu est passe entre deux morceaux
-    const { scene } = monde, sol = (x, z) => monde.hauteur(x - monde.versX(0), z - monde.versZ(0)), ancienne = scene.children.find((m) => m.material && m.material.uniforms && m.material.uniforms.rive), eau = mer(ancienne, (CIEL.soleil - 0.5) * CIEL.large / CIEL.loin), base = sol(OEIL.x + 1.5, OEIL.z), PH = [monde.versX(43), monde.versZ(22)];
-    const tour = groupe(phare()), rayons = faisceaux(); yield; const { corps, l } = FLOTTE3D.miniature(navire, livree); yield; chezLui(); const bivouac = camp(sol); yield; chezLui(); const barque = groupe(corps), rade = groupe(barque), echelle = RADE.long / l;
-    scene.remove(ancienne); scene.background = new T.Color('#171334'); scene.add(eau, ciel.groupe, tour, rade, ...bivouac, ...ecueils(eau.position.y)); tour.add(rayons.g); tour.position.set(PH[0], sol(...PH), PH[1]); barque.scale.setScalar(echelle); rade.position.set(OEIL.x + RADE.x, eau.position.y, OEIL.z + RADE.z); rade.rotation.y = RADE.tour; monde.suivre(OEIL.x + 2, OEIL.z - 2);
-    let eclat = 0;
-    const animer = (t, calme) => { const tt = calme ? 0 : t; monde.animer(t, calme); eclat = ciel.animer(tt, calme); eau.material.uniforms.temps.value = tt; eau.material.uniforms.foudre.value = eclat; rayons.tourner(tt); barque.position.y = Math.sin(tt * 0.9) * 0.07 * echelle; barque.rotation.set(Math.sin(tt * 0.7) * 0.035, 0, Math.sin(tt * 0.9 + 1) * 0.02); };
-    /** Le ciel suit l'oeil, et sa ligne tombe pile au bout de la mer. */
-    const suivre = ({ position: { x, y, z } }) => { ciel.groupe.position.set(x, y - (y - eau.position.y) * CIEL.loin / (BORD + z), z); };
-    const liberer = () => { monde.liberer(); ancienne.geometry.dispose(); eau.geometry.dispose(); eau.material.dispose(); ciel.liberer(); rayons.liberer(); };
-    return { scene, ambiance: monde.ambiance, feux: [[[OEIL.x + 3.5, base + 0.75, OEIL.z + 1.9], '#ff9a48', 5.5], [[PH[0], tour.position.y + 1.4, PH[1] + 2.2], '#ffc478', 5]], base, sol, camera: { ...OEIL, y: base + OEIL.y }, pente: PENTE, loin: LOIN, places: PLACES.map(([u, v, sens]) => ({ x: OEIL.x + u, z: OEIL.z + v, sens })), suivre, eclat: () => eclat, animer, liberer };
-  }
-
-  const construire = (...x) => X.finir(dresser(...x));
-  return { dresser, construire, LIEU };
-})(THREE, TEXTURES, KIT, BATI, LOGIS, FEUX3D, FLOTTE3D, DESSIN, ZONE3D, CIEL3D, DECOUPE3D);
-
-;
-// Les navires de la carte : ceux de la flotte en miniature, avec leur collier d'ecume. Leurs formes : flotte3d.js et flotte_recettes.js.
-var FLOTTILLE3D = (function (T, X, K, FLOTTE3D) {
-  'use strict';
-
-  const PETIT = 1.08, GRAND = 0.13, DRESSE = 1.5; // longueur du plus petit navire sur la carte, ce qu'y ajoute chaque case de plus, et de combien on le dresse : la carte se voit de haut, qui ecrase les voiles
-  /** Un navire de la flotte en miniature (flotte3d.js). Renvoie un groupe ; `orienter` le tourne, `tanguer` le fait vivre. */
-  function maquette(cle, livree) {
-    const { corps, vergues, flamme, l } = FLOTTE3D.miniature(cle, livree), g = new T.Group(), pose = new T.Group(), k = (PETIT + (l - 4.6) * GRAND) / l, sillage = ecume(l * k); corps.scale.set(k, k * DRESSE, k); corps.position.multiplyScalar(k * DRESSE); pose.add(corps);
-    g.add(sillage, pose); g.userData = { corps: pose, vergues, flamme, sillage, angle: 0 }; return g;
-  }
-  /** Collier d'ecume autour de la coque, a plat sur l'eau. */
-  function ecume(l) {
-    const q = new T.Mesh(K.geo('ecume-navire', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), K.materiau('ecume-navire', () => new T.MeshBasicMaterial({ map: X.texture('ecume-navire', () => X.sprite(48, 26, (c) => { const d = X.des(5); for (let i = 0; i < 150; i++) { const a = d() * 6.283, e = 0.8 + d() * 0.2; c.fillStyle = d() < 0.6 ? '#f4fff8' : '#a9e4de'; c.fillRect(Math.round(24 + Math.cos(a) * 22 * e), Math.round(13 + Math.sin(a) * 11 * e), 2 + Math.floor(d() * 3), 1); } }), { repete: false }), alphaTest: 0.5 }))); q.scale.set(l * 1.34, 1, l * 0.72); q.position.y = 0.035; return q;
-  }
-
-  /** Tourne le navire vers (dx, dz), d'un coup ou peu a peu (part de 0 a 1). Les voiles restent bien visibles de face. */
-  function orienter(g, dx, dz, part = 1) {
-    const u = g.userData, vise = Math.atan2(-dz, dx), ecart = Math.atan2(Math.sin(vise - u.angle), Math.cos(vise - u.angle)); u.angle += ecart * part; g.rotation.y = u.angle;
-    const cx = Math.cos(u.angle), cz = -Math.sin(u.angle), face = Math.atan2(cx * 0.4, 0.85 + 0.3 * cz) - u.angle; u.vergues.forEach((v) => { v.rotation.y = face; });
-  }
-  /** Roulis, tangage et flamme au vent. */
-  function tanguer(g, t, phase) { const u = g.userData; u.corps.position.y = Math.sin(t * 1.5 + phase) * 0.025; u.corps.rotation.set(Math.sin(t * 1.2 + phase) * 0.05, 0, Math.sin(t * 1.7 + phase * 2) * 0.035); u.flamme.rotation.y = Math.sin(t * 3.1 + phase) * 0.35; u.sillage.rotation.y = 0; }
-
-  return { maquette, orienter, tanguer, ecume };
-})(THREE, TEXTURES, KIT, FLOTTE3D);
-
-;
-// Marques au sol et jets des epreuves, rendu HD. Memes teintes que js/marques2d.js. Les figures sont gardees d'une image a l'autre.
-var MARQUES3D = (function (T, X, K, MARQUES2D) {
-  'use strict';
-
-  const { TONS, JETS, branches, elan } = MARQUES2D, ECLAT = 1.5;
-  const RAYON = [{ haut: 0.045, large: 1.15, force: 0.5 }, { haut: 0.6, large: 0.44, force: 0.55 }, { haut: 0.6, large: 0.14, force: 1.7 }]; // un rayon : sa lueur au sol, son halo et son trait, a hauteur des miroirs ; en cases
-  const hex = (rgb) => { const [r, g, b] = rgb.split(',').map(Number); return new T.Color(r / 255, g / 255, b / 255).convertSRGBToLinear(); };
-  const DESSINS = {
-    pave: (c, n) => { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(0, 0, n, n); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(1.5, 1.5, n - 3, n - 3); }, bouche: (c, n) => { c.fillStyle = '#fff'; c.beginPath(); c.arc(n / 2, n / 2, n * 0.36, 0, 7); c.fill(); },
-    anneau: (c, n) => { c.strokeStyle = '#fff'; c.lineWidth = 4; [0.42, 0.26].forEach((r) => { c.beginPath(); c.arc(n / 2, n / 2, n * r, 0, 7); c.stroke(); }); }, trait: (c, n) => { const g = c.createLinearGradient(0, 0, 0, n); [[0, 0], [0.2, 0.14], [0.36, 0.52], [0.5, 1], [0.64, 0.52], [0.8, 0.14], [1, 0]].forEach(([k, v]) => g.addColorStop(k, `rgba(255,255,255,${v})`)); c.fillStyle = g; c.fillRect(0, 0, n, n); },
-  };
-  DESSINS.nappe = (c, n) => { const d = X.des(43); c.fillStyle = 'rgba(255,255,255,.82)'; c.fillRect(0, 0, n, n); for (let k = 0; k < 16; k++) { c.fillStyle = `rgba(255,255,255,${0.5 + d() * 0.5})`; c.fillRect(d() * n, Math.floor(d() * n), 3 + d() * 9, 1); } }; // de l'eau, sans bord : des reflets couches
-  DESSINS.frange = (c, n) => { c.fillStyle = '#fff'; for (let x = 0; x < n; x += 2) { const a = x / n * Math.PI * 2, haut = n * (0.3 + 0.14 * Math.sin(a * 2) + 0.1 * Math.sin(a * 5 + 1)), bas = n * (0.7 + 0.12 * Math.sin(a * 3 + 2) + 0.08 * Math.sin(a * 7)); c.fillRect(x, haut, 2, bas - haut); if (x % 6 === 0) c.fillRect(x, bas + 3 + (x * 7) % 6, 2, 2); } }; // le bord d'ecume : une dentelle qui se raccorde d'une case a l'autre
-  const dessin = (forme) => X.texture('marque' + forme, () => { const t = X.creerToile(48, 48); DESSINS[forme](t.getContext('2d'), 48); return t; }, { repete: false });
-  const plat = () => K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; }), debout = () => K.geo('jet', () => { const p = new T.PlaneGeometry(1, 1); p.translate(0, 0.5, 0); return p; });
-  function colonne(brise) {
-    const t = X.creerToile(48, 96), c = t.getContext('2d'), d = X.des(brise ? 31 : 17); if (brise) { [[9, 'rgba(255,255,255,.4)'], [4, '#fff']].forEach(([l, s]) => { const q = X.des(31); c.strokeStyle = s; c.lineWidth = l; c.beginPath(); c.moveTo(24, 96); for (let y = 82; y >= 0; y -= 14) c.lineTo(y < 10 ? 24 : 8 + q() * 32, y); c.stroke(); }); return t; }
-    for (let y = 0; y < 96; y++) { const v = y / 96, l = 7 + (1 - v) * 15 + Math.sin(y * 0.5) * 2; for (let x = 0; x < 48; x += 2) { const e = Math.abs(x - 24) / l; if (e > 1 || d() < 0.18 * (1 - v)) continue; c.fillStyle = `rgba(255,255,255,${(1 - e * e) * (0.25 + v * 0.75)})`; c.fillRect(x, y, 2, 1); } } return t;
-  }
-  /** Le rayon de lumiere, d'un seul tenant d'un miroir a l'autre. Sa forme n'est refaite que s'il change de route. */
-  function rayonner(scene, point) {
-    const teinte = hex(TONS.rayon.teinte), m = new T.MeshBasicMaterial({ map: dessin('trait'), transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, vertexColors: true }), q = new T.Mesh(new T.BufferGeometry(), m); let route = ''; q.frustumCulled = false; q.renderOrder = 3; q.visible = false; scene.add(q);
-    function tracer(cases) {
-      const pos = [], uv = [], ton = [], idx = [];
-      cases.forEach((k) => branches(k).forEach(([dx, dy]) => RAYON.forEach(({ haut, large, force }) => {
-        const a = point(k.x, k.y, haut), n = pos.length / 3, wx = dy * large / 2, wz = dx * large / 2; [[0, -1], [0, 1], [0.5, -1], [0.5, 1]].forEach(([u, s]) => { pos.push(a.x + dx * u + wx * s, a.y, a.z + dy * u + wz * s); uv.push(u, (s + 1) / 2); ton.push(teinte.r * force, teinte.g * force, teinte.b * force); }); idx.push(n, n + 1, n + 2, n + 1, n + 3, n + 2);
-      })));
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(ton, 3)); g.setIndex(idx); return g;
-    }
-    const maj = (cases, t, calme) => { const cle = cases.map((k) => k.x + ',' + k.y).join(' '); q.visible = cases.length > 0; if (cle !== route) { route = cle; q.geometry.dispose(); q.geometry = tracer(cases); } m.opacity = calme ? 0.92 : 0.9 + Math.sin(t * 5) * 0.08; };
-    return { maj, liberer: () => { scene.remove(q); q.geometry.dispose(); m.dispose(); } };
-  }
-  /** point(x, y, haut) : place d'un point du plan dans la scene. */
-  function creer(scene, point) {
-    const mats = new Map(), sols = [], jets = [], rayon = rayonner(scene, point);
-    const matiere = (cle, map, teinte, plus) => { if (!mats.has(cle)) mats.set(cle, new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: hex(teinte).multiplyScalar(ECLAT), ...plus })); return mats.get(cle); };
-    const prendre = (l, i, geo) => { if (!l[i]) { l[i] = new T.Mesh(geo(), undefined); l[i].renderOrder = 3; scene.add(l[i]); } l[i].visible = true; return l[i]; }, cacher = (l, n) => { for (let i = n; i < l.length; i++) l[i].visible = false; };
-    function maj(toutes, colonnes, t, calme) {
-      const marques = toutes.filter((m) => m.ton !== 'rayon'); rayon.maj(toutes.filter((m) => m.ton === 'rayon'), t, calme);
-      marques.forEach((m, i) => { const q = TONS[m.ton], o = prendre(sols, i, plat); o.material = matiere('s' + m.ton, dessin(q.forme), q.teinte, { opacity: q.part }); o.position.copy(point(m.x, m.y, q.haut || 0.035)); o.scale.set(m.l || 1, 1, (m.p || 1) * (q.forme === 'frange' && !calme ? 1 + 0.22 * Math.sin(t * 1.7 + m.x * 1.9) : 1)); }); cacher(sols, marques.length);
-      Object.entries(TONS).forEach(([ton, q]) => { const m = mats.get('s' + ton); if (m) m.opacity = q.part * (calme || ton === 'calme' || q.forme === 'nappe' || q.forme === 'frange' ? 1 : 0.84 + Math.sin(t * 6) * 0.16); });
-      colonnes.forEach((j, i) => { const q = JETS[j.genre] || JETS.vapeur, o = prendre(jets, i, debout), e = elan(j.part); o.material = matiere('j' + j.genre, X.texture('jet' + (q.brise ? 'brise' : ''), () => colonne(q.brise), { repete: false }), q.brise ? q.coeur : q.bord, { side: T.DoubleSide, opacity: 0.92 }); o.position.copy(point(j.x, j.y, 0)); o.scale.set(q.brise ? (!calme && Math.floor(t * 18) % 2 ? 1.1 : -1.1) : 1.25, Math.max(0.01, q.haut * (q.brise ? 1 : e)), 1); }); cacher(jets, colonnes.length);
-    }
-    const liberer = () => { rayon.liberer(); [...sols, ...jets].forEach((o) => scene.remove(o)); mats.forEach((m) => m.dispose()); };
-    return { maj, liberer };
-  }
-  return { creer };
-})(THREE, TEXTURES, KIT, MARQUES2D);
 

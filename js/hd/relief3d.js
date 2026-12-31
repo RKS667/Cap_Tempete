@@ -4,6 +4,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
 
   const { MARCHE } = DECOR3D, { MARGE } = SOLS, EAU = -0.5, GREVE = -0.32, FOND = -1.15; // hauteurs : surface de l'eau, sable au bord de l'eau, sable noye
   const FALAISE = 3, TOUR = 16, VUE = 9, REBORD = 0.7, LEVRE = 0.02, PEND = 0.12, ECART_COTE = 0.42, ECART_BRAS = 0.22, ARRONDI = 0.28, BOUTS = [0.14, 0.46, 0.8], FIN = 3, PLI = 0.6; // BOUTS : une falaise qui finit dans la mer descend vers elle : ce qui reste de sa hauteur a une, deux et trois cases du bout ; FIN : en combien de bandes se decoupe une case de plage en pente ; PLI : deux facettes moins pliees que ca partagent leur lumiere (cosinus) ; FALAISE : hauteur d'une falaise, en marches ; TOUR : cases relevees autour du plan ; VUE : rangees devant le joueur ou la falaise reste sous le regard de la camera, une marche par rangee ; REBORD : marche basse au pied du joueur, pour qu'on voie qu'on ne passe pas ; ECART_COTE, LEVRE, PEND : de combien l'herbe d'une falaise deborde, en haut et en bas ; ECART_BRAS : la meme chose dans un bras de mer d'une case ; ARRONDI : de combien, en cases, le hasard et l'arrondi des angles deplacent le trait de cote
+  const FOND_TERRES = 4, COLLINE = 2.6; // au milieu des terres, les rangees gardees au nord du plan : le tableau se dresse tout pres ; COLLINE : la hauteur des collines d'en face, en marches
   const BORDS = [[0, 0], [1, 0], [0, 1], [1, 1]], AUTOUR = [[-1, -1], [0, -1], [-1, 0], [0, 0]]; // coins d'une case : haut gauche, haut droite, bas gauche, bas droite ; AUTOUR : les cases autour d'un coin
   const borner = (v, n) => Math.max(0, Math.min(n - 1, v));
 
@@ -12,8 +13,8 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
   /** Les falaises d'un lieu sont-elles de vraies falaises ? Une cloison (teintes.cloison), un mur de pave ou de fonte, eux, restent droits. */
   const sauvage = (a) => !a.fonte && !a.cloison && SAUVAGES.includes((a.sols.crete || a.sols.nu)[0]);
   /** Lit les hauteurs d'une zone, marges comprises. haut(x, y) : sol de la case, en unites ; null : de l'eau. dedans : une piece, sans rien autour ; bati : ses falaises sont des murs ; nord : les rangees de terre a garder au fond. */
-  function relever(lue, graine, dedans, bati = false, nord = MARGE.haut) {
-    const g = SOLS.signes(lue), bruit = X.bruit(graine + 3, 5), cote = X.bruit(graine + 8, 23), notes = new Map(), dansPlan = (x, y) => x >= 0 && y >= 0 && x < lue.l && y < lue.h;
+  function relever(lue, graine, dedans, bati = false, gardees = MARGE.haut) {
+    const g = SOLS.signes(lue), rive = dedans ? null : g.rive, nord = rive && rive.terres ? Math.min(gardees, FOND_TERRES) : gardees, bruit = X.bruit(graine + 3, 5), cote = X.bruit(graine + 8, 23), notes = new Map(), dansPlan = (x, y) => x >= 0 && y >= 0 && x < lue.l && y < lue.h;
     /** Le signe de chaque case, marges comprises : releve une fois, relu des dizaines de milliers de fois. */
     const lire = (x, y) => (dedans && !dansPlan(x, y) ? '~' : SOLS.signeEn(g, x, y)), LARGE = lue.l + TOUR * 2, grille = Array.from({ length: LARGE * (lue.h + TOUR * 2) }, (_, i) => lire(i % LARGE - TOUR, Math.floor(i / LARGE) - TOUR));
     const signe = (x, y) => (x >= -TOUR && y >= -TOUR && x < lue.l + TOUR && y < lue.h + TOUR ? grille[(y + TOUR) * LARGE + x + TOUR] : lire(x, y)), base = (x, y) => (lue.relief ? Number(lue.relief[borner(y, lue.h)][borner(x, lue.l)]) : 0);
@@ -24,8 +25,11 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
       for (const s of [-1, 1]) for (let d = 1; d <= BOUTS.length; d++) { const c = signe(x + s * d, y); if (c === '~') { pres = pres ? Math.min(pres, d) : d; break; } if (c !== '^') break; }
       return pres ? BOUTS[pres - 1] + (FALAISES3D.hasard(x, y, 11) - 0.5) * 0.26 : 1;
     }
+    /** Les hauteurs d'en face : basses, pour ne pas cacher ce qui est peint au loin, et rondes. Devant nous, a peine une marche. */
+    const colline = (x, y) => { const u = ((x + 64) % 32) / 32, v = ((y + 64) % 32) / 32; return rive.nord(x, y) ? REBORD + bruit(u, v) * COLLINE : REBORD + bruit(u, v) * 0.5; };
     /** Une falaise monte vers le fond ; juste devant un passage, elle reste basse pour ne pas cacher le joueur. */
     function falaise(x, y) {
+      if (rive && rive.signe(x, y)) return base(x, y) + colline(x, y);
       let rang = 1; while (rang < 9 && signe(x, y + rang) === '^') rang += 1; const u = ((x + 64) % 16) / 16, v = ((y + 64) % 16) / 16, libre = bati ? base(x, y) + FALAISE + 1 : base(x, y) + REBORD + (FALAISE - REBORD + Math.round((rang - 1) * 0.75 + bruit(u, v) * 1.8)) * descente(x, y); let plafond = Infinity;
       for (let d = 1; d <= VUE; d++) for (let dx = -1; dx <= 1; dx++) if (foulee(x + dx, y - d)) plafond = Math.min(plafond, base(x + dx, y - d) + (d > 1 ? d : REBORD));
       return Math.max(base(x, y) + REBORD, Math.min(libre, plafond));
@@ -50,7 +54,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
     /** Hauteur de ce que l'on voit en un point : le sol, ou l'eau. */
     const surface = (x, y) => (signe(Math.round(x), Math.round(y)) === '~' && !dedans ? EAU : sousPieds(x, y));
     const x0 = dedans ? 0 : -MARGE.x, y0 = dedans ? 0 : -nord, x1 = lue.l + (dedans ? 0 : MARGE.x), y1 = lue.h + (dedans ? 0 : MARGE.bas);
-    const releve = { lue, signe, haut, sable, bord, coins, ecart, sousPieds, surface, dedans, bati: bati || dedans, x0, x1, y0, y1, versX: (x) => x - lue.l / 2 + 0.5, versZ: (y) => y - lue.h / 2 + 0.5 }, falaises = FALAISES3D.sculpter(releve);
+    const releve = { lue, rive, signe, haut, sable, bord, coins, ecart, sousPieds, surface, dedans, bati: bati || dedans, x0, x1, y0, y1, versX: (x) => x - lue.l / 2 + 0.5, versZ: (y) => y - lue.h / 2 + 0.5 }, falaises = FALAISES3D.sculpter(releve);
     return { ...releve, falaises, cime: falaises.cime };
   }
 

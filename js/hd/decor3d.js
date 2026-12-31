@@ -80,9 +80,10 @@ var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
 
   const EAU_V = 'varying vec3 vM; varying float vP; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; vec4 v = viewMatrix * m; vP = -v.z; gl_Position = projectionMatrix * v; }';
   // Un pixel de mer vaut un pixel de sol, 1/32 de case, et davantage au loin. Du dessous au dessus : la houle, les rides, le haut-fond, les vagues qui vont au bord, l'ecume, les eclats.
-  const EAU_F = `uniform float temps, lave, soleilX, grain; uniform vec3 c0, c1, c2, c3, brume; uniform vec2 brumeZ; uniform vec4 cadre; uniform sampler2D rive; uniform vec3 astre, dore; uniform float reflet; varying vec3 vM; varying float vP;
+  const EAU_F = `uniform float temps, lave, soleilX, grain; uniform vec3 c0, c1, c2, c3, brume; uniform vec2 brumeZ; uniform vec4 cadre; uniform sampler2D rive; uniform vec3 astre, dore, ombre; uniform float reflet, miroir; varying vec3 vM; varying float vP;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float berge(vec2 p){ return step(.93, texture2D(rive, (p - cadre.xy) / cadre.zw).r); }
     float trame(vec2 q){ vec2 a = mod(q, 4.), b = floor(a * .5); a = mod(a, 2.); return (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.)) / 16. - .47; }
     void main(){
       vec2 fin = fwidth(vM.xz); float pas = exp2(clamp(ceil(log2(max(fin.x, fin.y) * .8)), -5., -1.)); vec2 q = floor(vM.xz / pas), p = (q + .5) * pas; float t = temps * mix(1., .45, lave), g = trame(q); vec2 o = p * grain;
@@ -92,6 +93,7 @@ var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
       c = mix(c, c2, step(ride, .05) * step(.42, force) * .7); c = mix(c, c3, step(ride, .018) * step(.64, force) * .75);
       float d = texture2D(rive, (p - cadre.xy) / cadre.zw).r, bord = d + sin(t*.8 + n(o*.6) * 5.) * .045 + (n(o*3.6 + vec2(t*.3, -t*.2)) - .5) * .16;
       c = mix(c, c2, smoothstep(.2, .95, d + g*.12) * .5); c = mix(c, c3, step(fract((d + (n(o*2.1 - t*.15) - .5) * .16)*2.4 - t*.2), .1) * step(.4, d) * step(.45, n(o*2.3 + 7.)) * .8); c = mix(c, c3, step(.93, bord));
+      if (miroir > 0.) { vec2 s = vec2((n(vec2(o.x*1.3, o.y*5.) + t*.35) - .5) * .5, 0.); float m = berge(p + s - vec2(0., .5)) * .34 + berge(p + s*1.4 - vec2(0., 1.1)) * .3 + berge(p + s*1.8 - vec2(0., 1.9)) * .22 + berge(p + s*2.2 - vec2(0., 2.8)) * .14; c = mix(c, ombre, floor(clamp(m + g*.16, 0., 1.) * 4. + .5) * .25 * miroir * step(d, .9)); }
       vec2 e = floor(p * 18.); float eclat = step(.972, h(e + floor(t * 3.))) * smoothstep(5.5, 0., abs(p.x - soleilX)) * step(.45, k); c += c3 * eclat * 2.2;
       if (reflet > 0.) { vec2 r = vec2(n(o*vec2(2.6, 8.) + t*.5), n(o*vec2(3.1, 7.2) + vec2(19., 7.) - t*.43)) - .5; vec3 v = reflect(normalize(vec3(p.x, vM.y, p.y) - cameraPosition), normalize(vec3(r.x*.36, 1., r.y*.5))); float s = pow(max(dot(v, astre), 0.), 90.) * reflet * (.55 + houle) + g*.12; c = mix(c, dore, step(.34, s)*.38); c = mix(c, dore*1.25, step(.72, s)*.9); }
       c *= mix(1., 1.1 + houle * 1.5, lave);
@@ -101,7 +103,8 @@ var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
   /** D'ou vient le reflet du soleil. astre : { x } : sa place dans le tableau du lointain, de 0 a 1. */
   const versAstre = (astre) => new T.Vector3(((astre && astre.x !== undefined ? astre.x : 0.7) - 0.5) * 1.5, HAUTEUR, -1).normalize();
   function matiereEau(a, distance, cadre, e, grain = 1, astre = null) { // sans grain, tout le calcul des vagues serait vide, et l'eau brillerait en blanc
-    const u = { grain: { value: grain }, cadre: { value: new T.Vector4(cadre.x, cadre.z, cadre.l, cadre.p) }, temps: { value: 0 }, lave: { value: a.lave ? 1 : 0 }, soleilX: { value: (a.astre[1] - 0.5) * 30 }, brume: { value: COULEUR(a.brume[0]) }, brumeZ: { value: new T.Vector2(a.brume[1], a.brume[2]) }, rive: { value: rivage(distance, cadre, e) }, astre: { value: versAstre(astre) }, dore: { value: COULEUR((astre && astre.route) || a.soleil[0]) }, reflet: { value: astre && !a.lave ? (astre.reflet === undefined ? 1 : astre.reflet) : 0 } };
+    const u = { grain: { value: grain }, ombre: { value: COULEUR(a.eau[0]).multiplyScalar(0.62) }, miroir: { value: a.lave ? 0 : 0.6 }, // miroir : la rive qui se reflete au pied des cotes
+      cadre: { value: new T.Vector4(cadre.x, cadre.z, cadre.l, cadre.p) }, temps: { value: 0 }, lave: { value: a.lave ? 1 : 0 }, soleilX: { value: (a.astre[1] - 0.5) * 30 }, brume: { value: COULEUR(a.brume[0]) }, brumeZ: { value: new T.Vector2(a.brume[1], a.brume[2]) }, rive: { value: rivage(distance, cadre, e) }, astre: { value: versAstre(astre) }, dore: { value: COULEUR((astre && astre.route) || a.soleil[0]) }, reflet: { value: astre && !a.lave ? (astre.reflet === undefined ? 1 : astre.reflet) : 0 } };
     a.eau.forEach((c, i) => { u['c' + i] = { value: COULEUR(c) }; });
     return new T.ShaderMaterial({ uniforms: u, vertexShader: EAU_V, fragmentShader: EAU_F });
   }

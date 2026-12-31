@@ -507,7 +507,7 @@ var GENS_LEGENDES = {
   // --- une bete, qui ne se recrute pas : le gardien de Punk Hazard
   dragonfeu: { n: "Dragon n° 13", r: 3, role: "colosse", k: "#c8402c", f: "colosse", w: "craintLame", a: ["Morsure", "lame"], t: [["Souffle de feu", "feu", "ligne:brule"], ["Coup d'ailes", "souffle", "tour:ralenti"]], s: ["Écailles de Vegapunk", { def: 1.12, epines: 0.1 }],
     camp: "Punk Hazard", alias: "Le gardien de Punk Hazard", p: "Un vrai dragon, fabriqué par Vegapunk pour garder l'île. Des écailles que rien n'entame, et un ventre tout mou.", v: "GRAAAOH ! (Il fait chaud, d'un coup. Très chaud.)", m: ["forge", "Il garde la forge allumée. Personne n'ose lui demander d'arrêter."] },
-  momonosuke: { n: "Kozuki Momonosuke", r: 3, role: "garde", k: "#ff9fc4", f: "volonte", w: "craintFeu", a: ["Sabre de bois du shogun", "lame"], t: [["Nuages de flammes", "souffle", "cri:bouclier"], ["Morsure du dragon rose", "choc", "gros:saigne"]], s: ["Avoir peur, et rester debout", { subit: ["superieur", 0.85], pv: 1.04 }],
+  momonosuke: { n: "Kozuki Momonosuke", r: 2, role: "garde", k: "#ff9fc4", f: "volonte", w: "craintFeu", a: ["Sabre de bois du shogun", "lame"], t: [["Nuages de flammes", "souffle", "cri:bouclier"], ["Morsure du dragon rose", "choc", "gros:saigne"]], s: ["Avoir peur, et rester debout", { subit: ["superieur", 0.85], pv: 1.04 }],
     camp: "Famille Kozuki, shogun de Wano", alias: "Le dragon rose", fruit: "Fruit artificiel de Vegapunk, modèle dragon", p: "Fils d'Oden. Huit ans dans sa tête, vingt-huit dans le miroir. Il se change en un dragon rose grand comme une île, et il a le vertige.", v: "Je suis Kozuki Momonosuke, shogun de Wano ! ... On est obligés de monter si haut ?", m: ["vigie", "Il surveille l'horizon assis par terre. Debout, c'est déjà trop haut."], d: { bond: "Un petit nuage, un pas dessus, et les yeux bien fermés." } },
 };
 if (typeof module !== 'undefined') module.exports = GENS_LEGENDES;
@@ -996,7 +996,7 @@ var GENS_SOMMETS1 = {
   domino: "Gardienne des six niveaux=def10 vit5 | Menottes toujours prêtes=1p18 atk6 / Discipline de fer=1p25 aura9 | Registre des entrées=elan2 abri6 def6",
   sadie: "Gardiens-bêtes éveillés=2p18 aura6 | Fouet et fourche=vit6 def8 / Le cri des damnés=1p21 atk6 ecl11 | Bêtes de garde relâchées=2p21 pv7 >malade6",
   inazuma: "Niveau cinq et demi=def11 reg2 | Choki Choki no Mi=2p20 atk7 / Papier, route et rempart=abri12 atk10 | Bras droit dans l'ombre=vit7 dos22 1p14",
-  ivankov: "Galaxy Wink=atk9 ecl18 | Death Wink=>loin12 vit5 / Le compagnon de Dragon=aura10 pv9 vit4 | Ganmen Growth Hormone=def12 guer17 reg2",
+  ivankov: "Galaxy Wink=atk10 ecl20 | Death Wink=>loin13 vit6 / Le compagnon de Dragon=aura11 pv10 vit5 | Ganmen Growth Hormone=def13 guer20 reg2",
   // --- la Marine
   smoker: "White Blow=atk8 >contact11 | White Vine=1p19 vit6 / Le cœur repris à Vergo=atk9 vigi def11 | Chef du G-5=aura10 2p17 pv6",
   sentomaru: "Loyal à Vegapunk=abri8 def9 | La meilleure défense du monde=1p19 epi22 / Ordres aux Seraphim=aura11 atk8 vit4 | Chef de l'unité scientifique=1p21 vit6 pv6",
@@ -1057,7 +1057,7 @@ var GENS_SOMMETS1 = {
   niji: "Dengeki à pleine vitesse=2p19 vit6 | Bottes de vol bleues=dep:rapide def14 / L'éclair bleu de Germa=1p20 atk8 dos17 | Il frappe le premier=>pleine22 2p16 pv7",
   yonji: "Winch Green=1p19 def9 | Crochet de grue=1d27 atk8 / Un treuil sans limite=2p21 pv8 atk6 | Peau qui tord les balles=<loin18 epi23 def7",
   // --- la Revolution
-  revo_tireur: "L'assaut de Marie-Joie=atk9 >superieur13 | Susu Susu no Mi=dep:esquive def14 / Une nuée sans fin=1p23 ecl19 vit4 | Corbeaux messagers=aura10 elan1 2p14",
+  revo_tireur: "L'assaut de Marie-Joie=atk10 >superieur15 | Susu Susu no Mi=dep:esquive def16 / Une nuée sans fin=1p23 ecl24 vit5 | Corbeaux messagers=aura12 elan2 2p13",
   koala: "Bras droit de Sabo=aura9 vit6 | Enquête sous Dressrosa=dos26 def9 / Libre pour de bon=sur30 atk8 2p11 | Ramenée chez elle par Tiger=abri10 1p15 pv6",
   hack: "Karaté du Colisée=2p17 def8 | Dix mille leçons de karaté=1p18 vit5 / Instructeur des révolutionnaires=aura11 atk9 | Protéger ses élèves=abri7 sur21 def6",
   belo_betty: "Le drapeau de la liberté=elan2 vit5 | Kobu Kobu no Mi=2p21 pv7 / Un peuple soulevé=aura9 atk8 elan1 | Drapeau brandi sous les balles=def12 abri7 2p13",
@@ -1193,7 +1193,7 @@ var GENS_SOMMETS2 = {
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",
   joyboy: "Le trésor de Laugh Tale=elan3 atk13 | Emet se souvient=1p34 def14 / L'homme le plus haï du monde=sur54 pv13 atk9 | L'aube qu'il avait promise=2p35 aura12 vit8",
-  momonosuke: "La voix de Zunesha=2p21 aura9 | Leçons de sabre avec Yamato=atk10 vit6 / L'amiral reparti bredouille=>superieur19 def11 atk7 | Le journal de son père=sur35 aura8 pv8",
+  momonosuke: "La voix de Zunesha=2p19 aura8 | Leçons de sabre avec Yamato=atk9 vit5 / L'amiral reparti bredouille=>superieur17 def10 atk6 | Le journal de son père=sur31 aura7 pv7",
 };
 if (typeof module !== 'undefined') module.exports = GENS_SOMMETS2;
 
@@ -2496,7 +2496,7 @@ var DONNEES = (function (ARSENAL, ARCHIPEL, GENS) {
   const FRUITS = new Set(['revolutionnaire', 'revo_tireur', 'luffy', 'bellamy', 'smoker', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'katakuri', 'ivankov', 'kuma', 'sengoku', 'akainu', 'barbe_blanche', 'big_mom', 'kaido', 'loki', ...GENS.fruits]);
 
   // La rarete a la taverne. Au combat, une Elite a le rang d'un Veteran et un Souverain celui d'une Legende ; la place de chacun est dans puissance.js.
-  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido', 'garp'] };
+  const RARES = { elite: ['luffy', 'zoro', 'prince', 'crocodile', 'sabo', 'ace', 'law', 'marco', 'ivankov', 'revo_tireur'], souverain: ['roger', 'barbe_blanche', 'shanks', 'big_mom', 'kaido', 'garp'] };
   const rareteDe = (id, rang) => GENS.rarete[id] || Object.keys(RARES).find((r) => RARES[r].includes(id)) || ['recrue', 'veteran', 'legende'][rang - 1];
 
   const PERSOS = Object.fromEntries(Object.entries(BRUT).map(([id, b]) => [id, {
@@ -5634,11 +5634,11 @@ var PUISSANCE = (function () {
     shirahoshi: 0.83, sugar: 0.78, stussy: 0.85, nami: 0.75, usopp: 0.79, vivi: 1.04, kureha: 0.79, koala: 1, doll: 1, squard: 0.75, belo_betty: 0.99, violet: 1.15, chopper: 0.76,
     bellamy: 1.11, kuro: 1.16, gin: 0.75, krieg: 1.12, buggy: 1.02, hina: 0.75, mr2: 1.18, wyper: 1.13, nola: 1.26, kalifa: 0.89, inazuma: 1.19, lafitte: 0.95, van_augur: 1.07, doc_q: 0.93, hody: 0.94, monet: 0.75, amande: 1.09, tamago: 0.89, senor_pink: 0.83, gladius: 1.15, ripley: 1.13, saga: 0.84, perona: 0.89, ain: 1.17, rakuyo: 1.11, pekoms: 1.02, hongo: 0.92, gab_snake: 1.08, bonk_monster: 0.98, caesar: 0.84, laboon: 1.19,
     robin: 0.98, franky: 1.23, brook: 0.79, arlong: 1.14, zeff: 0.93, mr1: 1.02, pell: 1.41, calgara: 1.01, blueno: 1.11, bege: 1.11, apoo: 0.88, thatch: 1.24, oars_jr: 0.88, corazon: 1.08, bartolomeo: 1.04, hajrudin: 1.29, carrot: 1.45, pedro: 0.92, reiju: 1.39, niji: 1.45, yonji: 1.05, kinemon: 1.24, black_maria: 0.82, page_one: 1.2, kraken: 0.89, morley: 1.19, trebol: 1, diamante: 0.98,
-    smoker: 0.94, ivankov: 0.88, revolutionnaire: 0.95, revo_tireur: 1.19, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
+    smoker: 0.94, revolutionnaire: 0.95, momonosuke: 1.06, killer: 1.45, sentomaru: 1.04, izo: 1.16, kaku: 1.31, ichiji: 1.34, ulti: 1.2, whos_who: 1.45,
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, dragonfeu: 1, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 1.07, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
-    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, momonosuke: 1.12, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, ivankov: 1.06, revo_tireur: 1.29, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
@@ -10217,7 +10217,8 @@ var PLANS = (function (R) {
     // seuil : la colonne d'un portail par ou l'on passe.
     const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p }).filter((c) => m.seuil === undefined || c.x !== m.x + m.seuil)), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
     const depart = departDe(plan, objets); if (accueil) objets.push({ lettre: 'repere', genre: 'repere', cle: accueil, ...depart }); // la scene qui se joue toute seule en arrivant
-    const lue = { plan, l: plan[0].length, h: plan.length, relief, objets, meubles, batiments, pleins, depart }; lues.set(ile, lue); return lue;
+    const lue = { plan, l: plan[0].length, h: plan.length, relief, objets, meubles, batiments, pleins, depart, origine: { plan, horizon: (ile.heure && ile.heure.horizon) || null, port: objets.some((o) => o.genre === 'bateau'), pris: new Set([...objets, ...meubles, ...batiments].flatMap((o) => casesDe({ ...o, h: o.p })).map((c) => cle(c.x, c.y))) } }; // origine : le lieu tel qu'ecrit, meme quand on y degage une arene ; js/rives.js en tire la rive d'en face
+    lues.set(ile, lue); return lue;
   }
 
   /** Donne d'avance la lecture d'un lieu : celle d'une place degagee pour un combat, par exemple. */

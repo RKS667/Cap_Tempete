@@ -33,7 +33,7 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (R.signe(x, y) === '=') l.push({ x, y, rang: y - 1, h: 0, cle: `${amb}.ponton.${R.signe(x - 1, y) === '=' || R.signe(x + 1, y) === '=' ? 0 : 1}`, plat: true }); }));
     if (semis) { // les decors propres a l'ile, aux memes places qu'en HD
       const semer = (genre, x, y) => l.push({ x, y, rang: y, h: sol(x, y), cle: `${amb}.${semis}.${genre}.${ZONE3D.varianteEn(x, y)}`, grand: genre === 'grand' ? { x0: x - 1.1, x1: x + 1.1, haut: y - 2.4 } : null });
-      lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (c === 'T') semer('grand', x, y); else if (c === 'm') semer('moyen', x, y); })); if (SEMIS[semis].foret) ZONE3D.parcourirCollines(R, alea, SEMIS[semis].foret, new Set(), (x, y, grand) => semer(grand ? 'grand' : 'moyen', x, y)); return l;
+      lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (c === 'T') semer('grand', x, y); else if (c === 'm') semer('moyen', x, y); })); if (SEMIS[semis].foret || R.rive) ZONE3D.parcourirCollines(R, alea, SEMIS[semis].foret, new Set(), (x, y, grand) => semer(grand ? 'grand' : 'moyen', x, y)); return l;
     }
     if (a.dedans) return l; const herbe = a.sols.crete[0] === 'herbe', planter = (x, y, genre) => l.push({ x, y, rang: y, h: sol(x, y), cle: `${amb}.${genre}.${Math.floor(alea() * DECOR[genre])}`, grand: genre === 'buisson' ? null : { x0: x - 1.2, x1: x + 1.2, haut: y - 2.6 } });
     lue.meubles.filter((m) => m.meuble === 'arbre').forEach((m) => planter(m.x, m.y, 'arbre')); lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (c === 'T') planter(x, y, herbe ? 'palmier' : 'rocher'); })); if (!herbe) return l;

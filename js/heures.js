@@ -30,10 +30,12 @@ var HEURES = (function (EST, ROUTE, NOUVEAU, ESCALES, APRES, AMERS) {
   const amersDe = (ile, zone) => { const t = AMERS[ile] || {}; return t[zone] || t.tout; };
   /** Combien de rangees de terre on garde au nord d'un lieu : moins, et l'horizon se decouvre. Sinon, toute la marge (js/hd/sols.js). */
   const NORD = { ancres: { village: 5, corniche: 5 }, salines: { bighorn: 4, pente: 4, paroi: 4 }, sablier: { erumalu: 2, yuba: 2, rainbase: 2, alubarna: 2 } };
+  /** Les eaux ou nul voilier ne passe : la mer blanche, le Triangle de Florian, la Calm Belt, le tour d'Enies Lobby, les pieds de Zunesha, Wano et son enceinte. */
+  const DESERTES = new Set(['voliere', 'brumes', 'treille', 'gueule', 'citadelle', 'plateau', 'quilles', 'forge', 'veilleurs', 'marmites', 'miroirs']), auLarge = (ile, h) => (h && DESERTES.has(ile) ? { ...h, desert: true } : h);
   /** L'heure d'une zone, ou null : elle garde alors la lumiere de son climat. */
   function de(ile, zone) {
     const t = TABLE[ile], sol = SOLEIL_AU_SOL[ile] || {}; if (!t) return null; const ici = t[zone] || {};
-    return { ...t.tout, ...ici, ...((NORD[ile] || {})[zone] ? { nord: NORD[ile][zone] } : {}), horizon: horizonDe(t.tout.horizon, ici.horizon, amersDe(ile, zone)), image: { ...t.tout.image, ...sol.tout, ...ici.image, ...sol[zone], expose: (POSES[ile] || {})[zone] || 1 } };
+    return { ...t.tout, ...ici, ...((NORD[ile] || {})[zone] ? { nord: NORD[ile][zone] } : {}), horizon: auLarge(ile, horizonDe(t.tout.horizon, ici.horizon, amersDe(ile, zone))), image: { ...t.tout.image, ...sol.tout, ...ici.image, ...sol[zone], expose: (POSES[ile] || {})[zone] || 1 } };
   }
   const MATIERES = ['ciel', 'brume', 'bord', 'eau', 'voute', 'air'], RENFORT = { de: 2.35, plus: 0.8 }; // RENFORT : les anciennes lumieres, plus faibles, ramenees a la force de celles d'ici
   /** Un horizon sans ses brumes a lui : elles suivront la voute neuve. */
