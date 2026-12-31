@@ -1,5 +1,5 @@
 // Ce qui finit un lieu : ses parois quand il est ferme (grande salle, prison, arene), et ses garnitures (js/garnitures.js), decor propre a son ile. Applique une fois, avant sa tenue et son heure. Fonctions pures. Globale AMENAGER.
-var AMENAGER = (function (GARNITURES) {
+var AMENAGER = (function (GARNITURES, OBSTACLES) {
   'use strict';
 
   const VOISINES = [[1, 0], [-1, 0], [0, 1], [0, -1]], VIDE = '~', PAROI = '^';
@@ -16,9 +16,10 @@ var AMENAGER = (function (GARNITURES) {
     while (file.length) { const [x, y] = file.pop(); VOISINES.forEach(([i, j]) => voir(x + i, y + j)); }
     return plan.map((ligne, y) => (y > jusque ? ligne : [...ligne].map((c, x) => (vues.has(x + ',' + y) && !pris.has(x + ',' + y) ? PAROI : c)).join('')));
   }
+  const PAR_SORTE = ['amas', 'bordure', 'lampe_ile']; // ceux dont le dernier mot dit la matiere de l'ile
   /** 'modele x y l p teinte style' -> un meuble. Ce qui manque a la fin prend sa valeur ordinaire. */
   function meubler(texte) {
-    const [meuble, x, y, l = 1, p = 1, teinte = 0, style] = texte.split(' '), plus = !style ? {} : /^-?1$/.test(style) ? { sens: Number(style) } : style.includes('/') ? { style: style.split('/')[0], sens: Number(style.split('/')[1]) } : { style };
+    const [meuble, x, y, l = 1, p = 1, teinte = 0, style] = texte.split(' '), plus = !style ? {} : PAR_SORTE.includes(meuble) ? { sorte: style } : /^-?1$/.test(style) ? { sens: Number(style) } : style.includes('/') ? { style: style.split('/')[0], sens: Number(style.split('/')[1]) } : { style };
     return { meuble, x: Number(x), y: Number(y), l: Number(l), p: Number(p), teinte: Number(teinte), garni: true, ...plus };
   }
   const garnitures = (cle) => (GARNITURES[cle] || []).map(meubler);
@@ -26,13 +27,13 @@ var AMENAGER = (function (GARNITURES) {
 
   /** Un lieu fini. cle : 'ile/lieu'. */
   function finir(cle, z) {
-    const ferme = FERMES[cle], plus = garnitures(cle); if (!ferme && !plus.length) return z;
-    const batir = (lieu) => { const pris = new Set([...(lieu.choses || []), ...(lieu.meubles || []), ...(lieu.batiments || [])].flatMap(casesDe)); return { ...lieu, plan: ferme ? fermer(lieu.plan, pris, ferme.jusque) : lieu.plan, meubles: [...(lieu.meubles || []), ...plus] }; };
+    const ferme = FERMES[cle], plus = garnitures(cle), [ile, zone] = cle.split('/'), barrage = OBSTACLES.de(ile, zone, z.interieur); // barrage : de quoi sont faits les obstacles quand on s'y bat
+    const batir = (lieu) => { const pris = new Set([...(lieu.choses || []), ...(lieu.meubles || []), ...(lieu.batiments || [])].flatMap(casesDe)); return { ...lieu, barrage, plan: ferme ? fermer(lieu.plan, pris, ferme.jusque) : lieu.plan, meubles: [...(lieu.meubles || []), ...plus] }; };
     return { ...batir(z), ...(z.eclaircie ? { eclaircie: { ...z.eclaircie, lieu: batir(z.eclaircie.lieu) } } : {}) };
   }
   /** Toutes les zones d'une ile. */
   const poser = (ile, zones) => Object.fromEntries(Object.entries(zones).map(([zone, z]) => [zone, finir(`${ile}/${zone}`, z)]));
 
   return { FERMES, fermer, meubler, garnitures, poser };
-})(typeof GARNITURES !== 'undefined' ? GARNITURES : require('./garnitures.js'));
+})(typeof GARNITURES !== 'undefined' ? GARNITURES : require('./garnitures.js'), typeof OBSTACLES !== 'undefined' ? OBSTACLES : require('./obstacles.js'));
 if (typeof module !== 'undefined') module.exports = AMENAGER;

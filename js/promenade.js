@@ -1,6 +1,6 @@
 // Marche libre sur une ile : deplacement, bandes en ronde, lieux a examiner, portes, dialogues. Sert a l'Aventure et a la campagne.
 // `jeu` relie la marche aux regles : voir creer(). Les calculs de trajet sont dans js/marche.js, la boite de dialogue dans js/parole.js.
-var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN) {
+var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS) {
   'use strict';
 
   const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
@@ -17,7 +17,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   const completer = (jeu) => ({
     enPartance: () => false,
     passe: (a, b) => jeu.libre(b.x, b.y), cheminVers: (de, vers) => jeu.chemin(de, vers), touchable: (o) => o.genre !== 'bande' && jeu.visible(o) && !(o.genre === 'coffre' && jeu.ouvert(o)),
-    visage: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', ...jeu,
+    visage: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], ...jeu,
   });
 
   /**
@@ -54,7 +54,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
         if (!habitant) marques.push({ x: o.x, y: o.y, texte: pres ? D.PERSOS[id].nom : '?', taille: pres ? 20 : 30, couleur: '#8fd3c8', ...dessus });
         else if (signe) marques.push({ x: o.x, y: o.y, texte: signe, taille: 34, couleur: signe === '!' ? '#ffd76a' : '#8fd3c8', ...dessus }); if (habitant && pres) marques.push({ x: o.x, y: o.y, texte: nom, taille: 17, couleur: '#fff6dc', haut: signe ? haut + 0.6 : haut });
       });
-      const q = P.arbitre.photo(P.ici), { etats } = P.recense;
+      acteurs.push(...FLANEURS.acteurs(P.passants, P.horloges, P.ici, !ctx.animees() || P.boite.ouverte())); const q = P.arbitre.photo(P.ici), { etats } = P.recense;
       return { heros: P.ici, acteurs: q.acteurs.length ? [...acteurs, ...q.acteurs] : acteurs, etats, marques, sols: q.sols, jets: q.jets, but: P.but, calme: !ctx.animees(), proche: muet, penche: P.recense.penche };
     }
     /** Petite fleche vers la quete suivie : au-dessus de la cible, ou au bord de l'ecran si elle est loin. */
@@ -173,11 +173,11 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
     function ouvrir(annonce) {
       fermer(); const ile = jeu.ile(), poses = decors(jeu.lire().objets), moteur = ctx.moteur(), arret = new AbortController(), pos = jeu.pos(); mettreAir();
       const vue = (moteur.explorer || ILE2D.creer)(ile, poses, jeu.graine()), arbitre = ARBITRE.creer(jeu, (r) => appliquer(r, { cle: 'epreuve' })), page = dresser(ile, vue); vue.toile.focus({ preventScroll: true });
-      const moi = { vue, ...page, arbitre, arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
+      const moi = { vue, ...page, arbitre, arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null, passants: [], horloges: {} }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
       P = moi;
-      ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
+      ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); moi.passants = jeu.passants(moi.recense.gens.map((g) => g.id)); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
       const pas = (ms) => {
-        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
+        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; if (ctx.animees()) moi.horloges = FLANEURS.avancer(moi.passants, moi.horloges, dt, moi.ici); suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
         if (P !== moi) return; majInvite(); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
       }; requestAnimationFrame(pas);
     }
@@ -192,4 +192,4 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   }
 
   return { creer, decors };
-})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN);
+})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS);

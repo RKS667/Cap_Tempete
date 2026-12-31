@@ -1,61 +1,3 @@
-// Les fenetres des grands batiments : un cadre taille, des carreaux qui prennent le ciel le jour et la lumiere des lampes la nuit, un appui en relief. Globale CROISEES3D.
-var CROISEES3D = (function (T, X, K, B) {
-  'use strict';
-
-  const { bloc, groupe, couleur } = K, PX = 32, PETITE = 0.24; // PETITE : en dessous, une fenetre n'a ni rideau ni linteau
-  const CADRES = { pierre: ['#4a453f', '#7d7468', '#b0a592'], gres: ['#7c5a38', '#b88c5c', '#ecd0a0'], marbre: ['#6c7080', '#a8aeb8', '#f0f2ee'], bois: ['#3a2620', '#6b4630', '#a4744c'], sombre: ['#14121a', '#2a2632', '#4c4656'], laque: ['#5c1c1c', '#9c342c', '#d8644c'], or: ['#7a5420', '#c08c34', '#f4d47c'], fer: ['#22262e', '#48505c', '#8a949e'], cire: ['#7c6c98', '#b0a4c8', '#ece6f6'], creme: ['#c08c98', '#f0ccd0', '#fff6f0'], nuit: ['#1c2438', '#3a4a64', '#74889c'] };
-  const JOUR = ['#1f3444', '#35566a', '#5b8799', '#93bdc8', '#dff2f2'], PAPIER = ['#b89c70', '#dcc498', '#f2e2ba', '#fbf4dc'], TROU = ['#0b0a10', '#15131c', '#221f2b', '#35303c'];
-  const LUEURS = { chaude: ['#6e3a18', '#b86c26', '#eda545', '#ffd484', '#fff3c8'], violette: ['#3c2458', '#6c4894', '#a884cc', '#d8bcf0', '#fbf0ff'], braise: ['#5c180c', '#a83814', '#ee7426', '#ffb458', '#ffe9ac'], mer: ['#184458', '#2c7890', '#58b4c4', '#a8e4e4', '#f0fffa'], froide: ['#283c60', '#4c6c98', '#88acd0', '#c4e0f4', '#ffffff'] };
-
-  /** Chaque forme dit si un pixel est dans l'ouverture ; m : l'epaisseur de cadre a retirer. */
-  const FORMES = {
-    droite: (x, y, L, H, m) => x >= m && x <= L - m && y >= m && y <= H - m,
-    arche: (x, y, L, H, m) => (y < L / 2 ? Math.hypot(x - L / 2, y - L / 2) <= L / 2 - m : x >= m && x <= L - m && y <= H - m),
-    ogive: (x, y, L, H, m) => { const h = L * 0.866; return y < h ? Math.hypot(x, y - h) <= L - m && Math.hypot(x - L, y - h) <= L - m : x >= m && x <= L - m && y <= H - m; },
-    ronde: (x, y, L, H, m) => Math.hypot((x - L / 2) / (L / 2 - m), (y - H / 2) / (H / 2 - m)) <= 1,
-  };
-  const trame = (r, v, x, y) => r[Math.max(0, Math.min(r.length - 1, Math.round(v * (r.length - 1) + X.BAYER[(y & 3) * 4 + (x & 3)] * 0.6)))];
-
-  /** Ce qu'on voit dans le cadre. (x, y) : le pixel, l et h : la taille de la vitre. Renvoie [teinte, brille]. */
-  const DEDANS = {
-    vitre({ l, h, allumee, lueur, tons, graine, rideau }) {
-      const nx = Math.max(1, Math.round(l / 8)), ny = Math.max(1, Math.round(h / 10)), coupe = (v, n, t) => n > 1 && Array.from({ length: n - 1 }, (_, i) => Math.round((i + 1) * t / n) - 1).includes(v), d = X.des(graine + 7), par = Array.from({ length: nx * ny }, () => d());
-      return (x, y) => {
-        if (coupe(x, nx, l) || coupe(y, ny, h)) return [tons[0], false]; const u = (x + 0.5) / l, v = (y + 0.5) / h, k = par[Math.min(ny - 1, Math.floor(v * ny)) * nx + Math.min(nx - 1, Math.floor(u * nx))];
-        if (allumee) { const bord = Math.min(u, 1 - u), tissu = rideau && bord < 0.24 - v * 0.05; return [trame(lueur, tissu ? 0.24 + (x % 3 === 0 ? 0.14 : 0) : 0.94 - Math.hypot((u - 0.5) * 0.9, v - 0.6) * 0.62 + (k - 0.5) * 0.12, x, y), true]; }
-        const q = ((x + y * 0.8 + k * 9) % 13) / 13, reflet = q < 0.2 ? 0.34 : q > 0.32 && q < 0.4 ? 0.22 : 0; return [trame(JOUR, 0.5 - v * 0.4 + (k - 0.5) * 0.16 + reflet * (1 - v * 0.55), x, y), false];
-      };
-    },
-    /** Des losanges de verre bleu, sertis de plomb. */
-    losanges: ({ l, h, allumee, lueur, tons }) => (x, y) => ((x + y) % 5 === 0 || (x - y + 500) % 5 === 0 ? [allumee ? tons[0] : '#25405e', false] : allumee ? [trame(lueur, 0.9 - Math.hypot((x + 0.5) / l - 0.5, (y + 0.5) / h - 0.55) * 0.7, x, y), true] : [trame(['#2f5c92', '#4a86c0', '#78b4e0', '#b4dcf4'], 0.86 - (y / h) * 0.6, x, y), false]),
-    papier: ({ l, h, allumee, lueur, tons }) => (x, y) => (x % 6 === 5 || y % 7 === 6 ? [tons[0], false] : allumee ? [trame(lueur, 0.8 - Math.abs((y + 0.5) / h - 0.55) * 0.4, x, y), true] : [trame(PAPIER, 0.86 - (y / h) * 0.4, x, y), false]),
-    /** Une verriere d'atelier : de petits carreaux, dont quelques-uns sont casses. */
-    atelier({ l, allumee, lueur, tons, graine }) { const d = X.des(graine + 23), n = Math.ceil(l / 6), par = Array.from({ length: n * 24 }, () => d()); return (x, y) => { if (x % 6 === 5 || y % 6 === 5) return [tons[0], false]; const k = par[(Math.floor(y / 6) % 24) * n + Math.floor(x / 6)], casse = k < 0.12 && (x % 6) + (y % 6) > 3; if (casse) return [TROU[0], false]; return allumee ? [trame(lueur, 0.5 + (k - 0.4) * 0.5 + (y % 6 < 2 ? 0.14 : 0), x, y), true] : [trame(JOUR, 0.24 + k * 0.4 + ((x + y) % 6 < 2 ? 0.2 : 0), x, y), false]; }; },
-    /** Une ouverture sans vitre : le noir de la piece, et l'epaisseur du mur a gauche et en bas. */
-    vide: ({ l, h, tons }) => (x, y) => (x < Math.max(1, l * 0.12) ? [tons[0], false] : y > h - 2 ? [tons[1], false] : [trame(TROU, 0.1 + (y / h) * 0.6, x, y), false]),
-  };
-  function peindre(L, H, bord, o, seulLueur) {
-    const t = X.creerToile(L, H), c = t.getContext('2d'), forme = FORMES[o.forme], tons = CADRES[o.cadre], voir = DEDANS[o.sorte]({ ...o, l: L - bord * 2, h: H - bord * 2, lueur: LUEURS[o.lueur], tons }); if (seulLueur) { c.fillStyle = '#000'; c.fillRect(0, 0, L, H); }
-    for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
-      const [a, b] = [x + 0.5, y + 0.5]; if (!forme(a, b, L, H, 0)) continue; let ton, brille = false;
-      if (!forme(a, b, L, H, bord)) ton = !forme(a - 1, b, L, H, 0) || !forme(a, b - 1, L, H, 0) ? tons[2] : !forme(a + 1, b, L, H, 0) || !forme(a, b + 1, L, H, 0) || forme(a, b + 1, L, H, bord) ? tons[0] : tons[1]; else [ton, brille] = voir(x - bord, y - bord);
-      if (seulLueur && !brille) continue; c.fillStyle = ton; c.fillRect(x, y, 1, 1);
-    } return t;
-  }
-  /**
-   * Une fenetre de l cases sur h, posee sur un mur : (x, y) est le milieu de son bas, z la face du mur.
-   * forme : droite, arche, ogive ou ronde ; cadre : voir CADRES ; sorte : vitre, losanges, papier, atelier ou vide ; allumee : sans rien dire, elle suit l'heure du lieu ; lueur : voir LUEURS ; appui : false pour ne pas avoir de relief.
-   */
-  function croisee(l, h, x, y, z, { forme = 'droite', cadre = 'pierre', sorte = 'vitre', allumee = B.allumees(), lueur = 'chaude', graine = 0, appui = true, rideau = l >= PETITE * 1.4 } = {}) {
-    const petite = l < PETITE, bord = petite ? 1 : 2, L = Math.round(l * PX) + bord * 2, H = Math.round(h * PX) + bord * 2, o = { forme, cadre, sorte, allumee: allumee && sorte !== 'vide', lueur, graine: graine % 3, rideau }, nom = ['croisee', L, H, ...Object.values(o)].join('_');
-    const m = K.materiau(nom + (B.allumees() ? 'n' : ''), () => new T.MeshLambertMaterial({ map: X.texture(nom, () => peindre(L, H, bord, o, false), { repete: false }), alphaTest: 0.5, ...(o.allumee ? { emissiveMap: X.texture(nom + 'L', () => peindre(L, H, bord, o, true), { repete: false }), emissive: '#ffffff', emissiveIntensity: B.allumees() ? 0.8 : 0.34 } : {}) }));
-    const q = new T.Mesh(K.geo(`croisee${L},${H}`, () => { const g = new T.PlaneGeometry(L / PX, H / PX); g.translate(0, (H / 2 - bord) / PX, 0); return g; }), m), tons = CADRES[cadre], e = petite ? 0.6 : 1; q.position.z = 0.03; q.receiveShadow = true;
-    const relief = !appui || forme === 'ronde' ? [] : [bloc(l + 0.2 * e, 0.07 * e, 0.16 * e, couleur(tons[2]), 0, -0.11 * e, 0.06), ...(forme === 'droite' && !petite ? [bloc(l + 0.2, 0.07, 0.11, couleur(tons[1]), 0, h + 0.05, 0.05)] : [])], g = groupe(q, ...relief); g.position.set(x, y, z); return g;
-  }
-  return { croisee, CADRES, FORMES, LUEURS };
-})(THREE, TEXTURES, KIT, BATI);
-
-;
 // Les drapeaux : une toile qui ondule au vent, plus fort loin du mat, et dont les plis prennent la lumiere. Le mouvement se calcule dans l'image : un drapeau fondu dans le decor ondule quand meme. Globale DRAPEAUX3D.
 var DRAPEAUX3D = (function (T, X, K, B, PAVILLONS) {
   'use strict';
@@ -3381,6 +3323,134 @@ var DECOUPE3D = (function (T, B, AMAS3D, PIERRES3D) {
 })(THREE, BATI, AMAS3D, PIERRES3D);
 
 ;
+// Les obstacles d'un combat, dans la matiere de chaque ile. bloc : plein, il arrete les tirs, il remplit sa case ; abri : une bordure basse, on se tient derriere. Quelle ile a quoi : js/obstacles.js.
+var OBSTACLES3D = (function (K, B, LOGIS, A, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur, globe } = K, { rond, boule, poser } = B, { surface } = LOGIS, { tourner, tour, tube } = A, { oeuf, roc, decoupe } = DECOUPE3D, DROIT = Math.PI / 2, TOUR = Math.PI * 2;
+  const repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i)), enRond = (n, r, f, de = 0) => repeter(n, (i) => { const a = de + i / n * TOUR; return f(Math.cos(a) * r, Math.sin(a) * r, a, i); });
+  const TONS = {
+    bois: ['planche', ['#5c4030', '#7c5a40', '#a07c58', '#c8a47c'], 760], ecorce: ['rondins', ['#3c2a20', '#5a4030', '#7c5a40', '#a07c58'], 761], aubier: ['poli', ['#a88458', '#c4a070', '#dcbc8c', '#f0d8ac'], 762], mousse: ['moellon', ['#3c5040', '#54705a', '#749472', '#a4bc8c'], 763],
+    feuille: ['feuilles', ['#1d3a2b', '#2f5c38', '#4c8444', '#84b458'], 764], racine: ['ecorce', ['#5c4c44', '#7c6a5c', '#a08c78', '#c8b49c'], 765], glace: ['poli', ['#6c9cc4', '#98c4e0', '#c8e4f0', '#ffffff'], 766], neige: ['neige', ['#b8c4dc', '#d4dcec', '#ecf0f8', '#ffffff'], 767],
+    gres: ['blocs', ['#a07c50', '#c09868', '#dcb888', '#f4dcb4'], 768], ruine: ['blocs', ['#5c5c4c', '#7c7c64', '#a09c7c', '#c8c4a0'], 769], or: ['poli', ['#8c6420', '#b88c34', '#dcb454', '#f8e09c'], 770], blanc: ['tole', ['#98a4b8', '#bcc8d8', '#dce4ec', '#fafcff'], 771],
+    sac: ['toile', ['#847454', '#a4946c', '#c4b48c', '#e4d8b4'], 772], tombe: ['moellon', ['#34344c', '#4c4c68', '#6c6c88', '#9c9cb4'], 773], fer: ['tole', ['#2c3038', '#444a54', '#646c78', '#989ca4'], 774], granit: ['blocs', ['#44485c', '#60647a', '#848a9c', '#b4b8c4'], 775],
+    basalte: ['moellon', ['#241c24', '#3a2c34', '#544448', '#786460'], 776], laque: ['planche', ['#2c1c24', '#44282c', '#643838', '#8c5448'], 777], danger: ['rayures', ['#2c2828', '#3c3430', '#d8a430', '#f4cc54'], 778], futur: ['lisse', ['#a8b8c8', '#c8d4e0', '#e4ecf4', '#ffffff'], 779],
+    biscuit: ['crepi', ['#8c5a30', '#b07c44', '#d0a060', '#ecc88c'], 780], rose: ['crepi', ['#c86c88', '#e08ca4', '#f4b4c4', '#ffdce4'], 781], creme: ['lisse', ['#d8c4b4', '#f0e0d0', '#fcf4e8', '#ffffff'], 782], sucre: ['rayures', ['#c02c3c', '#d84454', '#f0e8e4', '#ffffff'], 783],
+    paille: ['chaume', ['#8c7030', '#b09040', '#d4b45c', '#f0dc94'], 784], bambou: ['roseaux', ['#5c6c34', '#7c8c44', '#a0b05c', '#ccd48c'], 785], corail: ['crepi', ['#b04c64', '#d46c7c', '#f0989c', '#ffccc4'], 786], nacre: ['poli', ['#8cb4c4', '#b4d4dc', '#d8ecec', '#ffffff'], 787],
+    recif: ['moellon', ['#3c5074', '#587090', '#7c98b0', '#b0c8d4'], 788], noir: ['moellon', ['#20283c', '#343e58', '#505c78', '#7c88a0'], 789], terre: ['crepi', ['#8c4c34', '#b06844', '#cc885c', '#e8b088'], 790], pierre: ['moellon', ['#5c5450', '#7c726a', '#a09488', '#c8bcac'], 791],
+  };
+  TONS.racine[0] = 'rondins'; // l'ecorce des racines n'est qu'une autre teinte de rondins
+  const m = (nom) => surface(...TONS[nom]), IVOIRE = '#f0e4c4', CORDE = '#c8b080';
+  /** Un bloc pose sur son pied, meme une fois tourne. */
+  const cale = (...x) => groupe(bloc(...x));
+  /** Un cylindre couche d'est en ouest, son bout d'une autre matiere. */
+  const couche = (r, l, matiere, bout) => groupe(tourner(groupe(rond(r, r, l, matiere, 0, -l / 2, 0, 12), ...(bout ? [rond(r * 0.8, r * 0.8, l + 0.02, bout, 0, -l / 2 - 0.01, 0, 12)] : [])), 0, 0, DROIT));
+  /** Trois choses couchees : deux dessous, une dessus. */
+  const pile = (r, faire) => [[r, -r], [r, r], [r * 2.72, 0]].map(([y, z], i) => poser(faire(i), (i - 1) * 0.03, y, z));
+  const chaine = (cle, points) => tube('chaineobs' + cle, points, points.map(() => 0.035), m('fer'), 6), panneau = (r, e, matiere, x, y, z) => poser(tourner(groupe(rond(r, r, e, matiere, 0, -e / 2, 0, 18)), DROIT), x, y, z);
+  const barreaux = (n, h, matiere) => repeter(n, (i) => { const x = -0.42 + i * 0.84 / (n - 1); return groupe(rond(0.022, 0.022, h, matiere, x, 0, 0, 6), rond(0.003, 0.04, 0.11, matiere, x, h, 0, 6)); });
+
+  const FAMILLES = {
+    caisses: { bloc: (n) => K.pileCaisses(n), abri: () => K.barricade() },
+    rondins: {
+      bloc: () => groupe(...pile(0.215, () => couche(0.215, 0.9, m('ecorce'), m('aubier'))), poser(oeuf(0.13, m('feuille'), [1.2, 0.6, 1]), 0.3, 0.06, 0.42)),
+      abri: () => groupe(...[-0.4, 0, 0.4].map((x) => rond(0.055, 0.065, 0.5, m('ecorce'), x, 0, 0, 8)), poser(couche(0.05, 0.96, m('ecorce'), m('aubier')), 0, 0.17, 0.05), poser(couche(0.05, 0.96, m('ecorce'), m('aubier')), 0, 0.37, 0.05)),
+    },
+    jungle: {
+      bloc: () => groupe(roc(0.4, m('mousse'), [1.04, 1.16, 0.96], -0.04, 0.38, -0.02), roc(0.22, m('mousse'), [1, 1, 1], 0.28, 0.18, 0.28, 2), oeuf(0.21, m('feuille'), [1.3, 0.6, 1.1], -0.04, 0.84, -0.04), oeuf(0.13, m('feuille'), [1.1, 0.9, 1], -0.27, 0.12, 0.3)),
+      abri: () => groupe(poser(couche(0.15, 0.94, m('ecorce'), m('aubier')), 0, 0.15, 0), oeuf(0.16, m('feuille'), [1.5, 0.5, 0.8], -0.16, 0.31, 0), rond(0.03, 0.04, 0.12, couleur(IVOIRE), 0.24, 0.27, 0.02, 8), oeuf(0.09, couleur('#d8503c'), [1, 0.6, 1], 0.24, 0.4, 0.02), rond(0.022, 0.03, 0.08, couleur(IVOIRE), 0.36, 0.27, 0.04, 8), oeuf(0.06, couleur('#d8503c'), [1, 0.6, 1], 0.36, 0.36, 0.04)),
+    },
+    mangrove: {
+      bloc: () => groupe(rond(0.2, 0.3, 0.72, m('racine'), 0, 0.04, 0, 12), ...enRond(6, 1, (x, z, a, i) => tube('racineobs' + i, [[x * 0.12, 0.62, z * 0.12], [x * 0.3, 0.42, z * 0.3], [x * 0.38, 0.16, z * 0.38], [x * 0.46, -0.04, z * 0.46]], [0.1, 0.09, 0.07, 0.05], m('racine'), 7), 0.4), oeuf(0.24, m('feuille'), [1.3, 0.5, 1.3], 0, 0.8, 0), boule(0.17, globe('#c8f4ff', 0.5), 0.3, 0.82, 0.2)),
+      abri: () => groupe(tube('racinebas1', [[-0.48, -0.03, 0], [-0.26, 0.34, 0], [0.02, 0.26, 0.02], [0.24, -0.03, 0.02]], [0.06, 0.08, 0.08, 0.06], m('racine'), 8), tube('racinebas2', [[-0.12, -0.03, 0.05], [0.12, 0.3, 0.04], [0.34, 0.4, 0], [0.48, -0.03, 0]], [0.05, 0.07, 0.07, 0.05], m('racine'), 8), boule(0.09, globe('#c8f4ff', 0.5), -0.2, 0.5, 0)),
+    },
+    glace: {
+      bloc: () => groupe(poser(tourner(cale(0.5, 0.48, 0.52, m('glace')), 0, 0.08), -0.2, 0, 0.02), poser(tourner(cale(0.42, 0.42, 0.46, m('glace')), 0, -0.2), 0.26, 0, 0.06), poser(tourner(cale(0.44, 0.4, 0.42, m('glace')), 0, 0.42), -0.04, 0.47, 0), bloc(0.42, 0.06, 0.4, m('neige'), -0.04, 0.86, 0), oeuf(0.2, m('neige'), [1.6, 0.5, 1], -0.16, 0.04, 0.32)),
+      abri: () => groupe(bloc(0.96, 0.24, 0.17, m('neige')), ...[-0.34, 0, 0.34].map((x, i) => poser(tourner(cale(0.24, 0.18, 0.15, m(i === 1 ? 'glace' : 'neige')), 0, i * 0.1), x, 0.24, 0)), oeuf(0.12, m('neige'), [1.7, 0.6, 0.8], 0.2, 0.03, 0.08)),
+    },
+    gres: {
+      bloc: () => groupe(rond(0.36, 0.37, 0.42, m('gres'), -0.05, 0, -0.02, 16), rond(0.4, 0.4, 0.07, m('gres'), -0.05, 0.42, -0.02, 16), poser(tourner(rond(0.31, 0.33, 0.38, m('gres'), 0, 0, 0, 16), 0.07, 0, -0.1), -0.02, 0.5, 0), oeuf(0.2, surface('sable', ['#b08850', '#cca468', '#e4c48c', '#f4dcac'], 792), [1.5, 0.5, 1], 0.22, 0.02, 0.32)),
+      abri: () => groupe(...[-0.33, 0, 0.33].map((x, i) => bloc(0.31, 0.22, 0.17, m('gres'), x, 0, i === 1 ? 0.01 : 0)), poser(tourner(cale(0.34, 0.19, 0.15, m('gres')), 0, 0.06), -0.22, 0.22, 0), poser(tourner(cale(0.26, 0.15, 0.15, m('gres')), 0, -0.12), 0.26, 0.22, 0)),
+    },
+    nuage: {
+      bloc: () => { const c = m('neige'); return groupe(...[[0.28, -0.18, 0.24, 0.08], [0.26, 0.2, 0.22, 0.14], [0.27, 0, 0.26, -0.18], [0.27, -0.1, 0.58, 0], [0.22, 0.18, 0.54, 0.02], [0.2, 0.02, 0.86, 0]].map(([r, x, y, z]) => boule(r, c, x, y, z)), poser(tourner(rond(0.09, 0.09, 0.04, m('or'), 0, 0, 0, 14), DROIT), 0.04, 0.5, 0.27)); },
+      abri: () => groupe(...[-0.37, -0.13, 0.12, 0.36].map((x, i) => boule([0.13, 0.18, 0.16, 0.13][i], m('neige'), x, [0.12, 0.17, 0.15, 0.12][i], 0)), ...[-0.24, 0, 0.24].map((x) => boule(0.12, m('neige'), x, 0.32, 0))),
+    },
+    ruine: {
+      bloc: () => groupe(bloc(0.84, 0.44, 0.78, m('ruine')), bloc(0.86, 0.06, 0.8, m('or'), 0, 0.3, 0), poser(tourner(cale(0.56, 0.4, 0.54, m('ruine')), 0, 0.24), -0.06, 0.44, -0.04), oeuf(0.17, m('feuille'), [1.4, 0.5, 1.1], -0.08, 0.85, -0.02), oeuf(0.11, m('feuille'), [1.3, 0.7, 1], 0.25, 0.06, 0.34)),
+      abri: () => groupe(bloc(0.96, 0.22, 0.17, m('ruine')), bloc(0.4, 0.2, 0.16, m('ruine'), -0.24, 0.22, 0), poser(tourner(cale(0.2, 0.13, 0.14, m('ruine')), 0, 0.3), 0.3, 0.22, 0), oeuf(0.11, m('feuille'), [1.6, 0.5, 0.9], 0.08, 0.24, 0.02)),
+    },
+    marine: {
+      bloc: () => groupe(bloc(0.84, 0.5, 0.7, m('blanc')), bloc(0.86, 0.12, 0.72, couleur('#2c5c9c'), 0, 0.19, 0), poser(tourner(groupe(bloc(0.52, 0.38, 0.48, m('blanc')), bloc(0.54, 0.09, 0.5, couleur('#2c5c9c'), 0, 0.14, 0)), 0, 0.22), -0.1, 0.5, 0), oeuf(0.14, m('sac'), [1.3, 0.7, 0.9], 0.28, 0.58, 0.1)),
+      abri: () => groupe(...[-0.32, 0, 0.32].map((x) => oeuf(0.16, m('sac'), [1.1, 0.62, 0.7], x, 0.1, 0)), ...[-0.17, 0.16].map((x) => oeuf(0.16, m('sac'), [1.1, 0.62, 0.68], x, 0.27, 0)), oeuf(0.15, m('sac'), [1.1, 0.6, 0.66], 0, 0.43, 0)),
+    },
+    tombes: {
+      bloc: () => { const dalle = (cle, l, h, e) => decoupe('tombeobs' + cle, [[-l, 0], [l, 0], [l, h * 0.66], [l * 0.72, h * 0.9], [0, h], [-l * 0.72, h * 0.9], [-l, h * 0.66]], e, m('tombe')); return groupe(bloc(0.88, 0.16, 0.62, m('tombe'), 0, 0, -0.02), poser(tourner(dalle('a', 0.33, 0.92, 0.24), -0.04, 0, 0.04), -0.06, 0.14, -0.06), bloc(0.06, 0.34, 0.03, couleur('#c4c4d8'), -0.08, 0.48, 0.09), bloc(0.22, 0.06, 0.03, couleur('#c4c4d8'), -0.08, 0.65, 0.09), poser(tourner(dalle('b', 0.17, 0.44, 0.13), 0.02, -0.3, -0.12), 0.3, 0.02, 0.28), oeuf(0.13, m('mousse'), [1.4, 0.5, 1], -0.28, 0.16, 0.24)); },
+      abri: () => groupe(bloc(0.96, 0.12, 0.17, m('tombe')), poser(groupe(...barreaux(7, 0.32, m('fer'))), 0, 0.12, 0), bloc(0.94, 0.035, 0.04, m('fer'), 0, 0.34, 0)),
+    },
+    prison: {
+      bloc: () => groupe(bloc(0.86, 0.5, 0.78, m('granit')), poser(tourner(cale(0.6, 0.4, 0.58, m('granit')), 0, 0.2), -0.05, 0.5, -0.02), ...[-0.26, 0.26].map((x) => bloc(0.09, 0.52, 0.81, m('fer'), x, 0, 0)), chaine('bloc', [[-0.4, 0.5, 0.3], [-0.2, 0.36, 0.44], [0.05, 0.3, 0.45], [0.26, 0.42, 0.43], [0.42, 0.52, 0.28]]), boule(0.1, m('fer'), 0.38, 0.09, 0.42)),
+      abri: () => groupe(...[-0.32, 0.02, 0.34].map((x, i) => bloc(0.31, [0.34, 0.26, 0.38][i], 0.17, m('granit'), x, 0, 0)), chaine('abri', [[-0.46, 0.34, 0.09], [-0.2, 0.2, 0.12], [0.1, 0.17, 0.12], [0.34, 0.36, 0.1], [0.46, 0.2, 0.1]])),
+    },
+    lave: {
+      bloc: () => groupe(...[[0, -0.08, 0.98, 0.21], [-0.27, 0.06, 0.66, 0.19], [0.27, 0, 0.74, 0.19], [0.06, 0.27, 0.46, 0.18], [-0.2, 0.32, 0.26, 0.14]].map(([x, z, h, r]) => rond(r * 0.96, r, h, m('basalte'), x, 0, z, 6)), ...[[-0.1, 0.2, 0.3], [0.18, 0.18, 0.34], [-0.3, 0.27, 0.2]].map(([x, z, h]) => bloc(0.035, h, 0.03, lueur('#ff7a2c', 1.5), x, 0.02, z))),
+      abri: () => groupe(...repeter(5, (i) => rond(0.105, 0.11, [0.32, 0.44, 0.3, 0.4, 0.28][i], m('basalte'), -0.38 + i * 0.19, 0, 0, 6)), ...[-0.28, 0.1].map((x) => bloc(0.03, 0.2, 0.03, lueur('#ff7a2c', 1.5), x, 0.02, 0.09))),
+    },
+    oni: {
+      bloc: () => groupe(bloc(0.84, 0.54, 0.7, m('laque')), ...[-0.3, 0.3].map((x) => bloc(0.08, 0.57, 0.73, m('fer'), x, 0, 0)), bloc(0.87, 0.07, 0.73, m('fer'), 0, 0.5, 0), poser(couche(0.2, 0.6, m('laque'), couleur('#b83830')), 0, 0.76, -0.02), ...[-0.2, 0.2].map((x) => poser(couche(0.21, 0.05, m('or')), x, 0.76, -0.02)), ...[-1, 1].map((s) => tube('corneobs' + s, [[s * 0.3, 0.4, 0.35], [s * 0.4, 0.5, 0.46], [s * 0.38, 0.7, 0.48]], [0.07, 0.05, 0.012], couleur(IVOIRE), 8))),
+      abri: () => groupe(...repeter(6, (i) => tourner(groupe(rond(0.055, 0.06, 0.36 + (i % 2) * 0.08, m('laque'), 0, 0, 0, 8), rond(0.004, 0.055, 0.13, couleur(IVOIRE), 0, 0.36 + (i % 2) * 0.08, 0, 8)), 0.14)).map((q, i) => poser(q, -0.4 + i * 0.16, 0, -0.03)), poser(couche(0.028, 0.96, couleur('#b83830')), 0, 0.22, 0.08)),
+    },
+    labo: {
+      bloc: () => groupe(...[[-0.23, -0.14, '#7cf0a0'], [0.24, -0.1, '#ff6c9c'], [0, 0.24, '#7cf0a0']].map(([x, z, t], i) => groupe(rond(0.21, 0.21, 0.66, m('fer'), x, 0, z, 16), rond(0.217, 0.217, 0.13, m('danger'), x, 0.28, z, 16), ...[0.06, 0.56].map((y) => rond(0.225, 0.225, 0.04, m('fer'), x, y, z, 16)), rond(0.13, 0.13, 0.03, lueur(t, 1.1), x, 0.66, z, 14))), poser(couche(0.17, 0.5, m('danger'), m('fer')), 0, 0.86, -0.06)),
+      abri: () => groupe(bloc(0.96, 0.15, 0.06, m('danger'), 0, 0.28, 0.02), bloc(0.96, 0.09, 0.05, m('danger'), 0, 0.09, 0.02), ...[-0.4, 0.4].map((x) => groupe(bloc(0.07, 0.46, 0.1, m('fer'), x, 0, 0), boule(0.05, lueur('#ff5c5c', 1.3), x, 0.51, 0)))),
+    },
+    futur: {
+      bloc: () => groupe(tour('capsuleobs', [[0.4, 0], [0.44, 0.08], [0.44, 0.5], [0.4, 0.62], [0.3, 0.76], [0.14, 0.84], [0.001, 0.86]], m('futur'), 22), rond(0.45, 0.45, 0.045, lueur('#6cf0ff', 1.3), 0, 0.42, 0, 22), rond(0.46, 0.46, 0.05, couleur('#e88cb4'), 0, 0.06, 0, 22), poser(tourner(rond(0.13, 0.13, 0.04, lueur('#6cf0ff', 1.1), 0, 0, 0, 18), DROIT), 0, 0.24, 0.42), rond(0.012, 0.012, 0.2, m('fer'), 0, 0.84, 0, 6), boule(0.045, lueur('#ff9cf0', 1.3), 0, 1.06, 0)),
+      abri: () => groupe(...[-0.42, 0.42].map((x) => tour('borneobs', [[0.075, 0], [0.08, 0.05], [0.06, 0.4], [0.03, 0.48], [0.001, 0.49]], m('futur'), 14)).map((q, i) => poser(q, i ? 0.4 : -0.4, 0, 0)), ...[0.12, 0.24, 0.36].map((y) => bloc(0.74, 0.03, 0.03, lueur('#6cf0ff', 1.3), 0, y, 0))),
+    },
+    gateau: {
+      bloc: () => groupe(rond(0.42, 0.42, 0.3, m('biscuit'), 0, 0, 0, 20), rond(0.445, 0.44, 0.09, m('creme'), 0, 0.27, 0, 20), rond(0.32, 0.32, 0.28, m('rose'), 0, 0.36, 0, 18), rond(0.345, 0.34, 0.08, m('creme'), 0, 0.62, 0, 18), ...enRond(6, 0.38, (x, z, a, i) => oeuf(0.065, i % 2 ? couleur('#d8303c') : m('creme'), [1, 1, 1], x, 0.4, z)), ...enRond(5, 0.2, (x, z) => boule(0.06, m('creme'), x, 0.72, z)), oeuf(0.13, couleur('#d8303c'), [1, 1.25, 1], 0, 0.84, 0), oeuf(0.07, couleur('#4c8c3c'), [1.4, 0.4, 1.4], 0, 0.98, 0)),
+      abri: () => groupe(...[-0.24, 0, 0.24].map((x, i) => groupe(poser(tourner(cale(0.22, 0.36, 0.09, m('biscuit')), 0, 0, (i - 1) * -0.03), x, 0, 0), ...[0.09, 0.2, 0.3].map((y) => boule(0.018, couleur('#6c3c1c'), x, y, 0.05)))), ...[-0.42, 0.42].map((x) => rond(0.05, 0.05, 0.46, m('sucre'), x, 0, 0, 10)), bloc(0.8, 0.05, 0.12, m('creme'), 0, 0.35, 0)),
+    },
+    wano: {
+      bloc: () => groupe(...pile(0.215, () => groupe(couche(0.21, 0.86, m('paille'), m('paille')), ...[-0.28, 0, 0.28].map((x) => poser(couche(0.222, 0.05, couleur('#8c6c34')), x, 0, 0))))),
+      abri: () => groupe(...repeter(8, (i) => rond(0.036, 0.036, 0.44 + (i % 2) * 0.05, m('bambou'), -0.42 + i * 0.12, 0, 0, 8)), ...[0.13, 0.33].map((y) => poser(couche(0.028, 0.96, m('bambou')), 0, y, 0.045)), ...[-0.3, 0.06, 0.42].map((x) => bloc(0.05, 0.07, 0.1, couleur('#5c3c28'), x, 0.3, 0.03))),
+    },
+    geant: {
+      bloc: () => { const fer = m('fer'); return groupe(rond(0.42, 0.45, 0.7, m('ecorce'), 0, 0, -0.04, 16), rond(0.36, 0.36, 0.03, m('aubier'), 0, 0.7, -0.04, 16), rond(0.2, 0.2, 0.035, m('bois'), 0, 0.7, -0.04, 14), poser(tourner(groupe(panneau(0.3, 0.07, couleur('#b8443c'), 0, 0, 0), panneau(0.32, 0.05, fer, 0, 0, -0.01), panneau(0.09, 0.13, m('or'), 0, 0, 0.01), bloc(0.56, 0.05, 0.02, couleur(IVOIRE), 0, -0.025, 0.04)), -0.16), -0.06, 0.32, 0.45), poser(tourner(groupe(rond(0.03, 0.035, 0.6, m('bois'), 0, 0, 0, 8), decoupe('hacheobs', [[0.02, 0.42], [0.26, 0.32], [0.3, 0.52], [0.26, 0.7], [0.02, 0.58]], 0.05, fer)), 0, 0.3, 0.24), 0.1, 0.62, -0.06)); },
+      abri: () => groupe(...[['#b8443c', -0.31], ['#3c6ca4', 0], ['#d8a43c', 0.31]].map(([t, x]) => groupe(panneau(0.17, 0.05, couleur(t), x, 0.21, 0.01), panneau(0.182, 0.035, m('fer'), x, 0.21, 0), panneau(0.05, 0.09, m('or'), x, 0.21, 0.02))), poser(couche(0.035, 0.96, m('ecorce')), 0, 0.42, -0.02), ...[-0.44, 0.44].map((x) => rond(0.035, 0.04, 0.46, m('ecorce'), x, 0, -0.02, 8))),
+    },
+    jouets: {
+      bloc: () => { const cube = (c, t, d) => groupe(bloc(c, c, c, couleur(t)), bloc(c * 0.7, c * 0.7, c + 0.02, couleur(d), 0, c * 0.15, 0), bloc(c + 0.02, c * 0.7, c * 0.7, couleur(d), 0, c * 0.15, 0)); return groupe(poser(tourner(cube(0.46, '#c8443c', '#f0d890'), 0, 0.1), -0.22, 0, 0), poser(tourner(cube(0.42, '#3c7cb4', '#f4ecd8'), 0, -0.16), 0.25, 0, 0.06), poser(tourner(cube(0.38, '#e0a838', '#fff4d8'), 0, 0.4), -0.02, 0.46, 0.02), boule(0.13, couleur('#4ca46c'), 0.3, 0.55, 0.1), oeuf(0.13, couleur('#e87ca0'), [1, 1, 1], 0.02, 0.13, 0.38)); },
+      abri: () => groupe(bloc(0.94, 0.2, 0.17, m('terre')), bloc(0.96, 0.05, 0.19, m('terre'), 0, 0.18, 0), ...[-0.27, 0, 0.27].map((x) => oeuf(0.12, m('feuille'), [1.1, 0.7, 0.8], x, 0.27, 0)), ...[-0.36, -0.16, 0.06, 0.26, 0.4].map((x, i) => groupe(poser(tourner(rond(0.07, 0.07, 0.025, couleur(i % 2 ? '#f08c3c' : '#f8cc3c'), 0, 0, 0, 10), 1.1), x, 0.38 + (i % 2) * 0.05, 0.05), boule(0.032, couleur('#6c3c1c'), x, 0.4 + (i % 2) * 0.05, 0.07)))),
+    },
+    corail: {
+      bloc: () => { const branche = (cle, x, z, h, t) => groupe(...[[0, 0, 1], [-0.16, 0.05, 0.74], [0.16, -0.04, 0.8]].map(([a, b, k], i) => tube(`corailobs${cle}${i}`, [[x, 0.3, z], [x + a * 0.5, 0.3 + h * k * 0.5, z + b], [x + a, 0.3 + h * k, z + b * 1.4]], [0.06, 0.05, 0.035], t, 7)), ...[[0, 0, 1], [-0.16, 0.05, 0.74], [0.16, -0.04, 0.8]].map(([a, b, k]) => boule(0.05, t, x + a, 0.3 + h * k, z + b * 1.4))); return groupe(roc(0.38, m('recif'), [1.1, 0.72, 1.04], 0, 0.22, 0), branche('a', -0.12, -0.06, 0.66, m('corail')), branche('b', 0.22, 0.06, 0.5, couleur('#f0a044')), branche('c', -0.18, 0.24, 0.32, couleur('#a86cc8')), oeuf(0.13, m('nacre'), [1.1, 0.6, 0.9], 0.24, 0.1, 0.38)); },
+      abri: () => { const coquille = (x, t, s) => groupe(...repeter(5, (i) => { const a = (i - 2) * 0.36; return poser(tourner(oeuf(0.17 * s, t, [0.42, 1.08, 0.36]), 0, 0, -a), x + Math.sin(a) * 0.13 * s, 0.05 + Math.cos(a) * 0.18 * s, 0); }), oeuf(0.07 * s, t, [1.4, 0.8, 0.9], x, 0.05, 0.03)); return groupe(coquille(-0.3, m('corail'), 1), coquille(0.02, m('nacre'), 1.14), coquille(0.33, couleur('#f0b060'), 0.94)); },
+    },
+    epave: {
+      bloc: () => groupe(roc(0.38, m('noir'), [1.08, 1.02, 1], -0.06, 0.32, 0), roc(0.2, m('noir'), [1, 0.9, 1], 0.3, 0.14, 0.28, 2), poser(tourner(rond(0.07, 0.08, 1, m('ecorce'), 0, 0, 0, 10), -0.1, 0, -0.44), -0.02, 0.24, 0.18), poser(tourner(cale(0.14, 0.82, 0.05, m('bois')), -0.16, 0.2, 0.34), 0.16, 0.12, 0.36), tube('cordeobs', [[0.04, 0.46, 0.28], [0.2, 0.5, 0.34], [0.3, 0.68, 0.24], [0.16, 0.66, 0.1]], [0.028, 0.028, 0.028, 0.028], couleur(CORDE), 6)),
+      abri: () => groupe(...repeter(6, (i) => poser(tourner(cale(0.14, [0.34, 0.46, 0.28, 0.42, 0.36, 0.24][i], 0.055, m('bois')), 0, 0, (i % 3 - 1) * 0.07), -0.4 + i * 0.16, 0, 0)), poser(tourner(cale(0.98, 0.08, 0.05, m('ecorce')), 0, 0, 0.05), 0, 0.15, 0.05), roc(0.09, m('noir'), [1.2, 0.9, 1], 0.36, 0.06, 0.08)),
+    },
+    charpente: {
+      bloc: () => groupe(...repeter(5, (k) => groupe(...repeter(3, (i) => { const d = -0.3 + i * 0.3; return k % 2 ? bloc(0.24, 0.13, 0.86, m('bois'), d, k * 0.14, 0) : bloc(0.88, 0.13, 0.24, m('aubier'), 0, k * 0.14, d); }))), poser(tourner(cale(0.9, 0.05, 0.16, m('bois')), 0, 0.5, 0.05), 0, 0.72, 0), poser(couche(0.05, 0.5, couleur(CORDE), couleur('#8c7040')), 0.08, 0.83, 0.02)),
+      abri: () => groupe(bloc(0.96, 0.08, 0.12, m('aubier'), 0, 0.36, 0), ...[-0.34, 0.34].flatMap((x) => [-1, 1].map((s) => poser(tourner(cale(0.07, 0.4, 0.05, m('bois')), s * 0.2, 0, 0), x, 0, -s * 0.08))), bloc(0.7, 0.05, 0.04, m('bois'), 0, 0.15, 0.05), bloc(0.4, 0.04, 0.14, m('bois'), 0.1, 0.44, 0)),
+    },
+    roche: {
+      bloc: () => groupe(roc(0.42, m('pierre'), [1, 1.14, 0.96], -0.05, 0.4, -0.04), roc(0.24, m('pierre'), [1, 0.9, 1], 0.26, 0.18, 0.26, 2), roc(0.15, m('pierre'), [1.1, 0.8, 1], -0.3, 0.1, 0.34, 3)),
+      abri: () => groupe(...[[-0.33, 0.17, 1], [-0.06, 0.2, 2], [0.2, 0.16, 3], [0.4, 0.13, 1]].map(([x, r, s]) => roc(r, m('pierre'), [1, 1.1, 0.62], x, r * 0.86, 0, s))),
+    },
+  };
+  const lire = (famille) => FAMILLES[famille] || FAMILLES.caisses, BIAIS = 0.12;
+  return {
+    FAMILLES: Object.keys(FAMILLES),
+    /** n : son rang sur le terrain ; deux blocs voisins ne sont pas tournes pareil. */
+    bloc: (famille, n = 0) => { const q = lire(famille).bloc(n); q.rotation.y = famille === 'caisses' ? 0 : (n % 3 - 1) * BIAIS; return q; },
+    abri: (famille, n = 0) => lire(famille).abri(n),
+  };
+})(KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D);
+
+;
 // L'elephant qui porte Zou : une peau qui plisse, des pattes plantees dans la mer, une foret et une ville sur le dos. Globale ELEPHANT3D.
 var ELEPHANT3D = (function (T, X, K, B, LOGIS, DECOUPE3D) {
   'use strict';
@@ -6461,7 +6531,32 @@ var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
   /** Un pan du tombeau des rois : des bas-reliefs, et un roi couche debout dans son cercueil d'or. Quatre cases. */
   const fresque_tombeau = ({ teinte = 0 } = {}) => groupe(bloc(4, 3, 0.4, m('gres'), 0, 0, 0), bloc(4.1, 0.26, 0.56, m('or'), 0, 3, 0), ...repeter(3, (i) => { const x = -1.3 + i * 1.3; return i === 1 ? groupe(oeuf(0.42, m('or'), [0.95, 2.4, 0.5], x, 1.2, 0.2), boule(0.24, m('or'), x, 2.2, 0.32), ...[-0.08, 0.08].map((d) => boule(0.035, couleur('#2c4c8c'), x + d, 2.24, 0.54)), ...repeter(4, (k) => bloc(0.6 - k * 0.06, 0.07, 0.05, couleur(k % 2 ? '#2c4c8c' : '#a83c34'), x, 0.6 + k * 0.3, 0.42))) : groupe(...repeter(5, (k) => bloc(0.16 + ((k * 3 + teinte) % 4) * 0.14, 0.13, 0.05, couleur(['#a86c34', '#4c6c8c', '#8c4434'][(k + i + teinte) % 3]), x + ((k * 7) % 3 - 1) * 0.14, 0.5 + k * 0.44, 0.22)), poser(tourner(rond(0.2, 0.2, 0.03, m('or'), 0, 0, 0, 16), Math.PI / 2), x, 2.7, 0.2)); }));
 
-  return { badauds, grande_fontaine, statue_balance, statue_samourai, dolmen, autel_zou, kiosque_macabre, horloge_gare, miroir_brise, noyau_egg, armes_vaincues, grue_udon, puits_wano, sanctuaire_wano, ossements, corail_geant, grand_brasier, cage_gelee, grille_impel, mur_geole, gradins_cote, arcade_arene, mur_tuyaux, cloison_oni, fresque_tombeau };
+  // --- le petit decor, dans la matiere de l'ile ------------------------------------------------------------------------------------------
+  /** Un tas de ce que l'on trouve ici (js/hd/obstacles3d.js) : gateaux, blocs de glace, balles de riz. sorte : la famille. */
+  const amas = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.bloc(sorte, teinte));
+  /** Une bordure basse, dans la meme matiere. */
+  const bordure = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.abri(sorte, teinte));
+  const eclairer = (g, y, teinte, force = 9) => { g.userData.lampe = [0, y, 0.2, teinte, force]; return g; };
+  const LAMPES = {
+    /** Une meduse de verre au bout d'une branche de corail. */
+    meduse: () => eclairer(groupe(rond(0.16, 0.24, 0.16, m('corail'), 0, 0, 0, 10), tube('tigemeduse', [[0, 0.1, 0], [0.1, 0.7, 0], [-0.04, 1.2, 0], [0.06, 1.62, 0]], [0.08, 0.06, 0.05, 0.04], m('corail'), 8), oeuf(0.24, K.globe('#a8ecff', 0.7), [1, 0.72, 1], 0.06, 1.78, 0), ...enRond(5, 0.13, (x, z, a, i) => tube('filmeduse' + i, [[0.06 + x, 1.72, z], [0.06 + x * 1.3, 1.52, z * 1.3], [0.06 + x, 1.34, z]], [0.022, 0.018, 0.008], lueur('#d8f8ff', 0.8), 5))), 1.8, '#9ce8ff'),
+    /** Un sucre d'orge et sa boule de sucre rose. */
+    sucre: () => eclairer(groupe(rond(0.2, 0.24, 0.12, m('creme'), 0, 0, 0, 14), ...repeter(7, (i) => rond(0.055, 0.055, 0.2, couleur(i % 2 ? '#fcf4f0' : '#d83c50'), 0, 0.12 + i * 0.2, 0, 10)), tour('corollesucre', [[0.05, 1.5], [0.2, 1.56], [0.24, 1.64], [0.05, 1.6]], m('creme'), 14), boule(0.2, K.globe('#ffb4d0', 0.75), 0, 1.78, 0), oeuf(0.07, couleur('#d8303c'), [1, 1, 1], 0, 2, 0)), 1.78, '#ffc0d8'),
+    /** Des cristaux de glace qui gardent la lumiere. */
+    cristal: () => eclairer(groupe(roc(0.2, m('glace'), [1.2, 0.5, 1.1], 0, 0.06, 0), ...[[0, 0, 1.5, 0.13, 0], [-0.16, 0.06, 0.9, 0.09, 0.24], [0.17, 0.02, 1.04, 0.09, -0.2], [0.04, 0.16, 0.6, 0.07, -0.06]].map(([x, z, h, r, p]) => poser(tourner(groupe(rond(r * 0.9, r, h * 0.8, m('glace'), 0, 0, 0, 6), rond(0.004, r * 0.9, h * 0.2, lueur('#bce8ff', 1.1), 0, h * 0.8, 0, 6)), 0, 0, p), x, 0, z))), 1.4, '#a8dcff'),
+    /** Un pieu, une vasque de fer, une flamme. */
+    torche: () => eclairer(groupe(rond(0.07, 0.1, 1.3, m('bois'), 0, 0, 0, 8), roc(0.16, m('gres'), [1.3, 0.6, 1.2], 0, 0.06, 0), tour('vasquetorche', [[0.05, 1.24], [0.2, 1.36], [0.24, 1.5], [0.2, 1.5], [0.06, 1.4]], m('fer'), 14), poser(FEUX3D.flamme(0.42), 0, 1.44, 0)), 1.7, '#ffa850'),
+    /** Une colonne blanche au ruban bleu, aux couleurs du Gouvernement. */
+    marine: () => eclairer(groupe(bloc(0.42, 0.14, 0.42, m('blanc'), 0, 0, 0), rond(0.1, 0.13, 1.4, m('blanc'), 0, 0.14, 0, 14), rond(0.125, 0.125, 0.12, couleur('#2c5c9c'), 0, 0.8, 0, 14), bloc(0.34, 0.07, 0.34, m('blanc'), 0, 1.54, 0), bloc(0.24, 0.26, 0.24, lueur('#fff0c4', 1.1), 0, 1.61, 0), ...[-0.13, 0.13].flatMap((x) => [-0.13, 0.13].map((z) => bloc(0.03, 0.26, 0.03, m('fer'), x, 1.61, z))), rond(0.02, 0.24, 0.16, couleur('#2c5c9c'), 0, 1.87, 0, 4)), 1.74, '#ffe8b0'),
+    /** Une bulle de resine prise dans une racine. */
+    bulle: () => eclairer(groupe(tube('racinelampe', [[-0.24, -0.04, 0], [-0.1, 0.5, 0], [0.1, 1, 0], [0.02, 1.5, 0]], [0.12, 0.08, 0.06, 0.035], m('acajou'), 8), tube('racinelampe2', [[0.26, -0.04, 0.06], [0.14, 0.4, 0.02], [0.06, 0.86, 0]], [0.09, 0.06, 0.03], m('acajou'), 7), boule(0.24, K.globe('#fff0b8', 0.7), 0.02, 1.7, 0), boule(0.09, K.globe('#c8f4ff', 0.5), 0.26, 1.96, 0.04)), 1.7, '#fff0b8'),
+    /** Trois globes sur un fer forge, comme au bord des canaux. */
+    canal: () => eclairer(groupe(tour('piedcanal', [[0.2, 0], [0.22, 0.08], [0.1, 0.18], [0.07, 0.4], [0.05, 1.4]], m('fer'), 14), tube('brascanal', [[-0.3, 1.5, 0], [-0.26, 1.34, 0], [0, 1.4, 0], [0.26, 1.34, 0], [0.3, 1.5, 0]], Array(5).fill(0.03), m('fer'), 7), ...[[-0.3, 1.6], [0.3, 1.6], [0, 1.74]].map(([x, y]) => groupe(boule(0.12, K.globe('#ffe8b8', 0.75), x, y, 0), rond(0.02, 0.09, 0.08, m('fer'), x, y + 0.1, 0, 10))), rond(0.03, 0.04, 0.3, m('fer'), 0, 1.38, 0, 8)), 1.66, '#ffe0a8'),
+  };
+  /** La lampe de l'ile, a la place du lampadaire ordinaire. sorte : l'une de LAMPES. */
+  const lampe_ile = ({ sorte = 'torche' } = {}) => LAMPES[sorte]();
+
+  return { amas, bordure, lampe_ile, badauds, grande_fontaine, statue_balance, statue_samourai, dolmen, autel_zou, kiosque_macabre, horloge_gare, miroir_brise, noyau_egg, armes_vaincues, grue_udon, puits_wano, sanctuaire_wano, ossements, corail_geant, grand_brasier, cage_gelee, grille_impel, mur_geole, gradins_cote, arcade_arene, mur_tuyaux, cloison_oni, fresque_tombeau };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D);
 
 ;
@@ -7757,10 +7852,10 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
     yield; const herbes = gazon(R, a, biome, alea); if (herbes) scene.add(herbes); yield; if (!dedans) R.falaises.eboulis().forEach(({ x, y, tour, taille }) => { const q = K.rocher(a.cote, tour, taille); q.position.set(R.versX(x), EAU - 0.12, R.versZ(y)); fixe.add(q); });
 
     lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (R.signe(x, y) !== '=' ) return; const q = ILE3D.ponton(); q.position.set(R.versX(x), 0, R.versZ(y)); q.rotation.y = R.signe(x - 1, y) === '=' || R.signe(x + 1, y) === '=' ? 0 : Math.PI / 2; fixe.add(q); }));
-    const hautes = []; for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else if (m.garni && m.l * m.p >= GRANDE_PIECE) { const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); hautes.push({ g, l: m.l, p: m.p, h: hauteurDe(g) - q.position.y, x, z, y: q.position.y }); } else { degager(q).forEach((o) => scene.add(o)); fixe.add(q); } }
+    const hautes = [], vivants = [], elances = K.groupe(new T.Group()); for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); vivants.push({ g: q, sol: q.position.y }); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else if (m.garni && m.l * m.p >= GRANDE_PIECE) { const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); hautes.push({ g, l: m.l, p: m.p, h: hauteurDe(g) - q.position.y, x, z, y: q.position.y }); } else { const sol = q.position.y; degager(q).forEach((o) => { scene.add(o); vivants.push({ g: o, sol }); }); (hauteurDe(q) - q.position.y < VOILES3D.HAUT ? fixe : elances).add(q); } }
     const plantes = yield* planter(R, a, alea, ile.semis), bosquets = reunir(plantes, coller), grands = plantes.filter((v) => !v.loin && !v.mur).map((v) => ({ ...v, g: gerbe([v.g], coller) })); yield; [...bosquets, ...tapisser(plantes.filter((v) => v.mur), coller)].forEach((g) => scene.add(g)); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: 3.1, x, z, y: q.position.y }); }
     for (const m of lue.meubles) { if (!m.voile) continue; yield; const q = K.groupe(batir(m.meuble, m)), [x, z] = centre(R, m), y = R.sousPieds(m.x, m.y); q.position.set(x, y, z); lampes.push(...eclats(q, null, part)); grands.push({ g: coller(q), l: m.l, p: 1, h: HAUT_CACHETTE, x, z, y }); } grands.push(...hautes); grands.forEach((v) => scene.add(v.g));
-    for (const o of objets) { yield; const modele = modeler(a, o), barque = BARQUES3D.embarcation(o), flotte = barque && R.haut(o.x, o.y) === null; if (!modele) continue; if (barque) BARQUES3D.ranger(R, o, modele); const pose = K.groupe(modele), [x, z] = centre(R, o); pose.position.set(x, altitude(R, o), z); lampes.push(...eclats(pose, o.cle, part)); fumer(pose); const { aplomb } = modele.userData, fond = o.fige && !aplomb, mobiles = fond ? degager(pose) : [], q = fond ? coller(pose) : pose; if (fond) mobiles.forEach((v) => q.add(v)); else mouvants.push(...toursDe(modele).filter((f) => f !== modele.userData.tourner)); if (aplomb) pendus.push(aplomb); q.userData = { ...modele.userData, depart: { x: o.x, y: o.y, px: x, pz: z } }; scene.add(q); poses.set(o.cle, q); if (flotte) vifs.push({ q, u: {}, base: q.position.y, flotte }); } yield; scene.add(coller(fixe)); yield;
+    for (const o of objets) { yield; const modele = modeler(a, o), barque = BARQUES3D.embarcation(o), flotte = barque && R.haut(o.x, o.y) === null; if (!modele) continue; if (barque) BARQUES3D.ranger(R, o, modele); const pose = K.groupe(modele), [x, z] = centre(R, o); pose.position.set(x, altitude(R, o), z); lampes.push(...eclats(pose, o.cle, part)); fumer(pose); const { aplomb } = modele.userData, fond = o.fige && !aplomb, mobiles = fond ? degager(pose) : [], q = fond ? coller(pose) : pose; if (fond) mobiles.forEach((v) => q.add(v)); else mouvants.push(...toursDe(modele).filter((f) => f !== modele.userData.tourner)); if (aplomb) pendus.push(aplomb); q.userData = { ...modele.userData, depart: { x: o.x, y: o.y, px: x, pz: z } }; scene.add(q); poses.set(o.cle, q); if (flotte) vifs.push({ q, u: {}, base: q.position.y, flotte }); } yield; scene.add(coller(fixe), VOILES3D.percer(coller(elances))); yield; // elances : hauts et minces, ils s'effacent quand ils passent devant la camera
 
     const base = jour.soleil.position.clone(), suivre = (x, z) => { const px = Math.round(x * 4) / 4, pz = Math.round(z * 4) / 4; jour.soleil.position.set(base.x + px, base.y, base.z + pz); jour.soleil.target.position.set(px, 0, pz); };
     let eclat = 0; const auVent = grands.filter((v) => v.x === undefined).map((v) => v.g), vivre = dedans || a.ferme ? null : VIE3D.peupler(scene, { cheminees, large: auLarge(largeDe(R), horizon, R), fleurs: fleursDe(R) });
@@ -7769,7 +7864,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
       vifs.forEach(({ q, u, base: y, flotte }, i) => { if (flotte) { q.position.y = y + Math.sin(tt * 1.3 + i * 2) * 0.05; q.rotation.z = Math.sin(tt * 0.9 + i) * 0.03; } danser(u, t, calme); }); poses.forEach((q) => { const u = q.userData; if (u.tourner) u.tourner(tt); if (u.fleche && !calme) u.fleche.scale.setScalar(0.94 + Math.sin(t * 3) * 0.06); danser(u, t, calme); });
     };
     const liberer = () => { scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.dispose(); }); if (horizon) horizon.liberer(); if (mer) { mer.geometry.dispose(); mer.material.uniforms.rive.value.dispose(); mer.material.dispose(); } if (herbes) { herbes.geometry.dispose(); herbes.material.dispose(); } if (vivre) vivre.liberer(); sol.liberer(); cousus.forEach((g) => g.dispose()); poses.forEach((q) => q.userData.liberer && q.userData.liberer()); };
-    return { scene, ambiance: a, poses, grands, pendus, lampes, suivre, animer, liberer, horizon, eclat: () => eclat, fond: dedans ? 0 : R.versZ(R.y0), versX: R.versX, versZ: R.versZ, hauteur: R.sousPieds, surface: R.surface, etages: etagesDe(R), cadre: ile.cadre || cadrer(lue, dedans, ile.pente !== undefined, horizon) };
+    return { scene, ambiance: a, poses, grands, vivants, pendus, lampes, suivre, animer, liberer, horizon, eclat: () => eclat, fond: dedans ? 0 : R.versZ(R.y0), versX: R.versX, versZ: R.versZ, hauteur: R.sousPieds, surface: R.surface, etages: etagesDe(R), cadre: ile.cadre || cadrer(lue, dedans, ile.pente !== undefined, horizon) };
   }
   function danser(u, t, calme) { if (u.flotteur && !calme) u.flotteur.position.y = 0.78 + Math.sin(t * 1.6) * 0.05; }
   /** Un coin de mer au-dessus duquel tournent les oiseaux, ou null. */

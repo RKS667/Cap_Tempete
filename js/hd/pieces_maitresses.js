@@ -105,5 +105,30 @@ var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
   /** Un pan du tombeau des rois : des bas-reliefs, et un roi couche debout dans son cercueil d'or. Quatre cases. */
   const fresque_tombeau = ({ teinte = 0 } = {}) => groupe(bloc(4, 3, 0.4, m('gres'), 0, 0, 0), bloc(4.1, 0.26, 0.56, m('or'), 0, 3, 0), ...repeter(3, (i) => { const x = -1.3 + i * 1.3; return i === 1 ? groupe(oeuf(0.42, m('or'), [0.95, 2.4, 0.5], x, 1.2, 0.2), boule(0.24, m('or'), x, 2.2, 0.32), ...[-0.08, 0.08].map((d) => boule(0.035, couleur('#2c4c8c'), x + d, 2.24, 0.54)), ...repeter(4, (k) => bloc(0.6 - k * 0.06, 0.07, 0.05, couleur(k % 2 ? '#2c4c8c' : '#a83c34'), x, 0.6 + k * 0.3, 0.42))) : groupe(...repeter(5, (k) => bloc(0.16 + ((k * 3 + teinte) % 4) * 0.14, 0.13, 0.05, couleur(['#a86c34', '#4c6c8c', '#8c4434'][(k + i + teinte) % 3]), x + ((k * 7) % 3 - 1) * 0.14, 0.5 + k * 0.44, 0.22)), poser(tourner(rond(0.2, 0.2, 0.03, m('or'), 0, 0, 0, 16), Math.PI / 2), x, 2.7, 0.2)); }));
 
-  return { badauds, grande_fontaine, statue_balance, statue_samourai, dolmen, autel_zou, kiosque_macabre, horloge_gare, miroir_brise, noyau_egg, armes_vaincues, grue_udon, puits_wano, sanctuaire_wano, ossements, corail_geant, grand_brasier, cage_gelee, grille_impel, mur_geole, gradins_cote, arcade_arene, mur_tuyaux, cloison_oni, fresque_tombeau };
+  // --- le petit decor, dans la matiere de l'ile ------------------------------------------------------------------------------------------
+  /** Un tas de ce que l'on trouve ici (js/hd/obstacles3d.js) : gateaux, blocs de glace, balles de riz. sorte : la famille. */
+  const amas = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.bloc(sorte, teinte));
+  /** Une bordure basse, dans la meme matiere. */
+  const bordure = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.abri(sorte, teinte));
+  const eclairer = (g, y, teinte, force = 9) => { g.userData.lampe = [0, y, 0.2, teinte, force]; return g; };
+  const LAMPES = {
+    /** Une meduse de verre au bout d'une branche de corail. */
+    meduse: () => eclairer(groupe(rond(0.16, 0.24, 0.16, m('corail'), 0, 0, 0, 10), tube('tigemeduse', [[0, 0.1, 0], [0.1, 0.7, 0], [-0.04, 1.2, 0], [0.06, 1.62, 0]], [0.08, 0.06, 0.05, 0.04], m('corail'), 8), oeuf(0.24, K.globe('#a8ecff', 0.7), [1, 0.72, 1], 0.06, 1.78, 0), ...enRond(5, 0.13, (x, z, a, i) => tube('filmeduse' + i, [[0.06 + x, 1.72, z], [0.06 + x * 1.3, 1.52, z * 1.3], [0.06 + x, 1.34, z]], [0.022, 0.018, 0.008], lueur('#d8f8ff', 0.8), 5))), 1.8, '#9ce8ff'),
+    /** Un sucre d'orge et sa boule de sucre rose. */
+    sucre: () => eclairer(groupe(rond(0.2, 0.24, 0.12, m('creme'), 0, 0, 0, 14), ...repeter(7, (i) => rond(0.055, 0.055, 0.2, couleur(i % 2 ? '#fcf4f0' : '#d83c50'), 0, 0.12 + i * 0.2, 0, 10)), tour('corollesucre', [[0.05, 1.5], [0.2, 1.56], [0.24, 1.64], [0.05, 1.6]], m('creme'), 14), boule(0.2, K.globe('#ffb4d0', 0.75), 0, 1.78, 0), oeuf(0.07, couleur('#d8303c'), [1, 1, 1], 0, 2, 0)), 1.78, '#ffc0d8'),
+    /** Des cristaux de glace qui gardent la lumiere. */
+    cristal: () => eclairer(groupe(roc(0.2, m('glace'), [1.2, 0.5, 1.1], 0, 0.06, 0), ...[[0, 0, 1.5, 0.13, 0], [-0.16, 0.06, 0.9, 0.09, 0.24], [0.17, 0.02, 1.04, 0.09, -0.2], [0.04, 0.16, 0.6, 0.07, -0.06]].map(([x, z, h, r, p]) => poser(tourner(groupe(rond(r * 0.9, r, h * 0.8, m('glace'), 0, 0, 0, 6), rond(0.004, r * 0.9, h * 0.2, lueur('#bce8ff', 1.1), 0, h * 0.8, 0, 6)), 0, 0, p), x, 0, z))), 1.4, '#a8dcff'),
+    /** Un pieu, une vasque de fer, une flamme. */
+    torche: () => eclairer(groupe(rond(0.07, 0.1, 1.3, m('bois'), 0, 0, 0, 8), roc(0.16, m('gres'), [1.3, 0.6, 1.2], 0, 0.06, 0), tour('vasquetorche', [[0.05, 1.24], [0.2, 1.36], [0.24, 1.5], [0.2, 1.5], [0.06, 1.4]], m('fer'), 14), poser(FEUX3D.flamme(0.42), 0, 1.44, 0)), 1.7, '#ffa850'),
+    /** Une colonne blanche au ruban bleu, aux couleurs du Gouvernement. */
+    marine: () => eclairer(groupe(bloc(0.42, 0.14, 0.42, m('blanc'), 0, 0, 0), rond(0.1, 0.13, 1.4, m('blanc'), 0, 0.14, 0, 14), rond(0.125, 0.125, 0.12, couleur('#2c5c9c'), 0, 0.8, 0, 14), bloc(0.34, 0.07, 0.34, m('blanc'), 0, 1.54, 0), bloc(0.24, 0.26, 0.24, lueur('#fff0c4', 1.1), 0, 1.61, 0), ...[-0.13, 0.13].flatMap((x) => [-0.13, 0.13].map((z) => bloc(0.03, 0.26, 0.03, m('fer'), x, 1.61, z))), rond(0.02, 0.24, 0.16, couleur('#2c5c9c'), 0, 1.87, 0, 4)), 1.74, '#ffe8b0'),
+    /** Une bulle de resine prise dans une racine. */
+    bulle: () => eclairer(groupe(tube('racinelampe', [[-0.24, -0.04, 0], [-0.1, 0.5, 0], [0.1, 1, 0], [0.02, 1.5, 0]], [0.12, 0.08, 0.06, 0.035], m('acajou'), 8), tube('racinelampe2', [[0.26, -0.04, 0.06], [0.14, 0.4, 0.02], [0.06, 0.86, 0]], [0.09, 0.06, 0.03], m('acajou'), 7), boule(0.24, K.globe('#fff0b8', 0.7), 0.02, 1.7, 0), boule(0.09, K.globe('#c8f4ff', 0.5), 0.26, 1.96, 0.04)), 1.7, '#fff0b8'),
+    /** Trois globes sur un fer forge, comme au bord des canaux. */
+    canal: () => eclairer(groupe(tour('piedcanal', [[0.2, 0], [0.22, 0.08], [0.1, 0.18], [0.07, 0.4], [0.05, 1.4]], m('fer'), 14), tube('brascanal', [[-0.3, 1.5, 0], [-0.26, 1.34, 0], [0, 1.4, 0], [0.26, 1.34, 0], [0.3, 1.5, 0]], Array(5).fill(0.03), m('fer'), 7), ...[[-0.3, 1.6], [0.3, 1.6], [0, 1.74]].map(([x, y]) => groupe(boule(0.12, K.globe('#ffe8b8', 0.75), x, y, 0), rond(0.02, 0.09, 0.08, m('fer'), x, y + 0.1, 0, 10))), rond(0.03, 0.04, 0.3, m('fer'), 0, 1.38, 0, 8)), 1.66, '#ffe0a8'),
+  };
+  /** La lampe de l'ile, a la place du lampadaire ordinaire. sorte : l'une de LAMPES. */
+  const lampe_ile = ({ sorte = 'torche' } = {}) => LAMPES[sorte]();
+
+  return { amas, bordure, lampe_ile, badauds, grande_fontaine, statue_balance, statue_samourai, dolmen, autel_zou, kiosque_macabre, horloge_gare, miroir_brise, noyau_egg, armes_vaincues, grue_udon, puits_wano, sanctuaire_wano, ossements, corail_geant, grand_brasier, cage_gelee, grille_impel, mur_geole, gradins_cote, arcade_arene, mur_tuyaux, cloison_oni, fresque_tombeau };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D);

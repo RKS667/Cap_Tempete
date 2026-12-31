@@ -167,14 +167,14 @@ var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
   }
 
   /** Objets de terrain poses sur l'arene. */
-  function construireTerrain(terrain, a, biome) {
+  function construireTerrain(terrain, a, biome, famille) {
     const g = new T.Group(), M = materiauxBloc(a, biome); g.userData.lampes = []; g.userData.bornes = [];
     Object.entries(terrain).forEach(([cle, type], n) => {
       const [x, y] = cle.split(',').map(Number), wx = x - 3.5, wz = y - 1.5; let o = null;
-      if (type === 'bloc') o = K.pileCaisses(n);
+      if (type === 'bloc') o = OBSTACLES3D.bloc(famille, n);
       if (type === 'baril') o = K.baril();
       if (type === 'borne') { o = K.borne(); g.userData.bornes.push({ x, y, drapeau: o.userData.drapeau }); o.position.set(-0.36, 0, -0.34); }
-      if (type === 'abri') { o = K.barricade(); o.position.z = 0.42; }
+      if (type === 'abri') { o = K.groupe(OBSTACLES3D.abri(famille, n)); o.position.z = 0.42; }
       if (type === 'hauteur') { o = new T.Mesh(K.geo('estrade', () => new T.BoxGeometry(0.96, 0.32, 0.96)), M.dalle[n % 3]); o.position.y = 0.16; o.castShadow = o.receiveShadow = true; o = K.groupe(o); const c = new T.Mesh(plat(), K.materiau('chevron', () => new T.MeshBasicMaterial({ map: X.texture('chevron', X.chevron, { repete: false }), transparent: true, opacity: 0.55, depthWrite: false }))); c.position.y = 0.33; o.add(c); }
       if (type === 'piege') { o = new T.Mesh(plat(), K.materiau('braises', () => new T.MeshLambertMaterial({ map: X.texture('braises', () => X.braises(false)), emissiveMap: X.texture('braisesL', () => X.braises(true)), emissive: '#ffffff', emissiveIntensity: 1.35 }))); o.position.y = 0.012; o = K.groupe(o); g.userData.lampes.push([wx, 0.45, wz]); }
       if (type === 'eau') { o = new T.Mesh(plat(), K.materiau('flots', () => new T.MeshLambertMaterial({ map: X.texture('flots', () => X.flots(false)), emissiveMap: X.texture('flotsL', () => X.flots(true)), emissive: '#ffffff', emissiveIntensity: 1 }))); o.position.y = 0.014; o = K.groupe(o); }

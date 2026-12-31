@@ -112,8 +112,11 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.survol && S.survol.x === x && S.survol.y === y) { trace(c, coins(x, y, 0.02)); c.strokeStyle = '#fff6d8'; c.lineWidth = 3.5; c.stroke(); }
   }
 
-  function dessinerObjet(c, x, y, type) {
-    const m = proj(x, y), z = zoom(y); c.save(); c.translate(m.x, m.y); c.scale(z, z);
+  const PIED = { bloc: 6, abri: 26 }; // ou pose le pied de la photo, sous le milieu de la case
+  /** La photo d'un obstacle, dans la matiere de l'ile (js/obstacles.js). Tant qu'elle n'est pas la, il est dessine en bois. */
+  function photoObstacle(c, famille, type) { const cle = `obstacles.${famille}.${type}`; if (typeof BATI2D === 'undefined' || !BATI2D.prete('obstacles') || !BATI2D.vue(cle)) return false; BATI2D.dessiner(c, cle, 0, PIED[type]); return true; }
+  function dessinerObjet(c, x, y, type, famille) {
+    const m = proj(x, y), z = zoom(y); c.save(); c.translate(m.x, m.y); c.scale(z, z); if (PIED[type] && photoObstacle(c, famille, type)) { c.restore(); return; }
     if (type === 'bloc') {
       c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 12, 56, 15, 0, 0, 7); c.fill();
       [[-46, -44, 48, 54], [4, -36, 44, 46], [-26, -86, 46, 44]].forEach(([bx, by, l, h]) => { c.fillStyle = '#8d6334'; c.fillRect(bx, by, l, h); c.fillStyle = '#a97a43'; c.fillRect(bx + 4, by + 4, l - 8, h - 8); c.strokeStyle = '#5a3c1c'; c.lineWidth = 3; c.strokeRect(bx + 1.5, by + 1.5, l - 3, h - 3); c.beginPath(); c.moveTo(bx + 4, by + 4); c.lineTo(bx + l - 4, by + h - 4); c.stroke(); });
@@ -357,7 +360,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.secousse > 0.4 && !S.calme) c.translate(0, Math.sin(t / 24) * Math.min(3, S.secousse * 0.15)); // battement regulier : un tremblement au hasard donne l'impression que le jeu saccade
     for (let y = 0; y < R.LIGNES; y++) for (let x = 0; x < R.COLS; x++) dessinerCase(c, S, x, y, t);
     dessinerDessous(c, S);
-    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => dessinerObjet(c, x, y, type) }; });
+    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => dessinerObjet(c, x, y, type, S.barrage) }; });
     const persos = S.e.unites.map((u) => ({ z: S.vis[u.uid].y + (S.devant === u.uid ? 30 : 0), f: () => dessinerUnite(c, S, u, t) }));
     [...objets, ...persos].sort((a, b) => a.z - b.z).forEach((o) => o.f());
     dessinerEffets(c, S); dessinerInterface(c, S, lieuDe(S), (f) => f, proj); dessinerAir(c, S, t); c.restore();
@@ -365,7 +368,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
 
   /** Vue classique : meme interface que la vue HD. */
   function creerVue(S, config) {
-    const toile = document.createElement('canvas'); toile.className = 'toile'; toile.width = L * 1.5; toile.height = H * 1.5; const c = toile.getContext('2d'); S.fond = DECORS.fond(config.biome, config.graine, config.livrees);
+    const toile = document.createElement('canvas'); toile.className = 'toile'; toile.width = L * 1.5; toile.height = H * 1.5; const c = toile.getContext('2d'); S.fond = DECORS.fond(config.biome, config.graine, config.livrees); S.barrage = OBSTACLES.famille(config.lieu && config.lieu.ile, config.biome); if (typeof BATI2D !== 'undefined') BATI2D.charger('obstacles');
     return { noeuds: [toile], toile, dessiner: (ms) => { c.setTransform(1.5, 0, 0, 1.5, 0, 0); dessiner(c, S, ms); }, caseSous, uniteSous, tete: lieuDe(S), sol: proj, liberer: () => {} };
   }
 

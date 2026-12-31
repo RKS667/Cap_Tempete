@@ -55,7 +55,7 @@ var BOURG_SABLIER = (function (PLUME) {
       { cle: 'bananawani', genre: 'pnj', x: 14, y: 9, sens: 1, gens: 'bananawani', echelle: 1.1 }, adversaire('croco_seul', 33, 17, { troupe: ['crocodile'], noms: ['Sir Crocodile'], but: 'tenir:3', ensuite: 'alabasta_defaite', gagne: ['croco_tenu'], sens: -1, si: ['cage_ouverte', '!croco_tenu', AVANT] }),
       { cle: 'pell_sable', genre: 'pnj', x: 32, y: 18, sens: -1, si: ['croco_tenu', '!pell_vole', '!' + PELL_BARRE, AVANT], gens: 'pell' }, { cle: 'karoo_sable', genre: 'pnj', x: 32, y: 18, sens: -1, si: ['croco_tenu', '!pell_vole', PELL_BARRE, AVANT], gens: 'karoo' },
       ...CANARDS.dans('rainbase'), coffre('coffre_rainbase', 6, 17)],
-    meubles: [{ meuble: 'grand_palmier', x: 12, y: 18 }, { meuble: 'grand_palmier', x: 28, y: 18 }, { meuble: 'lampadaire', x: 17, y: 13 }, { meuble: 'lampadaire', x: 22, y: 13 }, { meuble: 'parasol', x: 14, y: 20 }, { meuble: 'parasol', x: 25, y: 20 }],
+    meubles: [{ meuble: 'grand_palmier', x: 12, y: 18 }, { meuble: 'grand_palmier', x: 28, y: 18 }, { meuble: 'lampadaire', x: 17, y: 13 }, { meuble: 'lampadaire', x: 22, y: 13 }, { meuble: 'parasol', x: 14, y: 21 }, { meuble: 'parasol', x: 25, y: 21 }],
   });
   // La capitale : une ville sur un socle, un grand escalier, une tour, et un palais tout au fond.
   const alubarna = desert({

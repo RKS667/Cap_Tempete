@@ -317,8 +317,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const theatreDe = ({ lieu, biome, graine }) => lieu || (AMBIANCES[biome].navire ? null : LIEUX_LIBRES.theatre(biome, graine));
   /** Le decor d'un combat, par morceaux : le vrai lieu si on le connait (lieu : voir ARENE3D), sinon un vrai lieu du meme climat, sinon le pont d'un navire. cases : faux pour un fond de menu, ou l'on ne se bat pas. */
   function* dresserDecor({ lieu, biome, graine, livrees, cases }, terrain) {
-    const ou = theatreDe({ lieu, biome, graine }); if (ou) { try { const d = yield* ARENE3D.dresser(ou, graine, { terrain, cases }); if (d) return d; } catch (err) { console.warn('Arene du lieu impossible, retour au decor du climat', err); } }
-    const d = DECOR3D.construire(biome, graine, { terrain, livrees }); return { ...d, nom: biome, mare: DECOR3D.MARE, feux: d.lampes.map((p) => [p, '#ffb45e', 9]) };
+    const ou = theatreDe({ lieu, biome, graine }), barrage = OBSTACLES.famille(ou && ou.ile, biome); if (ou) { try { const d = yield* ARENE3D.dresser(ou, graine, { terrain, cases }); if (d) return { ...d, barrage }; } catch (err) { console.warn('Arene du lieu impossible, retour au decor du climat', err); } }
+    const d = DECOR3D.construire(biome, graine, { terrain, livrees }); return { ...d, nom: biome, barrage, mare: DECOR3D.MARE, feux: d.lampes.map((p) => [p, '#ffb45e', 9]) };
   }
   /** Monte la vue pour la scene S. Renvoie l'interface commune aux deux rendus. */
   function creerVue(S, config) {
@@ -335,7 +335,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
-    const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };
+    const lierTerrain = () => { if (S.e.terrain === terrain) return; terrain = S.e.terrain; if (socle) { decor.scene.remove(socle); rangerDrapeaux(); } lampes.forEach((l) => decor.scene.remove(l)); socle = DECOR3D.construireTerrain(terrain, decor.ambiance, decor.nom, decor.barrage); decor.scene.add(socle); lampes = allumer(decor.scene, [...decor.feux, ...socle.userData.lampes.slice(0, 2).map((p) => [p, '#ff7a30', 3])]); };
     const rangerDrapeaux = () => socle.userData.bornes.forEach((b) => b.drapeau.material.dispose());
     /** Drapeau des bornes : la couleur de celui qui les tient. */
     const hisser = (t) => { DRAPEAUX3D.souffler(S.calme ? 0 : t); socle.userData.bornes.forEach(({ x, y, drapeau }) => { const c = RENDU.DRAPEAUX[RENDU.tenant(S, x, y)]; drapeau.material.color.set(c); drapeau.material.emissive.set(c); }); };
