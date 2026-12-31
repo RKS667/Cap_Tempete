@@ -2231,7 +2231,7 @@ var POUVOIRS = (function () {
   /** La sentence de Garling : quand un ennemi vient de tomber, ou qu'un ennemi seul vient de perdre un quart de ses PV. */
   const condamner = (e, u, { ko, quart }, O) => (ko || quart ? adverses(e, u, O).reduce((s, c) => O.poser(O.poser(s, u, c.uid, 'affaibli'), u, c.uid, 'brise'), O.montrer(e, u)) : e);
   /** La main du Bouddha : sous quelle part de ses PV elle se referme, ce qu'elle rend, et sa force, en attaques de base de Sengoku. Mesures : recherche/115-la-main-du-bouddha.md */
-  const MAIN = { seuil: 0.5, soin: 0.1, force: 0.5 };
+  const MAIN = { seuil: 0.5, soin: 0.1, force: 1.5 };
   function refermer(e, u, v, a, O) {
     const garde = O.soigner(O.poser(e, u, v.uid, 'bouclier'), u, v.uid, assise(v) * MAIN.soin), f = enVie(garde, a.uid, O); if (!f) return garde;
     const frappe = O.infliger(garde, u, f.uid, O.estimer(garde, u, f, 'attaque').montant * MAIN.force); return enVie(frappe, f.uid, O) ? O.pousser(frappe, v, f.uid, 1) : frappe;
@@ -2252,7 +2252,7 @@ var POUVOIRS = (function () {
       inflige: (e, u, { c }) => ((u.memo.vus || []).includes(c.uid) ? 1 : 1.35), apres: (e, u, { touches }, O) => retenir(e, u, { vus: [...new Set([...(u.memo.vus || []), ...touches])] }, O) },
     rayleigh: { nom: 'Deux ans de leçons', texte: 'À chacun de ses tours, l\'allié le plus proche apprend : Galvanisé, puis Protégé, puis Insaisissable, et on recommence.',
       tour: (e, u, x, O) => { const eleve = siens(e, u, O).sort(parDistance(u, O))[0], n = u.memo.lecon || 0; return eleve ? O.poser(O.montrer(retenir(e, u, { lecon: n + 1 }, O), u), u, eleve.uid, LECONS[n % LECONS.length]) : e; } },
-    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens passe sous 50 % de ses PV, il devient Protégé et en récupère 10 %. La main frappe l\'attaquant à mi-force et le repousse d\'une case.',
+    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens passe sous 50 % de ses PV, il devient Protégé et en récupère 10 %. La main frappe l\'attaquant à 150 % et le repousse d\'une case.',
       allieTouche: (e, u, { c, a }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * MAIN.seuil && !vus.includes(v.uid) ? refermer(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v, a, O) : e; } },
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !O.terrain(e, c.x, c.y)); return l.length ? l.reduce((s, c) => O.poserSol(s, c.x, c.y, 'piege'), O.montrer(e, u)) : e; } },
