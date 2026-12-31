@@ -355,10 +355,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     ];
   }
 
-  /** Une defense reduite s'exprime aussi comme un multiplicateur, pour l'affichage. */
+  /** Une defense reduite ou renforcee s'exprime aussi comme un multiplicateur, pour l'affichage. */
   function raisonsDefense(c) {
     const part = B.produit(c, 'defense');
-    return part === 1 ? [] : [B.raison(B.ETATS.brise.nom, (70 + c.def) / (70 + c.def * part))];
+    return part === 1 ? [] : [B.raison(B.ETATS[part < 1 ? 'brise' : 'endurci'].nom, (70 + c.def) / (70 + c.def * part))];
   }
 
   /** Case d'arrivee d'une charge : la derniere case libre avant la cible. */

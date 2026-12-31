@@ -12,6 +12,7 @@ var BONUS = (function (GENS) {
     rapide: { nom: 'Rapide', type: 'bonus', duree: 3, contraire: 'ralenti', mouvement: 1, vit: 5, couleur: '#8ff0d0', texte: '+1 case, joue plus tôt' },
     regen: { nom: 'Régénération', type: 'bonus', duree: 3, contraire: 'saigne', regen: 0.07, couleur: '#9ff0bd', texte: '+7 % des PV par tour' },
     esquive: { nom: 'Insaisissable', type: 'bonus', duree: 3, unique: true, subit: 0.5, couleur: '#d9c8ff', texte: 'Le prochain coup reçu fait moitié moins mal' },
+    endurci: { nom: 'Fortifié', type: 'bonus', duree: 2, fixe: true, defense: 1.12, couleur: '#c9d98a', texte: '+12 % de défense' }, // la tisane de Chopper. fixe : deux manches, meme donnee par qui fait durer ses bonus
     affaibli: { nom: 'Affaibli', type: 'malus', duree: 2, contraire: 'elan', inflige: 0.75, couleur: '#c79bff', texte: '25 % de dégâts en moins' },
     brise: { nom: 'Défense brisée', type: 'malus', duree: 3, contraire: 'bouclier', defense: 0.65, couleur: '#d0a98c', texte: '35 % de défense en moins' },
     ralenti: { nom: 'Ralenti', type: 'malus', duree: 2, contraire: 'rapide', mouvement: -2, vit: -5, couleur: '#7fb8e8', texte: '2 cases en moins, joue plus tard' },
@@ -176,7 +177,7 @@ var BONUS = (function (GENS) {
   }
 
   /** Duree d'un etat donne par { traits, regles }, avant les particularites de la cible. */
-  const dureeDonnee = (donneur, etat) => ETATS[etat].duree + (ETATS[etat].type === 'bonus' && possede(donneur, 'donPlus') ? 1 : 0);
+  const dureeDonnee = (donneur, etat) => ETATS[etat].duree + (ETATS[etat].type === 'bonus' && !ETATS[etat].fixe && possede(donneur, 'donPlus') ? 1 : 0);
 
   /**
    * Les etats de c quand `etat` lui arrive pour `tours` tours. Un etat et son contraire s'usent l'un l'autre, tour pour tour : le plus long reste, pour la difference.

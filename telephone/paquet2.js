@@ -44,7 +44,7 @@ var GENS_MERS = {
   // --- chapeaux de paille
   usopp: { n: "Usopp", r: 2, role: "tireur", k: "#d9b45a", f: "lynx", w: "craintChoc", a: ["Kayaku Boshi", "tir"], t: [["Torimochi Boshi", "tir", "tir:ralenti"], ["Midori Boshi : Impact Wolf", "choc", "zone"]], s: ["Dieu malgré lui", { inflige: ["superieur", 1.3] }],
     camp: "Chapeaux de paille", alias: "Sogeking, le Roi des tireurs", haki: "Observation", prime: 500000000, p: "Tireur d'élite, inventeur et menteur de métier. Tremble avant chaque combat, puis vise juste.", v: "J'ai huit mille hommes cachés derrière ce rocher. Si, si. Ils sont très timides.", m: ["canons", "Il règle les canons à l'oreille, et raconte chaque tir pendant une heure."], d: { flair: "Il a si peur des pièges qu'il les voit tous." } },
-  chopper: { n: "Chopper", r: 2, role: "soin", k: "#f2a3b8", f: "dosage", w: "craintFeu", a: ["Kokutei Roseo", "choc"], t: [["Trousse de Drum", "souffle", "soin"], ["Tisane pour tout l'équipage", "souffle", "vague"]], s: ["Rumble Ball", { atk: 1.1, vit: 3 }],
+  chopper: { n: "Chopper", r: 2, role: "soin", k: "#f2a3b8", f: "dosage", w: "craintFeu", a: ["Kokutei Roseo", "choc"], t: [["Trousse de Drum", "souffle", "soin"], ["Tisane pour tout l'équipage", "souffle", "tisane"]], s: ["Rumble Ball", { atk: 1.1, vit: 3 }],
     camp: "Chapeaux de paille", alias: "L'amateur de barbe à papa", fruit: "Hito Hito no Mi", prime: 1000, p: "Renne, médecin et pirate, dans cet ordre. Soigne tout ce qui respire, et rougit quand on le remercie.", v: "Ne bouge pas, tu as mal quelque part ? Non ? Alors ça ne va pas tarder, et je te soignerai après !", m: ["infirmerie", "Il a appris la médecine sur une montagne de neige. Il ne laisse personne sauter une dose."] },
   robin: { n: "Nico Robin", r: 2, role: "ruse", k: "#b48bd8", f: "opportuniste", w: "craintLame", a: ["Seis Fleur", "choc"], t: [["Clutch", "choc", "assomme"], ["Gigantesco Mano", "choc", "zone"]], s: ["Mille fleurs", { portee: 1, dos: 0.15 }],
     camp: "Chapeaux de paille", alias: "L'Enfant démoniaque", fruit: "Hana Hana no Mi", haki: "Armement", prime: 930000000, p: "Archéologue, dernière à savoir lire les ponéglyphes. Parle de catastrophes avec le sourire.", v: "Cette île a englouti trois expéditions, dit-on. Nous serions la quatrième. C'est charmant.", m: ["cartes", "Elle lit six livres à la fois. Elle a les mains pour."], d: { flair: "Un œil éclot sur le mur d'en face, et elle sait ce qu'il cache." } },
@@ -1250,10 +1250,10 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     permute: () => ['permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'],
   };
   // Les soins qui touchent plusieurs allies. etendue « croix » : une case visee et ses voisines ; « autour » : tous ceux qui sont pres de lui. Un etat en plus se paie : le soin rend un peu moins.
-  const SOINS = { ronde: ['croix', 3, 0.26, 4], vague: ['autour', 2, 0.24, 4], miracle: ['croix', 4, 0.42, 5], grandevague: ['autour', 2, 0.38, 5] }, PART_ETAT = 0.05;
+  const SOINS = { ronde: ['croix', 3, 0.26, 4], vague: ['autour', 2, 0.24, 4], miracle: ['croix', 4, 0.42, 5], grandevague: ['autour', 2, 0.38, 5], tisane: ['autour', 2, 0.24, 5, 'endurci'] }, PART_ETAT = 0.05; // tisane : son etat est deja dans son prix, et elle ne retire pas les malus
   function soinDeZone(nom, nature, patron, etat) {
-    const [etendue, portee, plein, cout] = SOINS[patron], purge = etat === 'purge' || cout === 5, pose = etat && etat !== 'purge' ? etat : null, soin = pose ? Math.round((plein - PART_ETAT) * 100) / 100 : plein;
-    const virgule = etendue === 'autour' ? ',' : '', qui = etendue === 'croix' ? 'aux alliés sur une croix de 5 cases' : `aux alliés à ${portee} cases, lui compris`, suite = pose === 'regen' ? ', qui récupèrent encore à chaque tour' : pose ? `${virgule} et les rend ${{ elan: 'Galvanisés', bouclier: 'Protégés', esquive: 'Insaisissables' }[pose]}` : purge ? `${virgule} et retire les malus` : '';
+    const [etendue, portee, plein, cout, compris] = SOINS[patron], purge = etat === 'purge' || (cout === 5 && !compris), pose = compris || (etat && etat !== 'purge' ? etat : null), soin = pose && !compris ? Math.round((plein - PART_ETAT) * 100) / 100 : plein;
+    const virgule = etendue === 'autour' ? ',' : '', qui = etendue === 'croix' ? 'aux alliés sur une croix de 5 cases' : `aux alliés à ${portee} cases, lui compris`, suite = pose === 'endurci' ? ', et augmente leur défense de 12 % pendant 2 manches' : pose === 'regen' ? ', qui récupèrent encore à chaque tour' : pose ? `${virgule} et les rend ${{ elan: 'Galvanisés', bouclier: 'Protégés', esquive: 'Insaisissables' }[pose]}` : purge ? `${virgule} et retire les malus` : '';
     return { nom, nature, forme: 'soin', etendue, portee, soin, cout, ...(purge ? { purge: true } : {}), ...(pose ? { etat: pose } : {}), texte: `Rend ${Math.round(soin * 100)} % des PV ${qui}${suite}.` };
   }
   /** Une technique complete, depuis [nom, nature, 'patron:etat']. */
@@ -1992,6 +1992,7 @@ var BONUS = (function (GENS) {
     rapide: { nom: 'Rapide', type: 'bonus', duree: 3, contraire: 'ralenti', mouvement: 1, vit: 5, couleur: '#8ff0d0', texte: '+1 case, joue plus tôt' },
     regen: { nom: 'Régénération', type: 'bonus', duree: 3, contraire: 'saigne', regen: 0.07, couleur: '#9ff0bd', texte: '+7 % des PV par tour' },
     esquive: { nom: 'Insaisissable', type: 'bonus', duree: 3, unique: true, subit: 0.5, couleur: '#d9c8ff', texte: 'Le prochain coup reçu fait moitié moins mal' },
+    endurci: { nom: 'Fortifié', type: 'bonus', duree: 2, fixe: true, defense: 1.12, couleur: '#c9d98a', texte: '+12 % de défense' }, // la tisane de Chopper. fixe : deux manches, meme donnee par qui fait durer ses bonus
     affaibli: { nom: 'Affaibli', type: 'malus', duree: 2, contraire: 'elan', inflige: 0.75, couleur: '#c79bff', texte: '25 % de dégâts en moins' },
     brise: { nom: 'Défense brisée', type: 'malus', duree: 3, contraire: 'bouclier', defense: 0.65, couleur: '#d0a98c', texte: '35 % de défense en moins' },
     ralenti: { nom: 'Ralenti', type: 'malus', duree: 2, contraire: 'rapide', mouvement: -2, vit: -5, couleur: '#7fb8e8', texte: '2 cases en moins, joue plus tard' },
@@ -2156,7 +2157,7 @@ var BONUS = (function (GENS) {
   }
 
   /** Duree d'un etat donne par { traits, regles }, avant les particularites de la cible. */
-  const dureeDonnee = (donneur, etat) => ETATS[etat].duree + (ETATS[etat].type === 'bonus' && possede(donneur, 'donPlus') ? 1 : 0);
+  const dureeDonnee = (donneur, etat) => ETATS[etat].duree + (ETATS[etat].type === 'bonus' && !ETATS[etat].fixe && possede(donneur, 'donPlus') ? 1 : 0);
 
   /**
    * Les etats de c quand `etat` lui arrive pour `tours` tours. Un etat et son contraire s'usent l'un l'autre, tour pour tour : le plus long reste, pour la difference.
@@ -5323,10 +5324,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     ];
   }
 
-  /** Une defense reduite s'exprime aussi comme un multiplicateur, pour l'affichage. */
+  /** Une defense reduite ou renforcee s'exprime aussi comme un multiplicateur, pour l'affichage. */
   function raisonsDefense(c) {
     const part = B.produit(c, 'defense');
-    return part === 1 ? [] : [B.raison(B.ETATS.brise.nom, (70 + c.def) / (70 + c.def * part))];
+    return part === 1 ? [] : [B.raison(B.ETATS[part < 1 ? 'brise' : 'endurci'].nom, (70 + c.def) / (70 + c.def * part))];
   }
 
   /** Case d'arrivee d'une charge : la derniere case libre avant la cible. */
@@ -6120,7 +6121,7 @@ var IA = (function (R, B, D, TRANSE) {
   const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7, urgence: 0.5, purge: 5 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
   const EGRATIGNE = 0.08, ANNONCES_MAX = 2, NOTE_ANNONCE_MIN = 8; // peu de coups prepares a la fois, pour que le terrain reste lisible
   // interet de poser chaque etat, en points de degats
-  const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
+  const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, endurci: 5, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
   const VALEUR_TERRAIN = { hauteur: 6, abri: 7, piege: -16, eau: -20 }, MAREE_PROCHE = -9; // l'eau arrive a la prochaine manche
 
   // Ce que change un pacte (Domi Reversi), en points de degats : une part de ce que chacun frapperait encore. tours : ce qu'il reste a jouer ; frappe : ce que l'armure laisse passer.

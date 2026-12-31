@@ -5,7 +5,7 @@ var IA = (function (R, B, D, TRANSE) {
   const POIDS = { ko: 60, choc: 6, soin: 0.9, danger: 0.12, approche: 2.2, allie: -20, elan: 2.5, menace: 0.8, retour: 0.8, chef: 1.5, borne: 16, quai: 40, versQuai: 9, plouf: 12, bord: -3, bordFruit: -7, meute: 0.7, urgence: 0.5, purge: 5 }; // meute : s'acharner a plusieurs sur le meme, plutot que d'egratigner tout le monde
   const EGRATIGNE = 0.08, ANNONCES_MAX = 2, NOTE_ANNONCE_MIN = 8; // peu de coups prepares a la fois, pour que le terrain reste lisible
   // interet de poser chaque etat, en points de degats
-  const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
+  const VALEUR_ETAT = { elan: 14, bouclier: 14, esquive: 13, regen: 8, endurci: 5, rapide: 6, affaibli: 11, brise: 10, sonne: 11, brule: 9, saigne: 9, ralenti: 7 };
   const VALEUR_TERRAIN = { hauteur: 6, abri: 7, piege: -16, eau: -20 }, MAREE_PROCHE = -9; // l'eau arrive a la prochaine manche
 
   // Ce que change un pacte (Domi Reversi), en points de degats : une part de ce que chacun frapperait encore. tours : ce qu'il reste a jouer ; frappe : ce que l'armure laisse passer.

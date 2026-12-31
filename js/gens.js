@@ -54,10 +54,10 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     permute: () => ['permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'],
   };
   // Les soins qui touchent plusieurs allies. etendue « croix » : une case visee et ses voisines ; « autour » : tous ceux qui sont pres de lui. Un etat en plus se paie : le soin rend un peu moins.
-  const SOINS = { ronde: ['croix', 3, 0.26, 4], vague: ['autour', 2, 0.24, 4], miracle: ['croix', 4, 0.42, 5], grandevague: ['autour', 2, 0.38, 5] }, PART_ETAT = 0.05;
+  const SOINS = { ronde: ['croix', 3, 0.26, 4], vague: ['autour', 2, 0.24, 4], miracle: ['croix', 4, 0.42, 5], grandevague: ['autour', 2, 0.38, 5], tisane: ['autour', 2, 0.24, 5, 'endurci'] }, PART_ETAT = 0.05; // tisane : son etat est deja dans son prix, et elle ne retire pas les malus
   function soinDeZone(nom, nature, patron, etat) {
-    const [etendue, portee, plein, cout] = SOINS[patron], purge = etat === 'purge' || cout === 5, pose = etat && etat !== 'purge' ? etat : null, soin = pose ? Math.round((plein - PART_ETAT) * 100) / 100 : plein;
-    const virgule = etendue === 'autour' ? ',' : '', qui = etendue === 'croix' ? 'aux alliés sur une croix de 5 cases' : `aux alliés à ${portee} cases, lui compris`, suite = pose === 'regen' ? ', qui récupèrent encore à chaque tour' : pose ? `${virgule} et les rend ${{ elan: 'Galvanisés', bouclier: 'Protégés', esquive: 'Insaisissables' }[pose]}` : purge ? `${virgule} et retire les malus` : '';
+    const [etendue, portee, plein, cout, compris] = SOINS[patron], purge = etat === 'purge' || (cout === 5 && !compris), pose = compris || (etat && etat !== 'purge' ? etat : null), soin = pose && !compris ? Math.round((plein - PART_ETAT) * 100) / 100 : plein;
+    const virgule = etendue === 'autour' ? ',' : '', qui = etendue === 'croix' ? 'aux alliés sur une croix de 5 cases' : `aux alliés à ${portee} cases, lui compris`, suite = pose === 'endurci' ? ', et augmente leur défense de 12 % pendant 2 manches' : pose === 'regen' ? ', qui récupèrent encore à chaque tour' : pose ? `${virgule} et les rend ${{ elan: 'Galvanisés', bouclier: 'Protégés', esquive: 'Insaisissables' }[pose]}` : purge ? `${virgule} et retire les malus` : '';
     return { nom, nature, forme: 'soin', etendue, portee, soin, cout, ...(purge ? { purge: true } : {}), ...(pose ? { etat: pose } : {}), texte: `Rend ${Math.round(soin * 100)} % des PV ${qui}${suite}.` };
   }
   /** Une technique complete, depuis [nom, nature, 'patron:etat']. */

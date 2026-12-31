@@ -88,6 +88,7 @@ var MISES = (function (GENS, D, EVOLUTIONS) {
   const foule = (M, moi, v, de, r, fort) => [t('onde', de, 0, 900, r, moi, { n: fort ? 4 : 3, ecart: 150 }), t('dome', de, 40, 900, Math.round(r * 0.6), M.ton), t('colonne', 'touches', 160, 900, fort ? 60 : 50, moi, { h: fort ? 230 : 180, ecart: 60 }), t(['bulles', 'spirale', 'anneaux'][v], 'touches', 220, 1000, 66, M.ton, { h: 170, ecart: 60 }), t('aura', 'touches', 260, 820, 42, M.fond, { h: 120, ecart: 60 })];
   PATRONS.ronde = ({ M, moi, v }) => g(['soin@0', 'charme@160'], 320, 0, foule(M, moi, v, 'cible', 190, false));
   PATRONS.vague = ({ M, moi, v }) => g(['onde@0', 'soin@140'], 320, 0, foule(M, moi, v, 'lanceur', 250, false));
+  PATRONS.tisane = PATRONS.vague;
   PATRONS.miracle = ({ M, moi, v }) => g(['charge@0', 'soin@200', 'cristal@380'], 420, 0, [t('appel', 'lanceur', 0, DEPUIS - 20, 150, moi), ...foule(M, moi, v, 'cible', 230, true), t('etoile', 'touches', 320, 480, 70, M.ton, { ecart: 60 })], 0.35);
   PATRONS.grandevague = ({ M, moi, v }) => g(['charge@0', 'soin@200', 'cristal@380'], 420, 0, [t('appel', 'lanceur', 0, DEPUIS - 20, 170, moi), ...foule(M, moi, v, 'lanceur', 330, true), t('etoile', 'touches', 320, 480, 70, M.ton, { ecart: 60 })], 0.35);
   PATRONS.grandsoin = ({ M, moi, v }) => { const s = PATRONS.soin({ M, moi, v }); return g(['soin@0', 'cristal@200'], 320, 0, [...s.temps, t('dome', 'cible', 160, 900, 110, M.ton), t('etoile', 'cible', 200, 460, 90, moi)]); };
