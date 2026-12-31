@@ -5,7 +5,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
 
   const SOUFFLE = 0.3; // part de ses PV qu'il retrouve en y entrant
 
-  // Ceux qui ont une Zone. profil : ce qu'elle lui donne, un des etats transe_* de bonus.js. titre : ce que dit l'ecran quand il y entre. sacre : seulement une fois Souverain.
+  // Ceux qui ont une Zone. profil : ce qu'elle lui donne, un des etats transe_* de bonus.js. titre : ce que dit l'ecran quand il y entre. sacre : seulement une fois Souverain. equipage : elle ne sert qu'aux joueurs, dans une equipe ou en duel ; les bandes de l'ordinateur ou il se bat sont reglees sans elle.
   const GENS = Object.freeze({
     barbe_blanche: { profil: 'roc', titre: 'L\'homme le plus fort du monde' },
     kaido: { profil: 'roc', titre: 'La créature la plus forte du monde' },
@@ -15,6 +15,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     harald: { profil: 'roc', titre: 'Le roi guerrier d\'Elbaf' },
     garp: { profil: 'force', titre: 'Le héros de la Marine' },
     akainu: { profil: 'force', titre: 'La Justice absolue' },
+    ace: { profil: 'force', titre: 'Ace aux poings ardents', equipage: true },
     roger: { profil: 'force', titre: 'Le Roi des pirates' },
     teach: { profil: 'force', titre: 'L\'homme aux deux fruits' },
     loki: { profil: 'force', titre: 'Le Prince maudit d\'Elbaf' },
@@ -36,7 +37,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
 
   /** Vrai si celui qui joue peut entrer dans la Zone : il est le dernier debout de son camp, l'un des siens au moins vient de tomber, et personne ne viendra l'aider. */
   function possible(e) {
-    const u = R.unite(e, e.actif); if (e.fini || !u || !R.vivant(u) || u.enTranse || u.seul || !etatDe(u)) return false;
+    const u = R.unite(e, e.actif); if (e.fini || !u || !R.vivant(u) || u.enTranse || u.seul || !etatDe(u) || (GENS[u.id].equipage && u.camp === 'ennemi' && !e.egal)) return false;
     const seul = R.vivants(e, u.camp).length === 1 && e.unites.some((v) => v.camp === u.camp && v.uid !== u.uid); return seul && !(u.camp === 'ennemi' && e.vagues.length);
   }
   const souffleDe = (u) => Math.min(u.pvMax - u.pv, Math.round(u.pvMax * SOUFFLE));

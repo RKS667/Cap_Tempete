@@ -35,7 +35,7 @@ var BOURG_CARILLON = (function (PLUME) {
       chose('ardoise_mensonges', 'panneau', 20, 13, 'Lire l\'ardoise'), coffre('coffre_village', 30, 18), ...BOUTONS.dans('village'), ...HUILE.dans('village')],
     meubles: [{ meuble: 'puits', x: 8, y: 17 }, { meuble: 'banc', x: 24, y: 14 }, { meuble: 'massif', x: 10, y: 9 }, { meuble: 'massif', x: 23, y: 8 }, { meuble: 'etendoir', x: 15, y: 19, l: 2 }, { meuble: 'tonneau', x: 9, y: 7 }, { meuble: 'lampadaire', x: 14, y: 12 }, { meuble: 'lampadaire', x: 21, y: 11 }],
   };
-  const BUISSON = [[3, 14], [4, 14], [5, 14], [6, 14], [7, 14], [8, 14], [9, 14], [10, 14], [19, 14], [20, 14], [21, 14], [22, 14], [23, 14], [24, 14], [25, 14], [26, 14]];
+  const BUISSON = [[3, 14], [4, 14], [5, 14], [6, 14], [7, 14], [8, 14], [9, 14], [10, 14], [11, 14], [12, 14], [16, 14], [17, 14], [18, 14], [19, 14], [20, 14], [21, 14], [22, 14], [23, 14], [24, 14], [25, 14], [26, 14]];
   const jardin = {
     nom: 'Le manoir de Kaya', sous: 'Interdit aux menteurs', taille: [30, 20], graine: 5, fete: { si: ['ile:carillon'], genre: 'petales' },
     traits: [['terre', 14.5, 9.5, 14, 9, 0.2], ['pre', 14.5, 10, 13, 9], ['mont', 14, 1, 12, 1.6, 0.4], ['fleurs', 5, 9, 2.4, 2], ['fleurs', 25, 10, 2.2, 2], ['fleurs', 15, 11, 3, 1], ['sentier', 14, 18, 14, 8], ['boite', 9, 8, 12, 2, '_'], ['enclos', 22, 5, 5, 4, 24], ['bois', 14, 17, 13, 2, 0.16]],
@@ -43,7 +43,7 @@ var BOURG_CARILLON = (function (PLUME) {
     choses: [
       { cle: 'usopp_jardin', genre: 'pnj', x: 20, y: 10, sens: 1, si: ['meshi_vu', '!kaya_vue', AVANT], gens: 'usopp' }, { cle: 'klahadore', genre: 'pnj', x: 16, y: 8, sens: -1, si: ['!complot', AVANT] }, chose('arbre_kaya', 'arbre_fenetre', 20, 7, 'Regarder l\'arbre', { l: 2, fige: true }), chose('rosiers', 'massif', 5, 9, 'Regarder les rosiers'), chose('ruche', 'ruche', 25, 11, 'Approcher la ruche'),
       { cle: 'kaya_jardin', genre: 'pnj', x: 15, y: 11, sens: 1, si: ['ile:carillon', 'depart'], gens: 'kaya' }, barre('grille_jardin', 'grille', 24, 8), coffre('coffre_jardin', 24, 6), ...BOUTONS.dans('jardin'), ...HUILE.dans('jardin')],
-    meubles: [...BUISSON.map(([x, y]) => ({ meuble: 'haie_taillee', x, y })), { meuble: 'portail_manoir', x: 13, y: 14, l: 3 }, { meuble: 'banc', x: 8, y: 10 }, { meuble: 'lampadaire', x: 11, y: 10 }, { meuble: 'lampadaire', x: 18, y: 10 }],
+    meubles: [...BUISSON.map(([x, y]) => ({ meuble: 'haie_taillee', x, y })), { meuble: 'portail_manoir', x: 13, y: 14, l: 3, seuil: 1 }, { meuble: 'banc', x: 8, y: 10 }, { meuble: 'lampadaire', x: 11, y: 10 }, { meuble: 'lampadaire', x: 18, y: 10 }],
   };
   // La pente nord : trois paliers entre deux falaises, qui descendent vers la plage. C'est le seul chemin entre la mer et le village.
   const pente = {

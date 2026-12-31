@@ -1814,7 +1814,7 @@ var TRANSE_SCENE = (function (LUEURS) {
   const BANDE = { y: 330, pente: -0.085, demi: 130 }, FINESSE = 1.5; // FINESSE : px de toile, et px des images de pose, par px d'ecran
   // Ou se tient chacun. x : son milieu, ou droite : ce qui depasse du bord droit, quand son dessin s'y arrete ; pied : son bas. Au-dela de 720, le bord de l'ecran cache l'endroit ou le dessin s'arrete.
   const PLACES = {
-    akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
+    akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, ace: { x: 930, pied: 748 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
     barbe_blanche: { x: 866, pied: 738 }, kaido: { x: 920, pied: 712 }, big_mom: { x: 925, pied: 710 }, imu: { x: 930, pied: 748 }, sommers: { x: 915, pied: 753 },
     luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 },
     xebec: { x: 930, pied: 690 }, harald: { x: 930, pied: 712 }, oden: { x: 930, pied: 712 }, joyboy: { x: 930, pied: 712 } // tirees de leurs planches de combat, en attendant leurs vraies images
@@ -4459,7 +4459,7 @@ var BATEAUX = (function (REPERES, PAVILLONS) {
 })(REPERES_NAVIRES, PAVILLONS);
 
 ;
-// La fumee et le feu des scenes, en pixels de la taille de ceux des personnages. Chaque bouffee est une petite image tiree une fois, eclairee d'en haut a gauche, qui se troue en s'usant.
+// La fumee, le feu, les ondes de choc et l'anneau de Django dans les scenes, en pixels de la taille de ceux des personnages. Chaque bouffee est une petite image tiree une fois, eclairee d'en haut a gauche, qui se troue en s'usant.
 var BOUFFEES = (function () {
   'use strict';
 
@@ -4510,7 +4510,26 @@ var BOUFFEES = (function () {
     const monter = (ton, nombre, duree, haut, gros, assise) => { for (let k = 0; k < nombre; k++) { const age = (ms / duree + hasard(n + k)) % 1, cote = (hasard(n + k + 60) - 0.5) * large * (1 - 0.45 * age); poser(c, ton, { x: q.x + (cote + Math.sin(ms / 260 + k) * 7 * age) * z, y: q.y - (assise + haut * age * (1 - Math.abs(cote) / large * 0.9)) * z, rayon: gros * (0.7 + 0.5 * hasard(n + k + 90)) * (1 - 0.6 * age) * z * force, usure: borne(age ** 1.6), pixel, sorte: n + k }); } };
     monter('fumee', 12, 3400, 250, 30, 60); monter('feu', 40, 1300, 150, 28, 0);
   }
-  return { fumee, explosion, brasier };
+  /** Une onde de choc qui s'ouvre. aplat : 1, un cercle face a nous ; moins, une onde couchee au sol. */
+  function onde(c, q, p, z, pixel, aplat = 1) {
+    const ouvert = doux(p), r = (12 + 62 * ouvert) * z / pixel, dedans = r - Math.max(1, 5 * (1 - p) * Math.max(1, z / 2)), bas = Math.ceil(r * aplat), moitie = (y, rayon) => { const v = 1 - (y / (rayon * aplat)) ** 2; return v <= 0 ? 0 : Math.round(rayon * Math.sqrt(v)); };
+    c.save(); c.globalAlpha = 0.85 * (1 - p); c.fillStyle = '#fff6d8';
+    for (let y = -bas; y <= bas; y++) { const a = moitie(y, r), b = moitie(y, dedans); if (a > b) [-a, b].forEach((x) => c.fillRect(Math.round(q.x + x * pixel), Math.round(q.y + y * pixel), Math.ceil((a - b) * pixel), Math.ceil(pixel))); }
+    c.restore();
+  }
+  const ANNEAU = { rayon: 8, fil: 15, elan: 0.72, tour: 430, corde: '#e9ddc0', bord: '#15131b', metal: ['#5d6370', '#99a1ae', '#d3d9e1', '#ffffff'] };
+  /** L'anneau d'hypnotiseur de Django, au bout de son fil : il se balance, et laisse une trace. q : le doigt qui le tient. ms : depuis quand. */
+  function pendule(c, q, ms, pixel) {
+    const { rayon, fil, elan, tour, corde, bord, metal } = ANNEAU, point = (x, y, couleur) => { c.fillStyle = couleur; c.fillRect(Math.round(q.x + Math.round(x) * pixel), Math.round(q.y + Math.round(y) * pixel), Math.ceil(pixel), Math.ceil(pixel)); };
+    c.save();
+    [[210, 0.14], [105, 0.3], [0, 1]].forEach(([retard, alpha]) => {
+      const a = Math.sin((ms - retard) / tour) * elan, centre = [Math.round(Math.sin(a) * (fil + rayon)), Math.round(Math.cos(a) * (fil + rayon))]; c.globalAlpha = alpha;
+      if (!retard) for (let k = 0; k <= fil; k++) point(Math.sin(a) * k, Math.cos(a) * k, corde);
+      for (let y = -rayon - 1; y <= rayon + 1; y++) for (let x = -rayon - 1; x <= rayon + 1; x++) { const d = Math.hypot(x, y); if (d > rayon + 0.9 || d < rayon - 4) continue; point(centre[0] + x, centre[1] + y, d > rayon - 0.1 || d < rayon - 3.1 ? bord : metal[Math.max(0, Math.min(3, Math.round(1.6 - (x + y * 1.4) / d)))]); }
+    });
+    c.restore();
+  }
+  return { fumee, explosion, brasier, onde, pendule };
 })();
 if (typeof module !== 'undefined') module.exports = BOUFFEES;
 
@@ -4632,6 +4651,7 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
   function image(anims, pose, ms) {
     const l = pose === 'course' && anims.marche ? anims.marche : anims[pose] && anims[pose].length ? anims[pose] : pose === 'parle' || pose === 'course' ? anims[pose === 'parle' ? 'attente' : 'attaque'] : anims.attente, k = Math.floor(ms / (CADENCE[pose] || 200));
     if (pose === 'attaque') return k < l.length ? l[k] : anims.attente[Math.floor(ms / CADENCE.attente) % anims.attente.length];
+    if (pose === 'vise') return anims.attaque[anims.attaque.length - 1]; // le geste de l'attaque, tenu
     if (pose === 'ko') return l[Math.min(k, l.length - 1)]; const n = l.length, r = n > 2 && pose === 'attente' ? k % (2 * n - 2) : k % n; return l[r < n ? r : 2 * n - 2 - r];
   }
   function dessinerActeur(c, moteur, cam, a, t, parleur) {
@@ -4709,8 +4729,9 @@ var THEATRE = (function (PAROLE, SONS, PRIME, FILM, MARINE, BATEAUX, BOUFFEES, S
     cage: (c, ici, p, n, z, cam, e = {}) => { const q = e.x2 === undefined ? ici : versEcran(cam, entre(e.x, e.x2, p), entre(e.y, e.y2, p) - Math.sin(p * Math.PI) * (e.arc || 0)), l = 92 * z, h = 236 * z; c.lineWidth = 7 * z; c.strokeStyle = '#2b2d38'; for (let k = -3; k <= 3; k++) { const x = q.x + Math.sin(k / 3 * 1.35) * l; c.beginPath(); c.moveTo(x, q.y + Math.cos(k / 3 * 1.35) * 14 * z); c.lineTo(x, q.y - h); c.stroke(); } c.fillStyle = '#3a3d4a'; [[0, 1.06, 16], [-h, 1.04, 13]].forEach(([y, k, e]) => { c.beginPath(); c.ellipse(q.x, q.y + y + 6 * z, l * k, e * z, 0, 0, Math.PI); c.ellipse(q.x, q.y + y - 5 * z, l * k, e * z, 0, Math.PI, 0, true); c.fill(); }); c.beginPath(); c.moveTo(q.x - l, q.y - h); c.quadraticCurveTo(q.x, q.y - h - 74 * z, q.x + l, q.y - h); c.fill(); c.fillStyle = '#e0b050'; c.fillRect(q.x - 11 * z, q.y - h * 0.5, 22 * z, 26 * z); },
     /** Un balcon devant quelqu'un, a l'etage. q : ses pieds. */
     balcon: (c, q, p, n, z) => { const l = 84 * z, h = 74 * z; c.fillStyle = '#8b9290'; c.fillRect(q.x - l - 6 * z, q.y - 4 * z, l * 2 + 12 * z, 15 * z); c.fillStyle = '#d6dad4'; c.fillRect(q.x - l - 6 * z, q.y - 7 * z, l * 2 + 12 * z, 7 * z); for (let k = 0; k <= 8; k++) { const x = q.x - l + k * l / 4; c.fillStyle = '#c3c9c4'; c.fillRect(x - 5 * z, q.y - h, 10 * z, h - 6 * z); c.fillStyle = '#e8ebe5'; c.fillRect(x - 5 * z, q.y - h, 4 * z, h - 6 * z); } c.fillStyle = '#e4e7e0'; c.fillRect(q.x - l - 9 * z, q.y - h - 8 * z, l * 2 + 18 * z, 11 * z); c.fillStyle = '#9ea5a2'; c.fillRect(q.x - l - 9 * z, q.y - h + 3 * z, l * 2 + 18 * z, 3 * z); },
-    /** Un anneau d'hypnotiseur au bout de son fil : il se balance. q : la main qui le tient. */
-    anneau: (c, q, p, n, z, cam, e) => { const a = Math.sin(p * (e.ms || 600) / 420) * 0.75, x = q.x + Math.sin(a) * 74 * z, y = q.y + Math.cos(a) * 74 * z; c.strokeStyle = '#e8dcc0'; c.lineWidth = 2 * z; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(x, y); c.stroke(); c.strokeStyle = '#dfe6ec'; c.lineWidth = 6 * z; c.beginPath(); c.arc(x, y + 16 * z, 15 * z, 0, 7); c.stroke(); c.strokeStyle = '#8894a0'; c.lineWidth = 2 * z; c.beginPath(); c.arc(x, y + 16 * z, 19 * z, 0, 7); c.stroke(); },
+    /** L'anneau d'hypnotiseur au bout de son fil. q : le doigt qui le tient. */
+    anneau: (c, q, p, n, z, cam, e) => BOUFFEES.pendule(c, q, p * (e.ms || 600), POINT * z),
+    onde: (c, q, p, n, z, cam, e) => BOUFFEES.onde(c, q, p, z, POINT * cam.zoom, e.aplat), // un choc qui s'ouvre ; aplat : couche au sol
     /** Un sabre qui tourne dans l'air, de (x, y) a (x2, y2). tours : combien de fois. */
     sabre: (c, q, p, n, z, cam, e) => { const b = versEcran(cam, entre(e.x, e.x2, p), entre(e.y, e.y2, p) - Math.sin(p * Math.PI) * (e.arc || 0)), k = 1.5 * z; c.save(); c.translate(b.x, b.y); c.rotate(Math.PI + p * (e.tours || 2) * 2 * Math.PI); c.fillStyle = '#e8f0f6'; c.fillRect(-3 * k, -46 * k, 6 * k, 62 * k); c.fillStyle = '#b8a0d8'; c.fillRect(-3 * k, -46 * k, 2 * k, 62 * k); c.fillStyle = '#d9a441'; c.fillRect(-10 * k, 14 * k, 20 * k, 5 * k); c.fillStyle = '#7a2430'; c.fillRect(-3.5 * k, 19 * k, 7 * k, 24 * k); c.restore(); },
     /** La douleur que Kuma sort des corps (douleur.js). Une bulle qui va de (x, y) a (x2, y2) et de r a r2 ; des perles, de (x, y) vers (x2, y2) ; ce que sent qui la touche ; et la flaque qu'elle laisse. */
@@ -10850,7 +10871,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 06:00' };
+var EDITION = { version: '2026-12-31 06:24' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

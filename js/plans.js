@@ -32,7 +32,8 @@ var PLANS = (function (R) {
       compte[c] = (compte[c] || 0) + 1; objets.push({ ...nommer(c, compte[c], legende, rencontres), x, y });
     }));
     objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...(q.si ? { si: q.si } : {}), ...(q.note ? { note: q.note } : {}) }))); batiments.filter((b) => b.porte !== undefined).forEach((b) => objets.push(porteDe(b)));
-    const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p })), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
+    // seuil : la colonne d'un portail par ou l'on passe.
+    const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p }).filter((c) => m.seuil === undefined || c.x !== m.x + m.seuil)), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
     const depart = departDe(plan, objets); if (accueil) objets.push({ lettre: 'repere', genre: 'repere', cle: accueil, ...depart }); // la scene qui se joue toute seule en arrivant
     const lue = { plan, l: plan[0].length, h: plan.length, relief, objets, meubles, batiments, pleins, depart }; lues.set(ile, lue); return lue;
   }

@@ -6672,7 +6672,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
 
   const SOUFFLE = 0.3; // part de ses PV qu'il retrouve en y entrant
 
-  // Ceux qui ont une Zone. profil : ce qu'elle lui donne, un des etats transe_* de bonus.js. titre : ce que dit l'ecran quand il y entre. sacre : seulement une fois Souverain.
+  // Ceux qui ont une Zone. profil : ce qu'elle lui donne, un des etats transe_* de bonus.js. titre : ce que dit l'ecran quand il y entre. sacre : seulement une fois Souverain. equipage : elle ne sert qu'aux joueurs, dans une equipe ou en duel ; les bandes de l'ordinateur ou il se bat sont reglees sans elle.
   const GENS = Object.freeze({
     barbe_blanche: { profil: 'roc', titre: 'L\'homme le plus fort du monde' },
     kaido: { profil: 'roc', titre: 'La créature la plus forte du monde' },
@@ -6682,6 +6682,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     harald: { profil: 'roc', titre: 'Le roi guerrier d\'Elbaf' },
     garp: { profil: 'force', titre: 'Le héros de la Marine' },
     akainu: { profil: 'force', titre: 'La Justice absolue' },
+    ace: { profil: 'force', titre: 'Ace aux poings ardents', equipage: true },
     roger: { profil: 'force', titre: 'Le Roi des pirates' },
     teach: { profil: 'force', titre: 'L\'homme aux deux fruits' },
     loki: { profil: 'force', titre: 'Le Prince maudit d\'Elbaf' },
@@ -6703,7 +6704,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
 
   /** Vrai si celui qui joue peut entrer dans la Zone : il est le dernier debout de son camp, l'un des siens au moins vient de tomber, et personne ne viendra l'aider. */
   function possible(e) {
-    const u = R.unite(e, e.actif); if (e.fini || !u || !R.vivant(u) || u.enTranse || u.seul || !etatDe(u)) return false;
+    const u = R.unite(e, e.actif); if (e.fini || !u || !R.vivant(u) || u.enTranse || u.seul || !etatDe(u) || (GENS[u.id].equipage && u.camp === 'ennemi' && !e.egal)) return false;
     const seul = R.vivants(e, u.camp).length === 1 && e.unites.some((v) => v.camp === u.camp && v.uid !== u.uid); return seul && !(u.camp === 'ennemi' && e.vagues.length);
   }
   const souffleDe = (u) => Math.min(u.pvMax - u.pv, Math.round(u.pvMax * SOUFFLE));
@@ -10198,7 +10199,8 @@ var PLANS = (function (R) {
       compte[c] = (compte[c] || 0) + 1; objets.push({ ...nommer(c, compte[c], legende, rencontres), x, y });
     }));
     objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...(q.si ? { si: q.si } : {}), ...(q.note ? { note: q.note } : {}) }))); batiments.filter((b) => b.porte !== undefined).forEach((b) => objets.push(porteDe(b)));
-    const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p })), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
+    // seuil : la colonne d'un portail par ou l'on passe.
+    const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p }).filter((c) => m.seuil === undefined || c.x !== m.x + m.seuil)), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
     const depart = departDe(plan, objets); if (accueil) objets.push({ lettre: 'repere', genre: 'repere', cle: accueil, ...depart }); // la scene qui se joue toute seule en arrivant
     const lue = { plan, l: plan[0].length, h: plan.length, relief, objets, meubles, batiments, pleins, depart }; lues.set(ile, lue); return lue;
   }

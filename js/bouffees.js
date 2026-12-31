@@ -1,4 +1,4 @@
-// La fumee et le feu des scenes, en pixels de la taille de ceux des personnages. Chaque bouffee est une petite image tiree une fois, eclairee d'en haut a gauche, qui se troue en s'usant.
+// La fumee, le feu, les ondes de choc et l'anneau de Django dans les scenes, en pixels de la taille de ceux des personnages. Chaque bouffee est une petite image tiree une fois, eclairee d'en haut a gauche, qui se troue en s'usant.
 var BOUFFEES = (function () {
   'use strict';
 
@@ -49,6 +49,25 @@ var BOUFFEES = (function () {
     const monter = (ton, nombre, duree, haut, gros, assise) => { for (let k = 0; k < nombre; k++) { const age = (ms / duree + hasard(n + k)) % 1, cote = (hasard(n + k + 60) - 0.5) * large * (1 - 0.45 * age); poser(c, ton, { x: q.x + (cote + Math.sin(ms / 260 + k) * 7 * age) * z, y: q.y - (assise + haut * age * (1 - Math.abs(cote) / large * 0.9)) * z, rayon: gros * (0.7 + 0.5 * hasard(n + k + 90)) * (1 - 0.6 * age) * z * force, usure: borne(age ** 1.6), pixel, sorte: n + k }); } };
     monter('fumee', 12, 3400, 250, 30, 60); monter('feu', 40, 1300, 150, 28, 0);
   }
-  return { fumee, explosion, brasier };
+  /** Une onde de choc qui s'ouvre. aplat : 1, un cercle face a nous ; moins, une onde couchee au sol. */
+  function onde(c, q, p, z, pixel, aplat = 1) {
+    const ouvert = doux(p), r = (12 + 62 * ouvert) * z / pixel, dedans = r - Math.max(1, 5 * (1 - p) * Math.max(1, z / 2)), bas = Math.ceil(r * aplat), moitie = (y, rayon) => { const v = 1 - (y / (rayon * aplat)) ** 2; return v <= 0 ? 0 : Math.round(rayon * Math.sqrt(v)); };
+    c.save(); c.globalAlpha = 0.85 * (1 - p); c.fillStyle = '#fff6d8';
+    for (let y = -bas; y <= bas; y++) { const a = moitie(y, r), b = moitie(y, dedans); if (a > b) [-a, b].forEach((x) => c.fillRect(Math.round(q.x + x * pixel), Math.round(q.y + y * pixel), Math.ceil((a - b) * pixel), Math.ceil(pixel))); }
+    c.restore();
+  }
+  const ANNEAU = { rayon: 8, fil: 15, elan: 0.72, tour: 430, corde: '#e9ddc0', bord: '#15131b', metal: ['#5d6370', '#99a1ae', '#d3d9e1', '#ffffff'] };
+  /** L'anneau d'hypnotiseur de Django, au bout de son fil : il se balance, et laisse une trace. q : le doigt qui le tient. ms : depuis quand. */
+  function pendule(c, q, ms, pixel) {
+    const { rayon, fil, elan, tour, corde, bord, metal } = ANNEAU, point = (x, y, couleur) => { c.fillStyle = couleur; c.fillRect(Math.round(q.x + Math.round(x) * pixel), Math.round(q.y + Math.round(y) * pixel), Math.ceil(pixel), Math.ceil(pixel)); };
+    c.save();
+    [[210, 0.14], [105, 0.3], [0, 1]].forEach(([retard, alpha]) => {
+      const a = Math.sin((ms - retard) / tour) * elan, centre = [Math.round(Math.sin(a) * (fil + rayon)), Math.round(Math.cos(a) * (fil + rayon))]; c.globalAlpha = alpha;
+      if (!retard) for (let k = 0; k <= fil; k++) point(Math.sin(a) * k, Math.cos(a) * k, corde);
+      for (let y = -rayon - 1; y <= rayon + 1; y++) for (let x = -rayon - 1; x <= rayon + 1; x++) { const d = Math.hypot(x, y); if (d > rayon + 0.9 || d < rayon - 4) continue; point(centre[0] + x, centre[1] + y, d > rayon - 0.1 || d < rayon - 3.1 ? bord : metal[Math.max(0, Math.min(3, Math.round(1.6 - (x + y * 1.4) / d)))]); }
+    });
+    c.restore();
+  }
+  return { fumee, explosion, brasier, onde, pendule };
 })();
 if (typeof module !== 'undefined') module.exports = BOUFFEES;
