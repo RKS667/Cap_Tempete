@@ -30,15 +30,17 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   const nomDe = (id) => D.PERSOS[id].nom, remplir = (p, texte) => texte.replaceAll('{capitaine}', nomDe(p.equipe[0]));
   /** L'habitant `qui`, tel qu'on le voit en ce moment. masque : { si, nom, id }, ce que l'on voit de lui tant que `si` est vrai. */
   function visage(I, p, ile, qui) { const g = I.gens[qui]; return g && g.masque && vrai(p, ile, g.masque.si) ? { ...g, ...g.masque } : g; }
-  /** Une page dite par quelqu'un : { id, nom, texte }. id : portrait. Une ligne de texte seule est dite par la personne a qui l'on parle. */
+  /** Une page dite par quelqu'un : { id, nom, texte }. id : portrait. Une ligne de texte seule est dite par la personne a qui l'on parle. { recit } : le narrateur, sans nom ni portrait. */
   function page(I, p, ile, cle, x) {
+    if (x.recit) return { id: null, nom: '', texte: remplir(p, x.recit) };
     const l = typeof x === 'string' ? { texte: x } : x, qui = l.qui || cle, g = visage(I, p, ile, qui);
+    if (l.abord) return { id: P.imageDe(p, qui), nom: l.nom || nomDe(qui), texte: remplir(p, l.texte) }; // de l'equipage : son image a lui, meme si un habitant porte le meme nom
     return { id: g ? g.id : !D.PERSOS[qui] ? null : p.equipe.includes(qui) ? P.imageDe(p, qui) : qui, nom: l.nom || (g ? g.nom : D.PERSOS[qui] ? nomDe(qui) : ''), texte: remplir(p, l.texte) };
   }
   /** Un membre d'equipage ne parle que s'il est la. Un habitant de l'ile, meme connu par ailleurs, est toujours chez lui. */
   const presente = (I, p, ile) => (x) => typeof x === 'string' || (vrai(p, ile, x.si) && (!D.PERSOS[x.qui] || Boolean(I.gens[x.qui]) || p.equipe.includes(x.qui)));
   /** { choeur: 'cle' } : la replique de l'equipage, dite par qui est la. Voir choeur.js. */
-  const voix = (p, x) => (x.choeur ? CHOEUR.voix(p, x.choeur, x.combien || 1) : [x]);
+  const voix = (p, x) => (x.choeur ? CHOEUR.voix(p, x.choeur, x.combien || 1).map((l) => ({ ...l, abord: true })) : [x]);
   const pages = (I, p, ile, cle, dit = []) => dit.filter(presente(I, p, ile)).flatMap((x) => voix(p, x)).map((x) => page(I, p, ile, cle, x));
 
   /** Ce que `cle` a a dire maintenant : { rang, pages, choix: [{ nom, rang }], signe, titre }, ou null. rang : la variante, a rendre a `conclure`. */

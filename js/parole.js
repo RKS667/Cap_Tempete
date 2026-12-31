@@ -8,7 +8,9 @@ var PAROLE = (function () {
   function creer(ctx, hote) {
     const { el } = ctx; let B = null; // la boite ouverte
 
-    const texteDe = () => B.d.pages[B.rang].texte, entiere = () => B.lettres >= texteDe().length, derniere = () => B.rang === B.d.pages.length - 1;
+    /** Ni « : » ni « ! » ne commence une ligne : ils restent colles au mot d'avant. */
+    const souder = (t) => t.replace(/ (?=[:;!?»])/g, '\u00a0').replace(/« /g, '«\u00a0');
+    const texteDe = () => souder(B.d.pages[B.rang].texte), entiere = () => B.lettres >= texteDe().length, derniere = () => B.rang === B.d.pages.length - 1;
     /** Ecrit ce qui est deja dit ; le reste garde sa place, invisible. */
     function ecrire() { const t = texteDe(), n = Math.floor(B.lettres); if (n === B.ecrites) return; B.ecrites = n; B.dit.textContent = t.slice(0, n); B.reste.textContent = t.slice(n); if (entiere()) conclurePage(); }
     function montrerPage() {

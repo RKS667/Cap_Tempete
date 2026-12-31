@@ -503,7 +503,7 @@ var GENS_LEGENDES = {
   john: { n: "Capitaine John", r: 4, role: "lame", k: "#b79bff", f: "opportuniste", w: "encaisse", a: ["Sabre d'ivrogne", "lame"], t: [["Gantelet aimanté", "choc", "gros:brise"], ["Tous les trésors de God Valley", "choc", "deluge"]],
     camp: "Ancien équipage de Rocks, capitaine pirate", alias: "L'homme au trésor introuvable", fruit: "Jiki Jiki no Mi", p: "Ancien de Rocks, devenu capitaine. Il a entassé un trésor que tout le monde cherche, refusé de le partager, et fini percé de coups par son propre équipage.", v: "On partage ? (Il rit. Il boit. Il ne rit plus.) Non. Ce qui brille vient à moi, c'est la nature.", m: ["cale", "Il compte l'or la nuit. Le matin, il en manque un peu. Il accuse le rhum."] },
   joyboy: { n: "Joy Boy", r: 5, role: "vif", solide: 1.15, k: "#ffe2a0", f: "caoutchouc", w: "souffleCourt", a: ["Poing du premier pirate", "choc"], t: [["Haki du siècle oublié", "souffle", "aura:affaibli"], ["Foudre à pleines mains", "foudre", "rayon"]],
-    camp: "Grand Royaume, premier pirate du monde", alias: "Le guerrier de la libération", fruit: "Hito Hito no Mi, modèle Nika", haki: "Rois", p: "Né il y a neuf cents ans, premier homme qu'on ait appelé pirate. Le monde entier l'a haï, et le monde entier lui a dit merci. On a effacé son nom, puis son visage.", v: "Tu ne vois pas mon visage ? Normal, ça fait neuf cents ans qu'on l'efface. Mais je souris. Je souris toujours.", m: ["vigie", "Il regarde l'horizon et dit que le jour va se lever. Il dit ça depuis neuf cents ans."], d: { flair: "Il entend la Voix de toute chose. Même les pierres lui disent où creuser." } },
+    camp: "Grand Royaume, premier pirate du monde", alias: "Le guerrier de la libération", fruit: "Hito Hito no Mi, modèle Nika", haki: "Rois", p: "Né il y a huit cents ans, premier homme qu'on ait appelé pirate. Le monde entier l'a haï, et le monde entier lui a dit merci. On a effacé son nom, puis son visage.", v: "Tu ne vois pas mon visage ? Normal, ça fait huit cents ans qu'on l'efface. Mais je souris. Je souris toujours.", m: ["vigie", "Il regarde l'horizon et dit que le jour va se lever. Il dit ça depuis huit cents ans."], d: { flair: "Il entend la Voix de toute chose. Même les pierres lui disent où creuser." } },
   // --- une bete, qui ne se recrute pas : le gardien de Punk Hazard
   dragonfeu: { n: "Dragon n° 13", r: 3, role: "colosse", k: "#c8402c", f: "colosse", w: "craintLame", a: ["Morsure", "lame"], t: [["Souffle de feu", "feu", "ligne:brule"], ["Coup d'ailes", "souffle", "tour:ralenti"]], s: ["Écailles de Vegapunk", { def: 1.12, epines: 0.1 }],
     camp: "Punk Hazard", alias: "Le gardien de Punk Hazard", p: "Un vrai dragon, fabriqué par Vegapunk pour garder l'île. Des écailles que rien n'entame, et un ventre tout mou.", v: "GRAAAOH ! (Il fait chaud, d'un coup. Très chaud.)", m: ["forge", "Il garde la forge allumée. Personne n'ose lui demander d'arrêter."] },
@@ -2646,7 +2646,7 @@ var CHOEUR_EAST_BLUE = (function () {
     },
     shells_prisonnier: {
       persos: {
-        zoro: 'Trois semaines debout, sans se plaindre. C\'est bien lui, ça.', prince: 'Sucrée, écrasée, pleine de terre. Et il n\'en a pas laissé un grain. Je respecte cet homme.', luffy: 'Il me plaît. Il monte avec nous. C\'est décidé.', nami: 'Attaché depuis trois semaines, et il refuse qu\'on le détache. Magnifique. Un fou de plus.',
+        zoro: 'Neuf jours debout, sans se plaindre. C\'est bien lui, ça.', prince: 'Sucrée, écrasée, pleine de terre. Et il n\'en a pas laissé un grain. Je respecte cet homme.', luffy: 'Il me plaît. Il monte avec nous. C\'est décidé.', nami: 'Attaché depuis neuf jours, et il refuse qu\'on le détache. Magnifique. Un fou de plus.',
         pirate_recrue: 'Il a tout mangé. Même la terre. Moi, je fais la tête quand la soupe est froide.', pirate_tireur: 'Un mois sans manger contre sa liberté. Et ce fils à papa compte tenir parole ? J\'ai un doute.',
       },
       feu: 'On le détache et on l\'embarque ! Qui vote pour ?', glace: 'Celui-là ne pliera pas.', ruse: 'Une promesse de fils à papa. Ça vaut le papier sur lequel ce n\'est pas écrit.', coeur: 'Il souffre pour une petite fille qu\'il ne connaissait pas. On ne peut pas le laisser là.', croc: 'Un homme pareil, à un poteau. Quel gâchis.',
@@ -2860,7 +2860,7 @@ var CHOEUR_EAST_BLUE = (function () {
       feu: 'COUREZ ! ON EST LES PREMIERS À SORTIR D\'ICI !', glace: 'Quelqu\'un nous a ouvert la porte. On passe.', ruse: 'On demandera qui c\'était plus TARD ! LE BATEAU !', coeur: 'Tout le monde est là ? On compte ! Comptez-vous EN COURANT !', croc: 'Je déteste qu\'on m\'aide. Je dirai merci une autre fois. En cognant.',
     },
     // Un pied sur le tonneau, et chacun dit ce qu'il cherche.
-    reves: {
+    reves: { sansChef: true, // le capitaine parle le dernier, tout seul
       persos: {
         luffy: 'Moi, je serai le plus libre de tous !', zoro: 'Je serai le plus grand sabreur du monde.', nami: 'Je dessinerai la carte du monde entier.', usopp: 'Moi... je deviendrai un brave guerrier des mers ! UN VRAI !', prince: 'Je trouverai All Blue. La mer où se croisent tous les poissons du monde.', chopper: 'Je saurai soigner TOUTES les maladies !', robin: 'Je veux lire la vraie histoire du monde. Jusqu\'à la dernière page.', franky: 'Un navire de rêve, SUUUPER, qui fera le tour du monde !', brook: 'J\'ai un ami à retrouver. Il est grand. Il m\'attend sûrement encore.', jinbe: 'Que les miens vivent un jour au soleil, à côté des vôtres.',
         coby: 'Je deviendrai amiral ! Et je t\'arrêterai ! ... Enfin, un jour. Pas aujourd\'hui.', shanks: 'Moi, je veux juste voir ta tête, quand tu arriveras au bout.', ace: 'Que ce monde sache que je suis né. Et que c\'était une bonne chose.', sabo: 'Écrire un livre sur un monde libre. Il me manque encore le monde libre.', law: 'J\'ai une dette envers quelqu\'un qui m\'a souri. Je la paierai.', buggy: 'Un trésor ! Le plus GROS ! Et une statue ! Avec le bon NEZ !', arlong: '... Je ne sais plus. Avant, je savais. Je vais regarder les vôtres.', hatchan: 'La meilleure échoppe de boulettes du monde ! Nyuu !', genzo: 'La voir rire. C\'est déjà fait. Le reste, c\'est du bonus.', bellmere: 'Que mes filles me racontent tout. Dans l\'ordre. Sans rien oublier.', mihawk: 'Un adversaire. Un seul. J\'attends.', smoker: 'Une justice où l\'on n\'a pas besoin de baisser les yeux.', tashigi: 'Rassembler tous les grands sabres du monde. TOUS.', krieg: 'Une flotte. Plus grande que l\'autre. Et qui flotte.', gin: 'Rendre un bol de riz. Je lui dois un bol de riz.', kuro: 'Une vie tranquille. Je répète depuis le début : une vie TRANQUILLE.', alvida: 'Être la plus belle de toutes les mers. C\'est presque fait.', roger: 'Moi ? J\'ai déjà eu le mien. Allez-y. Racontez-moi les vôtres.', rayleigh: 'Voir quelqu\'un aller plus loin que nous.', whitey_bay: 'Une grande table, et toute la famille autour.', barbe_blanche: 'Une famille. C\'est tout. C\'est déjà énorme.', dragon: 'Un monde où ce que nous faisons ce soir n\'est pas un crime.', garp: 'Que mes petits deviennent de bons soldats ! ... Bon. Que mes petits aillent bien.', hancock: 'Que quelqu\'un me regarde sans tomber en statue. Et qu\'il ait faim.', vivi: 'La pluie. Chez moi. Une seule fois.', bartolomeo: 'Être sur le MÊME BATEAU que vous ! ... C\'EST DÉJÀ FAIT ! Je n\'ai plus de rêve ! SNIF !', bonney: 'Redevenir une petite fille. Et manger une pizza avec mon papa.', yamato: 'Être libre ! Prendre la mer ! Comme lui !', bepo: 'Rentrer à la maison... Pardon, c\'est un petit rêve. Pardon.', carrot: 'Voir ce qu\'il y a après l\'horizon ! Et après l\'après !', uta: 'Une chanson que le monde entier chante en même temps.', helmeppo: 'Ne plus jamais avoir honte de mon nom.', zeff: 'All Blue. J\'ai passé la main. Le gamin a de meilleures jambes que moi.',
@@ -3980,7 +3980,7 @@ var CHOEUR_EGGHEAD = {
     feu: 'Il veut le silence ? On va faire du BRUIT.', glace: 'Trop tard, monsieur. C\'est dit. Ça ne se ramasse pas, une phrase.', ruse: 'Un secret que tout le monde connaît, ça ne vaut plus rien. Il a perdu, il ne le sait pas encore.', coeur: 'Il a dit « bonjour, le monde ». Je crois que je lui ai répondu. Tout haut.', croc: 'Assez parlé. Celui-là, il a huit pattes. Ça en fait, à mordre.',
   },
   egg_emet: {
-    persos: { luffy: 'Le gros monsieur en fer cherchait quelqu\'un. Ce n\'était pas nous. Il a eu l\'air content quand même.', zoro: 'Je n\'ai rien vu venir. Rien. Ce n\'était pas une attaque. C\'était... quelqu\'un.', nami: 'Vers les navires ! TOUT DE SUITE ! On pleurera à bord !', prince: 'La petite Atlas... On ne laisse pas une dame derrière. ... Elle a déjà fermé la porte.', usopp: 'Dorry ! BROGGY ! On va à ELBAF ? On va VRAIMENT à Elbaf ? Le pays des guerriers ?', chopper: 'Elle a dit que c\'était son travail. Avec un sourire. Je n\'aime pas les gens qui sourient en disant ça.', robin: 'Il a gardé cette promesse neuf cents ans. Dans la rouille. Sans savoir si quelqu\'un viendrait.', franky: 'La place vide, dans sa poitrine. Ce n\'était pas un moteur, qu\'il attendait. C\'était de la MUSIQUE.', brook: 'Doum, doum-doum. Je connais cet air. Tout le monde le connaît. Et personne ne l\'a jamais appris.', jinbe: 'Hissez la voile. On n\'honore pas un sacrifice en restant à le regarder.', vivi: 'Il a défait le nœud si doucement. Avec des doigts grands comme des mâts.' },
+    persos: { luffy: 'Le gros monsieur en fer cherchait quelqu\'un. Ce n\'était pas nous. Il a eu l\'air content quand même.', zoro: 'Je n\'ai rien vu venir. Rien. Ce n\'était pas une attaque. C\'était... quelqu\'un.', nami: 'Vers les navires ! TOUT DE SUITE ! On pleurera à bord !', prince: 'La petite Atlas... On ne laisse pas une dame derrière. ... Elle a déjà fermé la porte.', usopp: 'Dorry ! BROGGY ! On va à ELBAF ? On va VRAIMENT à Elbaf ? Le pays des guerriers ?', chopper: 'Elle a dit que c\'était son travail. Avec un sourire. Je n\'aime pas les gens qui sourient en disant ça.', robin: 'Il a gardé cette promesse huit cents ans. Dans la rouille. Sans savoir si quelqu\'un viendrait.', franky: 'La place vide, dans sa poitrine. Ce n\'était pas un moteur, qu\'il attendait. C\'était de la MUSIQUE.', brook: 'Doum, doum-doum. Je connais cet air. Tout le monde le connaît. Et personne ne l\'a jamais appris.', jinbe: 'Hissez la voile. On n\'honore pas un sacrifice en restant à le regarder.', vivi: 'Il a défait le nœud si doucement. Avec des doigts grands comme des mâts.' },
     feu: 'C\'était QUOI, ÇA ? J\'en ai encore les dents qui sonnent !', glace: 'Quatre monstres, renvoyés chez eux par un souvenir. Je prends note.', ruse: 'On part. Quand une journée finit bien, on ne reste pas pour la suite.', coeur: 'Au revoir, Atlas ! AU REVOIR ! ... Elle a fait un signe. Je crois qu\'elle a fait un signe.', croc: 'Le géant sentait la mousse et la pluie. Il sentait le TRÈS vieux.',
   },
   egg_depart: {
@@ -4060,21 +4060,794 @@ var CHOEUR_ELBAF = {
 if (typeof module !== 'undefined') module.exports = CHOEUR_ELBAF;
 
 ;
+// Ce que les Souverains de l'equipage disent pendant l'histoire, a la place de la phrase commune a leur temperament. { perso: { occasion: replique } } ; occasions : voir les choeurs (choeur_*.js).
+// « > » devant une occasion : c'est son histoire a lui qu'on raconte, il parle avant tout le monde. Paroles de nous.
+var VOIX_SOUVERAINS = {
+  harald: {
+    depart: "Un roi sans couronne, sur un bateau sans nom. C'est un très bon début.",
+    shells_poing: "Je n'aime plus les coups. Celui-là, je l'aurais donné aussi.",
+    orange_boodle: "Quarante-deux ans à bâtir une ville. Un roi devrait venir ici prendre des leçons.",
+    sirop_menteur: "Un enfant qui ment pour amuser, et qu'on n'écoute plus le jour où il dit vrai. J'en connais un autre. Je ne l'ai pas écouté non plus.",
+    baratie_voeu: "Une promesse de guerrier, à voix haute, au moment où l'on perd. Elbaf aurait chanté ça pendant cent ans.",
+    arlong_taxe: "J'ai pris des villages, moi aussi, quand j'étais jeune et fort. Je sais ce qu'on dit après, pour dormir. Arrêtons celui-ci.",
+    logue_place: "Il riait, paraît-il. Moi, le jour où j'ai fini, je souriais aussi. On sourit quand on laisse quelqu'un derrière soi.",
+    reves: "Que les géants entrent dans une ville, et que personne ne ferme ses volets. C'est tout. C'est déjà énorme.",
+    jardin_geant: "Dorry et Broggy ! Cent ans pour un désaccord. Je n'ai jamais réussi à expliquer la paix à ces deux-là.",
+    jardin_elbaf: "On a prononcé le nom de mon pays avec envie. Vous ne savez pas ce que ça me fait.",
+    drum_wapol: "J'ai connu beaucoup de rois. Ceux qui ferment les portes finissent toujours seuls derrière.",
+    alabasta_tombeau: "Ce roi-là a demandé pardon à son peuple avant même de se défendre. Je prends la leçon.",
+    ciel_wyper: "Quatre cents ans de guerre pour une terre. Asseyez-vous tous. Qui a commencé ? Vous voyez. Personne ne sait.",
+    eau_dispute: "Deux personnes qui s'aiment et qui choisissent le même soir pour ne plus se parler. Rattrapez-le. Tout de suite. N'attendez pas quatorze ans.",
+    enies_vivre: "Vivre. Il suffisait de le demander. Pourquoi est-ce toujours la phrase la plus longue à dire ?",
+    saba_dragons: "Je me suis assis à leur table. Je croyais qu'à force de patience, on les rendrait justes. J'ai été très bête.",
+    ans_exil_1: "Deux ans, c'est court pour un géant. C'est le temps d'une sieste et d'un regret. Je serai là.",
+    ans_retour: "Vous avez grandi. Dans tous les sens. Un vieux roi remarque ces choses-là.",
+    poisson_tiger: "Une reine qui demandait des signatures au lieu de soldats. J'aurais voulu m'asseoir à côté d'elle.",
+    punk_enfants: "Des enfants qu'on étire pour en faire des géants ? Un géant, ça grandit avec des histoires. Pas avec des aiguilles.",
+    zou_raizo: "Ils ont tout perdu plutôt que de livrer un ami. Et pas un n'a élevé la voix. Voilà des guerriers.",
+    cake_arrivee: "Un pays où toutes les races vivent ensemble. C'était mon rêve aussi. Chez moi, on n'aurait mangé personne.",
+    cake_carrosse: "On marie le petit pour une alliance. J'ai signé des papiers comme celui-là. J'ai cru que c'était de la politique.",
+    oni_cri: "Un enfant de huit ans qui dit son nom, debout. Mon fils avait ce regard-là. Je ne le lui ai pas dit.",
+    egg_memoires: "Donner tout ce qu'on a, jusqu'à sa tête, pour que son enfant grandisse. Je comprends cet homme mieux que je ne voudrais.",
+    egg_saturn: "Bien sûr que c'était un père. Qui d'autre frappe aussi fort en dormant ?",
+    ">elb_arrivee": "Ne me demandez pas si je suis content de rentrer. Je n'ai pas encore trouvé le mot. En géant, il est très long.",
+    ">elb_loki": "Il a maigri. Personne ne lui a coupé les cheveux. Rapprochez-moi. Encore. Un peu plus près de mon fils.",
+    ">elb_banquet": "C'est ma chaise, là-bas. Quatorze ans, et personne ne s'y est assis. Ils auraient pu. Elle est confortable.",
+    elb_cauchemars: "Nos petits n'ont peur de rien, le jour. Alors on a attendu la nuit. C'est lâche, et c'est bien trouvé.",
+    ">elb_verite": "Je le lui ai dit trop tard, et dans le mauvais ordre. Alors je recommence. Je t'aime, Loki. Voilà. C'était ça, le début.",
+    ">elb_imu": "Cette voix a parlé dans ma bouche. Elle a le goût du fer. Elle n'aura personne d'autre, ce soir.",
+    ">elb_depart": "Ils ont gardé l'arbre, les livres et les chansons. Ils n'ont pas eu besoin d'un roi. C'est exactement ce que je voulais.",
+  },
+  oden: {
+    depart: "Interdit de sortir, qu'ils disaient ! J'ai sauté sur le premier bateau venu ! Il est petit ? Il FLOTTE !",
+    orange_cage: "Une cage ? Moi, on m'en a construit une exprès, un jour ! J'ai gardé la porte en souvenir !",
+    sirop_aube: "Ils arrivent par l'autre plage ? Alors on COURT, et on rit en arrivant ! Ça les vexe toujours !",
+    baratie_gin: "Du riz, d'accord ! Mais avec du daikon, un œuf et un bon bouillon ! Un pot-au-feu, ça ressuscite un mort ! ... Enfin, presque.",
+    arlong_taxe: "Payer pour avoir le droit d'être vivant ? J'ai vu ça chez moi. J'aurais dû me battre plus tôt. Ne faites pas comme moi.",
+    ">logue_place": "Alors c'était là. Il riait, le gredin, je parie qu'il riait ! ... Tu me manques, vieux fou.",
+    reves: "Ouvrir mon pays en grand, toutes les fenêtres d'un coup ! Et qu'il y ait du pot-au-feu pour le monde ENTIER !",
+    jardin_montagne: "La première fois, je l'ai montée accroché au bout d'une corde, DERRIÈRE le bateau ! C'était encore mieux !",
+    jardin_duel: "Cent ans de duel, et pas une minute d'ennui ! Voilà deux hommes qui savent vivre !",
+    drum_cerisiers: "Des cerisiers en plein hiver ! Chez moi, on s'assoit dessous au printemps, et on ne se relève qu'en été !",
+    alabasta_mr2: "Une danse ? Je connais ! J'ai dansé dans la rue toutes les semaines pendant cinq ans ! Regarde, et prends des notes !",
+    ciel_mer: "J'y suis venu avec Roger ! Il a crié si fort que les nuages se sont écartés ! Bon, c'est moi qui ai crié.",
+    ">ciel_cloche": "Regardez dessous, sur la pierre ! Ces lettres, c'est moi qui les ai gravées ! Roger dictait. Il faisait des fautes. À l'ORAL !",
+    eau_franky: "Quelle coiffure ! Quel maillot ! Personne n'oserait ça à Wano ! ... Moi, si. Moi, j'ai osé.",
+    ">bark_ryuma": "RYUMA ? Le plus grand sabre de mon pays, volé dans sa tombe ? Rendez-le-nous. Et avec des excuses.",
+    ">saba_rayleigh": "RAYLEIGH ! Il m'a repêché deux fois et il m'a volé mon saké trois fois ! Il fait semblant de ne pas me voir ! ... C'est vrai que je suis mort.",
+    ans_exil_1: "Deux ans ! J'ai fait le tour du monde en moins que ça ! ... D'accord, j'étais en retard partout.",
+    ans_retour: "TOUS LÀ ! Qui a de la soupe ? Personne ? Deux ans, et PERSONNE n'a pensé à la soupe ?",
+    poisson_arrivee: "Il y a une grande pierre, par ici, qui demande pardon à une princesse. J'ai passé une nuit entière à la lire. J'en suis sorti trempé.",
+    dress_rebecca: "On siffle une gamine qui se bat pour ne blesser personne ? Donnez-moi ce micro. Je vais siffler le PUBLIC.",
+    ">zou_arrivee": "ZOU ! Le pays d'Inuarashi et de Nekomamushi ! Je les ai ramassés sur une plage, ces deux têtes de mule ! Ils se disputent encore ?",
+    ">zou_raizo": "Ils se sont laissé détruire plutôt que de livrer Raizo. (Il s'incline, très bas, très longtemps.) Wano vous le rendra. Parole de Kozuki.",
+    ">wano_arrivee": "Ça sent la pluie, le bois, et... non. Ça ne sent plus le riz. Qu'est-ce qu'ils ont fait de mon pays ?",
+    ">wano_riz": "Cette rivière, j'y pêchais à mains nues. Plus un poisson. Je crois que je vais me mettre en colère.",
+    ">wano_kaido": "Tué, moi ? Pendant que je tournais la tête, oui ! KAIDO ! Ta cicatrice, elle te gratte toujours quand il pleut ?",
+    ">wano_yasu": "Yasu. Il riait pour que les autres tiennent debout. Souvenez-vous de ce rire-là. Pas de celui qu'on a mis sur ces gens.",
+    ">wano_traitre": "Kanjuro. Vingt ans à ma table. Il dessinait si mal, et je trouvais ça drôle. ... Le petit. Rattrapez le petit.",
+    ">wano_flotte": "Je leur avais juste demandé d'ouvrir ce pays ! Et ils ont amené TOUT LE MONDE !",
+    ">oni_cri": "Vous avez entendu ? KOZUKI MOMONOSUKE ! Il a MA voix ! Enfin, il l'aura ! ... C'est mon fils. Dites-le-moi encore.",
+    ">oni_fete": "L'aube ! Regardez-la bien. Vingt ans de retard, et elle est pile à l'heure.",
+    egg_message: "Joy Boy ! J'ai lu ce nom sur toutes les pierres du monde, et enfin quelqu'un le CRIE !",
+    elb_banquet: "Ils mettent un bœuf dans la marmite. ENTIER. Je ne rentre plus jamais chez moi.",
+    elb_verite: "Il a pris la honte pour lui, et il a ri par-dessus. Je connais cette danse. Elle dure longtemps.",
+  },
+  barbe_blanche: {
+    depart: "Gurarara ! Une barque, une poignée de gamins et aucune carte ! Voilà une famille qui commence bien.",
+    shells_adieu: "Il pleure, et il salue quand même. Ce petit ira loin. Dans le mauvais camp, mais loin.",
+    orange_boodle: "Un vieux qui se bat pour ses maisons. Mettez-lui une couverture. Et du respect.",
+    sirop_kuro: "Jeter ses propres hommes. Sur mon navire, j'en aurais fait du bois de chauffage.",
+    baratie_rocher: "Il l'engueule du matin au soir, et il lui a donné toute sa part. J'en ai élevé seize cents comme ça.",
+    baratie_adieu: "« Prends soin de toi. » C'est tout ce qu'un père sait dire. Le reste reste coincé dans la moustache.",
+    arlong_aide: "Quand un gamin demande de l'aide, on ne pose pas de questions. On se lève.",
+    arlong_prime: "Ta première affiche ! Gurarara ! Garde-la. Un jour, on ne pourra plus les compter, et c'est celle-là que tu chercheras.",
+    ">logue_place": "Roger. On a bu sous les cerisiers, la dernière fois. Il a voulu me dire où elle était, la dernière île. J'ai répondu que je m'en moquais.",
+    jardin_laboon: "Cinquante ans à attendre les siens. Dites-lui que je lui prête ma famille, le temps qu'ils reviennent.",
+    drum_drapeau: "Un drapeau, on ne tire pas dessus. On ne sait jamais qui dort dessous.",
+    drum_invitation: "Un monstre ? Gurarara ! On me l'a dit toute ma vie. Monte, petit. Ici, on appelle ça un fils.",
+    alabasta_bonclay: "Il fait ça pour des amis de trois jours. Il y a des capitaines qui ne le feraient pas pour leur équipage.",
+    ">jaya_radeau": "Teach. Ce garçon a mangé à ma table pendant vingt ans. ... Laissez passer le courant. Son heure viendra.",
+    eau_dispute: "Un père ne choisit pas entre deux fils qui se battent. Il laisse la lumière allumée au bout du pont, et il attend.",
+    enies_vivre: "Voilà. Maintenant, vous pouvez tout casser.",
+    enies_merry: "Un navire qui revient chercher ses enfants. Le mien l'aurait fait aussi. J'en suis sûr.",
+    ">ans_exil_1": "C'est drôle, de lire sa propre mort dans le journal. Ils ont oublié d'écrire que je n'avais pas reculé.",
+    ">ans_retour": "Tous rentrés. C'est tout ce qu'un père demande. Le reste, c'est du bruit.",
+    ">poisson_arrivee": "J'avais planté mon drapeau ici, pour qu'on laisse jouer les enfants. Il est tombé avec moi. Il va falloir en planter un autre.",
+    ">dress_fruit": "Rapportez-moi ce fruit. Il était à mon fils.",
+    dress_coupes: "Cinq mille qui veulent s'appeler tes enfants, et tu dis non ? Gurarara ! Tu verras. Ils resteront quand même.",
+    zou_raizo: "Un seul étranger, et tout un pays qui serre les dents. C'est ça, une famille. Le sang, on s'en moque.",
+    ">wano_arrivee": "Oden m'a supplié de l'emmener. J'ai dit non. Il s'est accroché trois jours au bout d'une chaîne. J'ai gardé la chaîne.",
+    ">oni_arrivee": "Kaido et Linlin. Deux mousses de mon temps. Elle volait les desserts, il volait les tonneaux. Rien n'a changé.",
+    egg_saturn: "J'ai pris des coups d'amiraux qui faisaient moins mal à regarder. Bravo, l'ours.",
+    elb_banquet: "Enfin des chopes à ma taille ! Gurarara ! Qu'on ne me parle plus de médecin ce soir !",
+    elb_verite: "Je n'ai pas connu ce roi. Mais j'aurais bu avec lui. Et j'aurais pris le petit à bord.",
+    elb_imu: "À genoux ? On a essayé avec des boulets, des lances et du poison. Je suis mort debout. Trouvez autre chose.",
+  },
+  big_mom: {
+    depart: "Un bateau sans pâtisserie ? Et vous appelez ça un voyage ?",
+    orange_chouchou: "Il garde une boutique de croquettes et il n'en a pas mangé UNE ? Ce chien est un saint. Ou un idiot.",
+    baratie_toit: "Ça sent le beurre. Ça sent le BEURRE ! Poussez-vous !",
+    baratie_rocher: "J'ai eu une faim comme ça, petite. Quand j'ai rouvert les yeux, la table était vide. Les chaises aussi.",
+    arlong_depart: "Des mandarines ! En tarte, en sorbet, en gelée ! Le reste du voyage, c'est moi qui choisis le dessert !",
+    reves: "Une grande table, et toutes les races du monde autour, à la même hauteur que moi. Avec le gâteau au milieu. Surtout le gâteau.",
+    jardin_geant: "Des géants ! Il m'en manque, dans ma collection. Ils font toujours la tête quand ils me voient.",
+    jardin_elbaf: "J'ai été élevée là-bas, un hiver. Il y a eu un petit malentendu. Avec des brioches.",
+    drum_invitation: "Un renne qui parle ? Je n'en ai pas ! ... Je demandais juste. Ne me regardez pas comme ça.",
+    ciel_mer: "Des nuages. On m'avait promis de la barbe à papa. Ce sont des NUAGES.",
+    saba_vente: "Payer pour quelqu'un ? Quelle idée. Moi, je les épouse.",
+    ans_exil_1: "Deux ans sans personne pour râler quand je reprends une part. Je vais m'ennuyer.",
+    ">poisson_arrivee": "Cette île me doit dix tonnes de bonbons par mois. J'ai gardé tous les reçus.",
+    poisson_shirahoshi: "Elle pleure des larmes grosses comme des bonbonnes. Donnez-lui un gâteau. Les larmes, c'est toujours un manque de sucre.",
+    punk_caesar: "CAESAR ! Je lui ai payé des géants, et il s'est payé des vacances ! On a des choses à se dire, lui et moi !",
+    ">cake_arrivee": "C'est chez moi. Servez-vous, mais dans l'ordre : les montagnes du nord d'abord, les maisons ensuite. JAMAIS l'inverse.",
+    ">cake_noce": "Une pièce montée. Ne la touchez pas. Ne la regardez pas. Ne respirez pas dessus. ... Pourquoi est-ce qu'elle penche ?",
+    ">cake_gateau": "Plus de chocolat. Non : PLUS de chocolat. Et tenez-moi loin de la crème, je ne réponds de rien.",
+    ">cake_katakuri": "Mon Katakuri n'est jamais tombé. Je n'ai jamais pensé à lui demander si c'était fatigant.",
+    wano_riz: "Elle m'a donné sa soupe de haricots rouges. TOUTE sa soupe. Celui qui touche à cette enfant, je le mange.",
+    oni_arrivee: "Kaido reçoit, et il n'a pas prévu de dessert. Quarante ans qu'on se connaît. QUARANTE ANS.",
+    ">oni_soupe": "Des haricots rouges. SUCRÉS. Par TERRE ! Où est-il, le gros ? OÙ EST-IL ?",
+    oni_silence: "Debout, petit. Tu me dois un gâteau de mariage. On ne meurt pas avec une dette pareille.",
+    egg_arrivee: "Un œuf géant ? À la coque, ou en omelette ?",
+    ">elb_arrivee": "Elbaf. Baissez-moi. S'ils me reconnaissent, on n'aura jamais le dessert.",
+    elb_banquet: "Pas de sucre ? PAS DE SUCRE ? ... Ah. Si. Là-bas. Un plat grand comme une barque. Ne m'attendez pas.",
+  },
+  roger: {
+    shells_sabres: "Rends-lui ses sabres, coupe la corde, et discute APRÈS ! C'est la bonne méthode ! La seule !",
+    orange_depart: "Voler un clown et se faire courser par une ville entière le même jour ! Ha ha ! Tu as tout compris !",
+    baratie_voeu: "Une promesse pareille, ça tient chaud toute une vie. J'en ai fait une. Je l'ai tenue de justesse.",
+    arlong_aide: "Quand on touche aux miens, je ne recule pas. On m'a dit que c'était un défaut. Je le garde !",
+    ">jardin_laboon": "Crocus ! Il a laissé cette baleine pour venir me soigner. Il ne me l'a jamais reproché. Moi, si.",
+    drum_cerisiers: "Un docteur m'a dit que j'étais fichu. J'ai fait le tour du monde pour lui répondre. Belles fleurs !",
+    alabasta_toto: "Un vieux qui creuse le désert en disant que l'eau est dessous. J'aurais fini ce trou à la cuillère, rien que pour voir sa tête !",
+    ">ciel_cloche": "Et dessous, sur la pierre, il y a MON message ! « Je suis passé par là. » Oden a tout arrangé en joli.",
+    eau_dispute: "J'ai eu ça aussi. Deux mousses, un roux et un nez rouge. Ils se tapaient dessus toute la journée, et ils dormaient dans le même hamac.",
+    ">saba_rayleigh": "RAYLEIGH ! Tu as pris du ventre ! ... Il parle de moi comme si j'étais un grand homme. Arrêtez-le, ça me gêne.",
+    ans_exil_1: "Deux ans ? On m'en avait donné un, à moi, pour tout finir. Vous êtes RICHES !",
+    ans_retour: "Regardez-moi ces têtes ! Voilà un équipage. Un vrai. J'ai envie de tout recommencer.",
+    ">poisson_shirahoshi": "Une voyante m'avait annoncé une princesse, ici. Je suis arrivé vingt ans trop tôt. Alors c'était toi.",
+    ">zou_pierre": "Quatre pierres rouges, une île au bout. En arrivant, j'ai ri. Je ne vous dis pas pourquoi. Vous rirez aussi.",
+    ">wano_arrivee": "C'est ici que j'ai emprunté Oden. J'avais dit un an. J'ai tenu parole. À peu près.",
+    wano_yasu: "On a tué un homme qui faisait rire les gens. Donnez-moi la direction. Juste la direction.",
+    oni_silence: "On ne meurt pas avant la dernière île. C'est la règle. Je l'ai inventée, je sais de quoi je parle.",
+    oni_fete: "Il RIT ! Vous l'entendez ? Même tambour, même rire ! J'avais raison d'attendre !",
+    ">egg_message": "Il a presque tout dit ! PRESQUE ! Tais-toi, professeur, tu vas gâcher la fin !",
+    elb_arrivee: "Elbaf ! On m'y a jeté dehors deux fois. La deuxième, c'était pour avoir trop chanté.",
+    elb_imu: "Alors c'était toi, là-haut, tout ce temps. Moi, j'ai trouvé la fin de l'histoire. Tu trembles encore ?",
+  },
+  shanks: {
+    drum_drapeau: "On a tiré dessus, et il est toujours debout. Je lèverais bien mon verre. Il est gelé.",
+    alabasta_bonclay: "Il y a des amis qu'on garde trois jours, et qui valent ceux de toute une vie.",
+    ">jaya_radeau": "Celui-là, il m'a laissé ces trois marques, à l'œil. Il avait l'air de s'amuser. Méfiez-vous des gens qui ne dorment jamais.",
+    enies_vivre: "Quand quelqu'un dit ça tout haut, le monde entier peut bien se mettre en travers.",
+    saba_dragons: "Le bras qui me reste me démange. Respirez. On ne gagne pas ce combat-là en un jour.",
+    ">saba_rayleigh": "Second Rayleigh ! Il m'a appris à tenir une lame, une chope et ma langue. Dans cet ordre.",
+    ans_exil_1: "J'y suis arrivé à la fin, avec le vent. Pour dire que ça suffisait. ... Deux ans. Prenez-les. Il en aura besoin, le petit.",
+    ans_retour: "Regarde-les. Si j'avais encore ce chapeau, je l'enlèverais.",
+    wano_kaido: "Kaido. Je l'ai croisé la veille de la guerre. On n'a cassé qu'un nuage ou deux. Reculez, il vise mal quand il a bu.",
+    oni_fete: "Ce rire. Je l'avais entendu une fois, il y a longtemps, sur le pont d'un autre navire.",
+    egg_message: "Je connais une partie de l'histoire. J'ai pleuré, en l'apprenant. On me l'a racontée quand j'étais mousse.",
+    elb_banquet: "Je suis un habitué ! Troisième tonneau à gauche, il y a mon nom. Et une ardoise. Une très grande ardoise.",
+  },
+  garp: {
+    baratie_rocher: "Il lui a cassé les oreilles pendant dix ans pour ne pas dire qu'il l'aimait. Quoi ? Pourquoi vous me regardez, MOI ?",
+    drum_lapahn: "Des lapins ! Quand le petit était petit, je l'ai laissé une nuit dans une forêt pareille. Ça forme !",
+    alabasta_marines: "Des petits gars à moi ! Tapez doucement ! Ils ont encore de la soupe dans les moustaches !",
+    eau_agents: "Des gens en noir qui ne disent pas bonjour. J'ai toujours préféré les pirates. Ne le répétez pas.",
+    enies_vivre: "Je n'ai rien entendu. Je suis de la Marine, je n'ai RIEN entendu. ... Passez-moi un mouchoir.",
+    ">saba_dragons": "Vous me demandiez pourquoi j'ai refusé d'être amiral toute ma vie ? Voilà pourquoi. Je n'ai pas envie de les saluer.",
+    ">ans_exil_1": "J'étais assis sur les marches. Sengoku me tenait par le col, sinon je tuais Akainu. ... Deux ans. Revenez entiers. C'est un ordre.",
+    ans_retour: "Ha ha ha ! Plus costauds, plus bêtes, et à l'heure ! Qui a des galettes de riz ?",
+    dress_corazon: "Sengoku garde sa photo dans un tiroir. Il croit que personne ne le sait. Allez me coucher ce Doflamingo.",
+    cake_noce: "Un mariage ! Personne ne m'a invité non plus ! Ha ha ! Poussez-vous, je mets les pieds dans le plat !",
+    oni_silence: "Non. J'en ai déjà perdu un, cette année-là. Pas deux. Tu m'entends ? PAS DEUX.",
+    egg_saturn: "Kuma ! BIEN JOUÉ ! ... Je veux dire : quel scandale. Un des Cinq. C'est affreux. Recommence.",
+    elb_banquet: "Ma coupe est trop petite ? C'est un TONNEAU, ma coupe ! Je commence à me plaire, ici !",
+  },
+  kaido: {
+    depart: "Hic. Cette coquille coule si je m'assois ? ... Je reste debout.",
+    shells_poing: "Un seul coup. Propre. J'aurais applaudi, si j'avais eu une main libre.",
+    orange_chouchou: "Tout seul, contre un lion, pour un mort... Qui a mis de l'oignon dans mon saké ? QUI ?",
+    baratie_voeu: "Vivant, après une entaille pareille. Veinard. Moi, ça ne marche jamais.",
+    ">logue_place": "Une mort parfaite, devant tout le monde. Il a fallu qu'il me prenne ça aussi.",
+    reves: "Une guerre. Une grande. Où tout le monde commence au même étage. (hic) Et mourir au milieu, en beauté.",
+    jardin_duel: "Cent ans sans gagnant. C'est cette vie-là que je veux. Trouvez-moi un géant. Un solide.",
+    drum_corde: "C'est haut ? J'ai sauté de plus haut. Exprès. Il ne s'est rien passé.",
+    ">ciel_mer": "J'ai sauté d'une de ces îles, un jour, pour voir. Moi, je n'ai rien eu. Le sol, si.",
+    ">saba_vente": "Vendu, moi aussi, une fois. Par mon propre pays. J'avais treize ans. Ils n'ont pas eu le temps de compter l'argent.",
+    ans_exil_1: "Deux ans. J'ai du saké pour trois jours. Il va falloir que je m'entraîne.",
+    ">punk_alliance": "Une alliance contre Kaido ? Hic. ... J'en suis. J'ai toujours voulu savoir ce que ça donnerait.",
+    zou_jack: "Jack. Je lui ai dit de trouver un ninja. Je ne lui ai pas dit de rester cinq jours. Avec lui, il faut tout préciser.",
+    cake_arrivee: "Linlin dit que je lui dois un service. Elle le dit depuis quarante ans. Marchez sans bruit.",
+    ">wano_kaido": "Il boit trop, et il a la mémoire courte. Hic. Visez la cicatrice. Il fait semblant, mais il la protège.",
+    wano_yasu: "Ces fruits qui font rire... On m'a dit : « ils sont ratés ». J'ai dit : « servez-les quand même ». Voilà. C'est moi, ça.",
+    ">oni_arrivee": "C'est ma fête, et je n'ai pas d'invitation. J'entre par le toit. C'est une habitude.",
+    ">oni_cri": "J'ai laissé une chance au gamin de dire un autre nom. Il a dit le bon. Son père non plus ne savait pas mentir.",
+    ">oni_silence": "Un gêneur en costume, et le plus beau combat de ma vie est fichu. Celle-là, je ne la compte pas comme une victoire.",
+    ">oni_fete": "Je suis passé à travers une île. Je suis tombé dans un volcan. J'ai mal partout. (Un silence.) C'était BIEN.",
+    elb_arrivee: "Des géants à tous les étages. Réveillez-moi quand il y en aura un qui tiendra debout.",
+    elb_nidhogg: "Un petit dragon tout en rêve. Mignon. Tiens-toi droit, petit. On te regarde.",
+    elb_imu: "À genoux ? On m'a pendu quarante fois et torturé mille. Personne n'a jamais réussi ça. Hic. Au suivant.",
+  },
+  teach: {
+    depart: "Zéhahaha ! Un petit bateau ! Tous les grands coups commencent sur un petit bateau !",
+    baratie_toit: "Une tarte aux cerises. J'ai dit bonjour ? Non. Une tarte aux cerises D'ABORD.",
+    ">logue_place": "Il l'a dit, ici même : son trésor EXISTE ! Depuis ce jour-là, je ne dors plus. Bon, je n'ai jamais dormi.",
+    reves: "Un rêve, ça ne se mange pas. Mais ça tient plus chaud qu'une tarte. Et pourtant, j'aime les tartes.",
+    alabasta_croco: "Il avait tout : le pays, le titre, la patience. Il lui manquait la chance. Moi, j'en ai. Zéhahaha !",
+    ">jaya_moquerie": "Qu'ils rient ! Dans dix ans, ils jureront tous qu'ils te connaissaient ! Patron, une tarte pour toute la salle !",
+    ">jaya_radeau": "Mais c'est MON radeau, ça ! Dis bonjour à Burgess ! Il tape fort, mais il a un bon fond ! Tout au fond !",
+    ciel_mer: "Une île dans le ciel ! Et ils riaient ! Où est-ce qu'il est, celui qui riait ?",
+    saba_rayleigh: "La réponse est là, à deux tabourets de moi, et je n'ai pas le droit de la demander. C'est une torture. J'adore.",
+    ans_exil_1: "Deux ans ? J'ai attendu vingt ans dans une cale, en souriant, pour un seul fruit. Deux ans, c'est un goûter.",
+    dress_fruit: "Burgess est dans le tournoi. Il le veut, ce fruit. Il est très mauvais perdant. Courez.",
+    zou_pierre: "Quatre pierres rouges ! Ils sont combien, à les chercher ? Trop ! Zéhahaha ! C'est CE siècle-ci qu'il fallait naître !",
+    egg_message: "Huit cents ans de secrets, et il les crie par la fenêtre ! J'ADORE ce siècle !",
+    elb_imu: "Un roi caché au-dessus des rois ? Et moi qui n'avais prévu qu'UNE chaise !",
+  },
+  xebec: {
+    depart: "Un bateau ? Non. Le premier morceau de ma flotte.",
+    shells_tours: "Une base pareille, ça se prend avant midi. Après, il fait trop chaud.",
+    ">logue_place": "Roger, on l'a montré à tout le monde. Moi, on m'a effacé de tous les livres. Demande-toi lequel leur faisait le plus peur.",
+    reves: "Roi des pirates ? Trop petit. Roi du MONDE. Et après, on verra ce qu'il y a au-dessus.",
+    jardin_elbaf: "J'ai demandé trois fois à leur roi de venir avec moi. Trois fois non. C'est le seul homme à qui j'ai pardonné ce mot.",
+    alabasta_croco: "Il volait un pays en cachette. EN CACHETTE. On frappe à la porte, on la casse, et on dit son nom !",
+    ciel_dieu: "Un dieu assis. Je les préfère quand ils se lèvent. Ça fait une vraie bagarre.",
+    enies_toit: "Leur drapeau, tout en haut de la tour. Moi, j'aurais commencé par lui.",
+    ">saba_dragons": "Ils n'ont pas changé. Je suis allé chez eux, une nuit, reprendre ma femme et mon fils. Voilà la partie qu'ils ont effacée.",
+    ans_exil_1: "Deux ans, c'est ce qu'il faut pour monter une armée. Je reviens avec une armée.",
+    cake_arrivee: "Linlin était mousse chez moi. Le premier soir, elle a fini sa soupe. Le deuxième, la marmite. J'ai su qu'elle irait loin.",
+    ">oni_arrivee": "Le petit Kaido portait mes tonneaux. Il n'en a jamais renversé un seul. Il les buvait avant.",
+    egg_message: "Un siècle entier passé à la gomme. Et vous vous demandiez pourquoi j'étais en COLÈRE ?",
+    ">elb_arrivee": "Harald habitait là-haut. Un roi qui sert à boire à un homme comme moi. Il n'y en a eu qu'un.",
+    ">elb_verite": "Il a dit non à Rocks, et oui à ceux d'en haut. Je l'avais prévenu. J'ai horreur d'avoir raison.",
+    ">elb_imu": "TOI. Sur ce trône depuis tout ce temps. J'ai déjà fait le voyage une fois pour te voir. Lève-toi.",
+  },
+  imu: {
+    depart: "On m'avait décrit la mer. On avait oublié de me dire qu'elle ne s'agenouille pas.",
+    ">shells_tours": "Ces tours sont à moi. Tous ces uniformes aussi. Ils l'ignorent. Ne dites rien.",
+    orange_chouchou: "Cet animal n'a reçu aucun ordre. Et il reste. Expliquez-moi ça.",
+    baratie_gin: "On nourrit un vaincu, et personne ne proteste. C'est donc ainsi que ça se passe, en bas.",
+    ">logue_place": "On m'a apporté la nouvelle, ce jour-là. Un homme sourit, et huit cents ans de silence se fendent. J'ai fait effacer beaucoup de sourires, depuis.",
+    logue_dragon: "Cet homme, sur le quai. Il sait que j'existe. Ils sont si peu.",
+    reves: "Je n'ai pas de rêve. J'ai le monde. ... Vous avez tous l'air de préférer la première chose.",
+    drum_cerisiers: "Des fleurs en hiver. C'est parfaitement inutile. ... Restons encore un peu.",
+    alabasta_robin: "Cette femme sait lire ce que j'ai fait brûler. Installez-la bien en vue.",
+    ">ciel_cloche": "Cette cloche aurait dû se taire, avec le reste de cette histoire. Elle sonne très bien.",
+    enies_toit: "C'est mon drapeau, là-haut. S'il devait brûler un jour, je veux être aux premières places. Par curiosité.",
+    saba_dragons: "Ils portent une bulle pour ne pas respirer votre air. Je respire le même que vous. C'est un peu décevant.",
+    ans_retour: "Vous vous êtes tous retrouvés, sans que personne ne l'ordonne. Je note. Je ne comprends pas, mais je note.",
+    ">zou_pierre": "Huit cents ans que je cherche cette pierre. Et l'on m'ouvre la porte en me disant : bienvenue.",
+    oni_silence: "Le silence. Je l'ai voulu si longtemps. ... Celui-ci ne me plaît pas.",
+    ">oni_fete": "J'avais fait taire ce tambour, il y a très longtemps. Il a mis le temps. Il n'a rien oublié.",
+    ">egg_message": "Il raconte le siècle vide au monde entier. J'avais mis tant de soin à le vider.",
+    ">egg_emet": "Ce géant de fer a grimpé jusqu'à ma porte, il y a deux cents ans. Il a gardé sa colère bien au sec.",
+    elb_banquet: "On m'a servi avant de me demander mon nom. C'est interdit. ... C'est très bon.",
+    ">elb_imu": "Elle parle exactement comme moi. Elle n'a pas encore mangé à une table où l'on rit. Je vous la laisse.",
+  },
+  joyboy: {
+    depart: "HA HA HA ! Un bateau, des amis, et personne ne sait où on va ! C'est PARFAIT !",
+    shells_prisonnier: "Détachez-le ! Détachez tout le monde ! C'est ma seule politique, et elle est très simple !",
+    orange_chouchou: "Un petit chien qui tient tête à un lion ! Et on dit que les héros sont grands !",
+    baratie_toit: "On a fait un trou dans le toit ! On voit le CIEL en mangeant ! Laissez-le, c'est mieux !",
+    arlong_victoire: "Écoutez-les ! Huit ans qu'ils n'avaient pas ri ! Voilà, c'est ça, mon trésor préféré !",
+    logue_foudre: "La foudre voulait jouer ! Et elle est tombée sur la bonne personne !",
+    reves: "Un grand banquet, avec TOUT LE MONDE ! Je l'avais prévu il y a huit cents ans. J'ai pris un peu de retard.",
+    jardin_geant: "Des géants ! J'avais plein d'amis comme ça ! On prenait nos bains dans leurs chopes !",
+    drum_invitation: "Un nez bleu, des bois, un chapeau rose ! Tu es le plus réussi de nous tous !",
+    ciel_dieu: "Un dieu qui ne rit jamais ? C'est une contrefaçon !",
+    ">ciel_cloche": "Vous entendez le rythme ? BOUM, ba-boum ! Ce n'est pas une cloche de guerre, ça ! C'est pour DANSER !",
+    enies_vivre: "Elle l'a DIT ! C'est le plus beau mot du monde ! Encore ! Dites-le TOUS !",
+    ">saba_dragons": "Des chaînes au cou des gens. Encore. Huit cents ans, et ENCORE. ... Là, je ne ris plus.",
+    ">poisson_noe": "Cette arche, je leur avais promis de revenir la chercher. J'ai huit cents ans de retard. PARDON !",
+    dress_jouets: "Des jouets qui redeviennent des papas ! C'est le plus beau tour de magie de l'année !",
+    ">zou_arrivee": "ZUNESHA ! Tu marches encore, mon vieux ! ... Il m'a entendu ! Il a bougé une oreille !",
+    wano_yasu: "Un rire qu'on ne peut plus arrêter, ce n'est pas un rire. C'est une chaîne de plus. On va la casser aussi.",
+    ">oni_fete": "Le tambour ! C'est MON air, ça ! Je le croyais perdu ! Allez ! Tout le monde DANSE !",
+    ">egg_emet": "Mon vieux copain de fer ! Je lui avais laissé un cadeau dans le ventre, pour le jour où ! Tu t'en es SOUVENU !",
+    elb_briques: "On dormait dans une boîte à jouets ! C'est la meilleure auberge du monde ! Je donne toutes les étoiles !",
+    ">elb_banquet": "Ils jouent encore ma chanson ! Huit cents ans après ! Ils la jouent FAUX ! C'est encore mieux !",
+    ">elb_imu": "Toi ! Huit cents ans, et tu n'as toujours pas ri ? Pas une fois ? Viens là. Je vais t'apprendre.",
+  },
+};
+if (typeof module !== 'undefined') module.exports = VOIX_SOUVERAINS;
+
+;
+// Ce que les Legendes de l'equipage disent pendant l'histoire, a la place de la phrase commune a leur temperament. Meme forme que voix_souverains.js : « > » devant une occasion, c'est son histoire a lui.
+var VOIX_LEGENDES = {
+  loki: {
+    depart: "Un prince, sur une barque. Le premier qui rit, je m'assois dessus.",
+    shells_prisonnier: "Attaché devant tout le monde, et il ne demande rien. Je connais cette position. Elle fait surtout mal aux épaules.",
+    orange_chouchou: "Il garde la porte d'un mort, et il n'en est pas fier. Elbaf a eu des guerriers moins fidèles.",
+    sirop_menteur: "On ne l'a pas cru, et il criait la vérité. Moi, j'ai fait l'inverse. On finit au même endroit.",
+    baratie_rocher: "Un vieux qui te donne sa part, et qui te le reproche toute ta vie. C'est donc ça, un père ?",
+    arlong_bellmere: "Elle n'était pas leur mère. Elle a dit que si. ... J'en ai eu une comme ça. Elle ratait la soupe.",
+    arlong_aide: "Elle a demandé de l'aide, et on s'est levés. C'est tout ? C'était AUSSI simple ?",
+    reves: "Goûter une soupe. Voilà. Vous attendiez la fin du monde ? Moi aussi, au début.",
+    jardin_geant: "Dorry le Bleu. Petit, je ne m'endormais pas sans son histoire. Si l'un de vous le lui répète, je le mange.",
+    jardin_elbaf: "Elbaf. Ils ont dit ce mot avec le sourire. Je vais faire comme si je n'avais rien entendu.",
+    drum_renne: "Chassé par les siens parce qu'il est né de travers. Donnez-lui à manger. Vite. Et ne lui demandez pas s'il va bien.",
+    alabasta_piege: "Un roi qu'on accuse du crime d'un autre, et tout un peuple qui crie. J'ai déjà vu ce spectacle. Du mauvais côté.",
+    ciel_dieu: "Un dieu avec des tambours dans le dos. Chez moi, on a mieux. Il est en bois, et il fait moins de bruit.",
+    eau_robin: "Elle est partie en disant qu'elle ne voulait plus de vous. MENTEUSE. Je reconnais le travail.",
+    enies_vivre: "Elle l'a dit. Devant tout le monde. Je n'ai jamais osé, moi.",
+    saba_dragons: "Des gens comme eux sont venus chez moi, une fois. Avec des cadeaux. Depuis, je n'ouvre plus les cadeaux.",
+    ans_exil_1: "Deux ans ? J'en ai fait quatorze sans bouger de place. Je peux en faire deux debout.",
+    ans_retour: "Vous êtes revenus. Tous. ... Je n'ai pas compté les jours. Ça en faisait sept cent trente.",
+    poisson_shirahoshi: "Une princesse géante, enfermée dix ans « pour son bien ». Ouvrez cette porte. Ou je l'ouvre avec le mur.",
+    punk_caesar: "Tu fabriques des géants avec des enfants ? Essaie avec moi. Je suis déjà fini.",
+    cake_arrivee: "Big Mom voulait un géant dans la famille. On lui avait promis un prince. Devinez lequel.",
+    cake_noce: "Ma fiancée à moi s'est enfuie la veille. C'est la chose la plus gentille qu'on m'ait faite.",
+    oni_silence: "Relève-toi. J'ai une soupe à te faire goûter. Elle est infecte. RELÈVE-TOI.",
+    egg_memoires: "Il s'est laissé effacer pour elle, et elle l'apprend après. Les pères. Toujours APRÈS.",
+    egg_depart: "Cette lumière, là-bas. C'est un arbre. Je n'ai rien dit. Continuez de ramer.",
+    ">elb_arrivee": "Quatorze ans que je ne l'ai pas vu d'en face. Il a poussé. Moi aussi, remarquez.",
+    ">elb_loki": "C'est ma voix, et ce sont mes chaînes. Arrêtez de me regarder, moi. Donnez-lui à boire, à lui.",
+    ">elb_banquet": "On m'a gardé une assiette. C'est sûrement une erreur. Je la mange avant qu'ils s'en rendent compte.",
+    ">elb_verite": "Vous pouvez cesser de me fixer. C'est vieux. ... La soupe était bonne, en plus. Je ne le lui ai jamais dit.",
+    ">elb_imu": "Cette voix a parlé dans la bouche de mon père. J'ai attendu quatorze ans pour l'entendre de près. Poussez-vous.",
+    ">elb_depart": "Ils agitent des draps. Pour moi aussi. ... C'est la neige. J'ai de la neige dans les yeux.",
+  },
+  katakuri: {
+    depart: "Tu vas dire « cap à l'est ». Voilà. Cap à l'est.",
+    shells_poing: "Il va le frapper. ... Maintenant.",
+    orange_cage: "Le canon tirera à l'envers. Je le savais. J'ai quand même reculé d'un pas.",
+    sirop_bluff: "Il va mentir pendant une minute entière. C'est bien fait. Laissez-le finir.",
+    baratie_duel: "Il va perdre, et il le sait déjà. Regardez ses pieds. Il ne reculera pas.",
+    arlong_aide: "Elle va demander. Levez-vous tout de suite, vous gagnerez trois secondes.",
+    logue_foudre: "La foudre, je ne l'avais pas vue venir. ... Ne le dites à personne.",
+    reves: "Que personne ne se moque de ma famille. Et un après-midi libre. Tout seul. Avec une porte qui ferme.",
+    jardin_boum: "Le fût. Je l'ai vu une seconde trop tard. Une seconde, c'est énorme, pour moi.",
+    drum_cerisiers: "Je savais que la neige serait rose. C'est quand même mieux en vrai.",
+    ">ciel_satori": "Il lit vos gestes avant vous. Moi aussi. La différence, c'est que moi, ça ne me fait pas rire.",
+    eau_dispute: "On a fait une cicatrice à ma sœur, à cause de moi. On ne se bat pas entre frères. Jamais. Allez-y.",
+    enies_vivre: "Celle-là, je l'attendais. Elle me serre la gorge quand même.",
+    bark_salon: "La chaise vide va tousser. Dans trois, deux... Voilà.",
+    saba_fuite: "Je vois ce qui vient. Ça ne servira à rien, mais tenez-vous la main.",
+    ans_retour: "Vous avez quatre secondes de retard. ... Content de vous voir.",
+    punk_enfants: "J'ai plus de quarante petits frères et sœurs. On a mis quelque chose dans leurs bonbons, une fois. Une seule.",
+    dress_pica: "Il va lever le bras gauche. Écartez les maisons. ... On ne peut pas écarter les maisons.",
+    ">cake_arrivee": "Par ici, la patrouille. Par là, le goûter. Je ne prends pas de goûter. Personne n'a dit que je prenais un goûter.",
+    ">cake_noce": "Elle va rater son tir. Elle va pleurer. Ne riez pas. C'est ma petite sœur.",
+    ">cake_katakuri": "Vous ne l'avez pas vu s'asseoir sur le dos. Il ne s'assoit JAMAIS sur le dos. On est bien d'accord ?",
+    ">cake_retour": "Je savais que tu reviendrais. Pas grâce à mon don. Il y avait encore une assiette à ton nom.",
+    wano_kaido: "Il va frapper. Je le vois. Je ne vois rien après. Bougez.",
+    oni_silence: "Je regarde plus loin. Attendez. Attendez. ... Ne pleurez pas encore.",
+    egg_saturn: "Je ne l'ai pas vu venir, ce poing. Lui non plus.",
+    elb_cauchemars: "Trois enfants, à gauche. Je vois déjà leur chute. Je serai dessous.",
+    elb_banquet: "Ils ont des beignets gros comme des roues. Je dis ça pour l'intendance. Uniquement pour l'intendance.",
+  },
+  vegapunk: {
+    depart: "Chances d'arriver : très faibles. Enthousiasme à bord : au-delà de mes instruments. Je monte !",
+    baratie_gin: "Nourrir les gens d'abord. Toute ma science tient dans cette phrase, et j'ai mis cinquante ans à l'écrire.",
+    sirop_merry: "Trois voiles, une tête de mouton, aucun moteur. Et je l'aime déjà. Voilà un résultat que je ne sais pas expliquer.",
+    arlong_cartes: "Elle a dessiné ça à huit ans ? C'est juste au mètre près. Ne me parlez plus jamais de mon génie.",
+    logue_foudre: "La foudre. Un rire. Aucune brûlure. Que personne ne bouge : je recommence le calcul !",
+    reves: "De l'énergie pour tout le monde, gratuite, comme la pluie. On m'a répondu : « et comment fait-on payer la pluie ? »",
+    jardin_arrivee: "Des dinosaures ! VIVANTS ! Si je ne suis pas revenu dans une heure, c'est que je suis HEUREUX !",
+    drum_hiriluk: "Un mauvais médecin, un chimiste moyen, et une idée parfaite. C'est l'idée qui soigne.",
+    alabasta_toto: "Trouver de l'eau dans le sable, ça se fait avec une machine. Ou avec un vieux monsieur et une pelle. La pelle marche mieux.",
+    ">ciel_dials": "Un coquillage qui garde une voix ! J'en ai construit un. Il pesait une tonne. J'ai honte.",
+    ">eau_franky": "Il s'est reconstruit tout seul, avec de la ferraille ? Sans plan ? Présentez-le-moi. MAINTENANT.",
+    enies_vivre: "Ohara. Il restait donc quelqu'un. ... Excusez-moi. C'est la fumée du train.",
+    ">saba_px": "C'est moi qui l'ai dessiné. Je lui ai donné le visage d'un ami. Ne me demandez pas si j'en suis fier.",
+    ">saba_px_barre": "C'est moi qui l'ai dessiné. Je lui ai donné le visage d'un ami. Ne me demandez pas si j'en suis fier.",
+    ans_exil_1: "Deux ans. Parfait. J'ai douze mille idées en retard.",
+    poisson_arrivee: "Un arbre qui fabrique le jour, à dix mille mètres de fond. Et moi qui cherche une bonne lampe depuis quarante ans.",
+    ">punk_arrivee": "C'était mon laboratoire. Une moitié brûle, l'autre gèle, et c'est encore mon nom qu'on lit sur la porte.",
+    ">punk_caesar": "Caesar. Je l'ai renvoyé sans dire pourquoi. J'aurais dû le crier partout. Voilà ce que coûte la politesse.",
+    dress_jouets: "Aucune machine, aucun fil. Une petite fille s'évanouit, et des milliers de gens rentrent chez eux. Je ne note rien. Je regarde.",
+    zou_arrivee: "Mille ans qu'il marche. Qui le nourrit ? Où dort-il ? Personne n'a posé la QUESTION ?",
+    ">egg_arrivee": "Bienvenue chez moi ! Enfin, chez nous. Nous sommes six dans ma tête, et nous ne sommes jamais d'accord.",
+    ">egg_stella": "Oui. C'est bien moi, ce vieux monsieur au grand front. Laissez-le parler. Il est fatigué, et il a presque raison.",
+    ">egg_memoires": "Je lui ai enlevé ses souvenirs, un par un. Il me disait merci. Chaque fois. Le voilà, mon génie.",
+    ">egg_saturn": "Il n'y avait plus rien dans sa tête. J'ai vérifié trois fois. Alors c'est ailleurs que ça se garde.",
+    ">egg_message": "C'est bien moi, ça. J'avais préparé des blagues pour la fin. Personne ne rit jamais aux bonnes.",
+    ">egg_depart": "Dormez tranquille, Kuma. Le reste, c'est à nous de le réparer. C'est à moi, surtout.",
+    elb_arrivee: "Un vieil ami me parlait de cette bibliothèque toutes les nuits. Donnez-moi cinq minutes. Ou cinq ans.",
+  },
+  saturn: {
+    depart: "Espérance de vie sur ce rafiot : onze jours. Je prends des notes.",
+    baratie_gin: "Sept jours sans manger, et il marche encore. Donnez-lui son bol. Je l'observerai mieux vivant.",
+    ">logue_place": "Nous pensions fermer une porte, ce jour-là. Nous en avons ouvert mille. C'est consigné. En rouge.",
+    reves: "L'ordre. Je n'ai jamais trouvé d'autre mot. Vous riez beaucoup, pour des gens qui vont mourir en désordre.",
+    drum_hiriluk: "Six ans pour faire fleurir de la neige. Aucun intérêt. ... Montrez-moi la formule.",
+    ">alabasta_robin": "Ohara. Il ne devait rester personne. ... Passe-moi le sel, petite.",
+    ">saba_dragons": "Ne me regardez pas. J'ai signé les règles. Je ne les avais jamais entendues crier.",
+    punk_caesar: "Financé par nos soins, ligne quarante-deux. J'avais trouvé ça cher.",
+    zou_pierre: "Deux cents ans que je cherche cette pierre. Dans un éléphant. Évidemment.",
+    wano_yasu: "Des fruits ratés, distribués à un peuple entier, pour voir. Je connais la méthode. Je ne l'avais jamais regardée d'en bas.",
+    ">oni_fete": "Ce rythme. Fermez les fenêtres. ... Il n'y a pas de fenêtres. Alors que quelqu'un prévienne le trône.",
+    ">egg_arrivee": "Je connais cette île. J'y suis venu avec une canne et un ordre. Je ne descendrai pas en premier.",
+    ">egg_memoires": "Le prix, c'est moi qui l'ai fixé. Regardez-moi si vous voulez. Je ne baisserai pas les yeux. Je ne les lèverai pas non plus.",
+    ">egg_saturn": "Ce coup de poing, je le sens encore quand il pleut. Il était parfaitement calculé.",
+    ">egg_message": "Il pouvait se taire et vivre. Il a préféré parler. C'est l'erreur la plus répandue. Et la seule que j'envie.",
+    ">elb_imu": "Ne riez pas. On ne rit pas devant cette voix. ... Trop tard. Eh bien, riez. On verra.",
+  },
+  yamato: {
+    depart: "LA MER ! C'est la MER ! Je l'ai lue, relue et recopiée, et elle est MOUILLÉE !",
+    orange_cage: "Des barreaux ? Non. Plus jamais de barreaux. Reculez. Je m'en occupe.",
+    baratie_rocher: "Un vieux qui te crie dessus pour que tu partes vivre ta vie. J'aurais bien aimé que le mien crie ça.",
+    jardin_montagne: "Dans le journal d'Oden, il la monte accroché à une corde ! On a une corde ? DITES OUI !",
+    drum_cerisiers: "Page quatre-vingt-dix : « il a neigé des fleurs ». Je croyais que c'était une faute !",
+    ciel_mer: "Page cent soixante ! Il a dessiné la cloche ! Il a dessiné la CLOCHE, et elle EXISTE !",
+    enies_vivre: "Vingt ans à se taire, et elle l'a crié. Moi aussi, je l'ai crié. Personne n'était là pour l'entendre. Vous, vous êtes LÀ.",
+    ">saba_dragons": "Un collier qui explose. Moi, c'était aux poignets, et pendant vingt ans. Où est la clé ? OÙ EST LA CLÉ ?",
+    ">saba_rayleigh": "RAYLEIGH ! Page cent douze ! « Il ronfle, il triche, et il pleure aux mariages » ! Vous voulez bien me SIGNER la page ?",
+    ans_retour: "J'ai gardé le journal ouvert pendant deux ans, à la page « retrouvailles ». Je peux enfin ÉCRIRE !",
+    poisson_arrivee: "Oden n'a mis que trois mots : « trop beau, revenir ». On est REVENUS pour lui !",
+    zou_arrivee: "L'éléphant ! Page deux cents ! « On m'a servi de la soupe sur une île qui marche » !",
+    ">wano_arrivee": "C'est la côte ! MA côte ! Je l'ai regardée toute ma vie, mais dans l'autre sens !",
+    ">wano_kaido": "C'est mon père. Ne le regardez pas dans les yeux quand il a bu. ... Il a toujours bu.",
+    ">oni_arrivee": "Je connais tous les couloirs ! Le troisième sent le saké. Le quatrième aussi. En fait, suivez l'odeur !",
+    ">oni_cri": "Huit ans. Il a huit ans, et il n'a pas cligné des yeux. Oden, j'espère que tu REGARDES.",
+    ">oni_silence": "Je l'entends encore. Son cœur. C'est tout petit, mais c'est là. Chut. Écoutez. ÉCOUTEZ.",
+    ">oni_fete": "Il n'y a plus rien aux poignets ! Regardez ! RIEN ! Je peux danser avec les deux BRAS !",
+    ">elb_arrivee": "Oden n'a rien écrit sur Elbaf ! RIEN ! Vous vous rendez compte ? Cette page-là, elle est à NOUS !",
+    elb_banquet: "Quarante jarres de cidre, et on m'appelle « le petit » ! LE PETIT ! C'est la première fois !",
+    elb_verite: "Un fils enchaîné pour ce qu'a fait son père. Donnez-moi ces chaînes. J'ai de l'expérience.",
+  },
+  kizaru: {
+    depart: "Oooh. Un tout petit bateau, sans parasol. C'est effrayant.",
+    shells_sabres: "Vingt fusils pour un seul homme ? Ils ont dû prendre peur. Ça arrive, vous savez.",
+    logue_foudre: "La foudre. C'est rapide. ... Enfin, pour certains.",
+    reves: "Des vacances. Avec deux ou trois amis. Quand il m'en restera.",
+    alabasta_tour: "Trois minutes ? J'aurais le temps de prendre un thé. Allez-y, allez-y. Je regarde.",
+    ciel_dieu: "Il se prend pour la lumière, et il se cache derrière un nuage. Ooh, quelle modestie.",
+    saba_dragons: "On ne touche pas à ces gens-là. C'est le règlement. ... Il est drôlement mal écrit, ce règlement.",
+    ">saba_fuite": "Oh. Cette scène-là, je la connais. J'étais de l'autre côté de la lumière. Courez, je vous en prie.",
+    ans_exil_1: "Deux ans de repos forcé. Il y a des punitions que j'aimerais bien mériter.",
+    ">egg_arrivee": "Cette île. J'avais deux amis, ici. J'ai fait mon travail. ... On peut parler d'autre chose ?",
+    ">egg_memoires": "La petite dansait avec nous, le soir. Moi, je tapais dans mes mains. Voilà. C'est tout. Ne me demandez rien.",
+    ">egg_saturn": "J'étais au sol, à côté. J'ai fait semblant de ne pas pouvoir me relever. C'est la seule chose dont je sois fier, ce jour-là.",
+    elb_banquet: "Ils me proposent de m'asseoir. Avec eux. ... Oooh. Une toute petite place, alors.",
+  },
+  akainu: {
+    depart: "Je monte à bord pour une seule raison. Je surveille.",
+    ">shells_tours": "Un capitaine de la Marine qui se fait sculpter. J'aurais réglé ça moi-même. Sans laisser de statue.",
+    arlong_nezumi: "Un voleur sous cet uniforme est pire qu'un pirate. Son nom. Et son matricule.",
+    logue_smoker: "Il a payé la glace de l'enfant. Bien. Il laisse filer un pirate dehors. Mal. Je le note deux fois.",
+    reves: "Un monde sans vous. ... Vous avez demandé. Moi, je réponds.",
+    alabasta_croco: "Un corsaire. Voilà ce qu'on récolte, quand on signe avec des pirates.",
+    ">alabasta_robin": "Ohara. J'y étais, sur le septième navire. Je ne dirai pas que je regrette. ... Passez-moi le pain.",
+    saba_dragons: "Je sers la justice. Pas ces gens. On confond souvent. Moi, jamais.",
+    ">ans_exil_1": "Vous voulez me poser la question. Posez-la. J'ai fait ce que j'avais à faire. Je n'ai pas dit que je dormais bien.",
+    ">punk_vergo": "Un espion chez nous, pendant quinze ans. Personne n'a rien écrit. Je vais relire TOUS les rapports.",
+    dress_corazon: "Un marin est mort pour sauver un enfant, et son dossier dit « déserteur ». Ce dossier sera corrigé. Aujourd'hui.",
+    egg_message: "Il a menti, ou bien nous avons menti. Il n'y a pas de troisième ligne sur ce formulaire.",
+    elb_imu: "Je n'ai reçu aucun ordre de ce visage-là. Donc, ce n'est pas un ordre.",
+  },
+  aokiji: {
+    depart: "Réveillez-moi quand on arrive. Ou quand on coule. Dans cet ordre, si possible.",
+    orange_vide: "Une ville vide, une chaise longue. Allez-y sans moi. Cinq minutes.",
+    logue_place: "On nous avait dit : « demain, ce sera fini ». C'est le jour où on n'a plus jamais eu de vacances.",
+    reves: "Une sieste, sur un vélo, au milieu de l'océan. Et n'avoir rien à me reprocher en me réveillant.",
+    ">alabasta_robin": "Elle a grandi. Elle mange bien. Bon. ... Je n'ai rien dit.",
+    ciel_mer: "Une mer de nuages. Je me demande si ça gèle. ... Non. Laisse tomber. Trop fatigant.",
+    ">eau_robin": "Elle a appris à faire semblant avec moi derrière elle. C'est un peu ma faute. Allez la chercher.",
+    ">enies_vivre": "Saul, tu entends ça ? Elle l'a dit. Vingt ans que je me demande si j'ai bien fait.",
+    saba_dragons: "C'est pour ça que je suis toujours fatigué.",
+    ans_exil_1: "Akainu et moi, on n'était pas d'accord sur la suite. On a pris une île, et dix jours. Je boite un peu.",
+    dress_corazon: "Doflamingo. J'ai failli le geler pour de bon, une fois. « Failli ». Quel mot fatigant.",
+    ">elb_banquet": "Saul. Au bout de la table. Vivant. ... J'ai quelque chose dans l'œil. De la glace, sûrement.",
+    elb_imu: "On m'a donné beaucoup d'ordres, sans jamais me dire d'où ils venaient. C'était donc de là.",
+  },
+  fujitora: {
+    depart: "Je ne vois pas la mer, mais je l'entends rire. C'est bon signe.",
+    shells_tours: "Je ne vois pas la base. J'entends la rue se taire quand elle est là. Cela revient au même.",
+    baratie_toit: "Une odeur de thym, un trou dans le toit, des cris. Quel accueil. Ne me décrivez rien, c'est parfait ainsi.",
+    arlong_nezumi: "Cet homme porte l'uniforme. Je l'entends à ses boutons. Ils sonnent faux.",
+    logue_foudre: "Pair. ... La chance est avec vous, aujourd'hui. Moi, j'avais parié sur impair.",
+    reves: "Que l'on n'ait plus besoin de corsaires. Et une bonne table de dés, le soir. L'un après l'autre.",
+    alabasta_poudre: "De la poudre qui appelle la pluie. On a donc volé le ciel à ces gens. Il y a des voleurs qui visent haut.",
+    saba_dragons: "Il y a des jours où je suis content d'avoir fermé les yeux moi-même.",
+    poisson_shirahoshi: "On me dit qu'elle est immense. Moi, je n'entends qu'une petite fille.",
+    dress_rebecca: "Toute une arène qui crie contre une enfant. Je ne vois rien, mais je sais très bien qui a honte.",
+    ">dress_cage": "J'ai laissé cette cage se refermer pour que le monde entier regarde. C'est le pari le plus cher de ma vie.",
+    ">dress_coupes": "On m'a ordonné de vous arrêter. J'ai lancé les dés. Les dés ont dit : pas aujourd'hui.",
+    wano_yasu: "Ils rient. Et dans chaque rire, j'entends la même personne qui voudrait s'arrêter.",
+    elb_imu: "Une voix sans souffle, sans cœur et sans poids. Je n'ai jamais rien entendu d'aussi vide.",
+  },
+  sengoku: {
+    depart: "De mon temps, on déposait un plan de route. ... Quelqu'un a vu ma chèvre ?",
+    ">shells_poing": "Morgan. C'est moi qui ai signé sa promotion. À noter : ne plus jamais promouvoir quelqu'un sur la foi d'un rapport.",
+    ">arlong_nezumi": "Il s'est servi dans une caisse que j'ai signée. La chèvre va manger son dossier. Lui, je m'en occupe.",
+    ">logue_place": "C'est moi qui ai voulu un grand spectacle, pour faire un exemple. Regardez : ils vendent des échafauds en plâtre.",
+    reves: "Une chaise au soleil, des biscuits, et que Garp se taise. Je n'ai jamais eu les trois le même jour.",
+    alabasta_croco: "Nous avions un corsaire au milieu du désert, et pas un rapport sur la sécheresse. Je les ai pourtant tous lus.",
+    saba_dragons: "J'ai obéi à ces gens pendant quarante ans. Je n'ai jamais su quoi répondre à ma chèvre, quand elle me regardait.",
+    ">ans_exil_1": "Mes calculs étaient justes. Tous. C'est ce qui m'a fait rendre l'uniforme.",
+    ">dress_corazon": "Rosinante. Je l'ai recueilli à huit ans. Il tombait tout le temps. Il se relevait en disant : « C'était voulu. »",
+    ">dress_coupes": "Vous l'avez fait. Pour lui. ... Excusez un vieil homme. La chèvre a mangé mon mouchoir.",
+    egg_message: "J'ai fait mettre des documents sous scellés sans les ouvrir. Il faut croire que j'aurais dû être curieux.",
+    elb_verite: "Quatorze ans à se taire pour protéger un nom. J'ai connu des amiraux qui n'auraient pas tenu un hiver.",
+  },
+  zephyr: {
+    depart: "Dos droit. Refais-moi ce nœud. ... Bon. Pour une première mer, ça ira.",
+    ">shells_adieu": "Ce garçon salue mal, et il pleure très bien. J'en aurais fait un amiral.",
+    arlong_nezumi: "J'ai formé la moitié de la Marine. Jamais celui-là. Je m'en serais souvenu. Et lui aussi.",
+    logue_smoker: "Smoker ! Mon pire élève ! Il n'obéissait à rien. C'est le seul dont je sois sûr.",
+    reves: "Des élèves qui rentrent tous. C'est un petit rêve. Il m'a coûté un bras.",
+    drum_garde: "Des soldats qui n'ont pas envie d'y aller. Soyez doux. On leur a donné le mauvais chef, pas le mauvais cœur.",
+    eau_agents: "Pas un bruit de semelle. On ne leur a pas appris à marcher, à ceux-là. On leur a appris à disparaître.",
+    saba_dragons: "J'ai passé ma vie à apprendre à des gamins à protéger les gens. Personne ne m'avait dit : « sauf de ceux-là ».",
+    ">punk_vergo": "Dis-moi que ce n'est pas moi qui t'ai appris à tenir cette garde. ... Si. C'est moi.",
+    ans_retour: "On respire, on se tient droit, on compte les absents. Aucun. Repos. ... J'ai dit repos. Arrêtez de pleurer.",
+    egg_message: "Toute une vie à enseigner l'histoire officielle. Il va falloir que je rappelle tous mes élèves.",
+    elb_cauchemars: "Les enfants derrière moi. Tous. Celui qui veut les reprendre passera sur le professeur.",
+  },
+  mihawk: {
+    depart: "Une barque. J'en ai une aussi. La mienne est plus silencieuse.",
+    shells_sabres: "Trois lames. Il s'en servait dans l'ordre ? Intéressant. Laissez-moi voir ça de plus près. Non. Plus tard.",
+    orange_chouchou: "Un seul adversaire dans cette ville sait se tenir. Il mesure trente centimètres.",
+    ">baratie_duel": "J'ai sorti la petite lame, par politesse. J'aurais dû prendre la grande. On me l'a fait remarquer, depuis.",
+    logue_echafaud: "Il souriait. J'ai déjà vu ça, ici même. J'ai repris la mer le lendemain, avec un vieil ennui en moins.",
+    alabasta_mr1: "Un homme en acier. Il coupe tout, et il ne tranche rien. Il ne sait pas ce qui lui manque.",
+    ciel_wyper: "Il a une bonne garde, et une mauvaise raison. C'est la raison qui le fatigue.",
+    ">bark_ryuma": "Ryuma. Enfin une main qui tient bien sa lame, et il faut qu'elle soit morte.",
+    ">ans_exil_3": "J'ai deux invités dans mon château. L'un s'entraîne, l'autre flotte et se plaint. Venez vite les reprendre.",
+    ans_retour: "Vous faites toujours autant de bruit. Mais vous le faites mieux.",
+    dress_cage: "Des fils. On m'a proposé un jour un trône fait avec ce genre de fils. J'ai rendu la chaise.",
+    wano_arrivee: "Toutes les bonnes lames sont nées ici. J'y viens comme d'autres vont au cimetière : sans parler.",
+    elb_nidhogg: "Un dragon fait de peur. Il n'y a rien à couper. Il suffit de ne pas cligner des yeux.",
+    elb_imu: "Je m'incline devant un bon adversaire. Pas avant.",
+  },
+  dragon: {
+    depart: "Le vent tourne. Il n'attendait que vous.",
+    arlong_taxe: "Un impôt pour avoir le droit de respirer. C'est partout le même. Seul le nom du percepteur change.",
+    drum_wapol: "Un roi qui garde les médecins pour lui. J'ai une liste. Il était sur la deuxième page.",
+    alabasta_tombeau: "On n'a pas renversé un roi, ici. On a volé un peuple à son roi. C'est plus rare, et plus sale.",
+    eau_robin: "Nous la cherchons depuis dix ans pour la protéger. Vous l'avez trouvée en deux semaines. Je vous laisse faire.",
+    saba_dragons: "Regardez bien. Ne détournez pas les yeux. C'est de là que je suis parti, moi aussi.",
+    ">ans_exil_1": "J'ai lu son nom dans le journal, à côté de celui de son frère. Le vent n'a pas soufflé, ce jour-là. Pas un souffle.",
+    ans_retour: "Un chapeau de paille, sur un bateau. ... Le ciel est bien dégagé.",
+    poisson_tiger: "Il a escaladé la falaise à mains nues, pour ouvrir des cages. J'ai commencé ce jour-là.",
+    dress_coupes: "Le port d'armes de la moitié du monde vient de fermer. Demain, des guerres vont s'arrêter, sans savoir pourquoi.",
+    ">egg_memoires": "Kuma. Il a dit oui avant qu'on ait fini d'expliquer. Je lui avais demandé de réfléchir. Il avait déjà réfléchi.",
+    egg_message: "Voilà ce qu'une armée entière n'aurait pas fait. Un vieil homme, un micro, et rien à perdre.",
+    elb_imu: "Un trône vide, disaient-ils. Pour l'égalité. ... Il n'a jamais été vide.",
+  },
+  rayleigh: {
+    depart: "Trois voiles rapiécées, aucun plan, et cette lueur dans l'œil. Allons bon. Ça recommence.",
+    shells_sabres: "Un sabreur qui se bat avec les dents, et un capitaine sans chapeau de capitaine. J'en ai connu un qui aurait signé tout de suite.",
+    arlong_aide: "On peut avoir un trésor, un navire et une carte. Un équipage, c'est ce moment-là, et rien d'autre.",
+    jardin_laboon: "Crocus a tenu sa promesse à cette baleine, même pendant le voyage. Il comptait les jours sur le mât.",
+    ">ciel_cloche": "Le mot gravé sous cette cloche, je l'ai vu écrire. Roger voulait en mettre trois pages. On manquait d'or.",
+    eau_dispute: "Un second sert surtout à ça : retenir le capitaine par la manche, ou le lâcher. Le tout est de savoir quand.",
+    ">saba_dragons": "Il y a des soirs où je bois pour ne pas me lever de ma chaise. Ce soir, je vais me lever.",
+    ans_exil_1: "Deux ans, c'est moi qui l'ai proposé. Il a dit oui avant la fin de la phrase. Il apprendra aussi la patience. Peut-être.",
+    ans_retour: "Regardez-moi ces épaules. Je peux retourner à ma bouteille. Elle a dû s'inquiéter.",
+    ">zou_pierre": "Quatre pierres rouges. On a mis des années. Ne me demandez pas où sont les autres : chercher, c'est la moitié du trésor.",
+    wano_arrivee: "Oden nous avait promis une visite. Il disait : « chez moi, tout est bon ». Il ne parlait que de la soupe.",
+    oni_fete: "Ce rire-là. Cela faisait vingt-six ans. Servez-moi un verre. Non. Deux.",
+    egg_message: "Il a trouvé seul, avec des livres, ce que nous avons vu de nos yeux. Et il arrive à la même question que Roger.",
+    elb_banquet: "Je ne triche jamais avec des géants. Leurs dés pèsent quarante kilos. On les entend quand ils changent de face.",
+  },
+  gaban: {
+    depart: "Gaban, bûcheron ! Enfin, c'est ce que je dis aux gens, chez moi. Vous avez du bois à couper ?",
+    baratie_toit: "On répare ? J'ai mes haches. On m'a toujours dit que je cassais mieux, mais je peux essayer.",
+    ">logue_place": "On s'était dit adieu avant. Il ne voulait pas qu'on vienne. On est tous venus quand même, chacun sous un chapeau différent.",
+    reves: "Que mon petit me batte un jour à la hache. Il a mordu le manche, hier. Ça avance.",
+    ">jardin_elbaf": "Elbaf ! On y mange bien, on y rit fort, et j'y ai une femme. Elle est un peu plus grande que moi. Un peu.",
+    ">ciel_cloche": "J'étais là, quand ils ont gravé le mot ! C'est moi qui tenais l'échelle ! Personne ne parle jamais de l'échelle !",
+    ">saba_rayleigh": "RAY ! Vieux gredin ! Il vous a dit qu'il me battait toujours ? Il MENT. On était à égalité. Presque.",
+    ans_retour: "Voilà, ça, c'est un équipage. J'en ai eu un comme ça. On reconnaît au bruit.",
+    ">zou_pierre": "Quatre comme celle-là. On les a toutes lues. Enfin, Oden les a lues. Nous, on portait les paniers-repas.",
+    oni_fete: "Le tambour ! Je n'avais entendu parler que du rire ! Il y a aussi un TAMBOUR ?",
+    ">elb_arrivee": "Ma maison ! Troisième racine ! Si un petit costaud me mord la jambe, ne le frappez pas : c'est mon fils.",
+    ">elb_cauchemars": "Mon petit est là-dedans. Je n'ai plus envie de rire. Montrez-moi où. Je prends les deux haches.",
+    ">elb_depart": "Je leur ai dit : « je reviens avant l'hiver ». Ma femme a répondu : « il y a QUATRE hivers, ici ».",
+  },
+  kuma: {
+    depart: "Je pourrais vous y envoyer d'un geste. Vous préférez ramer. C'est bien.",
+    shells_prisonnier: "Il a faim, il est attaché, et il demande des nouvelles d'une petite fille. Je connais très bien cet homme-là.",
+    arlong_bellmere: "Elle a compté l'argent, et elle a acheté leur vie à la place de la sienne. J'aurais fait le même calcul.",
+    reves: "Qu'elle fête ses dix ans. Le reste, je l'ai déjà donné.",
+    ">bark_silence": "Ne cherchez pas. L'un des vôtres a demandé à souffrir à votre place. J'ai dit oui. J'y pense encore.",
+    ">saba_vente": "J'ai porté un collier comme celui-là. J'avais une bible. On me l'avait laissée : elle ne valait rien.",
+    ">saba_fuite": "Ce n'est pas une punition. J'ai choisi une île pour chacun. J'y ai passé la nuit.",
+    ">saba_px": "Il a mon visage. Il n'a pas mes regrets. Ne lui en voulez pas.",
+    ">ans_retour": "Vous êtes tous revenus. J'avais bien visé.",
+    dress_jouets: "Elle avait oublié jusqu'à son nom, et elle courait vers lui. Le cœur se souvient sans la tête. Je le sais.",
+    ">egg_pacifista": "Elle a grandi. Elle a gardé le même appétit. ... C'est ma fille.",
+    ">egg_stella": "Merci d'avoir tenu parole, docteur. Même quand vous pleuriez sur vos papiers.",
+    ">egg_memoires": "Ne pleurez pas. J'ai eu dix ans de plus avec elle, dans une lettre. C'était un très bon prix.",
+    ">egg_saturn": "Je ne me rappelle pas l'avoir décidé. Mes jambes savaient. Elles couraient déjà.",
+    ">egg_depart": "Elle m'a mis une couverture. Il en faut sept. Elle en a trouvé sept.",
+  },
+  doflamingo: {
+    depart: "Fufufu ! Une coque de noix, et des étoiles plein les yeux. Je n'ai rien contre. Ça se vend très bien.",
+    orange_vide: "Une ville entière s'enfuit devant un clown. J'ai mis des années à obtenir le même effet. Avec un sourire.",
+    sirop_kuro: "Trois ans à jouer les majordomes pour une fortune. Quelle patience. Et quel manque de panache.",
+    reves: "Voir brûler le balcon où je suis né. Et regarder leurs têtes, d'en bas, avec un verre à la main.",
+    alabasta_croco: "Crocodile ! On s'est croisés aux réunions. Il ne riait jamais. Voilà où ça mène.",
+    ">jaya_moquerie": "Ce gamin porte mon sourire sur sa voile, et il le porte de travers. Vous pouvez casser. Gardez la voile.",
+    ">saba_vente": "Cette maison de vente était à moi. J'ai revendu à temps. On appelle ça le flair.",
+    ">saba_dragons": "J'étais l'un d'eux. Mon père a voulu vivre comme vous autres. Demandez-moi donc comment les autres nous ont reçus.",
+    ">punk_vergo": "Vergo a toujours un reste de repas collé sur la joue. Vingt ans que je le lui dis. ... Il va me manquer.",
+    ">dress_journal": "Je pose ma couronne avant le petit déjeuner, et le monde entier panique. Fufufu ! La plus belle une de ma vie.",
+    ">dress_jouets": "Dix ans de théâtre, et personne n'oubliait son texte. Tout ça par terre, pour un grain de raisin trop fort.",
+    ">dress_cage": "On ne sort pas de cette cage. Je l'ai dessinée. ... Passez par en haut. Je n'ai rien dit.",
+    ">dress_corazon": "Corazon. ... Non. Changez de sujet. Tout de suite.",
+    elb_verite: "Un fils, un père, un coup fatal. On me l'a racontée autrement, celle-là. Je préfère sa version à la mienne.",
+    elb_imu: "J'ai connu un secret, là-haut. Il m'a servi de parapluie toute ma vie. Et voilà que le secret parle.",
+  },
+  shiki: {
+    depart: "Une barque qui touche l'eau ? Quel manque d'ambition ! Je peux la faire voler, vous savez !",
+    orange_arrivee: "Un clown, des ballons, un canon ! Enfin quelqu'un qui soigne son entrée !",
+    ">logue_place": "Roger, finir sur trois planches, dans la mer la plus molle du monde ! J'en suis encore FURIEUX.",
+    reves: "Une flotte dans le ciel, et le monde entier qui marche le nez en l'air ! Et que Roger voie ça, où qu'il soit !",
+    jaya_depart: "On monte au ciel avec de l'EAU ? C'est d'un compliqué ! Donnez-moi la main, on y est en deux minutes !",
+    ">ciel_mer": "Des îles qui volent SANS MOI ? Qui a autorisé ça ?",
+    ans_exil_1: "Deux ans ! J'en ai passé vingt à préparer un seul coup ! Il a duré un après-midi !",
+    zou_ordre: "Écraser une flotte d'un seul coup de patte ! Il ne vole même pas ! Imaginez s'il VOLAIT !",
+    ">oni_arrivee": "Linlin et Kaido à la même table ! Cachez la vaisselle ! La dernière fois, on a perdu le mât !",
+    elb_nidhogg: "Un dragon qui vole de travers ! Plus de hanches, petit ! PLUS DE HANCHES !",
+    elb_imu: "On a failli te rencontrer, avec Rocks ! Ce jour-là, il y avait beaucoup trop de monde !",
+  },
+  beckman: {
+    depart: "Pas de carte, pas de vivres, pas d'inquiétude. J'ai le même modèle de capitaine à la maison.",
+    sirop_bluff: "Le petit de Yasopp ment comme son père vise. Il ne lui manque que d'ouvrir les yeux.",
+    logue_echafaud: "Ne bougez pas. ... On ne vise pas un nuage. On prie, et on allume une cigarette.",
+    reves: "Qu'un jour, il me laisse finir une phrase avant de sauter à l'eau. Voilà. Je suis réaliste.",
+    alabasta_tour: "Trois minutes, une horloge, un tireur. Respirez par le nez. On a déjà fait plus court.",
+    saba_vente: "Un homme pointe son arme sur une fille en cage, et la salle applaudit. J'ai compté les sorties. Il y en a six.",
+    ">ans_exil_1": "On y était. Kizaru voulait encore tirer. Je lui ai demandé de lever les mains. Il est très poli, quand on demande bien.",
+    cake_plan: "Un bon plan, c'est celui qui marche encore quand tout le monde l'a oublié. Celui-ci tiendra dix minutes. Ça suffit.",
+    ">elb_arrivee": "On a une ardoise dans toutes les tavernes de cet arbre. Passez devant. Je négocie.",
+    elb_imu: "Il ne vient pas lui-même. Celui qui envoie quelqu'un d'autre a déjà compté ce qu'il peut perdre.",
+  },
+  king: {
+    depart: "Je ne parle pas. ... Là, je parle. C'est fini.",
+    shells_tours: "Des tours, des gardes, une cour fermée. Je n'aime pas ce genre d'endroit. Faites vite.",
+    drum_renne: "Le dernier de son espèce, et on lui tire dessus. On lui parle doucement. Compris ?",
+    ">ciel_mer": "Mon peuple vivait là-haut, au-dessus des nuages. Il ne reste que moi pour regarder.",
+    ">saba_dragons": "Cent millions à qui livre l'un des miens. Il n'y en a plus qu'un. Faites le compte.",
+    reves: "Il m'a dit qu'il changerait le monde. J'ai ouvert les ailes. C'était ça, mon rêve : que ce soit vrai.",
+    ">wano_kaido": "Il m'a ouvert une cage, quand j'étais enfant. Je l'ai suivi sans regarder en bas. Aujourd'hui, je regarde. Il y a des tombes.",
+    ">oni_silence": "J'attendais quelqu'un, depuis longtemps. Un certain nom. J'ai cru l'entendre. Non. Écoutez encore.",
+    ">oni_fete": "Joy Boy. ... Alors il existait. Kaido, tu l'as cherché partout. Il te tombait dessus en riant.",
+    ">egg_stella": "Un laboratoire. Je n'entre pas. On m'en a déjà fait visiter un.",
+    elb_imu: "Il y a huit cents ans, on a chassé les miens du ciel. On m'a toujours dit : « personne n'a donné l'ordre ».",
+  },
+  queen: {
+    depart: "Un voyage sans musique ? Heureusement que QUEEN est là, les petits ! Un, deux, un, deux !",
+    drum_fievre: "Une fièvre à ce point-là ? Belle bête. Moi, je l'aurais faite contagieuse. ... Je PLAISANTE. Couvrez-la.",
+    alabasta_mr2: "Des pointes, un tutu, un jeu de jambes ! Voilà un ARTISTE ! Ne l'abîmez pas trop !",
+    bark_zombies: "Coutures grossières, équilibre nul, aucun rythme ! Je vais leur apprendre à DANSER, moi, à ces morts !",
+    reves: "Une salle pleine, un seul projecteur, et tout le monde qui crie mon nom ! Et une soupe aux haricots, en coulisse !",
+    ">punk_caesar": "CAESAR ? On partageait le même labo ! Il volait mes fioles et il rotait dans les ballons ! Laissez-le-MOI !",
+    ">wano_riz": "Du riz ? Pour toute la prison, j'avais ça par charrettes. ... Je ne savais pas d'où ça venait. Bon. Si. Je savais.",
+    ">oni_soupe": "Cette soupe, c'était MA part ! On m'a accusé ! J'étais innocent ! Pour une fois dans ma vie, j'étais INNOCENT !",
+    ">egg_arrivee": "Vegapunk ! On était dans la même équipe ! C'est lui qu'on photographiait, et c'est MOI qui faisais danser le labo !",
+    elb_banquet: "Leurs tambours sont grands comme des piscines ! Poussez-vous, les petits ! QUEEN fait son RETOUR !",
+  },
+  shamrock: {
+    depart: "Vous n'avez pas de laquais. Vous n'avez pas de verre propre. Vous avez l'air ravis. Curieux peuple.",
+    shells_adieu: "Il salue des pirates, en pleurant, devant ses supérieurs. On m'a appris que c'était une faute. C'est joliment fait, pour une faute.",
+    logue_place: "On m'a montré cet échafaud sur une gravure. On m'avait dit : « voilà, c'est la fin ». La gravure mentait.",
+    reves: "Une épée qui obéit, une table bien mise, et un frère qui répond aux lettres. Dans l'ordre que vous voudrez.",
+    ">jardin_elbaf": "Elbaf. J'y ai une mission, un jour ou l'autre. On ne m'a pas dit que les gens en parlaient avec le sourire.",
+    ">saba_dragons": "Ce sont les miens. Je n'avais jamais regardé la scène d'ici. On voit beaucoup mieux. C'est dommage.",
+    egg_traitre: "Un des Cinq en personne. Inclinez-vous. ... Non ? Personne ? Alors moi non plus. C'est une sensation étrange.",
+    ">elb_arrivee": "J'ai cloué quelqu'un à cet arbre, avec mes épées. Ne me demandez pas si j'étais fier. J'étais ponctuel.",
+    ">elb_banquet": "L'homme roux, au bout de la table. Il a mon visage, et il rit la bouche pleine. ... Gardez-moi une place. Pas trop près.",
+    ">elb_imu": "On m'a élevé pour obéir à cette voix. Je tiens encore debout. Notez-le. Je veux que ce soit noté.",
+  },
+  gunko: {
+    depart: "On avance. On s'arrête. Il y a une flèche pour ça. Je peux vous en mettre une.",
+    orange_chouchou: "Il garde une porte. Il ne sait plus très bien pourquoi. Je connais cette impression.",
+    baratie_toit: "Il y a de la musique, dans la cuisine. Je n'aime pas la musique. ... Laissez la porte ouverte.",
+    reves: "Me rappeler une chanson. Il y a quelqu'un au piano, et je ne vois jamais son visage.",
+    ">bark_piano": "Cet air. Je l'ai déjà entendu. J'étais petite. Quelqu'un comptait les temps sur mon épaule. ... Rejouez-le.",
+    ans_retour: "Vous courez les uns vers les autres sans qu'on vous tire. C'est donc possible sans flèches.",
+    ">elb_arrivee": "Ici, j'ai fait du mal à des gens. Pointez-moi la direction de l'infirmerie. J'y vais à pied.",
+    elb_cauchemars: "Des enfants qui marchent en dormant. J'ai fait ça, moi aussi. Pas en rêve. Laissez-moi les arrêter.",
+    ">elb_imu": "Non. Pas encore. Pas MES mains. ... Frappez fort. C'est moi qui vous le demande. C'est encore moi.",
+    ">elb_depart": "Personne ne m'a poussée à monter dans ce bateau. J'ai vérifié. Il n'y a aucune flèche.",
+  },
+  john: {
+    depart: "On partage à parts égales ? Moi d'abord, alors. Je suis plus égal que les autres.",
+    sirop_manoir: "Une fortune, un lit, une fenêtre. Et elle préfère les histoires du petit. Il y a des gens qui n'ont aucun sens du coffre.",
+    arlong_bellmere: "Cent mille par enfant. Elle avait la somme pour elle. ... Même moi, j'aurais compté deux fois. Et j'aurais payé pareil.",
+    logue_place: "« Mon trésor, je l'ai laissé quelque part. » LAISSÉ ! Quelque part ! J'en ai eu des vapeurs pendant un mois.",
+    reves: "Un tonneau. Plein. Et que personne ne me demande ce qu'il y a dedans.",
+    jaya_or: "Prendre l'or d'un vieux qui saigne ? Non. On vole les gens debout. C'est la base du métier.",
+    ">bark_zombies": "On a réveillé mes os, une fois. J'étais très bien, dessous. Le pire, c'est qu'on ne m'a même pas PAYÉ.",
+    dress_fruit: "Un fruit qui vaut une île, en premier prix, devant tout le monde ? C'est un piège. J'adore les pièges. On y va.",
+    egg_message: "Huit cents ans qu'ils cachent leur butin ! Et on me traitait d'avare, MOI ?",
+    elb_banquet: "Ils ne comptent rien. Ni les chopes, ni les moutons, ni les heures. Je suis très mal à l'aise. Resservez-moi.",
+  },
+  bullet: {
+    depart: "Je me bats seul. Je dors seul. ... Je ramerai du côté gauche. Seul.",
+    shells_sabres: "Vingt fusils. Je prends les vingt. Vous, prenez des notes.",
+    logue_echafaud: "Il est mort ici sans que je l'aie battu une seule fois. Je ne lui pardonnerai jamais.",
+    reves: "Être le plus fort. Tout seul, au sommet. ... Il m'avait demandé : « et après ? » Je cherche encore la réponse.",
+    arlong_aide: "Il y va pour quelqu'un d'autre. Roger faisait pareil. Je n'ai jamais compris d'où venait cette force.",
+    impel_vide: "Je connais cette prison. Vingt ans au dernier étage. On n'y apprend qu'une chose : compter jusqu'à demain.",
+    ">saba_rayleigh": "Le vieux second. Il est venu me parler, un soir, quand j'étais gamin. Je lui ai tourné le dos. Il n'est pas parti.",
+    ans_retour: "Ils ont tenu deux ans chacun de leur côté, et ils sont revenus plus forts ENSEMBLE. Expliquez-moi. Lentement.",
+    oni_cri: "Neuf bonshommes et un gosse, contre une armée. Voilà. Ça, c'est se battre.",
+    elb_banquet: "On m'a mis au milieu. Il y a du monde des DEUX côtés. ... Je reste une minute. Pas plus.",
+  },
+  garling: {
+    depart: "Une embarcation. Le mot est généreux.",
+    saba_dragons: "Il manque de tenue. On ne court pas après un esclave. On attend qu'il revienne. ... Vous me regardez drôlement.",
+    ">elb_banquet": "J'ai deux fils. L'un me ressemble, l'autre rit. Je n'ai jamais su lequel j'avais perdu.",
+    elb_imu: "Je connais la révérence exacte. Elle prend une minute. Je crois que je vais avoir mal au dos, ce soir.",
+  },
+  nusjuro: {
+    depart: "Une lame se juge au silence qu'elle laisse. Un bateau aussi. Celui-ci grince.",
+    logue_kitetsu: "Une Kitetsu maudite. Son grand frère est à ma ceinture. Elle l'a reconnu : elle a baissé d'un ton.",
+    egg_message: "J'aurais pu trancher ce câble. Il était à portée de main. Je me demande encore pourquoi il ne l'était plus.",
+    elb_imu: "J'ai gardé cette porte deux cents ans, sans jamais demander qui était derrière. On devrait toujours demander.",
+  },
+  warcury: {
+    depart: "J'ai la peau dure et l'oreille fine. Alors parlez moins fort, et ramez.",
+    ciel_dieu: "Il se dit dieu parce qu'il est assis plus haut. Je connais du monde à qui ça ferait de la peine.",
+    egg_emet: "Une machine de huit cents ans qui se relève pour des gamins. J'ai le cuir épais, mais là, c'est passé dessous.",
+    elb_imu: "D'habitude, je suis à genoux avant la fin de la phrase. Ce soir, mes genoux réfléchissent.",
+  },
+  ju_peter: {
+    depart: "Un bateau de bois. Je pourrais l'avaler sans mâcher. Je le précise pour que nous partions sur de bonnes bases.",
+    baratie_gin: "Il a gardé une cuillère. Vide. J'ai des greniers pleins, et je n'ai jamais rien gardé contre moi.",
+    egg_message: "J'ai ouvert la bouche pour tout engloutir, et la voix passait quand même. Ça ne s'avale pas, une voix.",
+    elb_imu: "On ne répond pas à cette voix. On ne lui a jamais répondu. ... Il y a un géant qui RIT ?",
+  },
+  marco: {
+    depart: "Petit bateau, grand horizon. J'ai connu pire, comme départ. Qui n'a pas mangé, ce matin ?",
+    shells_prisonnier: "Neuf jours sans rien avaler. Donnez-lui de l'eau d'abord, par petites gorgées. La justice, après.",
+    sirop_kuro: "Un capitaine qui jette ses hommes. Le mien aurait traversé la mer pour le dernier de ses mousses.",
+    baratie_gin: "Doucement, avec le riz. Un ventre vide de sept jours, ça se réveille à la petite cuillère.",
+    baratie_gaz: "Laissez-moi passer, je suis médecin. Qu'il respire par le nez. Lentement. Voilà. Reste avec moi.",
+    arlong_aide: "Elle n'aura plus rien à demander toute seule. C'est à ça que servent les frères.",
+    logue_place: "Père parlait souvent de lui. Il disait : « le seul homme avec qui j'aimais autant me battre que boire ».",
+    reves: "Je l'ai eu, mon rêve. Il faisait seize cents places. Maintenant, je veille à ce que le vôtre ne coule pas.",
+    jardin_laboon: "Elle attend des nouvelles depuis cinquante ans. Un jour, quelqu'un devra les lui apporter. Même mauvaises.",
+    drum_fievre: "Mes flammes ralentissent la fièvre. Elles ne la guérissent pas. Il nous faut un vrai médecin. Et vite.",
+    drum_drapeau: "Un drapeau, ce n'est pas du tissu. J'en porte un sur la poitrine. Personne ne tirera sur celui-là.",
+    alabasta_croix: "Une marque sur le bras, pour savoir qui est des nôtres. J'aime bien. La mienne prend plus de place.",
+    ">jaya_radeau": "Burgess. Van Augur. Et lui, derrière. TEACH. ... Retenez-moi. Non, vraiment. Retenez-moi.",
+    eau_verdict: "Je soigne beaucoup de choses. Un bateau, je ne sais pas faire. J'ai horreur de dire ça.",
+    eau_dispute: "On a eu ça, chez nous, un soir. Personne n'est allé dormir sans se reparler. Quelqu'un, rattrapez-le.",
+    enies_merry: "Il est revenu les chercher. Père disait que les bons navires ont une âme. J'avais un doute. Je n'en ai plus.",
+    bark_silence: "Tout le monde debout, pas une égratignure. Et du sang, dehors. L'un de nous a payé. Laissez-moi trouver lequel.",
+    saba_rayleigh: "Rayleigh. On s'est battus trois jours contre lui, et on a fini à la même table. Il trichait déjà.",
+    ">ans_exil_1": "J'y étais. Père est mort debout. Ace est mort devant moi. ... Deux ans ? Prenez-les. Je n'enterrerai plus de petit frère.",
+    ">ans_exil_2": "J'ai planté deux tombes face à la mer, et assez de fleurs pour qu'on les voie du large. Maintenant, je m'entraîne.",
+    ">ans_exil_3": "Il est en vie. Ace a bien fait son travail. Il faut que ça ait servi à quelque chose. J'y veillerai.",
+    ">ans_retour": "Vous voilà tous. J'ai compté deux fois. C'est une manie que j'ai prise, depuis la guerre.",
+    ">poisson_arrivee": "Cette île dormait sous le drapeau de Père. Aujourd'hui, elle n'en a plus. Personne n'y touche devant moi.",
+    punk_enfants: "Un par un, les petits, et on ouvre grand la bouche. Ce qu'on leur a fait avaler, quelqu'un va me le rendre.",
+    ">dress_fruit": "Le fruit d'Ace. ... Il ne finira pas au cou de ce sale oiseau. Je vous le dis très calmement.",
+    ">zou_soins": "Le gaz leur a brûlé les poumons. De l'air, de l'eau, du silence. Et passez-moi les plus petits d'abord.",
+    cake_pedro: "Il souriait. Ceux qui restent ne s'en remettent pas tout de suite. Laissez-la pleurer. Je prends la barre.",
+    wano_yasu: "J'ai tout essayé, sur ce rire-là. Il n'y a pas de remède. Il n'y a que des coupables.",
+    ">oni_arrivee": "Kaido et Big Mom sous le même toit. J'en occupe deux. Pas longtemps, mais j'en occupe deux.",
+    oni_silence: "Laissez-moi l'écouter. ... Il y a un battement. Un seul. J'attends le suivant.",
+    egg_memoires: "Je sais recoudre à peu près tout. Celle-là, on la lui a faite avec une signature.",
+    elb_verite: "Le sien a demandé pardon au dernier moment. Le mien nous a dit merci. J'ai eu de la chance. Je le savais déjà.",
+    elb_depart: "Personne à l'infirmerie, la soupe est chaude, le vent est bon. Père, tu les aimerais bien, ceux-là.",
+  },
+};
+if (typeof module !== 'undefined') module.exports = VOIX_LEGENDES;
+
+;
 // Le choeur : ce que dit l'equipage pendant l'histoire. Personne n'y est impose : la replique va a qui est la, selon qui il est, sinon selon son temperament.
 // Les repliques sont dans js/saga/choeur_*.js : { cle: { persos: { zoro: '...' }, feu, glace, ruse, coeur, croc } }. Fonctions pures.
-var CHOEUR = (function (D, paquets) {
+var CHOEUR = (function (D, paquets, voixPropres) {
   'use strict';
 
   // feu : fonce et rit ; glace : parle peu ; ruse : calcule, ou se plaint ; coeur : pense aux autres ; croc : menace et meprise.
   const HUMEURS = {
-    feu: `luffy ace marco bellamy barbe_blanche usopp franky brook wyper foxy paulie oars kid apoo bonney ivankov thatch squard dadan bartolomeo cavendish hajrudin blue_gilly senor_pink carrot pekoms hack morley belo_betty gab_snake lucky_roux yasopp roger
+    feu: `luffy ace bellamy usopp franky brook wyper foxy paulie oars kid apoo bonney ivankov thatch squard dadan bartolomeo cavendish hajrudin blue_gilly senor_pink carrot pekoms hack morley belo_betty gab_snake lucky_roux yasopp roger
       yamato oden joyboy kinemon page_one ulti dorry broggy saga uta chinjao inazuma lao_g bonk_monster hiriluk mr2 pirate_recrue hache bepo tamago oars_jr mohji`,
     glace: `zoro law mihawk katakuri rayleigh robin smoker crocodile kuma aokiji fujitora beckman shiryu lucci ryuma pedro king killer hawkins drake vergo izo jozu vista van_augur sengoku kyros yonji niji ichiji reiju shamrock ripley gaban crocus garling zephyr
-      nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie`,
-    ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy vegapunk killingham sommers indigo
-      iceburg lulu kaku kalifa mr3 mr5 miss_valentine wapol hina fisher_tiger caesar monet pirate_tireur revo_tireur moria dellinger amande domino sadie judge`,
-    coeur: `prince sabo chopper jinbe vivi coby helmeppo bellmere genzo zeff tashigi koza pell kureha saul olvia ain doll curiel rakuyo whitey_bay marguerite hancock shirahoshi rebecca wanda koala ginny hongo shanks garp dragon harald marine_recrue revolutionnaire sentomaru hatchan gunko`,
-    croc: `akainu morgan big_mom kaido loki alvida krieg arlong eneru magellan kizaru teach burgess hody doflamingo shiki xebec black_maria saturn ju_peter warcury imu`,
+      nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie saturn kizaru gunko dragon magellan hina fisher_tiger imu akainu ju_peter warcury`,
+    ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy killingham sommers indigo
+      iceburg lulu kaku kalifa mr3 mr5 miss_valentine wapol caesar monet pirate_tireur revo_tireur moria dellinger amande domino sadie doflamingo shiki black_maria`,
+    coeur: `prince sabo chopper jinbe vivi coby helmeppo bellmere genzo zeff tashigi koza pell kureha saul olvia ain doll curiel rakuyo whitey_bay marguerite hancock shirahoshi rebecca wanda koala ginny hongo shanks garp harald marine_recrue revolutionnaire sentomaru hatchan marco barbe_blanche vegapunk`,
+    croc: `morgan big_mom kaido loki alvida krieg arlong eneru teach burgess hody xebec judge`,
   };
   const DE = Object.fromEntries(Object.entries(HUMEURS).flatMap(([h, l]) => l.trim().split(/\s+/).map((id) => [id, h])));
   const humeurDe = (id) => DE[id] || 'coeur';
@@ -4098,11 +4871,12 @@ var CHOEUR = (function (D, paquets) {
     { id: 'jinbe', ile: 'fonderie', depuis: 'depart', jusqua: 'quilles:flotte' }, ...['kinemon', 'law', 'kid'].map((id) => ({ id, ile: 'quilles', depuis: null, jusqua: 'depart' })), ...['kinemon', 'law', 'kid', 'king', 'queen', 'big_mom'].map((id) => ({ id, ile: 'forge', depuis: null, jusqua: 'depart' })), ...['bonney', 'kuma', 'kizaru', 'lucci', 'kaku', 'sentomaru', 'dorry', 'broggy'].map((id) => ({ id, ile: 'balise', depuis: null, jusqua: 'depart' })), ...['dorry', 'broggy', 'hajrudin'].map((id) => ({ id, ile: 'col', depuis: null, jusqua: 'depart' })), { id: 'tous', ile: 'col', depuis: null, jusqua: 'evade', vue: 'elb_arrivee' }, { id: 'tous', ile: 'forge', depuis: 'silence', jusqua: 'tambours', vue: 'oni_silence' }, { id: 'tous', ile: 'quilles', depuis: 'tombe', jusqua: 'udon_libre', vue: 'wano_kaido' },
     ...['prince', 'jinbe', 'carrot', 'bege'].map((id) => ({ id, ile: 'fonderie', depuis: null, jusqua: 'depart' })), { id: 'pedro', ile: 'fonderie', depuis: null, jusqua: 'pedro' }, { id: 'pedro', ile: 'fonderie', depuis: 'pedro', jusqua: 'jamais' },
     { id: 'tous', ile: 'fonderie', depuis: 'serment', jusqua: 'repas', chef: 'prince', vue: 'cake_carrosse' }, { id: 'caesar', ile: 'fonderie', depuis: null, jusqua: 'depart', chef: 'bege' }]; // tous : le capitaine reste seul ; depuis null : des l'arrivee ; chef : seulement si c'est ce capitaine-la ; vue : pas avant que cette scene soit jouee
-  /** La partie, avec seulement ceux qui sont vraiment aux cotes du capitaine. sans : d'autres absents. Le capitaine, lui, est toujours la. */
+  /** La partie, avec seulement ceux qui sont vraiment aux cotes du capitaine. sans : d'autres absents. Le capitaine, lui, est toujours la. ecartes : ceux dont l'histoire montre deja le double ; ils ne parlent que de leur propre histoire. */
   function autour(p, sans = []) {
     const vecus = (ile) => (p.recits || {})[ile] || [], revenu = (ile, jusqua) => { const [la, fait] = jusqua.includes(':') ? jusqua.split(':') : [ile, jusqua]; return vecus(la).includes(fait); }; // jusqua : un fait de cette ile, ou « ile:fait » pour une absence qui passe la mer
     const pris = ({ ile, depuis, jusqua, chef, vue }) => { if ((chef && p.equipe[0] !== chef) || (vue && !(p.vues || []).includes(vue))) return false; const faits = vecus(ile); return (depuis ? faits.includes(depuis) : (p.escale || {}).ile === ile) && !revenu(ile, jusqua); }, absents = [...sans, ...attendus((p.escale || {}).ile, vecus), ...RETENUS.filter(pris).map(({ id }) => id)];
-    return absents.length ? { ...p, equipe: p.equipe.filter((id, i) => i === 0 || !(absents.includes(id) || absents.includes('tous'))) } : p;
+    if (!absents.length) return p; const seul = absents.includes('tous'), partis = p.equipe.filter((id, i) => i > 0 && absents.includes(id) && !sans.includes(id));
+    return { ...p, equipe: p.equipe.filter((id, i) => i === 0 || !(seul || absents.includes(id))), ecartes: seul ? [] : [...(p.ecartes || []), ...partis] };
   }
 
   // Punk Hazard : Law a fait changer de corps a deux equipiers. Chacun parle avec la voix de l'autre, jusqu'au banquet.
@@ -4113,28 +4887,36 @@ var CHOEUR = (function (D, paquets) {
     const [, a, b] = autour(p).equipe; return b ? { [a]: b, [b]: a } : {};
   }
   /** La replique de `id`, dite par le corps ou il se trouve. */
-  const incarner = (dans, { qui, texte }) => (dans[qui] ? { qui: dans[qui], texte, nom: `${D.PERSOS[qui].nom}, dans le corps de ${D.PERSOS[dans[qui]].nom}` } : { qui, texte });
+  const incarner = (dans, l) => (dans[l.qui] ? { qui: dans[l.qui], texte: l.texte, nom: `${D.PERSOS[l.qui].nom}, dans le corps de ${D.PERSOS[dans[l.qui]].nom}` } : l);
 
   const LIGNES = Object.assign({}, ...paquets);
   const graine = (texte) => [...texte].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7) >>> 0;
 
+  /** Les phrases ecrites pour un Souverain ou une Legende : { cle: { id: { texte, sien } } }. sien (« > » dans le fichier) : c'est son histoire a lui que l'on raconte. */
+  const PROPRES = Object.entries(Object.assign({}, ...voixPropres)).flatMap(([id, l]) => Object.entries(l).map(([c, texte]) => ({ id, texte, sien: c[0] === '>', cle: c.replace('>', '') })))
+    .reduce((t, { cle, id, ...x }) => ({ ...t, [cle]: { ...t[cle], [id]: x } }), {});
+  const propre = (cle, id) => (PROPRES[cle] || {})[id];
+  /** La phrase ecrite pour lui, et pour lui seul, a cette occasion. */
+  const ecrit = (cle, id) => (LIGNES[cle].persos || {})[id] || (propre(cle, id) || {}).texte || '';
   /** Ce que `id` repond a cette occasion, ou rien. */
-  const mot = (ligne, id) => (ligne.persos && ligne.persos[id]) || ligne[humeurDe(id)] || '';
+  const mot = (cle, id) => ecrit(cle, id) || LIGNES[cle][humeurDe(id)] || '';
   /**
-   * Qui prend la parole : d'abord ceux qui ont une replique ecrite pour eux, puis les autres, en tournant d'une occasion a l'autre.
+   * Qui prend la parole : d'abord celui dont on raconte l'histoire, puis ceux qui ont une replique ecrite pour eux, puis les autres, en tournant d'une occasion a l'autre.
    * Le capitaine se tait s'il reste quelqu'un d'autre : c'est au joueur de choisir ses mots.
-   * joues : ceux dont quelqu'un d'autre tient le role dans la scene. Ils se taisent, sauf replique ecrite pour eux. @returns {{ qui: string, texte: string, nom?: string }[]} nom : seulement si quelqu'un parle dans le corps d'un autre
+   * joues : ceux dont quelqu'un d'autre tient le role dans la scene. Ils se taisent, sauf replique ecrite pour eux. @returns {{ qui: string, texte: string, nom?: string }[]} nom : seulement si quelqu'un parle dans le corps d'un autre, ou si son double est dans l'histoire
    */
-  const dire = (cle, id) => { if (!LIGNES[cle]) throw new Error('Replique inconnue : ' + cle); return mot(LIGNES[cle], id); };
+  const dire = (cle, id) => { if (!LIGNES[cle]) throw new Error('Replique inconnue : ' + cle); return mot(cle, id); };
   function voix(p, cle, combien = 1, joues = []) {
     const ligne = LIGNES[cle]; if (!ligne) throw new Error('Replique inconnue : ' + cle);
-    const [capitaine, ...autres] = autour(p).equipe, tour = autres.length ? graine(cle) % autres.length : 0, dans = corps(p), ordre = ligne.corps && Object.keys(dans).length ? Object.keys(dans) : [...autres.slice(tour), ...autres.slice(0, tour), ...(ligne.sansChef ? [] : [capitaine])]; // corps : seuls ceux qui ont change de place repondent ; sansChef : le capitaine n'est pas la pour repondre
-    const ecrits = ordre.filter((id) => ligne.persos && ligne.persos[id]), libres = ordre.filter((id) => !joues.includes(id)), choisis = [...new Set([...ecrits, ...(libres.length ? libres : ordre)])].slice(0, combien);
-    const dites = new Set(); return choisis.map((qui) => ({ qui, texte: mot(ligne, qui) })).filter(({ texte }) => texte && !dites.has(texte) && dites.add(texte)).map((l) => incarner(dans, l));
+    const la = autour(p), [capitaine, ...autres] = la.equipe, ecartes = la.ecartes || [], tour = autres.length ? graine(cle) % autres.length : 0, dans = corps(p), ordre = ligne.corps && Object.keys(dans).length ? Object.keys(dans) : [...autres.slice(tour), ...autres.slice(0, tour), ...(ligne.sansChef ? [] : [capitaine])]; // corps : seuls ceux qui ont change de place repondent ; sansChef : le capitaine n'est pas la pour repondre
+    const siens = [...autres, ...ecartes].filter((id) => (propre(cle, id) || {}).sien), ecrits = ordre.filter((id) => ecrit(cle, id)), libres = ordre.filter((id) => !joues.includes(id)), choisis = [...new Set([...siens, ...ecrits, ...(libres.length ? libres : ordre)])].slice(0, combien);
+    const aBord = (l) => (l.qui !== capitaine && (ecartes.includes(l.qui) || joues.includes(l.qui)) ? { ...l, nom: `${D.PERSOS[l.qui].nom}, de ton équipage` } : l); // son double est dans l'histoire : on dit lequel des deux parle
+    const dites = new Set(); return choisis.map((qui) => ({ qui, texte: mot(cle, qui) })).filter(({ texte }) => texte && !dites.has(texte) && dites.add(texte)).map((l) => incarner(dans, aBord(l)));
   }
 
   return { HUMEURS: Object.keys(HUMEURS), LIGNES, humeurDe, autour, corps, voix, dire, connus: () => Object.keys(DE) };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), [typeof CHOEUR_EAST_BLUE !== 'undefined' ? CHOEUR_EAST_BLUE : require('./saga/choeur_east_blue.js'), typeof CHOEUR_LITTLE_GARDEN !== 'undefined' ? CHOEUR_LITTLE_GARDEN : require('./saga/choeur_little_garden.js'), typeof CHOEUR_DRUM !== 'undefined' ? CHOEUR_DRUM : require('./saga/choeur_drum.js'), typeof CHOEUR_ALABASTA !== 'undefined' ? CHOEUR_ALABASTA : require('./saga/choeur_alabasta.js'), typeof CHOEUR_JAYA !== 'undefined' ? CHOEUR_JAYA : require('./saga/choeur_jaya.js'), typeof CHOEUR_CIEL !== 'undefined' ? CHOEUR_CIEL : require('./saga/choeur_ciel.js'), typeof CHOEUR_EAU !== 'undefined' ? CHOEUR_EAU : require('./saga/choeur_eau.js'), typeof CHOEUR_ENIES !== 'undefined' ? CHOEUR_ENIES : require('./saga/choeur_enies.js'), typeof CHOEUR_THRILLER !== 'undefined' ? CHOEUR_THRILLER : require('./saga/choeur_thriller.js'), typeof CHOEUR_SABAODY !== 'undefined' ? CHOEUR_SABAODY : require('./saga/choeur_sabaody.js'), typeof CHOEUR_AMAZON_LILY !== 'undefined' ? CHOEUR_AMAZON_LILY : require('./saga/choeur_amazon_lily.js'), typeof CHOEUR_IMPEL_DOWN !== 'undefined' ? CHOEUR_IMPEL_DOWN : require('./saga/choeur_impel_down.js'), typeof CHOEUR_MARINEFORD !== 'undefined' ? CHOEUR_MARINEFORD : require('./saga/choeur_marineford.js'), typeof CHOEUR_HOMMES_POISSONS !== 'undefined' ? CHOEUR_HOMMES_POISSONS : require('./saga/choeur_hommes_poissons.js'), typeof CHOEUR_PUNK_HAZARD !== 'undefined' ? CHOEUR_PUNK_HAZARD : require('./saga/choeur_punk_hazard.js'), typeof CHOEUR_DRESSROSA !== 'undefined' ? CHOEUR_DRESSROSA : require('./saga/choeur_dressrosa.js'), typeof CHOEUR_ZOU !== 'undefined' ? CHOEUR_ZOU : require('./saga/choeur_zou.js'), typeof CHOEUR_WHOLE_CAKE !== 'undefined' ? CHOEUR_WHOLE_CAKE : require('./saga/choeur_whole_cake.js'), typeof CHOEUR_WANO !== 'undefined' ? CHOEUR_WANO : require('./saga/choeur_wano.js'), typeof CHOEUR_ONIGASHIMA !== 'undefined' ? CHOEUR_ONIGASHIMA : require('./saga/choeur_onigashima.js'), typeof CHOEUR_EGGHEAD !== 'undefined' ? CHOEUR_EGGHEAD : require('./saga/choeur_egghead.js'), typeof CHOEUR_ELBAF !== 'undefined' ? CHOEUR_ELBAF : require('./saga/choeur_elbaf.js')]);
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), [typeof CHOEUR_EAST_BLUE !== 'undefined' ? CHOEUR_EAST_BLUE : require('./saga/choeur_east_blue.js'), typeof CHOEUR_LITTLE_GARDEN !== 'undefined' ? CHOEUR_LITTLE_GARDEN : require('./saga/choeur_little_garden.js'), typeof CHOEUR_DRUM !== 'undefined' ? CHOEUR_DRUM : require('./saga/choeur_drum.js'), typeof CHOEUR_ALABASTA !== 'undefined' ? CHOEUR_ALABASTA : require('./saga/choeur_alabasta.js'), typeof CHOEUR_JAYA !== 'undefined' ? CHOEUR_JAYA : require('./saga/choeur_jaya.js'), typeof CHOEUR_CIEL !== 'undefined' ? CHOEUR_CIEL : require('./saga/choeur_ciel.js'), typeof CHOEUR_EAU !== 'undefined' ? CHOEUR_EAU : require('./saga/choeur_eau.js'), typeof CHOEUR_ENIES !== 'undefined' ? CHOEUR_ENIES : require('./saga/choeur_enies.js'), typeof CHOEUR_THRILLER !== 'undefined' ? CHOEUR_THRILLER : require('./saga/choeur_thriller.js'), typeof CHOEUR_SABAODY !== 'undefined' ? CHOEUR_SABAODY : require('./saga/choeur_sabaody.js'), typeof CHOEUR_AMAZON_LILY !== 'undefined' ? CHOEUR_AMAZON_LILY : require('./saga/choeur_amazon_lily.js'), typeof CHOEUR_IMPEL_DOWN !== 'undefined' ? CHOEUR_IMPEL_DOWN : require('./saga/choeur_impel_down.js'), typeof CHOEUR_MARINEFORD !== 'undefined' ? CHOEUR_MARINEFORD : require('./saga/choeur_marineford.js'), typeof CHOEUR_HOMMES_POISSONS !== 'undefined' ? CHOEUR_HOMMES_POISSONS : require('./saga/choeur_hommes_poissons.js'), typeof CHOEUR_PUNK_HAZARD !== 'undefined' ? CHOEUR_PUNK_HAZARD : require('./saga/choeur_punk_hazard.js'), typeof CHOEUR_DRESSROSA !== 'undefined' ? CHOEUR_DRESSROSA : require('./saga/choeur_dressrosa.js'), typeof CHOEUR_ZOU !== 'undefined' ? CHOEUR_ZOU : require('./saga/choeur_zou.js'), typeof CHOEUR_WHOLE_CAKE !== 'undefined' ? CHOEUR_WHOLE_CAKE : require('./saga/choeur_whole_cake.js'), typeof CHOEUR_WANO !== 'undefined' ? CHOEUR_WANO : require('./saga/choeur_wano.js'), typeof CHOEUR_ONIGASHIMA !== 'undefined' ? CHOEUR_ONIGASHIMA : require('./saga/choeur_onigashima.js'), typeof CHOEUR_EGGHEAD !== 'undefined' ? CHOEUR_EGGHEAD : require('./saga/choeur_egghead.js'), typeof CHOEUR_ELBAF !== 'undefined' ? CHOEUR_ELBAF : require('./saga/choeur_elbaf.js')],
+  [typeof VOIX_SOUVERAINS !== 'undefined' ? VOIX_SOUVERAINS : require('./saga/voix_souverains.js'), typeof VOIX_LEGENDES !== 'undefined' ? VOIX_LEGENDES : require('./saga/voix_legendes.js')]);
 if (typeof module !== 'undefined') module.exports = CHOEUR;
 
 ;
@@ -4604,43 +5386,43 @@ var HISTOIRE = (function (D, GENS) {
 
   // Une page du carnet d'Ysaure par ile, trouvee a la premiere victoire.
   const PAGES = {
-    baratie: ['Le Baratie n\'a plus de galère, mais trois ailerons', 'Le restaurant flottant a tenu tête à la flotte de Don Krieg, réduite à un navire. Le chef Zeff dément toute bagarre : « On a juste refusé une réservation. » Une place de second est à prendre en cuisine. Se présenter avec un bon caractère, ou un mauvais.'],
-    ancres: ['La 153e change de tête', 'Shells Town. Le capitaine Morgan, dit « à la hache », a été mis aux arrêts par ses propres soldats. Sa statue n\'aura tenu debout qu\'une matinée. La garnison, interrogée, affirme n\'avoir vu aucun pirate. Elle est privée de dîner pour une semaine.'],
-    carillon: ['Rien à signaler au Village de Sirop', 'Notre envoyé s\'est rendu au Village de Sirop, où un jeune homme aurait crié « Les pirates arrivent ! » au lever du jour. Vérification faite : il le crie tous les matins. Personne ne s\'explique les traces de bataille sur la pente nord.'],
-    lanterne: ['La foudre tombe deux fois', 'Loguetown. L\'échafaud où mourut le Roi des pirates a été détruit par un éclair. Un condamné s\'y trouvait, tête sur le billot. Les témoins sont formels : juste avant, cette tête souriait. Le colonel Smoker a demandé un navire, et n\'a pas dit pour où.'],
-    salines: ['Il a neigé rose à Drum', 'Le roi Wapol, revenu réclamer sa couronne, a quitté son royaume par le ciel. La nuit même, un cerisier géant a fleuri au-dessus du château. La doyenne du pays, cent quarante ans passés, refuse de commenter. Elle avait quelque chose dans l\'œil.'],
-    ambrelune: ['Un Noble Mondial frappé à Sabaody', 'Quelqu\'un a levé la main sur un Dragon Céleste. Un amiral a fait le déplacement. Onze équipages à plus de cent millions ont quitté l\'archipel en courant. Quant aux responsables, ils ont disparu, l\'un après l\'autre, sans laisser ni corps, ni navire, ni bruit.'],
-    sablier: ['Il pleut sur Alabasta', 'Sir Crocodile, corsaire et héros du désert, a été arrêté à Alubarna. La Marine félicite le colonel Smoker, qui a prié notre reporter « d\'aller manger du sable ». La pluie est tombée le jour même, pour la première fois en trois ans.'],
-    voliere: ['Une cloche dans le ciel', 'Entre midi et une heure, des marins de dix-sept navires ont entendu sonner une cloche. Au large de Jaya, sans île, sans église, sans bateau. Le bruit venait d\'en haut. Un chercheur d\'or, sur place, refuse de répondre. Notre correspondant note qu\'il riait en pleurant.'],
-    forge: ['Deux Empereurs tombent la même nuit', 'Kaido et Big Mom sont tombés. La même nuit, sur la même île. Notre dessinateur a refait la carte des mers trois fois ce matin, puis il est allé se coucher. À la capitale de Wano, on nous dit que le soleil s\'est levé, et que c\'était la plus belle nouvelle.'],
-    bastion: ['LA GUERRE AU SOMMET EST FINIE', 'Marineford. Barbe Blanche est tombé debout, et il n\'a pas une blessure dans le dos. Avant, il a crié une phrase que ce journal n\'a pas le droit d\'écrire. Alors voici ce que nous pouvons dire : depuis ce matin, il n\'y a plus une seule planche à vendre dans les chantiers navals du monde.'],
-    brumes: ['Le corsaire Moria ne répond plus', 'Le Triangle de Florian est dégagé : on y voit le soleil pour la première fois depuis dix ans. Une centaine de pirates disparus ont été aperçus, allongés sur le pont d\'un navire, à midi, sans rien faire. Ils ont refusé de rentrer à l\'ombre.'],
+    baratie: ['Cinquante navires perdus en sept jours', 'La flotte de Don Krieg, la plus grande d\'East Blue, a été détruite sur Grand Line. Un seul homme l\'aurait fait. Le dernier navire a coulé devant le restaurant Baratie. Le chef Zeff dément toute bagarre : « On a juste refusé une réservation. »'],
+    ancres: ['Le capitaine Morgan arrêté par ses soldats', 'Shells Town. Le capitaine Morgan, célèbre pour avoir capturé le pirate Kuro, dort en prison. Il volait la ville qu\'il devait protéger. Interrogé sur la capture de Kuro, il raconte chaque fois une histoire différente. Ses soldats, eux, jurent n\'avoir vu aucun pirate.'],
+    carillon: ['Rien à signaler au village de Sirop', 'Un jeune homme y crie « Les pirates arrivent ! » tous les matins. Hier, pour la première fois en dix ans, il n\'a pas crié. Personne ne s\'explique les traces de bataille sur la pente nord, ni la disparition du majordome du manoir.'],
+    lanterne: ['La foudre tombe sur l\'échafaud de Roger', 'Loguetown. Un pirate allait y mourir. Juste avant, on l\'a vu sourire, comme Roger il y a vingt-deux ans. Puis la foudre est tombée. Le capitaine Smoker est parti à sa poursuite. La Marine refuse de dire qui d\'autre elle a vu, ce soir-là, dans la tempête.'],
+    salines: ['Il a neigé rose à Drum', 'Le roi Wapol a quitté son royaume par les airs. La nuit même, la neige est devenue rose au-dessus du château. Un certain Ace, de l\'équipage de Barbe Blanche, était passé la veille. Il cherche un traître, et il a pris la mer vers Alabasta.'],
+    ambrelune: ['Un Dragon Céleste frappé', 'À Sabaody, un pirate a frappé un noble mondial. On n\'avait jamais vu ça. Un amiral est venu en personne. Le Gouvernement annonce que tout l\'équipage a « disparu ». On lui a demandé où. Il a l\'air de ne pas le savoir non plus.'],
+    sablier: ['La pluie est revenue à Alabasta', '« Le capitaine Smoker, de la Marine, a battu Crocodile. » C\'est la version du Gouvernement. L\'intéressé a refusé sa médaille : « Ce n\'est pas moi. Demandez-leur la vérité. » Notre journal a posé la question. On nous a demandé de ne plus la poser.'],
+    voliere: ['Une cloche a sonné dans le ciel', 'Hier, toute la mer a entendu une cloche immense, au-dessus des nuages. À Jaya, un vieux plongeur a pleuré de joie : « Noland n\'a jamais menti ! » Il faudra changer la fin du conte. Le Gouvernement mondial, lui, demande qu\'on n\'en parle plus.'],
+    forge: ['Deux Empereurs battus la même nuit', 'Kaido et Big Mom sont tombés, la même nuit, sur la même île ! Notre dessinateur a refait la carte des mers trois fois. Le Gouvernement mondial, lui, nous demande de ne plus publier une certaine photo. Il ne veut pas dire pourquoi.'],
+    bastion: ['L\'homme le plus fort du monde est mort', 'Barbe Blanche est tombé debout, à Marineford. Avant, il a crié que le trésor de Roger existait. Le Gouvernement demande à chacun d\'oublier cette phrase. Depuis ce matin, il n\'y a plus un seul bateau à vendre dans tout East Blue.'],
+    brumes: ['Un deuxième corsaire disparaît', 'Plus de nouvelles de Gecko Moria, l\'un des sept corsaires du Gouvernement. C\'est le deuxième qui tombe en un an. Dans le brouillard de Florian, cent pirates prennent un bain de soleil en pleurant. Ils refusent de nous dire pourquoi.'],
     duel: ['Trois lames', 'Trois sabreurs m\'ont demandé le chemin du phare. Aucun n\'avait la même raison d\'y aller, et pourtant ils marchaient du même pas.'],
-    cratere: ['Un explorateur avait raison', 'On croyait perdu le rapport de Louis Arnote sur une île « grande comme un jardin ». Un navire en revient : des dinosaures, deux rires énormes, et un volcan qui sert de réveil. Notre correspondant a refusé d\'aller vérifier. Il a une famille.'],
+    cratere: ['Le héros du désert', 'Encore un navire pirate arrêté par Crocodile, l\'un des Sept grands corsaires. Le royaume d\'Alabasta l\'acclame. Là-bas, il n\'a pas plu depuis trois ans, et le peuple accuse le roi. « Ayez confiance, dit Crocodile. Je veille sur ce pays. »'],
     oeil: ['Mon aveu', 'C\'est moi qui ai trop poussé la flamme, pour revoir mon frère. Elle a appelé le monde entier. Pour la calmer, il faut être plusieurs, et ne plus rien avoir à se reprocher. Si tu lis ceci, c\'est que tu as su réunir du monde.'],
   };
 
   // Pages des iles ajoutees : les detours sont d'Ysaure, la Mer Haute est le livre de bord de son frere Mael.
   Object.assign(PAGES, {
-    tonneaux: ['Orange Town rouvre ses volets', 'Le maire Boodle annonce la fin du siège : le clown Buggy et sa troupe ont quitté la ville par les airs. Un coffre rempli d\'or a été trouvé devant la mairie, sans un mot. « Des voleurs, sûrement », dit le maire en pleurant.'],
-    semaphore: ['Arlong Park n\'existe plus', 'Vingt villages de l\'archipel Konomi font la fête depuis trois jours. La tour des hommes-poissons s\'est effondrée d\'elle-même, assure la Marine. En page huit, un nouvel avis de recherche. Le montant n\'est pas une erreur d\'impression.'],
-    coques: ['Un plafond, un trottoir, une joue', 'Jaya. Bellamy, dit la Hyène, promettait depuis des mois la fin des rêveurs. Il a rencontré un poing. Un seul. Les médecins de Mock Town parlent d\'« un cas intéressant ». Le même jour, au large, la mer s\'est levée d\'un bloc, et un navire a disparu vers le haut.'],
+    tonneaux: ['Orange Town rouvre ses volets', 'Le clown Buggy et sa troupe ont quitté la ville par les airs. Un sac d\'or a été laissé devant la mairie. « Des voleurs, sûrement », dit le maire en pleurant. Buggy, dit-on, a servi autrefois sur un navire très célèbre. Il refuse d\'en parler.'],
+    semaphore: ['Arlong Park n\'existe plus', 'Vingt villages font la fête depuis trois jours. La Marine assure que la tour d\'Arlong s\'est effondrée toute seule. Elle ne dit pas pourquoi l\'un de ses capitaines travaillait pour lui. En page huit, un nouvel avis de recherche : trente millions.'],
+    coques: ['Un navire tombe du ciel', 'Des marins jurent avoir vu un galion tomber des nuages, près de Jaya. À Mock Town, tout le monde a ri. Le lendemain, la mer a explosé, et un petit navire à tête de mouton est monté tout droit. Il n\'est pas redescendu. Plus personne ne rit.'],
     marmites: ['Trois marmites', 'La terre bout ici par trois bouches. La première siffle, la deuxième gronde, la troisième se tait. C\'est de la troisième qu\'il faut se méfier.'],
-    serre: ['Le maire, la vague et le train fantôme', 'Water Seven. Iceburg est vivant, sa maison ne l\'est plus, et l\'Aqua Laguna a emporté trois rues. Soixante témoins jurent avoir vu un train à tête de requin partir DANS la vague. Aucun de ces témoins n\'est disponible : ils étaient dans le train.'],
-    citadelle: ['Il ne s\'est rien passé à Enies Lobby', 'Le Gouvernement mondial dément. Aucun drapeau n\'a brûlé. Aucun train n\'a franchi le mur. Dix navires de guerre n\'ont pas détruit leur propre île. Les trois cents millions de berrys promis pour la tête d\'un certain équipage sont, eux, bien réels.'],
+    serre: ['Un train est parti dans la vague', 'À Water Seven, on a tiré dans la chambre du maire. Les coupables ? Des employés modèles, depuis cinq ans. Le lendemain, un train à tête de requin est parti DANS une vague de cent mètres, vers Enies Lobby. Personne n\'a jamais attaqué Enies Lobby.'],
+    citadelle: ['Le drapeau du monde a brûlé', 'Le Gouvernement mondial dément : personne n\'a attaqué Enies Lobby, personne n\'a brûlé son drapeau, et l\'île n\'est pas en ruine. Il offre trois cents millions pour la tête du responsable de cette attaque, qui n\'a pas eu lieu.'],
     veilleurs: ['La première lampe', 'Avant le grand phare, il y avait celui-ci, et nous étions deux à le veiller. Elle tenait la carte, je tenais la flamme, et on se disputait pour la soupe. Elle est partie avec la carte. Je n\'ai jamais retrouvé la casserole.'],
     passe: ['Livre de Maël, premier jour', 'La tempête m\'a recraché de l\'autre côté. Mer calme, aucune étoile connue. J\'ai crié le nom de ma sœur jusqu\'à n\'avoir plus de voix.'],
-    miroirs: ['On danse au fond de la mer', 'Notre plongeur est remonté avec une photo floue et une indigestion de concombre de mer. On y devine un roi qui se tient le dos, une princesse grande comme une voile, et des humains assis à la même table. Légende du plongeur : « Je n\'ai pas compris qui avait invité qui. »'],
-    golfe: ['Une fumée violette au large', 'La Marine parle d\'un accident. Des enfants disparus depuis des mois rentrent chez eux, à bord d\'un navire du G-5, bien plus grands qu\'au départ. Le G-5 dément avoir été gentil. Il a menacé notre reporter, puis il lui a tricoté un bonnet.'],
-    treille: ['L\'Impératrice pirate accepte !', 'La corsaire Boa Hancock, qui n\'avait jamais répondu à une seule lettre, rejoint la flotte de la Marine. Le vice-amiral venu la chercher raconte qu\'elle marchait bizarrement sous sa cape. « Une cape immense », précise-t-il, encore un peu raide. Il s\'est réveillé en pierre jusqu\'aux genoux.'],
-    fonderie: ['Whole Cake : le mariage du siècle finit au dessert', 'Dix mille invités, une mariée en larmes, un château changé en génoise. Une seule victime : le gâteau. Big Mom aurait chanté. La rédaction a reçu une part. Elle l\'a mangée avant de la photographier, et s\'en excuse.'],
-    col: ['Elbaf : le prince que personne n\'aimait', 'Dix enfants tombés du bout du monde, vingt parents, et un dragon noir pour les rattraper. Au pays des géants, on avait un coupable depuis quatorze ans. On n\'en a plus. Notre reporter voulait savoir qui avait fait le coup. On lui a servi une soupe. Trop salée.'],
-    marche: ['Dressrosa : tout le monde se souvient', 'Un roi rend la couronne, un autre la reprend. Un amiral s\'est mis à genoux, et il a demandé qu\'on le photographie. Notre rédaction a reçu huit mille lettres. Elles disent toutes la même chose : « Je l\'avais oublié. Merci de publier son nom. » Liste en pages 2 à 31.'],
-    quilles: ['Wano : aucune nouvelle, comme d\'habitude', 'Le pays fermé n\'a pas répondu à nos lettres depuis huit cents ans. Un pêcheur jure avoir vu, une nuit, cinq mille hommes chanter faux sur la mer. On lui a demandé ce qu\'il avait bu. « Du thé », a-t-il dit. « Trop chaud. »'],
-    plateau: ['Zou : une flotte disparaît en dix secondes', 'Jack, bras droit de Kaido, est porté disparu avec cinq navires. Les témoins parlent d\'une trompe. La rédaction leur a demandé de souffler dans le ballon. Ils ont recommencé : « Une TROMPE. » Notre reporter cherche une boussole qui sache suivre un éléphant.'],
+    miroirs: ['Ils sont vivants', 'Deux ans de silence, et les voilà. L\'équipage disparu à Sabaody est réapparu au fond de la mer. Là-bas, un tyran a perdu, un roi danse, et une princesse sort de sa tour. Prochaine étape : le Nouveau Monde, où les quatre empereurs les attendent.'],
+    golfe: ['Les enfants sont vivants', 'On les disait morts dans des naufrages. Ils rentrent chez eux, bien plus grands qu\'au départ, sur un navire de la Marine. Qui les avait enlevés ? La Marine refuse de répondre. Un détail : ce matin, le roi Doflamingo n\'a pas souri sur la photo.'],
+    treille: ['Exécution publique', 'Portgas D. Ace, de l\'équipage de Barbe Blanche, sera exécuté dans six jours, à Marineford. Cent mille soldats sont attendus. Celui qui l\'a livré, Barbe Noire, devient corsaire. Pourquoi tant de soldats pour un seul homme ? La Marine refuse de répondre.'],
+    fonderie: ['Un mariage, et plus de gâteau', 'Dix mille invités, une mariée en larmes, un château changé en gâteau. Et des pirates sortis vivants de chez Big Mom. Notre source ajoute un détail : ils auraient volé une copie de sa pierre rouge. Prochaine étape, le pays fermé de Wano ?'],
+    col: ['Elbaf : l\'assassin n\'en était pas un', 'Depuis quatorze ans, les géants détestaient le prince Loki. Cette nuit, il a rattrapé dix enfants en plein ciel, et la vérité est sortie. Notre reporter a vu autre chose : une ombre à couronne, qui reculait. Au Gouvernement, personne ne répond.'],
+    marche: ['Dressrosa : tout le monde se souvient', 'Doflamingo est tombé, et des milliers de disparus rentrent chez eux. Devant le monde entier, un amiral a demandé pardon à genoux. Nous avons reçu huit mille lettres. Elles disent toutes la même chose : « Je l\'avais oublié. Merci. »'],
+    quilles: ['Wano : toujours aucune nouvelle', 'Le pays fermé de Kaido ne répond à personne depuis des siècles. Mais un pêcheur jure avoir vu, cette nuit, cinq mille hommes chanter faux sur la mer. Ils allaient droit vers l\'île de l\'Empereur. « Je n\'avais bu que du thé, dit-il. Trop chaud. »'],
+    plateau: ['Une flotte disparaît en dix secondes', 'Jack, un bras droit de l\'Empereur Kaido, a disparu en mer avec cinq navires. Les témoins parlent d\'une trompe. Que cherchait-il là-bas ? Et qui a osé le battre ? Au même moment, l\'Impératrice Big Mom annonce un mariage. Tout le monde est prié de sourire.'],
     craie: ['Livre de Maël, quinzième année', 'Taillé quatre cents blocs. Les galeries sont pleines de poudre, il ne faut pas éternuer. J\'éternue beaucoup.'],
-    gueule: ['Impel Down : « Il ne s\'est rien passé »', 'Le directeur de la grande prison dément toute évasion. Deux cent quarante et un cachots seraient « en cours d\'aération ». Un navire de guerre manque aussi au quai. Il serait « en cours d\'aération ». Les Portes de la Justice, elles, se sont ouvertes toutes seules.'],
-    balise: ['Le docteur Vegapunk est mort. Il a parlé quand même', 'Le monde entier l\'a entendu : la mer va monter, elle est déjà montée une fois, et on nous l\'a caché. Le Gouvernement nous demande de ne pas imprimer cette phrase. Nous l\'imprimons deux fois. La mer va monter, elle est déjà montée une fois, et on nous l\'a caché.'],
+    gueule: ['Évasion à Impel Down', 'Deux cent quarante et un prisonniers se sont enfuis de la grande prison. En vingt ans, un seul homme avait réussi. Impel Down parle d\'un « exercice ». Au sixième étage, d\'autres cellules sont vides. Personne n\'ose dire qui était dedans.'],
+    balise: ['La lettre du docteur Vegapunk', 'Le monde entier l\'a entendue : la mer va monter, elle est déjà montée une fois, et on nous l\'a caché. Le Gouvernement nous interdit d\'imprimer cette phrase. La voici donc une deuxième fois : la mer va monter.'],
   });
   const PROLOGUE_HAUT = 'Une lampe s\'éteint, une autre s\'allume. Maël, le frère d\'Ysaure, tenait lui aussi un livre de bord. Le vent en a semé deux pages, à l\'écart de la route.';
   const ROUTE_HAUTE = 'De Shells Town à Elbaf, vous avez suivi la route jusqu\'au bout de la carte.';
@@ -4735,7 +5517,7 @@ var HISTOIRE = (function (D, GENS) {
     ['john', 'moria', 'Moria a déjà relevé John une fois. Il se demande s\'il en reste.'],
     ['john', 'kid', 'Même fruit, deux époques. Tout le métal du coin ne sait plus vers qui aller.'],
     ['joyboy', 'imu', 'Imu a effacé son nom de tous les livres. Joy Boy est venu le réécrire.'],
-    ['joyboy', 'luffy', 'Même fruit, même chapeau, même rire. L\'un des deux a neuf cents ans de retard.'],
+    ['joyboy', 'luffy', 'Même fruit, même chapeau, même rire. L\'un des deux a huit cents ans de retard.'],
     ['joyboy', 'roger', 'Roger a trouvé son trésor, et il a ri. Il rêvait de le dire à son propriétaire.'],
     ['joyboy', 'kaido', 'Kaido attendait Joy Boy depuis toujours. Il n\'avait pas prévu d\'être si content.'],
     ['joyboy', 'robin', 'Robin a lu ses excuses, gravées dans la pierre. Ce soir, elle a des questions.'],
@@ -7061,7 +7843,7 @@ var RECRUES = (function (D) {
       { id: 'hongo', zone: 'ile', ou: [26, 28], sens: 1, niveau: 30, si: [['recrue_shanks', 'avec:shanks']], attend: 'Il attend que Shanks ait croisé le fer avec toi.', ou_est: 'Hongo, le médecin du Roux, distribue de l\'eau et des reproches, sur la plage.',
         dit: [{ si: ['chef:hongo'], texte: '(Il t\'a mis la main sur le front avant même de te reconnaître. Puis il a mis l\'autre sur le sien.) Pareil. On ne dort pas assez, nous deux.' }, { si: ['chef:shanks'], texte: 'Tire la langue. Bois ça. Non, pas ÇA, ça, c\'est ta bouteille d\'hier. (Il a sept malades, et ils ont tous la même maladie : hier soir.)' }, { si: ['!chef:hongo', '!chef:shanks'], texte: 'Tire la langue. Bois ça. Non, pas ÇA, ça, c\'est à Shanks. (Il a sept malades, et ils ont tous la même maladie : hier soir.)' }, { si: ['!chef:shanks'], texte: 'Lui, il ne m\'écoute plus depuis dix ans. Votre équipage, si ça se trouve, il écoute. Ça me changerait.' }, { si: ['chef:shanks'], texte: 'Si tu pars, il te faut quelqu\'un pour te dire non. Je ne dis pas que tu écoutes. Je dis que ça me fait du bien.' }, 'Où est l\'infirmerie ? ... Vous en AVEZ une, au moins ?'] },
       { id: 'gab_snake', zone: 'ile', ou: [33, 30], sens: -1, niveau: 30, si: [['recrue_shanks', 'avec:shanks']], attend: 'Ils attendent que Shanks ait croisé le fer avec toi.', ou_est: 'Gab hurle et Snake soupire, sur la plage, au pied du navire rouge.',
-        dit: [{ si: ['chef:gab_snake'], texte: '« ON EST DÉJÀ LÀ ! » hurle l\'un. « On est aussi là-bas », dit l\'autre. (Ils vous regardent, tous les deux. Vous les regardez, tous les deux. Ça fait beaucoup.)' }, { si: ['!chef:gab_snake'], texte: '« BONJOUR ! » hurle Gab. Une congère tombe. « Il dit bonjour », traduit Snake, qui a du coton dans les oreilles depuis vingt ans.' }, '« ON VIENT ! » hurle l\'un. « Une couchette suffira, soupire l\'autre. Lui, il dort dehors. C\'est dans votre intérêt. »'] },
+        dit: [{ si: ['chef:gab_snake'], texte: '« ON EST DÉJÀ LÀ ! » hurle l\'un. « On est aussi là-bas », dit l\'autre. (Ils vous regardent, tous les deux. Vous les regardez, tous les deux. Ça fait beaucoup.)' }, { si: ['!chef:gab_snake'], recit: '« BONJOUR ! » hurle Gab. Une congère tombe. « Il dit bonjour », traduit Snake, qui a du coton dans les oreilles depuis vingt ans.' }, '« ON VIENT ! » hurle l\'un. « Une couchette suffira, soupire l\'autre. Lui, il dort dehors. C\'est dans votre intérêt. »'] },
       { id: 'bonk_monster', zone: 'ile', ou: [30, 31], sens: 1, niveau: 30, si: [['recrue_shanks', 'avec:shanks']], attend: 'Ils attendent que Shanks ait croisé le fer avec toi.', ou_est: 'Bonk Punch chante et Monster joue, sur la plage, près du navire rouge.',
         dit: [{ si: ['chef:bonk_monster'], texte: '(Le singe te serre la main. Puis il serre la main du singe qui est avec toi. Il recommence. Ça peut durer longtemps.)' }, { si: ['!chef:bonk_monster'], texte: 'LA LA LAAA ! (Bonk Punch chante. C\'est faux. Monster, le singe, joue de la guitare. C\'est très juste. Il te regarde avec des yeux qui demandent pardon.)' }, 'On nous a dit que vous aviez de la place pour une chanson ! Monster choisit laquelle. C\'est la règle. C\'est mieux pour tout le monde.'] },
     ],
@@ -7069,7 +7851,7 @@ var RECRUES = (function (D) {
       { id: 'stussy', zone: 'ville', ou: [21, 13], sens: 1, niveau: 28, ou_est: 'Stussy regarde les façades cassées, au milieu de la grande rue.',
         dit: [{ si: ['chef:stussy'], texte: 'Tiens. La quatrième cuve, sans doute ? (Elle penche la tête du même côté que toi.) Je me croyais unique. On nous dit à toutes la même chose.' }, { si: ['!chef:stussy'], texte: 'J\'ai refermé la porte derrière tout le monde. C\'était mon dernier ordre. Vingt ans que je mens très bien, à des gens très dangereux. Et ce matin, plus personne à qui mentir.' }, 'Le docteur me disait : « Va voir la mer, un jour, sans que ce soit pour le travail. » Vous avez de la place ? Je mords, mais je préviens.'] },
       { id: 'vegapunk', zone: 'punk', ou: [10, 8], sens: -1, niveau: 28, ou_est: 'Quelqu\'un avec une très grosse tête cherche ses chaussures, dans Punk Records.',
-        dit: [{ si: ['chef:vegapunk'], texte: 'Ah ! Un autre ! (Il te serre la main. Il compte les doigts.) Cinq ! Parfait ! Moi aussi ! On va enfin pouvoir jouer aux échecs contre quelqu\'un qui comprend !' }, { si: ['chef:joyboy'], texte: 'Vous êtes... (Sa langue dépasse. Sa tête aussi.) J\'ai parlé de vous au monde ENTIER ! Au PASSÉ ! C\'est très gênant ! Ne bougez pas. J\'ai neuf cents ans de questions.' }, { si: ['!chef:vegapunk', '!chef:joyboy'], texte: 'Bonjour ! Je suis Vegapunk ! Enfin... jusqu\'à mardi. (Un corps tout neuf, sorti d\'une cuve. La tour a versé le reste.) Après mardi, il paraît que j\'ai été très courageux.' }, 'L\'autre moi a fini son travail. Moi, je n\'ai rien fini ! J\'ai une grosse tête, une tour à recoller, et jusqu\'à mardi ! Tenez, prenez ça ! Et si vous voyez une baleine, DESSINEZ-LA-MOI !'] },
+        dit: [{ si: ['chef:vegapunk'], texte: 'Ah ! Un autre ! (Il te serre la main. Il compte les doigts.) Cinq ! Parfait ! Moi aussi ! On va enfin pouvoir jouer aux échecs contre quelqu\'un qui comprend !' }, { si: ['chef:joyboy'], texte: 'Vous êtes... (Sa langue dépasse. Sa tête aussi.) J\'ai parlé de vous au monde ENTIER ! Au PASSÉ ! C\'est très gênant ! Ne bougez pas. J\'ai huit cents ans de questions.' }, { si: ['!chef:vegapunk', '!chef:joyboy'], texte: 'Bonjour ! Je suis Vegapunk ! Enfin... jusqu\'à mardi. (Un corps tout neuf, sorti d\'une cuve. La tour a versé le reste.) Après mardi, il paraît que j\'ai été très courageux.' }, 'L\'autre moi a fini son travail. Moi, je n\'ai rien fini ! J\'ai une grosse tête, une tour à recoller, et jusqu\'à mardi ! Tenez, prenez ça ! Et si vous voyez une baleine, DESSINEZ-LA-MOI !'] },
       { id: 'marine_recrue', zone: 'ile', ou: [15, 21], sens: 1, niveau: 26, ou_est: 'Une jeune recrue de la Marine est assise dans le sable. Son navire est reparti sans elle.',
         dit: ['On m\'a dit : « Tu protégeras les gens. » Alors je suis venu. Et ce matin, on nous a dit de tirer sur l\'île. Sur l\'île ENTIÈRE. Il y avait des gens, dessus. Je le sais. J\'en faisais partie.', 'J\'ai posé mon fusil. Je n\'ai pas posé mon travail. Il y a des gens à protéger, là où vous allez ?'] },
       { id: 'marine_sabreur', zone: 'ile', ou: [33, 23], sens: -1, niveau: 27, duel: 'c_vif', ou_est: 'Un sabreur de la Marine monte la garde devant rien du tout, dans la neige.',
@@ -7306,8 +8088,8 @@ var RECRUES = (function (D) {
         dit: ['Je suis l\'homme le plus muet du monde. Tu ne sauras rien de moi. Par exemple, tu ne sauras pas que le PX-4 a coûté le prix d\'un cuirassé, et que je suis chargé de le recoller.', '... J\'ai répondu ? Tu n\'avais rien demandé ! C\'est de la TRICHE ! En garde ! Personne n\'a une meilleure garde que moi au monde. Ça aussi, tu ne le sauras pas.'],
         apres: ['Ma garde ! Tu as passé MA GARDE ! ... Ça, je ne le dirai à personne. Je viens de te le dire, à toi. Ça ne compte pas.', 'Le docteur dit qu\'on apprend plus chez l\'ennemi qu\'au laboratoire. Je viens apprendre. Je ne te dirai pas quoi. ... Tout. Je veux tout apprendre.'] },
       { id: 'kuma', zone: 'ile', ou: [25, 24], sens: -1, niveau: 37, duel: 'c_increvable', si: ['niveau:35'], attend: 'Il ne reconnaîtra qu\'un équipage de niveau 35.', ou_est: 'Kuma est debout devant ton navire, au bosquet 41. Il n\'a pas bougé depuis des jours.',
-        dit: ['(Il a des flèches dans le dos, des traces de boulets, de la neige sur les épaules. Ton navire, derrière lui, n\'a pas une rayure.)', '« Je le garde. » C\'est tout ce qu\'il dit. Il ne sait plus très bien pourquoi. Il sait juste que c\'est important. Il lève la main. Il faut lui montrer que tu es bien toi.'],
-        apres: ['« ... C\'est vous. Alors, vous êtes revenus. » (Il s\'assoit. Le quai s\'enfonce un peu.) « J\'ai bien choisi les îles ? »', '« Je ne peux pas venir. Il me reste une promesse, et très peu de temps avant d\'oublier. Partez. » Il ramasse sa bible. Dedans, il y a le dessin d\'un enfant.'] },
+        dit: ['(Il a des flèches dans le dos, des traces de boulets, de la neige sur les épaules. Ton navire, derrière lui, n\'a pas une rayure.)', { recit: '« Je le garde. » C\'est tout ce qu\'il dit. Kuma ne sait plus très bien pourquoi. Il sait juste que c\'est important. Il lève la main. Il faut lui montrer que tu es bien toi.' }],
+        apres: ['« ... C\'est vous. Alors, vous êtes revenus. » (Il s\'assoit. Le quai s\'enfonce un peu.) « J\'ai bien choisi les îles ? »', { recit: '« Je ne peux pas venir. Il me reste une promesse, et très peu de temps avant d\'oublier. Partez. » Kuma ramasse sa bible. Dedans, il y a le dessin d\'un enfant.' }] },
       { id: 'rayleigh', zone: 'bar', ou: [9, 6], sens: -1, niveau: 43, duel: 'c_grand', si: ['niveau:41'], attend: 'Il ne reposera son verre que pour un équipage de niveau 41.', ou_est: 'Rayleigh a repris sa place au bar de Shakky, et son ardoise aussi.',
         dit: [{ si: ['chef:shakuyaku'], texte: '... Shakky. (Il veut poser son verre. Il rate la table.) Tu m\'avais écrit de venir te chercher. J\'ai mis un peu de temps. Tu ne vas pas me le rappeler toute la vie ? ... Si. Bien sûr que si.' }, { si: ['chef:oden'], texte: 'Oden. (Il pousse la bouteille vers toi.) Pour t\'emmener, Roger a mis le front par terre devant Barbe Blanche. « Un an », il a dit. On n\'en a pas perdu une heure.' }, { si: ['chef:joyboy'], texte: 'On a trouvé ton trésor, au bout du monde. (Il pose son verre.) On a ri à en pleurer. Roger a dit : « J\'aurais voulu vivre à son époque. » Tu l\'as manqué de peu.' }, { si: ['!chef:shakuyaku', '!chef:oden', '!chef:joyboy'], texte: 'Ton navire est prêt depuis longtemps. J\'ai même ciré la barre. Shakky m\'a obligé. ... Tu as changé. Tu te tiens autrement.' }, 'J\'avais juré de ne plus reprendre la mer. J\'avais dit pareil, tout jeune, à un homme au chapeau de paille. Il a ri. Allons dehors. Pardonne-moi si je suis un peu rouillé.'],
         apres: ['(Il n\'était pas rouillé.) Ah. Ça faisait vingt ans qu\'on ne m\'avait pas fait reculer d\'un pas. Un seul. Mais un vrai.', 'J\'irais bien faire un dernier tour. Mais c\'est ton voyage, et je connais déjà la fin. Je ne te la dirai pas.', { si: ['!avec:shakuyaku'], texte: 'Shakky ! Un verre ! Mets-le sur mon ardoise !' }, { si: ['avec:shakuyaku'], texte: '(Il se tourne vers le comptoir. Il n\'y a personne.) Ah oui. Elle est partie avec toi. Ramène-la-moi, un jour. Elle a emporté les clefs de la cave.' }] },
@@ -9759,732 +10541,4 @@ var CACHETTES = (function () {
   return { FAMILLES, ECRINS, familleDe, enclosDe, batir, ecrinDe, mettreEnScene, masque };
 })();
 if (typeof module !== 'undefined') module.exports = CACHETTES;
-
-;
-// Ce qui se fait d'un geste sur les iles : prendre le panier, sonner la cloche, attraper la fee. Regles pures ; js/arbitre.js les suit pendant la marche.
-// Jusqu'au 30 decembre 2026, c'etaient des mini-jeux (viser, glisser, pousser, courir contre la montre). Le joueur les a fait enlever : « c'est chiant a mourir ». On touche la chose, l'histoire avance, rien ne se rate.
-// d : la description, dans les donnees de l'ile. Son `genre` dit ce qu'elle montre avant et apres. faite : vrai une fois le geste fait.
-var EPREUVES = (function () {
-  'use strict';
-
-  const but = (d) => [d.but], depart = (d) => [d.depart];
-  /** Les choses a toucher, par genre : une seule suffit. */
-  const GESTES = {
-    recit: () => [], gibier: () => [], // le dialogue s'en charge ; une bete s'attrape en allant a elle
-    ordre: (d) => d.suite, brume: (d) => d.cloches, lampes: (d) => d.lampes, fouilles: (d) => [d.vrai], miroirs: (d) => [d.but, ...Object.keys(d.depart)],
-    glace: but, ponts: but, souffles: but, guet: but, sommeil: but, frappe: depart, course: depart, sauvetage: depart,
-    caisses: (d, lue) => lue.objets.filter((o) => o.jeu === 'caisse').map((o) => o.cle),
-  };
-  function gestes(d, lue) { if (!Object.hasOwn(GESTES, d.genre)) throw new Error('Epreuve inconnue : ' + d.genre); return GESTES[d.genre](d, lue); }
-  /** Toucher cet objet suffit-il ? */
-  const geste = (d, o, lue) => gestes(d, lue).includes(o.cle);
-  /** La bete attend sur son perchoir : { x, y }, ou null si ce n'est pas une bete qu'on cherche. */
-  const bete = (d) => (d.genre === 'gibier' ? { x: d.perchoirs[0][0], y: d.perchoirs[0][1] } : null);
-  /** Ou aller : la bete, ou la premiere chose a toucher ; null pour un recit. */
-  const cible = (d, lue) => bete(d) || lue.objets.find((o) => o.cle === gestes(d, lue)[0]) || null;
-  /** Ceux qui sont la tant que ce n'est pas fait : la bete, ou les gens a prevenir. */
-  const presents = (d) => (d.genre === 'gibier' ? [{ cle: 'bete', id: d.bete, ...bete(d) }] : d.genre === 'sauvetage' ? d.gens.map(({ cle, id, x, y }) => ({ cle, id, x, y })) : []);
-  /** Un tas qui ne cache rien : on ne le montre pas. */
-  const leurre = (d, o) => d.genre === 'fouilles' && o.cle !== d.vrai && d.tas.includes(o.cle);
-
-  const allumer = (d, faite, o) => ({ allume: faite && gestes(d).includes(o.cle) }), emporter = (cle) => (d, faite, o) => ({ ouvert: faite && o.cle === d[cle] });
-  const ASPECTS = {
-    ordre: allumer, brume: allumer, lampes: (d, faite, o) => ({ allume: faite ? !d.eteindre && d.lampes.includes(o.cle) : d.depart.includes(o.cle) }),
-    miroirs: (d, faite, o) => (o.jeu === 'miroir' ? { angle: d.depart[o.cle] } : { allume: faite && o.cle === d.but }), ponts: (d, faite, o) => (o.jeu === 'travee' ? { allume: true, ouvert: true } : {}),
-    fouilles: emporter('vrai'), frappe: emporter('depart'), glace: emporter('but'), souffles: emporter('but'), guet: emporter('but'), sommeil: emporter('but'),
-  };
-  /** Ce qu'elle montre d'un objet : { allume, ouvert, angle }. */
-  const aspect = (d, faite, o) => (ASPECTS[d.genre] ? ASPECTS[d.genre](d, faite, o) : {});
-
-  /** Le plan tel qu'elle le change : les ponts sont ouverts, et les caisses vont a leur place une fois le geste fait. Le meme plan si rien ne bouge. */
-  function deplacer(d, faite, lue) {
-    if (d.genre === 'ponts') return { ...lue, objets: lue.objets.map((o) => (o.jeu === 'travee' ? { ...o, plat: true, pont: true } : o)) };
-    if (d.genre !== 'caisses' || !faite) return lue;
-    const rang = gestes(d, lue); return { ...lue, objets: lue.objets.map((o) => { const place = d.cibles[rang.indexOf(o.cle)]; return place ? { ...o, x: place[0], y: place[1] } : o; }) };
-  }
-
-  return { GENRES: Object.keys(GESTES), geste, bete, cible, presents, leurre, aspect, deplacer };
-})();
-if (typeof module !== 'undefined') module.exports = EPREUVES;
-
-;
-// Ce que dit chacun quand on le croise sur une ile. Phrases originales, ecrites pour ce jeu : aucune replique du manga.
-// defi : il garde l'ile. duel : il cherche un bord et veut d'abord se mesurer a l'equipage.
-var VOIX = (function (GENS) {
-  'use strict';
-
-  const DEFI = {
-    marine_recrue: 'Halte ! Le règlement dit... attendez. Je l\'ai sur moi. Halte quand même !', marine_sabreur: 'J\'ai reçu l\'ordre de tenir l\'île. Personne ne m\'a donné l\'ordre d\'être aimable.',
-    pirate_recrue: 'Le drapeau, c\'est moi qui l\'ai hissé. Ça m\'a pris la matinée. Alors non.', pirate_tireur: 'Tu es à trente pas. À trente pas, je ne rate que les gens que j\'aime bien.',
-    hache: 'J\'ai un plan. Il commence par toi, et il finit juste après.', arbalete: 'On m\'a payé pour surveiller ce mât. Pas pour discuter.',
-    revolutionnaire: 'Frappe, je t\'en prie. Chaque coup me rend plus grand. Je parle littéralement.', revo_tireur: '(Une voix très basse.) Tu n\'as pas entendu ? Je disais : va-t\'en.',
-    luffy: 'C\'est toi le nouveau ? Super ! On se bat, et après on mange. Dans cet ordre, sinon je m\'endors.', zoro: 'Je cherchais la sortie depuis hier. Mais puisque tu es là, autant s\'échauffer.',
-    nami: 'Le péage est de deux mille berrys. Trois mille si tu poses des questions.', prince: 'Garde tes mains pour la vaisselle, moi je règle ça avec les pieds.',
-    bellamy: 'J\'ai pris mon élan contre des murs plus solides que toi.', smoker: 'Pose ton arme, jette ta barre et range ton sourire. Dans l\'ordre que tu veux.',
-    crocodile: 'Le sable finit toujours par recouvrir ceux qui parlent trop. Tu parles trop.', sabo: 'Je n\'ai rien contre toi. J\'ai quelque chose contre les drapeaux qu\'on plante chez les autres.',
-    ace: 'Désolé, je m\'étais assoupi. On en était où ? Ah oui. Le feu.', law: 'Ne bouge pas trop. Ça ne fait pas mal, mais après, il faut tout ranger.',
-    marco: 'Je préfère soigner. Mais il faut bien, de temps en temps, fournir la clientèle.', ivankov: 'Un visiteur ! Entre, entre ! La douleur est offerte, le maquillage est en supplément.',
-    katakuri: 'Tu vas faire un pas à gauche, puis regretter d\'être venu. J\'ai vu les deux.', kuma: 'Si tu pouvais partir en voyage, là, tout de suite... tu n\'aurais pas à me le demander deux fois.',
-    dragon: 'Le vent te portait jusqu\'ici. Il peut aussi bien te reporter ailleurs.', mihawk: 'Je cherchais un peu de calme. Montre-moi que tu vaux la peine de le perdre.',
-    shanks: 'Range ton drapeau et viens boire un verre. Non ? Dommage. Alors on fera l\'inverse.', rayleigh: 'À mon âge, on ne se bat plus. On corrige.',
-    garp: 'Encore un pirate ! Attends que je finisse ce biscuit, et je suis tout à toi.', sengoku: 'J\'ai prévu douze façons de te refouler. Je regrette que la première suffise.',
-    akainu: 'Il n\'y a pas d\'île pour les pirates. Pas même celle-ci.', barbe_blanche: 'Tu as du cran, gamin. Voyons si tu tiens debout quand la terre bouge.',
-    big_mom: 'C\'est l\'heure du goûter, et tu arrives les mains vides ?', roger: 'Enfin quelqu\'un ! Je commençais à me battre contre les vagues.',
-    kaido: 'Sers-toi à boire. Ce sera plus facile pour tomber.', loki: 'Les géants ont peur de moi. Toi, tu n\'as même pas la taille pour ça.', ...GENS.paroles,
-  };
-  const DUEL = {
-    revolutionnaire: 'Le ciel m\'ennuyait, la mer m\'amuse. Frappe-moi un peu, que je voie si ton équipage tape assez fort pour moi.', revo_tireur: '(À peine un souffle.) Je cherche un navire discret. Le tien fait un bruit affreux. Montre-moi qu\'il vaut mieux que ça.',
-    luffy: 'Ton bateau a une cuisine ? Alors il me plaît. Bats-toi avec moi, je monte à bord avec qui me fait rire !', zoro: 'On m\'a dit que le port était tout droit. Ça fait trois jours. Bats-moi, et je te suis : tu as l\'air de savoir où tu vas.',
-    nami: 'Tes cartes sont fausses, ta barre est tordue et tu dérives d\'un quart. Gagne contre moi, et je répare tout ça.', prince: 'J\'ai senti ta cambuse depuis la plage. C\'est une urgence. Un combat, et je prends les fourneaux.',
-    bellamy: 'Avant, je me moquais des gens comme toi. Aujourd\'hui, je préfère vérifier. En garde.', smoker: 'Je te poursuis depuis deux îles. Si tu me bats, j\'aurai au moins une bonne raison de rester sur ton pont : te surveiller.',
-    crocodile: 'Je ne suis pas les gens. Je place mes intérêts. Prouve-moi que tu en es un.', sabo: 'J\'ai perdu assez de temps à chercher les miens tout seul. Un duel, et on cherche à plusieurs ?',
-    ace: 'Tu as un bon feu de camp ? Sinon j\'apporte le mien. Bats-toi, et on partage le dîner.', law: 'J\'ai besoin d\'un navire. Tu as besoin d\'un médecin. Réglons d\'abord qui donne les ordres.',
-    marco: 'Ton équipage boite, tousse et rit trop fort. Ça me rappelle quelqu\'un. Montre-moi ce qu\'il vaut.', ivankov: 'Ton navire manque de panache ! De couleur ! De MOI ! Un combat, et j\'arrange tout ça.',
-  };
-  const PAR_DEFAUT = { defi: 'Le drapeau de l\'île est derrière moi. Il faudra me passer sur le corps.', duel: 'Je cherche un bord. Pas n\'importe lequel. Battez-moi à la loyale et je prends mon sac.' };
-
-  return { DEFI, DUEL, defi: (id) => DEFI[id] || PAR_DEFAUT.defi, duel: (id) => DUEL[id] || DEFI[id] || PAR_DEFAUT.duel };
-})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
-if (typeof module !== 'undefined') module.exports = VOIX;
-
-;
-// Dons de terrain : ce que chaque membre d'equipage sait faire hors du combat, sur les iles. Fonctions pures.
-// Les trois styles de combat en donnent chacun un ; certains persos ont en plus un don a eux, tire de leurs pouvoirs dans le manga.
-var APTITUDES = (function (D, GENS) {
-  'use strict';
-
-  const DONS = {
-    poigne: { nom: 'Poigne', texte: 'pousse les rochers', icone: '✊' },
-    lame: { nom: 'Lame', texte: 'tranche les ronces', icone: '⚔' },
-    ruse: { nom: 'Ruse', texte: 'crochète les grilles et embobine les gardes', icone: '🗝' },
-    flair: { nom: 'Flair', texte: 'remarque les cachettes et les passages secrets', icone: '👁' },
-    bond: { nom: 'Bond', texte: 'franchit les gouffres et tend une passerelle', icone: '↷' },
-    feu: { nom: 'Flamme', texte: 'allume les braseros éteints', icone: '🔥' },
-  };
-  const PAR_PERSO = {
-    luffy: { bond: 'Ses bras s\'étirent jusqu\'à l\'autre bord. Le reste suit, plus ou moins droit.' },
-    zoro: { flair: 'Il se perd si bien qu\'il tombe sur des passages que personne ne cherchait.' },
-    nami: { flair: 'Elle sent un trésor à travers un mur.' },
-    prince: { feu: 'Sa jambe chauffe à blanc quand il s\'énerve. Pratique, pour un brasero.' },
-    bellamy: { bond: 'Des ressorts à la place des jambes : aucun gouffre n\'est trop large.' },
-    smoker: { bond: 'Il devient fumée et se laisse porter de l\'autre côté.' },
-    crocodile: { bond: 'Il traverse en sable, et se refait une cravate à l\'arrivée.' },
-    sabo: { feu: 'Il a hérité des flammes de son frère Ace. Il en prend soin.' },
-    ace: { feu: 'Un doigt suffit. Le reste du brasero s\'incline.' },
-    law: { bond: 'Il échange sa place avec un caillou de l\'autre rive. Le caillou ne dit rien.' },
-    marco: { bond: 'Deux ailes bleues, et le vide n\'est plus un problème.' },
-    katakuri: { flair: 'Il voit un peu d\'avance ce que cache le prochain mur.' },
-    kuma: { bond: 'Une pression de la paume, et il est déjà en face.' },
-    mihawk: { flair: 'On ne lui cache rien : ses yeux ont fait sa réputation.' },
-    shanks: { flair: 'Il s\'arrête, sourit, et montre le mur du doigt.' },
-    rayleigh: { flair: 'Il repère une présence derrière trois mètres de roche.' },
-    akainu: { feu: 'Il allume le brasero. Et le mur derrière.' },
-    big_mom: { feu: 'Prométhée, son petit soleil, adore qu\'on le lui demande.' },
-    roger: { flair: 'Il entend la voix des choses, même celle des vieilles pierres.' },
-    kaido: { bond: 'Un dragon n\'a pas besoin de pont.', feu: 'Son souffle allume tout ce qui dépasse.' },
-    arbalete: { bond: 'Un carreau, une corde, un nœud : la passerelle est prête.' },
-    revo_tireur: { bond: 'Il se défait en nuée de suie et se refait en face, sans une plume de travers.' },
-    revolutionnaire: { flair: 'Il a grandi sur une île du ciel : il voit tout de suite ce qui cloche dans un mur.' },
-    ...GENS.dons,
-  };
-
-  /** Dons d'un perso : [{ cle, nom, texte, icone, raison }]. raison : pourquoi lui, ou rien si c'est son style. */
-  const de = (id) => [{ cle: D.PERSOS[id].style, raison: '' }, ...Object.entries(PAR_PERSO[id] || {}).map(([cle, raison]) => ({ cle, raison }))].map((x) => ({ ...x, ...DONS[x.cle] }));
-  const possede = (id, cle) => D.PERSOS[id].style === cle || Boolean((PAR_PERSO[id] || {})[cle]);
-  /** Membre qui a ce don : dans l'equipe d'abord, puis parmi ceux restes a bord. null si personne. */
-  const porteur = (p, cle) => p.equipage.find((m) => p.equipe.includes(m.id) && possede(m.id, cle)) || p.equipage.find((m) => possede(m.id, cle)) || null;
-  /** Persos qui ont ce don, pour dire au joueur qui chercher. */
-  const quiPeut = (cle) => D.JOUABLES.filter((id) => possede(id, cle));
-
-  return { DONS, PAR_PERSO, de, possede, porteur, quiPeut };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
-if (typeof module !== 'undefined') module.exports = APTITUDES;
-
-;
-// Moteur des recits d'ile : conditions, dialogues, choix, effets et quetes. Fonctions pures ; toutes les paroles sont dans les donnees de l'ile.
-// p.recits[ile] : faits deja arrives. p.sac : objets de quete. Une ile : { gens, objets, scenes, quetes } (voir js/iles/).
-var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
-  'use strict';
-
-  const faitsDe = (p, ile) => (p.recits || {})[ile] || [], sacDe = (p) => p.sac || [];
-  // p.lieux[ile] : ce qui est ouvert ou fouille pour de bon. Les iles redessinees ont garde les noms de l'ancien plan (C1, X1...) : elles notent « n:C1 »,
-  // pour qu'une ancienne partie y trouve des coffres pleins, et que la version d'avant retrouve les siens. Le renom compte les deux.
-  const MARQUE = 'n:', marqueDe = (I) => (I && I.redessinee ? MARQUE : ''), brut = (p, ile) => (p.lieux || {})[ile] || [];
-  function lieuxDe(I, p, ile) { const m = marqueDe(I), l = brut(p, ile); return m ? l.filter((cle) => cle.startsWith(m)).map((cle) => cle.slice(m.length)) : l; }
-  const noterLieu = (I, p, ile, cle) => ({ ...p, lieux: { ...p.lieux, [ile]: [...new Set([...brut(p, ile), marqueDe(I) + cle])] } });
-
-  // --- conditions -----------------------------------------------------------------
-  // « fait », « !fait », ou « genre:valeur » : sac, avec (a bord), equipe (sur l'ile), don, ile (gagnee), niveau. Une liste dans la liste : il suffit d'une seule de ses conditions.
-  // chef (capitaine en ce moment), prime (au moins tant de berrys).
-  const TESTS = {
-    chef: (p, x) => p.equipe[0] === x, prime: (p, x) => PRIME.de(p) >= Number(x), sac: (p, x) => sacDe(p).includes(x), avec: (p, x) => P.possede(p, x), equipe: (p, x) => p.equipe.includes(x), don: (p, x) => Boolean(APTITUDES.porteur(p, x)),
-    ile: (p, x) => p.gagnees.includes(x), niveau: (p, x) => P.niveauMoyen(p) >= Number(x), nombre: (p, x) => p.equipe.length >= Number(x), // combien ils sont sur l'ile, capitaine compris
-    recit: (p, x) => { const [ile, fait] = x.split('/'); return faitsDe(p, ile).includes(fait); }, // « recit:fonderie/pedro » : un fait vecu sur une autre ile
-  };
-  function vraie(p, ile, condition) {
-    if (Array.isArray(condition)) return condition.some((c) => vraie(p, ile, c));
-    const non = condition[0] === '!', corps = non ? condition.slice(1) : condition, [genre, valeur] = corps.split(':');
-    if (valeur !== undefined && !Object.hasOwn(TESTS, genre)) throw new Error('Condition inconnue : ' + condition);
-    return (valeur === undefined ? faitsDe(p, ile).includes(corps) : TESTS[genre](p, valeur)) !== non;
-  }
-  const vrai = (p, ile, si = []) => si.every((c) => vraie(p, ile, c));
-
-  // --- dialogues --------------------------------------------------------------------
-  const nomDe = (id) => D.PERSOS[id].nom, remplir = (p, texte) => texte.replaceAll('{capitaine}', nomDe(p.equipe[0]));
-  /** L'habitant `qui`, tel qu'on le voit en ce moment. masque : { si, nom, id }, ce que l'on voit de lui tant que `si` est vrai. */
-  function visage(I, p, ile, qui) { const g = I.gens[qui]; return g && g.masque && vrai(p, ile, g.masque.si) ? { ...g, ...g.masque } : g; }
-  /** Une page dite par quelqu'un : { id, nom, texte }. id : portrait. Une ligne de texte seule est dite par la personne a qui l'on parle. */
-  function page(I, p, ile, cle, x) {
-    const l = typeof x === 'string' ? { texte: x } : x, qui = l.qui || cle, g = visage(I, p, ile, qui);
-    return { id: g ? g.id : !D.PERSOS[qui] ? null : p.equipe.includes(qui) ? P.imageDe(p, qui) : qui, nom: l.nom || (g ? g.nom : D.PERSOS[qui] ? nomDe(qui) : ''), texte: remplir(p, l.texte) };
-  }
-  /** Un membre d'equipage ne parle que s'il est la. Un habitant de l'ile, meme connu par ailleurs, est toujours chez lui. */
-  const presente = (I, p, ile) => (x) => typeof x === 'string' || (vrai(p, ile, x.si) && (!D.PERSOS[x.qui] || Boolean(I.gens[x.qui]) || p.equipe.includes(x.qui)));
-  /** { choeur: 'cle' } : la replique de l'equipage, dite par qui est la. Voir choeur.js. */
-  const voix = (p, x) => (x.choeur ? CHOEUR.voix(p, x.choeur, x.combien || 1) : [x]);
-  const pages = (I, p, ile, cle, dit = []) => dit.filter(presente(I, p, ile)).flatMap((x) => voix(p, x)).map((x) => page(I, p, ile, cle, x));
-
-  /** Ce que `cle` a a dire maintenant : { rang, pages, choix: [{ nom, rang }], signe, titre }, ou null. rang : la variante, a rendre a `conclure`. */
-  function scene(I, p, ile, cle) {
-    const l = I.scenes[cle]; if (!l) return null; const rang = l.findIndex((v) => vrai(p, ile, v.si)); if (rang < 0) return null; const v = l[rang];
-    return { rang, titre: I.gens[cle] ? visage(I, p, ile, cle).nom : v.titre || '', signe: v.signe || '', neuve: Boolean(v.puis || (v.choix || []).some((c) => c.puis)), pages: pages(I, p, ile, cle, v.dit), choix: (v.choix || []).map((c, k) => ({ nom: c.nom, rang: k, si: c.si })).filter((c) => vrai(p, ile, c.si)).map(({ nom, rang: k }) => ({ nom, rang: k })) };
-  }
-
-  // --- effets -------------------------------------------------------------------------
-  const noter = (p, ile, faits) => ({ ...p, recits: { ...p.recits, [ile]: [...new Set([...faitsDe(p, ile), ...faits])] } });
-  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
-  const direPieces = (n) => `+${n} pièces d'évolution`;
-  /** Ce que vaut une quete, en parts, au niveau de l'ile : assez pour se sentir payer, sans vider l'interet des coffres. */
-  function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(P.auPrix(parts * (10 + 3 * n), n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }
-  /** Ce qui suit un dialogue. Une scene ou l'accueil d'une recrue laisse la place a ce qui vient derriere : un combat, un lieu, ou une autre scene. */
-  const apres = (b, s) => ({ ...b, suite: b.suite && (b.suite.scene || b.suite.embarque) ? { ...b.suite, puis: apres({ suite: b.suite.puis }, s).suite } : s });
-  /** Le lieu ou mene une suite, meme s'il faut d'abord jouer une scene. Rien si l'on reste sur place. */
-  const destination = (s) => (!s ? null : s.aller || destination(s.puis));
-  // Chaque effet recoit le bilan { p, notes, payes, montees, recrues, suite, son } et renvoie le suivant.
-  const EFFETS = {
-    fait: (b, x, { ile }) => ({ ...b, p: noter(b.p, ile, [].concat(x)) }),
-    sac: (b, x, { I }) => ({ ...b, p: { ...b.p, sac: [...new Set([...sacDe(b.p), x])] }, notes: [...b.notes, `Dans le sac : ${I.objets[x].nom}`], son: 'recrue' }),
-    rend: (b, x) => ({ ...b, p: { ...b.p, sac: sacDe(b.p).filter((o) => o !== x) } }),
-    gain: (b, x) => { const r = P.trouver(b.p, x); return { ...b, p: r.partie, payes: [...b.payes, ...r.payes], montees: [...b.montees, ...r.montees], notes: [...b.notes, dire(x)], son: 'cristal' }; },
-    paie: (b, x, contexte) => EFFETS.gain(b, salaire(contexte.ile, x), contexte),
-    recrue: (b, x, { effet }) => { const { p, neuf, eveil, pieces } = P.accueillir(b.p, x, Math.max(effet.niveau || 1, P.niveauMoyen(b.p) - 1)); return neuf ? apres({ ...b, p, recrues: [...b.recrues, x], notes: [...b.notes, `${nomDe(x)} rejoint l'équipage`], son: 'recrue' }, { embarque: x }) : { ...b, p, notes: [...b.notes, `${nomDe(x)} est déjà à bord : ${eveil ? `éveil ${eveil} sur ${P.EVEIL_MAX}, ` : ''}${direPieces(pieces)}`], son: 'recrue' }; },
-    pieces: (b, x) => { const n = (x === 'equipe' ? b.p.equipe : [x]).reduce((s, id) => s + P.CADEAUX[D.PERSOS[id].rarete], 0); return { ...b, p: P.gagnerPieces(b.p, n), notes: [...b.notes, direPieces(n)], son: 'cristal' }; }, // selon sa rarete ; « equipe » : de chacun de l'equipe
-    lieu: (b, x, { I, ile }) => ({ ...b, p: noterLieu(I, b.p, ile, x) }),
-    piece: (b, x) => (BORD.possede(b.p, x) ? b : { ...b, p: BORD.trouver(b.p, x), notes: [...b.notes, `Pièce de navire : ${BORD.PIECES[x].nom}`], son: 'recrue' }),
-    ouvre: (b, x) => ({ ...b, p: { ...b.p, ouvertes: [...new Set([...b.p.ouvertes, x])] } }),
-    prime: (b, x) => (x > PRIME.de(b.p) ? { ...b, p: PRIME.relever(b.p, x), notes: [...b.notes, `Prime : ${PRIME.ecrire(x)} berrys`] } : b),
-    navire: (b, x) => ({ ...b, p: FLOTTE.prendre(b.p, x), notes: [...b.notes, `Ton nouveau navire : ${FLOTTE.NAVIRES[x].nom}`], son: 'recrue' }), // celui que l'histoire donne : tout l'equipage monte a bord
-    son: (b, x) => ({ ...b, son: x }), combat: (b, x) => apres(b, { combat: x }), ecran: (b, x) => apres(b, { ecran: x }), partir: (b) => apres(b, { partir: true }), // l'histoire emporte le capitaine : retour a la carte
-    aller: (b, x) => apres(b, { aller: x }), scene: (b, x) => apres({ ...b, p: { ...b.p, attente: [...new Set([...(b.p.attente || []), x])] } }, { scene: x }), // en attente jusqu'a ce qu'elle soit jouee : fermer le jeu ne la perd pas
-  };
-  /** Applique une liste d'effets. L'experience d'un recit ne se gagne qu'une fois : elle ne fond pas avec le niveau. */
-  function appliquer(I, p, ile, effets = []) {
-    return effets.reduce((b, effet) => { const [genre] = Object.keys(effet); if (!Object.hasOwn(EFFETS, genre)) throw new Error('Effet inconnu : ' + genre); return EFFETS[genre](b, effet[genre], { I, ile, effet }); }, { p, notes: [], payes: [], montees: [], recrues: [], suite: null, son: '' });
-  }
-  /** Sans choix : effets de la variante, une fois ses pages lues. Avec : effets de la reponse choisie. Renvoie le bilan et les pages de reponse. */
-  function conclure(I, p, ile, cle, rang, choix = null) {
-    const v = I.scenes[cle][rang], c = choix === null ? null : (v.choix || [])[choix], possible = c ? vrai(p, ile, c.si) : choix === null && vrai(p, ile, v.si);
-    return { ...appliquer(I, p, ile, possible ? (c || v).puis : []), pages: possible && c ? pages(I, p, ile, cle, c.dit) : [] };
-  }
-
-  // --- quetes ---------------------------------------------------------------------------
-  /** Journal : [{ cle, nom, genre, etat: 'cachee' | 'en cours' | 'finie', texte, ou, fin, faites, total }]. Une etape deja faite dans le desordre est comptee et sautee. */
-  /** Le texte d'une etape. {n} : combien de ses conditions sont deja remplies, pour les choses a retrouver. compte : les faits a compter, si ce ne sont pas les conditions elles-memes. */
-  const texteDe = (p, ile, e) => e.texte.replace('{n}', () => String((e.compte || e.fin).filter((c) => vraie(p, ile, c)).length));
-  /** Ce que montre la fleche d'une etape : un objet, ou, dans une liste [fait, objet], le premier dont il manque le fait. */
-  const viser = (p, ile, { ou }) => (Array.isArray(ou) ? (ou.find(([fait]) => !vrai(p, ile, [fait])) || ou[ou.length - 1])[1] : ou || null);
-  function quetes(I, p, ile) {
-    return I.quetes.map((q) => {
-      const faites = q.etapes.map((e) => vrai(p, ile, e.fin)), k = faites.indexOf(false), e = q.etapes[k];
-      return { cle: q.cle, nom: q.nom, genre: q.genre, etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, fin: e ? e.fin.flat() : [], faites: faites.filter(Boolean).length, total: faites.length };
-    });
-  }
-  const principale = (I) => I.quetes.find((q) => q.genre === 'principale');
-  /** L'etape que l'histoire demande avant d'affronter le gardien, ou rien si elle mene deja a lui. */
-  function avantGardien(I, p, ile) { const { etapes } = principale(I), k = etapes.findIndex((e) => e.fin.flat().includes('ile:' + ile)), e = etapes.slice(0, k).find((x) => !vrai(p, ile, x.fin)); return e ? texteDe(p, ile, e) : ''; }
-  /** Vrai quand l'histoire de l'ile est vecue jusqu'au bout. */
-  const contee = (I, p, ile) => principale(I).etapes.every((e) => vrai(p, ile, e.fin));
-  /** Les quetes tout juste finies entrent au palmares de l'equipage, une fois pour toutes, et chacune vaut une tournee. Renvoie { p, finies }. */
-  function solder(I, p, ile) { const deja = p.quetes || [], finies = quetes(I, p, ile).filter((q) => q.etat === 'finie' && !q.muette && !deja.includes(`${ile}:${q.cle}`)); return { p: finies.length ? P.offrir({ ...p, quetes: [...deja, ...finies.map((q) => `${ile}:${q.cle}`)] }, finies.filter((q) => q.tournee !== false).length * P.OFFERTES.quete) : p, finies }; }
-  /** Quete a suivre : la principale d'abord, sinon la premiere en cours. */
-  const suivie = (I, p, ile) => { const l = quetes(I, p, ile).filter((q) => q.etat === 'en cours'); return l.find((q) => q.genre === 'principale') || l[0] || null; };
-
-  return { destination, vrai, salaire, faitsDe, noter, lieuxDe, noterLieu, visage, scene, conclure, appliquer, quetes, suivie, solder, avantGardien, contee };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof CHOEUR !== 'undefined' ? CHOEUR : require('./choeur.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
-if (typeof module !== 'undefined') module.exports = RECIT;
-
-;
-// Les scenes animees d'East Blue. Format : voir scenes.js et theatre.js. Les evenements sont ceux du manga ; les paroles sont les notres.
-// ROLES : les habitants et les figurants, qui n'ont pas de fiche de personnage.
-var SAGA_EAST_BLUE = (function () {
-  'use strict';
-
-  const ROLES = {
-    bourreau_g: { nom: 'Un bourreau', id: 'marine_recrue' }, bourreau_d: { nom: 'Un bourreau', id: 'marine_recrue' }, badaud: { nom: 'Un homme dans la foule', id: 'v_docker' },
-    soldat1: { nom: 'Un soldat', id: 'marine_recrue' }, soldat2: { nom: 'Un soldat', id: 'marine_recrue' }, soldat3: { nom: 'Un soldat', id: 'marine_recrue' }, soldat4: { nom: 'Un soldat', id: 'marine_recrue' }, lieutenant: { nom: 'Le lieutenant', id: 'marine_sabreur' },
-    mousse: { nom: 'Le mousse', id: 'coby_mousse', perso: 'coby' }, captif: { nom: 'Le prisonnier', id: 'v_captif' }, johnny: { nom: 'Johnny', id: 'v_johnny' }, rika: { nom: 'Rika', id: 'v_rika' }, ririka: { nom: 'Ririka', id: 'v_ririka' }, passant: { nom: 'Un passant', id: 'v_docker' }, passante: { nom: 'Une passante', id: 'v_lavandiere' },
-    boodle: { nom: 'Boodle', id: 'v_boodle' }, mohji: { nom: 'Mohji', id: 'mohji' }, cabaji: { nom: 'Cabaji', id: 'cabaji' }, chouchou: { nom: 'Chouchou', id: 'b_chouchou' }, gamin: { nom: 'Le gamin du refuge', id: 'v_grelot' },
-    clown1: { nom: 'Un clown', id: 'pirate_recrue' }, clown2: { nom: 'Un clown', id: 'pirate_tireur' }, villageois1: { nom: 'Une habitante', id: 'v_douelle' }, villageois2: { nom: 'Un habitant', id: 'v_barnabe' }, villageois3: { nom: 'Une habitante', id: 'v_tartane' }, villageois4: { nom: 'Un habitant', id: 'v_silex' }, meche: { nom: 'Mèche', id: 'v_meche' },
-    petit_sanji: { nom: 'Sanji', id: 'v_petit_sanji' }, patty: { nom: 'Patty', id: 'v_patty' }, carne: { nom: 'Carne', id: 'v_carne' }, johnny: { nom: 'Johnny', id: 'v_johnny' }, yosaku: { nom: 'Yosaku', id: 'v_yosaku' }, chew: { nom: 'Chew, officier d\'Arlong', id: 'v_chew' }, poisson1: { nom: 'Un homme-poisson', id: 'v_ecaille' }, poisson2: { nom: 'Un homme-poisson', id: 'v_aileron' }, nojiko: { nom: 'Nojiko', id: 'v_nojiko' }, bellmere: { nom: 'Bell-mère', id: 'bellmere' }, petite_nami: { nom: 'Nami, huit ans', id: 'v_petite_nami' }, petite_nojiko: { nom: 'Nojiko, dix ans', id: 'v_petite_nojiko' }, nezumi: { nom: 'Capitaine Nezumi', id: 'v_nezumi' }, rondin: { nom: 'Rondin', id: 'v_sigisbert' }, amandine: { nom: 'Amandine', id: 'v_trait' }, chabo: { nom: 'Chabo', id: 'v_point' }, nako: { nom: 'Docteur Nako', id: 'v_archibald' },
-    alvida_lisse: { nom: 'Alvida', id: 'alvida_lisse', perso: 'alvida' }, ipponmatsu: { nom: 'Ipponmatsu', id: 'v_ipponmatsu' }, lili: { nom: 'Lili', id: 'v_noctule' },
-    kaya: { nom: 'Kaya', id: 'v_kaya' }, merry: { nom: 'Merry', id: 'v_merry' }, klahadore: { nom: 'Klahadore', id: 'v_klahadore' }, piment: { nom: 'Piment', id: 'v_piment' }, carotte: { nom: 'Carotte', id: 'v_carotte' }, oignon: { nom: 'Oignon', id: 'v_oignon' }, galette: { nom: 'Galette', id: 'v_margot' }, voisine: { nom: 'Une voisine', id: 'v_sonnaille' }, prudent: { nom: 'Le vieux Prudent', id: 'v_prudent' }, chat1: { nom: 'Un pirate du Chat Noir', id: 'pirate_recrue' }, chat2: { nom: 'Un pirate du Chat Noir', id: 'pirate_tireur' },
-  };
-
-  /** Les trois premiers de l'equipe, ranges a partir de x, tournes vers la droite. */
-  const bande = (x, y, t = 1, plus = {}) => [{ qui: 'equipe:2', x: x - 0.17, y: y - 0.012, t, ...plus }, { qui: 'equipe:1', x: x - 0.09, y: y + 0.012, t, ...plus }, { qui: 'capitaine', x, y, t: t * 1.04, ...plus }];
-  const file = (n, x, pas, y, plus) => Array.from({ length: n }, (_, i) => ({ qui: 'soldat' + (i % 4 + 1), x: x + i * pas, y: y + (i % 2) * 0.018, ...plus }));
-  const ZORO_DEJA_LA = ['avec:zoro', '!zoro_croix'], ZORO_NOUVEAU = [['!avec:zoro', 'zoro_croix']];
-  // Nami livre le capitaine a Buggy. Si c'est elle, le capitaine, son second tient la corde a sa place.
-  const ALVIDA = { teinte: '#c8386e', embleme: 'aucun' }; // les couleurs de son navire
-  const NAMI_LIVRE = ['!chef:nami'], NAMI_EN_CAGE = ['chef:nami'], BUGGY_A_BORD = ['avec:buggy'], SANS_FIN = 1e7;
-  // A Sirop, Usopp est peut-etre deja du voyage. A la fin de l'ile il l'est toujours : usopp_croise dit s'il vient de monter.
-  const USOPP_ICI = ['!avec:usopp'], USOPP_REVIENT = ['avec:usopp'], USOPP_NEUF = ['usopp_croise'], USOPP_DEJA_LA = ['!usopp_croise'], NAMI_EST_LA = ['avec:nami'], NAMI_RESTEE = ['nami_restee'];
-
-  /** Loguetown : l'execution manquee. bourreau : Buggy, ou Alvida si c'est Buggy le capitaine. */
-  const execution = (bourreau, si) => [
-    { fond: 'logue_orage', vue: [0.5, 0.42, 1.9, 0.5, 0.42, 2.2], enchaine: true, si, musique: 'gardien', sons: [[200, 'porte'], [500, 'ko']], secousse: 480, acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66, poses: [[0, 'attente'], [450, 'touche'], [1100, 'attente']] }, { qui: bourreau, x: 0.585, y: 0.475, t: 0.66, sens: -1, apparait: 300 }],
-      dit: ['Une planche te tombe sur la nuque. Un trou pour la tête, deux pour les mains. Clac. Quelqu\'un a répété ce geste toute la nuit devant une glace.', bourreau === 'buggy' ? { qui: 'buggy', texte: 'GYAHAHA ! Et MOI, tu me reconnais ? Dis mon nom ! DIS-LE ! J\'ai traversé tout East Blue en PIÈCES DÉTACHÉES à cause de toi !' } : { qui: 'alvida_lisse', texte: 'Tu croyais vraiment que j\'allais te laisser la vedette, Buggy ? Regarde-moi cette foule. Elle est venue pour MOI.' }] },
-    { fond: 'logue_orage', vue: [0.52, 0.42, 1.8, 0.52, 0.42, 1.9], enchaine: true, si, foule: 11, musique: 'gardien', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }, { qui: bourreau, x: 0.585, y: 0.475, t: 0.66, sens: -1, pose: 'attaque' }],
-      dit: [{ qui: bourreau, texte: 'MESDAMES ET MESSIEURS ! Vous vouliez revoir ça depuis vingt-deux ans ! Même place, même heure, même public ! Aujourd\'hui, on coupe une tête à trente millions !' }, { qui: bourreau, texte: 'Motif de la condamnation : m\'avoir ÉNORMÉMENT agacé les nerfs. Un dernier mot ? Fais court, il va pleuvoir.' }] },
-  ];
-
-  const SCENES = {
-    // --- ouverture : Loguetown, vingt-deux ans plus tot ------------------------------------------------
-    ouverture: { titre: 'L\'homme qui avait tout', ile: 'ancres', quand: 'partie:nouvelle', film: { nom: 'roger', morceaux: [[0, 88.1]] }, plans: [
-      { fond: 'noir', duree: 3000, carton: ['Loguetown', 'Il y a vingt-deux ans'], musique: 'grotte' },
-      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.62, 1.05, 0.5, 0.42, 1.3], ambiance: ['pluie'], foule: 13, glisse: 9000, acteurs: [{ qui: 'bourreau_g', x: 0.4, y: 0.47, t: 0.6, sens: 1 }, { qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }, { qui: 'bourreau_d', x: 0.6, y: 0.47, t: 0.6, sens: -1 }],
-        dit: ['Richesse, gloire, puissance : un seul homme au monde avait tout gagné. Ce matin-là, il monte à l\'échafaud devant toute une ville.', 'On l\'appelait le Roi des pirates. Gold Roger.', { qui: 'badaud', texte: 'Eh, Roger ! Ton trésor ! Le One Piece ! Tu l\'as caché où ?' }] },
-      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.4, 1.9, 0.5, 0.37, 2.5], ambiance: ['pluie'], enchaine: true, glisse: 6000, acteurs: [{ qui: 'bourreau_g', x: 0.4, y: 0.47, t: 0.6, sens: 1 }, { qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }, { qui: 'bourreau_d', x: 0.6, y: 0.47, t: 0.6, sens: -1 }],
-        dit: [{ qui: 'roger', texte: 'Ha ha ! Mon trésor ? Il vous fait envie, hein ?' }, { qui: 'roger', texte: 'Alors ne restez pas plantés là. Tout ce que ce monde m\'a donné, je l\'ai laissé là-bas, au bout de la route. Le premier qui arrive le garde !' }] },
-      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.42, 1.5], duree: 2200, enchaine: true, secousse: 700, sons: [[250, 'lame'], [500, 'seisme']], teinte: ['#0a0810', 0.35], acteurs: [{ qui: 'roger', x: 0.5, y: 0.475, t: 0.66, ombre: true }], effets: [{ type: 'taillade', x: 0.5, y: 0.4, de: 200, ms: 700, t: 1.1 }, { type: 'flash', de: 420, ms: 1300 }] },
-      { fond: 'noir', dit: ['Il est mort en souriant. Et le monde entier s\'est mis à courir vers la mer.'], son: 'vent' },
-      { fond: 'aube', vue: [0.5, 0.5, 1.06, 0.5, 0.5, 1], duree: 5200, glisse: 9000, carton: ['East Blue', 'Vingt-deux ans plus tard'], musique: 'mer', son: 'voile', barques: [{ x: 0.19, y: 0.79, t: 0.6, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.29, ms: 11000, lineaire: true } }] },
-      { fond: 'aube', vue: [0.44, 0.66, 1.5, 0.48, 0.64, 1.62], glisse: 14000, barques: [{ x: 0.45, y: 0.8, t: 1, monte: ['equipe:2', 'equipe:1', 'capitaine'] }],
-        dit: ['Une barque, un drapeau cousu à la main, et {capitaine} debout à l\'avant. Sans prime, sans carte, sans navire digne de ce nom.', { choeur: 'depart', combien: 2 }] },
-      { fond: 'aube', vue: [0.52, 0.6, 1.3, 0.54, 0.56, 1.14], enchaine: true, glisse: 8000, barques: [{ x: 0.42, y: 0.78, t: 0.92, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.6, ms: 26000, lineaire: true } }],
-        dit: ['Le One Piece est toujours quelque part, tout au bout de Grand Line. Cette fois, c\'est ton tour d\'aller le chercher.'] },
-    ] },
-
-    // --- Alvida : elle barre la route avant meme le premier port. Le combat est dans prologue.js ----------------
-    alvida_abordage: { titre: 'La plus belle femme des mers', ile: 'ancres', quand: 'partie:nouvelle', plans: [
-      { fond: 'aube', vue: [0.52, 0.52, 1.04, 0.56, 0.54, 1.18], glisse: 9000, attend: 1500, musique: 'gardien', sons: [[300, 'voile'], [1500, 'cloche']], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.95, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'], va: { x: 0.71, ms: 5200 } }, { x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }],
-        dit: ['Un navire rose sort de la brume, avec un canard à la proue. Il fonce droit sur ta barque.'] },
-      { fond: 'aube', vue: [0.7, 0.55, 1.75, 0.71, 0.54, 1.9], glisse: 9000, barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.71, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'] }],
-        dit: [{ si: ['chef:alvida'], texte: 'À son bord, une femme avec une massue. Elle te ressemble. Tu trouves qu\'elle a moins d\'allure.' }, { qui: 'alvida', texte: 'Vous, là, dans la coquille de noix ! Une question, et réfléchissez bien. Qui est la plus belle femme de toutes les mers ?' },
-          { qui: 'mousse', texte: 'S\'il vous plaît, dites que c\'est elle ! Je me suis trompé de bateau, un jour, en allant pêcher. Ça fait deux ans que je lave son pont !' }] },
-      { fond: 'aube', vue: [0.28, 0.6, 1.8, 0.28, 0.6, 1.95], glisse: 7000, barques: [{ x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }], dit: ['{capitaine} la regarde longtemps. Puis répond, avec une grande franchise.'] },
-      { fond: 'aube', vue: [0.62, 0.55, 1.35, 0.55, 0.57, 1.5], enchaine: true, glisse: 2600, secousse: 800, sons: [[200, 'cri'], [900, 'coup'], [1150, 'seisme']], effets: [{ type: 'impact', x: 0.42, y: 0.72, de: 900, ms: 500, t: 1.3 }], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.71, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'], va: { x: 0.62, ms: 900 } }, { x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }], attend: 1500,
-        dit: [{ qui: 'alvida', texte: 'QU\'EST-CE QUE TU AS DIT ? À l\'abordage ! Je vais leur apprendre les bonnes manières, à coups de massue !' }] },
-    ] },
-    alvida_vaincue: { titre: 'Le mousse de trop', ile: 'ancres', plans: [
-      { fond: 'aube', vue: [0.55, 0.5, 1.2, 0.72, 0.42, 1.2], glisse: 1800, duree: 2600, secousse: 500, sons: [[150, 'coup'], [500, 'cri'], [2000, 'plouf']], effets: [{ type: 'impact', x: 0.52, y: 0.56, de: 120, ms: 480, t: 1.5 }, { type: 'flash', de: 120, ms: 260 }], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.45, y: 0.79, t: 1.3, sens: -1, monte: ['mousse'] }], acteurs: [{ qui: 'alvida', x: 0.52, y: 0.6, t: 0.9, sens: -1, pose: 'touche', va: { x: 1.25, y: 0.12, de: 150, ms: 1500, pose: 'touche', lineaire: true } }] },
-      { fond: 'aube', vue: [0.44, 0.62, 1.5, 0.48, 0.6, 1.62], glisse: 12000, musique: 'mer', barques: [{ x: 0.45, y: 0.8, t: 1, monte: ['mousse', 'equipe:2', 'equipe:1', 'capitaine'] }],
-        dit: [{ si: ['chef:coby'], texte: 'Le mousse saute dans ta barque. Il te regarde, tu le regardes. Même mèche, mêmes lunettes. Personne ne fait de remarque.' }, { qui: 'mousse', texte: 'Elle est partie... Vraiment partie. Merci ! Je m\'appelle Coby. Et mon rêve à moi, c\'est de devenir un grand soldat de la Marine !' },
-          { qui: 'mousse', texte: 'Oui, je sais. Et vous êtes des pirates. La base la plus proche est à Shells Town... Vous m\'y déposeriez quand même ?' }, 'Quelqu\'un lui tend une rame. C\'est un oui.'] },
-    ] },
-
-    // --- Shells Town ------------------------------------------------------------------------------------------
-    shells_arrivee: { titre: 'La ville aux canons', ile: 'ancres', quand: 'ancres:arrivee', plans: [
-      { fond: 'shells_large', vue: [0.3, 0.62, 1.5, 0.66, 0.34, 1.5], duree: 4200, glisse: 6500, carton: ['Shells Town', 'Chapitre 1'], son: 'voile' },
-      { fond: 'shells_quai', vue: [0.45, 0.6, 1.25, 0.5, 0.6, 1.35], acteurs: [...bande(0.36, 0.82), { qui: 'coby', x: 0.53, y: 0.83, t: 0.95, sens: -1 }, { qui: 'passant', x: 0.72, y: 0.78, t: 0.92, sens: -1 }, { qui: 'passante', x: 0.82, y: 0.8, t: 0.92, sens: -1 }],
-        dit: [{ qui: 'coby', texte: 'C\'est là, {capitaine} ! Hier encore, je lavais le pont d\'Alvida. Tu m\'as sorti de ses griffes, et aujourd\'hui... je m\'engage dans la Marine !' }, { choeur: 'shells_tours' }, { qui: 'coby', texte: 'Je sais, toi tu es pirate et moi je serai soldat. Ça ne nous empêche pas de nous dire au revoir comme il faut.' },
-          { qui: 'coby', texte: 'On raconte qu\'ils gardent quelqu\'un de terrible, ici. Un chasseur de pirates. Un certain Zoro.', si: ZORO_NOUVEAU }, { qui: 'coby', texte: 'On raconte qu\'ils gardent un chasseur de primes au poteau, sur ordre du capitaine Morgan.', si: ZORO_DEJA_LA }] },
-      { fond: 'shells_quai', vue: [0.62, 0.62, 1.6], enchaine: true, son: 'cri', acteurs: [{ qui: 'coby', x: 0.53, y: 0.83, t: 0.95, sens: 1, saute: 300 }, { qui: 'passant', x: 0.72, y: 0.78, t: 0.92, sens: -1, saute: 60, va: { x: 0.8, de: 60, ms: 520, pose: 'touche' } }, { qui: 'passante', x: 0.82, y: 0.8, t: 0.92, sens: -1, saute: 120, va: { x: 0.92, de: 120, ms: 520, pose: 'touche' } }],
-        dit: ['Tout le quai recule d\'un pas. Un étal se renverse. Quelqu\'un ferme ses volets.', { qui: 'passant', texte: 'Chut ! Pas ce nom-là ! Pas dehors !' }, { qui: 'coby', texte: 'Lequel ? Zoro ? Ou celui du capitaine Mor...', si: ZORO_NOUVEAU }, { qui: 'coby', texte: 'Lequel ? Celui du capitaine Mor...', si: ZORO_DEJA_LA }, 'Un deuxième pas en arrière, encore plus grand que le premier.', { qui: 'coby', texte: 'Ils ont peur du chef de leur propre base. Ce n\'est pas normal. Ce n\'est pas la Marine dont j\'ai rêvé.' }] },
-    ] },
-    shells_boulette: { titre: 'La boulette de riz', ile: 'ancres', plans: [
-      { fond: 'shells_cour', vue: [0.5, 0.55, 1.3, 0.5, 0.52, 1.55], ambiance: ['brume'], musique: 'grotte', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.36, y: 0.73, t: 1 }],
-        dit: ['Il est attaché là depuis neuf jours. Neuf jours de soleil, sans un repas. Il te regarde comme si c\'était toi, le prisonnier.', { qui: 'captif', texte: 'Tu bouches le soleil. Déplace-toi.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Tu bouches le soleil, l\'ami. Et j\'y tiens, au soleil : je n\'ai que ça.', si: ZORO_DEJA_LA }] },
-      { fond: 'shells_cour', vue: [0.55, 0.58, 1.5, 0.62, 0.58, 1.5], musique: 'gardien', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.36, y: 0.73, t: 1 }, { qui: 'helmeppo', x: 0.92, y: 0.73, t: 1, sens: -1, va: { x: 0.64, ms: 1600 } }, { qui: 'soldat1', x: 1.02, y: 0.72, t: 1, sens: -1, va: { x: 0.78, ms: 1700 } }, { qui: 'soldat2', x: 1.1, y: 0.75, t: 1, sens: -1, va: { x: 0.87, ms: 1800 } }], attend: 1500,
-        dit: [{ qui: 'helmeppo', texte: 'Tiens donc ! De la visite ? Et qu\'est-ce que tu caches là ? Une boulette de riz ? Donne.' }, { qui: 'helmeppo', texte: 'Pouah ! C\'est plein de sucre ! On met du SEL, dans une boulette de riz ! DU SEL !' }] },
-      { fond: 'shells_cour', vue: [0.58, 0.66, 1.9], enchaine: true, secousse: 260, sons: [[350, 'coup'], [800, 'coup']], effets: [{ type: 'fumee', x: 0.6, y: 0.73, de: 350, ms: 900, t: 0.5 }], acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'helmeppo', x: 0.64, y: 0.73, t: 1, sens: -1, poses: [[200, 'touche'], [1000, 'attente']], saute: 200 }], attend: 1100,
-        dit: ['Il la jette par terre et l\'écrase du talon, deux fois, en regardant le prisonnier.', { qui: 'helmeppo', texte: 'Encore trois semaines, et tu es libre. Je te l\'ai promis, non ? Enfin, si tu tiens. Hé hé hé !' }] },
-      { fond: 'shells_cour', vue: [0.47, 0.6, 1.6, 0.47, 0.6, 1.9], ambiance: ['brume'], musique: 'grotte', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, ...bande(0.36, 0.73)],
-        dit: ['Les pas s\'éloignent. Il reste, dans la poussière, un petit tas de riz, de sucre et de boue.', { qui: 'captif', texte: 'Ramasse. ... Donne-la-moi. Toute.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Ramasse-la, tu veux ? ... Oui, avec la terre. Allez.', si: ZORO_DEJA_LA }, 'Il mâche longtemps. Il avale tout, jusqu\'au dernier grain.', { qui: 'captif', texte: 'Tu diras à la petite que c\'était très bon. Et merci.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Tu diras à la petite... que c\'était la meilleure de ma vie.', si: ZORO_DEJA_LA }, { choeur: 'shells_prisonnier' }] },
-    ] },
-    shells_trois_sabres: { titre: 'Vingt fusils', ile: 'ancres', plans: [
-      { fond: 'shells_cour_libre', vue: [0.4, 0.56, 1.25, 0.6, 0.56, 1.25], musique: 'gardien', son: 'cloche', acteurs: [{ qui: 'zoro', x: 0.3, y: 0.7, t: 1.05, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.3, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.2, y: 0.73, t: 1 }, ...file(5, 1.02, 0.07, 0.72, { t: 0.95, sens: -1 }).map((a, i) => ({ ...a, va: { x: 0.6 + i * 0.07, de: i * 90, ms: 1200 } })), { qui: 'morgan', x: 1.4, y: 0.71, t: 1.1, sens: -1, va: { x: 0.96, de: 300, ms: 1500 } }], attend: 1500,
-        dit: ['Une cloche. Des bottes. Vingt fusils se lèvent d\'un seul mouvement.', { qui: 'morgan', texte: 'Un pirate dans ma cour, un condamné sans ses cordes, et ma statue qui n\'est même pas droite. Je déteste cette journée.' }, { qui: 'morgan', texte: 'Ici, le rang fait tout. Je suis en haut, donc j\'ai raison. En joue !' }, { choeur: 'shells_sabres', combien: 2 }] },
-      { fond: 'shells_cour_libre', vue: [0.4, 0.58, 1.7], enchaine: true, duree: 1900, secousse: 900, sons: [[200, 'tir'], [380, 'tir'], [560, 'tir'], [900, 'lame'], [1050, 'lame']], effets: [{ type: 'boulet', x: 0.8, y: 0.58, x2: 0.38, y2: 0.58, de: 200, ms: 420, r: 5 }, { type: 'boulet', x: 0.86, y: 0.6, x2: 0.36, y2: 0.6, de: 380, ms: 420, r: 5 }, { type: 'boulet', x: 0.8, y: 0.62, x2: 0.4, y2: 0.62, de: 560, ms: 420, r: 5 }, { type: 'taillade', x: 0.4, y: 0.58, de: 850, ms: 600 }, { type: 'taillade', x: 0.44, y: 0.62, de: 1000, ms: 600 }, { type: 'impact', x: 0.4, y: 0.6, de: 900, ms: 420, t: 0.7 }],
-        acteurs: [{ qui: 'capitaine', x: 0.2, y: 0.73, t: 1 }, { qui: 'zoro', x: 0.3, y: 0.71, t: 1.05, va: { x: 0.36, de: 700, ms: 260 }, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.3, y: 0.71, t: 1, va: { x: 0.36, de: 700, ms: 260 }, si: ZORO_DEJA_LA }] },
-      { fond: 'shells_cour_libre', vue: [0.33, 0.58, 1.55, 0.33, 0.58, 1.75], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.24, y: 0.73, t: 1 }, { qui: 'zoro', x: 0.38, y: 0.72, t: 1.05, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.38, y: 0.72, t: 1, si: ZORO_DEJA_LA }],
-        dit: ['Les balles tombent dans la poussière, coupées en deux.', { qui: 'zoro', texte: 'Je m\'appelle Zoro. Un jour, mon nom montera si haut qu\'on l\'entendra jusqu\'au ciel : celui du plus grand sabreur du monde.', si: ZORO_NOUVEAU }, { qui: 'zoro', texte: 'Tu m\'as rendu mes lames, alors je te suis, {capitaine}. Mais si tu te mets en travers de ce rêve, c\'est à moi que tu devras répondre.', si: ZORO_NOUVEAU },
-          { qui: 'johnny', texte: 'C\'est grand frère Zoro qui m\'a appris ça ! Bon, lui, il coupe aussi les fusils. Moi, je m\'arrête aux balles.', si: ZORO_DEJA_LA }, { qui: 'morgan', texte: 'Des traîtres, des incapables et des pirates ! Écartez-vous. Je vais vous montrer ce que pèse un grade.' }] },
-    ] },
-    shells_salut: { titre: 'Le salut', ile: 'ancres', plans: [
-      { fond: 'shells_quai', vue: [0.4, 0.6, 1.25, 0.5, 0.6, 1.3], musique: 'village', ambiance: ['petales'], acteurs: [...bande(0.32, 0.82), { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.66, y: 0.8, t: 1, sens: -1 }, ...file(3, 0.76, 0.075, 0.79, { t: 0.95, sens: -1 })],
-        dit: [{ qui: 'lieutenant', texte: 'Vous avez libéré cette ville. Nous vous devons tout. Mais vous êtes des pirates, et nous sommes la Marine. Je dois vous demander de partir. Tout de suite.' }, { qui: 'lieutenant', texte: 'Et ce garçon ? Il est arrivé avec vous. Il est de votre équipage ?' }, { qui: 'coby', texte: 'Moi ? Je... je ne suis pas... je ne les conn...' }] },
-      { fond: 'shells_quai', vue: [0.4, 0.62, 1.7], enchaine: true, acteurs: [...bande(0.36, 0.82), { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1, poses: [[5200, 'attente']], tremble: true }],
-        dit: ['Tu te retournes. Et, très fort, tu racontes à tout le quai comment un mousse aux cheveux roses a lavé le pont d\'Alvida pendant deux ans, sans jamais oser dire non.', { qui: 'coby', texte: 'Arrête... Arrête ! TAIS-TOI !' }] },
-      { fond: 'shells_quai', vue: [0.41, 0.62, 2], enchaine: true, duree: 1500, secousse: 450, sons: [[260, 'coup']], effets: [{ type: 'impact', x: 0.42, y: 0.66, de: 260, ms: 480, t: 0.8 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.82, t: 1.04, poses: [[260, 'touche']], va: { x: 0.33, de: 260, ms: 300, pose: 'touche' } }, { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1, va: { x: 0.42, ms: 220 }, poses: [[220, 'attaque']] }] },
-      { fond: 'shells_quai', vue: [0.55, 0.6, 1.3], acteurs: [...bande(0.33, 0.82), { qui: 'coby', x: 0.46, y: 0.83, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.66, y: 0.8, t: 1, sens: -1 }, ...file(3, 0.76, 0.075, 0.79, { t: 0.95, sens: -1 })],
-        dit: [{ qui: 'lieutenant', texte: 'Ça suffit ! Il est clair que vous n\'êtes pas amis. Personne ne frappe comme ça les siens.' }, 'Coby a compris. Il reste là, le poing serré, les yeux qui débordent. Et il s\'incline jusqu\'à terre.', { qui: 'coby', texte: 'Laissez-moi m\'engager ! Balayer, frotter, n\'importe quoi ! Je deviendrai officier. Un vrai. C\'est pour ça que je suis né !' }] },
-      { fond: 'soir', vue: [0.5, 0.56, 1, 0.56, 0.56, 1.12], musique: 'epopee', barques: [{ x: 0.42, y: 0.8, t: 0.82, monte: ['equipe:3', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.62, ms: 16000 } }],
-        dit: ['La barque prend le large. Derrière, tout le quai s\'est tu.', { qui: 'coby', texte: '{capitaine} ! Merci ! Je ne vous oublierai jamais !' }] },
-      { fond: 'shells_quai', vue: [0.55, 0.56, 1.05, 0.55, 0.56, 1.25], teinte: ['#ff9a5a', 0.16], enchaine: true, son: 'victoire', acteurs: [{ qui: 'coby', x: 0.34, y: 0.82, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.46, y: 0.81, t: 1, sens: -1 }, ...file(6, 0.55, 0.075, 0.8, { t: 0.95, sens: -1 }), { qui: 'rika', x: 0.24, y: 0.85, t: 0.9, sens: -1 }, { qui: 'ririka', x: 0.17, y: 0.84, t: 0.95, sens: -1 }],
-        dit: ['Un soldat porte la main à sa tempe. Puis dix. Puis toute la garnison, au garde-à-vous, face à la mer.', { qui: 'lieutenant', texte: 'Saluer des pirates est interdit par le règlement. Toute la base sera privée de dîner pendant une semaine.' }, { qui: 'lieutenant', texte: '... Gardez la pose, messieurs.' }, { choeur: 'shells_adieu', combien: 2 }] },
-      { fond: 'noir', duree: 3000, carton: ['Cap au sud', 'Orange Town'], son: 'voile' },
-    ] },
-
-    // --- Orange Town ------------------------------------------------------------------------------------------
-    orange_arrivee: { titre: 'La ville qui se tait', ile: 'tonneaux', quand: 'tonneaux:arrivee', plans: [
-      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Orange Town', 'Chapitre 2'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 9000 } }] },
-      { fond: 'orange_rue', vue: [0.5, 0.42, 1.05], duree: 1650, musique: 'grotte', sons: [[500, 'canon'], [1250, 'seisme']], effets: [{ type: 'boulet', x: 0.95, y: 0.02, x2: 0.36, y2: 0.42, arc: 0.12, de: 500, ms: 750, r: 9 }, { type: 'flash', de: 1250, ms: 500 }, { type: 'explosion', x: 0.37, y: 0.46, de: 1250, ms: 1500, t: 1.9 }] },
-      { fond: 'orange_rue_rasee', vue: [0.5, 0.42, 1.05, 0.46, 0.46, 1.3], enchaine: true, secousse: 700, attend: 1100, effets: [{ type: 'explosion', x: 0.37, y: 0.46, ms: 1100, t: 1.9 }, { type: 'fumee', x: 0.37, y: 0.52, ms: 2600, t: 1.9 }, { type: 'fumee', x: 0.38, y: 0.52, de: 900, ms: 3600, t: 2 }],
-        dit: ['Une rue déserte, un sifflement, et une maison de moins. Quelque part au-dessus des toits, on applaudit.', { choeur: 'orange_arrivee', combien: 2 }] },
-      { fond: 'orange_toit', vue: [0.5, 0.5, 1.2, 0.56, 0.5, 1.45], musique: 'gardien', acteurs: [{ qui: 'clown1', x: 0.2, y: 0.8, t: 0.95, saute: 300 }, { qui: 'clown2', x: 0.29, y: 0.77, t: 0.95, saute: 700 }, { qui: 'cabaji', x: 0.4, y: 0.78, t: 1 }, { qui: 'buggy', x: 0.6, y: 0.8, t: 1.12, sens: -1 }],
-        dit: [{ qui: 'buggy', texte: 'HA HA HA ! En plein dans la cuisine ! Encore une Buggy Ball ! Et une plus grosse !' }, { qui: 'cabaji', texte: 'Capitaine Buggy ? La carte de Grand Line... elle n\'est plus dans le coffre.' }, { qui: 'buggy', texte: '... Mon chapeau est là. Mon nez est là. Ma carte n\'est pas là.' }, { qui: 'buggy', texte: 'RETROUVEZ-MOI CE VOLEUR ! Et si quelqu\'un a dit « nez », je le vise en premier !' }] },
-    ] },
-    orange_cage: { titre: 'Un joli paquet', ile: 'tonneaux', plans: [
-      { fond: 'orange_toit', vue: [0.42, 0.52, 1.25, 0.5, 0.52, 1.35], musique: 'gardien', acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.8, t: 1 }, { qui: 'nami', x: 0.23, y: 0.82, t: 1, si: NAMI_LIVRE }, { qui: 'equipe:1|gamin', x: 0.23, y: 0.82, t: 1, si: NAMI_EN_CAGE }, { qui: 'buggy', x: 0.62, y: 0.8, t: 1.12, sens: -1 }, { qui: 'cabaji', x: 0.75, y: 0.77, t: 1, sens: -1 }, { qui: 'clown1', x: 0.84, y: 0.8, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'nami', texte: 'Capitaine Buggy ! Voici le voleur, et voici votre carte. Je me suis disputée avec mon chef. Je préférerais travailler pour vous.', si: NAMI_LIVRE }, { qui: 'nami', texte: 'Je me rends ! Voici votre carte ! J\'ai honte, j\'ai froid, et je suis bien trop maligne pour finir dans une cage. ... Une cage. Parfait.', si: NAMI_EN_CAGE }, { qui: 'buggy', texte: 'Un cadeau ! Avec une corde ! J\'ADORE les cadeaux ! Mettez-moi ça en cage, et sortez les bouteilles : ce soir, on fait la FÊTE !' }] },
-      { fond: 'orange_toit', vue: [0.5, 0.54, 1.4, 0.44, 0.56, 1.6], enchaine: true, son: 'porte', ambiance: ['confettis'], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'nami', x: 0.54, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }, { qui: 'buggy', x: 0.66, y: 0.8, t: 1.12, sens: -1 }, { qui: 'clown1', x: 0.78, y: 0.8, t: 0.95, saute: 400 }, { qui: 'cabaji', x: 0.86, y: 0.77, t: 1, sens: -1 }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }],
-        dit: ['La grille claque. Les bouteilles volent. Devant la cage, on pousse un canon rayé rouge et blanc.', { qui: 'buggy', texte: 'Et maintenant, le numéro que tout le monde attend ! Petite, tu veux être des nôtres ? Prouve-le. Voici une allumette. Tire sur ton ancien chef !', si: NAMI_LIVRE }, { qui: 'buggy', texte: 'Et maintenant, le numéro que tout le monde attend ! Mesdames et messieurs : le voleur, le canon, et PLUS de voleur ! Qui veut allumer ?', si: NAMI_EN_CAGE }] },
-      { fond: 'orange_toit', vue: [0.5, 0.6, 1.8, 0.52, 0.6, 2], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'nami', x: 0.54, y: 0.82, t: 1, tremble: true, si: NAMI_LIVRE }, { qui: 'clown1', x: 0.56, y: 0.81, t: 0.95, sens: -1, si: NAMI_EN_CAGE }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }],
-        dit: [{ si: NAMI_LIVRE, qui: 'nami', texte: 'Dérober, d\'accord. Mentir, d\'accord. Mais ça... Non. Je ne ferai pas la même chose qu\'eux.' }, 'L\'allumette tombe. Un clown ricane, en craque une autre, et la mèche s\'allume quand même. Il reste une main de corde. Un doigt.', { si: NAMI_LIVRE, qui: 'nami', texte: 'Aïe ! Aïe aïe aïe ! ÇA BRÛLE ! Ne me regarde pas comme ça, je n\'essaie PAS de te sauver !' }, { si: NAMI_EN_CAGE, qui: 'nami', texte: 'Bon. D\'accord. Là, dans mon plan, il y avait quelqu\'un qui arrivait. MAINTENANT serait bien !' }] },
-      { fond: 'orange_toit', vue: [0.56, 0.56, 1.5], enchaine: true, duree: 2600, secousse: 1500, musique: 'abordage', sons: [[150, 'lame'], [900, 'canon'], [1150, 'seisme']], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'style:lame|equipe:1', x: 0.1, y: 0.83, t: 1.05, va: { x: 0.56, ms: 420 }, poses: [[430, 'attaque']] }, { qui: 'buggy', x: 0.76, y: 0.8, t: 1.12, sens: -1, saute: 700 }, { qui: 'cabaji', x: 0.88, y: 0.77, t: 1, sens: -1, saute: 760 }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }, { type: 'taillade', x: 0.6, y: 0.66, de: 380, ms: 500 }, { type: 'boulet', x: 0.62, y: 0.68, x2: 0.8, y2: 0.7, de: 900, ms: 200, r: 12 }, { type: 'flash', de: 1080, ms: 700 }, { type: 'explosion', x: 0.8, y: 0.7, de: 1100, ms: 1500, t: 2 }] },
-      { fond: 'orange_toit', vue: [0.5, 0.55, 1.3], ambiance: ['brume'], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'style:lame|equipe:1', x: 0.53, y: 0.82, t: 1.05, sens: -1 }, { qui: 'nami', x: 0.27, y: 0.82, t: 1, si: NAMI_LIVRE }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }, { type: 'fumee', x: 0.76, y: 0.74, ms: 3000, t: 2 }, { type: 'fumee', x: 0.84, y: 0.7, de: 900, ms: 3400, t: 2.2 }],
-        dit: ['Le canon a fait demi-tour, et la Buggy Ball aussi. Quand la fumée se lève, il n\'y a plus de fête, plus de nappe, et beaucoup moins de terrasse.', { choeur: 'orange_cage', combien: 2 }, { qui: 'buggy', texte: 'Kof, kof... MON CANON ! MA FÊTE ! MA NAPPE ! MOHJI ! LÂCHE LE LION !' }, 'On soulève la cage, avec toi dedans, et on file par les toits. La clé, elle, est restée au cou d\'un clown, qui l\'a jetée dans la rue. Un petit chien blanc l\'a trouvée très appétissante.'] },
-    ] },
-    orange_boutique: { titre: 'Le trésor de Chouchou', ile: 'tonneaux', plans: [
-      { fond: 'orange_boutique', vue: [0.5, 0.58, 1.25, 0.46, 0.6, 1.5], musique: 'gardien', sons: [[500, 'seisme']], secousse: 500, acteurs: [{ qui: 'chouchou', x: 0.4, y: 0.82, t: 1 }, { qui: 'mohji', x: 1.1, y: 0.83, t: 1.2, sens: -1, va: { x: 0.7, ms: 1500, pose: 'course' } }], attend: 1500,
-        dit: [{ qui: 'mohji', texte: 'Tu cherches ta clé, voleur ? Trop tard : j\'ai un lion. Et mon lion a une petite faim. Oh ! Une boutique pour bêtes !' }, { qui: 'chouchou', texte: 'Grrrrr... OUAF ! OUAF !' }, { qui: 'mohji', texte: 'Pousse-toi, le nain. Assis ! ... ASSIS ! Richie, montre-lui.' }] },
-      { fond: 'orange_boutique', vue: [0.52, 0.62, 1.55], enchaine: true, duree: 2600, secousse: 900, sons: [[250, 'coup'], [900, 'coup'], [1500, 'cri']], acteurs: [{ qui: 'chouchou', x: 0.4, y: 0.82, t: 1, va: { x: 0.52, ms: 280, pose: 'course' } }, { qui: 'mohji', x: 0.64, y: 0.82, t: 1.2, sens: -1, poses: [[300, 'touche'], [900, 'attaque']] }], effets: [{ type: 'impact', x: 0.55, y: 0.74, de: 270, ms: 420, t: 0.8 }, { type: 'impact', x: 0.5, y: 0.76, de: 900, ms: 420, t: 0.7 }, { type: 'taillade', x: 0.5, y: 0.74, de: 880, ms: 520, t: 0.8 }] },
-      { fond: 'orange_boutique_feu', vue: [0.48, 0.64, 1.4, 0.44, 0.74, 1.95], ambiance: ['braises'], musique: 'grotte', son: 'feu', acteurs: [{ qui: 'chouchou', x: 0.42, y: 0.79, t: 1 }],
-        dit: ['Il s\'est relevé. Il s\'est relevé chaque fois. Alors, pour en finir, le dompteur a craqué une allumette.', 'Chouchou n\'a pas bougé. Il a aboyé jusqu\'à ce que le toit tombe. Puis, d\'un seul coup, il s\'est tu.'] },
-      { fond: 'orange_boutique_feu', vue: [0.4, 0.68, 1.6, 0.36, 0.7, 1.75], enchaine: true, ambiance: ['braises'], acteurs: [{ qui: 'chouchou', x: 0.42, y: 0.79, t: 1 }, { qui: 'capitaine', x: 0.29, y: 0.79, t: 1.02 }], dit: ['Clic. La grille de ta cage s\'ouvre. Il reste, au bout de la rue, un homme qui rit et un lion qui mâche encore. Tu fais craquer tes doigts.'] },
-    ] },
-    orange_victoire: { titre: 'Un clown en morceaux', ile: 'tonneaux', quand: 'tonneaux:victoire', plans: [
-      { fond: 'orange_toit', vue: [0.5, 0.56, 1.3, 0.56, 0.56, 1.45], musique: 'gardien', acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.8, t: 1.02 }, { qui: 'buggy', x: 0.66, y: 0.8, t: 0.62, sens: -1, tremble: true }, { qui: 'nami', x: 0.84, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }, { qui: 'equipe:1', x: 0.84, y: 0.82, t: 1, sens: -1, si: NAMI_EN_CAGE }],
-        dit: [{ qui: 'buggy', texte: 'C\'est tout ? Tu m\'as juste mis en morceaux ? Mais c\'est mon MÉTIER, d\'être en morceaux ! Mains ! Jambes ! Ventre ! Revenez !' }, 'Reviennent une tête, deux mains et deux pieds. Et c\'est tout.', { qui: 'nami', texte: 'Vous cherchez ceci ? Un ventre, des bras, des genoux... J\'ai tout ficelé ensemble. Je suis très douée avec les cordes.' }, { qui: 'buggy', texte: '... Rends-moi mon ventre. S\'il te plaît.' }] },
-      { fond: 'orange_toit', vue: [0.5, 0.5, 1.2], enchaine: true, duree: 2700, secousse: 800, sons: [[320, 'coup'], [420, 'canon'], [1500, 'cri']], acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.8, t: 1.02, va: { x: 0.58, ms: 300 }, poses: [[300, 'attaque']] }, { qui: 'buggy', x: 0.66, y: 0.8, t: 0.62, sens: -1, va: { x: 0.95, y: -0.25, t: 0.12, de: 380, ms: 1700, pose: 'touche', lineaire: true } }], effets: [{ type: 'impact', x: 0.65, y: 0.7, de: 320, ms: 520, t: 1.5 }, { type: 'flash', de: 320, ms: 400 }, { type: 'impact', x: 0.93, y: 0.08, de: 2050, ms: 500, t: 0.25 }] },
-      { fond: 'orange_rue_rasee', vue: [0.5, 0.5, 1, 0.62, 0.74, 1.9], glisse: 5200, musique: 'victoire', ambiance: ['petales'], acteurs: [{ qui: 'chouchou', x: 0.62, y: 0.8, t: 1, saute: 900 }], dit: ['Un point brillant, tout là-haut, puis plus rien. Le canon s\'est tu. Dans la rue, pour la première fois depuis un mois, un volet s\'ouvre.', { qui: 'buggy', texte: 'Moi, il m\'aurait fallu un plus gros canon. Je dis ça sans rancune. Presque.', si: BUGGY_A_BORD }] },
-    ] },
-    orange_depart: { titre: 'Des fourches et un merci', ile: 'tonneaux', plans: [
-      { fond: 'orange_rue_rasee', vue: [0.5, 0.56, 1.25, 0.46, 0.58, 1.4], musique: 'village', acteurs: [...bande(0.3, 0.86), { qui: 'villageois1', x: 0.62, y: 0.83, t: 1, sens: -1 }, { qui: 'villageois2', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'villageois3', x: 0.8, y: 0.82, t: 1, sens: -1 }, { qui: 'villageois4', x: 0.89, y: 0.85, t: 1, sens: -1 }],
-        dit: [{ qui: 'villageois1', texte: 'Notre maire ! Par terre ! Avec une bosse grosse comme un œuf ! Qui a fait ça ? C\'est les pirates ?' }, 'Il suffirait de tout expliquer. Buggy, le lion, le chien, la terrasse. Ils comprendraient. Ils vous porteraient en triomphe.', { qui: 'capitaine', texte: 'Le vieux ? C\'est moi qui l\'ai assommé.' }, { qui: 'nami', texte: '... Pourquoi. POURQUOI tu leur dis ça ?', si: NAMI_LIVRE }, { qui: 'villageois2', texte: 'Ils AVOUENT ! Attrapez-les ! À vos fourches !' }] },
-      { fond: 'orange_rue_rasee', vue: [0.45, 0.6, 1.4, 0.55, 0.6, 1.4], enchaine: true, duree: 2800, musique: 'abordage', son: 'cri', acteurs: [{ qui: 'equipe:2', x: 0.4, y: 0.85, t: 1, va: { x: 1.1, ms: 2300 } }, { qui: 'equipe:1', x: 0.33, y: 0.87, t: 1, va: { x: 1.06, ms: 2400 } }, { qui: 'capitaine', x: 0.25, y: 0.86, t: 1.04, va: { x: 1.02, ms: 2500 } }, ...[1, 2, 3, 4].map((n) => ({ qui: 'villageois' + n, x: -0.02 - n * 0.07, y: 0.83 + (n % 2) * 0.03, t: 1, va: { x: 0.62 - n * 0.07, de: 200, ms: 2500 } }))] },
-      { fond: 'orange_boutique_feu', vue: [0.48, 0.64, 1.4, 0.46, 0.7, 1.7], enchaine: true, acteurs: [{ qui: 'chouchou', x: 0.52, y: 0.79, t: 1, sens: -1, saute: 300 }, ...[1, 2, 3, 4].map((n) => ({ qui: 'villageois' + n, x: 0.38 - (n - 1) * 0.085, y: 0.78 + (n % 2) * 0.03, t: 1 }))],
-        dit: [{ qui: 'chouchou', texte: 'OUAF ! OUAF ! GRRRR !' }, { qui: 'villageois3', texte: 'Chouchou ? Laisse-nous passer ! Ils s\'enfuient ! ... Mais pourquoi il les protège ?' }, 'Il a gardé une boutique pendant des années. Il peut bien garder une rue pendant cinq minutes.'] },
-      { fond: 'soir', vue: [0.5, 0.56, 1, 0.54, 0.56, 1.14], musique: 'titre', barques: [{ x: 0.4, y: 0.8, t: 0.82, monte: ['nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.6, ms: 18000 } }], dit: [{ choeur: 'orange_depart', combien: 2 }, { si: NAMI_LIVRE, qui: 'nami', texte: 'Le sac est resté devant la mairie. EXPRÈS. Tu as payé leurs maisons avec MON or. Je vais te noyer. Je vais te noyer, et après, on discutera.' }] },
-      { fond: 'orange_port', vue: [0.5, 0.56, 1.1, 0.44, 0.64, 1.55], teinte: ['#ff9a5a', 0.16], enchaine: true, acteurs: [{ qui: 'boodle', x: 0.46, y: 0.74, t: 1, sens: 1, saute: 500 }, { qui: 'chouchou', x: 0.37, y: 0.76, t: 1 }, { qui: 'meche', x: 0.3, y: 0.75, t: 0.95 }], dit: ['Sur le quai, le vieux maire arrive en boitant, à bout de souffle, une bosse sous le chapeau.', { qui: 'boodle', texte: 'ILS ME LAISSENT TOUT LE MÉRITE, CES IDIOTS ! ... HÉ ! VOUS ! MERCI ! MERCI, ESPÈCES DE VAURIENS !', si: [['nami_croisee', '!avec:nami']] }, { qui: 'boodle', texte: 'ALLEZ ! FILEZ ! JE LEUR DIRAI TOUT, MOI ! ... ET MERCI ! MERCI, ESPÈCES DE VAURIENS !', si: ['avec:nami', '!nami_croisee'] }, { qui: 'chouchou', texte: 'Ouaf !' }] },
-      { fond: 'noir', duree: 3000, carton: ['Cap au nord', 'Le village de Sirop'], son: 'voile' },
-    ] },
-    // --- Le village de Sirop ----------------------------------------------------------------------------------
-    sirop_arrivee: { titre: 'Quatre-vingts millions d\'hommes', ile: 'carillon', quand: 'carillon:arrivee', plans: [
-      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Le village de Sirop', 'Chapitre 3'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 9000 } }] },
-      { fond: 'sirop_plage', vue: [0.42, 0.56, 1.15, 0.5, 0.54, 1.3], musique: 'village', acteurs: [...bande(0.28, 0.84), { qui: 'usopp', x: 0.64, y: 0.66, t: 0.82, sens: -1, si: USOPP_ICI }, { qui: 'piment', x: 0.73, y: 0.68, t: 0.8, sens: -1 }, { qui: 'carotte', x: 0.79, y: 0.7, t: 0.8, sens: -1 }, { qui: 'oignon', x: 0.85, y: 0.68, t: 0.8, sens: -1, tremble: true }],
-        dit: [{ si: USOPP_ICI, qui: 'usopp', texte: 'HALTE ! Je suis le grand capitaine Usopp, terreur de cette côte ! Quatre-vingts millions d\'hommes n\'attendent qu\'un geste de moi !' }, { si: USOPP_ICI, qui: 'carotte', texte: 'On est trois, capitaine.' }, { si: USOPP_ICI, qui: 'usopp', texte: 'CHUT ! ... Quatre-vingts millions, et trois !' },
-          { si: USOPP_REVIENT, qui: 'piment', texte: 'Un drapeau de pirates ! C\'est lui ! C\'est le capitaine Usopp ! Il est REVENU ! Avec un équipage ! Un équipage de GRANDS !' }, { si: USOPP_REVIENT, qui: 'usopp', texte: 'Mes braves ! Ne pleurez pas ! ... Moi ? Non. C\'est le sel. Il y a beaucoup de sel, par ici.' }, { choeur: 'sirop_bluff', combien: 2 }] },
-      { fond: 'sirop_plage', vue: [0.55, 0.56, 1.4, 0.62, 0.55, 1.4], enchaine: true, duree: 2400, son: 'cri', acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.64, y: 0.66, t: 0.82, sens: -1, saute: 100, si: USOPP_ICI }, ...['piment', 'carotte', 'oignon'].map((qui, i) => ({ qui, x: 0.73 + i * 0.06, y: 0.68 + (i % 2) * 0.02, t: 0.8, sens: 1, saute: 60 + i * 90, va: { x: 1.15, y: 0.6, de: 500 + i * 110, ms: 1300 } }))] },
-      { fond: 'sirop_plage', vue: [0.5, 0.58, 1.5], enchaine: true, acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.62, y: 0.78, t: 0.96, sens: -1, si: USOPP_ICI }],
-        dit: [{ si: USOPP_ICI, qui: 'usopp', texte: 'Ils... ils sont partis prévenir les soixante-dix-neuf autres millions. ... Vous n\'avez pas peur du tout, hein ?' }, { si: USOPP_REVIENT, qui: 'usopp', texte: 'Ils sont partis prévenir le village. Personne ne les croira. C\'est moi qui leur ai tout appris.' }, 'Au-dessus des arbres, on voit des toits de chaume, un clocher, et une grande maison blanche toute seule sur sa colline.'] },
-    ] },
-    sirop_manoir: { titre: 'La fenêtre du premier étage', ile: 'carillon', plans: [
-      { fond: 'sirop_manoir', vue: [0.78, 0.6, 1.4, 0.78, 0.58, 1.6], musique: 'village', ambiance: ['petales'], effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: 1, nu: true }, { qui: 'usopp', x: 0.86, y: 0.8, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.96, y: 0.84, t: 1, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'Et là, la taupe sort de terre ! Grande comme une colline ! Moi, sans trembler, je tire de ma poche... un éventail !' }, { qui: 'kaya', texte: 'Un éventail ? Contre une taupe géante ?' }, { qui: 'usopp', texte: 'Il faisait chaud. Elle m\'a remercié. On s\'écrit, depuis.' }, 'Elle rit. Un rire un peu rouillé, comme une porte qu\'on n\'ouvre plus souvent.'] },
-      { fond: 'sirop_manoir', vue: [0.62, 0.56, 1.35], enchaine: true, musique: 'grotte', son: 'porte', effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: -1, nu: true }, { qui: 'klahadore', x: 0.32, y: 0.82, t: 1.05, va: { x: 0.56, ms: 1600 } }, { qui: 'usopp', x: 0.76, y: 0.84, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.87, y: 0.86, t: 1, sens: -1 }], attend: 1500,
-        dit: [{ qui: 'klahadore', texte: 'Que faites-vous ici ? ... Ah. Monsieur Usopp. Le menteur du village.' }, { qui: 'klahadore', texte: 'Le fils d\'un sale pirate. Tout s\'explique. Un homme qui a laissé femme et enfant pour un peu d\'or. À votre place, je mentirais aussi.' }, { qui: 'usopp', texte: 'Retire ça.' }, { qui: 'klahadore', texte: 'Pourquoi vous fâcher ? Faites comme d\'habitude, mentez. Dites que ce n\'est pas votre père.' }] },
-      { fond: 'sirop_manoir', vue: [0.62, 0.66, 2], enchaine: true, duree: 1700, secousse: 520, sons: [[260, 'coup'], [700, 'cristal']], effets: [{ type: 'impact', x: 0.585, y: 0.66, de: 250, ms: 520, t: 0.9 }], acteurs: [{ qui: 'klahadore', x: 0.56, y: 0.82, t: 1.05, va: { x: 0.49, de: 260, ms: 420, pose: 'touche', puis: 'ko' } }, { qui: 'usopp', x: 0.76, y: 0.84, t: 0.98, sens: -1, va: { x: 0.63, ms: 250, sens: -1 }, poses: [[250, 'attaque']] }, { qui: 'capitaine', x: 0.87, y: 0.86, t: 1, sens: -1 }] },
-      { fond: 'sirop_manoir', vue: [0.6, 0.6, 1.5, 0.58, 0.62, 1.7], enchaine: true, effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: -1, nu: true, saute: 200 }, { qui: 'klahadore', x: 0.49, y: 0.82, t: 1.05 }, { qui: 'usopp', x: 0.63, y: 0.84, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.8, y: 0.86, t: 1, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'Je mens sur tout ! Sur les taupes, sur les géants, sur ma force ! Mais PAS sur mon père ! Il est parti en mer, il a tout risqué, et j\'en suis FIER !' }, { qui: 'usopp', texte: 'Je suis le fils d\'un pirate ! C\'est la seule chose vraie que j\'aie jamais racontée !' }, { qui: 'kaya', texte: 'Arrêtez ! Usopp, va-t\'en ! ... S\'il te plaît.' }, 'Usopp part en courant. Le majordome remonte ses lunettes. Pas avec les doigts : avec la paume, bien à plat.', { choeur: 'sirop_manoir', combien: 2 }] },
-    ] },
-    sirop_falaise: { titre: 'Le capitaine aux mille plans', ile: 'carillon', plans: [
-      { fond: 'sirop_falaise', vue: [0.3, 0.42, 1.7, 0.64, 0.66, 1.4], glisse: 6000, musique: 'grotte', son: 'vent', acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55 }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, si: ['chef:usopp'] }, { qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }], attend: 2600,
-        dit: [{ qui: 'django', texte: 'Mes hommes sont prêts, capitaine Kuro. On attend ton signal depuis une semaine. On n\'a plus de sardines.' }, { qui: 'klahadore', texte: 'Ce nom est mort il y a trois ans. La Marine l\'a pendu elle-même. Ne le prononce plus.' }] },
-      { fond: 'sirop_falaise', vue: [0.66, 0.68, 1.6, 0.68, 0.68, 1.85], enchaine: true, acteurs: [{ qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'klahadore', texte: 'Demain, à l\'aube, vous rasez le village. Une bien triste attaque de pirates. Pendant ce temps, tu endors la petite, et elle écrit son testament. Tout pour son fidèle majordome.' }, { qui: 'django', texte: 'Et après ?' }, { qui: 'klahadore', texte: 'Après, elle meurt. Trois ans de thé tiède et de « oui, mademoiselle ». Je crois que j\'ai mérité un peu de calme.' }] },
-      { fond: 'sirop_falaise', vue: [0.26, 0.4, 1.9, 0.27, 0.38, 2.2], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55 }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, tremble: true, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, tremble: true, si: ['chef:usopp'] }],
-        dit: [{ qui: 'usopp', texte: 'Kaya... Ils vont tuer Kaya. Ils vont tuer tout le monde. Il faut partir, sans bruit, et...' }, 'Trop tard. Quelqu\'un s\'est mis debout au bord de la falaise, les deux mains en porte-voix : « HÉ ! VOUS, EN BAS ! ON A TOUT ENTENDU ! »', { choeur: 'sirop_falaise' }] },
-      { fond: 'sirop_falaise', vue: [0.62, 0.62, 1.5], enchaine: true, musique: 'gardien', effets: [{ type: 'anneau', x: 0.695, y: 0.66, ms: SANS_FIN }], acteurs: [{ qui: 'klahadore', x: 0.6, y: 0.84, t: 0.95, sens: -1 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }], dit: [{ qui: 'django', texte: 'Regarde bien l\'anneau, toi, là-haut. À « un, deux, Django », tu dormiras. Un... Deux... DJANGO !' }] },
-      { fond: 'sirop_falaise', vue: [0.33, 0.42, 1.5, 0.4, 0.68, 1.5], enchaine: true, duree: 2800, glisse: 1500, secousse: 0, sons: [[1080, 'coup']], effets: [{ type: 'fumee', x: 0.42, y: 0.8, de: 1050, ms: 1500, t: 1.1 }, { type: 'impact', x: 0.42, y: 0.8, de: 1050, ms: 420, t: 0.7 }], acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55, va: { x: 0.42, y: 0.84, t: 0.95, de: 300, ms: 800, pose: 'touche', puis: 'ko', lineaire: true } }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, saute: 500, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, saute: 500, si: ['chef:usopp'] }] },
-      { fond: 'sirop_falaise', vue: [0.55, 0.62, 1.35, 0.6, 0.62, 1.5], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.42, y: 0.84, t: 0.95, pose: 'ko' }, { qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95, sens: -1 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'klahadore', texte: 'Mort sur le coup. Et l\'autre court prévenir le village. Laisse-le faire.' }, { qui: 'django', texte: 'On ne le rattrape pas ?' }, { qui: 'klahadore', texte: 'Il crie « au pirate » tous les matins depuis dix ans. Qui le croirait ?' }, 'La nuit tombe. En bas de la falaise, quelqu\'un ronfle, sans une égratignure.'] },
-    ] },
-    sirop_menteur: { titre: 'Cette fois, c\'est vrai', ile: 'carillon', plans: [
-      { fond: 'sirop_rue', vue: [0.5, 0.56, 1.2, 0.46, 0.58, 1.4], teinte: ['#ff8a4a', 0.2], musique: 'village', son: 'cri', acteurs: [{ qui: 'usopp', x: 0.4, y: 0.82, t: 1, saute: 300 }, { qui: 'capitaine', x: 0.29, y: 0.85, t: 1 }, { qui: 'voisine', x: 0.62, y: 0.8, t: 0.98, sens: -1 }, { qui: 'galette', x: 0.71, y: 0.83, t: 0.98, sens: -1 }, { qui: 'prudent', x: 0.81, y: 0.8, t: 0.98, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'LES PIRATES ARRIVENT ! DEMAIN, À L\'AUBE ! IL FAUT PARTIR ! TOUT LE MONDE ! C\'EST VRAI !' }, { qui: 'voisine', texte: 'Le matin, passe encore. Mais le SOIR ? Maintenant, il fait des heures supplémentaires !' }, { qui: 'galette', texte: 'Regarde mes mains, Usopp. À gauche, le balai. À droite, la poêle. Choisis.' }, { qui: 'usopp', texte: 'Mais cette fois... cette fois...' }] },
-      { fond: 'sirop_manoir', vue: [0.55, 0.62, 1.4, 0.58, 0.64, 1.6], teinte: ['#40285a', 0.34], musique: 'grotte', acteurs: [{ qui: 'usopp', x: 0.48, y: 0.84, t: 0.98 }, { qui: 'kaya', x: 0.62, y: 0.83, t: 0.95, sens: -1 }, { qui: 'merry', x: 0.86, y: 0.82, t: 1, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'Kaya ! Klahadore est un pirate ! Il va te tuer ! Viens, cours, je t\'expliquerai après !' }, { qui: 'kaya', texte: 'Tu dis ça parce qu\'il t\'a humilié. ... Je te savais menteur, Usopp. Je ne te savais pas méchant.' }, 'La gifle ne fait presque pas de bruit.', { qui: 'merry', texte: 'Lâchez mademoiselle Kaya ! Un pas de plus, et je tire !' }] },
-      { fond: 'sirop_manoir', vue: [0.52, 0.66, 1.9], enchaine: true, duree: 1900, teinte: ['#40285a', 0.34], secousse: 300, sons: [[300, 'tir']], effets: [{ type: 'flash', de: 300, ms: 300 }, { type: 'impact', x: 0.47, y: 0.7, de: 320, ms: 380, t: 0.5 }], acteurs: [{ qui: 'usopp', x: 0.48, y: 0.84, t: 0.98, sens: -1, poses: [[300, 'touche']], va: { x: 0.1, de: 700, ms: 1300, sens: -1 } }, { qui: 'kaya', x: 0.62, y: 0.83, t: 0.95, sens: -1, saute: 320 }] },
-      { fond: 'sirop_plage', vue: [0.5, 0.6, 1.4, 0.48, 0.6, 1.5], teinte: ['#1a1a4a', 0.46], son: 'vent', acteurs: [{ qui: 'usopp', x: 0.44, y: 0.82, t: 0.98 }, { qui: 'piment', x: 0.58, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.72, y: 0.8, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'piment', texte: 'Capitaine ! Tu saignes ! Alors c\'est vrai ? Les pirates arrivent ?' }, 'Il cache son bras derrière son dos. Il lui faut deux secondes pour sourire. C\'est la première fois que ça lui prend aussi longtemps.', { qui: 'usopp', texte: 'HA HA HA ! Bien sûr que NON ! Je vous ai bien eus, hein ? Allez, au lit !' }, { qui: 'oignon', texte: 'Pff... T\'es nul, capitaine. J\'ai eu vraiment peur, moi.' }] },
-      { fond: 'sirop_plage', vue: [0.42, 0.62, 1.6, 0.4, 0.63, 1.9], teinte: ['#1a1a4a', 0.46], enchaine: true, ambiance: ['etoiles'], acteurs: [{ qui: 'usopp', x: 0.44, y: 0.82, t: 0.98, sens: -1 }, ...bande(0.33, 0.84)],
-        dit: [{ qui: 'usopp', texte: 'Ils sont fâchés. Ils dormiront. C\'est bien.' }, { qui: 'usopp', texte: 'Demain, je serai sur cette plage, tout seul s\'il le faut. Et les pirates ne passeront pas. Comme ça, au village, on dira qu\'il ne s\'est rien passé.' }, { qui: 'usopp', texte: 'J\'ai crié au pirate toute ma vie. Demain, je vais en faire un MENSONGE. Le plus beau de tous.' }, { choeur: 'sirop_menteur', combien: 2 }] },
-    ] },
-    sirop_aube: { titre: 'La mauvaise plage', ile: 'carillon', plans: [
-      { fond: 'noir', duree: 2400, carton: ['L\'aube', 'Sur la plage du sud'], son: 'vent' },
-      { fond: 'sirop_plage', vue: [0.44, 0.58, 1.3, 0.46, 0.6, 1.5], teinte: ['#ff9a7a', 0.24], musique: 'grotte', acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.5, y: 0.82, t: 0.98 }],
-        dit: ['L\'huile brille sur la pente. Tout le monde est à son poste. Il ne se passe rien.', { qui: 'usopp', texte: 'Ils sont peut-être en retard. Ça arrive, aux méchants. Une panne de réveil.' }, 'Et puis, très loin, derrière le village, un cri. Suivi de cent autres.', { qui: 'usopp', texte: 'Ça vient du nord. ... Il y a une pente au NORD. La même. EXACTEMENT LA MÊME ! ON A HUILÉ LA MAUVAISE PLAGE !' }, { choeur: 'sirop_aube', combien: 2 }] },
-      { fond: 'sirop_aube', vue: [0.6, 0.5, 1.1, 0.64, 0.68, 1.5], glisse: 3200, musique: 'gardien', sons: [[400, 'cloche']], acteurs: [{ qui: 'django', x: 0.52, y: 0.9, t: 1, sens: -1 }, { qui: 'chat1', x: 0.66, y: 0.87, t: 0.95, sens: -1, saute: 300 }, { qui: 'chat2', x: 0.75, y: 0.92, t: 0.95, sens: -1, saute: 600 }, { qui: 'chat1', x: 0.84, y: 0.88, t: 0.95, sens: -1, saute: 450 }],
-        dit: [{ qui: 'django', texte: 'On monte, on casse, on redescend. Le capitaine Kuro n\'aime pas attendre. Moi non plus : j\'ai laissé un œuf sur le feu.' }, 'Entre eux et le village, il n\'y a qu\'une pente. Et dessus, à bout de souffle, il y a toi.'] },
-    ] },
-    sirop_kuro: { titre: 'Trois ans de thé', ile: 'carillon', plans: [
-      { fond: 'sirop_aube', vue: [0.42, 0.62, 1.35, 0.46, 0.64, 1.45], musique: 'grotte', acteurs: [{ qui: 'kaya', x: 0.24, y: 0.88, t: 0.95 }, { qui: 'usopp', x: 0.13, y: 0.9, t: 0.98 }, { qui: 'capitaine', x: 0.36, y: 0.92, t: 1.02 }, { qui: 'kuro', x: 0.66, y: 0.89, t: 1.06, sens: -1 }],
-        dit: [{ qui: 'kaya', texte: 'Klahadore ! Arrête ! Si c\'est l\'argent que tu veux, prends tout !' }, { qui: 'kuro', texte: 'Mademoiselle est sortie du lit. Sans son châle. ... Vous voyez ? On prend de ces réflexes.' }, { qui: 'kaya', texte: 'Les promenades... Les lunettes, pour tes trois ans... Rien de tout ça n\'était vrai ?' }, { qui: 'kuro', texte: 'J\'ai souri mille jours de suite à une enfant. Je les ai comptés. Ce n\'est pas votre argent que je veux : c\'est la tranquillité. Et la tranquillité ne laisse pas de témoins.' }] },
-      { fond: 'sirop_aube', vue: [0.55, 0.6, 1.4], enchaine: true, duree: 3000, secousse: 1900, musique: 'gardien', sons: [[250, 'vent'], [500, 'lame'], [820, 'lame'], [1150, 'lame'], [1500, 'cri'], [1700, 'lame']], effets: [[0.62, 0.62, 480], [0.78, 0.7, 800], [0.5, 0.74, 1120], [0.88, 0.6, 1400], [0.68, 0.78, 1680]].map(([x, y, de]) => ({ type: 'taillade', x, y, de, ms: 520, t: 1.1 })), acteurs: [{ qui: 'kuro', x: 0.66, y: 0.89, t: 1.06, sens: -1, disparait: 250 }, { qui: 'chat1', x: 0.8, y: 0.9, t: 0.95, sens: -1, poses: [[820, 'touche'], [1300, 'ko']] }, { qui: 'chat2', x: 0.9, y: 0.87, t: 0.95, sens: -1, poses: [[1400, 'touche'], [1900, 'ko']] }, { qui: 'capitaine', x: 0.36, y: 0.92, t: 1.02 }] },
-      { fond: 'sirop_aube', vue: [0.34, 0.62, 1.5], enchaine: true, acteurs: [{ qui: 'kaya', x: 0.27, y: 0.88, t: 0.95 }, { qui: 'usopp', x: 0.17, y: 0.9, t: 0.98 }, { qui: 'capitaine', x: 0.4, y: 0.92, t: 1.02 }, ...['piment', 'carotte', 'oignon'].map((qui, i) => ({ qui, x: -0.05 - i * 0.05, y: 0.87 + i * 0.02, t: 0.95, va: { x: 0.08 - i * 0.045 + 0.02 * i, ms: 900 } }))],
-        dit: ['Il a disparu. Des griffures s\'ouvrent dans la roche, dans le sable, dans le dos de ses propres hommes. Il frappe sans même regarder qui.', { qui: 'usopp', texte: 'Piment ! Carotte ! Oignon ! Emmenez Kaya dans la forêt ! C\'est votre mission la plus importante !' }, { qui: 'carotte', texte: 'Tu nous avais dit que c\'était un mensonge ! ... Oui, capitaine ! Bien, capitaine !' }, { choeur: 'sirop_kuro', combien: 2 }] },
-    ] },
-    sirop_victoire: { titre: 'Il ne s\'est rien passé', ile: 'carillon', quand: 'carillon:victoire', plans: [
-      { fond: 'sirop_aube', vue: [0.5, 0.58, 1.3], duree: 2600, secousse: 900, sons: [[300, 'coup'], [420, 'seisme']], effets: [{ type: 'impact', x: 0.6, y: 0.76, de: 300, ms: 560, t: 1.6 }, { type: 'flash', de: 300, ms: 420 }, { type: 'fumee', x: 0.82, y: 0.86, de: 900, ms: 1600, t: 1.3 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.9, t: 1.04, va: { x: 0.54, ms: 290 }, poses: [[290, 'attaque']] }, { qui: 'kuro', x: 0.61, y: 0.89, t: 1.06, sens: -1, va: { x: 0.84, de: 330, ms: 700, pose: 'touche', puis: 'ko' } }] },
-      { fond: 'sirop_aube', vue: [0.52, 0.6, 1.4, 0.56, 0.62, 1.55], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.9, t: 1.04 }, { qui: 'kuro', x: 0.84, y: 0.89, t: 1.06, sens: -1, pose: 'ko' }],
-        dit: ['Le capitaine aux mille plans n\'avait pas prévu celui-là. Ses lunettes glissent. Il n\'a plus de paume pour les remonter.', { qui: 'usopp', texte: 'Django ! Où est Django ? ... La forêt. IL EST DANS LA FORÊT !' }] },
-      { fond: 'sirop_foret', vue: [0.55, 0.6, 1.3, 0.6, 0.6, 1.5], musique: 'gardien', effets: [{ type: 'anneau', x: 0.72, y: 0.66, ms: SANS_FIN }], acteurs: [{ qui: 'kaya', x: 0.5, y: 0.86, t: 0.95 }, { qui: 'piment', x: 0.4, y: 0.88, t: 0.95, pose: 'ko' }, { qui: 'oignon', x: 0.34, y: 0.84, t: 0.95, pose: 'ko' }, { qui: 'carotte', x: 0.57, y: 0.88, t: 0.95, tremble: true }, { qui: 'django', x: 0.78, y: 0.86, t: 1.02, sens: -1 }],
-        dit: [{ qui: 'django', texte: 'Voilà. Signé, daté. « Je laisse tout à mon majordome. » Vous avez une très jolie écriture, mademoiselle.' }, { qui: 'carotte', texte: 'Touche pas à Kaya ! On est les pirates d\'Usopp ! On est... on est trois !' }, { qui: 'django', texte: 'Un travail est un travail. Regardez bien l\'anneau. Il coupe, aussi. Un... deux...' }] },
-      { fond: 'sirop_foret', vue: [0.2, 0.62, 1.7, 0.22, 0.62, 2], enchaine: true, acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.13, y: 0.88, t: 1.02 }, { qui: 'usopp', x: 0.23, y: 0.87, t: 0.98 }],
-        dit: [{ qui: 'usopp', texte: 'Je ne peux plus marcher. Mais je peux viser. La branche, là, elle me gêne.' }, 'La branche tombe, coupée net. Il ferme un œil. Et cette fois, ses mains ne tremblent pas du tout.', { qui: 'usopp', texte: 'KAYAKU BOSHI !' }] },
-      { fond: 'sirop_foret', vue: [0.6, 0.6, 1.3], enchaine: true, duree: 2700, secousse: 900, sons: [[100, 'tir'], [620, 'canon']], effets: [{ type: 'boulet', x: 0.1, y: 0.66, x2: 0.78, y2: 0.68, arc: 0.05, de: 60, ms: 540, r: 5 }, { type: 'explosion', x: 0.79, y: 0.7, de: 600, ms: 1300, t: 1.1 }, { type: 'flash', de: 590, ms: 420 }], acteurs: [{ qui: 'kaya', x: 0.5, y: 0.86, t: 0.95 }, { qui: 'carotte', x: 0.57, y: 0.88, t: 0.95, saute: 620 }, { qui: 'django', x: 0.78, y: 0.86, t: 1.02, sens: -1, va: { x: 0.93, de: 610, ms: 700, pose: 'touche', puis: 'ko' } }] },
-      { fond: 'sirop_plage', vue: [0.52, 0.58, 1.25, 0.5, 0.6, 1.45], teinte: ['#ffb070', 0.14], musique: 'titre', acteurs: [...bande(0.28, 0.85), { qui: 'usopp', x: 0.46, y: 0.83, t: 0.98 }, { qui: 'piment', x: 0.59, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.71, y: 0.8, t: 0.95, sens: -1 }, { qui: 'kaya', x: 0.8, y: 0.82, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'Écoutez bien. Ce matin, il ne s\'est RIEN passé. Pas de pirates, pas de bataille, pas de Kuro.' }, { qui: 'piment', texte: 'Mais ils nous croiraient, cette fois ! On serait des héros ! TU serais un héros !' }, { qui: 'usopp', texte: 'Ils auraient peur, le soir, en fermant les volets. Pour toute la vie. Moi, j\'aime mieux qu\'ils soient fâchés contre moi.' }, 'Trois petites mains se tendent. Une quatrième, très pâle, se pose par-dessus. Le secret est gardé.', { choeur: 'sirop_secret', combien: 2 }] },
-    ] },
-    sirop_merry: { titre: 'Le Vogue Merry', ile: 'carillon', plans: [
-      { fond: 'sirop_merry', vue: [0.36, 0.44, 1.5, 0.5, 0.5, 1], duree: 4200, glisse: 4200, musique: 'titre', son: 'voile', ambiance: ['petales'] },
-      { fond: 'sirop_merry', vue: [0.5, 0.56, 1.15, 0.52, 0.6, 1.25], enchaine: true, acteurs: [...bande(0.34, 0.87), { qui: 'kaya', x: 0.64, y: 0.86, t: 0.95, sens: -1 }, { qui: 'merry', x: 0.74, y: 0.88, t: 1, sens: -1 }],
-        dit: [{ qui: 'merry', texte: 'Une caravelle. Gouvernail au centre, voile carrée, cuisine à l\'arrière. Je l\'ai dessinée moi-même. Elle s\'appelle le Vogue Merry.' }, { qui: 'kaya', texte: 'Elle a attendu trois ans dans une crique. Je crois qu\'elle avait hâte. Prenez soin d\'elle.' }, { choeur: 'sirop_merry', combien: 2 }] },
-      { fond: 'sirop_plage', vue: [0.55, 0.58, 1.3, 0.5, 0.6, 1.4], si: USOPP_NEUF, son: 'coup', secousse: 260, acteurs: [{ qui: 'usopp', x: 0.86, y: 0.8, t: 0.98, sens: -1, va: { x: 0.56, ms: 1300, sens: -1 } }, ...bande(0.36, 0.85)], attend: 1200,
-        dit: [{ qui: 'usopp', texte: 'Bon ! Adieu, les amis ! Moi aussi, je pars en mer ! Je serai un grand guerrier. On se croisera peut-être un jour. Portez-vous bien !' }, { qui: 'capitaine', texte: 'Pourquoi « on se croisera » ? Monte.' }, { qui: 'usopp', texte: '... Hein ?' }, { qui: 'capitaine', texte: 'On est déjà du même équipage, non ?' }, 'Il ouvre la bouche. Rien ne sort. Pour une fois, il n\'a rien préparé.', { qui: 'usopp', texte: 'D\'ACCORD ! MAIS C\'EST MOI LE CAPITAINE !' }] },
-      { fond: 'sirop_plage', vue: [0.55, 0.58, 1.3, 0.5, 0.6, 1.4], si: USOPP_DEJA_LA, acteurs: [{ qui: 'usopp', x: 0.46, y: 0.83, t: 0.98 }, { qui: 'piment', x: 0.59, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.71, y: 0.8, t: 0.95, sens: -1 }],
-        dit: [{ qui: 'usopp', texte: 'Les pirates d\'Usopp sont dissous. C\'est un ordre. Toi, Carotte, tu seras charpentier. Oignon, tu écriras des romans. Et toi, Piment, tu tiendras le Meshi.' }, { qui: 'oignon', texte: 'Tu reviendras, capitaine ?' }, { qui: 'usopp', texte: 'Évidemment. Il faut bien que quelqu\'un vous raconte.' }] },
-      { fond: 'mer', vue: [0.5, 0.56, 1, 0.56, 0.56, 1.12], barques: [{ navire: 'merry', x: 0.34, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.56, ms: 20000 } }], dit: ['La voile claque et se gonfle. À l\'avant, le mouton regarde l\'horizon avec un grand sourire.', { choeur: 'sirop_depart', combien: 2 }] },
-      { fond: 'sirop_rue', vue: [0.54, 0.64, 1.4, 0.52, 0.65, 1.55], teinte: ['#ffb070', 0.16], musique: 'village', acteurs: [{ qui: 'piment', x: 0.4, y: 0.84, t: 0.95, saute: 300 }, { qui: 'carotte', x: 0.5, y: 0.86, t: 0.95, saute: 520 }, { qui: 'oignon', x: 0.6, y: 0.84, t: 0.95, saute: 740 }, { qui: 'voisine', x: 0.8, y: 0.8, t: 0.98, sens: -1 }],
-        dit: ['Le lendemain, à l\'aube, dans la rue du village.', { qui: 'piment', texte: 'LES PIRATES ARRIVENT !' }, { qui: 'carotte', texte: 'LES PIRATES ARRIVENT !' }, { qui: 'oignon', texte: 'ILS ARRIVENT VRAIMENT ! ENFIN, NON ! MAIS QUAND MÊME !' }, { qui: 'voisine', texte: '... Ah. C\'est l\'heure de se lever.' }] },
-      { fond: 'noir', duree: 3000, carton: ['Cap au nord', 'Un restaurant au milieu de la mer'], son: 'voile' },
-    ] },
-    // --- Le Baratie -------------------------------------------------------------------------------------------
-    baratie_arrivee: { titre: 'Un trou dans le toit', ile: 'baratie', quand: 'baratie:arrivee', plans: [
-      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Le Baratie', 'Chapitre 4'], musique: 'mer', son: 'voile', barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.54, ms: 12000 } }] },
-      { fond: 'mer', vue: [0.52, 0.58, 1.1, 0.6, 0.58, 1.25], enchaine: true, barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'] }, { x: 0.82, y: 0.8, t: 0.58, monte: ['yosaku', 'johnny'], voile: 'nue' }],
-        dit: [{ qui: 'johnny', texte: 'OHÉ ! Vous cherchez un cuisinier ? Nous, on cherche un miracle ! Yosaku voit des tartes voler !' }, { qui: 'johnny', texte: 'Il y a un restaurant, à deux jours d\'ici. Au milieu de la mer. Le chef est si féroce qu\'il fait peur à la viande. Suivez-nous !' }] },
-      { fond: 'baratie_large', vue: [0.36, 0.5, 1.6, 0.52, 0.5, 1.02], glisse: 4200, musique: 'village', son: 'voile', attend: 2600, dit: ['Un poisson. Un poisson grand comme une rue, avec des hublots, des stores rayés et une cheminée qui sent le beurre.', 'Un navire de la Marine croise juste devant. Son lieutenant aperçoit un drapeau noir. Il ne réfléchit pas longtemps.'] },
-      { fond: 'baratie_large', vue: [0.5, 0.52, 1.1], enchaine: true, duree: 3300, secousse: 0, sons: [[150, 'canon'], [1100, 'parade'], [2150, 'canon'], [2300, 'cristal']], effets: [{ type: 'boulet', x: 1.05, y: 0.5, x2: 0.12, y2: 0.76, arc: 0.12, de: 150, ms: 950, r: 6 }, { type: 'impact', x: 0.12, y: 0.76, de: 1080, ms: 460, t: 1.1 }, { type: 'boulet', x: 0.12, y: 0.76, x2: 0.435, y2: 0.355, arc: 0.22, de: 1140, ms: 1010, r: 6 }, { type: 'explosion', x: 0.435, y: 0.35, de: 2130, ms: 1100, t: 0.9 }, { type: 'fumee', x: 0.435, y: 0.33, de: 2300, ms: 2400, t: 0.8 }, { type: 'flash', de: 2130, ms: 380 }], acteurs: [{ qui: 'capitaine', x: 0.09, y: 0.94, t: 0.9, saute: 1000, poses: [[1000, 'attaque'], [1500, 'attente']] }] },
-      { fond: 'baratie_pont', vue: [0.35, 0.5, 1.3, 0.38, 0.42, 1.7], musique: 'grotte', effets: [{ type: 'fumee', x: 0.38, y: 0.2, ms: 4000, t: 0.9 }], dit: ['Le boulet était renvoyé avec beaucoup de force. Et très peu de précision. Un long silence tombe sur la mer.', 'Puis une toque sort par le trou du toit. Et une moustache tressée. Et une voix.', { qui: 'zeff', texte: 'QUI. A. FAIT. ÇA.' }, { choeur: 'baratie_toit', combien: 2 }] },
-    ] },
-    baratie_gin: { titre: 'Un repas, pas de la pitié', ile: 'baratie', plans: [
-      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.3, 0.55, 0.64, 1.55], musique: 'village', acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1, sens: -1, pose: 'ko' }, { qui: 'prince', x: 0.32, y: 0.78, t: 1.02, va: { x: 0.49, ms: 1900 } }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }], attend: 1700,
-        dit: [{ qui: 'prince', texte: 'Riz sauté aux fruits de mer. Attention, c\'est chaud.' }, { qui: 'gin', texte: 'Remporte ça. Je suis un pirate. Je ne mange pas la pitié des autres.' }, { qui: 'prince', texte: 'Quelle pitié ? Tu as faim, je suis cuisinier. C\'est tout. Pour moi, un homme qui a faim, c\'est un client.' }] },
-      { fond: 'baratie_pont', vue: [0.55, 0.66, 1.7, 0.6, 0.68, 2], enchaine: true, acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1, sens: -1, tremble: true }, { qui: 'prince', x: 0.49, y: 0.78, t: 1.02 }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }],
-        dit: ['Il tient trois secondes. Puis il mange, avec les mains, avec les joues, avec les larmes.', { qui: 'gin', texte: 'C\'est bon... C\'est tellement bon... Je croyais que plus personne ne me donnerait jamais rien.' }, { qui: 'prince', texte: 'Il en reste. Prends ton temps. La mer ne va pas s\'en aller.' }] },
-      { fond: 'baratie_pont', vue: [0.6, 0.6, 1.4], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1 }, { qui: 'prince', x: 0.47, y: 0.78, t: 1.02 }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }],
-        dit: [{ qui: 'gin', texte: 'Ton équipage... il vise Grand Line ? N\'y va pas. Écoute-moi. N\'y va PAS.' }, { qui: 'gin', texte: 'On est partis à cinquante navires. Cinq mille hommes. La plus grande flotte d\'East Blue. On a tenu sept jours.' }, 'Il monte dans sa barque, et il rame vers le large sans se retourner. Il a gardé la cuillère.', { choeur: 'baratie_gin', combien: 2 }] },
-    ] },
-    baratie_rocher: { titre: 'Quatre-vingt-cinq jours', ile: 'baratie', plans: [
-      { fond: 'noir', duree: 2600, carton: ['Il y a neuf ans', 'Au large, une nuit de tempête'], son: 'orage' },
-      { fond: 'tempete', vue: [0.5, 0.56, 1.05, 0.5, 0.58, 1.25], ambiance: ['souvenir', 'pluie'], musique: 'souvenir', secousse: 300, sons: [[500, 'orage']], effets: [{ type: 'foudre', x: 0.7, y: 0.6, de: 480, ms: 600 }], barques: [{ x: 0.66, y: 0.84, t: 0.76, monte: ['zeff'], voile: 'nue' }], dit: ['Deux navires coulent la même nuit. Celui d\'un pirate cuisinier, revenu vivant de Grand Line. Et celui où travaillait un commis de dix ans.', 'Le pirate a plongé pour le repêcher. Personne n\'a jamais su pourquoi. Lui non plus.'] },
-      { fond: 'baratie_rocher', vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], ambiance: ['souvenir'], acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: -1 }, { qui: 'petit_sanji', x: 0.4, y: 0.85, t: 0.95 }],
-        dit: [{ qui: 'zeff', texte: 'Un rocher. Pas un arbre, pas une source, et trop haut pour pêcher. Voilà ta part, gamin. Cinq jours de vivres.' }, { qui: 'zeff', texte: 'Le gros sac, c\'est le mien. Je suis plus grand, je mange plus. Toi, tu guettes de ton côté. Moi, du mien. Et on ne se parle pas.' }] },
-      { fond: 'noir', duree: 2200, carton: ['Soixante-dix jours plus tard', ''], son: 'vent' },
-      { fond: 'baratie_rocher', vue: [0.52, 0.66, 1.5, 0.56, 0.68, 1.8], ambiance: ['souvenir'], acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: 1 }, { qui: 'petit_sanji', x: 0.34, y: 0.87, t: 0.95, va: { x: 0.51, ms: 3600 } }], attend: 2600,
-        dit: ['Le petit rampe jusqu\'au gros sac. Il l\'ouvre. Il n\'y a pas de nourriture dedans. Il n\'y en a jamais eu. Seulement de l\'or.', { qui: 'petit_sanji', texte: 'Tout... Tu m\'avais tout donné ? Mais alors... qu\'est-ce que tu as mangé, TOI ?' }, 'Le vieux pirate regarde la mer. Sous sa cape, à droite, il manque une jambe.', { qui: 'zeff', texte: 'Tu as crié « All Blue », en coulant. C\'est un rêve idiot. J\'ai eu le même. Moi, j\'ai eu mon tour.' }] },
-      { fond: 'baratie_rocher', vue: [0.52, 0.68, 1.9], ambiance: ['souvenir'], enchaine: true, acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: -1 }, { qui: 'petit_sanji', x: 0.51, y: 0.87, t: 0.95, tremble: true }], dit: [{ qui: 'petit_sanji', texte: 'Je t\'aiderai ! Ton restaurant sur la mer, je t\'aiderai à le faire ! Et je ne jetterai jamais rien ! JAMAIS !' }, 'Quinze jours plus tard, une voile est passée.'] },
-      { fond: 'baratie_salle', vue: [0.5, 0.62, 1.3, 0.48, 0.64, 1.5], musique: 'village', acteurs: [{ qui: 'zeff', x: 0.43, y: 0.88, t: 1.05 }, { qui: 'capitaine', x: 0.58, y: 0.88, t: 1, sens: -1 }],
-        dit: [{ qui: 'zeff', texte: 'Voilà. Depuis, il nourrit tout ce qui a faim. Même ceux qui ne le méritent pas. Surtout ceux-là.' }, { qui: 'zeff', texte: 'Il a un rêve plus grand que cette cuisine. Et il reste, parce qu\'il croit qu\'il me doit une jambe. Quel imbécile.' }, { choeur: 'baratie_rocher', combien: 2 }] },
-      { fond: 'baratie_galion', vue: [0.3, 0.5, 1.8, 0.66, 0.46, 1.35], glisse: 5200, musique: 'gardien', sons: [[600, 'cloche']], dit: ['Dehors, une ombre passe sur les hublots. Elle met longtemps à passer. Très longtemps.'] },
-    ] },
-    baratie_krieg: { titre: 'Un client à genoux', ile: 'baratie', plans: [
-      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.2, 0.47, 0.64, 1.45], musique: 'grotte', son: 'porte', acteurs: [{ qui: 'krieg', x: 0.52, y: 0.78, t: 1.1, sens: 1, pose: 'ko' }, { qui: 'gin', x: 0.4, y: 0.77, t: 1 }, { qui: 'patty', x: 0.7, y: 0.76, t: 1, sens: -1 }, { qui: 'carne', x: 0.79, y: 0.78, t: 1, sens: -1 }],
-        dit: ['Cinquante navires, cinq mille hommes. Voilà ce qu\'il en reste : un géant qui ne tient plus debout.', { qui: 'gin', texte: 'De l\'eau ! Du pain ! J\'ai de quoi payer, cette fois ! Je vous en prie, il va mourir !' }, { qui: 'patty', texte: 'Don KRIEG ? Le roi des traîtres ? Qu\'il meure ! Et qu\'on appelle la Marine !' }, { qui: 'krieg', texte: 'Des restes... N\'importe quoi... Je ne toucherai à personne. Je le jure. Par pitié.' }] },
-      { fond: 'baratie_salle', vue: [0.46, 0.64, 1.6], enchaine: true, acteurs: [{ qui: 'krieg', x: 0.52, y: 0.78, t: 1.1, sens: -1, pose: 'ko' }, { qui: 'gin', x: 0.62, y: 0.77, t: 1, sens: -1 }, { qui: 'patty', x: 0.76, y: 0.76, t: 1, sens: -1, saute: 500 }, { qui: 'prince', x: 0.2, y: 0.78, t: 1.02, va: { x: 0.4, ms: 1500 } }], attend: 1300,
-        dit: [{ qui: 'patty', texte: 'SANJI ! Pose cette assiette ! Tu sais ce qu\'il fera, quand il aura fini ?' }, { qui: 'prince', texte: 'Oui. Mais là, tout de suite, il a faim.' }] },
-      { fond: 'baratie_salle', vue: [0.46, 0.64, 1.7], enchaine: true, duree: 2200, secousse: 700, musique: 'gardien', sons: [[700, 'coup'], [900, 'cristal']], effets: [{ type: 'impact', x: 0.4, y: 0.72, de: 690, ms: 520, t: 1.4 }, { type: 'flash', de: 690, ms: 260 }], acteurs: [{ qui: 'krieg', x: 0.52, y: 0.88, t: 1.1, sens: -1, poses: [[0, 'attente'], [560, 'attaque']] }, { qui: 'gin', x: 0.62, y: 0.87, t: 1, sens: -1, saute: 700 }, { qui: 'prince', x: 0.4, y: 0.88, t: 1.02, va: { x: 0.24, de: 700, ms: 520, pose: 'touche', puis: 'ko' } }] },
-      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.3], enchaine: true, acteurs: [{ qui: 'krieg', x: 0.5, y: 0.88, t: 1.1 }, { qui: 'gin', x: 0.39, y: 0.87, t: 1 }, { qui: 'prince', x: 0.23, y: 0.88, t: 1.02 }, { qui: 'patty', x: 0.67, y: 0.86, t: 1, sens: -1 }, { qui: 'zeff', x: 0.95, y: 0.88, t: 1.05, sens: -1, va: { x: 0.78, de: 2500, ms: 1400, sens: -1 } }],
-        dit: [{ qui: 'krieg', texte: 'Délicieux. Vraiment. Je prends le restaurant. Cent hommes crèvent de faim sur mon galion : cent repas. Ensuite, descendez de MON navire.' }, { qui: 'gin', texte: 'Don Krieg ! Il vous a sauvé la vie ! Vous aviez PROMIS !' }, { qui: 'zeff', texte: 'Cent repas. Ils sont dans ce sac. Prends-les.' }, { qui: 'patty', texte: 'CHEF ?!' }, { qui: 'zeff', texte: 'Un homme qui a faim, on le nourrit. Un homme qui revient ensuite avec un sabre, on le raccompagne. Dans cet ordre.' }, { qui: 'krieg', texte: 'Zeff aux pieds rouges... Un an sur Grand Line, et tu es rentré. Tu tenais un journal. Je le prendrai avec le reste.' }, { choeur: 'baratie_krieg', combien: 2 }] },
-    ] },
-    baratie_mihawk: { titre: 'Une seule défaite', ile: 'baratie', film: { nom: 'mihawk' }, plans: [
-      { fond: 'mer', vue: [0.6, 0.56, 1.1, 0.72, 0.56, 1.5], si: ['!nami_restee'], musique: 'grotte', barques: [{ navire: 'sien', x: 0.6, y: 0.8, t: 0.8, monte: ['nami'], va: { x: 0.95, ms: 26000 } }], dit: ['Au loin, un mouton de bois s\'en va. À la barre, il y a une fille aux cheveux roux.', { qui: 'nami', texte: 'Désolée. C\'était bien, avec vous. ... C\'était trop bien. C\'est pour ça.' }] },
-      { fond: 'mer', vue: [0.6, 0.56, 1.1, 0.72, 0.56, 1.5], si: NAMI_RESTEE, musique: 'grotte', barques: [{ navire: 'sien', x: 0.6, y: 0.8, t: 0.8, monte: ['chew'], va: { x: 0.95, ms: 26000 } }], dit: ['Au loin, un mouton de bois s\'en va. À la barre, il y a une silhouette bleue. Elle a des nageoires.'] },
-      { fond: 'baratie_pont', vue: [0.6, 0.62, 1.4, 0.6, 0.64, 1.6], acteurs: [...bande(0.5, 0.89), { qui: 'johnny', x: 0.68, y: 0.88, t: 1, sens: -1 }, { qui: 'nami', x: 0.79, y: 0.9, t: 1, sens: -1, si: NAMI_RESTEE }],
-        dit: [{ si: ['!nami_restee'], qui: 'johnny', texte: 'Elle regardait une affiche, hier soir. Un homme-poisson. Arlong. Elle la regardait comme on regarde sa maison quand elle brûle.' }, { si: NAMI_RESTEE, qui: 'nami', texte: 'Il y avait un mot, cloué au quai. « Rentre. Ou on coule le mouton. » C\'est signé Arlong. ... Je ne peux pas vous expliquer. Pas maintenant.' }] },
-      { filme: true, fond: 'baratie_galion', vue: [0.66, 0.46, 1.35, 0.68, 0.44, 1.5], duree: 2900, secousse: 0, musique: 'gardien', sons: [[900, 'lame'], [1500, 'seisme']], effets: [{ type: 'taillade', x: 0.66, y: 0.42, de: 880, ms: 900, t: 3.6 }, { type: 'flash', de: 900, ms: 500 }, { type: 'fumee', x: 0.66, y: 0.6, de: 1500, ms: 1600, t: 1.8 }] },
-      { filme: true, fond: 'baratie_coupe', vue: [0.4, 0.5, 1.5, 0.44, 0.52, 1.15], glisse: 2600, secousse: 500, son: 'seisme', effets: [{ type: 'fumee', x: 0.46, y: 0.66, ms: 2200, t: 1.8 }], attend: 1500, dit: ['Un bruit de papier qu\'on déchire. Le plus grand galion d\'East Blue glisse sur lui-même, et devient deux galions.', { qui: 'gin', texte: 'Il nous a SUIVIS... Depuis là-bas... C\'est lui. C\'est l\'homme qui a coulé cinquante navires. Tout seul.' }] },
-      { fond: 'soir', vue: [0.5, 0.5, 1.2, 0.5, 0.52, 1.6], ambiance: ['brume'], musique: 'grotte', barques: [{ navire: 'cercueil', x: 0.44, y: 0.7, t: 1.2, monte: ['mihawk'], va: { x: 0.52, ms: 14000 } }], dit: ['Entre les deux moitiés passe une toute petite barque. Deux cierges verts. Un homme assis, qui a l\'air de s\'ennuyer depuis des années.', { qui: 'mihawk', texte: 'Pourquoi cette flotte ? Ils ont fait du bruit pendant ma sieste.' }] },
-      { fond: 'baratie_coupe', vue: [0.5, 0.64, 1.4, 0.5, 0.66, 1.6], acteurs: [{ qui: 'style:lame|capitaine', x: 0.36, y: 0.94, t: 1.05 }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }],
-        dit: [{ qui: 'style:lame|capitaine', texte: 'C\'est toi, le plus grand sabreur du monde. J\'ai quitté mon île pour te trouver. Lève-toi.' }, { qui: 'mihawk', texte: 'Petite vie. Tu vois ce couteau, à mon cou ? Il me sert à manger. Il suffira.' }, { choeur: 'baratie_duel' }] },
-      { fond: 'baratie_coupe', vue: [0.5, 0.68, 1.8], enchaine: true, duree: 3600, musique: 'sabres', secousse: 0, sons: [[350, 'lame'], [700, 'parade'], [1200, 'lame'], [1500, 'parade'], [2100, 'lame'], [2350, 'parade'], [2900, 'coup']], effets: [{ type: 'impact', x: 0.57, y: 0.74, de: 690, ms: 300, t: 0.6 }, { type: 'taillade', x: 0.55, y: 0.72, de: 1190, ms: 420, t: 0.9 }, { type: 'impact', x: 0.57, y: 0.7, de: 1490, ms: 300, t: 0.6 }, { type: 'taillade', x: 0.55, y: 0.74, de: 2090, ms: 420, t: 1 }, { type: 'impact', x: 0.57, y: 0.72, de: 2340, ms: 300, t: 0.6 }, { type: 'impact', x: 0.48, y: 0.76, de: 2890, ms: 500, t: 1.1 }], acteurs: [{ qui: 'style:lame|capitaine', x: 0.36, y: 0.94, t: 1.05, va: { x: 0.5, ms: 380, pose: 'course' }, poses: [[380, 'attaque'], [1000, 'attente'], [1180, 'attaque'], [1800, 'attente'], [2080, 'attaque'], [2900, 'touche']] }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }] },
-      { fond: 'baratie_coupe', vue: [0.5, 0.68, 1.7, 0.48, 0.68, 1.9], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'style:lame|capitaine', x: 0.48, y: 0.94, t: 1.05, tremble: true }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }],
-        dit: ['Le petit couteau est là, à un doigt du cœur. Il n\'a pas reculé d\'un pas. Il n\'a pas l\'air de savoir comment on fait.', { qui: 'mihawk', texte: 'Tu vas mourir. Pourquoi restes-tu là ?' }, { qui: 'style:lame|capitaine', texte: 'J\'ai fait une promesse, dans un dojo, à quelqu\'un qui n\'est plus là. Si je recule, elle tombe. Alors je ne recule pas.' }, { qui: 'mihawk', texte: '... Voilà longtemps que je n\'avais pas vu ça. Je range le couteau. Tu mérites la lame noire.' }] },
-      { fond: 'baratie_coupe', vue: [0.5, 0.66, 1.6], enchaine: true, duree: 2600, secousse: 700, sons: [[800, 'lame'], [1300, 'coup'], [1900, 'plouf']], effets: [{ type: 'taillade', x: 0.5, y: 0.72, de: 790, ms: 800, t: 2.6 }, { type: 'flash', de: 800, ms: 520 }], acteurs: [{ qui: 'style:lame|capitaine', x: 0.42, y: 0.94, t: 1.05, poses: [[500, 'attaque'], [900, 'touche'], [1500, 'ko']] }, { qui: 'mihawk', x: 0.62, y: 0.93, t: 1.1, sens: -1, va: { x: 0.36, de: 700, ms: 180, sens: -1 }, poses: [[640, 'attaque'], [1300, 'attente']] }] },
-      { fond: 'baratie_coupe', vue: [0.44, 0.7, 1.7, 0.42, 0.72, 2.1], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'style:lame|capitaine', x: 0.42, y: 0.94, t: 1.05, pose: 'ko' }, { qui: 'mihawk', x: 0.66, y: 0.93, t: 1.1, sens: -1 }],
-        dit: ['Une main se lève, au-dessus des planches. Elle tient encore un sabre. Il pointe droit vers le ciel.', { qui: 'style:lame|capitaine', texte: 'Comptez bien, vous tous. Aujourd\'hui : une défaite. Il n\'y en aura pas de deuxième. C\'est dit devant la mer. Ça vaut pour toujours.' }, { qui: 'mihawk', texte: 'Alors vis. Regarde le monde. Deviens plus fort que moi. Je t\'attendrai au sommet, le temps qu\'il faudra.' }, { choeur: 'baratie_voeu', combien: 2 }] },
-      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.3], musique: 'gardien', son: 'cloche', secousse: 300, acteurs: [{ qui: 'zeff', x: 0.44, y: 0.88, t: 1.05 }, { qui: 'carne', x: 0.57, y: 0.88, t: 1, sens: -1, saute: 200 }, { qui: 'patty', x: 0.66, y: 0.87, t: 1, sens: -1, saute: 420 }],
-        dit: [{ qui: 'carne', texte: 'Chef ! Le grand monsieur au chapeau est parti ! Krieg, non ! Ils ont mangé, et ils ARRIVENT !' }, { qui: 'zeff', texte: 'Ils ont pris des forces ? Tant mieux. Je n\'aime pas qu\'on se batte le ventre vide. ... Tire le levier. SORTEZ LES AILERONS !' }] },
-    ] },
-    baratie_gaz: { titre: 'Le masque', ile: 'baratie', plans: [
-      { fond: 'baratie_coupe', vue: [0.5, 0.64, 1.35, 0.52, 0.66, 1.5], musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.22, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.5, y: 0.93, t: 1, tremble: true }, { qui: 'krieg', x: 0.72, y: 0.93, t: 1.12, sens: -1 }],
-        dit: [{ qui: 'krieg', texte: 'Achève-les, Gin. Tu n\'as jamais discuté un ordre.' }, { qui: 'gin', texte: 'Je ne peux pas. C\'était la première fois. La première fois qu\'on me donnait quelque chose sans rien demander. Je ne peux PAS, Don Krieg.' }, { qui: 'krieg', texte: 'Alors tu ne me sers plus à rien.' }] },
-      { fond: 'baratie_coupe', vue: [0.48, 0.68, 1.6], enchaine: true, duree: 3000, teinte: ['#b8c840', 0.24], sons: [[300, 'clic'], [900, 'canon'], [1000, 'vent']], effets: [{ type: 'boulet', x: 0.7, y: 0.76, x2: 0.45, y2: 0.88, arc: 0.12, de: 200, ms: 700, r: 5 }, { type: 'fumee', x: 0.45, y: 0.84, de: 900, ms: 2100, t: 2.4 }, { type: 'fumee', x: 0.36, y: 0.8, de: 1100, ms: 1900, t: 2.2 }, { type: 'fumee', x: 0.54, y: 0.8, de: 1200, ms: 1800, t: 2 }], acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.22, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.5, y: 0.93, t: 1, sens: -1, va: { x: 0.4, de: 950, ms: 380, sens: -1 }, poses: [[1700, 'touche'], [2400, 'ko']] }, { qui: 'krieg', x: 0.76, y: 0.93, t: 1.12, sens: -1 }] },
-      { fond: 'baratie_coupe', vue: [0.42, 0.68, 1.6, 0.42, 0.7, 1.8], enchaine: true, teinte: ['#b8c840', 0.12], acteurs: [{ qui: 'capitaine', x: 0.31, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.2, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.42, y: 0.94, t: 1, sens: -1, pose: 'ko' }, { qui: 'krieg', x: 0.76, y: 0.93, t: 1.12, sens: -1 }],
-        dit: ['Le gaz retombe. Quelqu\'un a plaqué un masque sur ton visage. Il n\'y en avait qu\'un par homme. Celui-ci porte une cuillère gravée au canif.', { qui: 'gin', texte: 'Il était... vraiment bon... ce riz...' }, 'Quelque chose, dans ta poitrine, devient très calme et très chaud.', { choeur: 'baratie_gaz', combien: 2 }] },
-    ] },
-    baratie_victoire: { titre: 'On ouvre à midi', ile: 'baratie', quand: 'baratie:victoire', plans: [
-      { fond: 'baratie_coupe', vue: [0.5, 0.62, 1.4], duree: 2700, secousse: 1000, sons: [[300, 'coup'], [420, 'cristal'], [1200, 'seisme']], effets: [{ type: 'impact', x: 0.62, y: 0.76, de: 300, ms: 620, t: 1.8 }, { type: 'flash', de: 300, ms: 420 }, { type: 'fumee', x: 0.86, y: 0.86, de: 1150, ms: 1500, t: 1.5 }], acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.94, t: 1.04, va: { x: 0.54, ms: 290 }, poses: [[290, 'attaque']] }, { qui: 'krieg', x: 0.64, y: 0.93, t: 1.12, sens: -1, va: { x: 0.88, de: 330, ms: 800, pose: 'touche', puis: 'ko' } }] },
-      { fond: 'baratie_coupe', vue: [0.5, 0.62, 1.3], enchaine: true, duree: 2700, sons: [[200, 'clic'], [800, 'parade'], [1500, 'plouf'], [2000, 'plouf']], acteurs: [{ qui: 'capitaine', x: 0.54, y: 0.94, t: 1.04, va: { x: 0.68, y: 1.5, de: 800, ms: 800, pose: 'touche', lineaire: true } }, { qui: 'prince', x: 0.1, y: 0.93, t: 1.02, va: { x: 0.66, y: 1.5, de: 1150, ms: 900, lineaire: true } }, { qui: 'krieg', x: 0.88, y: 0.93, t: 1.12, sens: -1, pose: 'ko' }] },
-      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.25, 0.55, 0.62, 1.45], musique: 'titre', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.9, t: 1.02 }, { qui: 'prince', x: 0.47, y: 0.88, t: 1.02 }, { qui: 'gin', x: 0.66, y: 0.88, t: 1, sens: -1 }, { qui: 'krieg', x: 0.8, y: 0.91, t: 1.1, sens: -1, pose: 'ko' }],
-        dit: ['L\'armure en morceaux. Le filet d\'acier, au fond de l\'eau. Et toi, sur le pont, à recracher la moitié d\'East Blue. Le cuisinier a plongé sans enlever ses chaussures.', { qui: 'gin', texte: 'Je le ramène. C\'est mon capitaine, même comme ça. On repart de zéro : lui, moi, et une chaloupe.' }, { qui: 'gin', texte: 'J\'ai respiré ce gaz. J\'ai peut-être une heure, peut-être un an. C\'est drôle. Pour la première fois, je sais quoi en faire.' }, { qui: 'prince', texte: 'Tu me dois une cuillère. Reviens la rendre.' }] },
-      { fond: 'baratie_pont', vue: [0.4, 0.6, 1.4], enchaine: true, acteurs: [{ qui: 'zeff', x: 0.24, y: 0.87, t: 1.05 }, { qui: 'capitaine', x: 0.4, y: 0.9, t: 1.02, sens: -1 }, { qui: 'patty', x: 0.56, y: 0.88, t: 1, sens: -1 }, { qui: 'carne', x: 0.64, y: 0.9, t: 1, sens: -1 }], dit: [{ qui: 'zeff', texte: 'Un trou dans le toit. Un pont en trois morceaux. Quarante assiettes. ... Et mon restaurant. Bon. On est quittes.' }, { qui: 'patty', texte: 'ON OUVRE À MIDI !' }, { choeur: 'baratie_victoire', combien: 2 }] },
-    ] },
-    baratie_adieu: { titre: 'La pire soupe du monde', ile: 'baratie', plans: [
-      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.25, 0.5, 0.62, 1.4], musique: 'taverne', acteurs: [{ qui: 'patty', x: 0.62, y: 0.87, t: 1, sens: -1, saute: 200 }, { qui: 'carne', x: 0.71, y: 0.89, t: 1, sens: -1, saute: 460 }, { qui: 'zeff', x: 0.82, y: 0.88, t: 1.05, sens: -1 }, { qui: 'prince', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'capitaine', x: 0.28, y: 0.89, t: 1 }],
-        dit: [{ qui: 'patty', texte: 'POUAH ! Qui a fait cette soupe ? C\'est de l\'eau de vaisselle !' }, { qui: 'carne', texte: 'De l\'eau de vaisselle SALE !' }, { qui: 'prince', texte: 'C\'est moi. Comme tous les matins depuis neuf ans.' }, { qui: 'zeff', texte: 'Infecte. J\'ai jeté la mienne. Va apprendre ton métier ailleurs.' }, 'Il a dit « jeté ». Ce mot-là, dans cette bouche-là. Le jeune homme devient tout blanc, et il sort sans rien dire.'] },
-      { fond: 'baratie_salle', vue: [0.62, 0.62, 1.5, 0.66, 0.64, 1.7], enchaine: true, musique: 'village', son: 'porte', acteurs: [{ qui: 'patty', x: 0.62, y: 0.87, t: 1, sens: 1 }, { qui: 'carne', x: 0.71, y: 0.89, t: 1 }, { qui: 'zeff', x: 0.82, y: 0.88, t: 1.05, sens: -1 }, { qui: 'capitaine', x: 0.48, y: 0.89, t: 1 }],
-        dit: ['La porte claque. Personne ne parle. Puis toutes les cuillères replongent en même temps.', { qui: 'carne', texte: '... Elle est à pleurer.' }, { qui: 'patty', texte: 'Il en reste ? Il en reste, chef ?' }, { qui: 'zeff', texte: 'Plus bas. Il est derrière la porte. Il écoute. Il a toujours écouté aux portes.' }] },
-      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.25, 0.6, 0.62, 1.4], teinte: ['#ffb070', 0.12], musique: 'souvenir', acteurs: [{ qui: 'zeff', x: 0.2, y: 0.87, t: 1.05 }, { qui: 'patty', x: 0.31, y: 0.89, t: 1 }, { qui: 'carne', x: 0.4, y: 0.87, t: 1 }, { qui: 'prince', x: 0.56, y: 0.89, t: 1.02, va: { x: 0.72, ms: 3000 } }, { qui: 'capitaine', x: 0.86, y: 0.91, t: 1, sens: -1 }], attend: 2400,
-        dit: ['Un sac sur l\'épaule. Pas un mot. Les cuisiniers regardent tous leurs chaussures.', { qui: 'zeff', texte: 'Sanji.' }, { qui: 'zeff', texte: '... Couvre-toi, la nuit. Il fait froid, en mer.' }, 'Il s\'arrête. Il ne se retourne pas. Ses épaules, si.'] },
-      { fond: 'baratie_pont', vue: [0.55, 0.66, 1.6, 0.6, 0.68, 1.9], teinte: ['#ffb070', 0.12], enchaine: true, musique: 'epopee', secousse: 200, acteurs: [{ qui: 'zeff', x: 0.2, y: 0.87, t: 1.05 }, { qui: 'patty', x: 0.36, y: 0.89, t: 1, tremble: true }, { qui: 'carne', x: 0.44, y: 0.87, t: 1, tremble: true }, { qui: 'prince', x: 0.66, y: 0.89, t: 1.02, sens: -1, pose: 'ko' }, { qui: 'capitaine', x: 0.86, y: 0.91, t: 1, sens: -1 }],
-        dit: ['Il est à genoux, le front contre les planches.', { qui: 'prince', texte: 'CHEF ! Neuf ans que vous me nourrissez ! Neuf ans que je vous réponds de travers ! Je n\'ai jamais dit MERCI ! Alors... MERCI ! POUR TOUT !' }, { qui: 'patty', texte: 'TU VAS NOUS MANQUER, SALE GOSSE !' }, { qui: 'carne', texte: 'C\'EST LES OIGNONS ! ON A TOUS ÉPLUCHÉ DES OIGNONS !' }, { qui: 'zeff', texte: 'Bande d\'idiots. Un homme, ça s\'en va sans faire de bruit.' }, 'Il a dit ça en regardant le ciel. Pour que rien ne coule.', { choeur: 'baratie_adieu', combien: 2 }] },
-      { fond: 'soir', vue: [0.5, 0.56, 1.05, 0.55, 0.56, 1.2], musique: 'mer', son: 'voile', barques: [{ x: 0.34, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.56, ms: 20000 } }], dit: ['Une chaloupe, une voile rayée, et cent kilos de provisions. Derrière, le poisson devient tout petit. Il a laissé une lumière à la cuisine.', { choeur: 'baratie_depart', combien: 2 }] },
-      { fond: 'noir', duree: 3000, carton: ['Cap à l\'est', 'Là où personne ne sourit'], son: 'orage' },
-    ] },
-    // --- Arlong Park ------------------------------------------------------------------------------------------
-    arlong_arrivee: { titre: 'La vache qui en voulait', ile: 'semaphore', quand: 'semaphore:arrivee', plans: [
-      { fond: 'mer', vue: [0.5, 0.56, 1, 0.52, 0.56, 1.15], duree: 3600, carton: ['Arlong Park', 'Chapitre 5'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 12000 } }] },
-      { fond: 'mer', vue: [0.55, 0.52, 1.1, 0.58, 0.52, 1.25], enchaine: true, musique: 'gardien', secousse: 900, sons: [[200, 'seisme'], [1300, 'cri']], effets: [{ type: 'fumee', x: 0.82, y: 0.74, de: 200, ms: 1600, t: 2 }], barques: [{ x: 0.36, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'] }], acteurs: [{ qui: 'momoo', x: 0.82, y: 1.25, t: 1.5, sens: -1, va: { x: 0.8, y: 0.86, de: 200, ms: 1300, lineaire: true } }], attend: 1700,
-        dit: ['La mer se soulève, et une vache en sort. Une vache grande comme un village, avec des nageoires et un anneau dans le nez.', { qui: 'prince', texte: 'Elle regarde mon ragoût. ... Personne ne bouge. Je m\'en occupe. On ne fait pas attendre une bête qui a faim.' }] },
-      { fond: 'mer', vue: [0.58, 0.52, 1.25], enchaine: true, duree: 2600, sons: [[700, 'coup'], [900, 'cri'], [1700, 'plouf']], effets: [{ type: 'impact', x: 0.74, y: 0.52, de: 690, ms: 600, t: 2 }, { type: 'flash', de: 690, ms: 300 }], barques: [{ x: 0.36, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'] }], acteurs: [{ qui: 'momoo', x: 0.8, y: 0.86, t: 1.5, sens: -1, va: { x: 0.9, y: 0.92, de: 700, ms: 900, pose: 'touche', puis: 'ko' } }] },
-      { fond: 'mer', vue: [0.5, 0.54, 1, 0.52, 0.54, 1.1], enchaine: true, musique: 'abordage', dit: ['Elle a goûté le ragoût. Puis elle a essayé de goûter le cuisinier. Elle ne recommencera pas.', 'Une corde, un anneau, une bosse : et voilà la chaloupe qui file vers l\'est, tirée par une vache très pressée de rentrer chez elle.', { choeur: 'arlong_arrivee', combien: 2 }], barques: [{ x: 0.24, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.36, ms: 9000 } }], acteurs: [{ qui: 'momoo', x: 0.72, y: 0.9, t: 1.2, sens: 1, va: { x: 0.86, ms: 9000, lineaire: true } }] },
-      { fond: 'arlong_parc', vue: [0.47, 0.72, 1.7, 0.47, 0.46, 1.02], glisse: 6500, musique: 'grotte', attend: 3000, dit: ['Une tour, au bout de l\'île. Cinq étages, un toit bleu, et le nez d\'une bête planté au sommet, comme un drapeau.', 'Quelque part là-dedans, une lampe est allumée. Il fait grand jour. Quelqu\'un dessine.'] },
-    ] },
-    arlong_taxe: { titre: 'Le prix de respirer', ile: 'semaphore', plans: [
-      { fond: 'arlong_place', vue: [0.5, 0.6, 1.2, 0.52, 0.62, 1.4], musique: 'gardien', son: 'pas', acteurs: [{ qui: 'genzo', x: 0.42, y: 0.86, t: 1 }, { qui: 'rondin', x: 0.3, y: 0.84, t: 1 }, { qui: 'amandine', x: 0.22, y: 0.87, t: 1 }, { qui: 'arlong', x: 0.92, y: 0.88, t: 1.2, sens: -1, va: { x: 0.62, ms: 2200, sens: -1 } }, { qui: 'chew', x: 1, y: 0.86, t: 1.05, sens: -1, va: { x: 0.74, ms: 2300, sens: -1 } }, { qui: 'poisson2', x: 1.08, y: 0.89, t: 1.05, sens: -1, va: { x: 0.83, ms: 2400, sens: -1 } }], attend: 2300,
-        dit: ['Les volets se ferment, un par un. Les oiseaux se taisent. Le sol tremble un peu.', { qui: 'arlong', texte: 'Shahaha ! Mes chers humains. Quelle belle journée pour être en vie. Ce n\'est pas gratuit, hélas.' }, { qui: 'arlong', texte: 'Ils ont tous payé. C\'est bien. Mais toi, gendarme... On a trouvé un sabre, chez toi. Un SABRE. Pour quoi faire ? Couper du pain ?' }] },
-      { fond: 'arlong_place', vue: [0.52, 0.62, 1.4, 0.52, 0.62, 1.7], enchaine: true, secousse: 200, son: 'coup', acteurs: [{ qui: 'genzo', x: 0.53, y: 0.76, t: 1, tremble: true, pose: 'touche' }, { qui: 'rondin', x: 0.3, y: 0.84, t: 1 }, { qui: 'amandine', x: 0.22, y: 0.87, t: 1 }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, pose: 'attaque' }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }],
-        dit: ['Il le soulève par le col, d\'une seule main, sans y penser, comme on prend une chaise.', { qui: 'arlong', texte: 'Posséder une arme, c\'est vouloir tuer quelqu\'un. Donc me tuer, MOI. À Gosa aussi, ils ont voulu discuter. Tu as vu Gosa ?' }, { qui: 'genzo', texte: 'Ne bougez pas, vous autres... Ne faites... rien... On a tenu huit ans. On peut tenir... encore...' }] },
-      { fond: 'arlong_place', vue: [0.52, 0.6, 1.3], enchaine: true, duree: 2800, sons: [[300, 'tir'], [620, 'feu']], secousse: 640, effets: [{ type: 'boulet', x: 0.1, y: 0.7, x2: 0.63, y2: 0.52, arc: 0.12, de: 280, ms: 340, r: 3 }, { type: 'explosion', x: 0.63, y: 0.52, de: 620, ms: 900, t: 0.9 }, { type: 'fumee', x: 0.63, y: 0.52, de: 700, ms: 1900, t: 1 }], acteurs: [{ qui: 'equipe:1|capitaine', x: 0.08, y: 0.9, t: 1.02, poses: [[200, 'attaque'], [900, 'attente']] }, { qui: 'genzo', x: 0.53, y: 0.76, t: 1, va: { x: 0.44, y: 0.87, de: 650, ms: 400, pose: 'touche', puis: 'ko' } }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, poses: [[0, 'attaque'], [640, 'touche'], [1500, 'attente']] }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }] },
-      { fond: 'arlong_place', vue: [0.5, 0.6, 1.25], enchaine: true, acteurs: [{ qui: 'equipe:1|capitaine', x: 0.14, y: 0.9, t: 1.02 }, { qui: 'genzo', x: 0.42, y: 0.87, t: 1, pose: 'ko' }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, tremble: true }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }],
-        dit: ['Un tir est parti de derrière le puits. Arlong n\'a pas une égratignure. Mais il a de la suie sur le nez. Son nez, c\'est un sujet délicat.', { qui: 'arlong', texte: 'QUI. A. FAIT. ÇA. ... Un humain a levé la main sur MOI ? Je vais retourner ce village comme une CRÊPE !' }, { qui: 'chew', texte: 'Patron ! Calmez-vous ! Si vous cassez tout, il n\'y aura plus personne pour payer le mois prochain ! Pensez à l\'argent !' }] },
-      { fond: 'arlong_place', vue: [0.56, 0.6, 1.3, 0.6, 0.62, 1.6], enchaine: true, si: ['!chef:nami'], musique: 'grotte', acteurs: [{ qui: 'genzo', x: 0.36, y: 0.87, t: 1 }, { qui: 'capitaine', x: 0.22, y: 0.89, t: 1.02 }, { qui: 'nami', x: 0.58, y: 0.87, t: 1, sens: -1 }, { qui: 'arlong', x: 0.72, y: 0.88, t: 1.2, sens: 1, va: { x: 0.95, de: 600, ms: 9000 } }],
-        dit: ['Une fille passe entre eux, un rouleau de cartes sous le bras. Elle ne regarde personne. Sur son épaule, le même dessin que sur leur drapeau.', { qui: 'nami', texte: 'Tu perds ton temps, Arlong. Ce ne sont que des touristes. ... Quoi ? Je vous connais, moi ? Non. Rentrez chez vous.' }, 'Les villageois crachent par terre sur son passage. Elle sourit. C\'est un sourire très bien fait. Il ne manque que les yeux.', { choeur: 'arlong_taxe', combien: 2 }] },
-      { fond: 'arlong_place', vue: [0.56, 0.6, 1.3, 0.5, 0.62, 1.6], enchaine: true, si: ['chef:nami'], musique: 'grotte', acteurs: [{ qui: 'genzo', x: 0.32, y: 0.87, t: 1 }, { qui: 'capitaine', x: 0.48, y: 0.87, t: 1.02 }, { qui: 'arlong', x: 0.66, y: 0.88, t: 1.2, sens: -1 }],
-        dit: [{ qui: 'arlong', texte: 'Tiens. Ma petite navigatrice est rentrée. Avec des amis ? Shahaha ! Tu leur as dit combien ils valaient, au moins ?' }, { qui: 'nami', texte: 'Ce sont des touristes. Je les plume, et je les renvoie. J\'ai bientôt fini, Arlong. Cent millions. Tu te souviens de ta promesse ?' }, { qui: 'arlong', texte: 'Je préférerais mourir que de trahir une promesse d\'argent, tu le sais bien.' }, 'Tu souris. C\'est un sourire que tu connais par cœur. Il ne te sert qu\'ici.', { choeur: 'arlong_taxe', combien: 2 }] },
-    ] },
-    arlong_bellmere: { titre: 'Trois bonshommes qui se tiennent la main', ile: 'semaphore', film: { nom: 'bellmere', morceaux: [[0, 64.1]] }, plans: [
-      { fond: 'noir', duree: 2600, carton: ['Il y a dix-huit ans', 'Une ville en flammes, sous la pluie'], son: 'orage' },
-      { fond: 'tempete', vue: [0.5, 0.56, 1.1, 0.5, 0.6, 1.5], ambiance: ['souvenir', 'pluie'], musique: 'souvenir', sons: [[500, 'orage']], barques: [{ x: 0.5, y: 0.82, t: 0.8, monte: ['petite_nojiko', 'bellmere'], voile: 'nue' }], dit: ['Une soldate de la Marine était couchée dans la boue. Elle avait décidé que c\'était fini. Et puis une petite fille de trois ans est passée.', 'Elle portait un bébé. Un bébé qui riait. En pleine bataille. La soldate s\'est relevée, elle a pris les deux, et elle a ramé jusque chez elle.'] },
-      { fond: 'arlong_verger', vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], ambiance: ['souvenir'], musique: 'village', acteurs: [{ qui: 'bellmere', x: 0.5, y: 0.88, t: 1.02, sens: -1 }, { qui: 'petite_nojiko', x: 0.62, y: 0.82, t: 1, sens: -1 }, { qui: 'petite_nami', x: 0.38, y: 0.82, t: 1, saute: 600 }],
-        dit: [{ qui: 'petite_nami', texte: 'Regarde, Bell-mère ! J\'ai dessiné toute l\'île ! De mémoire ! Un jour, je dessinerai la carte du monde ENTIER !' }, { qui: 'bellmere', texte: 'Il ne manque même pas une crique... Tu es un génie ! ... Et ce livre de navigation, là, sous ton pull, tu l\'as PAYÉ, ton génie ?' }, 'On mangeait des mandarines le matin, des mandarines à midi, et elle, elle disait qu\'elle était au régime.'] },
-      { fond: 'arlong_verger', vue: [0.5, 0.64, 1.4, 0.44, 0.66, 1.7], ambiance: ['souvenir'], enchaine: true, acteurs: [{ qui: 'bellmere', x: 0.5, y: 0.88, t: 1.02, sens: -1 }, { qui: 'petite_nojiko', x: 0.62, y: 0.82, t: 1, sens: -1 }, { qui: 'petite_nami', x: 0.38, y: 0.82, t: 1, tremble: true }],
-        dit: [{ qui: 'petite_nami', texte: 'J\'en ai marre d\'être pauvre ! T\'es même pas ma vraie maman ! J\'aurais dû être trouvée par des gens RICHES !' }, 'La gifle est partie toute seule. La petite aussi. Elle a couru jusqu\'au village, chez Genzo.', { qui: 'bellmere', texte: 'Nojiko... Va la chercher, tu veux ? Dis-lui que ce soir, je fais un VRAI repas. J\'ai vendu mon beau manteau.' }] },
-      { fond: 'noir', duree: 2600, carton: ['Le même soir', 'Un drapeau à la scie entre dans la baie'], son: 'cloche', musique: 'gardien' },
-      { fond: 'arlong_verger', vue: [0.5, 0.62, 1.3, 0.52, 0.64, 1.5], ambiance: ['souvenir'], teinte: ['#3a2450', 0.32], acteurs: [{ qui: 'bellmere', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'arlong', x: 0.62, y: 0.89, t: 1.2, sens: -1 }, { qui: 'poisson1', x: 0.76, y: 0.87, t: 1.05, sens: -1 }],
-        dit: [{ qui: 'arlong', texte: 'Cent mille berrys par adulte. Cinquante mille par enfant. Celui qui ne paie pas meurt. C\'est simple, un humain doit pouvoir comprendre.' }, 'Elle avait cent mille berrys. Tout juste. De quoi payer pour elle. Personne ne savait qu\'il y avait deux enfants. Genzo a menti. Le village a menti.', { qui: 'arlong', texte: 'Tu vis donc seule, humaine ? Alors c\'est bon. Le compte y est.' }, 'Il lui suffisait de dire oui.'] },
-      { fond: 'arlong_verger', vue: [0.44, 0.68, 1.8, 0.42, 0.7, 2.1], ambiance: ['souvenir'], teinte: ['#3a2450', 0.32], enchaine: true, musique: 'titre', acteurs: [{ qui: 'bellmere', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'arlong', x: 0.62, y: 0.89, t: 1.2, sens: -1 }],
-        dit: [{ qui: 'bellmere', texte: 'Non. L\'argent, c\'est pour mes filles. Les deux. ... Il n\'y en a pas pour moi.' }, { qui: 'bellmere', texte: 'Je ne peux pas dire que je n\'ai pas de famille. C\'est idiot, hein ? Même pour rire, même pour vivre. Je suis leur mère. Je n\'ai rien réussi d\'autre.' }, 'Les petites ont surgi de derrière la maison. Elle a eu le temps de les prendre toutes les deux dans ses bras.', { qui: 'bellmere', texte: 'Écoutez-moi bien. Soyez fortes, même quand c\'est moche. Soyez drôles. Il se passera de belles choses, si vous vivez. Je vous aime.' }] },
-      { filme: true, fond: 'noir', duree: 2400, sons: [[500, 'tir']], effets: [{ type: 'flash', de: 480, ms: 500 }], musique: 'souvenir' },
-      { fond: 'arlong_verger', vue: [0.55, 0.62, 1.4], ambiance: ['souvenir', 'petales'], teinte: ['#3a2450', 0.4], acteurs: [{ qui: 'petite_nojiko', x: 0.38, y: 0.82, t: 1, tremble: true }, { qui: 'petite_nami', x: 0.52, y: 0.82, t: 1, tremble: true }, { qui: 'arlong', x: 0.7, y: 0.89, t: 1.2, sens: -1 }],
-        dit: ['Un papier est tombé de la poche de la petite. Arlong l\'a ramassé. Il a cessé de rire.', { qui: 'arlong', texte: 'C\'est TOI qui as dessiné ça ? Quel gâchis, dans des mains d\'humaine. Emmenez-la. Elle dessinera pour nous.' }, 'Elle avait huit ans. Dans la tour, elle a fait un marché : cent millions de berrys, et il lui rendrait le village.', { qui: 'petite_nami', texte: 'Cent millions. J\'y arriverai. Je ne pleurerai plus. Je ne demanderai jamais, jamais d\'aide à personne.' }] },
-      { fond: 'arlong_cap', vue: [0.42, 0.62, 1.2, 0.42, 0.64, 1.5], musique: 'titre', acteurs: [{ qui: 'nojiko', x: 0.55, y: 0.92, t: 1.02, sens: -1 }, { qui: 'capitaine', x: 0.68, y: 0.93, t: 1.02, sens: -1 }],
-        dit: [{ qui: 'nojiko', texte: 'Voilà. Elle a volé des pirates pendant huit ans. Elle a dormi dehors. Elle s\'est recousue toute seule. Il ne lui manque que sept millions.' }, { qui: 'nojiko', texte: 'Le village sait tout. Je le leur ai dit. Ils font semblant de la haïr. Parce que si elle savait qu\'on l\'attend, elle n\'aurait plus jamais le droit de s\'enfuir.' }, 'Le vent fait rouler une mandarine dans l\'herbe. Tu la ramasses. Tu la reposes à sa place, bien droite.', { choeur: 'arlong_bellmere', combien: 2 }] },
-    ] },
-    arlong_nezumi: { titre: 'Quatre-vingt-treize millions', ile: 'semaphore', plans: [
-      { fond: 'arlong_trou', vue: [0.5, 0.62, 1.25, 0.5, 0.64, 1.4], musique: 'gardien', son: 'pas', acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'soldat1', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'soldat2', x: 0.82, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'capitaine', x: 0.16, y: 0.88, t: 1.02 }],
-        dit: [{ qui: 'nojiko', texte: 'NE TOUCHEZ PAS À CET ARBRE ! Vous êtes la Marine ! Vous êtes censés être... Personne ne vous a dit combien. PERSONNE ! Qui vous a dit combien ?' }, { qui: 'nezumi', texte: 'Tchi tchi tchi ! Quatre-vingt-treize millions, au billet près ! Un informateur très précis. Un grand monsieur, avec une scie au milieu de la figure.' }] },
-      { fond: 'arlong_trou', vue: [0.44, 0.64, 1.5], enchaine: true, musique: 'grotte', si: ['!chef:nami'], acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'nami', x: 0.08, y: 0.88, t: 1, va: { x: 0.42, ms: 1100 } }, { qui: 'capitaine', x: 0.2, y: 0.88, t: 1.02 }], attend: 1100,
-        dit: [{ qui: 'nami', texte: 'Il a... il a PROMIS. Il ne casse jamais une promesse d\'argent. Il l\'a dit. Huit ans, il l\'a dit. Il l\'a...' }, 'Elle comprend au milieu de la phrase. Il n\'a rien cassé. Il a envoyé quelqu\'un d\'autre. Demain, il dira qu\'il lui manque cent millions.', 'Elle part en courant. Tu ne savais pas qu\'on pouvait courir en étant aussi seule.'] },
-      { fond: 'arlong_trou', vue: [0.44, 0.64, 1.5], enchaine: true, musique: 'grotte', si: ['chef:nami'], acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'capitaine', x: 0.42, y: 0.88, t: 1.02, tremble: true }],
-        dit: [{ qui: 'nami', texte: 'Il a... il a PROMIS. Il ne casse jamais une promesse d\'argent. Il l\'a dit. Huit ans, il l\'a dit. Il l\'a...' }, 'Tu comprends au milieu de la phrase. Il n\'a rien cassé. Il a envoyé quelqu\'un d\'autre. Demain, il te dira qu\'il manque cent millions.'] },
-      { fond: 'arlong_trou', vue: [0.6, 0.64, 1.5], enchaine: true, acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: 1, va: { x: 1.1, de: 900, ms: 5000 } }, { qui: 'soldat1', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'soldat2', x: 0.82, y: 0.84, t: 1, sens: -1 }, { qui: 'soldat3', x: 0.64, y: 0.88, t: 1, sens: -1 }], dit: [{ qui: 'nezumi', texte: 'Le coffre est au bateau ! Vous autres, retenez-moi ces voyous ! Et ramassez-moi quelques mandarines, tant que vous y êtes !' }, { choeur: 'arlong_nezumi', combien: 2 }] },
-    ] },
-    arlong_aide: { titre: 'Il suffisait de demander', ile: 'semaphore', plans: [
-      { fond: 'arlong_soir', vue: [0.5, 0.58, 1.2, 0.5, 0.6, 1.35], musique: 'souvenir', si: ['!chef:nami'], acteurs: [{ qui: 'genzo', x: 0.62, y: 0.85, t: 1, sens: 1, va: { x: 0.95, de: 1800, ms: 3000 } }, { qui: 'rondin', x: 0.7, y: 0.87, t: 1, va: { x: 1.05, de: 1800, ms: 3000 } }, { qui: 'amandine', x: 0.56, y: 0.88, t: 1, va: { x: 0.98, de: 1900, ms: 3300 } }, { qui: 'nami', x: 0.36, y: 0.88, t: 1 }],
-        dit: [{ qui: 'nami', texte: 'Attendez ! Encore un peu ! Je vais recommencer ! Cent millions, ce n\'est rien, je sais comment faire maintenant ! Laissez-moi juste RECOMMENCER !' }, { qui: 'genzo', texte: 'C\'est fini, petite. Tu t\'es battue pour nous pendant huit ans. Ce soir, c\'est notre tour. Pars. Tu es libre. ... Et souris, un peu.' }, 'Ils passent à côté d\'elle, un par un, avec des fourches et des poêles. Chacun lui touche la tête. Elle ne peut pas les arrêter.'] },
-      { fond: 'arlong_soir', vue: [0.5, 0.58, 1.2, 0.5, 0.6, 1.35], musique: 'souvenir', si: ['chef:nami'], acteurs: [{ qui: 'genzo', x: 0.62, y: 0.85, t: 1, sens: 1, va: { x: 0.95, de: 1800, ms: 3000 } }, { qui: 'rondin', x: 0.7, y: 0.87, t: 1, va: { x: 1.05, de: 1800, ms: 3000 } }, { qui: 'amandine', x: 0.56, y: 0.88, t: 1, va: { x: 0.98, de: 1900, ms: 3300 } }, { qui: 'capitaine', x: 0.36, y: 0.88, t: 1.02 }],
-        dit: [{ qui: 'nami', texte: 'Attendez ! Encore un peu ! Je vais recommencer ! Cent millions, ce n\'est rien, je sais comment faire maintenant !' }, { qui: 'genzo', texte: 'C\'est fini, petite. Tu t\'es battue pour nous pendant huit ans. Ce soir, c\'est notre tour. Pars. Tu es libre. ... Et souris, un peu.' }, 'Ils passent à côté de toi, un par un, avec des fourches et des poêles. Chacun te touche la tête. Tu ne peux pas les arrêter.'] },
-      { fond: 'arlong_soir', vue: [0.4, 0.62, 1.6, 0.38, 0.62, 2], enchaine: true, si: ['!chef:nami'], acteurs: [{ qui: 'nami', x: 0.36, y: 0.8, t: 1, pose: 'ko', tremble: true }, { qui: 'capitaine', x: 0.12, y: 0.8, t: 1.02, va: { x: 0.25, de: 2500, ms: 2400 } }],
-        dit: ['La place est vide. Elle est à genoux. Elle griffe la marque sur son épaule, encore et encore, comme si on pouvait l\'enlever.', { qui: 'nami', texte: 'Arlong... Arlong... ARLONG !' }, 'Quelqu\'un lui attrape le poignet. Doucement. C\'est toi.', { qui: 'nami', texte: 'Qu\'est-ce que tu fais encore là ? Je t\'ai dit de partir ! Tu ne sais rien ! Ça ne te regarde pas ! VA-T\'EN !' }, 'Tu ne réponds pas. Tu ne pars pas non plus.'] },
-      { fond: 'arlong_soir', vue: [0.32, 0.62, 2, 0.32, 0.62, 2.4], enchaine: true, si: ['!chef:nami'], musique: 'epopee', acteurs: [{ qui: 'nami', x: 0.36, y: 0.8, t: 1, pose: 'ko', sens: -1, tremble: true }, { qui: 'capitaine', x: 0.25, y: 0.8, t: 1.02 }], attend: 1200,
-        dit: ['Le vent tombe. Ses épaules aussi. Il lui faut très longtemps pour trouver le mot. Elle ne l\'a pas dit depuis ses huit ans.', { qui: 'nami', texte: '... Aide-moi.' }, 'Tu poses sur sa tête ce que tu as de plus précieux au monde. Et tu te retournes vers la route.', { qui: 'capitaine', texte: 'Il suffisait de demander.' }] },
-      { fond: 'arlong_soir', vue: [0.4, 0.62, 1.6, 0.38, 0.62, 2], enchaine: true, si: ['chef:nami'], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.8, t: 1.02, pose: 'ko', tremble: true }, { qui: 'equipe:1', x: 0.12, y: 0.8, t: 1.02, va: { x: 0.25, de: 2500, ms: 2400 } }],
-        dit: ['La place est vide. Tu es à genoux. Tu griffes la marque sur ton épaule, encore et encore, comme si on pouvait l\'enlever.', 'Quelqu\'un t\'attrape le poignet. Doucement. Ton équipage est là. Tout entier. Personne n\'est parti. Tu leur avais pourtant ordonné de partir.', { qui: 'nami', texte: 'C\'est un ordre du capitaine ! Allez-vous-en ! Vous ne savez rien ! VOUS NE SAVEZ RIEN !' }, 'Ils ne répondent pas. Ils ne partent pas non plus.'] },
-      { fond: 'arlong_soir', vue: [0.32, 0.62, 2, 0.32, 0.62, 2.4], enchaine: true, si: ['chef:nami'], musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.8, t: 1.02, pose: 'ko', sens: -1, tremble: true }, { qui: 'equipe:1', x: 0.25, y: 0.8, t: 1.02 }], attend: 1200,
-        dit: ['Le vent tombe. Tes épaules aussi. Il te faut très longtemps pour trouver le mot. Tu ne l\'as pas dit depuis tes huit ans.', { qui: 'nami', texte: '... Aidez-moi.' }, 'Personne ne sourit. Personne ne se moque. Ils se tournent tous ensemble vers la route.', { qui: 'equipe:1|zoro', texte: 'Il suffisait de demander, capitaine.' }] },
-      { fond: 'arlong_soir', vue: [0.5, 0.6, 1.2, 0.5, 0.58, 1.5], son: 'lame', acteurs: [{ qui: 'equipe:3', x: 0.28, y: 0.93, t: 1.05 }, { qui: 'equipe:1', x: 0.42, y: 0.95, t: 1.08 }, { qui: 'capitaine', x: 0.56, y: 0.95, t: 1.12 }, { qui: 'equipe:2', x: 0.7, y: 0.93, t: 1.05 }], musique: 'epopee', attend: 900, dit: [{ choeur: 'arlong_aide', combien: 3 }] },
-      { fond: 'arlong_gosa', vue: [0.3, 0.6, 1.25, 0.62, 0.6, 1.25], enchaine: true, duree: 5200, musique: 'epopee', carton: ['Cap sur Arlong Park', ''], son: 'pas', acteurs: [{ qui: 'equipe:3', x: 0.02, y: 0.88, t: 1, va: { x: 0.52, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'equipe:2', x: 0.1, y: 0.9, t: 1, va: { x: 0.6, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'equipe:1', x: 0.18, y: 0.87, t: 1.02, va: { x: 0.68, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'capitaine', x: 0.27, y: 0.89, t: 1.05, va: { x: 0.77, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'chabo', x: 0.86, y: 0.86, t: 1, sens: -1 }] },
-      { fond: 'arlong_bas', vue: [0.5, 0.62, 1.3], duree: 3000, secousse: 700, musique: 'gardien', sons: [[640, 'seisme'], [700, 'cristal']], effets: [{ type: 'explosion', x: 0.14, y: 0.76, de: 640, ms: 1000, t: 1.6 }, { type: 'fumee', x: 0.14, y: 0.76, de: 760, ms: 2200, t: 2 }], acteurs: [{ qui: 'capitaine', x: -0.1, y: 0.86, t: 1.05, va: { x: 0.22, de: 1300, ms: 900 } }, { qui: 'arlong', x: 0.72, y: 0.86, t: 1.2, sens: -1 }, { qui: 'kuroobi', x: 0.58, y: 0.84, t: 1.1, sens: -1 }, { qui: 'chew', x: 0.84, y: 0.88, t: 1.05, sens: -1 }] },
-      { fond: 'arlong_bas', vue: [0.45, 0.62, 1.4, 0.4, 0.64, 1.6], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.26, y: 0.86, t: 1.05 }, { qui: 'arlong', x: 0.72, y: 0.86, t: 1.2, sens: -1 }, { qui: 'kuroobi', x: 0.58, y: 0.84, t: 1.1, sens: -1 }, { qui: 'chew', x: 0.84, y: 0.88, t: 1.05, sens: -1 }], dit: ['Le portail d\'Arlong Park n\'existe plus.', { qui: 'capitaine', texte: 'Lequel d\'entre vous est Arlong ?' }, { qui: 'arlong', texte: 'C\'est moi. Et toi, tu es quoi ?' }, { qui: 'capitaine', texte: 'Quelqu\'un qui est très, très en colère.' }] },
-    ] },
-    arlong_cartes: { titre: 'Une fenêtre ouverte', ile: 'semaphore', plans: [
-      { fond: 'arlong_cartes', vue: [0.55, 0.52, 1.7, 0.5, 0.5, 1.2], musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.3, y: 0.86, t: 1.04 }], attend: 1200, dit: ['La plume pèse à peine. Tu la reposes. Tu regardes la chaise, la lampe, les murs. Huit ans de murs.', 'En bas, une voix rit : « Tu comprends, maintenant ? Aucun humain ne peut l\'utiliser mieux que moi ! »', 'L\'utiliser. Il a dit : l\'UTILISER.'] },
-      { fond: 'arlong_cartes', vue: [0.5, 0.55, 1.2], enchaine: true, duree: 3000, musique: 'combat', secousse: 600, sons: [[560, 'coup'], [700, 'cristal'], [1300, 'seisme'], [2000, 'cristal']], effets: [{ type: 'impact', x: 0.5, y: 0.6, de: 560, ms: 600, t: 2 }, { type: 'explosion', x: 0.5, y: 0.35, de: 700, ms: 900, t: 1.4 }, { type: 'impact', x: 0.24, y: 0.5, de: 1300, ms: 500, t: 1.6 }, { type: 'impact', x: 0.78, y: 0.5, de: 1950, ms: 500, t: 1.6 }, { type: 'fumee', x: 0.5, y: 0.6, de: 800, ms: 2200, t: 2.4 }, { type: 'flash', de: 1950, ms: 400 }], acteurs: [{ qui: 'capitaine', x: 0.3, y: 0.86, t: 1.04, va: { x: 0.46, ms: 520 }, poses: [[520, 'attaque'], [1200, 'attente'], [1250, 'attaque'], [1800, 'attente'], [1880, 'attaque'], [2500, 'attente']] }] },
-      { fond: 'arlong_parc', vue: [0.47, 0.4, 1.7, 0.47, 0.5, 1.3], secousse: 300, son: 'cristal', ambiance: ['petales'], effets: [{ type: 'fumee', x: 0.47, y: 0.32, ms: 2600, t: 1.4 }, { type: 'explosion', x: 0.47, y: 0.32, ms: 900, t: 1 }, { type: 'boulet', x: 0.47, y: 0.32, x2: 0.62, y2: 0.95, arc: 0.12, de: 100, ms: 1300, r: 8 }], attend: 1300, dit: ['Un bureau sort par la fenêtre du quatrième. Puis une armoire. Puis des milliers de cartes, qui descendent en tournant comme des feuilles.', { si: ['!chef:nami'], qui: 'nami', texte: '... Merci.' }, { si: ['chef:nami'], texte: 'Toutes les nuits, pendant huit ans, tu as rêvé de cette fenêtre. Elle s\'ouvre très bien, finalement.' }, { qui: 'arlong', texte: 'MES CARTES !' }, { choeur: 'arlong_cartes', combien: 2 }] },
-    ] },
-    arlong_victoire: { titre: 'La tour', ile: 'semaphore', quand: 'semaphore:victoire', plans: [
-      { fond: 'arlong_parc', vue: [0.47, 0.42, 1.5, 0.47, 0.46, 1.1], duree: 3600, musique: 'gardien', secousse: 500, sons: [[400, 'coup'], [900, 'seisme'], [1900, 'seisme'], [2700, 'seisme']], effets: [{ type: 'impact', x: 0.47, y: 0.26, de: 400, ms: 700, t: 2 }, { type: 'fumee', x: 0.47, y: 0.3, de: 700, ms: 2800, t: 1.6 }, { type: 'explosion', x: 0.45, y: 0.44, de: 1200, ms: 900, t: 1.2 }, { type: 'explosion', x: 0.5, y: 0.6, de: 1800, ms: 900, t: 1.4 }, { type: 'fumee', x: 0.47, y: 0.7, de: 1700, ms: 1900, t: 3 }, { type: 'flash', de: 2900, ms: 700 }] },
-      { fond: 'arlong_ruine', vue: [0.5, 0.5, 1.1, 0.5, 0.5, 1.2], ambiance: ['petales'], effets: [{ type: 'fumee', x: 0.5, y: 0.6, ms: 3600, t: 3.4 }, { type: 'fumee', x: 0.3, y: 0.7, ms: 3000, t: 2.4 }, { type: 'fumee', x: 0.7, y: 0.7, ms: 3200, t: 2.4 }], musique: 'grotte', attend: 2800, dit: ['La poussière met longtemps à retomber. Personne ne respire. Le village entier est derrière le mur, avec ses fourches et ses casseroles.', 'Puis quelque chose bouge, tout en haut des décombres.'] },
-      { fond: 'arlong_ruine', vue: [0.52, 0.42, 1.6, 0.52, 0.42, 1.9], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.52, y: 0.5, t: 0.92 }], si: ['!chef:nami'], attend: 900, dit: [{ qui: 'capitaine', texte: 'NAMI !' }, { qui: 'capitaine', texte: 'TU ES DES NÔTRES ! ... C\'EST TOUT ! C\'EST TOUT CE QUE JE VOULAIS DIRE !' }] },
-      { fond: 'arlong_ruine', vue: [0.52, 0.42, 1.6, 0.52, 0.42, 1.9], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.52, y: 0.5, t: 0.92 }], si: ['chef:nami'], attend: 900, dit: ['Tu es debout sur ce qui reste de ta chambre. On voit la mer. On la voit de tous les côtés.', { qui: 'equipe:1|zoro', texte: 'CAPITAINE ! REVENEZ PARMI NOUS, MAINTENANT ! ... S\'IL VOUS PLAÎT !' }] },
-      { fond: 'arlong_ruine', vue: [0.45, 0.62, 1.4, 0.42, 0.64, 1.8], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'nami', x: 0.4, y: 0.86, t: 1, tremble: true }, { qui: 'nojiko', x: 0.28, y: 0.87, t: 1 }, { qui: 'genzo', x: 0.56, y: 0.86, t: 1, sens: -1 }, { qui: 'chabo', x: 0.66, y: 0.88, t: 1, sens: -1, saute: 300 }],
-        dit: [{ si: ['!chef:nami'], qui: 'nami', texte: '... OUI !' }, { si: ['chef:nami'], qui: 'nami', texte: '... J\'ARRIVE !' }, 'C\'est à ce moment-là que le village a compris qu\'il pouvait crier. Il ne savait plus très bien comment on fait. Il a vite retrouvé.', { qui: 'genzo', texte: 'ARLONG PARK EST TOMBÉ !' }, { choeur: 'arlong_victoire', combien: 3 }] },
-    ] },
-    arlong_depart: { titre: 'La voleuse', ile: 'semaphore', plans: [
-      { fond: 'arlong_cap', vue: [0.42, 0.62, 1.3, 0.4, 0.64, 1.7], musique: 'grotte', acteurs: [{ qui: 'nami', x: 0.52, y: 0.92, t: 1.02, sens: -1 }], dit: ['Au petit matin, quelqu\'un est monté sur le cap, tout seul, avec une mandarine.', { qui: 'nami', texte: 'Coucou, Bell-mère. Je m\'en vais. Pour de vrai, cette fois. Avec des idiots. Tu les adorerais.' }, { qui: 'nami', texte: 'Je vais la dessiner, ma carte du monde. ... Et je mange bien. Et je n\'ai pas volé ce livre. Enfin. Pas CELUI-LÀ.' }] },
-      { fond: 'arlong_place', vue: [0.3, 0.6, 1.2, 0.68, 0.6, 1.2], musique: 'village', glisse: 5600, attend: 2800, acteurs: [{ qui: 'rondin', x: 0.3, y: 0.83, t: 1 }, { qui: 'amandine', x: 0.42, y: 0.84, t: 1 }, { qui: 'chabo', x: 0.54, y: 0.83, t: 1, saute: 500 }, { qui: 'nako', x: 0.65, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.76, y: 0.83, t: 1, sens: -1 }, { qui: 'nami', x: 0.02, y: 0.92, t: 1.05, va: { x: 0.98, ms: 5400, pose: 'course', lineaire: true } }],
-        dit: [{ qui: 'nami', texte: 'LARGUEZ LES AMARRES !' }, 'Tout le village s\'est rassemblé pour lui dire au revoir. Il y avait des fleurs, des discours, des mouchoirs. Elle passe au milieu en courant. Sans un mot. Sans un regard.', { qui: 'rondin', texte: 'Elle ne dit même pas merci ? Elle ne dit même pas adieu ?' }] },
-      { fond: 'mer', vue: [0.5, 0.52, 1.1, 0.55, 0.54, 1.3], musique: 'titre', son: 'voile', barques: [{ navire: 'sien', x: 0.44, y: 0.82, t: 1.15, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine', 'nami'], va: { x: 0.56, ms: 16000 } }],
-        dit: ['Un grand saut, un pied sur la rambarde. Elle se retourne. Elle soulève son pull d\'un doigt. Il en tombe un portefeuille. Puis deux. Puis quarante.', { qui: 'nami', texte: 'Portez-vous bien, tout le monde !' }, { qui: 'genzo', texte: 'MON PORTEFEUILLE ! SALE GAMINE ! REVIENS QUAND TU VEUX ! TU NOUS ENTENDS ? QUAND TU VEUX !' }, 'Sur son épaule, la marque n\'est plus là. À la place, il y a un moulinet, et une mandarine.', { choeur: 'arlong_depart', combien: 3 }] },
-      { fond: 'arlong_cap', vue: [0.4, 0.66, 1.5, 0.4, 0.68, 1.8], ambiance: ['petales'], musique: 'grotte', acteurs: [{ qui: 'genzo', x: 0.54, y: 0.92, t: 1.02, sens: -1 }], dit: [{ qui: 'genzo', texte: 'Tu as vu ça, Bell-mère ? Elle a RI. ... Tiens. Je te laisse le moulinet. Je n\'en ai plus besoin.' }] },
-      { fond: 'noir', avis: true, musique: 'victoire', son: 'cloche', dit: ['Le lendemain, une mouette laisse tomber un journal sur le pont. Entre deux pages, il y a une feuille. Il y a ta tête dessus.', { choeur: 'arlong_prime', combien: 3 }] },
-      { fond: 'noir', duree: 3000, carton: ['Cap sur Loguetown', 'La ville où tout a commencé, la ville où tout a fini'], son: 'orage' },
-    ] },
-    // --- Loguetown --------------------------------------------------------------------------------------------
-    logue_arrivee: { titre: 'La ville du début et de la fin', ile: 'lanterne', quand: 'lanterne:arrivee', plans: [
-      { fond: 'mer', vue: [0.5, 0.52, 1, 0.55, 0.52, 1.12], duree: 3600, carton: ['Loguetown', 'Chapitre 6'], musique: 'mer', son: 'voile', barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.05, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.52, ms: 12000 } }] },
-      { fond: 'logue_port', vue: [0.3, 0.62, 1.4, 0.66, 0.5, 1.25], glisse: 9000, musique: 'village', attend: 1200, dit: ['Une ville comme les autres, à première vue. Des mouettes, des cordages, une dame qui étend son linge.', 'Mais c\'est ici qu\'un gamin est né, un jour, dans une rue sans nom. Et c\'est ici qu\'on l\'a tué, quand il était devenu le Roi des pirates.', 'On l\'appelle la ville du début et de la fin. Pour ceux qui partent sur Grand Line, c\'est surtout le dernier endroit où acheter des chaussettes.'] },
-      { fond: 'logue_port', vue: [0.5, 0.66, 1.5, 0.52, 0.66, 1.65], acteurs: [...bande(0.44, 0.86), { qui: 'prince', x: 0.56, y: 0.86, t: 1.02, sens: -1 }, { qui: 'nami', x: 0.65, y: 0.87, t: 1, sens: -1 }],
-        dit: [{ choeur: 'logue_arrivee', combien: 3 }, 'Chacun part de son côté, une liste à la main. Rendez-vous au bateau, avant l\'orage.', 'Toi, tu n\'as pas de liste. Il n\'y a qu\'une seule chose que tu veuilles voir, ici. Elle est tout en haut de la ville.'] },
-    ] },
-    logue_kitetsu: { titre: 'Une chance contre une malédiction', ile: 'lanterne', plans: [
-      { fond: 'logue_boutique', vue: [0.5, 0.6, 1.3, 0.52, 0.62, 1.5], musique: 'grotte', son: 'lame', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.56, y: 0.86, t: 1, sens: -1 }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1 }],
-        dit: [{ qui: 'tashigi', texte: 'Attendez... Cette garde. Ce fil, en flammes. Je l\'ai déjà lue, celle-là. Page cent douze... Sandai Kitetsu ! C\'est un GRAND sabre ! Il vaut un MILLION !' }, { qui: 'tashigi', texte: 'Monsieur Ipponmatsu ! Vous la vendez cinquante mille ? Dans un TONNEAU ?' }, { qui: 'ipponmatsu', texte: 'Non ! Reposez ça ! Je ne la vends pas ! ... Elle est maudite. Tous les Kitetsu le sont. Tous ceux qui les ont portés sont morts, et pas dans leur lit.' }, { qui: 'ipponmatsu', texte: 'Je voudrais m\'en débarrasser. Mais j\'ai peur qu\'elle le prenne mal.' }] },
-      { fond: 'logue_boutique', vue: [0.4, 0.62, 1.9, 0.4, 0.62, 2.2], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.56, y: 0.86, t: 1, sens: -1 }], dit: [{ qui: 'style:lame|equipe:1|capitaine', texte: 'Maudite, hein. Je le savais. Elle me l\'a dit dès que je l\'ai touchée.' }, { qui: 'style:lame|equipe:1|capitaine', texte: 'Ma chance, ou sa malédiction. On va voir laquelle est la plus forte. Si je perds un bras, c\'est que je n\'allais pas bien loin.' }, { qui: 'tashigi', texte: 'Qu\'est-ce que vous... NON ! NE FAITES PAS ÇA ! ELLE COUPE VRAIMENT !' }] },
-      { fond: 'logue_boutique', vue: [0.4, 0.5, 1.5, 0.4, 0.56, 1.7], enchaine: true, duree: 3400, musique: 'grotte', secousse: 2300, sons: [[100, 'vent'], [900, 'lame'], [1700, 'lame'], [2280, 'coup']], effets: [{ type: 'sabre', x: 0.34, y: 0.62, x2: 0.45, y2: 0.8, arc: 0.5, tours: 4, de: 100, ms: 2200 }, { type: 'impact', x: 0.45, y: 0.84, de: 2280, ms: 600, t: 1 }], acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.58, y: 0.86, t: 1, sens: -1, tremble: true }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1, tremble: true }] },
-      { fond: 'logue_boutique', vue: [0.5, 0.6, 1.4], enchaine: true, musique: 'titre', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.57, y: 0.8, t: 1, sens: -1, pose: 'ko' }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1, tremble: true }],
-        dit: ['La lame a tourné autour du bras. Un tour. Deux tours. Sans toucher un poil. Puis elle s\'est plantée dans le plancher, jusqu\'à la garde, comme dans du beurre.', { qui: 'style:lame|equipe:1|capitaine', texte: 'Je la prends.' }, { qui: 'ipponmatsu', texte: 'Attendez... ATTENDEZ ! Ne bougez pas ! Ma femme ! Où est la clé du coffre ?' }, { qui: 'ipponmatsu', texte: 'Voici Yubashiri. La plus belle lame de la maison, celle de ma famille. Prenez-la. Gratuitement. On ne ment pas à quelqu\'un comme vous, et moi, j\'ai menti dès « bienvenue ».' }, { choeur: 'logue_kitetsu', combien: 2 }] },
-    ] },
-    logue_smoker: { titre: 'Un pantalon affamé', ile: 'lanterne', plans: [
-      { fond: 'logue_place', vue: [0.46, 0.62, 1.3, 0.52, 0.62, 1.5], duree: 2600, musique: 'gardien', sons: [[1300, 'plouf']], secousse: 1300, acteurs: [{ qui: 'smoker', x: 0.6, y: 0.87, t: 1.12, sens: -1 }, { qui: 'lili', x: 0.1, y: 0.88, t: 1, va: { x: 0.53, ms: 1300, pose: 'course' } }] },
-      { fond: 'logue_place', vue: [0.55, 0.64, 1.6, 0.56, 0.64, 1.8], enchaine: true, acteurs: [{ qui: 'smoker', x: 0.6, y: 0.86, t: 1.12, sens: -1 }, { qui: 'lili', x: 0.51, y: 0.82, t: 1, tremble: true }],
-        dit: ['Fraise et vanille, sur un pantalon de capitaine. La place entière s\'arrête de respirer. Un soldat ferme les yeux. La petite n\'arrive même pas à pleurer.', 'Smoker regarde son pantalon. Il regarde la petite. Il se baisse, très lentement, jusqu\'à ce que son nez soit à la hauteur du sien.', { qui: 'smoker', texte: 'Désolé, petite. Mon pantalon avait faim.' }, { qui: 'smoker', texte: 'Tiens. La prochaine fois, prends-en cinq boules. Comme ça, il en restera pour toi.' }] },
-      { fond: 'logue_place', vue: [0.45, 0.62, 1.4, 0.45, 0.62, 1.6], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.32, y: 0.88, t: 1.04 }, { qui: 'smoker', x: 0.6, y: 0.86, t: 1.12, sens: -1 }, { qui: 'soldat1', x: 0.98, y: 0.86, t: 1, sens: -1, va: { x: 0.74, de: 3000, ms: 1200, pose: 'course' } }],
-        dit: [{ qui: 'smoker', texte: 'Et toi, là. Tu regardes l\'échafaud depuis ce matin. Tu ne l\'as pas quitté des yeux, même quand la glace est partie.' }, { qui: 'soldat1', texte: 'Capitaine ! Des individus louches, au port ! Un type avec un nez rouge ! On ferme les portes de la ville ?' }, { qui: 'smoker', texte: 'Laisse-les entrer. On entre comme on veut, à Loguetown. C\'est pour en sortir que ça se complique.' }, 'La fumée passe devant son visage. Quand elle se dissipe, il est déjà loin. Tu n\'as pas entendu ses pas.', { choeur: 'logue_smoker', combien: 2 }] },
-    ] },
-    logue_echafaud: { titre: 'Celui qui souriait', ile: 'lanterne', plans: [
-      { fond: 'logue_orage', vue: [0.5, 0.6, 1, 0.5, 0.42, 1.5], glisse: 7000, musique: 'titre', son: 'vent', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }], attend: 1800, dit: ['Dix-huit barreaux. En haut, le vent sent la pluie. On voit toute la ville. Derrière la ville, la mer. Et derrière la mer, une ligne sombre, là où la carte s\'arrête.', 'C\'est donc ça qu\'il regardait.', { qui: 'capitaine', texte: 'LE ROI DES PIRATES, ÇA VA ÊTRE MOI !' }, 'Tu ne l\'as pas dit très fort. Enfin, si. Toute la place s\'est retournée.'] },
-      { fond: 'logue_orage', vue: [0.5, 0.7, 1.5, 0.52, 0.7, 1.7], musique: 'gardien', acteurs: [{ qui: 'alvida_lisse', x: 0.54, y: 0.88, t: 1.06, sens: -1 }, { qui: 'badaud', x: 0.36, y: 0.88, t: 1 }, { qui: 'passante', x: 0.7, y: 0.87, t: 1, sens: -1 }],
-        dit: [{ qui: 'alvida_lisse', texte: 'Tu ne me reconnais pas ? C\'est vexant. Tu es la première personne au monde à m\'avoir frappée. J\'en ai été toute retournée.' }, { qui: 'badaud', texte: 'Qu\'elle est belle ! Mais qui est-ce ?' }, { qui: 'alvida_lisse', texte: 'Alvida. Un petit fruit du démon, et plus rien n\'accroche sur ma peau. Ni les coups, ni les taches de rousseur. Je cherchais quelqu\'un à ta hauteur. Et je ne suis pas venue seule.' }] },
-      ...execution('buggy', ['!chef:buggy']), ...execution('alvida_lisse', ['chef:buggy']),
-      { fond: 'logue_orage', vue: [0.5, 0.72, 1.35, 0.56, 0.72, 1.45], musique: 'abordage', son: 'pas', foule: 9, acteurs: [{ qui: 'equipe:2', x: -0.06, y: 0.8, t: 1, va: { x: 0.3, ms: 1500, pose: 'course' } }, { qui: 'equipe:1', x: 0.02, y: 0.82, t: 1.04, va: { x: 0.4, ms: 1500, pose: 'course' } }, { qui: 'clown1', x: 0.56, y: 0.81, t: 1, sens: -1 }, { qui: 'clown2', x: 0.65, y: 0.8, t: 1, sens: -1 }, { qui: 'clown1', x: 0.74, y: 0.82, t: 1, sens: -1 }],
-        dit: ['Au bout de la place, quelqu\'un a crié ton nom. Ils arrivent en courant. Ils sont trop loin. Il y a cent clowns entre eux et toi.', { choeur: 'logue_echafaud', combien: 2 }] },
-      { fond: 'logue_orage', vue: [0.5, 0.42, 2.2, 0.5, 0.42, 2.7], glisse: 7000, musique: 'grotte', ambiance: ['pluie'], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }], attend: 1200, dit: ['La lame se lève. Le bruit de la place s\'éteint, d\'un coup, comme une bougie. La première goutte de pluie tombe sur ta joue.', 'Tu les regardes courir. Ils sont beaux, quand ils courent comme ça.', { qui: 'capitaine', texte: 'Désolé, vous tous. Je crois que je vais mourir.' }, 'Et {capitaine} sourit.'] },
-      { fond: 'logue_echafaud', vue: [0.5, 0.42, 2.7], duree: 1700, musique: 'souvenir', ambiance: ['souvenir', 'pluie'], acteurs: [{ qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }] },
-      { fond: 'logue_place', vue: [0.6, 0.6, 2, 0.6, 0.6, 2.3], teinte: ['#0c1220', 0.45], ambiance: ['pluie'], acteurs: [{ qui: 'smoker', x: 0.6, y: 0.87, t: 1.12, sens: -1 }], dit: [{ qui: 'smoker', texte: 'Ce sourire... Non. Pas DEUX fois. Pas au même endroit.' }] },
-      { fond: 'logue_orage', vue: [0.5, 0.45, 1.3], duree: 2600, secousse: 700, sons: [[300, 'lame'], [620, 'orage'], [700, 'tir'], [1300, 'seisme']], ambiance: ['pluie'], effets: [{ type: 'foudre', x: 0.52, y: 0.36, de: 600, ms: 900, t: 2 }, { type: 'flash', de: 600, ms: 900 }, { type: 'explosion', x: 0.52, y: 0.4, de: 700, ms: 1200, t: 2 }, { type: 'flash', de: 1500, ms: 1100 }], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }] },
-      { fond: 'logue_brise', vue: [0.5, 0.56, 1.1, 0.5, 0.64, 1.4], glisse: 5000, ambiance: ['pluie', 'braises'], musique: 'epopee', effets: [{ type: 'fumee', x: 0.5, y: 0.6, ms: 3600, t: 3 }], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.86, t: 1.06, apparait: 1500 }], attend: 2600,
-        dit: ['Un éclair. Un seul. Au milieu de tout ce ciel, il a choisi cette lame-là.', 'L\'échafaud du Roi s\'est couché en deux, doucement, comme un vieux chien. Dans la fumée, quelqu\'un marche. Quelqu\'un ramasse ses affaires, et les époussette.', { qui: 'capitaine', texte: 'Ah ah ! Je suis en vie. C\'est toujours ça de gagné !' }, { choeur: 'logue_foudre', combien: 2 }, { qui: 'smoker', texte: 'FERMEZ LE PORT ! Toutes les issues ! Cette personne-là ne doit PAS prendre la mer ! JAMAIS !' }] },
-    ] },
-    logue_dragon: { titre: 'Le vent se lève', ile: 'lanterne', quand: 'lanterne:victoire', film: [{ si: ['chef:luffy'], nom: 'dragon', morceaux: [[0.3, 54.4]] }, { nom: 'dragon', morceaux: [[17.7, 27.9], [30.7, 39.6], [42.9, 54.4]] }], plans: [ // l'extrait montre Luffy : en entier seulement si c'est lui le capitaine
-      { fond: 'logue_quai', vue: [0.48, 0.64, 1.4, 0.48, 0.64, 1.6], musique: 'gardien', ambiance: ['pluie'], effets: [{ type: 'fumee', x: 0.42, y: 0.78, ms: 5200, t: 2 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.79, t: 1.04, pose: 'ko' }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: -1, pose: 'attaque' }], attend: 900,
-        dit: ['Tu as tenu. Longtemps. Plus longtemps que tous les autres. Mais on ne se tient pas debout contre un nuage.', { qui: 'smoker', texte: 'Trente millions... Tu valais plus que ça. C\'est fini. Tu rentres dans une cellule, et le monde continue de tourner.' }] },
-      { filme: true, fond: 'logue_quai', vue: [0.5, 0.62, 1.5, 0.54, 0.62, 1.7], enchaine: true, musique: 'grotte', ambiance: ['pluie'], son: 'orage', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.79, t: 1.04, pose: 'ko' }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: 1 }, { qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1, apparait: 700 }], attend: 1600,
-        dit: ['Une main s\'est posée sur son arme. Il n\'y avait personne derrière lui, une seconde plus tôt.', { qui: 'smoker', texte: '... TOI ? Le monde entier veut ta tête !' }, { qui: 'dragon', texte: 'Le monde peut attendre. Il attend déjà quelqu\'un d\'autre, et tu lui barres la route.' }] },
-      { fond: 'logue_quai', vue: [0.5, 0.6, 1.2], enchaine: true, duree: 3200, musique: 'abordage', ambiance: ['pluie', 'petales'], secousse: 500, sons: [[200, 'vent'], [700, 'seisme'], [1500, 'vent']], effets: [{ type: 'flash', de: 420, ms: 500 }, { type: 'anneau', x: 0.66, y: 0.7, de: 420, ms: 1200, t: 3 }, { type: 'anneau', x: 0.66, y: 0.7, de: 900, ms: 1400, t: 4 }, { type: 'fumee', x: 0.4, y: 0.7, de: 500, ms: 2400, t: 3 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.86, t: 1.04, va: { x: 0.05, y: 0.7, de: 520, ms: 1500, pose: 'touche' } }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: 1, va: { x: -0.3, y: 0.5, de: 450, ms: 1100, pose: 'touche' } }, { qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1 }] },
-      { fond: 'logue_quai', vue: [0.62, 0.6, 1.7, 0.64, 0.6, 2], enchaine: true, musique: 'titre', ambiance: ['pluie'], acteurs: [{ qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1 }], dit: ['Les tonneaux, les tuiles, les soldats, tout s\'est envolé d\'un coup. Un vent pareil n\'a pas de nom. Il en a eu un, une fois. On l\'a rayé des cartes.', { qui: 'dragon', texte: 'Un équipage de pirates, hein ? ... Bien. Va jusqu\'au bout. Si c\'est ta route, personne n\'a le droit de l\'arrêter.' }] },
-      { fond: 'logue_depart', vue: [0.3, 0.66, 1.3, 0.62, 0.62, 1.3], glisse: 5200, musique: 'abordage', ambiance: ['pluie'], son: 'pas', acteurs: [{ qui: 'equipe:2', x: -0.02, y: 0.84, t: 1, va: { x: 0.5, ms: 4200, pose: 'course', lineaire: true } }, { qui: 'equipe:1', x: 0.05, y: 0.86, t: 1, va: { x: 0.57, ms: 4200, pose: 'course', lineaire: true } }, { qui: 'capitaine', x: 0.13, y: 0.85, t: 1.04, va: { x: 0.64, ms: 4200, pose: 'course', lineaire: true } }], attend: 1800, dit: [{ choeur: 'logue_dragon', combien: 3 }] },
-      { fond: 'logue_quai', vue: [0.42, 0.62, 1.5, 0.42, 0.62, 1.7], musique: 'grotte', ambiance: ['pluie'], acteurs: [{ qui: 'smoker', x: 0.4, y: 0.86, t: 1.12 }, { qui: 'tashigi', x: 0.54, y: 0.87, t: 1, sens: -1 }],
-        dit: [{ qui: 'smoker', texte: 'Tashigi. Prépare un navire. On part sur Grand Line.' }, { qui: 'tashigi', texte: 'Mais... capitaine ! Vos ordres sont de garder cette ville ! Qu\'est-ce que je dis au quartier général ?' }, { qui: 'smoker', texte: 'Que j\'ai laissé sortir quelqu\'un. Et que je vais le rechercher.' }] },
-    ] },
-    logue_promesses: { titre: 'Un pied sur le tonneau', ile: 'lanterne', plans: [
-      { fond: 'tempete', vue: [0.5, 0.52, 1, 0.56, 0.52, 1.15], musique: 'abordage', ambiance: ['pluie'], sons: [[400, 'orage']], effets: [{ type: 'foudre', x: 0.16, y: 0.5, de: 400, ms: 600, t: 1.2 }, { type: 'lueur', x: 0.94, y: 0.5, de: 1400, ms: 60000 }], barques: [{ navire: 'sien', x: 0.4, y: 0.82, t: 1.1, monte: ['prince', 'nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.5, ms: 14000 } }], attend: 1600,
-        dit: ['Des vagues hautes comme des maisons. Derrière, Loguetown n\'est déjà plus qu\'une tache. Devant, au ras de l\'eau, une petite lumière s\'allume, s\'éteint, s\'allume.', { si: NAMI_EST_LA, qui: 'nami', texte: 'Le phare guide ! Au bout de cette lumière, c\'est l\'entrée de Grand Line ! ... Qu\'est-ce qu\'on fait ? On y va VRAIMENT ? Dans un orage pareil ?' }, { qui: 'prince', texte: 'Pour un grand jour comme celui-ci, il faut une cérémonie. Quelqu\'un a un tonneau ?' }] },
-      { fond: 'merry_pont', teinte: ['#0a1626', 0.42], vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], glisse: 9000, musique: 'epopee', ambiance: ['pluie'], son: 'coup', acteurs: [{ qui: 'equipe:3', x: 0.2, y: 0.85, t: 1 }, { qui: 'equipe:2', x: 0.29, y: 0.88, t: 1.02 }, { qui: 'equipe:1', x: 0.38, y: 0.87, t: 1.04 }, { qui: 'nami', x: 0.62, y: 0.87, t: 1.02, sens: -1, si: NAMI_EST_LA }, { qui: 'prince', x: 0.72, y: 0.88, t: 1.04, sens: -1 }],
-        dit: ['Le vieux tonneau d\'Honorine roule jusqu\'au milieu du pont. Quelqu\'un pose un pied dessus. Puis quelqu\'un d\'autre. Personne n\'a donné d\'ordre.', { choeur: 'reves', combien: 5 }] },
-      { fond: 'merry_pont', teinte: ['#0a1626', 0.42], vue: [0.44, 0.62, 1.7, 0.44, 0.62, 2.1], enchaine: true, glisse: 6000, musique: 'epopee', ambiance: ['pluie'], acteurs: [{ qui: 'equipe:1', x: 0.3, y: 0.87, t: 1.04 }, { qui: 'capitaine', x: 0.41, y: 0.86, t: 1.08 }, { qui: 'prince', x: 0.66, y: 0.88, t: 1.04, sens: -1 }], attend: 700, dit: ['Il ne reste que toi. Ils te regardent. La pluie tombe dans le tonneau et fait un bruit de tambour.', { qui: 'capitaine', texte: 'Moi ? Vous le savez déjà. ... LE ROI DES PIRATES, CE SERA MOI !' }] },
-      { fond: 'tempete', vue: [0.5, 0.52, 1.1, 0.62, 0.5, 1.4], enchaine: true, duree: 4600, musique: 'victoire', secousse: 300, sons: [[200, 'canon'], [900, 'orage']], carton: ['VERS GRAND LINE !', 'Fin de la saga East Blue'], effets: [{ type: 'lueur', x: 0.9, y: 0.48, ms: 60000 }, { type: 'foudre', x: 0.2, y: 0.5, de: 900, ms: 600, t: 1.2 }], barques: [{ navire: 'sien', x: 0.42, y: 0.82, t: 1.1, monte: ['prince', 'nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.66, ms: 6000 } }] },
-      { fond: 'aube', vue: [0.5, 0.56, 1.3, 0.5, 0.58, 1.6], glisse: 7000, musique: 'mer', si: ['!avec:shanks'], barques: [{ x: 0.5, y: 0.8, t: 0.95, monte: ['shanks'] }], dit: ['Très loin de là, sur une autre mer, quelqu\'un déplie une affiche. Il la regarde longtemps. Puis il éclate de rire, et il réveille tout son équipage.', { qui: 'shanks', texte: 'Debout, vous autres ! On fête quelque chose ! ... Enfin. Tu arrives.' }] },
-      { fond: 'noir', duree: 3200, carton: ['À suivre', 'Une montagne, et un fleuve qui la remonte'], son: 'vent' },
-    ] },
-  };
-
-  return { ROLES, SCENES };
-})();
-if (typeof module !== 'undefined') module.exports = SAGA_EAST_BLUE;
 

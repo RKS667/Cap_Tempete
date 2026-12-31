@@ -3253,6 +3253,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .mobile :is(.hud, .ile-hud, .theatre-plateau) { --p: calc(1px / var(--e)); --g: calc(var(--x0) + var(--enc-g) / var(--e)); --d: calc(var(--x0) + var(--enc-d) / var(--e)); --ha: calc(var(--y0) + var(--m)); --ba: calc(var(--y0) - var(--m)); --sol: calc(var(--ba) + min(var(--enc-b), 12px) / var(--e)); }
 
 .mobile :is(.ile-hud, .theatre-plateau) { --ha: var(--y0); --ba: var(--y0); } /* une ile ne remonte pas : la camera suit deja le capitaine */
+.mobile .theatre-plateau { --ha: max(0px, var(--y0)); --ba: max(0px, var(--y0)); } /* une scene rogne ce qui depasse d'elle : sur tablette, la boite de dialogue ne descend pas dans la bande libre, elle y perdait ses dernieres lignes */
 
 /* --- combat, en haut : l'elan, la file des tours, les reglages --- */
 .mobile .hud-haut { top: calc(var(--ha) + 8px); }

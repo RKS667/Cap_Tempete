@@ -52,6 +52,36 @@ var PARTITIONS_ARCS = (function () {
       jeux: { harpe: { v: 'harpe', egrene: '0.12.1', centre: 57, f: 0.24, p: -0.3 }, boite: { v: 'boite', egrene: '3..4..', centre: 62, f: 0.1, p: 0.4 }, basse: { v: 'basse', basse: 'R.....', f: 0.24 }, nappe: { v: 'choeur', plaque: 'x.....', centre: 60, f: 0.08, p: 0.15 }, lit: { v: 'cordes', plaque: 'x.....', centre: 57, f: 0.08, p: -0.15 } },
       forme: [{ partie: 'A', chant: [['boite', 0.4]], avec: ['harpe'] }, { partie: 'A', chant: [['violon', 0.32]], avec: ['harpe', 'basse', 'boite'] }, { partie: 'B', chant: [['flute', 0.32]], seconde: ['violon', 0.14], avec: ['harpe', 'basse', 'nappe', 'lit'] }],
     },
+    // Le grand mystere : les pierres, le rire de Roger, ce que l'on a efface. Le meme air a chaque fois que l'histoire y revient.
+    enigme: {
+      tempo: 62, pas: 6, temps: 3,
+      parties: {
+        A: { chant: 'E4:1 B4:2 G5:3 | F#5:3 D5:2 B4:1 | E4:1 C5:2 G5:3 | F#5:2 D#5:1 B4:3 | E4:1 B4:2 G5:3 | A5:3 E5:2 C5:1 | F#5:2 E5:1 D#5:3 | E5:4 -:2', accords: 'Em | Bm | C | B | Em | Am | B | Em' },
+        B: { chant: 'C5:3 G5:2 E5:1 | D5:3 A4:3 | B4:2 D5:1 G5:3 | F#5:4 D#5:2 | E5:3 C5:2 G4:1 | A5:3 F#5:2 D5:1 | G5:2 F#5:1 B4:3 | B4:4 -:2', accords: 'C | D | G | B | C | D | Em | B' },
+      },
+      jeux: { harpe: { v: 'harpe', egrene: '0.1.2.', centre: 52, f: 0.22, p: -0.3 }, goutte: { v: 'celesta', egrene: '....4.', centre: 66, f: 0.1, p: 0.4 }, basse: { v: 'basse', basse: 'R.....', f: 0.26 }, nappe: { v: 'choeur', plaque: 'x.....', centre: 55, f: 0.08, p: 0.15 }, lit: { v: 'cordes', plaque: 'x.....', centre: 52, f: 0.07, p: -0.15 } },
+      forme: [{ partie: 'A', chant: [['celesta', 0.34]], avec: ['harpe'] }, { partie: 'A', chant: [['shakuhachi', 0.3]], avec: ['harpe', 'basse', 'goutte', 'nappe'] }, { partie: 'B', chant: [['violon', 0.28]], seconde: ['cors', 0.1], avec: ['harpe', 'basse', 'nappe', 'lit'] }, { partie: 'A', chant: [['celesta', 0.26], ['cors', 0.16]], avec: ['harpe', 'goutte', 'basse', 'lit'] }],
+    },
+    // On chuchote, on guette, quelqu'un ment : le danger qui n'a pas encore frappe.
+    complot: {
+      tempo: 92, pas: 8, temps: 4,
+      parties: {
+        A: { chant: 'D4:2 F4:1 A4:3 -:2 | Bb4:2 A4:1 F4:1 D4:3 -:1 | G4:2 Bb4:1 D5:3 -:2 | C#5:2 E5:1 C#5:1 A4:4 | D5:2 A4:1 F4:3 -:2 | Bb4:2 D5:1 F5:3 -:2 | E5:2 D5:1 C#5:1 A4:2 E4:2 | D4:5 -:3', accords: 'Dm | Bb | Gm | A | Dm | Bb | A | Dm' },
+        B: { chant: 'F4:2 C5:2 A4:4 | E4:2 G4:2 C5:4 | D5:2 Bb4:1 G4:1 D5:4 | C#5:3 A4:1 E5:4 | F5:2 D5:2 A4:4 | G5:2 D5:2 Bb4:4 | A4:2 C#5:2 E5:4 | A4:6 -:2', accords: 'F | C | Gm | A | Dm | Gm | A | A' },
+      },
+      jeux: { pas: { v: 'marimba', egrene: '0.1.2.1.', centre: 50, f: 0.2, p: 0.3 }, archets: { v: 'archets', plaque: '..x...x.', centre: 55, f: 0.1, p: -0.35 }, basse: { v: 'basse', basse: 'R..R..q.', f: 0.36 }, bois: { v: 'bois', frappe: 'x..x..x.', f: 0.09, p: 0.45 }, peau: { v: 'cadre', frappe: 'X.....x.', f: 0.18 }, lit: { v: 'cordes', plaque: 'x.......', centre: 50, f: 0.08, p: 0.15 } },
+      forme: [{ partie: 'A', chant: [['marimba', 0.36]], avec: ['basse', 'bois'] }, { partie: 'A', chant: [['cors', 0.26]], avec: ['pas', 'basse', 'bois', 'peau'] }, { partie: 'B', chant: [['violon', 0.28]], seconde: ['cors', 0.12], avec: ['archets', 'basse', 'peau', 'lit'] }, { partie: 'A', chant: [['marimba', 0.3], ['violon', 0.14]], avec: ['archets', 'pas', 'basse', 'bois', 'peau', 'lit'] }],
+    },
+    // Une main tendue, une promesse, le jour qui se leve : la joie, sans les tambours.
+    espoir: {
+      tempo: 76, pas: 6, temps: 3,
+      parties: {
+        A: { chant: 'C5:2 F5:1 A5:3 | G5:2 E5:1 C5:3 | D5:2 F5:1 A5:2 F5:1 | F5:3 D5:3 | C5:2 F5:1 A5:2 C6:1 | C6:3 G5:3 | D5:2 F5:1 E5:2 G5:1 | F5:5 -:1', accords: 'F | C | Dm | Bb | F | C | Bb,C | F' },
+        B: { chant: 'A5:3 F5:2 D5:1 | D5:2 F5:1 Bb5:3 | A5:2 G5:1 F5:3 | E5:3 G5:3 | F5:2 D5:1 A4:3 | Bb4:2 D5:1 G5:3 | A5:2 F5:1 D5:3 | G5:3 E5:2 C5:1', accords: 'Dm | Bb | F | C | Dm | Gm | Dm | C' },
+      },
+      jeux: { harpe: { v: 'harpe', egrene: '0.12.1', centre: 57, f: 0.22, p: -0.3 }, houle: { v: 'archets', egrene: '012321', centre: 57, f: 0.1, p: 0.35 }, basse: { v: 'basse', basse: 'R..q..', f: 0.32 }, lit: { v: 'cordes', plaque: 'x.....', centre: 60, f: 0.09, p: 0.15 }, peau: { v: 'cadre', frappe: 'X..x..', f: 0.12 } },
+      forme: [{ partie: 'A', chant: [['flute', 0.34]], avec: ['harpe'] }, { partie: 'A', chant: [['violon', 0.32]], avec: ['harpe', 'basse', 'lit'] }, { partie: 'B', chant: [['accordeon', 0.26]], seconde: ['violon', 0.14], avec: ['harpe', 'houle', 'basse', 'lit', 'peau'] }, { partie: 'A', force: 1.05, chant: [['violon', 0.28], ['cors', 0.2]], seconde: ['flute', 0.14], avec: ['harpe', 'houle', 'basse', 'lit', 'peau'] }],
+    },
 
     // --- les grands lieux ------------------------------------------------------------------
     // Skypiea : au-dessus des nuages, personne ne marche tout a fait par terre.

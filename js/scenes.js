@@ -5,8 +5,8 @@ var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   'use strict';
 
   // --- les roles : chaque arc a les siens ------------------------------------------------
-  /** Les noms de role que deux arcs donnent a des gens differents : « garde », « captif »... Un personnage du jeu, lui, s'ecrit partout pareil. */
-  function partages() { const vus = {}; paquets.forEach((q) => Object.entries(q.ROLES).forEach(([cle, r]) => { (vus[cle] = vus[cle] || new Set()).add(JSON.stringify(r)); })); return new Set(Object.keys(vus).filter((cle) => vus[cle].size > 1)); }
+  /** Les noms de role que deux arcs donnent a des gens differents : « garde », « captif »... Un role qui prend le nom d'un perso du jeu pour en jouer un autre (« dragon » : Kaido change en dragon) ne sort pas de son arc non plus. */
+  function partages() { const vus = {}; paquets.forEach((q) => Object.entries(q.ROLES).forEach(([cle, r]) => { (vus[cle] = vus[cle] || new Set()).add(JSON.stringify(r)); })); const usurpe = (cle) => Boolean(D.PERSOS[cle]) && [...vus[cle]].some((r) => ![undefined, cle].includes(JSON.parse(r).perso)); return new Set(Object.keys(vus).filter((cle) => vus[cle].size > 1 || usurpe(cle))); }
   /** Un arc dont les roles partages portent son numero (« captif@0 »), dans ses ROLES et partout ou ses scenes les citent : sinon le dernier arc charge prendrait la place des autres. */
   function distinguer(q, n, communs) {
     const sien = (cle) => (communs.has(cle) && Object.hasOwn(q.ROLES, cle) ? `${cle}@${n}` : cle), role = (t) => t.split('|').map(sien).join('|');
@@ -19,18 +19,18 @@ var SCENES = (function (D, P, RECIT, CHOEUR, PRIME, N, FLOTTE, paquets) {
   // --- la distribution ----------------------------------------------------------------
   /**
    * Qui tient ce role, pour cette partie : « capitaine », « equipe:1 » (son premier second), « style:lame » (le premier sabreur de l'equipe), un habitant ou un perso.
-   * « style:lame|capitaine » : le premier qui existe. Rien si la place est vide.
+   * « renfort:lame », « renfort:yamato » : pareil, mais jamais le capitaine. « style:lame|capitaine » : le premier qui existe. Rien si la place est vide.
    */
   function tenir(p, role) {
     for (const r of role.split('|')) {
-      const [genre, valeur] = r.split(':'), qui = genre === 'capitaine' ? p.equipe[0] : genre === 'equipe' ? p.equipe[Number(valeur)] : genre === 'style' ? p.equipe.find((id) => D.PERSOS[id].style === valeur) : ROLES[r] || D.PERSOS[r] ? r : undefined;
+      const [genre, valeur] = r.split(':'), qui = genre === 'capitaine' ? p.equipe[0] : genre === 'equipe' ? p.equipe[Number(valeur)] : genre === 'style' ? p.equipe.find((id) => D.PERSOS[id].style === valeur) : genre === 'renfort' ? p.equipe.slice(1).find((id) => id === valeur || D.PERSOS[id].style === valeur) : ROLES[r] || D.PERSOS[r] ? r : undefined;
       if (qui) return qui;
     }
     return null;
   }
   /** « sien » : le navire que l'equipage mene ce jour-la, a ses couleurs. La barque des premiers jours a sa propre planche. */
   const sien = (p, navire) => (navire !== 'sien' ? {} : { navire: FLOTTE.choisi(p) === FLOTTE.PREMIER ? undefined : FLOTTE.choisi(p), livree: N.couleurs(p) });
-  const GENERIQUE = /^(capitaine|equipe:|style:)/, nomme = (role) => role.split('|').every((r) => !GENERIQUE.test(r));
+  const GENERIQUE = /^(capitaine|equipe:|style:|renfort:)/, nomme = (role) => role.split('|').every((r) => !GENERIQUE.test(r));
   /** Ceux que l'histoire fait monter a bord : s'ils y sont deja, ils jouent leur propre role. Tous les autres (ennemis, gens du lieu) ont le visage d'un membre de l'equipe sans etre lui. */
   const ALLIES = ['zoro', 'zoro_ans', 'nami', 'usopp', 'prince', 'vivi', 'vivi_pied', 'vivi_reine'], personne = (qui) => (ROLES[qui] && ROLES[qui].perso) || qui, etranger = (role) => nomme(role) && !ALLIES.includes(role);
   /** Vrai pour quelqu'un appele par sa place dans l'equipe : il porte la tenue qu'il a a bord et son propre nom, meme si l'histoire donne aussi un role a cette personne (Harald, Loki, Law...). */
