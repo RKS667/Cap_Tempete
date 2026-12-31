@@ -15,6 +15,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   // chef (capitaine en ce moment), prime (au moins tant de berrys).
   const TESTS = {
     chef: (p, x) => p.equipe[0] === x, prime: (p, x) => PRIME.de(p) >= Number(x), sac: (p, x) => sacDe(p).includes(x), avec: (p, x) => P.possede(p, x), equipe: (p, x) => p.equipe.includes(x), don: (p, x) => Boolean(APTITUDES.porteur(p, x)),
+    battu: (p, x) => Boolean(p.escale) && p.escale.battus.includes(x), // « battu:duelliste » : vaincu pendant cette visite
     ile: (p, x) => p.gagnees.includes(x), niveau: (p, x) => P.niveauMoyen(p) >= Number(x), nombre: (p, x) => p.equipe.length >= Number(x), // combien ils sont sur l'ile, capitaine compris
     recit: (p, x) => { const [ile, fait] = x.split('/'); return faitsDe(p, ile).includes(fait); }, // « recit:fonderie/pedro » : un fait vecu sur une autre ile
   };
@@ -95,7 +96,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   function quetes(I, p, ile) {
     return I.quetes.map((q) => {
       const faites = q.etapes.map((e) => vrai(p, ile, e.fin)), k = faites.indexOf(false), e = q.etapes[k];
-      return { cle: q.cle, nom: q.nom, genre: q.genre, etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, fin: e ? e.fin.flat() : [], faites: faites.filter(Boolean).length, total: faites.length };
+      return { cle: q.cle, nom: q.nom, genre: q.genre, ...(q.ville ? { ville: true } : {}), etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, fin: e ? e.fin.flat() : [], faites: faites.filter(Boolean).length, total: faites.length };
     });
   }
   const principale = (I) => I.quetes.find((q) => q.genre === 'principale');

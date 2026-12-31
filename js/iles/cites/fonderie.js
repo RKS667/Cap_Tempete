@@ -27,8 +27,8 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
     ],
     batiments: [
       ...rangee('mi_o', '4.2@chaise 5.1:tasse@theiere 4.2 5.2@cousine', { sorte: A, x: 11, y: 16, tons: TONS, portes: PORTES }), ...rangee('mi_e', '5.2@horloger 4.2 5.1:marteau@orge 4.2@chat', { sorte: B, x: 43, y: 16, tons: 3, decale: 1, portes: PORTES }),
-      ...rangee('bas_o', '4.1@gourmand 5.2@dentiste 4.1:etoile@dragee 4.2', { sorte: B, x: 3, y: 33, tons: 3, portes: PORTES }), ...rangee('bas_e', '4.2 4.1@long_bras 5.2@macon 4.1', { sorte: A, x: 52, y: 33, tons: TONS, decale: 2, portes: PORTES }),
-      ...rangee('sud_o', '4.1 5.1@porte 4.1', { sorte: A, x: 5, y: 41, tons: TONS, decale: 1, portes: PORTES }), ...rangee('sud_e', '4.1 5.1 4.1', { sorte: B, x: 54, y: 41, tons: 3, decale: 2 }),
+      ...rangee('bas_o', '4.1@gourmand 5.2@dentiste 4.1:etoile@dragee 4.2>miroir', { sorte: B, x: 3, y: 33, tons: 3, portes: PORTES }), ...rangee('bas_e', '4.2>toit 4.1@long_bras 5.2@macon 4.1', { sorte: A, x: 52, y: 33, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('sud_o', '4.1 5.1@porte 4.2>foret', { sorte: A, x: 5, y: 41, tons: TONS, decale: 1, portes: PORTES }), ...rangee('sud_e', '4.2>ville 5.1 4.1', { sorte: B, x: 54, y: 41, tons: 3, decale: 2 }),
       ...rangee('loin_o', '4.2', { sorte: B, x: 1, y: 5, tons: 3, loin: true }), ...rangee('loin_e', '4.2', { sorte: A, x: 67, y: 5, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_o2', '4.2', { sorte: A, x: 1, y: 14, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_e2', '4.2', { sorte: B, x: 67, y: 14, tons: 3, loin: true }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('sucette_geante', 'sucette_geante', 11, 3, 'Regarder la sucette géante', { l: 8, p: 4, fige: true, acces: { dx: 4, dy: 4 } }), chose('tour_boules', 'tour_boules', 42, 3, 'Regarder la tour aux boules', { l: 5, p: 4, fige: true, acces: { dx: 2, dy: 5 } }), chose('gateau_raye', 'gateau_raye', 32, 2, 'Regarder le gâteau rayé', { l: 7, p: 6, fige: true, acces: { dx: 3, dy: 6 } })],
@@ -63,12 +63,12 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { boulevards, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'boulevards', porte: { x: 29, y: 27, modele: 'porte_cake', teinte: 3, invite: 'Entrer dans Chocolat Town' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'boulevards', porte: { ecriteau: 'Chocolat Town', x: 29, y: 27, modele: 'porte_cake', teinte: 3, invite: 'Entrer dans Chocolat Town' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      foret: { x: 22, y: 42, ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
-      ville: { x: 50, y: 42, invite: 'Aller à Sweet City', ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
-      toit: { x: 46, y: 34, ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
-      miroir: { x: 25, y: 34, ferme: 'Un grand miroir, au coin de la rue. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
+      foret: { nom: 'La forêt', vue: 'bonbons', ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
+      ville: { nom: 'Sweet City', vue: 'gateau', invite: 'Aller à Sweet City', ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
+      toit: { nom: 'Toit du château', vue: 'nuages', ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
+      miroir: { nom: 'Monde des miroirs', vue: 'miroir', ferme: 'Un grand miroir, au coin de la rue. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'RUE DU BAS : à gauche la forêt, à droite la route de Sweet City. PLACE DE LA PIÈCE MONTÉE : à gauche le grand miroir, à droite le ballon du château. Ne pas manger ce plan.', sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },

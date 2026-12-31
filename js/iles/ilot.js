@@ -31,11 +31,11 @@ var ILOT = (function (DESSIN, CACHETTES) {
   // --- lieux du bourg -------------------------------------------------------------------
   const ENTRER = { sud: [0, -1], nord: [0, 1], est: [-1, 0], ouest: [1, 0] }; // ou l'on se trouve en arrivant par une sortie de ce cote
   const habitantsDe = (gens, zone) => Object.entries(gens).filter(([, g]) => g.ou && (g.zone || ZONE) === zone).map(([cle, { ou: [x, y], sens, si, plus }]) => ({ cle, genre: 'pnj', x, y, sens, ...(si ? { si } : {}), ...plus }));
-  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. */
+  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. porches : les entrees percees dans un batiment, qui dit `passage`. */
   function cheminsDe(chemins, zone) {
     const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note, double }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, chemin: double || cle || a, ...(double ? { double: true } : {}), ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
     const sorties = chemins.filter((c) => c.a === zone && !c.double).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, chemin: cle || a, sens, ...(si ? { si } : {}) }; });
-    return { entrees, sorties };
+    return { entrees: entrees.filter((o) => !o.porche), porches: entrees.filter((o) => o.porche), sorties };
   }
   const SEUIL = (l) => (l.sortie === undefined ? Math.floor(l.plan[0].length / 2) : l.sortie);
   /** Relie chaque porte de batiment a sa piece. `dans` : la piece ; `si` et `ferme` : ce qui la garde fermee, et ce qu'on y lit. */
@@ -80,7 +80,7 @@ var ILOT = (function (DESSIN, CACHETTES) {
   const eclaircir = (zone, e, terrain = {}) => (e ? { ...zone, eclaircie: { si: e.si, lieu: { ...zone, ...terrain, teintes: { ...zone.teintes, brouillard: undefined, ...e.teintes, sols: { ...(zone.teintes || {}).sols, ...e.teintes.sols } }, palette: `${zone.palette || zone.cle}_clair` } } } : zone);
   /** Un lieu dehors, dessine en traits avec les couleurs et la vegetation de l'ile. */
   function dehors(d, cle, l, { gens, lieux, chemins }) {
-    const { entrees, sorties } = cheminsDe(chemins, cle), batiments = relier(l.batiments || [], lieux), meubles = l.meubles || [], choses = [...communs({ poses: l.poses || {}, plus: l.plus }), ...habitantsDe(gens, cle), ...entrees, ...(l.choses || [])];
+    const { entrees, porches, sorties } = cheminsDe(chemins, cle), batiments = relier(l.batiments || [], lieux).map((b) => (b.passage ? { ...b, entree: porches.find((o) => o.porche === b.passage) } : b)), meubles = l.meubles || [], choses = [...communs({ poses: l.poses || {}, plus: l.plus }), ...habitantsDe(gens, cle), ...entrees, ...(l.choses || [])];
     const tracer = (traits) => { const t = DESSIN.tracer({ taille: l.taille, graine: l.graine, fond: l.fond, traits, choses: [...choses.filter((o) => !o.plat), ...batiments.map((b) => ({ ...b, p: b.p + 1 }))], meubles }); return { plan: ouvrir(degager(t.plan, l.epreuve, choses), sorties), relief: aplanir(t.relief, sorties) }; };
     const { plan, relief } = asseoir(l.plan ? l : tracer(l.traits), batiments), autres = (l.eclaircie || {}).traits, terrain = autres ? asseoir(tracer([...l.traits, ...autres]), batiments) : {}, noyer = (o) => (autres && plan[o.y][o.x] === '~' ? { ...o, noye: true } : o); // sous ce qui attend la maree basse, l'eau reste de l'eau
     const ailleurs = Boolean(l.biome && l.biome !== d.biome), nom = `${d.id}_${cle}`, semis = ailleurs ? l.semis : d.semis, lieu = { semis }; // un autre climat que celui de l'ile ou une autre lumiere, ont leurs propres photos

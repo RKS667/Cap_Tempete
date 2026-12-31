@@ -87,6 +87,7 @@ var SONS = (function (ORCHESTRE, BRUITAGES, RUMEURS) {
     cran_legende: () => { suite([523, 784, 1047, 1319, 1568], 0.05, { type: 'triangle', vol: 0.27, duree: 0.75 }); bruit(0.5, { vol: 0.6, freq: 700 }); note(82, 0.6, { type: 'sine', vol: 0.7, glisse: 0.5 }); },
     cran_souverain: () => { suite([392, 587, 784, 1175, 1568, 2349], 0.055, { type: 'triangle', vol: 0.28, duree: 1.2 }); note(196, 1.2, { type: 'sawtooth', vol: 0.12, attaque: 0.08 }); bruit(0.95, { vol: 0.85, freq: 420 }); note(49, 1.1, { type: 'sine', vol: 0.85, glisse: 0.5 }); },
     montee: () => { note(98, 0.85, { type: 'sawtooth', vol: 0.09, glisse: 3.2 }); note(147, 0.85, { type: 'triangle', vol: 0.16, glisse: 3.2 }); },
+    envol: () => { [0, 0.09, 0.19, 0.31].forEach((d, i) => bruit(0.07, { vol: 0.17 - i * 0.03, freq: 1500 + i * 260, type: 'bandpass', quand: ctx.currentTime + d })); },
     voile: () => { bruit(0.7, { vol: 0.5, freq: 620, type: 'bandpass' }); note(196, 0.5, { type: 'triangle', vol: 0.1, glisse: 1.3 }); },
     colere: () => { bruit(1, { vol: 0.6, freq: 320 }); note(98, 0.95, { type: 'sawtooth', vol: 0.24, glisse: 0.55 }); note(147, 0.8, { type: 'sawtooth', vol: 0.12, glisse: 0.6 }); },
     ko: () => note(330, 0.5, { type: 'sawtooth', vol: 0.3, glisse: 0.25 }),

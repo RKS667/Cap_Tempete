@@ -7,9 +7,9 @@ var COMPLETE = (function (D, P, CONTREES, RECIT) {
   /** Ce que paie une ile, selon son niveau : bien plus que sa conquete. */
   function prix(idIle) { const { niveau: n, prime } = P.ile(idIle), rond = (x) => Math.round(x / 10) * 10; return { ecus: rond(P.auPrix(150 + prime * 1.5, n)), planches: 12 + n, pieces: 25 + 2 * n, offertes: 3 + Math.floor(n / 10), xp: rond((30 + 22 * n) * 1.5) }; }
   const payee = (p, idIle) => (p.completes || []).includes(idIle);
-  /** Ou en est une ile : { faites, total, complete }. Les quetes qu'on n'a pas encore trouvees comptent dans le total. */
+  /** Ou en est une ile : { faites, total, complete }. Les quetes qu'on n'a pas encore trouvees comptent dans le total ; celles des grandes villes (js/iles/virees.js), jamais : elles ont leur propre salaire. */
   function avancement(p, idIle) {
-    const c = CONTREES.lire(idIle), l = c ? RECIT.quetes(c, p, idIle) : [], faites = l.filter((q) => q.etat === 'finie').length; return { faites, total: l.length, complete: l.length > 0 && faites === l.length && p.gagnees.includes(idIle) };
+    const c = CONTREES.lire(idIle), l = c ? RECIT.quetes(c, p, idIle).filter((q) => !q.ville) : [], faites = l.filter((q) => q.etat === 'finie').length; return { faites, total: l.length, complete: l.length > 0 && faites === l.length && p.gagnees.includes(idIle) };
   }
   /** Paie les iles completes qui ne l'ont pas encore ete, meme finies il y a longtemps. Renvoie { p, iles, gains, montees } ; iles est vide s'il n'y a rien a feter. */
   function verser(p0) {

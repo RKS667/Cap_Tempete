@@ -121,7 +121,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une trouvaille faite, ou une rencontre qui n'a plus lieu d'etre. */
   const trouvee = (p, idIle, o) => faitsDe(p, idIle).includes(o.cle) || (o.genre === 'rencontre' && !aCroiser(p, idIle).length);
   /** Part de l'ile deja fouillee, epreuve comprise : { faits, total }. */
-  function fouille(p, idIle) { const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => DURABLES.includes(o.genre)), jeu = epreuveDe(idIle) ? 1 : 0; return { faits: l.filter((o) => trouvee(p, idIle, o)).length + (jeu && epreuveFaite(p, idIle) ? 1 : 0), total: l.length + jeu }; }
+  function fouille(p, idIle) { const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => DURABLES.includes(o.genre) && !o.hors), jeu = epreuveDe(idIle) ? 1 : 0; return { faits: l.filter((o) => trouvee(p, idIle, o)).length + (jeu && epreuveFaite(p, idIle) ? 1 : 0), total: l.length + jeu }; }
 
   /** Le veille-cap, sur une ile ou il reste des choses a trouver : { faits, besoin, reste, accordee }. Une ile assez fouillee accorde la plume, qui mene alors au reste. */
   function plume(p, idIle) {
@@ -208,7 +208,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
-  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
+  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => (o.defi ? niveauBande(p) : Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)))); // o.defi : un duel de rue, qu'on refait a chaque visite ; il suit l'equipe comme une bande
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
   const SEUL = { part: 1.36, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 2.2, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
@@ -232,12 +232,12 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), q = P.repere(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(q, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(q, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
-  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
+  const adversaires = (p, o) => { const l = venir(p, o); if (((o.genre === 'bande' && !o.troupe) || o.defi) && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
   // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
   function renforts(p, o) {
-    const seule = estSeul(o) || o.genre === 'gardien' || o.but || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
+    const seule = estSeul(o) || o.genre === 'gardien' || o.but || o.defi || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
     if (o.renfort) return [o.renfort.map((x) => { const [id, forme, marque] = x.split(':'); return P.aguerrir({ ...P.marquer({ id, niveau: niveauDuel(p, o) }, marque), ...(forme ? { forme } : {}) }, haki, P.LA_BAS.bandes); })]; if (seule || haki < RENFORTS.des) return [];
     const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n); return [Array.from({ length: RENFORTS.nombre }, (_, k) => { const { id, surnom, forme } = liste[(g + k + 1) % liste.length], niveau = Math.max(1, n - 1); return P.aguerrir(P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau, grade: P.gradeAttendu(id, niveau) }, null, g + k + 2), haki, P.LA_BAS.bandes); })];
   }

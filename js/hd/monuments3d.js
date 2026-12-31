@@ -23,10 +23,17 @@ var MONUMENTS3D = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
   const jets = (cle, n, [r0, y0], [r1, y1], m, e = 0.05) => serie(n, (i) => { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return tube(`jet${cle}${i}`, serie(7, (k) => { const t = k / 6, r = r0 + (r1 - r0) * t; return [c * r, y0 + (y1 - y0) * t * t + Math.sin(t * Math.PI) * 0.12, s * r]; }), e, m, 5); });
   const eau = () => surface('lisse', ['#4c9cc8', '#7cc4e4', '#b0e4f4', '#f4ffff'], 602, { emissive: '#1c4c68', emissiveIntensity: 0.35 });
   /** Un ecriteau peint, face a nous. dessin(c, L, H) ; l, h : en cases. */
-  const ecriteau = (cle, l, h, dessin) => MOBILIER.tableau(cle, Math.round(l * 40), Math.round(h * 40), dessin);
-  /** Un mot, en grosses lettres. */
-  const mot = (texte, l, h, { fond = '#f4ecd8', encre = '#3a2420', bord = '#a87430' } = {}) => ecriteau('mot' + texte, l, h, (c) => { const L = Math.round(l * 40), H = Math.round(h * 40); c.fillStyle = bord; c.fillRect(0, 0, L, H); c.fillStyle = fond; c.fillRect(2, 2, L - 4, H - 4); c.fillStyle = encre; c.font = `bold ${Math.round(H * 0.72)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texte, L / 2, H / 2 + 1, L - 8); });
+  const ecriteau = (cle, l, h, dessin, force = 0) => MOBILIER.tableau(cle, Math.round(l * 40), Math.round(h * 40), dessin, force);
+  /** Un mot, en grosses lettres. force : sa lumiere a lui, pour se lire a l'ombre. */
+  const mot = (texte, l, h, { fond = '#f4ecd8', encre = '#3a2420', bord = '#a87430', force = 0 } = {}) => ecriteau('mot' + texte, l, h, (c) => { const L = Math.round(l * 40), H = Math.round(h * 40); c.fillStyle = bord; c.fillRect(0, 0, L, H); c.fillStyle = fond; c.fillRect(2, 2, L - 4, H - 4); c.fillStyle = encre; c.font = `bold ${Math.round(H * 0.72)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texte, L / 2, H / 2 + 1, L - 8); }, force);
+  /** Ou s'accroche le nom d'une ville sur sa porte : largeur, hauteur, a quelle hauteur et de combien en avant, en cases. */
+  const PLAQUES = { portique: [2.5, 0.56, 2.06, 0.16], porte_dress: [2.3, 0.56, 2.4, 0.46], porte_cake: [3.1, 0.62, 2.3, 0.34], porte_elb: [2.2, 0.66, 3.2, 0.46], portail_ryugu: [3.1, 0.6, 2.06, 0.36], porte_wano: [3.3, 0.66, 2.74, 0.98] };
+  /** Cloue sur la porte d'une ville une planche a son nom (o.ecriteau). Les autres portes restent comme elles sont. */
+  function nommer(g, o) {
+    if (!o.ecriteau) return g; const place = PLAQUES[o.modele]; if (!place) throw new Error('Porte sans place pour un nom : ' + o.modele);
+    const [l, h, y, z] = place; g.add(K.bloc(l + 0.16, h + 0.14, 0.08, surface('planche', ['#4a2c1c', '#6c4428', '#8c5c38', '#b07c50'], 641), 0, y - 0.07, z), poser(mot(o.ecriteau, l, h, { force: 0.88 }), 0, y, z + 0.06)); return g;
+  }
   /** Ce modele bouge : f(t) a chaque image. */
   const vivre = (g, f) => { g.userData = { ...g.userData, tourner: f }; return g; };
-  return { serie, ligne, or, profilDe, coupole, arcades, balustrade, cadran, jets, eau, ecriteau, mot, vivre, bague, boyau, maille, couleur, lueur, T, X, DECOUPE3D };
+  return { serie, ligne, or, profilDe, coupole, arcades, balustrade, cadran, jets, eau, ecriteau, mot, nommer, PLAQUES, vivre, bague, boyau, maille, couleur, lueur, T, X, DECOUPE3D };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);

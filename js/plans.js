@@ -18,7 +18,8 @@ var PLANS = (function (R) {
     if (legende[c]) return { lettre: c, ...legende[c], cle: n > 1 ? legende[c].cle + n : legende[c].cle }; if (!GENRES[c]) return null;
     const o = { cle: c + n, lettre: c, genre: GENRES[c] }; return STYLES[c] ? { ...o, style: STYLES[c] } : rencontres[c] ? { ...o, role: rencontres[c] } : o;
   }
-  const porteDe = (b) => ({ lettre: 'porte', genre: 'porte', cle: 'porte_' + b.cle, x: b.x + b.porte, y: b.y + b.p - 1, vers: b.vers || null, ...(b.serrure ? { serrure: b.serrure } : {}), ...(b.ferme ? { ferme: b.ferme, ...(b.vers ? {} : { invite: 'Frapper' }) } : {}) });
+  /** La porte d'un batiment. entree : le chemin qui passe sous un porche (js/iles/cadastre.js). */
+  const porteDe = (b) => (b.entree ? { lettre: 'porte', ...b.entree } : { lettre: 'porte', genre: 'porte', cle: 'porte_' + b.cle, x: b.x + b.porte, y: b.y + b.p - 1, vers: b.vers || null, ...(b.serrure ? { serrure: b.serrure } : {}), ...(b.ferme ? { ferme: b.ferme, ...(b.vers ? {} : { invite: 'Frapper' }) } : {}) });
   const casesDe = ({ x, y, l = 1, h = 1 }) => Array.from({ length: l * h }, (_, i) => ({ x: x + i % l, y: y + Math.floor(i / l) }));
   const grand = (o) => (o.l || 1) > 1 || (o.p || 1) > 1;
   /** Premiere case a pied sec a cote du bateau, s'il y en a un. */

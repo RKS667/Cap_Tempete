@@ -28,8 +28,8 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
       rosace(36, 28, 3.2), rosace(36, 16, 2.6),
     ],
     batiments: [
-      ...rangee('quai_o', '5.2:poisson@loueuse 4.1 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.1 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('mi_o', '5.3 4.2@dentiste 6.3', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '5.2:poisson@loueuse 4.2>gare 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2>dock', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.2>ferraille 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('mi_o', '5.3 4.2@dentiste 6.2>cap', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
       ...rangee('haut_o', '4.3 5.2:plume@architecte 4.3', { sorte: S, x: 13, y: 12, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.3 5.2@retraite 4.3', { sorte: S, x: 46, y: 12, tons: TONS, decale: 2, portes: PORTES }),
       ...[[9, '4.2 4.3 5.2 4.2 4.3'], [6, '5.2 4.2 4.3 4.2 4.2'], [3, '4.2 5.2 4.2 4.3 4.2'], [1, '5.2 4.1 4.2 4.1 4.2']].flatMap(([y, texte], i) => [...rangee('gradin_o' + i, texte, { sorte: S, x: 5, y, tons: TONS, loin: true, decale: i }), ...rangee('gradin_e' + i, texte, { sorte: S, x: 46, y, tons: TONS, loin: true, decale: i + 2 })]),
       ...[1, 5, 9, 13, 17, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, '4.2', { sorte: S, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '4.2', { sorte: S, x: 67, y, tons: TONS, loin: true, decale: i + 1 })]),
@@ -46,8 +46,8 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
         'terrasse 27 3 3 2 0|terrasse 42 3 3 2 1|parterre 26 1 5 1 0|parterre 41 1 5 1 2|arbre_bac 26 6 1 1 0|arbre_bac 45 6 1 1 1|parterre 27 8 3 1 1|parterre 42 8 3 1 0|arbre_bac 29 6 1 1 2|arbre_bac 42 6 1 1 0|parterre 6 18 4 1 0|parterre 62 18 4 1 1|arbre_bac 13 18 1 1 1|arbre_bac 58 18 1 1 2',
         'arbre_bac 31 40 1 1 0|arbre_bac 40 40 1 1 2|parterre 6 40 4 1 1|parterre 62 40 4 1 2|parterre 25 40 4 1 0|parterre 43 40 4 1 1|arbre_bac 31 45 1 1 1|arbre_bac 40 45 1 1 0|parterre 17 45 5 1 2|parterre 50 45 5 1 0|guirlande 31 36 10 1 0|guirlande 30 28 12 1 2'),
       ...garnir(undefined, 'lampadaire 32 39|lampadaire 39 39|lampadaire 10 39|lampadaire 16 39|lampadaire 55 39|lampadaire 61 39|lampadaire 30 26|lampadaire 41 26|lampadaire 19 25|lampadaire 52 25|lampadaire 19 30|lampadaire 52 30|lampadaire 32 18|lampadaire 39 18|lampadaire 20 17|lampadaire 51 17|lampadaire 10 45|lampadaire 24 45|lampadaire 47 45|lampadaire 61 45',
-        'caisses 6 14|cordages 11 14|caisses 64 14|tonneau 60 14 1 1 1|banc 27 9 1 2 0|banc 44 9 1 2 1|banc 28 14 1 2 0|banc 43 14 1 2 1|caisses 8 36|tonneau 11 36 1 1 1|cordages 25 36|caisses 53 36|tonneau 60 36 1 1 0|cordages 63 36|caisses 7 45|cordages 28 45|tonneau 44 45 1 1 1|caisses 64 45',
-        'badauds 27 27 2 1 0 eau|badauds 42 28 2 1 1 eau|badauds 9 27 2 1 2 eau|badauds 60 28 2 1 0 eau|badauds 26 38 2 1 1 eau|badauds 44 37 2 1 2 eau|badauds 17 16 2 1 0 eau|badauds 54 15 2 1 1 eau|badauds 20 47 2 1 2 eau|badauds 51 48 2 1 0 eau|badauds 37 13 2 1 1 eau')],
+        'caisses 6 14|cordages 11 14|caisses 64 14|tonneau 60 14 1 1 1|banc 27 9 1 2 0|banc 44 9 1 2 1|banc 28 14 1 2 0|banc 43 14 1 2 1|caisses 8 36|tonneau 9 36 1 1 1|cordages 25 36|caisses 53 36|tonneau 57 36 1 1 0|cordages 63 36|caisses 7 45|cordages 28 45|tonneau 44 45 1 1 1|caisses 64 45',
+        'badauds 27 27 2 1 0 eau|badauds 42 28 2 1 1 eau|badauds 9 27 2 1 2 eau|badauds 60 28 2 1 0 eau|badauds 26 38 2 1 1 eau|badauds 40 37 2 1 2 eau|badauds 17 16 2 1 0 eau|badauds 54 15 2 1 1 eau|badauds 20 47 2 1 2 eau|badauds 51 48 2 1 0 eau|badauds 37 13 2 1 1 eau')],
   };
 
   const MURS = { haut: '#a8bccc', clair: '#c8dae2', bas: ['#2c4860', '#44688a', '#6890ac', '#98bccc'] }, SOL = ['#5c4838', '#7c6450', '#a0846c', '#c8ac90'];
@@ -72,15 +72,15 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      cap: { x: 26, y: 45, modele: 'portique', sorte: 'lanternes' },
-      dock: { x: 42, y: 45, modele: 'portique', sorte: 'lanternes' },
-      ferraille: { x: 56, y: 45, modele: 'portique', sorte: 'lanternes', ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
-      gare: { x: 15, y: 45, modele: 'portique', sorte: 'lanternes' },
+      cap: { nom: 'Le cap', vue: 'mer' },
+      dock: { nom: 'Chantier n°1', vue: 'grues' },
+      ferraille: { nom: 'Chez Franky', vue: 'rouille', ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
+      gare: { nom: 'Blue Station', vue: 'rails' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'SUR CE QUAI, de gauche à droite : la gare de Blue Station, le cap, le chantier n°1, et la ferraille des Franky. TOUT DROIT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
+    pancartes: { plan_ville: 'SUR CE QUAI : à gauche la gare, à droite le chantier n°1, puis les Franky. À L\'ÉTAGE, à gauche : le cap. TOUT EN HAUT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_SERRE;

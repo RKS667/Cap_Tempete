@@ -25,16 +25,16 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
       rosace(36, 44, 2.6),
     ],
     batiments: [
-      ...rangee('haut_o', '5.1 4.1@jardinier 5.1:graine@corolle 4.1', { sorte: S, x: 3, y: 15, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.1 5.1:plume@poete 4.1 5.1@vigneron', { sorte: S, x: 51, y: 15, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('haut_o', '5.1 4.1@jardinier 5.1:graine@corolle 4.2>plateau', { sorte: S, x: 3, y: 15, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.2>corrida 5.1:plume@poete 4.1 5.1@vigneron', { sorte: S, x: 51, y: 15, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('mi_o', '5.2:fil@couturiere 5.1 5.2@coiffeur', { sorte: S, x: 2, y: 28, tons: TONS, decale: 1, portes: PORTES }), ...rangee('coin', '5.2:chope@paella 5.1@eventails 5.1 5.2:boulet@armurier', { sorte: S, x: 26, y: 28, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '5.2@famille 5.1 5.2:cloche@guitare', { sorte: S, x: 55, y: 28, tons: TONS, portes: PORTES }),
-      ...rangee('bas_o', '5.1 5.1 5.1 5.1', { sorte: S, x: 2, y: 37, tons: TONS, decale: 2, portes: PORTES }), ...rangee('pointe', '5.1:botte@flamenco 5.1', { sorte: S, x: 31, y: 37, tons: TONS, decale: 4, portes: PORTES }), ...rangee('bas_e', '5.1 5.1 5.1 5.1', { sorte: S, x: 50, y: 37, tons: TONS, decale: 3, portes: PORTES }),
+      ...rangee('bas_o', '5.1 5.1 5.1 5.2>acacia', { sorte: S, x: 2, y: 37, tons: TONS, decale: 2, portes: PORTES }), ...rangee('pointe', '5.1:botte@flamenco 5.1', { sorte: S, x: 31, y: 37, tons: TONS, decale: 4, portes: PORTES }), ...rangee('bas_e', '5.2>port 5.1 5.1 5.1', { sorte: S, x: 50, y: 37, tons: TONS, decale: 3, portes: PORTES }),
       ...rangee('colline_o', '4.2 5.1 4.2', { sorte: S, x: 2, y: 1, tons: TONS, loin: true }), ...rangee('colline_e', '4.1 5.2 4.1', { sorte: S, x: 55, y: 1, tons: TONS, loin: true, decale: 2 }),
       ...[20, 24, 33, 43].flatMap((y, i) => [...rangee('bord_o' + i, '3.2', { sorte: S, x: 0, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '3.2', { sorte: S, x: 69, y, tons: TONS, loin: true, decale: i + 1 })]),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('colisee', 'colisee_ville', 26, 3, 'Regarder le Colisée', { l: 20, p: 9, fige: true, acces: { dx: 10, dy: 9 } }), chose('fontaine_soleil', 'fontaine_dress', 34, 41, 'Regarder la fontaine', { l: 3, p: 2, fige: true, acces: { dx: 1, dy: 2 } })],
     meubles: [{ meuble: 'plateau_roi', x: 4, y: 4, l: 14, p: 7 }, { meuble: 'aqueduc', x: 1, y: 12, l: 24, p: 2 }, { meuble: 'aqueduc', x: 47, y: 12, l: 24, p: 2 }, { meuble: 'moulin_dress', x: 64, y: 5, l: 3, p: 2 },
       ...garnir(undefined, 'champ_tournesols 50 4 7 3 0|champ_tournesols 58 4 5 3 1|champ_tournesols 50 8 9 2 2|champ_tournesols 60 8 9 2 3|champ_tournesols 18 4 4 4 1', 'oranger 28 13|oranger 43 13|oranger 28 22|oranger 43 22|oranger 25 17|oranger 46 17|oranger 30 40|oranger 41 40|oranger 30 45|oranger 41 45|oranger 12 41|oranger 59 41|oranger 18 24|oranger 53 24',
-        'pot_dress 27 25 1 1 0|pot_dress 31 25 1 1 1|pot_dress 40 25 1 1 2|pot_dress 44 25 1 1 3|pot_dress 5 17 1 1 1|pot_dress 18 17 1 1 0|pot_dress 53 17 1 1 2|pot_dress 68 17 1 1 3|pot_dress 31 30 1 1 3|pot_dress 41 30 1 1 1|pot_dress 6 39 1 1 0|pot_dress 65 39 1 1 2', 'carriole_fleurs 22 42 2 1 0|carriole_fleurs 47 43 2 1 0|carriole_fleurs 33 15 2 1 0'),
+        'pot_dress 27 25 1 1 0|pot_dress 31 25 1 1 1|pot_dress 40 25 1 1 2|pot_dress 44 25 1 1 3|pot_dress 5 17 1 1 1|pot_dress 16 17 1 1 0|pot_dress 55 17 1 1 2|pot_dress 68 17 1 1 3|pot_dress 31 30 1 1 3|pot_dress 41 30 1 1 1|pot_dress 6 39 1 1 0|pot_dress 65 39 1 1 2', 'carriole_fleurs 22 42 2 1 0|carriole_fleurs 47 43 2 1 0|carriole_fleurs 33 15 2 1 0'),
       ...garnir('soleil', 'garde_corps 2 25 5 1|garde_corps 7 25 5 1|garde_corps 12 25 5 1|garde_corps 32 25 4 1|garde_corps 36 25 4 1|garde_corps 55 25 5 1|garde_corps 60 25 5 1|garde_corps 65 25 4 1',
         'stand 4 21 3 2 0|terrasse 8 21 3 2 0|stand 12 21 3 2 7|kiosque 24 20 4 3 1|kiosque 44 20 4 3 0|terrasse 56 21 3 2 2|stand 60 21 3 2 5|terrasse 64 21 3 2 1|parterre 30 22 5 1 0|parterre 37 22 5 1 1',
         'stand 4 33 3 2 1|terrasse 8 33 3 2 1|stand 12 33 3 2 6|terrasse 27 33 3 2 0|stand 31 33 3 2 7|stand 38 33 3 2 0|terrasse 42 33 3 2 3|stand 56 33 3 2 9|terrasse 60 33 3 2 0|stand 64 33 3 2 2',
@@ -65,15 +65,15 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { invite: 'Entrer dans Dressrosa' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'acacia',
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Dressrosa', invite: 'Entrer dans Dressrosa' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'acacia',
     portes: {
-      acacia: { x: 23, y: 38, modele: 'porte_dress', invite: 'Aller à Acacia' },
-      corrida: { x: 45, y: 12, ferme: 'La porte des gladiateurs. « SEULEMENT CEUX QUI SONT INSCRITS. » L\'homme au micro qui inscrit les gens crie à Acacia. On l\'entend d\'ici.' },
-      port: { x: 48, y: 38, ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
-      plateau: { x: 22, y: 16, ferme: 'La montée du palais. Deux gardes, deux lances. « Le roi ne reçoit pas. » Leurs mains sont en bois. Ils n\'ont pas l\'air de le savoir.' },
+      acacia: { nom: 'Acacia', vue: 'ville', invite: 'Aller à Acacia' },
+      corrida: { nom: 'Corrida', vue: 'arene', ferme: 'La porte des gladiateurs. « SEULEMENT CEUX QUI SONT INSCRITS. » L\'homme au micro qui inscrit les gens crie à Acacia. On l\'entend d\'ici.' },
+      port: { nom: 'Le port', vue: 'port', ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
+      plateau: { nom: 'Palais du roi', vue: 'palais', ferme: 'La montée du palais. Deux gardes, deux lances. « Le roi ne reçoit pas. » Leurs mains sont en bois. Ils n\'ont pas l\'air de le savoir.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'À GAUCHE, avant la rue : Acacia. À DROITE : l\'escalier du port. EN HAUT À GAUCHE : le palais du roi. TOUT EN HAUT : le Colisée. En bas du panneau, un cœur, et un autre, barré.', colisee: 'Le Colisée de la Corrida. Autour, des gladiateurs de bronze. Tous ont un nom, sauf un : le plus grand. Personne ne sait qui c\'est, et ça met tout le monde mal à l\'aise.', fontaine_soleil: 'L\'eau vient de l\'aqueduc, et l\'aqueduc vient du plateau du roi. Au fond, des pièces, et un petit bouton en forme de cœur.' },
+    pancartes: { plan_ville: 'EN BAS : à gauche Acacia, à droite l\'escalier du port. EN HAUT : à gauche le palais du roi, à droite la Corrida. En bas du panneau, un cœur, et un autre, barré.', colisee: 'Le Colisée de la Corrida. Autour, des gladiateurs de bronze. Tous ont un nom, sauf un : le plus grand. Personne ne sait qui c\'est, et ça met tout le monde mal à l\'aise.', fontaine_soleil: 'L\'eau vient de l\'aqueduc, et l\'aqueduc vient du plateau du roi. Au fond, des pièces, et un petit bouton en forme de cœur.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_MARCHE;

@@ -1,174 +1,3 @@
-// Les navires amarres dans les iles : le Bezan Black, les cuirasses de la Marine, un marchand, l'arche Maxim, le navire des geants, le Mammouth, le Queen Mama Chanter et la barque-corbeau.
-// Memes outils que la flotte du joueur (flotte3d.js, flotte_recettes.js). RADE3D.mouiller met n'importe quel navire a l'ancre. Globale RADE3D.
-var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
-  'use strict';
-
-  const { ajouter, planche, peinte, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V, CLAIR, BOIS } = F, { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux } = F.charpente;
-  const { bloc, couleur, lueur } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-  const CHANVRE = '#b09c78';
-
-  // --- ce que portent les voiles ----------------------------------------------------------------------------
-  /** Une forme pleine, pixel par pixel : pts, son contour. */
-  function remplir(c, pts, ton) {
-    c.fillStyle = ton; const ys = pts.map((p) => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const xs = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }); xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(Math.round(xs[i]), y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1); }
-  }
-  const miroirs = (x, pts) => [-1, 1].map((s) => pts.map(([a, b]) => [x + s * a, b])), CRAIE = '#ece4d2', ENCRE = '#120f16';
-  /** Le Chat Noir : une tete de mort aux oreilles pointues. */
-  const chatNoir = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; miroirs(x, [[17 * z, y - 7 * z], [18 * z, y - 31 * z], [3 * z, y - 17 * z]]).forEach((p) => remplir(c, p, CRAIE)); miroirs(x, [[14.5 * z, y - 13 * z], [15.5 * z, y - 24 * z], [8 * z, y - 17 * z]]).forEach((p) => remplir(c, p, ENCRE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Les Cent Betes : une tete de mort et deux grandes cornes. */
-  const centBetes = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.6), z = h * 0.58 / 46; miroirs(x, [[10 * z, y - 14 * z], [22 * z, y - 18 * z], [28 * z, y - 30 * z], [25 * z, y - 42 * z], [35 * z, y - 28 * z], [31 * z, y - 12 * z], [17 * z, y - 4 * z]]).forEach((p) => remplir(c, p, CRAIE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Big Mom : une tete de mort aux levres rouges, sous un bicorne rose. */
-  const mama = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; PAVILLONS.crane(c, x, y, z, '#5a1c3c', '#fff6ee'); remplir(c, [[x - 24 * z, y - 13 * z], [x - 20 * z, y - 25 * z], [x - 7 * z, y - 21 * z], [x, y - 32 * z], [x + 7 * z, y - 21 * z], [x + 20 * z, y - 25 * z], [x + 24 * z, y - 13 * z]], '#e0487c'); c.fillStyle = '#ffd35a'; c.fillRect(Math.round(x - 22 * z), Math.round(y - 14 * z), Math.round(44 * z), Math.max(1, Math.round(2 * z))); remplir(c, [[x - 11 * z, y + 13 * z], [x - 4 * z, y + 9 * z], [x, y + 11 * z], [x + 4 * z, y + 9 * z], [x + 11 * z, y + 13 * z], [x + 5 * z, y + 18 * z], [x - 5 * z, y + 18 * z]], '#d8283c'); };
-
-  // --- le Bezan Black ------------------------------------------------------------------------------------------
-  const SUIE = [['#15121b', '#282330', '#332d3b', '#423b4b'], ['#110f16', '#221e29', '#2c2733', '#3a3342']], NUIT = ['#1c1822', '#312b39', '#3c3546', '#4a4256'], PONT = ['#4a3830', '#64503f', '#745e4a', '#866e58'];
-  ajouter('bezan_black', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.1, h: 1.5, avant: 0.5, arriere: 0.55, poupe: 0.88, nez: 0.48, rentre: 0.12, eau: 0.4, virures: 8, bois: SUIE, bandes: { 2: ['#5c3c10', '#8c6420', '#a87c2c', '#c49a44'], 7: OR_VIF }, lisse: OR_VIF, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.15, h: 4.25, r: 0.1, nid: 0.27, ton: SUIE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.88, h: 1.8, l: 2.6, tons: NUIT, signe: chatNoir }, { y: 2.8, h: 0.9, l: 2, tons: NUIT }] }, { x: -1.7, y: 1.7, h: 2.9, r: 0.075, ton: SUIE[0], voiles: [{ y: 0.76, h: 1.3, l: 1.5, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), poil = couleur('#2a2532'), clair = couleur('#443c4e'), or = couleur(OR), griffe = couleur(OS), X0 = p.x + 0.14, Y = p.y + 0.34, ch = chateau('bb', { l: 6 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#17141c', '#2c2734', '#38323f', '#48414f'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), dos = g.point(0, 1, 1);
-      corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.62, { cadre: OR, volet: '#3a3442' }), feux(g, ch, [0.36, -0.36], 1.4, '#8a6420'), tendre('bb1', [0.1, 5.2, -0.1], [X0 - 0.2, Y + 0.6, 0], couleur(CHANVRE)), tendre('bb2', [0.1, 5.2, -0.1], [-1.7, 4.5, -0.1], couleur(CHANVRE)));
-      corps.add(tube('bbcou', suivre([[X0 - 0.9, Y - 0.78, 0], [X0 - 0.36, Y - 0.46, 0], [X0 - 0.02, Y, 0]]), (u) => mix(0.4, 0.3, u), poil, 14), oeuf(0.47, poil, [0.98, 0.92, 1.08], X0 + 0.1, Y + 0.14, 0), oeuf(0.2, clair, [1, 0.72, 1.4], X0 + 0.5, Y - 0.02, 0), oeuf(0.06, couleur('#d0707c'), [0.8, 0.7, 1.2], X0 + 0.7, Y + 0.08, 0));
-      corps.add(deux((s) => groupe(debout(cone(0.18, 0.44, poil, 6), X0 + 0.04, Y + 0.44, s * 0.28, [s * 0.3, 0, 0.1]), debout(cone(0.1, 0.28, couleur('#a84858'), 6), X0 + 0.12, Y + 0.48, s * 0.285, [s * 0.3, 0, 0.1]), oeuf(0.13, lueur('#f4d03c', 1.1), [0.5, 0.92, 0.9], X0 + 0.44, Y + 0.22, s * 0.21), oeuf(0.06, couleur(NOIR), [0.5, 1.7, 0.42], X0 + 0.49, Y + 0.22, s * 0.225), ...[0.14, 0, -0.14].map((a, i) => tendre(`bbmous${s}${i}`, [X0 + 0.52, Y - 0.02 + a * 0.2, s * 0.18], [X0 + 0.58, Y + 0.02 + a * 1.5, s * 0.78], couleur('#e4dccc'), 0.012)))));
-      corps.add(tube('bbcollier', (u) => V(X0 - 0.2 + Math.cos(u * 2 * PI) * 0.2, Y - 0.22 + Math.cos(u * 2 * PI) * -0.24, Math.sin(u * 2 * PI) * 0.37), 0.05, couleur('#a82c34'), 24), oeuf(0.13, or, [1, 1, 1], X0 + 0.08, Y - 0.5, 0), deux((s) => groupe(tube('bbpatte' + s, suivre([[X0 - 0.8, Y - 0.5, s * 0.5], [X0 - 0.3, Y - 0.44, s * 0.46], [X0 + 0.1, Y - 0.66, s * 0.38]]), 0.12, poil, 12), oeuf(0.16, clair, [1.1, 0.8, 1], X0 + 0.14, Y - 0.7, s * 0.37), ...[-1, 0, 1].map((k) => debout(cone(0.03, 0.14, griffe, 5), X0 + 0.27, Y - 0.72, s * 0.37 + k * 0.07, [0, 0, -2])))));
-      corps.add(tube('bbqueue', suivre([[dos.x + 0.1, dos.y - 0.3, 0], [dos.x - 0.42, dos.y + 0.2, 0], [dos.x - 0.5, dos.y + 1, 0], [dos.x - 0.16, dos.y + 1.66, 0], [dos.x - 0.44, dos.y + 2.1, 0]]), (u) => mix(0.13, 0.06, u), poil, 26));
-    } });
-
-  // --- un cuirasse de la Marine --------------------------------------------------------------------------------
-  const BLEU = ['#1c3a66', '#2c5890', '#3a6ca8', '#5084c0'], VOILE_M = ['#a4aeb8', '#d8dee2', '#e6eaea', '#f4f6f4'], MAT_M = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], CANON = '#3a4048', AFFUT = '#5a6878';
-  /** Une tourelle et ses trois canons, tournes vers la proue (sens 1) ou la poupe. */
-  const tourelle = (x, y, sens = 1, k = 1) => debout(groupe(rond(0.36, 0.42, 0.2, couleur(AFFUT), 0, 0, 0, 16), rond(0.3, 0.35, 0.3, couleur('#e8ecec'), 0, 0.2, 0, 16), rond(0.31, 0.31, 0.05, couleur('#2c5890'), 0, 0.36, 0, 16), oeuf(0.29, couleur('#c8d0d4'), [1, 0.42, 1], 0, 0.5, 0), ...[-0.17, 0, 0.17].map((z) => debout(rond(0.055, 0.07, 0.8, couleur(CANON), 0, 0, 0, 9), 0.16 * sens, 0.36, z, [0, 0, -sens * 1.4]))), x, y, 0);
-  ajouter('marine', { long: 6.8, pavillon: [0.1, 5.4], coque: { l: 6, w: 1.16, h: 1.55, avant: 0.4, arriere: 0.4, poupe: 0.9, nez: 0.44, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
-    mats: [{ x: 0.1, y: 1.2, h: 4.25, r: 0.095, nid: 0.27, ton: MAT_M, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.7, l2: 2.5, tons: VOILE_M, signe: DRAPEAUX3D.mouette }, { y: 2.78, h: 0.95, l: 2, tons: VOILE_M }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: MAT_M, voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: VOILE_M }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mar', { l: 6 }, g, { de: 0, a: 0.32, h: 0.84, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU, garde: '#ffffff', cadre: '#34588e' }), y = g.point(0.7, 0.84, 1).y, fer = couleur('#2e343c');
-      corps.add(ch, sabords(g, [0.2, 0.32, 0.44, 0.56, 0.68], 0.42, { cadre: '#eef0ee', volet: '#34588e' }), tourelle(1.05, y - 0.02), tourelle(1.95, y + 0.02), feux(g, ch, [0.4, -0.4], 1.4, '#34588e'), tendre('mar1', [0.1, 5.2, -0.1], [p.x, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mar2', [0.1, 5.2, -0.1], [-1.75, 4.6, -0.1], couleur(CHANVRE)));
-      corps.add(debout(rond(0.05, 0.08, 1.1, planche(MAT_M, 12, 60), 0, 0, 0, 9), p.x - 0.24, p.y - 0.08, 0, [0, 0, -1.2]), oeuf(0.1, couleur(OR), [1, 1, 1], p.x + 0.8, p.y + 0.34, 0), deux((s) => { const q = g.point(0.86, 0.66, s, 0.08); return groupe(tube('marancre' + s, suivre([[q.x, q.y + 0.1, q.z], [q.x, q.y - 0.42, q.z + s * 0.03]]), 0.035, fer, 4), tube('marpattes' + s, (u) => V(q.x + Math.cos(PI + u * PI) * 0.24, q.y - 0.24 + Math.sin(PI + u * PI) * 0.2, q.z + s * 0.03), 0.035, fer, 12), bloc(0.26, 0.05, 0.05, fer, q.x, q.y - 0.02, q.z)); }));
-    } });
-
-  // --- le marchand de Dressrosa --------------------------------------------------------------------------------
-  const MIEL = [['#7c4c24', '#a66c38', '#bc8248', '#d09a5c'], ['#74441f', '#9c6232', '#b07840', '#c48e52']], PRUNE = ['#5c2850', '#80406c', '#945080', '#ac6898'];
-  ajouter('marchand', { long: 6.2, pavillon: [0.2, 4.9], drapeau: [0.7, 0.4], coque: { l: 5.2, w: 1.2, h: 1.4, avant: 0.5, arriere: 0.5, poupe: 0.92, nez: 0.42, rentre: 0.16, eau: 0.42, virures: 7, bois: MIEL, bandes: { 4: PRUNE, 6: ['#a87824', '#d4a03c', '#e8b850', '#f8d070'] }, plancher: CLAIR },
-    mats: [{ x: 0.2, y: 1.1, h: 3.8, r: 0.095, nid: 0.26, haubans: [0.46, 0.54, 0.62], voiles: [{ y: 0.84, h: 1.75, l: 2.7, l2: 2.4, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }, { y: 2.7, h: 0.7, l: 1.9, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mch', { l: 5.2 }, g, { de: 0, a: 0.32, h: 0.72, tons: ['#b89468', '#e4cca0', '#f0dcb4', '#fcecc8'], vitres: [[0.24, 8], [0.7, 8]], toit: ['#8c3c28', '#b4543c', '#c8684c', '#dc8060'], garde: '#f0dcb4', cadre: '#a05c8c' }), y = g.point(0.6, 0.84, 1).y, caisse = (a, h, b, k, t) => debout(groupe(bloc(k, k, k, planche(t, 22, 22)), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, 0, 0), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, k - 0.05, 0)), a, h, b);
-      corps.add(ch, feux(g, ch, [0], 1.4, '#7a4a28'), caisse(1, y, 0.36, 0.48, CLAIR), caisse(1.02, y + 0.48, 0.32, 0.36, MIEL[1]), caisse(1.5, y, 0.16, 0.42, MIEL[0]), caisse(1.24, y, -0.34, 0.5, CLAIR), ...[[0.62, 0.5], [0.66, -0.46], [1.86, 0]].map(([a, b], i) => groupe(rond(0.17, 0.17, 0.42, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 16), a, y, b, 12), ...[0.08, 0.3].map((h) => rond(0.18, 0.18, 0.04, couleur('#4a4648'), a, y + h, b, 12)))));
-      corps.add(debout(rond(0.04, 0.07, 1, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.2, p.y - 0.06, 0, [0, 0, -1.1]), surFlancs(g, [[0.5, 0.62]], () => groupe(...repeter(10, (i) => debout(oeuf(0.1, couleur('#f0b030'), [0.5, 1.5, 0.3]), Math.cos(i * PI / 5) * 0.2, Math.sin(i * PI / 5) * 0.2, 0, [0, 0, i * PI / 5 - PI / 2])), debout(rond(0.13, 0.13, 0.08, couleur('#6c3c1c'), 0, 0, 0, 14), 0, 0, 0, [PI / 2, 0, 0]))), tendre('mch1', [0.2, 4.7, -0.1], [p.x + 0.4, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mch2', [0.2, 4.7, -0.1], [-2.3, ch.userData.haut + 0.3, 0], couleur(CHANVRE)));
-    } });
-
-  // --- l'arche Maxim -------------------------------------------------------------------------------------------
-  const DORE = ['#8c5c14', '#c08c24', '#dcae3e', '#f6d674'], LAITON = [['#8c5c14', '#bc8820', '#d4a236', '#ecc258'], ['#80520f', '#b07e1c', '#c89630', '#e0b44c']], METAL = ['#2c2832', '#443e4c', '#5c5564', '#7c7484'];
-  /** Des plaques d'or rivetees. */
-  const plaques = (cle, l, h, tons = DORE) => peinte('plaques' + cle, l, h, (c) => {
-    const d = X.des(l + h); for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const k = d(); c.fillStyle = tons[k < 0.1 ? 1 : k > 0.95 ? 3 : 2]; c.fillRect(x, y, 1, 1); }
-    for (let y = 0; y < h; y += 14) { c.fillStyle = tons[0]; c.fillRect(0, y, l, 1); c.fillStyle = tons[3]; c.fillRect(0, y + 1, l, 1); for (let x = y / 14 % 2 * 12; x < l; x += 24) { c.fillStyle = tons[0]; c.fillRect(x, y, 1, 14); c.fillStyle = tons[3]; [[3, 4], [21, 4], [3, 11], [21, 11]].forEach(([a, b]) => c.fillRect((x + a) % l, y + b, 1, 1)); } }
-  });
-  /** Un tambour d'Eneru : une peau claire, trois virgules, un cercle d'or. */
-  const tambour = (x, y, z, r) => { const peau = peinte('tomoe', 34, 34, (c) => { c.fillStyle = '#efe8d8'; c.fillRect(0, 0, 34, 34); c.fillStyle = '#201c28'; for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; PAVILLONS.disque(c, Math.round(17 + Math.cos(a) * 6.4), Math.round(17 + Math.sin(a) * 6.4), 4, 4, '#201c28'); for (let i = 0; i < 16; i++) { const b = a + i * 0.09, q = 7 + i * 0.36; c.fillStyle = '#201c28'; c.fillRect(Math.round(17 + Math.cos(b) * q) - 1, Math.round(17 + Math.sin(b) * q) - 1, i < 9 ? 3 : 2, i < 9 ? 3 : 2); } } }); return debout(groupe(debout(rond(r, r, 0.24, plaques('tambour', 60, 14), 0, 0, 0, 20), 0, 0, -0.12, [PI / 2, 0, 0]), ...[-1, 1].map((k) => { const m = new T.Mesh(K.geo('peautambour', () => new T.CircleGeometry(1, 20)), peau); m.scale.setScalar(r * 0.9); return debout(m, 0, 0, k * 0.126, [0, k > 0 ? 0 : PI, 0]); })), x, y, z); };
-  const PALES = [[-3.2, 1.72], [-3.2, -1.72], [1.5, 1.78], [1.5, -1.78]], HAUT_PALES = 3.3, IDOLE = [4.2, 3.02]; // IDOLE : le milieu du visage d'or, a la proue
-  /** Le visage d'or d'Eneru : le bonnet noue, les yeux mi-clos, les longs lobes, et ses quatre tambours derriere la nuque. */
-  function idole() {
-    const [x, y] = IDOLE, clair = LOGIS.surface('poli', ['#a87420', '#d8a436', '#f2c858', '#fff2b4'], 611), or = LOGIS.surface('poli', ['#7c4e10', '#a87420', '#c8942c', '#ecc458'], 612), trait = couleur('#6c420c'), bout = couleur('#ffe9a0');
-    const cercle = (a) => [x - 0.98, y + 0.16 + Math.sin(a) * 1.36, Math.cos(a) * 1.36], tete = groupe(rond(0.62, 1.04, 0.95, or, x - 0.12, y - 1.86, 0, 18), oeuf(0.95, or, [0.78, 0.42, 1.16], x - 0.12, y - 1.02, 0), rond(0.36, 0.44, 0.6, clair, x - 0.04, y - 1.24, 0, 14), oeuf(0.86, clair, [0.92, 1.06, 0.88], x, y, 0), oeuf(0.5, clair, [0.96, 0.8, 0.96], x + 0.22, y - 0.5, 0));
-    tete.add(oeuf(0.92, or, [0.97, 0.74, 0.96], x - 0.07, y + 0.4, 0), tube('idolebandeau', (u) => { const a = u * 2 * PI; return V(x - 0.03 + Math.cos(a) * 0.84, y + 0.33 + Math.cos(a) * 0.09, Math.sin(a) * 0.82); }, 0.085, or, 30), oeuf(0.17, or, [0.8, 1, 1.1], x - 0.94, y + 0.24, 0), oeuf(0.11, clair, [1.1, 1.9, 0.82], x + 0.82, y - 0.04, 0), oeuf(0.1, clair, [1.05, 0.8, 1.2], x + 0.9, y - 0.18, 0), tube('idolebouche', suivre([[x + 0.7, y - 0.36, -0.27], [x + 0.81, y - 0.45, 0], [x + 0.72, y - 0.33, 0.29]]), 0.032, trait, 12), oeuf(0.1, clair, [0.6, 0.42, 1.9], x + 0.76, y - 0.53, 0));
-    tete.add(deux((k) => groupe(tube('idolesourcil' + k, suivre([[x + 0.76, y + 0.2, k * 0.1], [x + 0.75, y + 0.29, k * 0.3], [x + 0.57, y + 0.21, k * 0.54]]), 0.04, trait, 10), oeuf(0.15, bout, [0.6, 0.56, 1.2], x + 0.7, y + 0.04, k * 0.31), oeuf(0.06, trait, [0.6, 0.8, 0.9], x + 0.775, y + 0.02, k * 0.29), oeuf(0.17, clair, [0.7, 0.42, 1.2], x + 0.69, y + 0.13, k * 0.31), oeuf(0.21, clair, [0.6, 1.2, 0.42], x - 0.06, y - 0.02, k * 0.8), tube('idolelobe' + k, suivre([[x - 0.06, y - 0.18, k * 0.83], [x - 0.02, y - 0.76, k * 0.9], [x + 0.1, y - 1.24, k * 0.86], [x + 0.22, y - 1.5, k * 0.78]]), (u) => mix(0.075, 0.11, u), clair, 14), oeuf(0.17, or, [1, 1, 1], x + 0.24, y - 1.64, k * 0.78))));
-    tete.add(tube('idolecercle', (u) => V(...cercle(PI * (-0.1 + u * 1.2))), 0.07, or, 30), ...[0.1, 0.37, 0.63, 0.9].map((k) => { const [a, b, c] = cercle(k * PI), t = tambour(0, 0, 0, 0.36); return debout(groupe(t), a, b, c, [0, PI / 2, 0]); })); return tete;
-  }
-  ajouter('maxim', { long: 9.4, pavillon: [0, 6.4], drapeau: [0.02, 0.02], pivots: [...PALES, [IDOLE[0], 0]], helices: PALES.length, tetes: 1, coque: { l: 8.4, w: 1.55, h: 2.1, avant: 0.2, arriere: 0.42, poupe: 0.94, nez: 0.4, rentre: 0.2, eau: 0, virures: 9, bois: LAITON, bandes: { 0: METAL, 3: DORE, 8: DORE }, lisse: DORE, plancher: ['#6c4a24', '#8c6434', '#a07844', '#b48c58'] },
-    garnir: ({ corps, g, tour }) => {
-      const p = proue(g), or = plaques('mur', 96, 42), dome = plaques('dome', 96, 28), fer = planche(METAL, 40, 20), y = g.point(0.5, 0.84, 1).y, eclair = lueur('#fff2a0', 1.5);
-      const tours = [[1.25, 1.35, 0.9], [0.95, 1.02, 0.8], [0.62, 0.7, 0.7]]; let h = y; tours.forEach(([a, b, k], i) => { corps.add(rond(a, b, k, or, 0, h, 0, 20), rond(a + 0.12, a + 0.12, 0.12, planche(DORE, 60, 6), 0, h + k - 0.06, 0, 20), ...repeter(8, (n) => { const w = n / 8 * 2 * PI + 0.2 + i * 0.2; return debout(groupe(bloc(0.22, 0.4, 0.06, couleur('#5c3c10')), bloc(0.15, 0.32, 0.08, lueur('#ffe08a', 1.1), 0, 0.03)), Math.sin(w) * (a + 0.03), h + 0.2, Math.cos(w) * (a + 0.03), [0, w, 0]); })); h += k; });
-      corps.add(oeuf(0.66, dome, [1, 0.7, 1], 0, h + 0.04, 0), debout(cone(0.16, 0.9, planche(DORE, 20, 30), 10), 0, h + 0.4, 0));
-      corps.add(rond(0.4, 0.52, 2.5, fer, -2.35, y, -0.5, 14), rond(0.5, 0.5, 0.14, planche(DORE, 40, 6), -2.35, y + 2.36, -0.5, 14), rond(0.32, 0.42, 1.9, fer, 2.3, y, -0.6, 14), rond(0.4, 0.4, 0.12, planche(DORE, 40, 6), 2.3, y + 1.8, -0.6, 14));
-      const orage = (x, h0, k) => { const q = AMAS3D.nuage([[0.62, 0, 0.34, 0], [0.5, -0.56, 0.5, 0.1], [0.54, 0.52, 0.62, -0.1], [0.46, -0.1, 0.98, 0.05], [0.34, 0.9, 0.36, 0.1]].map((b) => b.map((v) => v * k)), ['#16141f', '#282636', '#3c3a50', '#58566e', '#7c7a94']); q.position.set(x, h0, -0.5); return q; }; corps.add(orage(-2.35, y + 2.5, 1.15), orage(2.3, y + 1.95, 0.8));
-      const zig = [[0, 0], [0.16, -0.34], [0.05, -0.32], [0.2, -0.74], [-0.1, -0.28], [0.01, -0.3], [-0.12, 0]]; [[-2.9, y + 2.9, 0.35, 0.2], [-1.8, y + 3.2, 0.3, -0.3], [2.86, y + 2.3, 0.2, 0.1]].forEach(([a, b, z, r]) => corps.add(debout(decoupe('zigmaxim', zig, 0.05, eclair), a, b, z, [0, 0, r])));
-      PALES.forEach(([x, z], i) => { const c = Math.sign(z); corps.add(tendre('perche' + i, [x, 1.5, c * 1.36], [x, HAUT_PALES, z], planche(DORE, 60, 8), 0.075), tendre('jambe' + i, [x + 0.7, 1.7, c * 1.36], [x, HAUT_PALES - 0.6, z - c * 0.1], planche(DORE, 60, 6), 0.045)); tour.push(groupe(debout(oeuf(0.15, planche(DORE, 20, 20), [1, 0.8, 1], 0, 0, 0), x, HAUT_PALES, z), ...repeter(4, (k) => debout(decoupe('pale', [[0.1, -0.07], [0.92, -0.17], [0.99, 0], [0.92, 0.17], [0.1, 0.07]], 0.05, planche(k % 2 ? DORE : ['#7c4e1c', '#a4702c', '#bc863c', '#d49e54'], 40, 12)), x, HAUT_PALES, z, [PI / 2 - 0.16, 0, k * PI / 2 + i * 0.4])))); }); tour.push(idole());
-      corps.add(deux((s) => groupe(...[[-2.5, 0.72, 12], [-1.1, 0.5, 9], [0.3, 0.66, 12], [1.55, 0.46, 9]].map(([x, r, n], i) => { const u = (x + 4.2) / 8.4, q = g.point(u, 0.5, s, 0.06), w = ATELIER3D.rouage('maxim' + i, r, plaques('rouage', 60, 60, i % 2 ? DORE : ['#6c4410', '#9c6c1c', '#b8862c', '#d4a444']), { dents: n, e: 0.22 }); return debout(w, x, 0.92 + (i % 2) * 0.34, q.z, [0, s < 0 ? PI : 0, i * 0.3]); }), tambour(-3.3, 2.7, s * 1.24, 0.42), tambour(2.9, 2.66, s * 1.02, 0.38))));
-      corps.add(rond(1.06, 1.3, 0.5, plaques('socle', 90, 20), IDOLE[0] - 0.12, 0.8, 0, 18), rond(1.16, 1.16, 0.14, planche(DORE, 60, 6), IDOLE[0] - 0.12, 1.2, 0, 18));
-    } });
-
-  // --- le navire des geants, Dorry et Broggy -------------------------------------------------------------------
-  const CHENE = [['#4c3220', '#6c4a2e', '#805a3a', '#946c48'], ['#442c1c', '#604028', '#745032', '#886240']], BOUCLIERS = ['#b8402c', '#2c6488', '#d8a03c', '#3c7c54'];
-  ajouter('eirik', { long: 8, pavillon: [0, 5.95], drapeau: [0.8, 0.46], coque: { l: 7, w: 1.15, h: 1.05, avant: 1.05, arriere: 1.05, poupe: 0.06, nez: 0.7, rentre: 0, elan: 0.4, quille: 0.5, eau: 0.16, virures: 7, bois: CHENE, bandes: { 5: ['#7c5430', '#a47444', '#b88856', '#cc9c6a'] }, lisse: CLAIR, plancher: BOIS[1], pont: 0.62 },
-    mats: [{ x: 0, y: 0.5, h: 5.3, r: 0.13, ton: CHENE[0], ventre: 0.5, voiles: [{ y: 1.7, h: 2.7, l: 4.3, l2: 4, tons: ['#b8a078', '#ecdfc0', '#f6eed8', '#fffaec'], raies: '#c0402f', signe: true, haut: 0.5 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), bois = planche(CHENE[0], 60, 14), or = couleur('#d8a848'), X0 = p.x, Y = p.y;
-      const cou = suivre([[X0 - 0.16, Y - 0.3, 0], [X0 + 0.2, Y + 0.3, 0], [X0 + 0.14, Y + 0.86, 0], [X0 + 0.34, Y + 1.26, 0]]); corps.add(tube('eircou', cou, (u) => mix(0.2, 0.15, u), bois, 20), ...repeter(6, (i) => { const c = cou(0.12 + i * 0.15); return debout(cone(0.07, 0.24, or, 5), c.x - 0.14, c.y + 0.02, 0, [0, 0, 1.1 - i * 0.06]); }));
-      corps.add(oeuf(0.24, bois, [1.2, 0.84, 0.86], X0 + 0.44, Y + 1.36, 0), oeuf(0.17, bois, [1.9, 0.6, 0.84], X0 + 0.78, Y + 1.3, 0), oeuf(0.13, bois, [1.9, 0.42, 0.8], X0 + 0.72, Y + 1.12, 0), yeux(X0 + 0.58, Y + 1.46, 0.14, 0.06, NOIR, '#fbe070'), deux((s) => groupe(tube('eircorne' + s, suivre([[X0 + 0.36, Y + 1.5, s * 0.1], [X0 + 0.16, Y + 1.74, s * 0.18], [X0 + 0.2, Y + 2, s * 0.2]]), (u) => mix(0.055, 0.015, u), couleur(OS), 10), oeuf(0.035, or, [1, 0.8, 1], X0 + 1.06, Y + 1.38, s * 0.07), ...[0.62, 0.78, 0.94].map((a) => debout(cone(0.024, 0.1, couleur(OS), 5), X0 + a, Y + 1.24, s * 0.09, [PI, 0, 0])))));
-      corps.add(tube('eirqueue', suivre([[q.x + 0.14, q.y - 0.3, 0], [q.x - 0.24, q.y + 0.3, 0], [q.x - 0.2, q.y + 0.9, 0], [q.x + 0.12, q.y + 1.16, 0], [q.x + 0.32, q.y + 0.92, 0], [q.x + 0.14, q.y + 0.72, 0], [q.x + 0.04, q.y + 0.88, 0]]), (u) => mix(0.18, 0.06, u), bois, 34));
-      corps.add(deux((s) => groupe(...repeter(9, (i) => { const c = g.point(0.2 + i * 0.075, 0.94, s, 0.09), t = BOUCLIERS[i % 4]; return groupe(debout(rond(0.29, 0.29, 0.06, planche(CHENE[1], 30, 30), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(rond(0.24, 0.24, 0.075, couleur(t), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(bloc(0.05, 0.02, 0.5, couleur('#f0e4c4')), c.x, c.y - 0.06, c.z + s * 0.08, [s * PI / 2, 0, 0]), oeuf(0.075, couleur('#c8ccd0'), [1, 1, 0.8], c.x, c.y - 0.06, c.z + s * 0.09)); }), ...repeter(5, (i) => { const c = g.point(0.28 + i * 0.11, 0.7, s, 0.04); return groupe(tendre(`eirrame${s}${i}`, [c.x, c.y, c.z - s * 0.3], [c.x - 0.36, c.y - 0.62, c.z + s * 1.15], planche(CLAIR, 40, 4), 0.026), debout(bloc(0.05, 0.36, 0.15, planche(CLAIR, 10, 16)), c.x - 0.4, c.y - 0.86, c.z + s * 1.2, [s * 0.9, 0, -0.2])); }))));
-      corps.add(tendre('eir1', [0, 5.6, -0.1], [X0 - 0.1, Y + 0.4, 0], couleur('#c8b080')), tendre('eir2', [0, 5.6, -0.1], [q.x + 0.1, q.y + 0.4, 0], couleur('#c8b080')));
-    } });
-
-  // --- le Mammouth, le navire de Jack --------------------------------------------------------------------------
-  const EBENE = [['#1d1618', '#33272a', '#403236', '#524246'], ['#181214', '#2b2023', '#382b2f', '#483a3e']], FER = ['#3c3c46', '#5a5c68', '#6e707c', '#888a96'];
-  ajouter('mammouth', { long: 8.6, pavillon: [0.1, 6.5], coque: { l: 7.2, w: 1.34, h: 1.9, avant: 0.42, arriere: 0.66, poupe: 0.92, nez: 0.42, rentre: 0.14, eau: 0.5, virures: 9, bois: EBENE, bandes: { 2: FER, 5: FER, 8: ['#6c1c1c', '#94302c', '#a83e38', '#bc504a'] }, lisse: FER, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.5, h: 5, r: 0.12, nid: 0.3, ton: EBENE[0], haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.92, h: 2, l: 3, l2: 2.7, tons: NUIT, signe: centBetes }, { y: 3.1, h: 1.1, l: 2.2, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -2, y: 2.2, h: 3.7, r: 0.09, ton: EBENE[0], voiles: [{ y: 0.8, h: 1.45, l: 1.7, tons: NUIT }, { y: 2.38, h: 0.8, l: 1.3, tons: NUIT }] }, { x: 2.05, y: 1.8, h: 3.5, r: 0.085, ton: EBENE[0], voiles: [{ y: 0.86, h: 1.35, l: 1.6, tons: NUIT }, { y: 2.34, h: 0.75, l: 1.2, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), laine = LOGIS.surface('poil', ['#3a2418', '#5c3c28', '#80583c', '#a87c58'], 602), sombre = LOGIS.surface('poil', ['#28180f', '#42291b', '#5f3f2a', '#80583c'], 603), ivoire = couleur('#efe6cf'), fer = couleur('#5a5c68'), X0 = p.x + 0.16, Y = p.y + 0.02, ch = chateau('mam', { l: 7.2 }, g, { de: 0, a: 0.28, h: 0.92, tons: ['#1d1618', '#382b2f', '#46363b', '#584649'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: FER, garde: '#888a96', cadre: '#a83e38' });
-      corps.add(ch, sabords(g, [0.32, 0.42, 0.52, 0.62], 0.44, { cadre: '#6e707c', volet: '#94302c', r: 0.09 }), feux(g, ch, [0.42, -0.42], 1.6, '#3c3c46'), ...[-1, 1].flatMap((s) => repeter(8, (i) => { const q = g.point(0.32 + i * 0.066, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })));
-      corps.add(oeuf(0.78, laine, [0.98, 1.05, 1], X0, Y + 0.2, 0), oeuf(0.5, sombre, [0.9, 0.8, 0.96], X0 - 0.04, Y + 0.86, 0), oeuf(0.44, laine, [1, 1.1, 0.86], X0 + 0.52, Y - 0.02, 0), tube('mamtrompe', suivre([[X0 + 0.6, Y - 0.02, 0], [X0 + 1.02, Y - 0.46, 0], [X0 + 1.08, Y - 1.06, 0], [X0 + 1.36, Y - 1.44, 0], [X0 + 1.72, Y - 1.3, 0]]), (u) => mix(0.3, 0.11, u), laine, 26));
-      corps.add(deux((s) => groupe(tube('mamdef' + s, suivre([[X0 + 0.4, Y - 0.3, s * 0.42], [X0 + 0.94, Y - 0.92, s * 0.62], [X0 + 1.66, Y - 0.98, s * 0.72], [X0 + 2.2, Y - 0.4, s * 0.66], [X0 + 2.26, Y + 0.26, s * 0.48]]), (u) => mix(0.17, 0.025, u), ivoire, 28), debout(rond(0.2, 0.2, 0.12, fer, 0, 0, 0, 12), X0 + 0.5, Y - 0.42, s * 0.45, [0, 0, -2.3]), oeuf(0.5, sombre, [0.62, 1.15, 0.24], X0 - 0.2, Y + 0.02, s * 0.86), oeuf(0.1, lueur('#ff5a3c', 1.25), [0.7, 0.8, 0.6], X0 + 0.66, Y + 0.34, s * 0.32), debout(bloc(0.24, 0.07, 0.16, sombre), X0 + 0.68, Y + 0.44, s * 0.32, [s * 0.3, 0, -0.3]))));
-      corps.add(tendre('mam1', [0.1, 6.3, -0.1], [X0, Y + 1.1, 0], couleur(CHANVRE)), tendre('mam2', [0.1, 6.3, -0.1], [-2, 5.7, -0.1], couleur(CHANVRE)));
-    } });
-
-  // --- le Queen Mama Chanter -----------------------------------------------------------------------------------
-  const BISCUIT = [['#a86c34', '#cc9050', '#dca464', '#eebc80'], ['#9c6430', '#c08448', '#d2985c', '#e4b078']], CREME = ['#d8c4b8', '#f4e8dc', '#fcf4ea', '#ffffff'], ROSE = ['#c86088', '#e88cac', '#f4a4c0', '#fcc4d8'], CHOCO = ['#3c2018', '#5c3626', '#70442f', '#885840'], VOILE_R = ['#d890ac', '#f8d4e0', '#fde6ee', '#fff6fa'];
-  /** Un tour de creme qui coule, le long d'un rond. */
-  const napper = (r, y, n, m, x = 0, z = 0) => repeter(n, (i) => { const a = i / n * 2 * PI, long = 0.9 + (i * 7 % 5) * 0.42; return oeuf(r * PI / n * 1.16, m, [1, long, 0.8], x + Math.cos(a) * r, y - r * PI / n * (long - 0.9) * 0.9, z + Math.sin(a) * r); });
-  const fraise = (x, y, z, k = 1) => groupe(oeuf(0.16 * k, LOGIS.surface('lisse', ['#8c1420', '#c02838', '#dc4450', '#f88088'], 604), [1, 1.2, 1], x, y + 0.14 * k, z), oeuf(0.12 * k, couleur('#5ca044'), [1.1, 0.3, 1.1], x, y + 0.32 * k, z));
-  ajouter('mama_chanter', { long: 9, pavillon: [0.2, 6.9], pivots: [[0.2, -0.1], [2, -0.1], [4.24, 0]], tetes: 1, coque: { l: 7.4, w: 1.42, h: 1.95, avant: 0.36, arriere: 0.5, poupe: 0.94, nez: 0.42, rentre: 0.12, eau: 0.5, virures: 8, bois: BISCUIT, bandes: { 0: CHOCO, 3: ROSE, 6: CREME, 7: CREME }, lisse: CREME, plancher: ['#c08c5c', '#dcb080', '#ecc494', '#f8d8ac'] },
-    mats: [{ x: 0.2, y: 1.6, h: 5.2, r: 0.13, nid: 0.32, ton: ROSE, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 1, h: 2, l: 3.1, l2: 2.8, tons: VOILE_R, signe: mama }, { y: 3.2, h: 1.1, l: 2.3, tons: VOILE_R, raies: '#f08cb0' }] }, { x: 2, y: 1.7, h: 3.7, r: 0.09, ton: ROSE, voiles: [{ y: 0.96, h: 1.4, l: 1.7, tons: VOILE_R, raies: '#f08cb0' }, { y: 2.5, h: 0.8, l: 1.3, tons: VOILE_R }] }],
-    garnir: ({ corps, g, tour }) => {
-      const tete = groupe(), p = proue(g), blanc = LOGIS.surface('lisse', ['#d8c8c0', '#f0e4dc', '#fdf6f0', '#ffffff'], 605), rose = LOGIS.surface('lisse', ['#d06890', '#ec90b0', '#f8b0c8', '#ffd4e2'], 606), brun = LOGIS.surface('lisse', ['#3c2018', '#583024', '#784634', '#a06c50'], 607), X0 = p.x + 0.2, Y = p.y + 0.24, y = g.point(0.14, 0.84, 1).y;
-      corps.add(...[-1, 1].flatMap((s) => repeter(22, (i) => { const q = g.point(0.03 + i * 0.043, 0.99, s, 0.03); return oeuf(0.13, blanc, [1.05, 1.3 + (i * 5 % 3) * 0.5, 0.62], q.x, q.y - 0.1 - (i * 5 % 3) * 0.05, q.z); })), ...[-1, 1].flatMap((s) => [0.3, 0.42, 0.54, 0.66].map((u, i) => { const q = g.point(u, 0.5, s, 0.05); return groupe(debout(rond(0.2, 0.2, 0.08, brun, 0, 0, 0, 16), q.x, q.y, q.z, [s * PI / 2, 0, 0]), debout(rond(0.13, 0.13, 0.1, lueur('#ffe6a0', 1), 0, 0, 0, 14), q.x, q.y, q.z, [s * PI / 2, 0, 0])); })));
-      const x = -2.5, etages = [[1.12, 0.62, blanc, rose], [0.86, 0.56, brun, blanc], [0.58, 0.5, rose, blanc]]; let h = y; etages.forEach(([r, k, m, c], i) => { corps.add(rond(r, r, k, m, x, h, 0, 22), rond(r + 0.02, r + 0.02, 0.1, c, x, h + k - 0.06, 0, 22), ...napper(r + 0.01, h + k - 0.04, 30 - i * 6, c, x)); h += k; });
-      corps.add(...repeter(6, (i) => fraise(x + Math.cos(i * 1.047) * 0.72, h - 0.5, Math.sin(i * 1.047) * 0.72, 0.8)), ...repeter(5, (i) => { const a = i * 1.257 + 0.3, cx = x + Math.cos(a) * 0.36, cz = Math.sin(a) * 0.36; return groupe(rond(0.045, 0.045, 0.42, couleur(['#f0607c', '#64b4dc', '#f4c84c', '#84c468', '#b48cdc'][i]), cx, h, cz, 8), debout(FEUX3D.flamme(0.36, i), cx, h + 0.4, cz)); }), fraise(x, h, 0, 1.3));
-      tete.add(oeuf(0.82, blanc, [0.92, 1, 1.02], X0, Y + 0.16, 0), ...repeter(9, (i) => { const a = i / 9 * 2 * PI; return oeuf(0.34, rose, [1, 0.9, 1], X0 - 0.18 + Math.cos(a) * 0.46, Y + 0.72 + (i % 2) * 0.1, Math.sin(a) * 0.62); }), oeuf(0.46, rose, [1, 0.8, 1], X0 - 0.16, Y + 1.06, 0), oeuf(0.24, blanc, [1, 0.8, 1], X0 - 0.16, Y + 1.42, 0), fraise(X0 - 0.16, Y + 1.52, 0, 1.3));
-      tete.add(deux((s) => groupe(oeuf(0.22, couleur('#ffffff'), [0.5, 1.2, 0.9], X0 + 0.66, Y + 0.38, s * 0.3), oeuf(0.12, couleur('#4c2c54'), [0.5, 1.3, 0.8], X0 + 0.75, Y + 0.38, s * 0.29), oeuf(0.045, couleur('#ffffff'), [0.5, 1, 1], X0 + 0.81, Y + 0.45, s * 0.27), ...[0, 1, 2].map((k) => tendre(`mamacil${s}${k}`, [X0 + 0.7, Y + 0.58, s * (0.2 + k * 0.1)], [X0 + 0.76, Y + 0.78 - k * 0.03, s * (0.2 + k * 0.17)], couleur('#4c2c54'), 0.022)), oeuf(0.15, couleur('#f890b0'), [0.4, 0.7, 1], X0 + 0.68, Y + 0.02, s * 0.5), ...[0, 1, 2].map((k) => oeuf(0.24 - k * 0.03, rose, [1, 1, 1], X0 - 0.2 - k * 0.1, Y + 0.24 - k * 0.32, s * (0.82 + k * 0.06))))), oeuf(0.1, couleur('#f8a0b8'), [1, 0.9, 1], X0 + 0.84, Y + 0.18, 0));
-      tour.push(tete); tete.add(oeuf(0.26, couleur('#5a1020'), [0.5, 0.86, 1.1], X0 + 0.66, Y - 0.24, 0), oeuf(0.13, couleur('#f07088'), [0.7, 0.6, 1.2], X0 + 0.74, Y - 0.36, 0), tube('mamalevres', (u) => { const a = u * 2 * PI; return V(X0 + 0.76 - Math.abs(Math.sin(a)) * 0.05, Y - 0.24 + Math.sin(a) * 0.25 - (Math.sin(a) > 0.86 ? 0.05 : 0), Math.cos(a) * 0.32); }, 0.07, couleur('#e02848'), 30));
-      corps.add(tendre('qmc1', [0.2, 6.6, -0.1], [X0 - 0.2, Y + 1.3, 0], couleur(CHANVRE)), tendre('qmc2', [0.2, 6.6, -0.1], [x, h + 0.4, 0], couleur(CHANVRE)), debout(sucette(0.5, '#e85c84'), g.point(0.36, 1, 1).x, g.point(0.36, 1, 1).y, 0.9), debout(sucette(0.42, '#64b4dc'), g.point(0.72, 1, 1).x, g.point(0.72, 1, 1).y, 0.62));
-    } });
-
-  // --- la barque-corbeau, celle des epreuves -------------------------------------------------------------------
-  const JAIS = [['#15131a', '#26222c', '#322d39', '#423c4a'], ['#110f15', '#201d26', '#2b2731', '#3a3441']];
-  ajouter('corbeau', { long: 3.1, pavillon: [0, 1.6], drapeau: [0.02, 0.02], coque: { l: 2.5, w: 0.5, h: 0.56, avant: 0.42, arriere: 0.36, poupe: 0.5, nez: 0.5, rentre: 0, elan: 0.24, quille: 0.4, eau: 0.14, virures: 5, bois: JAIS, bandes: { 4: ['#8c6420', '#b8882c', '#d4a43c', '#ecc45c'] }, lisse: OR_VIF, plancher: PONT, pont: 0.5 },
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), jais = couleur('#24202a'), or = couleur('#d8a43c'), X0 = p.x, Y = p.y;
-      corps.add(tube('corbcou', suivre([[X0 - 0.2, Y - 0.2, 0], [X0 + 0.02, Y + 0.14, 0], [X0 + 0.02, Y + 0.46, 0], [X0 + 0.14, Y + 0.62, 0]]), (u) => mix(0.17, 0.14, u), jais, 16), oeuf(0.2, jais, [1.15, 0.92, 0.9], X0 + 0.18, Y + 0.7, 0), debout(cone(0.1, 0.42, or, 7), X0 + 0.32, Y + 0.7, 0, [0, 0, -1.75]), debout(cone(0.075, 0.3, couleur('#a87824'), 7), X0 + 0.32, Y + 0.63, 0, [0, 0, -1.95]), deux((s) => groupe(oeuf(0.055, couleur('#f4f0e4'), [1, 1, 0.5], X0 + 0.26, Y + 0.77, s * 0.15), oeuf(0.026, couleur(NOIR), [1, 1, 0.6], X0 + 0.28, Y + 0.77, s * 0.175))), ...[0, 1, 2].map((i) => debout(cone(0.045, 0.24, jais, 5), X0 + 0.06 - i * 0.07, Y + 0.82 - i * 0.05, 0, [0, 0, 0.7 + i * 0.3])));
-      corps.add(deux((s) => groupe(...repeter(5, (i) => { const c = g.point(0.74 - i * 0.1, 0.8, s, 0.05); return debout(decoupe('plume' + i, [[0, 0], [-0.16, 0.1], [-0.62 + i * 0.03, 0.05], [-0.7 + i * 0.03, -0.06], [-0.3, -0.12], [0, -0.09]], 0.03, couleur(i % 2 ? '#2e2935' : '#242029')), c.x + 0.1, c.y + 0.06 - i * 0.012, c.z, [s * 0.5, s * -0.16, 0.1]); }))), ...[-0.3, 0, 0.3].map((a) => debout(decoupe('plumequeue', [[0, -0.07], [-0.56, -0.12], [-0.66, 0], [-0.56, 0.12], [0, 0.07]], 0.03, jais), q.x + 0.1, q.y - 0.04, 0, [PI / 2, a, 0.5])));
-      corps.add(bloc(0.24, 0.05, 0.72, planche(PONT, 10, 30), -0.2, 0.42), bloc(0.24, 0.05, 0.62, planche(PONT, 10, 30), 0.42, 0.42), tendre('corbrame', [0.5, 0.5, -0.2], [-0.8, 0.62, 0.3], planche(CLAIR, 60, 4), 0.024));
-    } });
-  /** Une sucette geante : un baton, une spirale. */
-  function sucette(r, ton) {
-    const spirale = peinte('sucette' + ton, 40, 40, (c) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const a = Math.atan2(y - 19.5, x - 19.5), d = Math.hypot(x - 19.5, y - 19.5), k = ((a / PI + 1 + d * 0.13) % 1 + 1) % 1; c.fillStyle = k < 0.5 ? ton : k < 0.58 ? '#e8d8dc' : '#fff8f8'; c.fillRect(x, y, 1, 1); } }), face = (s) => { const m = new T.Mesh(K.geo('facesucette', () => new T.CircleGeometry(1, 22)), spirale); m.scale.setScalar(r); return debout(m, 0, 1.1 + r, s * 0.075, [0, s > 0 ? 0 : PI, 0]); };
-    return groupe(rond(0.04, 0.04, 1.2, couleur('#fff8f0'), 0, 0, 0, 8), debout(rond(r, r, 0.14, couleur('#fff8f8'), 0, 0, 0, 22), 0, 1.1 + r, -0.07, [PI / 2, 0, 0]), face(1), face(-1));
-  }
-
-  // --- a l'ancre -----------------------------------------------------------------------------------------------
-  const SOBRE = F.NEUTRE, ROSEE = { teinte: '#e0487c', embleme: 'aucun' }, MARINE_L = { teinte: '#2c5890', embleme: 'aucun' }, GEANTS = { teinte: '#a8342c', embleme: 'aucun' };
-  /** Le modele d'un lieu, et le navire qui s'y trouve : sa recette, sa longueur en cases, sa livree. */
-  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE], oro_rire: ['oro_jackson', 7.6, SOBRE] };
-  const regard = (cap) => { const e = -PI / 2 - cap; return Math.atan2(Math.sin(e), Math.cos(e)) * 0.64; }; // une figure de proue tourne la tete vers nous
-  const face = (cap) => Math.atan2(Math.cos(cap) * 0.3, 0.85 - 0.3 * Math.sin(cap)) - cap; // les voiles restent tournees vers nous, quel que soit le cap
-  /** Un navire, sa flottaison a la hauteur 0. cap : ou regarde sa proue, en radians, 0 pour la droite ; gite et assiette : sa pente s'il est pris ; fixe : plus rien ne bouge que son pavillon. */
-  function mouiller(modele, { cap = 0, gite = 0, assiette = 0, fixe = false, houle = 1, phase = 0, long = null } = {}) {
-    const [cle, l, livree] = NAVIRES[modele], { corps, vergues, flamme, l: taille } = F.miniature(cle, livree), k = (long || l) / taille, pose = new T.Group(), g = new T.Group(), { helices = 0, tetes = 0 } = F.RECETTES[cle], tours = vergues.slice(0, helices);
-    corps.scale.setScalar(k); corps.position.multiplyScalar(k); pose.add(corps); pose.rotation.set(gite, 0, assiette); g.add(pose); g.rotation.y = cap; vergues.slice(helices).forEach((v, i, l) => { v.rotation.y = i >= l.length - tetes ? regard(cap) : face(cap); });
-    pose.userData.tourner = (t) => { flamme.rotation.y = Math.sin(t * 2.6 + phase) * 0.3 - cap * 0.9; tours.forEach((v, i) => { v.rotation.y = t * (i % 2 ? -4 : 4); }); if (fixe) return; pose.position.y = Math.sin(t * 0.9 + phase) * 0.035 * houle; pose.rotation.set(gite + Math.sin(t * 0.7 + phase) * 0.022 * houle, 0, assiette + Math.sin(t * 0.55 + phase) * 0.012 * houle); };
-    pose.userData.tourner(0); return groupe(g);
-  }
-  /** Ce navire du plan est-il a flot : a-t-il plus d'eau que de quai sous lui ? R : le releve du lieu. */
-  const aFlot = (R, o) => !!NAVIRES[o.modele] && repeter((o.l || 1) * (o.p || 1), (i) => R.haut(o.x + i % (o.l || 1), o.y + Math.floor(i / (o.l || 1)))).filter((h) => h === null).length * 2 > (o.l || 1) * (o.p || 1);
-  /** Le tour de la coque sur l'eau, pour l'ecume : [x1, z1, x2, z2], en cases du plan. */
-  function flottaison(o, cap = 0) {
-    const [cle, l] = NAVIRES[o.modele], { coque: c, long } = F.RECETTES[cle], k = l / long, n = 18, X0 = o.x + ((o.l || 1) - 1) / 2, Y0 = o.y + ((o.p || 1) - 1) / 2, bout = (a) => { const u = Math.cos(a), x = u * c.l * k * 0.47, z = Math.sin(a) * c.w * k * 0.82 * (u > 0 ? Math.sqrt(1 - u * u * 0.4) : 1); return [X0 + x * Math.cos(cap) + z * Math.sin(cap), Y0 - x * Math.sin(cap) + z * Math.cos(cap)]; }, p = repeter(n + 1, (i) => bout(i / n * 2 * PI)); return repeter(n, (i) => [...p[i], ...p[i + 1]]);
-  }
-
-  return { NAVIRES, mouiller, aFlot, flottaison };
-})(THREE, TEXTURES, KIT, BATI, FLOTTE3D, PAVILLONS, DRAPEAUX3D, DECOUPE3D);
-
-;
 // Le ciel du large, peint en pixels : un couchant, des nuages en volume, et l'orage qui monte. Sert a l'ecran titre. Globale CIEL3D.
 var CIEL3D = (function (T, X) {
   'use strict';
@@ -1166,6 +995,102 @@ var VOILES3D = (function () {
 if (typeof module !== 'undefined') module.exports = VOILES3D;
 
 ;
+// Les oiseaux poses dans les grandes villes : ils picorent, s'envolent quand le capitaine approche, et reviennent quand il est loin. Ailleurs, ce sont des petits poissons ou des macarons. Fonctions pures, et leurs dessins en pixels. Globale NUEES.
+var NUEES = (function () {
+  'use strict';
+
+  const OISEAU = [
+    ['................', '.........ooo....', '........occco...', '........ocecbb..', '........occco...', '...ooooocvvvo...', '..oaaaaaccvvo...', '.oaaaaaacvvvo...', 'oaaooaaccvvo....', '.oo..oooooo.....', '.......p.p......'],
+    ['....oo..........', '....oao.........', '....oaao........', '.....oaao.ooo...', '.....oaaaocccoo.', '..oo.oaaacccecbb', '.occoccaaccvco..', '.oocccccvvvvo...', '...ooovvvvoo....', '......oooo......', '................'],
+    ['................', '................', '..........ooo...', '..oo.oooooccco..', '.occocccccccecbb', '.oocccaaaccvco..', '...oocaaavvvo...', '.....oaaaooo....', '.....oaao.......', '....oaao........', '....ooo.........'],
+  ];
+  const POISSON = [
+    ['................', '......ooooo.....', '....ooaaacoo....', '.oo.oacaccceco..', '.oaoccacacccccb.', '..occccaccccco..', '.oaovvvvvvvvo...', '.oo.ooovvvoo....', '.......ooo......', '................', '................'],
+    ['................', '......ooooo.....', '....ooaaacoo....', 'ooo.oacaccceco..', 'oaaoccacacccccb.', '.oacccccaccccco.', 'oaaovvvvvvvvo...', 'ooo.ooovvvoo....', '.......ooo......', '................', '................'],
+  ];
+  const MACARON = [
+    ['................', '................', '.....oooooo.....', '...ooccccaaoo...', '..occccccccaao..', '..occeccccecco..', '..ovvvvvvvvvvo..', '..occcccccccco..', '...oocccccoo....', '.....ooooo......', '.....p...p......'],
+    ['................', '.....oooooo.....', '...ooccccaaoo...', '..occccccccaao..', '..occeccccecco..', '..ovvvvvvvvvvo..', '..occcccccccco..', '...oocccccoo....', '.....ooooo......', '....p.....p.....', '................'],
+  ];
+  const FORMES = { oiseau: [OISEAU[0], OISEAU[1], OISEAU[2]], poisson: [POISSON[0], POISSON[0], POISSON[1]], macaron: [MACARON[0], MACARON[1], MACARON[0]] };
+  // tons : [contour, corps, ventre, aile, bec, oeil, pattes]
+  const SORTES = {
+    pigeon: { forme: 'oiseau', nombre: 6, tons: [['#3a3c50', '#8c94ac', '#b4bccc', '#6c7490', '#e8b060', '#f07040', '#d87860'], ['#403848', '#a8a0a8', '#dcd4d0', '#7c7480', '#e8b060', '#f07040', '#d87860'], ['#2c3040', '#5c6480', '#849cac', '#444c68', '#d8a050', '#f07040', '#d87860']] },
+    colombe: { forme: 'oiseau', nombre: 6, tons: [['#8c8ca0', '#fcfaf4', '#ffffff', '#dcdce8', '#f0b070', '#30303c', '#f09880'], ['#948c98', '#f4ece0', '#fffaf0', '#d8ccc4', '#f0b070', '#30303c', '#f09880']] },
+    mouette: { forme: 'oiseau', nombre: 5, tons: [['#5c6478', '#fcfcfc', '#ffffff', '#98a8b8', '#f4b030', '#202430', '#f4a030'], ['#5c6478', '#f4f4f0', '#ffffff', '#7c90a4', '#f4b030', '#202430', '#f4a030']] },
+    perruche: { forme: 'oiseau', nombre: 6, tons: [['#1c5038', '#58c468', '#f4e060', '#2c9454', '#f49838', '#181820', '#c87848'], ['#1c4470', '#58b4ec', '#f8f4c0', '#2c74c0', '#f4c838', '#181820', '#c87848'], ['#782038', '#f45c5c', '#fcd070', '#c02c4c', '#f4d868', '#181820', '#c87848']] },
+    moineau: { forme: 'oiseau', nombre: 7, tons: [['#40281c', '#a8744c', '#ecd8b4', '#6c4430', '#484040', '#181418', '#a87850'], ['#40281c', '#bc8858', '#f4e4c4', '#805438', '#484040', '#181418', '#a87850']] },
+    corbeau: { forme: 'oiseau', nombre: 5, tons: [['#14141e', '#34344a', '#44445c', '#22222f', '#8c8478', '#f4d868', '#585048'], ['#14141e', '#2c3044', '#3c4058', '#1c1e2c', '#8c8478', '#f4d868', '#585048']] },
+    poisson: { forme: 'poisson', nombre: 7, nage: true, tons: [['#7c2c1c', '#f88838', '#fcf0d8', '#fcd068', '#f88838', '#181820', '#000000'], ['#1c3c78', '#4c9cf0', '#d8f4fc', '#f8e068', '#4c9cf0', '#181820', '#000000'], ['#6c2060', '#e070c8', '#fce0f4', '#fcc4ec', '#e070c8', '#181820', '#000000']] },
+    macaron: { forme: 'macaron', nombre: 5, saute: true, tons: [['#80405c', '#f4a0b8', '#fff4e4', '#fcc8d4', '#f4a0b8', '#301c24', '#80405c'], ['#4c6838', '#a8d088', '#fff4e4', '#ccecb0', '#a8d088', '#301c24', '#4c6838'], ['#7c5c28', '#f0d070', '#fff4e4', '#fceca8', '#f0d070', '#301c24', '#7c5c28'], ['#5c4080', '#b898e0', '#fff4e4', '#d8c0f4', '#b898e0', '#301c24', '#5c4080']] },
+  };
+  const LARGE = 16, HAUT = 11, LETTRES = 'ocvabep';
+  const PRES = 2.7, LOIN = 6, VUE = 15, FUITE = 1700, ABSENCE = 6500, RETOUR = 1500, TOTAL = FUITE + ABSENCE + RETOUR; // PRES : on les effraie ; LOIN : ils osent revenir ; VUE : plus loin, on ne les dessine pas (en cases) ; le reste en ms
+
+  /** Peint une pose dans un contexte 2D. pose : 0 pose, 1 ailes hautes, 2 ailes basses. */
+  function peindre(c, sorte, ton, pose) { const { forme, tons } = SORTES[sorte], t = tons[ton % tons.length]; FORMES[forme][pose].forEach((ligne, y) => [...ligne].forEach((l, x) => { const i = LETTRES.indexOf(l); if (i < 0) return; c.fillStyle = t[i]; c.fillRect(x, y, 1, 1); })); }
+  function des(nom) { let g = [...nom].reduce((n, l) => (n * 31 + l.charCodeAt(0)) >>> 0, 11); return () => { g = (Math.imul(g, 1103515245) + 12345) >>> 0; return (g >>> 8) % 1000 / 1000; }; }
+
+  /** Les nuees d'un lieu : [{ cle, sorte, x, y, betes: [{ dx, dy, ton, retard, ecart, vite }] }]. */
+  function poser(lieu, nuees) {
+    if (!nuees) return []; const { sorte, lieux } = nuees, { nombre, tons } = SORTES[sorte];
+    return lieux.map(([x, y], i) => { const h = des(`${lieu}${i}`); return { cle: `nuee${i}`, sorte, x, y, betes: Array.from({ length: nombre }, (_, k) => { const a = (k + h() * 0.6) / nombre * 2 * Math.PI, r = k ? 0.75 + h() * 0.35 : 0.1; return { dx: Math.cos(a) * r * 1.5, dy: Math.sin(a) * r * 0.8, ton: Math.floor(h() * tons.length), retard: h() * 260, ecart: (h() - 0.5) * 1.1, vite: 0.85 + h() * 0.3 }; }) }; });
+  }
+  /** Avance chaque nuee de dt. etats : { cle: { t, cap } }, absent quand elle est posee. Renvoie { etats, effrayees } ; effrayees : combien viennent de partir. */
+  function avancer(l, etats, dt, ici) {
+    let effrayees = 0;
+    const suite = l.map((n) => {
+      const e = etats[n.cle], d = Math.hypot(n.x - ici.x, n.y - ici.y); if (!e) { if (d > PRES) return null; effrayees += 1; return [n.cle, { t: dt, cap: Math.atan2((n.y - ici.y) || 0.01, (n.x - ici.x) || 0.01) }]; }
+      const attend = e.t < FUITE + ABSENCE && e.t + dt >= FUITE + ABSENCE && d < LOIN, t = attend ? e.t : e.t + dt; return t >= TOTAL ? null : [n.cle, { ...e, t }];
+    });
+    return { etats: Object.fromEntries(suite.filter(Boolean)), effrayees };
+  }
+  const borne = (v) => Math.max(0, Math.min(1, v));
+  /** Une bete posee : elle se tourne, elle picore. */
+  function posee(n, b, i, ms, fige) {
+    const { nage } = SORTES[n.sorte], t = fige ? 0 : ms + b.retard * 23, tranche = Math.floor(t / 1900 + i * 0.37), h = Math.sin(tranche * 12.9 + i * 4.1) * 43758.5, k = h - Math.floor(h), sens = k > 0.5 ? 1 : -1, picore = !fige && !nage && (t % 1900) < 700 && k > 0.3 && Math.sin(t / 58) > 0;
+    return { x: n.x + b.dx + (nage && !fige ? Math.sin(t / 900 + i) * 0.3 : 0), y: n.y + b.dy, h: nage ? 0.45 + (i % 3) * 0.28 + (fige ? 0 : Math.sin(t / 700 + i * 2) * 0.06) : 0, sens: nage && !fige ? (Math.cos(t / 900 + i) > 0 ? 1 : -1) : sens, penche: picore ? 0.5 : 0, pose: nage && !fige && Math.sin(t / 130 + i) > 0 ? 2 : 0, taille: 1 };
+  }
+  /** Une bete qui file : k va de 0, au sol, a 1, disparue. */
+  function enVol(n, b, i, k, cap, ms, retour) {
+    const { nage, saute } = SORTES[n.sorte], a = cap + b.ecart, loin = k * k * (saute ? 3.6 : 7) * b.vite, dx = Math.cos(a), haut = saute ? Math.abs(Math.sin(k * 14 + i)) * 0.35 * (1 - k) : (nage ? 0.5 : 0) + k ** 1.4 * (nage ? 3 : 4.6) * b.vite;
+    return { x: n.x + b.dx + dx * loin, y: n.y + b.dy + Math.sin(a) * loin * 0.6, h: haut, sens: (dx >= 0 ? 1 : -1) * (retour ? -1 : 1), penche: 0, pose: Math.floor(ms / (nage ? 110 : 75) + i) % 2 + 1, taille: 1 - borne((k - 0.8) / 0.2) };
+  }
+  /** Ce qu'il faut dessiner : [{ cle, sorte, ton, pose, x, y, pied: { x, y }, h, sens, penche, taille }]. pied : ou lire la hauteur du sol, la meme pour toute la nuee. fige : animations calmes, tout le monde est pose et tranquille. */
+  function betes(l, etats, ms, ici, fige = false) {
+    return l.filter((n) => Math.hypot(n.x - ici.x, n.y - ici.y) < VUE).flatMap((n) => { const e = fige ? null : etats[n.cle]; return n.betes.map((b, i) => {
+      const parti = e ? (e.t < FUITE + ABSENCE ? borne((e.t - b.retard) / (FUITE - 260)) : borne((TOTAL - e.t - b.retard * 0.5) / (RETOUR - 130))) : 0, retour = Boolean(e) && e.t >= FUITE + ABSENCE, q = parti > 0 ? enVol(n, b, i, parti, e.cap, ms, retour) : posee(n, b, i, ms, fige);
+      return { cle: `${n.cle}_${i}`, sorte: n.sorte, ton: b.ton, pied: { x: n.x, y: n.y }, ...q };
+    }).filter((b) => b.taille > 0.02); });
+  }
+
+  return { SORTES, LARGE, HAUT, PRES, TOTAL, FORMES, peindre, poser, avancer, betes };
+})();
+if (typeof module !== 'undefined') module.exports = NUEES;
+
+;
+// Les oiseaux des grandes villes, en HD : un petit dessin debout par bete, avec ses trois poses. Ce qu'ils font est dans js/nuees.js. Globale NUEES3D.
+var NUEES3D = (function (T, K, NUEES) {
+  'use strict';
+
+  const TAILLE = 1.15, POSES = [0, 1, 2]; // TAILLE : un pigeon fait un peu moins d'une demi-case
+  function bete({ sorte, ton }) { return K.groupe(...POSES.map((pose) => K.panneau(`nuee_${sorte}${ton}_${pose}`, NUEES.LARGE, NUEES.HAUT, (c) => NUEES.peindre(c, sorte, ton, pose), TAILLE))); }
+  /** monde : ce que rend ZONE3D (versX, versZ, hauteur). maj(l, droit, etire) : l, les betes a montrer ; droit, etire : comme pour les gens, pour rester debout face a l'oeil. */
+  function creer(scene, monde) {
+    const la = new Map();
+    function maj(l, droit, etire) {
+      const vues = new Set(l.map((b) => b.cle)); la.forEach((g, cle) => { if (!vues.has(cle)) g.visible = false; });
+      l.forEach((b) => {
+        if (!la.has(b.cle)) { const g = bete(b); la.set(b.cle, g); scene.add(g); } const g = la.get(b.cle); g.visible = true; g.children.forEach((p, i) => { p.visible = i === b.pose; });
+        g.position.set(monde.versX(b.x), monde.hauteur(b.pied.x, b.pied.y) + 0.012 + b.h, monde.versZ(b.y) + 0.06); g.rotation.z = droit - b.penche * b.sens; g.scale.set(b.sens * b.taille, b.taille * etire, 1);
+      });
+    }
+    return { maj };
+  }
+  return { creer };
+})(THREE, KIT, NUEES);
+
+;
 // Vue HD-2D : place les personnages en pixel art dans l'ile en relief, gere camera, clics et fonds de menu.
 var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, ARENE3D, CAP3D, CARTE3D, EFFETS3D, FLUIDITE, CAMERA, IMAGE, PIXELS, MARQUES3D, IMAGES, EVOLUTIONS, STATURES, HUBLOT, LIEUX_LIBRES, FOUDRES, AURA_OMBRE) {
   'use strict';
@@ -1584,7 +1509,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const auNord = (z) => { if (!cadre.nord) return 0; const k = Math.max(0, Math.min(1, 1 - (z - cadre.z0) / ((cadre.z1 - cadre.z0) * cadre.nord.part))); return k * k * (3 - 2 * k); };
     const incliner = (z) => { pente = (cadre.angle + Math.max(elan, auNord(z)) * ((cadre.nord ? cadre.nord.angle : cadre.angle) - cadre.angle)) * Math.PI / 180; etire = 1 / Math.cos(pente); camera.userData.pente = pente; };
     const reperes = MARQUES3D.creer(scene, (x, y, haut) => point(x, y, haut)), anneau = new T.Mesh(plat(), new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, color: new T.Color('#ffd76a').multiplyScalar(1.6) })); scene.add(air, anneau);
-    const voiles = VOILES3D.creer(monde), viser = CAMERA.devancer(CAMERA.AVANCE); let pret = false, penche = 0, droit = 0, pente = cadre.angle * Math.PI / 180, etire = 1 / Math.cos(pente); // penche : dans une epave, l'image s'incline ; droit : l'angle qui garde debout les gens et ce qui pend
+    const oiseaux = NUEES3D.creer(scene, monde), voiles = VOILES3D.creer(monde), viser = CAMERA.devancer(CAMERA.AVANCE); let pret = false, penche = 0, droit = 0, pente = cadre.angle * Math.PI / 180, etire = 1 / Math.cos(pente); // penche : dans une epave, l'image s'incline ; droit : l'angle qui garde debout les gens et ce qui pend
     const point = (x, y, haut) => new T.Vector3(monde.versX(x), monde.hauteur(x, y) + haut, monde.versZ(y)), seuils = (ile.batiments || []).filter((b) => b.porte !== undefined && !b.loin).map((b) => point(b.x + b.porte, b.y + b.p - 1, 0).add(new T.Vector3(0, 0, PAS_DE_PORTE))); // seuils : les portes des maisons, vues de la rue
 
     function placer(a, ms, dt, calme) {
@@ -1604,7 +1529,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       persos.forEach((o) => { o.vu = false; }); s.acteurs.forEach((a) => placer(a, s.calme ? 0 : ms, dt, s.calme)); persos.forEach((o, cle) => { if (!o.vu) { oter(o); persos.delete(cle); } });
       objets.forEach((o) => { const q = poses.get(o.cle), e = s.etats[o.cle]; if (!q) return; q.visible = Boolean(e && e.visible); if (!e) return; if (q.userData.ouvrir) q.userData.ouvrir(e.ouvert); if (q.userData.allumer) q.userData.allumer(e.allume); if (q.userData.orienter) q.userData.orienter(e.angle); if (e.x !== undefined) glisserObjet(q, e, dt, s.calme); }); reperes.maj(s.sols || [], s.jets || [], t, s.calme);
       const cibles = [...seuils, ...objets.filter((o) => A_VOIR.includes(o.genre) && !o.decor && s.etats[o.cle] && s.etats[o.cle].visible).map((o) => { const g = poses.get(o.cle); return g && { x: g.position.x, y: g.position.y, z: g.position.z, g }; }).filter(Boolean), ...s.acteurs.filter((a) => !a.suite && a.cle !== 'moi').map((a) => persos.get(a.cle).mesh.position)];
-      anneau.visible = Boolean(s.but); if (s.but) { anneau.position.copy(point(s.but.x, s.but.y, 0.03)); anneau.scale.setScalar(0.7); }
+      oiseaux.maj(s.nuees || [], droit, etire); anneau.visible = Boolean(s.but); if (s.but) { anneau.position.copy(point(s.but.x, s.but.y, 0.03)); anneau.scale.setScalar(0.7); }
       incliner(!pret || s.calme ? vz : camera.userData.suivi.pos.z - cadre.z); if (!pret || s.calme) installerCamera(camera, but); else placerCamera(camera, but, dt, { t }); pret = true; if (monde.horizon) monde.horizon.suivre(camera); voiles.maj({ joueur: { x: hx, y: hy, z: hz }, cibles, camera, dt, ms, calme: s.calme, l: L * moteur.echelle, h: H * moteur.echelle }); const { pos } = camera.userData.suivi; eclairer(pos.x, pos.z, s.etats, dt, t, s.calme); monde.suivre(pos.x, pos.z); effets.centrer(pos.x, pos.y - cadre.y, pos.z - cadre.z); monde.animer(t, s.calme);
       effets.maj(vide, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieu); peindre(scene, camera, { distance: pos.d - 0.3, marge: NET + 0.8, eclair: eclatDe(monde), temps: s.calme ? 0 : t, nuages: ombrages(ambiance), tirage: tirageDe(ambiance) });
       c.setTransform(dessus.width / L, 0, 0, dessus.height / H, 0, 0); c.clearRect(0, 0, L, H); s.marques.forEach((m) => { const q = surEcran(camera, point(m.x, m.y, m.haut || 1.75)); RENDU.texte(c, m.texte, q.x, q.y, m.taille, m.couleur); });
@@ -3768,7 +3693,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une trouvaille faite, ou une rencontre qui n'a plus lieu d'etre. */
   const trouvee = (p, idIle, o) => faitsDe(p, idIle).includes(o.cle) || (o.genre === 'rencontre' && !aCroiser(p, idIle).length);
   /** Part de l'ile deja fouillee, epreuve comprise : { faits, total }. */
-  function fouille(p, idIle) { const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => DURABLES.includes(o.genre)), jeu = epreuveDe(idIle) ? 1 : 0; return { faits: l.filter((o) => trouvee(p, idIle, o)).length + (jeu && epreuveFaite(p, idIle) ? 1 : 0), total: l.length + jeu }; }
+  function fouille(p, idIle) { const l = zonesDe(idIle).flatMap((z) => lire(idIle, z).objets).filter((o) => DURABLES.includes(o.genre) && !o.hors), jeu = epreuveDe(idIle) ? 1 : 0; return { faits: l.filter((o) => trouvee(p, idIle, o)).length + (jeu && epreuveFaite(p, idIle) ? 1 : 0), total: l.length + jeu }; }
 
   /** Le veille-cap, sur une ile ou il reste des choses a trouver : { faits, besoin, reste, accordee }. Une ile assez fouillee accorde la plume, qui mene alors au reste. */
   function plume(p, idIle) {
@@ -3855,7 +3780,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
-  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)));
+  const HAUSSE_DUEL = 2, niveauDuel = (p, o) => (o.defi ? niveauBande(p) : Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)))); // o.defi : un duel de rue, qu'on refait a chaque visite ; il suit l'equipe comme une bande
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
   const SEUL = { part: 1.36, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 2.2, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
@@ -3879,12 +3804,12 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), q = P.repere(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(q, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(q, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
-  const adversaires = (p, o) => { const l = venir(p, o); if (o.genre === 'bande' && !o.troupe && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
+  const adversaires = (p, o) => { const l = venir(p, o); if (((o.genre === 'bande' && !o.troupe) || o.defi) && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
   // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
   function renforts(p, o) {
-    const seule = estSeul(o) || o.genre === 'gardien' || o.but || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
+    const seule = estSeul(o) || o.genre === 'gardien' || o.but || o.defi || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
     if (o.renfort) return [o.renfort.map((x) => { const [id, forme, marque] = x.split(':'); return P.aguerrir({ ...P.marquer({ id, niveau: niveauDuel(p, o) }, marque), ...(forme ? { forme } : {}) }, haki, P.LA_BAS.bandes); })]; if (seule || haki < RENFORTS.des) return [];
     const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n); return [Array.from({ length: RENFORTS.nombre }, (_, k) => { const { id, surnom, forme } = liste[(g + k + 1) % liste.length], niveau = Math.max(1, n - 1); return P.aguerrir(P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau, grade: P.gradeAttendu(id, niveau) }, null, g + k + 2), haki, P.LA_BAS.bandes); })];
   }
@@ -4299,7 +4224,7 @@ var BATI2D = (function (DECORS2D) {
   'use strict';
 
   const CL = 76, CH = 56, UN = Math.sqrt(CL * CL - CH * CH); // taille d'une case a l'ecran, et d'une unite de hauteur : la meme vue que les photos
-  const FORME = ['meuble', 'modele', 'type', 'genre', 'sens', 'teinte', 'l', 'p', 'porte', 'debout', 'sorte', 'lignes', 'taille'], VARIES = { massif: 3, jouets: 2 };
+  const FORME = ['meuble', 'modele', 'type', 'genre', 'sens', 'teinte', 'l', 'p', 'porte', 'debout', 'sorte', 'lignes', 'taille', 'ecriteau'], VARIES = { massif: 3, jouets: 2 };
   const OCCUPANT = '#6a5560', images = {}; // OCCUPANT : drapeau de ceux qui tiennent l'ile
 
   /** Nom de la photo d'un meuble, d'une maison ou d'un objet. etat : '', 'ouvert', 'allume' ou 'tourne'. */
@@ -4423,8 +4348,23 @@ var CARTE2D = (function (DECORS, SILHOUETTES, PLANS, BATI2D) {
 })(DECORS, SILHOUETTES, PLANS, BATI2D);
 
 ;
+// Les oiseaux des grandes villes, en rendu classique : les memes dessins qu'en HD. Ce qu'ils font est dans js/nuees.js. Globale NUEES2D.
+var NUEES2D = (function (X, NUEES) {
+  'use strict';
+
+  const TAILLE = 1.9, images = new Map(); // TAILLE : pixels d'ecran par pixel du dessin
+  function image({ sorte, ton, pose }) { const cle = `${sorte}${ton}_${pose}`; if (!images.has(cle)) images.set(cle, X.sprite(NUEES.LARGE, NUEES.HAUT, (c) => NUEES.peindre(c, sorte, ton, pose))); return images.get(cle); }
+  /** x, y : ses pieds a l'ecran, au sol ; haut : de combien il vole, en pixels. */
+  function dessiner(c, b, x, y, haut) {
+    const l = NUEES.LARGE * TAILLE, h = NUEES.HAUT * TAILLE; c.fillStyle = `rgba(12,14,34,${0.24 * b.taille * Math.max(0.2, 1 - haut / 260)})`; c.beginPath(); c.ellipse(x, y, 9 * b.taille, 3.4 * b.taille, 0, 0, 7); c.fill();
+    c.save(); c.translate(x, y - haut); c.scale(b.sens * b.taille, b.taille); if (b.penche) c.rotate(b.penche); c.drawImage(image(b), -l / 2, -h, l, h); c.restore();
+  }
+  return { dessiner };
+})(TEXTURES, NUEES);
+
+;
 // Zone ecrite a la main, rendu classique : terrasses, falaises, mer, pieces et lumieres, dessinees rangee par rangee, du fond vers l'avant. Meme interface que ILE2D.
-var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE) {
+var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D) {
   'use strict';
 
   const L = 1280, H = 720, FINESSE = 1.5, { CL, CH, UN } = BATI2D, N = X.N, MARCHE = RELIEF3D.MARCHE, HORIZON = 0.54, TAILLE = 0.62, PIED = 6; // TAILLE : des personnages, a l'echelle des maisons ; PIED : pixels sous le centre de la case
@@ -4536,7 +4476,7 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     V.objets.forEach((o) => { const e = s.etats[o.cle]; if (!e || !e.visible || sansCorps(o)) return; const aPlat = o.plat || ['passage', 'cachette'].includes(o.genre), q = placeDe(V, o, e, s.calme), fond = o.y + ((o.p || 1) - 1); mettre(e.x === undefined ? fond : Math.round(q.y + AVANCE), aPlat ? fond - 0.6 : e.x === undefined ? fond : q.y, () => { const x = versX(V, q.x + ((o.l || 1) - 1) / 2), y = versY(V, q.y + ((o.p || 1) - 1) / 2, hauteurDe(V, o)); BATI2D.dessiner(V.c, cleObjet(V, o, e), x, y); if (o.genre === 'coffre' && !o.modele && !e.ouvert) BATI2D.etinceler(V.c, x, y, t, o.x + o.y); if (o.genre === 'pavillon') BATI2D.drapeau(V.c, x, y, e.allume, t); }); });
     if (s.but) mettre(Math.round(s.but.y), s.but.y - 0.5, () => { const { c } = V; c.strokeStyle = 'rgba(255,236,170,.9)'; c.lineWidth = 3; c.beginPath(); c.ellipse(versX(V, s.but.x), versY(V, s.but.y, V.R.sousPieds(s.but.x, s.but.y)), 26, 15, 0, 0, 7); c.stroke(); });
     const pose = { x: (x) => versX(V, x), y: (x, y) => versY(V, y, V.R.sousPieds(x, y)), CL, CH, UN }; (s.sols || []).forEach((m) => mettre(Math.round(m.y), m.y - (m.ton === 'ecume' ? 0.1 : 0.7), () => MARQUES2D.marquer(V.c, pose, m, t))); (s.jets || []).forEach((q) => mettre(q.y, q.y + 0.02, () => MARQUES2D.jaillir(V.c, pose, q, t)));
-    s.acteurs.forEach((a) => mettre(Math.round(a.y + AVANCE + (a.couche ? 1 : 0)), a.y + 0.05, () => peindreActeur(V, a, t, s.calme))); l.forEach((q) => q.sort((u, v) => u[0] - v[0])); return l;
+    s.acteurs.forEach((a) => mettre(Math.round(a.y + AVANCE + (a.couche ? 1 : 0)), a.y + 0.05, () => peindreActeur(V, a, t, s.calme))); (s.nuees || []).forEach((b) => mettre(Math.round(b.y + AVANCE), b.y + 0.05, () => { const x = versX(V, b.x); if (x > -60 && x < L + 60) NUEES2D.dessiner(V.c, b, x, versY(V, b.y, V.R.sousPieds(b.pied.x, b.pied.y)) + PIED, b.h * UN); })); l.forEach((q) => q.sort((u, v) => u[0] - v[0])); return l;
   }
   const voiler = (teinte, force) => `rgba(${[1, 3, 5].map((i) => parseInt(teinte.slice(i, i + 2), 16)).join(',')},${force})`;
   /** La brume : claire autour du capitaine, epaisse au loin et surtout devant lui, avec des nappes qui derivent. a.brouillard : [couleur, force]. En HD, c'est a.brume qui s'en charge. */
@@ -4580,7 +4520,7 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, liberer: () => {} };
   }
   return { creer };
-})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE);
+})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D);
 
 ;
 // Ile a explorer, rendu classique : cases peintes vues de trois quarts. Meme interface que la vue HD.
@@ -5473,16 +5413,16 @@ if (typeof module !== 'undefined') module.exports = CIELS;
 var FLANEURS = (function () {
   'use strict';
 
-  const PORT = ['docker', 'lavandiere', 'sonnaille', 'bleu_marine'], EAU = ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], ARCHIPEL = ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], ZOMBIES = ['zombie_valet', 'zombie_mariee'], MER = ['poisson_passant', 'poisson_passante', 'garde_ryugu', 'poisson_petit', 'ishilly'], DRESS = ['dress_danseuse', 'dress_papa', 'dress_meme', 'dress_ours', 'dress_robot', 'dress_lina'], ZOU = ['zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux', 'zou_gorille', 'zou_garde'], CAKE = ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], WANO = ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'], EGG = ['egg_bip', 'egg_savante', 'egg_chercheur', 'egg_petite'], ELBAF = ['elb_chasseuse', 'elb_cuisiniere', 'elb_forgeron', 'elb_gamin', 'elb_gamine'];
+  const PORT = ['docker', 'lavandiere', 'sonnaille', 'bleu_marine'], EAU = ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], ARCHIPEL = ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], ZOMBIES = ['zombie_valet', 'zombie_mariee'], MER = ['poisson_passant', 'poisson_passante', 'garde_ryugu', 'poisson_petit', 'ishilly'], DRESS = ['dress_danseuse', 'dress_papa', 'dress_meme', 'dress_ours', 'dress_robot', 'dress_lina'], ZOU = ['zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux', 'zou_gorille', 'zou_garde'], CAKE = ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], CAKE_PLUS = ['cake_chiffon', 'cake_glaciere', 'cake_theiere', 'cake_garde_menthe', 'midinette_jeune', 'promeneuse'], WANO = ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'], EGG = ['egg_bip', 'egg_savante', 'egg_chercheur', 'egg_petite'], ELBAF = ['elb_chasseuse', 'elb_cuisiniere', 'elb_forgeron', 'elb_gamin', 'elb_gamine'], ELBAF_PLUS = ['elb_rotisseur', 'elb_graveuse', 'elb_pelletiere', 'elb_ancien', 'elb_eclaireuse'], WANO_PLUS = ['wano_gargotier', 'wano_polisseur', 'wano_marieuse', 'wano_batelier', 'wano_theiere'];
   /** Qui passe, lieu par lieu. Pas de passants la ou la ville s'est videe, ou se bat. */
   const TROUPES = {
-    'ancres/village': PORT, 'carillon/village': PORT, 'lanterne/ile': PORT, 'lanterne/place': PORT, 'lanterne/ville': [...PORT, 'midinette', 'plumeau', 'promeneuse', 'loueur'], 'semaphore/bourg': PORT, 'coques/ile': PORT, 'salines/bighorn': ['milicien', 'moufle', 'engelure', 'verglas'], 'sablier/ville': ['ecoutille', 'cabillot', 'plomb', 'mirliton', 'regain', 'tampon', 'gnomon_jeune'], 'sablier/alubarna': ['safran', 'cumin', 'datte', 'garde_royal'], 'voliere/ile': ['ange', 'conis'],
-    'serre/ile': EAU, 'serre/ville': [...EAU, 'cambuse', 'hune', 'talon', 'midinette_jeune'], 'serre/gare': EAU, 'ambrelune/ville': [...ARCHIPEL, 'talon', 'midinette_jeune', 'cambuse'], 'serre/cap': EAU, 'citadelle/ile': ['garde_enies', 'agent'], 'citadelle/place': ['garde_enies', 'agent'], 'brumes/manoir': ZOMBIES, 'brumes/jardin': ZOMBIES, 'brumes/cimetiere': ZOMBIES, 'ambrelune/parvis': ARCHIPEL, 'ambrelune/parc': ARCHIPEL, 'ambrelune/racines': ARCHIPEL, 'ambrelune/bosquet13': ARCHIPEL,
+    'ancres/village': PORT, 'carillon/village': PORT, 'lanterne/ile': PORT, 'lanterne/place': PORT, 'lanterne/ville': [...PORT, 'midinette', 'plumeau', 'promeneuse', 'loueur', 'cambuse', 'talon'], 'semaphore/bourg': PORT, 'coques/ile': PORT, 'salines/bighorn': ['milicien', 'moufle', 'engelure', 'verglas'], 'sablier/ville': ['ecoutille', 'cabillot', 'plomb', 'mirliton', 'regain', 'tampon', 'gnomon_jeune', 'safran', 'cumin'], 'sablier/alubarna': ['safran', 'cumin', 'datte', 'garde_royal'], 'voliere/ile': ['ange', 'conis'],
+    'serre/ile': EAU, 'serre/ville': [...EAU, 'cambuse', 'hune', 'talon', 'midinette_jeune', 'promeneuse'], 'serre/gare': EAU, 'ambrelune/ville': [...ARCHIPEL, 'talon', 'midinette_jeune', 'cambuse', 'midinette', 'plumeau'], 'serre/cap': EAU, 'citadelle/ile': ['garde_enies', 'agent'], 'citadelle/place': ['garde_enies', 'agent'], 'brumes/manoir': ZOMBIES, 'brumes/jardin': ZOMBIES, 'brumes/cimetiere': ZOMBIES, 'ambrelune/parvis': ARCHIPEL, 'ambrelune/parc': ARCHIPEL, 'ambrelune/racines': ARCHIPEL, 'ambrelune/bosquet13': ARCHIPEL,
     'treille/village': ['kuja_garde', 'kuja_petite', 'kikyo', 'sweetpea'], 'treille/cour': ['kuja_garde', 'kikyo', 'aphelandra'], 'gueule/ile': ['geolier'], 'gueule/betes': ['geolier'], 'miroirs/corail': MER, 'miroirs/palais': MER, 'miroirs/place': MER, 'golfe/couloirs': ['homme_gaz'], 'golfe/prod': ['homme_gaz'],
-    'fonderie/boulevards': CAKE, 'quilles/ville': WANO, 'miroirs/ville': [...MER, 'mer_garde', 'poisson_vieux'], 'marche/ile': DRESS, 'marche/acacia': DRESS, 'marche/ville': [...DRESS, 'talon'], 'plateau/mokomo': ZOU, 'plateau/baleine': ZOU, 'fonderie/ile': CAKE, 'fonderie/ville': CAKE, 'fonderie/toit': CAKE, 'quilles/okobore': WANO, 'quilles/fleurs': WANO, 'quilles/udon': ['wano_prisonnier', 'wano_gardien'], 'forge/fete': ['oni_fetard', 'oni_serveuse', 'oni_masque'], 'forge/etage': ['oni_fetard', 'oni_masque'],
-    'balise/ile': EGG, 'balise/ville': EGG, 'balise/labo': EGG, 'col/village': ELBAF, 'col/ville': ELBAF, 'col/briques': ELBAF, 'col/racine': ELBAF,
+    'fonderie/boulevards': [...CAKE, ...CAKE_PLUS], 'quilles/ville': [...WANO, ...WANO_PLUS], 'miroirs/ville': [...MER, 'mer_garde', 'poisson_vieux', 'mer_corailleuse', 'mer_confiseur'], 'marche/ile': DRESS, 'marche/acacia': DRESS, 'marche/ville': [...DRESS, 'talon', 'midinette_jeune', 'dress_fleuriste', 'dress_joueur'], 'plateau/mokomo': ZOU, 'plateau/baleine': ZOU, 'fonderie/ile': CAKE, 'fonderie/ville': CAKE, 'fonderie/toit': CAKE, 'quilles/okobore': WANO, 'quilles/fleurs': WANO, 'quilles/udon': ['wano_prisonnier', 'wano_gardien'], 'forge/fete': ['oni_fetard', 'oni_serveuse', 'oni_masque'], 'forge/etage': ['oni_fetard', 'oni_masque'],
+    'balise/ile': EGG, 'balise/ville': EGG, 'balise/labo': EGG, 'col/village': ELBAF, 'col/ville': [...ELBAF, ...ELBAF_PLUS], 'col/briques': ELBAF, 'col/racine': ELBAF,
   };
-  const NOMBRE = 3, EN_VILLE = 6, ESSAIS = 90, DROIT = 9, TOURNANT = 7, MINI = 5, ECART = 6, PAR_CASE = 1050, HALTE = [1600, 3600], PRES = 1.15, SENS = [[1, 0], [-1, 0], [0, 1], [0, -1]], SOL = '.,_":;*', GRANDE = 44, ROUTE = ':_'; // PAR_CASE, HALTE : en ms ; PRES : en cases
+  const NOMBRE = 3, EN_VILLE = 9, ESSAIS = 90, DROIT = 9, TOURNANT = 7, MINI = 5, ECART = 6, PAR_CASE = 1050, HALTE = [1600, 3600], PRES = 1.15, SENS = [[1, 0], [-1, 0], [0, 1], [0, -1]], SOL = '.,_":;*', GRANDE = 44, ROUTE = ':_', COURSE = 330, FILE = 1.15; // PAR_CASE, HALTE : en ms ; PRES : en cases ; COURSE : ms par case pour un enfant qui court ; FILE : cases entre deux enfants
   const cle = (x, y) => x + ',' + y;
 
   /** Un hasard qui redonne toujours les memes trajets dans un lieu. */
@@ -5497,13 +5437,19 @@ var FLANEURS = (function () {
   function filer(etages, x, y, [dx, dy], n) { let k = 0; while (k < n && etages.get(cle(x + dx * (k + 1), y + dy * (k + 1))) === etages.get(cle(x, y))) k++; return [x + dx * k, y + dy * k]; }
   const long = (points) => points.slice(1).reduce((n, [x, y], i) => n + Math.abs(x - points[i][0]) + Math.abs(y - points[i][1]), 0);
 
+  /** Toutes les cases d'une ronde, coin apres coin. */
+  const bords = (coins) => coins.flatMap(([x, y], i) => { const [a, b] = coins[(i + 1) % coins.length], n = Math.abs(a - x) + Math.abs(b - y); return Array.from({ length: n }, (_, k) => [x + Math.sign(a - x) * k, y + Math.sign(b - y) * k]); });
+  /** Des enfants a la file, qui font toujours le meme tour. */
+  function courir({ par, coins }, presents) { const points = [...coins, coins[0]], tour = long(points); return par.map((id) => 'v_' + id).filter((id) => !presents.includes(id)).map((id, i) => ({ cle: `enfant${i}`, id, points, long: tour, ronde: true, depart: (tour - i * FILE) * COURSE })); }
+
   /**
    * Les passants d'un lieu. presents : les images de ceux qui y sont deja, on ne croise pas deux fois la meme personne.
    * Renvoie [{ cle, id, points, long, halte, depart }] ; points : un trajet droit, avec un seul tournant.
+   * vie : { ronde, nuees } (js/iles/virees.js) : les enfants courent en plus, et l'on passe au large des oiseaux.
    */
-  function tracer(ile, zone, lue, presents = []) {
-    const nom = `${ile}/${zone}`, troupe = (TROUPES[nom] || []).filter((id) => !presents.includes('v_' + id)); if (!troupe.length) return [];
-    const cases = libres(lue), etages = new Map(cases.map(([x, y]) => [cle(x, y), lue.relief ? (lue.relief[y] || '')[x] || '0' : '0'])), hasard = des(nom), l = []; if (!cases.length) return [];
+  function tracer(ile, zone, lue, presents = [], { ronde = null, nuees = null } = {}) {
+    const enfants = ronde ? courir(ronde, presents) : [], nom = `${ile}/${zone}`, troupe = (TROUPES[nom] || []).filter((id) => !presents.includes('v_' + id) && !enfants.some((f) => f.id === 'v_' + id)); if (!troupe.length) return enfants;
+    const evite = [...(ronde ? bords(ronde.coins) : []), ...(nuees ? nuees.lieux.flatMap(([x, y]) => [-1, 0, 1].flatMap((b) => [-2, -1, 0, 1, 2].map((a) => [x + a, y + b]))) : [])].map(([x, y]) => cle(x, y)), cases = libres({ ...lue, pleins: new Set([...(lue.pleins || []), ...evite]) }), etages = new Map(cases.map(([x, y]) => [cle(x, y), lue.relief ? (lue.relief[y] || '')[x] || '0' : '0'])), hasard = des(nom), l = []; if (!cases.length) return [];
     const route = ([x, y]) => (ROUTE.includes(lue.plan[y][x]) ? 2 : 0), debut = hasard(troupe.length);
     for (let i = 0; i < Math.min(lue.plan.length >= GRANDE ? EN_VILLE : NOMBRE, troupe.length); i++) {
       let mieux = null, note = 0;
@@ -5513,18 +5459,22 @@ var FLANEURS = (function () {
       }
       if (mieux) l.push({ cle: `passant${i}`, id: 'v_' + troupe[(debut + i) % troupe.length], points: mieux, long: long(mieux), halte: HALTE[0] + hasard(HALTE[1] - HALTE[0]), depart: hasard(20000) });
     }
-    return l;
+    return [...l, ...enfants];
   }
+  /** Le bout de trajet ou l'on est apres avoir fait tant de cases : [d'ou, vers ou, ce qu'on y a deja fait]. */
+  function morceau(points, fait) { let reste = fait, i = 0; while (i < points.length - 2 && reste > long(points.slice(i, i + 2))) { reste -= long(points.slice(i, i + 2)); i++; } return [points[i], points[i + 1], reste]; }
   /** Ou est ce passant a l'instant ms de sa promenade : aller, halte, retour, halte. { x, y, sens, marche, pas } */
   function ou(f, ms) {
-    const trajet = f.long * PAR_CASE, p = (ms + f.depart) % (2 * (trajet + f.halte)), aller = p < trajet + f.halte, part = Math.min(1, (aller ? p : p - trajet - f.halte) / trajet), fait = (aller ? part : 1 - part) * f.long; let reste = fait, i = 0;
-    while (i < f.points.length - 2 && reste > long(f.points.slice(i, i + 2))) { reste -= long(f.points.slice(i, i + 2)); i++; }
-    const [a, b] = [f.points[i], f.points[i + 1]], k = Math.min(1, reste / long([a, b])), cap = (b[0] - a[0]) * (aller ? 1 : -1); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, sens: cap ? Math.sign(cap) : null, marche: part < 1, pas: fait };
+    if (f.ronde) { const fait = ((ms + f.depart) / COURSE) % f.long, [a, b, reste] = morceau(f.points, fait), l = long([a, b]), cap = b[0] - a[0]; return { x: a[0] + cap * reste / l, y: a[1] + (b[1] - a[1]) * reste / l, sens: cap ? Math.sign(cap) : null, marche: true, pas: fait }; }
+    const trajet = f.long * PAR_CASE, p = (ms + f.depart) % (2 * (trajet + f.halte)), aller = p < trajet + f.halte, part = Math.min(1, (aller ? p : p - trajet - f.halte) / trajet), fait = (aller ? part : 1 - part) * f.long, [a, b, reste] = morceau(f.points, fait), k = Math.min(1, reste / long([a, b])), cap = (b[0] - a[0]) * (aller ? 1 : -1); return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, sens: cap ? Math.sign(cap) : null, marche: part < 1, pas: fait };
   }
+  const croise = (f, t, ici) => { const q = ou(f, t); return Math.hypot(q.x - ici.x, q.y - ici.y) < PRES; };
+  /** Les enfants s'arretent tous ensemble des qu'on croise l'un d'eux. */
+  const enRonde = (l, horloges, ici) => l.some((f) => f.ronde && croise(f, horloges[f.cle] || 0, ici));
   /** Avance chacun de dt, sauf ceux que quelqu'un croise de pres : ils le laissent passer. horloges : { cle: ms }. */
-  const avancer = (l, horloges, dt, ici) => Object.fromEntries(l.map((f) => { const t = horloges[f.cle] || 0, q = ou(f, t); return [f.cle, Math.hypot(q.x - ici.x, q.y - ici.y) < PRES ? t : t + dt]; }));
+  function avancer(l, horloges, dt, ici) { const de = (f) => horloges[f.cle] || 0, bande = enRonde(l, horloges, ici); return Object.fromEntries(l.map((f) => [f.cle, (f.ronde ? bande : croise(f, de(f), ici)) ? de(f) : de(f) + dt])); }
   /** Ce que la vue doit dessiner. fige : le temps est suspendu (un dialogue, des animations calmes), personne ne reste un pied en l'air. */
-  const acteurs = (l, horloges, ici, fige = false) => l.map((f) => { const q = ou(f, horloges[f.cle] || 0), arret = fige || !q.marche || Math.hypot(q.x - ici.x, q.y - ici.y) < PRES; return { cle: f.cle, id: f.id, suite: true, x: q.x, y: q.y, sens: arret && q.marche ? (ici.x < q.x ? -1 : 1) : q.sens || 1, anim: arret ? 'attente' : 'course', decalage: f.depart % 900, pas: q.pas }; });
+  const acteurs = (l, horloges, ici, fige = false) => { const bande = enRonde(l, horloges, ici); return l.map((f) => { const q = ou(f, horloges[f.cle] || 0), arret = fige || !q.marche || (f.ronde ? bande : Math.hypot(q.x - ici.x, q.y - ici.y) < PRES); return { cle: f.cle, id: f.id, suite: true, x: q.x, y: q.y, sens: arret && q.marche ? (ici.x < q.x ? -1 : 1) : q.sens || 1, anim: arret ? 'attente' : 'course', decalage: f.depart % 900, pas: q.pas }; }); };
 
   return { TROUPES, tracer, ou, avancer, acteurs, libres };
 })();
@@ -5533,7 +5483,7 @@ if (typeof module !== 'undefined') module.exports = FLANEURS;
 ;
 // Marche libre sur une ile : deplacement, bandes en ronde, lieux a examiner, portes, dialogues. Sert a l'Aventure et a la campagne.
 // `jeu` relie la marche aux regles : voir creer(). Les calculs de trajet sont dans js/marche.js, la boite de dialogue dans js/parole.js.
-var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS) {
+var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES) {
   'use strict';
 
   const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
@@ -5550,7 +5500,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   const completer = (jeu) => ({
     enPartance: () => false,
     passe: (a, b) => jeu.libre(b.x, b.y), cheminVers: (de, vers) => jeu.chemin(de, vers), touchable: (o) => o.genre !== 'bande' && jeu.visible(o) && !(o.genre === 'coffre' && jeu.ouvert(o)),
-    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], ...jeu,
+    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], nuees: () => [], ...jeu,
   });
 
   /**
@@ -5588,7 +5538,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
         else if (signe) marques.push({ x: o.x, y: o.y, texte: signe, taille: 34, couleur: signe === '!' ? '#ffd76a' : '#8fd3c8', ...dessus }); if (habitant && pres) marques.push({ x: o.x, y: o.y, texte: nom, taille: 17, couleur: '#fff6dc', haut: signe ? haut + 0.6 : haut });
       });
       acteurs.push(...FLANEURS.acteurs(P.passants, P.horloges, P.ici, !ctx.animees() || P.boite.ouverte())); const q = P.arbitre.photo(P.ici), { etats } = P.recense; if (!muet) marques.push(...q.marques);
-      return { heros: P.ici, vise: P.arbitre.vise(P.ici), acteurs: q.acteurs.length ? [...acteurs, ...q.acteurs] : acteurs, etats, marques, sols: q.sols, jets: q.jets, but: P.but, calme: !ctx.animees(), proche: muet, penche: P.recense.penche };
+      return { heros: P.ici, vise: P.arbitre.vise(P.ici), acteurs: q.acteurs.length ? [...acteurs, ...q.acteurs] : acteurs, etats, marques, sols: q.sols, jets: q.jets, but: P.but, nuees: NUEES.betes(P.nuees, P.envols, P.temps, P.ici, !ctx.animees()), calme: !ctx.animees(), proche: muet, penche: P.recense.penche };
     }
     /** Petite fleche vers la quete suivie : au-dessus de la cible, ou au bord de l'ecran si elle est loin. */
     function guider() {
@@ -5725,14 +5675,16 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu.map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
       return { plaque, tete, bord, invite, message: mot, fleche, voile, ciel, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, fleche, tete, plaque, menu, bord, invite, mot, nom, voile) };
     }
+    /** Les passants marchent, les oiseaux s'envolent devant nous. */
+    function animerRues(moi, dt) { moi.horloges = FLANEURS.avancer(moi.passants, moi.horloges, dt, moi.ici); if (!moi.nuees.length) return; const { etats, effrayees } = NUEES.avancer(moi.nuees, moi.envols, dt, moi.ici); moi.envols = etats; if (effrayees) SONS.jouer('envol'); }
     function ouvrir(annonce) {
       fermer(); const ile = jeu.ile(), poses = decors(jeu.lire().objets), moteur = ctx.moteur(), arret = new AbortController(), pos = jeu.pos(); mettreAir();
       const vue = (moteur.explorer || ILE2D.creer)(ile, poses, jeu.graine()), arbitre = ARBITRE.creer(jeu, agents), page = dresser(ile, vue, arbitre.plaque); vue.toile.focus({ preventScroll: true });
-      const moi = { vue, ...page, arbitre, glisse: null, dernier: { ...pos }, appui: 0, axe: 'x', arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, places: {}, vuSuite: 0, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null, passants: [], horloges: {} }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
+      const moi = { vue, ...page, arbitre, glisse: null, dernier: { ...pos }, appui: 0, axe: 'x', arret, boite: PAROLE.creer(ctx, page.hud), ici: pos, fete: undefined, dist: 0, foulee: 0, dernierPas: 0, marche: false, court: false, vif: false, file: [], but: null, intention: null, trace: rangs(pos), regards: {}, places: {}, vuSuite: 0, sens: 1, touches: [], doigt: null, temps: 0, avec: null, refus: null, bloque: false, invitee: undefined, minuterie: 0, recense: null, cliche: null, passants: [], horloges: {}, nuees: jeu.nuees(), envols: {} }; // cliche : ce que l'image montre ; fige pendant un fondu, quand la partie est deja dans l'autre lieu
       P = moi;
       ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); moi.passants = jeu.passants(moi.recense.gens.map((g) => g.id)); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
       const pas = (ms) => {
-        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; if (ctx.animees()) moi.horloges = FLANEURS.avancer(moi.passants, moi.horloges, dt, moi.ici); suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici, dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
+        if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; if (ctx.animees()) animerRues(moi, dt); suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici, dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
         if (P !== moi) return; majInvite(); arbitre.afficher(moi.ici, moi.boite.ouverte() || moi.bloque); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
       }; requestAnimationFrame(pas);
     }
@@ -5747,7 +5699,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   }
 
   return { creer, decors };
-})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS);
+})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES);
 
 ;
 // Icones des pieces de navire : grilles de 11 cases sur 11, dessinees pour le jeu. 1 a 4 : les tons de l'icone. Le contour sombre est ajoute tout seul.
@@ -5813,9 +5765,9 @@ var COMPLETE = (function (D, P, CONTREES, RECIT) {
   /** Ce que paie une ile, selon son niveau : bien plus que sa conquete. */
   function prix(idIle) { const { niveau: n, prime } = P.ile(idIle), rond = (x) => Math.round(x / 10) * 10; return { ecus: rond(P.auPrix(150 + prime * 1.5, n)), planches: 12 + n, pieces: 25 + 2 * n, offertes: 3 + Math.floor(n / 10), xp: rond((30 + 22 * n) * 1.5) }; }
   const payee = (p, idIle) => (p.completes || []).includes(idIle);
-  /** Ou en est une ile : { faites, total, complete }. Les quetes qu'on n'a pas encore trouvees comptent dans le total. */
+  /** Ou en est une ile : { faites, total, complete }. Les quetes qu'on n'a pas encore trouvees comptent dans le total ; celles des grandes villes (js/iles/virees.js), jamais : elles ont leur propre salaire. */
   function avancement(p, idIle) {
-    const c = CONTREES.lire(idIle), l = c ? RECIT.quetes(c, p, idIle) : [], faites = l.filter((q) => q.etat === 'finie').length; return { faites, total: l.length, complete: l.length > 0 && faites === l.length && p.gagnees.includes(idIle) };
+    const c = CONTREES.lire(idIle), l = c ? RECIT.quetes(c, p, idIle).filter((q) => !q.ville) : [], faites = l.filter((q) => q.etat === 'finie').length; return { faites, total: l.length, complete: l.length > 0 && faites === l.length && p.gagnees.includes(idIle) };
   }
   /** Paie les iles completes qui ne l'ont pas encore ete, meme finies il y a longtemps. Renvoie { p, iles, gains, montees } ; iles est vide s'il n'y a rien a feter. */
   function verser(p0) {
@@ -6015,28 +5967,30 @@ if (typeof module !== 'undefined') module.exports = FESTIN;
 var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   'use strict';
 
-  const GENRES = ['table', 'atelier', 'parure'], SUIVRE = 0.5; // SUIVRE : la part de la prime la plus haute deja gagnee sous laquelle un prix ne descend pas, voir base
-  /** Les prix, en parts de cette base : { heures: part }, ou une fois pour toutes. Une revanche paie 0,4 de la prime : un bonus d'une demi-journee en coute donc entre deux et quatre. */
-  const PART = { bonus: { 12: 1.4, 24: 2.4 }, equipage: { 12: 2, 24: 3.4 }, passif: { 24: 3.2 }, lecon: { 24: 3.2 }, aura: 8, sillage: 4 };
-  const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, arrondir = (n) => Math.max(5, Math.round(n / 5) * 5);
-  /** La prime de l'ile, ou la moitie de la plus haute deja gagnee : un grand pirate ne se fournit pas pour trois sous dans la premiere ville venue. */
-  const base = (p, ville) => Math.max(primeDe(ville), SUIVRE * Math.max(0, ...D.ILES.filter((i) => (p.gagnees || []).includes(i.id)).map((i) => i.prime || 0)));
+  const GENRES = ['table', 'atelier', 'parure'], MENEURS = 4;
+  /** Ce que coute un article qui dure, en combats a gagner : { heures: combats }. Une tournee coute moins : celles qui rapportent des berrys doivent pouvoir se rembourser, en vingt a trente combats pour douze heures. */
+  const COMBATS = { bonus: { 12: 10, 24: 17 }, equipage: { 12: 6, 24: 10 }, passif: { 24: 25 }, lecon: { 24: 25 } };
+  /** Une parure, qui reste pour toujours, a un prix fixe : tant de fois la prime de l'ile. */
+  const PARURE = { aura: 8, sillage: 4 };
+  const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, pasDe = (n) => (n < 500 ? 5 : n < 5000 ? 10 : 100), arrondir = (n) => Math.max(5, Math.round(n / pasDe(n)) * pasDe(n));
+  /** Ce que rapporte un combat au niveau du joueur, celui de ses quatre plus forts, meme restes a bord : on ne paie pas moins cher en venant avec des debutants. */
+  const paieDe = (p) => { const l = p.equipage.map((m) => m.niveau).sort((a, b) => b - a).slice(0, MENEURS); return P.paieAu(l.reduce((s, n) => s + n, 0) / l.length); };
   const lire = (adresse) => { const [ville, genre] = String(adresse).split('/'); if (!GENRES.includes(genre) || !D.ILES.some((i) => i.id === ville)) throw new Error('Boutique inconnue : ' + adresse); return { ville, genre }; };
   const auraDe = (ville) => Object.keys(EXPLOITS.COULEURS).find((c) => EXPLOITS.COULEURS[c].ville === ville), sillageDe = (ville) => Object.keys(N.LIVREES.sillage).find((s) => N.LIVREES.sillage[s].ville === ville);
 
   /** Un article qui dure : offres, [{ heures, prix }]. */
-  function emplette(p, ville, cle) {
-    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(PART[genre]).map(([h, part]) => ({ heures: Number(h), prix: arrondir(base(p, ville) * part) }));
+  function emplette(p, cle) {
+    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(COMBATS[genre]).map(([h, combats]) => ({ heures: Number(h), prix: arrondir(paieDe(p) * combats) }));
     return { sorte: genre, cle, nom, texte, icone, effet: DONS.lire(EMPLETTES.don(cle)).texte, offres, prix: offres[0].prix, eue: false };
   }
   function parures(p, ville) {
     const a = auraDe(ville), s = sillageDe(ville), aura = EXPLOITS.COULEURS[a], sillage = N.LIVREES.sillage[s];
-    return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PART.aura), eue: aurasDe(p).includes(a) },
-      { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PART.sillage), eue: N.acquis(p, 'sillage', s) }];
+    return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PARURE.aura), eue: aurasDe(p).includes(a) },
+      { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PARURE.sillage), eue: N.acquis(p, 'sillage', s) }];
   }
   /** Ce qu'on y vend, trois articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres }. eue : une parure deja a lui. */
   function rayon(p, adresse) {
-    const { ville, genre } = lire(adresse), l = EMPLETTES.CLES.filter((c) => EMPLETTES.LISTE[c].ville === ville && EMPLETTES.LISTE[c].rayon === genre).map((c) => emplette(p, ville, c));
+    const { ville, genre } = lire(adresse), l = EMPLETTES.CLES.filter((c) => EMPLETTES.LISTE[c].ville === ville && EMPLETTES.LISTE[c].rayon === genre).map((c) => emplette(p, c));
     return genre === 'parure' ? [...l, ...parures(p, ville)] : l;
   }
   const aurasDe = (p) => (Array.isArray(p.auras) ? p.auras : []);
@@ -6062,7 +6016,7 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   /** Porte l'aura, ou l'enleve s'il l'a deja. */
   const parer = (p, cle, id) => EXPLOITS.porter(p, id, { couleur: EXPLOITS.tenue(p, id).couleur === cle ? null : cle });
 
-  return { GENRES, base, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
+  return { GENRES, COMBATS, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
 if (typeof module !== 'undefined') module.exports = BOUTIQUES;
 
@@ -9797,7 +9751,7 @@ if (typeof module !== 'undefined') module.exports = RAPPEL;
 
 ;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES, VIREES, NUEES) {
   'use strict';
 
   const DUREE_NOTE = 5200, DUREE_RAPPEL = 11000, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -10016,7 +9970,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       ile: sol, graine: () => 101 + D.ILES.indexOf(icon()) * 13 + E.zonesDe(partie.escale.ile).indexOf(partie.escale.zone) * 7, lire: () => E.ici(partie), libre: (x, y) => E.libre(partie, x, y), passe: (a, b) => E.passe(partie, a, b), chemin: (de, vers) => E.chemin(partie, de, vers), cheminVers: (de, vers) => E.cheminVers(partie, de, vers), ronde: (o, ms) => E.ronde(partie, o, ms), surprise: E.surprise,
       pos: () => partie.escale.pos, poser: (pos) => { partie = E.deplacer(partie, pos); }, garder: () => avancer(partie), chef: () => P.imageDe(partie, partie.equipe[0]), suite: () => CHOEUR.autour(partie).equipe.slice(1).map((id) => P.imageDe(partie, id)), aura: (n) => EXPLOITS.aura(partie, n ? CHOEUR.autour(partie).equipe[n] : partie.equipe[0]),
       actif: (o) => E.actif(partie, o), visible: (o) => E.visible(partie, o), ouvert: (o) => E.ouvert(partie, o), allume: (o) => E.allume(partie, o), ids: (o) => E.silhouettes(partie, o).map(EVOLUTIONS.image), qui: (o) => E.recrue(partie, o), touchable: (o) => E.touchable(partie, o), visage: (o) => E.visageDe(partie, o), signe: (o) => E.signeDe(partie, o), guide: () => E.guide(partie), acces: E.acces, ferme: (o) => E.motFerme(partie, o),
-      epreuve: () => E.epreuve(partie), reussirEpreuve, enigme: () => E.etatEnigme(partie), noterEnigme: (e) => { partie = E.jouerEnigme(partie, e); }, faite: () => E.enigmeFaite(partie), nu: () => E.nu(partie), aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), passants: (presents) => FLANEURS.tracer(partie.escale.ile, partie.escale.zone || 'ile', E.ici(partie), presents), penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance || aFeter.length), demanderCap,
+      epreuve: () => E.epreuve(partie), reussirEpreuve, enigme: () => E.etatEnigme(partie), noterEnigme: (e) => { partie = E.jouerEnigme(partie, e); }, faite: () => E.enigmeFaite(partie), nu: () => E.nu(partie), aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), passants: (presents) => { const { ile, zone } = partie.escale; return FLANEURS.tracer(ile, zone || 'ile', E.ici(partie), presents, { ronde: VIREES.ronde(ile, zone), nuees: VIREES.nuees(ile, zone) }); }, nuees: () => { const { ile, zone } = partie.escale; return NUEES.poser(ile, VIREES.nuees(ile, zone)); }, penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance || aFeter.length), demanderCap,
       franchir: (o) => { avancer(E.franchir(partie, o)); suivreIle(); }, accueil: () => E.accueil(partie), jouer: jouerScene, accueillir: accueillirABord, decouvrir: (cle) => ouvrirFruit(cle, true), acheter: (adresse) => ouvrirBoutique(adresse), ecran: (nom) => quitterVers({ chantier: ecranChantier, taverne: ecranTaverne, donjon: descente.ouvrir }[nom]), partir: () => { if (!enPartance) reprendreLaMer(); },
       proposer: (c) => E.proposer(partie, c), accomplir, combattre: (c, deDos) => combattreEscale(c, deDos), entete: () => entete(), bord: () => bord(),
       menu: [['Équipage', () => quitterVers(ecranEquipage), 'equipage'], ['Chantier', () => quitterVers(ecranChantier), 'chantier'], ['Quêtes', () => ouvrirJournal(), 'quetes', 'J'], ['Aide', () => ctx.ouvrirAide(), 'aide'], ['Menu', () => quitterVers(ctx.quitter), 'menu']],
@@ -10251,7 +10205,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES, VIREES, NUEES);
 
 ;
 // Tout ce qu'il faut savoir pour jouer, range par pages : ce que montre la fenetre « Comment jouer » (aide.js). Fonctions pures.
@@ -10396,8 +10350,9 @@ var SAVOIR = (function (MEMENTO) {
         ['Rendre service', 'Sur chaque île, un habitant te demande quelque chose. Il te donne une pièce pour ton navire.', 'coeur'],
         ['Les énigmes', 'Le service demandé est une énigme à résoudre, sans chrono. Un panneau donne la règle, trois indices, et permet de recommencer. Rien ne t\'y oblige : l\'histoire continue sans.', 'cible'],
         ['Passages fermés', 'Poigne pousse les rochers, Lame coupe les ronces, Ruse ouvre les grilles. D\'autres ont Flair, Bond ou Flamme. Il suffit d\'avoir la bonne personne à bord.', 'verrou'],
-        ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Whole Cake, Wano et Elbaf ont une grande ville, dès l\'arrivée. Elle a trois boutiques, et une porte vers chaque lieu de l\'île.', 'carte'],
-        ['Les boutiques', 'Tout se paie en berrys et dure 12 ou 24 heures : un bonus, une attaque de plus, ou une tournée pour tout le bord. Un passif se vend à qui n\'en a pas. Sans effet au Classé. Les prix montent avec ton aventure.', 'piece'],
+        ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Whole Cake, Wano et Elbaf ont une grande ville, dès l\'arrivée. Toutes les routes de l\'île en partent : le nom est écrit sur chaque arche.', 'carte'],
+        ['Se balader en ville', 'Cinq choses égarées à retrouver, un service à rendre, deux coffres, et un duel de rue à refaire à chaque visite. Rien n\'est obligatoire, tout est payé.', 'cible'],
+        ['Les boutiques', 'Trois par grande ville. Tout se paie en berrys et dure 12 ou 24 heures : un bonus, une attaque de plus, ou une tournée pour tout le bord. Un passif se vend à qui n\'en a pas. Sans effet au Classé. Les prix montent avec ton niveau.', 'piece'],
         ['Auras et sillages', 'La troisième boutique vend aussi l\'aura de la ville, visible partout, même au Classé, et un sillage pour ton navire. C\'est pour le style, et c\'est à toi pour toujours.', 'etoile'],
         ['Le veille-cap', 'Une fois l\'île bien fouillée, il montre les trésors oubliés.', 'salle_vigie'],
       ] },
@@ -11595,7 +11550,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 15:17' };
+var EDITION = { version: '2026-12-31 18:47' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

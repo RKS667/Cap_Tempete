@@ -1,5 +1,5 @@
 // Zone ecrite a la main, rendu classique : terrasses, falaises, mer, pieces et lumieres, dessinees rangee par rangee, du fond vers l'avant. Meme interface que ILE2D.
-var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE) {
+var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D) {
   'use strict';
 
   const L = 1280, H = 720, FINESSE = 1.5, { CL, CH, UN } = BATI2D, N = X.N, MARCHE = RELIEF3D.MARCHE, HORIZON = 0.54, TAILLE = 0.62, PIED = 6; // TAILLE : des personnages, a l'echelle des maisons ; PIED : pixels sous le centre de la case
@@ -111,7 +111,7 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     V.objets.forEach((o) => { const e = s.etats[o.cle]; if (!e || !e.visible || sansCorps(o)) return; const aPlat = o.plat || ['passage', 'cachette'].includes(o.genre), q = placeDe(V, o, e, s.calme), fond = o.y + ((o.p || 1) - 1); mettre(e.x === undefined ? fond : Math.round(q.y + AVANCE), aPlat ? fond - 0.6 : e.x === undefined ? fond : q.y, () => { const x = versX(V, q.x + ((o.l || 1) - 1) / 2), y = versY(V, q.y + ((o.p || 1) - 1) / 2, hauteurDe(V, o)); BATI2D.dessiner(V.c, cleObjet(V, o, e), x, y); if (o.genre === 'coffre' && !o.modele && !e.ouvert) BATI2D.etinceler(V.c, x, y, t, o.x + o.y); if (o.genre === 'pavillon') BATI2D.drapeau(V.c, x, y, e.allume, t); }); });
     if (s.but) mettre(Math.round(s.but.y), s.but.y - 0.5, () => { const { c } = V; c.strokeStyle = 'rgba(255,236,170,.9)'; c.lineWidth = 3; c.beginPath(); c.ellipse(versX(V, s.but.x), versY(V, s.but.y, V.R.sousPieds(s.but.x, s.but.y)), 26, 15, 0, 0, 7); c.stroke(); });
     const pose = { x: (x) => versX(V, x), y: (x, y) => versY(V, y, V.R.sousPieds(x, y)), CL, CH, UN }; (s.sols || []).forEach((m) => mettre(Math.round(m.y), m.y - (m.ton === 'ecume' ? 0.1 : 0.7), () => MARQUES2D.marquer(V.c, pose, m, t))); (s.jets || []).forEach((q) => mettre(q.y, q.y + 0.02, () => MARQUES2D.jaillir(V.c, pose, q, t)));
-    s.acteurs.forEach((a) => mettre(Math.round(a.y + AVANCE + (a.couche ? 1 : 0)), a.y + 0.05, () => peindreActeur(V, a, t, s.calme))); l.forEach((q) => q.sort((u, v) => u[0] - v[0])); return l;
+    s.acteurs.forEach((a) => mettre(Math.round(a.y + AVANCE + (a.couche ? 1 : 0)), a.y + 0.05, () => peindreActeur(V, a, t, s.calme))); (s.nuees || []).forEach((b) => mettre(Math.round(b.y + AVANCE), b.y + 0.05, () => { const x = versX(V, b.x); if (x > -60 && x < L + 60) NUEES2D.dessiner(V.c, b, x, versY(V, b.y, V.R.sousPieds(b.pied.x, b.pied.y)) + PIED, b.h * UN); })); l.forEach((q) => q.sort((u, v) => u[0] - v[0])); return l;
   }
   const voiler = (teinte, force) => `rgba(${[1, 3, 5].map((i) => parseInt(teinte.slice(i, i + 2), 16)).join(',')},${force})`;
   /** La brume : claire autour du capitaine, epaisse au loin et surtout devant lui, avec des nappes qui derivent. a.brouillard : [couleur, force]. En HD, c'est a.brume qui s'en charge. */
@@ -155,4 +155,4 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, liberer: () => {} };
   }
   return { creer };
-})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE);
+})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D);

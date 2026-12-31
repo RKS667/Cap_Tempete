@@ -100,7 +100,7 @@ var BOURG_FONDERIE = (function (PLUME, PRIME) {
   const histoire = {
     // --- la cote ------------------------------------------------------------------------------------------------------------------------------------
     pudding_quai: [
-      { si: ['carte'], dit: ['Passez l\'arche de sucre d\'orge, au nord. Il y a la forêt, puis la ville. Les arbres vont vous parler. Ne les croyez pas. Ici, tout le monde ment un peu. Même moi. ... Je plaisante !'] },
+      { si: ['carte'], dit: ['Passez par les boulevards, et prenez l\'arche de la forêt, à gauche. Les arbres vont vous parler. Ne les croyez pas. Ici, tout le monde ment un peu. Même moi. ... Je plaisante !'] },
       { signe: '!', dit: [
         { si: ['!' + SANJI, '!' + PUD, '!' + MAMA], texte: 'Oh ! C\'est vous ? L\'équipage qui cherche Sanji ? Je suis Pudding. La... la fiancée. Il ne parle jamais de vous. Dès qu\'on dit votre nom, il quitte la pièce. C\'est pire.' }, { si: [SANJI], texte: 'Monsieur Sanji ? Vous êtes en avance ! Je suis Pudding. La... la fiancée. Votre père envoie un carrosse vous chercher. Il n\'aime pas attendre, votre père.' }, { si: [PUD], texte: 'Mademoiselle Pudding ? Mais vous êtes à l\'essayage ! Je viens de vous porter un thé ! ... Vous n\'avez pas le même sourire. L\'autre sourit plus. Je n\'aime pas quand elle sourit.' }, { si: [MAMA], texte: 'M... Mama ? ... Non. Mama vient de demander un cinquième dessert. Et Mama ne dit jamais bonjour. Vous êtes sortie d\'un miroir, c\'est ça ? Alors chut. Je suis Pudding. La fiancée.' },
         { si: ['!' + PUD], texte: 'Le mariage est pour demain. On nous marie sans nous demander notre avis. Je ne veux pas d\'un marié triste. Alors tenez : une carte. Son carrosse passera au bout de la forêt. Vous pourrez lui parler.' }, { si: [PUD], texte: 'Le mariage est pour demain. Tout le monde a peur, et personne ne le dit. Prenez cette carte. Elle... enfin, VOUS l\'avez dessinée ce matin. Le carrosse du marié passera au bout de la forêt.' }, { choeur: 'cake_pudding', combien: 1, si: ['!' + PUD] }],
@@ -186,7 +186,7 @@ var BOURG_FONDERIE = (function (PLUME, PRIME) {
       { cle: 'brulee_ile', genre: 'pnj', x: 37, y: 17, sens: -1, si: ['pedro', '!miroir'], gens: 'brulee_ile' }, { cle: 'sanji_quai', genre: 'pnj', x: 24, y: 30, sens: -1, si: [APRES, '!depart'], gens: 'sanji_quai' }, ...BEIGNETS.dans('ile')],
     histoire: {
       nom: 'Le marié en cage', bilan: 'Sanji est rentré chez lui. Chez lui, c\'est un navire. Et vous avez copié la pierre rouge de Big Mom : il en manque deux.', etapes: [
-        { fin: ['carte'], texte: 'Devant le café de la côte, une jeune fille veut te parler de Sanji.', ou: 'pudding_quai' }, { fin: ['cracker_battu'], texte: 'Traverse la forêt. Un géant en biscuit garde le sentier.', ou: 'cracker' }, { fin: ['serment'], texte: 'Le carrosse de Sanji s\'est arrêté, au nord de la forêt.', ou: 'carrosse' }, { fin: ['libre'], texte: 'Attends Sanji au rocher de sucre, dans la forêt.', ou: 'rocher' },
+        { fin: ['carte'], texte: 'Devant le café de la côte, une jeune fille veut te parler de Sanji.', ou: 'pudding_quai' }, { fin: ['cracker_battu'], texte: 'Entre dans la forêt, par les boulevards, à gauche. Un géant en biscuit garde le sentier.', ou: 'cracker' }, { fin: ['serment'], texte: 'Le carrosse de Sanji s\'est arrêté, au nord de la forêt.', ou: 'carrosse' }, { fin: ['libre'], texte: 'Attends Sanji au rocher de sucre, dans la forêt.', ou: 'rocher' },
         { fin: ['copies'], texte: 'La copie de la pierre rouge est sous l\'oreiller de Big Mom. Elle dort.', ou: 'rouleaux' }, { fin: ['repas'], texte: 'Retourne au rocher de sucre, dans la forêt. Sanji devrait venir.', ou: 'rocher' }, { fin: ['mariage'], texte: 'À Sweet City, un homme au cigare a un plan pour gâcher le mariage.', ou: 'bege_ville' }, { fin: ['toit_tenu'], texte: 'Le plan a raté. Protège la sortie, sur le toit.', ou: [...LUCI.map((c) => ['!' + c, 'gardes_autres']), ['toit_tenu', 'gardes_toit']] },
         { fin: ['chute'], texte: 'Big Mom se relève. Il faut partir, tout de suite.', ou: 'jinbe_toit' }, { fin: ['creme'], texte: 'Refais le gâteau de Big Mom, dans la cuisine du café.', ou: 'farine' }, { fin: ['pedro'], texte: 'Le navire est pris dans le sucre. Va au ponton.', ou: 'perospero' }, { fin: ['miroir'], texte: 'Une voix sort du grand miroir, à l\'est de la côte.', ou: 'brulee_ile' },
         { fin: [APRES], texte: 'Katakuri veut couler ton navire. Il est de l\'autre côté du miroir.', ou: 'G1' }, { fin: ['depart'], texte: 'Tout le monde est à bord. Ou presque. Rejoins le ponton.', ou: 'sanji_quai' }],
@@ -412,8 +412,8 @@ var BOURG_QUILLES = (function (PLUME) {
       adversaire('pillards', 20, 24, { troupe: ['hache:cent_betes', 'pirate_recrue:cent_betes'], noms: ['Pirate aux Cent Bêtes', 'Petit pirate aux Cent Bêtes'], gagne: ['tama_sauvee'], sens: -1, si: [] }), pnj('tama_plage', 18, 22, 1, ['tama_sauvee', '!tama']), pnj('koma_plage', 16, 22, 1, ['!kimono'], { gens: 'komachiyo', scene: 'komachiyo' })],
     histoire: {
       nom: 'Un pays fermé attend l\'aube', bilan: 'Le traître est démasqué, mais il a enlevé Momo. Trente navires partent attaquer Kaido, le tyran qui affame Wano depuis vingt ans.', etapes: [
-        { fin: ['tama_sauvee'], texte: 'Sur la plage, deux pirates à cornes s\'en prennent à une petite fille.', ou: 'pillards' }, { fin: ['tama'], texte: 'Otama, la petite fille, veut te remercier.', ou: 'tama_plage' }, { fin: ['kimono'], texte: 'Otama a bu l\'eau empoisonnée. Porte-la à la maison de thé d\'Otsuru, au village.', ou: 'otsuru' }, { fin: ['festin'], texte: 'Un convoi emporte toute la nourriture du village. Arrête-le.', ou: 'convoi' },
-        { fin: ['oden'], texte: 'Dans les ruines, au nord du village, un samouraï t\'attend.', ou: 'kinemon_oden' }, { fin: ['tombe'], texte: 'Pose une boule de riz sur la tombe d\'Oden, la plus grande pierre.', ou: 'tombe_oden' }, { fin: ['tickets'], texte: 'Tu es en prison, à Udon. Un bloc livré au quai, un ticket. Il t\'en faut trois.', ou: 'bloc_1' }, { fin: ['hyogoro'], texte: 'Tu as trois tickets. Le vieux Hyogoro n\'en a aucun. Va le voir.', ou: 'hyogoro' },
+        { fin: ['tama_sauvee'], texte: 'Sur la plage, deux pirates à cornes s\'en prennent à une petite fille.', ou: 'pillards' }, { fin: ['tama'], texte: 'Otama, la petite fille, veut te remercier.', ou: 'tama_plage' }, { fin: ['kimono'], texte: 'Otama a bu l\'eau empoisonnée. Porte-la à la maison de thé d\'Otsuru, à Okobore, par les grands quais.', ou: 'otsuru' }, { fin: ['festin'], texte: 'Un convoi emporte toute la nourriture du village. Arrête-le.', ou: 'convoi' },
+        { fin: ['oden'], texte: 'Un samouraï t\'attend dans les ruines d\'Oden. Passe par les grands quais.', ou: 'kinemon_oden' }, { fin: ['tombe'], texte: 'Pose une boule de riz sur la tombe d\'Oden, la plus grande pierre.', ou: 'tombe_oden' }, { fin: ['tickets'], texte: 'Tu es en prison, à Udon. Un bloc livré au quai, un ticket. Il t\'en faut trois.', ou: 'bloc_1' }, { fin: ['hyogoro'], texte: 'Tu as trois tickets. Le vieux Hyogoro n\'en a aucun. Va le voir.', ou: 'hyogoro' },
         { fin: ['sumo'], texte: 'Tiens bon dans le rond du sumo.', ou: [['!' + QUE, 'sumo_autre'], ['sumo', 'queen_udon']] }, { fin: ['udon_libre'], texte: 'Quelqu\'un vient d\'arriver au galop, près du rond.', ou: 'tama_udon' }, { fin: ['rire'], texte: 'Tu es libre. À la capitale, une petite fille cherche son papa.', ou: 'toko' }, { fin: ['toko_sauvee'], texte: 'Protège Toko.', ou: 'gardes' },
         { fin: ['jardin'], texte: 'Quelqu\'un veut te voir en secret. Va au portillon du pavillon, au nord-est de la capitale.', ou: 'portillon' }, { fin: ['hiyori'], texte: 'Entre dans le pavillon de Komurasaki.', ou: 'hiyori' }, { fin: ['traitre'], texte: 'C\'est l\'heure de l\'attaque. Rendez-vous au port de Tokage, à l\'est de la capitale.', ou: 'momo_port' }, { fin: ['flotte'], texte: 'Un homme aux longs cheveux marche sur le quai. Un ennemi ?', ou: 'denjiro' },
         { fin: [APRES], texte: 'King et Queen, les bras droits de Kaido, bloquent le port.', ou: 'G1' }, { fin: ['depart'], texte: 'La mer est libre. Parle à Kinemon, sur le quai.', ou: 'kinemon_port' }],
@@ -659,7 +659,7 @@ var BOURG_SABLIER = (function (PLUME) {
     choses: [adversaire('marines', 22, 15, { troupe: ['marine_sabreur', 'marine_recrue', 'marine_recrue'], gagne: ['marines_battus'], sens: -1, si: ['ace_vu', '!marines_battus', AVANT] })],
     histoire: {
       nom: 'Le royaume sans pluie', bilan: 'Crocodile est battu, la guerre est finie, et la pluie est revenue. Sous le palais, une vieille pierre parle d\'une histoire effacée.', etapes: [
-        { fin: ['ace_vu'], texte: 'Tout le monde a faim. Entre dans le restaurant de Nanohana, le Spice Bean.', ou: [['chef:ace', 'ace_table'], ['ace_vu', 'cumin']] }, { fin: ['marines_battus'], texte: 'Les hommes de Smoker bloquent le port. Ouvre le passage.', ou: 'marines' }, { fin: ['poudre_sue'], texte: 'Remonte le fleuve jusqu\'à Erumalu, l\'ancienne ville verte.', ou: 'fontaine' },
+        { fin: ['ace_vu'], texte: 'Tout le monde a faim. Entre dans le restaurant de Nanohana, le Spice Bean.', ou: [['chef:ace', 'ace_table'], ['ace_vu', 'cumin']] }, { fin: ['marines_battus'], texte: 'Les hommes de Smoker bloquent le port. Ouvre le passage.', ou: 'marines' }, { fin: ['poudre_sue'], texte: 'Traverse la grande ville, et pars pour Erumalu, l\'ancienne ville verte.', ou: 'fontaine' },
         { fin: ['billions_battus'], texte: 'Des agents de Baroque Works sortent des ruines. Bats-les.', ou: 'billions' }, { fin: ['toto_vu'], texte: 'Traverse le désert jusqu\'à Yuba. Un vieil homme y creuse.', ou: 'toto' }, { fin: PUITS.faits, texte: 'Aide Toto à creuser : {n} trous sur 3.', ou: PUITS.faits.map((f, i) => [f, 'puits_' + (i + 1)]) }, { fin: ['dispute'], texte: 'La nuit est tombée sur Yuba. Assieds-toi près du feu.', ou: 'feu_aube' },
         { fin: ['piege'], texte: 'Crocodile vit à Rainbase, dans son casino, le Rain Dinners. Entre.', ou: 'ecriteau' }, { fin: ['prince_appel'], texte: 'La cage se remplit d\'eau. Un escargophone sonne.', ou: 'escargo' }, { fin: ['cage_ouverte'], texte: 'Il faut une clé. Et quelqu\'un vient de sortir du ventre d\'un crocodile.', ou: [['chef:mr3', 'mr3_cage'], ['cage_ouverte', 'serrure']] },
         { fin: ['croco_tenu'], texte: 'Crocodile barre la route. Tiens trois manches, pour que les autres puissent partir.', ou: 'croco_seul' }, { fin: ['pell_vole'], texte: 'Quelqu\'un t\'a sorti du sable. Parle-lui.', ou: [['chef:pell', 'pell_sable'], ['pell_vole', 'karoo_sable']] },
@@ -1709,10 +1709,10 @@ var BOURG_COL = (function (PLUME) {
   const histoire = {
     // --- en bas --------------------------------------------------------------------------------------------------------------------------------------------------
     empreinte: [
-      { si: ['entree'], dit: ['La neige remplit déjà le trou. Les autres pas vont vers l\'est, jusqu\'à une porte en briques rouges et bleues.'] },
-      { signe: '!', dit: [{ si: ['nombre:2'], texte: 'Un trou dans la neige. Non : un PIED de géant. Ton équipage dormait là, hier soir. Il reste les couvertures, et une brique de jouet grosse comme un tonneau.' }, { si: ['!nombre:2'], texte: 'Un trou dans la neige. Non : un PIED de géant. Ton navire n\'a plus de figure de proue. On l\'a dévissée, bien proprement. À la place, il y a une brique de jouet grosse comme un tonneau.' }], choix: [oui('Suivre les pas', { dit: ['Les pas vont vers l\'est. Celui qui marchait là pèse plus lourd qu\'une maison, et il SAUTILLAIT.'], puis: [{ fait: 'entree' }, { son: 'pas' }] })] }],
-    hajrudin_cote: [{ dit: [{ si: [LOK], texte: 'J\'ai laissé mon frère Loki sous la racine, enchaîné. Et tu es LÀ. Alors soit je dors, soit j\'ai trop bu. Je verrai ça plus tard.' }, { si: ['!' + LOK, '!' + DOR, '!' + BRO], texte: 'Dorry et Broggy sont déjà là-haut, à table. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Attends ici. Si tu as faim, mange un arbre.' }, { si: [DOR], texte: 'Broggy est déjà là-haut, à table. Il a dit qu\'il ne t\'attendait pas. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Reste ici. Mange un arbre.' }, { si: [BRO], texte: 'Dorry est déjà là-haut, à table. Il a dit qu\'il ne t\'attendait pas. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Reste ici. Mange un arbre.' }, 'Et surtout, ne va PAS à la racine, à l\'ouest. Il n\'y a personne, à la racine. Personne du tout. ... Et il n\'a rien d\'intéressant à te dire.'] }],
-    gerd_cote: [{ dit: ['Capitaine. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. On attend ici. ... Et vous n\'allez pas voir votre frère, à la racine, à l\'ouest. Je sais. Vous n\'y allez jamais. Depuis quatorze ans.'] }],
+      { si: ['entree'], dit: ['La neige remplit déjà le trou. Les autres pas vont vers la ville, jusqu\'à une porte en briques rouges et bleues.'] },
+      { signe: '!', dit: [{ si: ['nombre:2'], texte: 'Un trou dans la neige. Non : un PIED de géant. Ton équipage dormait là, hier soir. Il reste les couvertures, et une brique de jouet grosse comme un tonneau.' }, { si: ['!nombre:2'], texte: 'Un trou dans la neige. Non : un PIED de géant. Ton navire n\'a plus de figure de proue. On l\'a dévissée, bien proprement. À la place, il y a une brique de jouet grosse comme un tonneau.' }], choix: [oui('Suivre les pas', { dit: ['Les pas vont vers la ville. Celui qui marchait là pèse plus lourd qu\'une maison, et il SAUTILLAIT.'], puis: [{ fait: 'entree' }, { son: 'pas' }] })] }],
+    hajrudin_cote: [{ dit: [{ si: [LOK], texte: 'J\'ai laissé mon frère Loki sous la racine, enchaîné. Et tu es LÀ. Alors soit je dors, soit j\'ai trop bu. Je verrai ça plus tard.' }, { si: ['!' + LOK, '!' + DOR, '!' + BRO], texte: 'Dorry et Broggy sont déjà là-haut, à table. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Attends ici. Si tu as faim, mange un arbre.' }, { si: [DOR], texte: 'Broggy est déjà là-haut, à table. Il a dit qu\'il ne t\'attendait pas. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Reste ici. Mange un arbre.' }, { si: [BRO], texte: 'Dorry est déjà là-haut, à table. Il a dit qu\'il ne t\'attendait pas. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. Reste ici. Mange un arbre.' }, 'Et surtout, ne va PAS à la racine. Il n\'y a personne, à la racine. Personne du tout. ... Et il n\'a rien d\'intéressant à te dire.'] }],
+    gerd_cote: [{ dit: ['Capitaine. Le pont d\'arc-en-ciel se lève quand le soleil touche la racine. On attend ici. ... Et vous n\'allez pas voir votre frère, à la racine. Je sais. Vous n\'y allez jamais. Depuis quatorze ans.'] }],
     // --- le chateau de jouet -------------------------------------------------------------------------------------------------------------------------------------
     rodo: [
       { si: ['evade'], dit: ['On m\'a confisqué le soleil. Pour une SEMAINE. ... Tu reviendras jouer ? Tu auras le droit de sortir. Je crois. Je demanderai.'] },
@@ -1863,14 +1863,14 @@ var BOURG_COL = (function (PLUME) {
     fete: { si: ['depart'], genre: 'confettis' }, embleme: { genre: 'chose', modele: 'arbre_elb', x: 16, y: 4, l: 14, p: 4 },
     chemins: [
       { de: 'ile', a: 'briques', porte: { x: 38, y: 15, modele: 'porte_elb', teinte: 1, invite: 'Entrer dans le château de jouet', serrure: [['entree', APRES]], ferme: 'Une porte en briques de jouet, rouges et bleues. Elle couine quand on la touche. Des pas de géant viennent de la plage : il vaudrait mieux commencer par là, et regarder le trou dans la neige.' }, sortie: { x: 19, y: 31, sens: 'sud', l: 6 } },
-      { de: 'ile', a: 'racine', porte: { x: 9, y: 13, modele: 'porte_elb', invite: 'Descendre sous la racine', serrure: [['evade', APRES]], ferme: 'Une arche de racines, toute noire dedans. Quelqu\'un respire, là-dessous. Quelqu\'un de très grand. Mais les pas de cette nuit ne viennent pas d\'ici : ils vont vers l\'est, vers une porte en briques.' }, sortie: { x: 19, y: 31, sens: 'sud', l: 6 } },
-      { de: 'ile', a: 'village', porte: { x: 32, y: 10, modele: 'porte_elb', teinte: 2, invite: 'Monter sur l\'arc-en-ciel', serrure: [['loki_vu', APRES]], ferme: 'Un arc-en-ciel, tout pâle. Ton pied passe au travers. Il ne tient debout que quand le soleil touche la racine, à l\'ouest. Il ne l\'a pas encore touchée.' }, sortie: { x: 21, y: 33, sens: 'sud', l: 6 } },
+      { de: 'ile', a: 'racine', porte: { x: 9, y: 13, modele: 'porte_elb', invite: 'Descendre sous la racine', serrure: [['evade', APRES]], ferme: 'Une arche de racines, toute noire dedans. Quelqu\'un respire, là-dessous. Quelqu\'un de très grand. Mais les pas de cette nuit ne viennent pas d\'ici : ils vont vers la ville, vers une porte en briques.' }, sortie: { x: 19, y: 31, sens: 'sud', l: 6 } },
+      { de: 'ile', a: 'village', porte: { x: 32, y: 10, modele: 'porte_elb', teinte: 2, invite: 'Monter sur l\'arc-en-ciel', serrure: [['loki_vu', APRES]], ferme: 'Un arc-en-ciel, tout pâle. Ton pied passe au travers. Il ne tient debout que quand le soleil touche la racine. Il ne l\'a pas encore touchée.' }, sortie: { x: 21, y: 33, sens: 'sud', l: 6 } },
       { de: 'village', a: 'aurust', porte: { x: 6, y: 13, modele: 'porte_elb', teinte: 4, invite: 'Prendre le chemin d\'Aurust', serrure: [['cerbere', APRES]], ferme: 'Deux pierres levées, couvertes de signes. Le garde pose un doigt devant toi. Un seul. « Aurust, c\'est fermé. Il faut une bonne raison. Une raison qui SAIGNE. Il n\'y en a jamais. »' }, sortie: { x: 20, y: 31, sens: 'sud', l: 6 } },
       { cle: 'panier', de: 'village', a: 'racine', porte: { x: 13, y: 27, modele: 'porte_elb', teinte: 3, invite: 'Descendre en nacelle', serrure: [['banquet', APRES]], ferme: 'Une nacelle, au bout d\'une corde. Elle descend tout droit, jusqu\'à la racine. « Après le repas ! » crie la cuisinière. « ICI, TOUT SE PASSE APRÈS LE REPAS ! »' }, sortie: { x: 45, y: 14, sens: 'est', l: 4 } }],
     choses: [pnj('hajrudin_cote', 30, 13, -1, ['evade', '!loki_vu', '!' + HAJ]), pnj('gerd_cote', 30, 13, -1, ['evade', '!loki_vu', HAJ])],
     histoire: {
       nom: 'Le prince que personne n\'aime', bilan: 'Loki n\'avait pas assassiné son père : il l\'a sauvé d\'Imu, qui dirige le monde en secret. Et Imu a reculé. Il reste à trouver la dernière île.', etapes: [
-        { fin: ['entree'], texte: 'On est venu cette nuit. Regarde le trou, dans la neige.', ou: 'empreinte' }, { fin: ['evade'], texte: 'Dans le château de jouet, empile les cubes devant la cage.', ou: 'cube_1' }, { fin: ['loki_vu'], texte: 'On t\'a dit de ne SURTOUT pas aller à la racine. Va voir.', ou: 'loki' }, { fin: ['banquet'], texte: 'L\'arc-en-ciel s\'est levé. Là-haut, on t\'attend pour manger.', ou: 'jarul' },
+        { fin: ['entree'], texte: 'On est venu cette nuit. Regarde le trou, dans la neige.', ou: 'empreinte' }, { fin: ['evade'], texte: 'Le château de jouet est en ville, à gauche. Empile les cubes devant la cage.', ou: 'cube_1' }, { fin: ['loki_vu'], texte: 'On t\'a dit de ne SURTOUT pas aller à la racine. Va voir : en ville, à droite.', ou: 'loki' }, { fin: ['banquet'], texte: 'L\'arc-en-ciel s\'est levé. Là-haut, on t\'attend pour manger.', ou: 'jarul' },
         { fin: ['cerbere'], texte: 'On attaque Loki, enchaîné à la racine. Redescends par la nacelle.', ou: [['!' + SHA, 'fleches'], ['!' + GUN, 'cerbere_seul'], ['cerbere', 'cerbere']] }, { fin: ['cle'], texte: 'La clé des chaînes de Loki est gardée, devant le château d\'Aurust.', ou: [['!' + GAB, 'ripley_garde'], ['cle', 'gaban']] }, { fin: ['cauchemars'], texte: 'Au village, plus personne ne chante. Va voir.', ou: [['!' + SAU, 'gerd_nuit'], ['cauchemars', 'saul_nuit']] }, { fin: ['reveil'], texte: 'Des enfants marchent en dormant, au bord du vide. Sonne la cloche.', ou: 'cloche' },
         { fin: ['defi'], texte: 'Dix enfants ont été enlevés. On t\'attend devant le château d\'Aurust.', ou: [['!' + HAJ, 'gerd_porte'], ['defi', 'hajrudin_nuit']] }, { fin: TRACES.map(([cle]) => cle + '_vu'), texte: 'Dans la salle du roi, cherche comment il est mort. {n} sur 3.', ou: TRACES.map(([cle]) => [cle + '_vu', cle]) }, { fin: ['verite'], texte: 'Dis à Jarul comment le roi est mort.', ou: 'jarul_salle' }, { fin: ['delie'], texte: 'Va ouvrir les chaînes de Loki. Lui seul sait voler.', ou: 'loki' },
         { fin: ['imu_vu'], texte: 'Au village, Gunko est debout au milieu de la place.', ou: 'gunko_place' }, { fin: ['demons'], texte: 'Une voix parle dans la tête des géants. Frappe fort, pour la faire sortir.', ou: [['!' + DOR, 'demon_b'], ['!' + BRO, 'demon_d'], ['demons', 'demons']] }, { fin: ['chevaliers'], texte: 'Devant le château d\'Aurust, fais taire la voix.', ou: 'chevaliers' }, { fin: [APRES], texte: 'Imu est là, devant le château. Ne recule pas.', ou: 'G1' }, { fin: ['depart'], texte: 'Au village, on t\'attend devant la tombe d\'Ida.', ou: [['!' + HAJ, 'loki_fin'], ['depart', 'hajrudin_fin']] }],
@@ -1910,7 +1910,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       rosace(36, 24, 3.2), rosace(36, 46, 2.4),
     ],
     batiments: [
-      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.1', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.1 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.2>place', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.2>digue 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
       ...rangee('voiliers_o', '5.2 _3 4.1:pain@boulanger 5.2 4.1:botte@bottier 4.2', { sorte: S, x: 7, y: 32, decale: 2, portes: PORTES }), ...rangee('voiliers_e', '4.2:livre@libraire 5.1 4.2 5.1:horloge@horloger _3 5.2@veuve', { sorte: S, x: 39, y: 32, portes: PORTES }),
       ...rangee('place_o', '6.3@pension 5.4 6.3:chope@rotisserie 7.4', { sorte: H, x: 7, y: 13, p: 3, portes: PORTES }), ...rangee('place_e', '7.4 6.3:fil@vestiaire 5.4 6.3@logeuse', { sorte: H, x: 41, y: 13, p: 3, decale: 1, portes: PORTES }),
       ...rangee('av_o', '5.3:plume@greffier 6.4', { sorte: H, x: 21, y: 8, p: 2, decale: 1, portes: PORTES }), ...rangee('av_e', '6.4 5.3', { sorte: H, x: 40, y: 8, p: 2 }),
@@ -1919,7 +1919,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       ...[33, 37, 43].flatMap((y, i) => [...rangee('bas_o' + i, '4.2', { sorte: S, x: 1, y, loin: true, decale: i }), ...rangee('bas_e' + i, '4.2', { sorte: S, x: 66, y, loin: true, decale: i + 2 })]),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 47, 'Lire le plan de la ville'), chose('mairie', 'mairie_logue', 29, 2, 'Regarder la mairie', { l: 14, p: 4, fige: true, acces: { dx: 7, dy: 4 } })],
-    meubles: [{ meuble: 'arche_logue', x: 31, y: 43, l: 10, p: 1, creux: true }, { meuble: 'campanile_logue', x: 45, y: 2, l: 3, p: 3 }, { meuble: 'grande_fontaine', x: 22, y: 22, l: 3, p: 3, teinte: 0 }, { meuble: 'grande_fontaine', x: 47, y: 22, l: 3, p: 3, teinte: 0 },
+    meubles: [{ meuble: 'arche_logue', x: 31, y: 38, l: 10, p: 1, creux: true }, { meuble: 'campanile_logue', x: 45, y: 2, l: 3, p: 3 }, { meuble: 'grande_fontaine', x: 22, y: 22, l: 3, p: 3, teinte: 0 }, { meuble: 'grande_fontaine', x: 47, y: 22, l: 3, p: 3, teinte: 0 },
       ...garnir('logue', 'stand 8 18 3 2 0|stand 12 18 3 2 1|stand 16 18 3 2 5|stand 8 25 3 2 2|stand 12 25 3 2 4|stand 16 25 3 2 7',
         'terrasse 53 18 3 2 0|terrasse 57 18 3 2 1|terrasse 61 18 3 2 2|kiosque 57 23 4 3 1|parterre 53 24 2 1 1|parterre 63 24 2 1 2|terrasse 53 28 3 2 3|terrasse 62 28 3 2 0',
         'arbre_bac 31 19 1 1 0|arbre_bac 40 19 1 1 1|arbre_bac 31 23 1 1 2|arbre_bac 40 23 1 1 0|arbre_bac 31 27 1 1 1|arbre_bac 40 27 1 1 2|guirlande 31 21 10 1 0|guirlande 31 29 10 1 2',
@@ -1947,7 +1947,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
     jumelle: { nom: 'Jumelle, qui attend son mari', id: 'v_jumelle', zone: 'ville', ou: [57, 46], sens: -1 }, gamin: { nom: 'Huppe, sept ans', id: 'v_huppe', zone: 'ville', ou: [46, 25], sens: 1 }, maraichere: { nom: 'Mirabelle, marchande de fruits', id: 'v_mirabelle', zone: 'ville', ou: [11, 20], sens: 1 },
   };
   const scenes = {
-    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Première fois dans la grande ville ? Tout droit, la place. En haut, la mairie.', 'Trois boutiques valent le détour : La Broche d\'Or et Le Vestiaire des Vents sur la place, Chez Trépointe dans la rue des voiliers, juste au-dessus.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['La Broche d\'Or pour manger, Chez Trépointe pour s\'équiper, Le Vestiaire des Vents pour se faire remarquer.'] }],
+    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Première fois dans la grande ville ? À gauche, l\'échafaud. Tout en haut, la mairie.', 'Trois boutiques valent le détour : La Broche d\'Or et Le Vestiaire des Vents sur la place, Chez Trépointe dans la rue des voiliers, juste au-dessus.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['La Broche d\'Or pour manger, Chez Trépointe pour s\'équiper, Le Vestiaire des Vents pour se faire remarquer.'] }],
     peintre: [{ dit: ['Je peins la foule du jour où Roger est mort. Dix mille visages, tous différents.', 'J\'en suis au quatre-centième. Bouge pas... Quatre cent un.'] }], garde_place: [{ dit: ['Circulez. Enfin, non : visitez. On nous a demandé d\'être aimables avec les touristes.', 'Vous n\'êtes pas pirate, au moins ? Non ? Parfait. Je n\'ai rien demandé, vous n\'avez rien dit.'] }],
     jumelle: [{ dit: ['Mon mari est parti chercher le One Piece. Il avait dit : « Je reviens pour le dîner. »', 'Ça fait six ans. Je garde son assiette au chaud. Surtout pour le plaisir de la lui jeter.'] }], gamin: [{ dit: ['Dans la fontaine, il y a des pièces. On jette une pièce, on fait un vœu.', 'Moi, j\'ai fait le vœu de trouver des pièces. Ça marche à tous les coups.'] }],
     maraichere: [{ dit: ['Des oranges du village de Kokoyashi ! Les meilleures d\'East Blue !', 'On raconte que là-bas, les pirates sont partis. Depuis, elles sont encore plus sucrées.'] }],
@@ -1955,10 +1955,10 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      place: { x: 27, y: 43, invite: 'Aller à la place de l\'échafaud' },
-      digue: { x: 44, y: 43, ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
+      place: { nom: 'L\'Échafaud', vue: 'echafaud', invite: 'Aller à la place de l\'échafaud' },
+      digue: { nom: 'Vieux quai', vue: 'mer', ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'À GAUCHE : la place de l\'échafaud. À DROITE : le vieux quai. TOUT DROIT : la mairie. Quelqu\'un a écrit dessous : « Et la mer, elle est où ? » Un autre a répondu : « Partout. »', mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },
@@ -1995,15 +1995,15 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
     batiments: [
       ...rangee('quai_o', '4.2@capitainerie 4.1:poisson', { sorte: S, x: 6, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_o2', '5.2:chope@cafetier 5.1 6.2:goutte@parfumerie', { sorte: S, x: 17, y: 34, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('quai_e', '6.2:feuille@datterie 5.1 5.2:roue@tapissier', { sorte: S, x: 39, y: 34, tons: TONS, decale: 5, portes: PORTES }), ...rangee('quai_e2', '4.1:ancre 4.2@barbier', { sorte: S, x: 58, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.3 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.3 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
-      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2*', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2* 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
+      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.2>erumalu 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.2>yuba 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
+      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2>rainbase', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2>route_royale 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
       ...rangee('fond_o', '5.3 4.2* 5.3 4.2*', { sorte: S, autre: D, x: 5, y: 2, tons: TONS, loin: true }), ...rangee('fond_e', '4.2* 5.3 4.2* 5.3', { sorte: S, autre: D, x: 49, y: 2, tons: TONS, loin: true, decale: 3 }),
       ...[6, 11, 16, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, i % 2 ? '4.3' : '4.2*', { sorte: S, autre: D, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, i % 2 ? '4.2*' : '4.3', { sorte: S, autre: D, x: 67, y, tons: TONS, loin: true, decale: i + 3 })]),
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
     ],
     choses: [chose('plan_ville', 'panneau', 31, 41, 'Lire le plan de la ville'), chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
     meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
-      ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|velum 18 23 7 3 1|velum 47 23 7 3 2|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
+      ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|guirlande 17 23 8 1 1|guirlande 47 23 8 1 0|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
         'stand 8 24 3 2 4|stand 12 24 3 2 2|stand 18 24 3 2 0|stand 22 24 3 2 6|stand 47 24 3 2 9|stand 51 24 3 2 7|stand 57 24 3 2 4|stand 61 24 3 2 3',
         'stand 8 30 3 2 5|stand 12 30 3 2 0|stand 18 30 3 2 2|stand 22 30 3 2 4|stand 47 30 3 2 6|stand 51 30 3 2 0|stand 57 30 3 2 8|stand 61 30 3 2 2',
         'garde_corps 6 33 4 1|garde_corps 10 33 4 1|garde_corps 17 33 5 1|garde_corps 22 33 5 1|garde_corps 27 33 6 1|garde_corps 39 33 5 1|garde_corps 44 33 5 1|garde_corps 49 33 6 1|garde_corps 58 33 4 1|garde_corps 62 33 4 1',
@@ -2013,7 +2013,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
         'terrasse 19 37 3 2 0|terrasse 25 40 3 2 1|terrasse 44 40 3 2 2|stand 6 40 3 2 1|stand 62 40 3 2 1|guirlande 30 36 12 1 0|parterre 7 17 4 1 0|parterre 60 17 4 1 1|terrasse 14 17 3 2 3|terrasse 53 17 3 2 0'),
       ...garnir(undefined, 'grand_palmier 11 40|grand_palmier 60 40',
         'jarre 17 33|jarre 5 27|jarre 6 31|jarre 65 31|jarre 65 23|caisses 16 40|tonneau 17 40 1 1 1|cordages 21 41|caisses 54 40|tonneau 55 40 1 1 0|cordages 50 41|caisses 34 45|tonneau 38 46 1 1 1|cordages 33 47|sacs 9 41|sacs 48 41',
-        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 20 15 2 1 1 desert|badauds 49 15 2 1 2 desert')],
+        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 13 15 2 1 1 desert|badauds 57 15 2 1 2 desert')],
   };
 
   const MURS = { haut: '#e0bc88', clair: '#f4dcb0', bas: ['#7a4a30', '#9c6844', '#c08c60', '#e0b48c'] }, SOL = ['#a87c54', '#c49a6c', '#dcb88c', '#f0d8b0'];
@@ -2037,12 +2037,12 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      erumalu: { x: 28, y: 25, modele: 'portique', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
-      yuba: { x: 43, y: 25, invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
-      rainbase: { x: 24, y: 14, invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
-      route_royale: { x: 47, y: 14, invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
+      erumalu: { nom: 'Erumalu', vue: 'ruines', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
+      yuba: { nom: 'Yuba', vue: 'dunes', invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
+      rainbase: { nom: 'Rainbase', vue: 'casino', invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
+      route_royale: { nom: 'Alubarna', vue: 'desert', invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'SUR LE QUAI : à manger et des parfums. RUE DU BAZAR : à gauche Erumalu, à droite Yuba. EN HAUT DES MARCHES : à gauche Rainbase, à droite Alubarna, la capitale.', palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },
@@ -2081,8 +2081,8 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
       rosace(36, 28, 3.2), rosace(36, 16, 2.6),
     ],
     batiments: [
-      ...rangee('quai_o', '5.2:poisson@loueuse 4.1 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.1 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('mi_o', '5.3 4.2@dentiste 6.3', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '5.2:poisson@loueuse 4.2>gare 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2>dock', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.2>ferraille 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('mi_o', '5.3 4.2@dentiste 6.2>cap', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
       ...rangee('haut_o', '4.3 5.2:plume@architecte 4.3', { sorte: S, x: 13, y: 12, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.3 5.2@retraite 4.3', { sorte: S, x: 46, y: 12, tons: TONS, decale: 2, portes: PORTES }),
       ...[[9, '4.2 4.3 5.2 4.2 4.3'], [6, '5.2 4.2 4.3 4.2 4.2'], [3, '4.2 5.2 4.2 4.3 4.2'], [1, '5.2 4.1 4.2 4.1 4.2']].flatMap(([y, texte], i) => [...rangee('gradin_o' + i, texte, { sorte: S, x: 5, y, tons: TONS, loin: true, decale: i }), ...rangee('gradin_e' + i, texte, { sorte: S, x: 46, y, tons: TONS, loin: true, decale: i + 2 })]),
       ...[1, 5, 9, 13, 17, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, '4.2', { sorte: S, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '4.2', { sorte: S, x: 67, y, tons: TONS, loin: true, decale: i + 1 })]),
@@ -2099,8 +2099,8 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
         'terrasse 27 3 3 2 0|terrasse 42 3 3 2 1|parterre 26 1 5 1 0|parterre 41 1 5 1 2|arbre_bac 26 6 1 1 0|arbre_bac 45 6 1 1 1|parterre 27 8 3 1 1|parterre 42 8 3 1 0|arbre_bac 29 6 1 1 2|arbre_bac 42 6 1 1 0|parterre 6 18 4 1 0|parterre 62 18 4 1 1|arbre_bac 13 18 1 1 1|arbre_bac 58 18 1 1 2',
         'arbre_bac 31 40 1 1 0|arbre_bac 40 40 1 1 2|parterre 6 40 4 1 1|parterre 62 40 4 1 2|parterre 25 40 4 1 0|parterre 43 40 4 1 1|arbre_bac 31 45 1 1 1|arbre_bac 40 45 1 1 0|parterre 17 45 5 1 2|parterre 50 45 5 1 0|guirlande 31 36 10 1 0|guirlande 30 28 12 1 2'),
       ...garnir(undefined, 'lampadaire 32 39|lampadaire 39 39|lampadaire 10 39|lampadaire 16 39|lampadaire 55 39|lampadaire 61 39|lampadaire 30 26|lampadaire 41 26|lampadaire 19 25|lampadaire 52 25|lampadaire 19 30|lampadaire 52 30|lampadaire 32 18|lampadaire 39 18|lampadaire 20 17|lampadaire 51 17|lampadaire 10 45|lampadaire 24 45|lampadaire 47 45|lampadaire 61 45',
-        'caisses 6 14|cordages 11 14|caisses 64 14|tonneau 60 14 1 1 1|banc 27 9 1 2 0|banc 44 9 1 2 1|banc 28 14 1 2 0|banc 43 14 1 2 1|caisses 8 36|tonneau 11 36 1 1 1|cordages 25 36|caisses 53 36|tonneau 60 36 1 1 0|cordages 63 36|caisses 7 45|cordages 28 45|tonneau 44 45 1 1 1|caisses 64 45',
-        'badauds 27 27 2 1 0 eau|badauds 42 28 2 1 1 eau|badauds 9 27 2 1 2 eau|badauds 60 28 2 1 0 eau|badauds 26 38 2 1 1 eau|badauds 44 37 2 1 2 eau|badauds 17 16 2 1 0 eau|badauds 54 15 2 1 1 eau|badauds 20 47 2 1 2 eau|badauds 51 48 2 1 0 eau|badauds 37 13 2 1 1 eau')],
+        'caisses 6 14|cordages 11 14|caisses 64 14|tonneau 60 14 1 1 1|banc 27 9 1 2 0|banc 44 9 1 2 1|banc 28 14 1 2 0|banc 43 14 1 2 1|caisses 8 36|tonneau 9 36 1 1 1|cordages 25 36|caisses 53 36|tonneau 57 36 1 1 0|cordages 63 36|caisses 7 45|cordages 28 45|tonneau 44 45 1 1 1|caisses 64 45',
+        'badauds 27 27 2 1 0 eau|badauds 42 28 2 1 1 eau|badauds 9 27 2 1 2 eau|badauds 60 28 2 1 0 eau|badauds 26 38 2 1 1 eau|badauds 40 37 2 1 2 eau|badauds 17 16 2 1 0 eau|badauds 54 15 2 1 1 eau|badauds 20 47 2 1 2 eau|badauds 51 48 2 1 0 eau|badauds 37 13 2 1 1 eau')],
   };
 
   const MURS = { haut: '#a8bccc', clair: '#c8dae2', bas: ['#2c4860', '#44688a', '#6890ac', '#98bccc'] }, SOL = ['#5c4838', '#7c6450', '#a0846c', '#c8ac90'];
@@ -2125,15 +2125,15 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      cap: { x: 26, y: 45, modele: 'portique', sorte: 'lanternes' },
-      dock: { x: 42, y: 45, modele: 'portique', sorte: 'lanternes' },
-      ferraille: { x: 56, y: 45, modele: 'portique', sorte: 'lanternes', ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
-      gare: { x: 15, y: 45, modele: 'portique', sorte: 'lanternes' },
+      cap: { nom: 'Le cap', vue: 'mer' },
+      dock: { nom: 'Chantier n°1', vue: 'grues' },
+      ferraille: { nom: 'Chez Franky', vue: 'rouille', ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
+      gare: { nom: 'Blue Station', vue: 'rails' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'SUR CE QUAI, de gauche à droite : la gare de Blue Station, le cap, le chantier n°1, et la ferraille des Franky. TOUT DROIT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
+    pancartes: { plan_ville: 'SUR CE QUAI : à gauche la gare, à droite le chantier n°1, puis les Franky. À L\'ÉTAGE, à gauche : le cap. TOUT EN HAUT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_SERRE;
@@ -2168,9 +2168,9 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
       ['fleurs', 12, 40, 5, 2], ['fleurs', 60, 40, 5, 2], ['fleurs', 10, 4, 4, 2], ['fleurs', 61, 4, 4, 2], ['pre', 24, 44, 3, 2], ['pre', 48, 44, 3, 2],
     ],
     batiments: [
-      ...rangee('galerie_o', '4.2 5.2:etoile@savon 4.3', { sorte: S, x: 14, y: 6, tons: TONS, portes: PORTES }), ...rangee('galerie_e', '4.3 5.2:lettre@photographe 4.2', { sorte: S, x: 45, y: 6, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('galerie_o', '4.2>sans_loi 5.2:etoile@savon 4.2>racines', { sorte: S, x: 14, y: 6, tons: TONS, portes: PORTES }), ...rangee('galerie_e', '4.3 5.2:lettre@photographe 4.2>parvis', { sorte: S, x: 45, y: 6, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('fond_o', '4.3 4.2 4.3', { sorte: S, x: 16, y: 3, tons: TONS, loin: true, decale: 1 }), ...rangee('fond_e', '4.3 4.2 4.3', { sorte: S, x: 44, y: 3, tons: TONS, loin: true, decale: 3 }),
-      ...rangee('rue_o', '4.2@chapelier 5.3:cle@hotel 4.2 4.1@confiseur', { sorte: S, x: 10, y: 18, tons: TONS, decale: 1, portes: PORTES }), ...rangee('rue_e', '4.1@horloger 4.2 5.3@disquaire 4.2', { sorte: S, x: 45, y: 18, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('rue_o', '4.2@chapelier 5.3:cle@hotel 4.2>bosquet13 4.1@confiseur', { sorte: S, x: 10, y: 18, tons: TONS, decale: 1, portes: PORTES }), ...rangee('rue_e', '4.1@horloger 4.2>parc 5.3@disquaire 4.2', { sorte: S, x: 45, y: 18, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('ouest', '4.2@botaniste 6.2:goutte@resine 4.1@velos', { sorte: S, x: 5, y: 28, tons: TONS, portes: PORTES }), ...rangee('est', '4.1@pension 6.2:chope@trois_bulles 4.2@couple', { sorte: S, x: 53, y: 28, tons: TONS, decale: 3, portes: PORTES }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 43, 'Lire le plan de la ville'), chose('galerie_30', 'galerie_sabaody', 28, 4, 'Regarder la galerie', { l: 16, p: 4, fige: true, acces: { dx: 8, dy: 4 } }), chose('roue_ville', 'grande_roue', 55, 39, 'Regarder la grande roue', { l: 9, p: 3, fige: true, acces: { dx: 4, dy: 3 } })],
@@ -2184,7 +2184,7 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
         'stand 6 34 3 2 6|stand 14 34 3 2 3|terrasse 18 34 3 2 1|terrasse 6 38 3 2 2|terrasse 15 38 3 2 0|stand 51 34 3 2 0|terrasse 55 34 3 2 3|stand 61 34 3 2 5|terrasse 64 34 3 2 1|terrasse 51 38 3 2 0',
         'stand 28 40 3 2 2|stand 41 40 3 2 8|terrasse 27 44 3 2 1|terrasse 42 44 3 2 0|parterre 30 46 3 1 0|parterre 39 46 3 1 1|guirlande 30 18 12 1 1|guirlande 31 40 10 1 2|guirlande 31 29 10 1 0'),
       ...[[24, 13, 0], [47, 13, 1], [9, 16, 2], [62, 13, 0], [22, 25, 1], [49, 25, 2], [27, 31, 0], [44, 34, 1], [4, 36, 2], [22, 36, 0], [67, 37, 1], [13, 37, 2], [25, 42, 0], [46, 42, 1], [32, 20, 1], [39, 20, 2]].map(([x, y, teinte]) => ({ meuble: 'bulles_ville', x, y, teinte, plat: true })),
-      ...garnir(undefined, 'lampadaire 32 15|lampadaire 39 15|lampadaire 17 13|lampadaire 54 13|lampadaire 24 20|lampadaire 49 20|lampadaire 31 34|lampadaire 40 34|lampadaire 10 33|lampadaire 61 33|lampadaire 32 45|lampadaire 39 45|lampadaire 10 11|lampadaire 61 11', 'banc 29 17 1 2 0|banc 42 17 1 2 1|banc 8 40 2 1 0|banc 52 41 2 1 0|banc_glaces 16 40 2 1 0|navette_bulle 65 36 2 1 0',
+      ...garnir(undefined, 'lampadaire 32 15|lampadaire 39 15|lampadaire 17 13|lampadaire 54 13|lampadaire 24 20|lampadaire 53 20|lampadaire 31 34|lampadaire 40 34|lampadaire 10 33|lampadaire 61 33|lampadaire 32 45|lampadaire 39 45|lampadaire 10 11|lampadaire 61 11', 'banc 29 17 1 2 0|banc 42 17 1 2 1|banc 8 40 2 1 0|banc 52 41 2 1 0|banc_glaces 16 40 2 1 0|navette_bulle 65 36 2 1 0',
         'badauds 26 14 2 1 0 archipel|badauds 45 14 2 1 1 archipel|badauds 14 22 2 1 2 archipel|badauds 55 22 2 1 0 archipel|badauds 29 31 2 1 1 archipel|badauds 41 31 2 1 2 archipel|badauds 9 32 2 1 0 archipel|badauds 62 32 2 1 1 archipel|badauds 30 43 2 1 2 archipel|badauds 40 43 2 1 0 archipel|badauds 20 9 2 1 1 archipel|badauds 50 9 2 1 2 archipel')],
   };
 
@@ -2210,16 +2210,16 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
     portes: {
-      bosquet13: { x: 20, y: 29 },
-      parc: { x: 51, y: 29, ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
-      sans_loi: { x: 11, y: 12, ferme: 'Un pont de racines vers la zone sans loi. Le numéro du bosquet a été gratté. Avant d\'y aller, il te faudrait les conseils de quelqu\'un du coin.' },
-      racines: { x: 11, y: 34, ferme: 'Des racines à perte de vue, vers le bosquet 27. Sans carte, on s\'y perdrait trois jours.' },
-      parvis: { x: 61, y: 12, ferme: 'Le chemin du bosquet 1. Des gardes en costume. « Sur invitation. » Derrière eux, on entend des enchères.' },
+      bosquet13: { nom: 'Bosquet 13', vue: 'mangrove' },
+      parc: { nom: 'Sabaody Park', vue: 'roue', ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
+      sans_loi: { nom: 'Zone sans loi', vue: 'sans_loi', ferme: 'Un pont de racines vers la zone sans loi. Le numéro du bosquet a été gratté. Avant d\'y aller, il te faudrait les conseils de quelqu\'un du coin.' },
+      racines: { nom: 'Bosquet 27', vue: 'racines', ferme: 'Des racines à perte de vue, vers le bosquet 27. Sans carte, on s\'y perdrait trois jours.' },
+      parvis: { nom: 'Bosquet 1', vue: 'parvis', ferme: 'Le chemin du bosquet 1. Des gardes en costume. « Sur invitation. » Derrière eux, on entend des enchères.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'EN BAS : à gauche le bosquet 13, à droite la navette du parc. EN HAUT : à gauche la zone sans loi, à droite le bosquet 1. AU BOUT DE L\'ÎLOT DE GAUCHE : le bosquet 27.', galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
+    pancartes: { plan_ville: 'AU MILIEU : à gauche le bosquet 13, à droite la navette du parc. TOUT EN HAUT : à gauche la zone sans loi et le bosquet 27, à droite le bosquet 1.', galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_AMBRELUNE;
@@ -2252,16 +2252,16 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
       rosace(36, 44, 2.6),
     ],
     batiments: [
-      ...rangee('haut_o', '5.1 4.1@jardinier 5.1:graine@corolle 4.1', { sorte: S, x: 3, y: 15, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.1 5.1:plume@poete 4.1 5.1@vigneron', { sorte: S, x: 51, y: 15, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('haut_o', '5.1 4.1@jardinier 5.1:graine@corolle 4.2>plateau', { sorte: S, x: 3, y: 15, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.2>corrida 5.1:plume@poete 4.1 5.1@vigneron', { sorte: S, x: 51, y: 15, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('mi_o', '5.2:fil@couturiere 5.1 5.2@coiffeur', { sorte: S, x: 2, y: 28, tons: TONS, decale: 1, portes: PORTES }), ...rangee('coin', '5.2:chope@paella 5.1@eventails 5.1 5.2:boulet@armurier', { sorte: S, x: 26, y: 28, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '5.2@famille 5.1 5.2:cloche@guitare', { sorte: S, x: 55, y: 28, tons: TONS, portes: PORTES }),
-      ...rangee('bas_o', '5.1 5.1 5.1 5.1', { sorte: S, x: 2, y: 37, tons: TONS, decale: 2, portes: PORTES }), ...rangee('pointe', '5.1:botte@flamenco 5.1', { sorte: S, x: 31, y: 37, tons: TONS, decale: 4, portes: PORTES }), ...rangee('bas_e', '5.1 5.1 5.1 5.1', { sorte: S, x: 50, y: 37, tons: TONS, decale: 3, portes: PORTES }),
+      ...rangee('bas_o', '5.1 5.1 5.1 5.2>acacia', { sorte: S, x: 2, y: 37, tons: TONS, decale: 2, portes: PORTES }), ...rangee('pointe', '5.1:botte@flamenco 5.1', { sorte: S, x: 31, y: 37, tons: TONS, decale: 4, portes: PORTES }), ...rangee('bas_e', '5.2>port 5.1 5.1 5.1', { sorte: S, x: 50, y: 37, tons: TONS, decale: 3, portes: PORTES }),
       ...rangee('colline_o', '4.2 5.1 4.2', { sorte: S, x: 2, y: 1, tons: TONS, loin: true }), ...rangee('colline_e', '4.1 5.2 4.1', { sorte: S, x: 55, y: 1, tons: TONS, loin: true, decale: 2 }),
       ...[20, 24, 33, 43].flatMap((y, i) => [...rangee('bord_o' + i, '3.2', { sorte: S, x: 0, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '3.2', { sorte: S, x: 69, y, tons: TONS, loin: true, decale: i + 1 })]),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('colisee', 'colisee_ville', 26, 3, 'Regarder le Colisée', { l: 20, p: 9, fige: true, acces: { dx: 10, dy: 9 } }), chose('fontaine_soleil', 'fontaine_dress', 34, 41, 'Regarder la fontaine', { l: 3, p: 2, fige: true, acces: { dx: 1, dy: 2 } })],
     meubles: [{ meuble: 'plateau_roi', x: 4, y: 4, l: 14, p: 7 }, { meuble: 'aqueduc', x: 1, y: 12, l: 24, p: 2 }, { meuble: 'aqueduc', x: 47, y: 12, l: 24, p: 2 }, { meuble: 'moulin_dress', x: 64, y: 5, l: 3, p: 2 },
       ...garnir(undefined, 'champ_tournesols 50 4 7 3 0|champ_tournesols 58 4 5 3 1|champ_tournesols 50 8 9 2 2|champ_tournesols 60 8 9 2 3|champ_tournesols 18 4 4 4 1', 'oranger 28 13|oranger 43 13|oranger 28 22|oranger 43 22|oranger 25 17|oranger 46 17|oranger 30 40|oranger 41 40|oranger 30 45|oranger 41 45|oranger 12 41|oranger 59 41|oranger 18 24|oranger 53 24',
-        'pot_dress 27 25 1 1 0|pot_dress 31 25 1 1 1|pot_dress 40 25 1 1 2|pot_dress 44 25 1 1 3|pot_dress 5 17 1 1 1|pot_dress 18 17 1 1 0|pot_dress 53 17 1 1 2|pot_dress 68 17 1 1 3|pot_dress 31 30 1 1 3|pot_dress 41 30 1 1 1|pot_dress 6 39 1 1 0|pot_dress 65 39 1 1 2', 'carriole_fleurs 22 42 2 1 0|carriole_fleurs 47 43 2 1 0|carriole_fleurs 33 15 2 1 0'),
+        'pot_dress 27 25 1 1 0|pot_dress 31 25 1 1 1|pot_dress 40 25 1 1 2|pot_dress 44 25 1 1 3|pot_dress 5 17 1 1 1|pot_dress 16 17 1 1 0|pot_dress 55 17 1 1 2|pot_dress 68 17 1 1 3|pot_dress 31 30 1 1 3|pot_dress 41 30 1 1 1|pot_dress 6 39 1 1 0|pot_dress 65 39 1 1 2', 'carriole_fleurs 22 42 2 1 0|carriole_fleurs 47 43 2 1 0|carriole_fleurs 33 15 2 1 0'),
       ...garnir('soleil', 'garde_corps 2 25 5 1|garde_corps 7 25 5 1|garde_corps 12 25 5 1|garde_corps 32 25 4 1|garde_corps 36 25 4 1|garde_corps 55 25 5 1|garde_corps 60 25 5 1|garde_corps 65 25 4 1',
         'stand 4 21 3 2 0|terrasse 8 21 3 2 0|stand 12 21 3 2 7|kiosque 24 20 4 3 1|kiosque 44 20 4 3 0|terrasse 56 21 3 2 2|stand 60 21 3 2 5|terrasse 64 21 3 2 1|parterre 30 22 5 1 0|parterre 37 22 5 1 1',
         'stand 4 33 3 2 1|terrasse 8 33 3 2 1|stand 12 33 3 2 6|terrasse 27 33 3 2 0|stand 31 33 3 2 7|stand 38 33 3 2 0|terrasse 42 33 3 2 3|stand 56 33 3 2 9|terrasse 60 33 3 2 0|stand 64 33 3 2 2',
@@ -2292,15 +2292,15 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { invite: 'Entrer dans Dressrosa' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'acacia',
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Dressrosa', invite: 'Entrer dans Dressrosa' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'acacia',
     portes: {
-      acacia: { x: 23, y: 38, modele: 'porte_dress', invite: 'Aller à Acacia' },
-      corrida: { x: 45, y: 12, ferme: 'La porte des gladiateurs. « SEULEMENT CEUX QUI SONT INSCRITS. » L\'homme au micro qui inscrit les gens crie à Acacia. On l\'entend d\'ici.' },
-      port: { x: 48, y: 38, ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
-      plateau: { x: 22, y: 16, ferme: 'La montée du palais. Deux gardes, deux lances. « Le roi ne reçoit pas. » Leurs mains sont en bois. Ils n\'ont pas l\'air de le savoir.' },
+      acacia: { nom: 'Acacia', vue: 'ville', invite: 'Aller à Acacia' },
+      corrida: { nom: 'Corrida', vue: 'arene', ferme: 'La porte des gladiateurs. « SEULEMENT CEUX QUI SONT INSCRITS. » L\'homme au micro qui inscrit les gens crie à Acacia. On l\'entend d\'ici.' },
+      port: { nom: 'Le port', vue: 'port', ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
+      plateau: { nom: 'Palais du roi', vue: 'palais', ferme: 'La montée du palais. Deux gardes, deux lances. « Le roi ne reçoit pas. » Leurs mains sont en bois. Ils n\'ont pas l\'air de le savoir.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'À GAUCHE, avant la rue : Acacia. À DROITE : l\'escalier du port. EN HAUT À GAUCHE : le palais du roi. TOUT EN HAUT : le Colisée. En bas du panneau, un cœur, et un autre, barré.', colisee: 'Le Colisée de la Corrida. Autour, des gladiateurs de bronze. Tous ont un nom, sauf un : le plus grand. Personne ne sait qui c\'est, et ça met tout le monde mal à l\'aise.', fontaine_soleil: 'L\'eau vient de l\'aqueduc, et l\'aqueduc vient du plateau du roi. Au fond, des pièces, et un petit bouton en forme de cœur.' },
+    pancartes: { plan_ville: 'EN BAS : à gauche Acacia, à droite l\'escalier du port. EN HAUT : à gauche le palais du roi, à droite la Corrida. En bas du panneau, un cœur, et un autre, barré.', colisee: 'Le Colisée de la Corrida. Autour, des gladiateurs de bronze. Tous ont un nom, sauf un : le plus grand. Personne ne sait qui c\'est, et ça met tout le monde mal à l\'aise.', fontaine_soleil: 'L\'eau vient de l\'aqueduc, et l\'aqueduc vient du plateau du roi. Au fond, des pièces, et un petit bouton en forme de cœur.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_MARCHE;
@@ -2335,8 +2335,8 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
       rosace(36, 25, 2.6), rosace(36, 10, 2.2),
     ],
     batiments: [
-      ...rangee('haut_o', '5.1 4.2:goutte@perle 4.1 5.2@chorale', { sorte: S, x: 12, y: 8, tons: TONS, portes: PORTES }), ...rangee('haut_e', '5.2:livre@archiviste 4.1 5.2@tailleur 4.1@dormeur', { sorte: S, x: 42, y: 8, tons: TONS, decale: 2, portes: PORTES }),
-      ...rangee('mi_o', '4.1@ecole 4.2 5.1:chope@algue 4.2', { sorte: S, x: 12, y: 16, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.2 5.1:marteau@dojo 4.2 4.1@bulleur', { sorte: S, x: 43, y: 16, tons: TONS, decale: 3, portes: PORTES }),
+      ...rangee('haut_o', '5.1 4.2:goutte@perle 4.2>foret 5.2@chorale', { sorte: S, x: 12, y: 8, tons: TONS, portes: PORTES }), ...rangee('haut_e', '5.2:livre@archiviste 4.2>palais 5.2@tailleur 4.1@dormeur', { sorte: S, x: 42, y: 8, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('mi_o', '4.1@ecole 4.2 5.1:chope@algue 4.2>corail', { sorte: S, x: 12, y: 16, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.2>place 5.1:marteau@dojo 4.2 4.1@bulleur', { sorte: S, x: 43, y: 16, tons: TONS, decale: 3, portes: PORTES }),
       ...rangee('ouest', '5.1@mere', { sorte: S, x: 2, y: 25, tons: TONS, portes: PORTES }), ...rangee('ouest_b', '5.1@pecheur', { sorte: S, x: 2, y: 32, tons: TONS, decale: 2, portes: PORTES }), ...rangee('est', '5.1:oeil@cartomancienne', { sorte: S, x: 65, y: 25, tons: TONS, decale: 1, portes: PORTES }), ...rangee('est_b', '5.1', { sorte: S, x: 65, y: 32, tons: TONS, decale: 3 }),
       ...rangee('fond_o', '4.2 5.3 4.2', { sorte: S, x: 16, y: 4, tons: TONS, loin: true, decale: 2 }), ...rangee('fond_e', '4.2 5.3 4.2 4.3', { sorte: S, x: 43, y: 4, tons: TONS, loin: true }),
       ...[5, 14].flatMap((y, i) => [...rangee('bord_o' + i, '4.2', { sorte: S, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '4.2', { sorte: S, x: 67, y, tons: TONS, loin: true, decale: i + 1 })]),
@@ -2344,13 +2344,13 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
     choses: [chose('plan_ville', 'panneau', 32, 44, 'Lire le plan de la ville'), chose('tour_conque', 'tour_conque', 31, 2, 'Regarder la tour-conque', { l: 10, p: 6, fige: true, acces: { dx: 5, dy: 6 } }), chose('fabrique', 'fabrique_bonbons', 3, 5, 'Regarder la fabrique', { l: 9, p: 4, fige: true, acces: { dx: 4, dy: 4 } })],
     meubles: [{ meuble: 'arche_corail', x: 31, y: 24, l: 10, p: 2, teinte: 0, creux: true }, { meuble: 'arche_corail', x: 31, y: 46, l: 10, p: 2, teinte: 2, creux: true }, { meuble: 'parapets', x: 34, y: 28, l: 4, p: 10, sens: 'ns', taille: 1, sorte: 'corail', creux: true },
       { meuble: 'poisson_taxi', x: 28, y: 31, l: 3, teinte: 0 }, { meuble: 'poisson_taxi', x: 40, y: 34, l: 3, teinte: 1 }, { meuble: 'poisson_taxi', x: 14, y: 23, l: 3, teinte: 2 }, { meuble: 'racine_eve', x: 60, y: 3, l: 4, p: 2, teinte: 1 },
-      ...garnir(undefined, 'corail_ville 29 14 2 2 0|corail_ville 41 14 2 2 1|corail_ville 28 20 2 2 2|corail_ville 42 20 2 2 3|corail_ville 23 25 2 2 0|corail_ville 47 25 2 2 1|corail_ville 14 30 2 2 3|corail_ville 57 30 2 2 0|corail_ville 16 26 2 2 1|corail_ville 55 25 2 2 2|corail_ville 24 42 2 2 1|corail_ville 46 42 2 2 2|corail_ville 11 24 2 2 1|corail_ville 59 24 2 2 2|corail_ville 9 11 2 2 0|corail_ville 61 10 2 2 3',
+      ...garnir(undefined, 'corail_ville 29 14 2 2 0|corail_ville 41 14 2 2 1|corail_ville 31 20 2 2 2|corail_ville 39 20 2 2 3|corail_ville 23 25 2 2 0|corail_ville 47 25 2 2 1|corail_ville 14 30 2 2 3|corail_ville 57 30 2 2 0|corail_ville 16 26 2 2 1|corail_ville 55 25 2 2 2|corail_ville 24 42 2 2 1|corail_ville 46 42 2 2 2|corail_ville 11 24 2 2 1|corail_ville 59 24 2 2 2|corail_ville 9 11 2 2 0|corail_ville 61 10 2 2 3',
         'corail_geant 3 42 4 2 0|corail_geant 13 45 4 2 1|corail_geant 55 45 4 2 0|corail_geant 65 42 4 2 1|coquillage 27 28 1 1 0|coquillage 44 38 1 1 1|anemone 27 37 1 1 0|anemone 44 29 1 1 1|anemone 19 42 1 1 2|anemone 52 42 1 1 0|algue 9 39 1 1 0|algue 62 39 1 1 1|algue 5 38 1 1 1|algue 66 38 1 1 0|conque_chant 33 44 1 1 0|coquillage 38 44 1 1 2'),
       ...garnir('corail', 'garde_corps 12 12 5 1|garde_corps 17 12 5 1|garde_corps 22 12 5 1|garde_corps 43 12 5 1|garde_corps 48 12 5 1|garde_corps 53 12 5 1|garde_corps 25 21 3 1|garde_corps 44 21 3 1',
         'stand 13 20 3 2 1|terrasse 17 20 3 2 0|stand 21 20 3 2 8|terrasse 48 20 3 2 2|stand 52 20 3 2 9|terrasse 56 20 3 2 1|stand 20 26 3 2 6|terrasse 26 24 3 2 0|terrasse 43 24 3 2 3|stand 49 27 3 2 2',
         'kiosque 19 30 4 3 1|kiosque 49 30 4 3 2|parterre 25 38 3 1 1|parterre 45 38 3 1 0|parterre 23 28 3 1 2|stand 18 38 3 2 0|terrasse 21 38 3 2 1|terrasse 48 38 3 2 2|stand 51 38 3 2 5|terrasse 14 38 3 2 3|terrasse 55 38 3 2 0|parterre 29 45 1 3 0|parterre 42 45 1 3 1|guirlande 31 39 10 1 0|guirlande 31 12 10 1 2|guirlande 31 20 10 1 1'),
-      ...garnir(undefined, 'lampadaire 30 12|lampadaire 41 12|lampadaire 31 17|lampadaire 40 17|lampadaire 31 23|lampadaire 40 23|lampadaire 32 39|lampadaire 39 39|lampadaire 14 34|lampadaire 57 34|lampadaire 9 28|lampadaire 62 28|lampadaire 21 11|lampadaire 50 11|lampadaire 30 43|lampadaire 41 43', 'banc 32 16 1 2 0|banc 39 16 1 2 1|banc 26 40 1 2 0|banc 45 40 1 2 1|jarre 24 19 1 1 0|jarre 47 19 1 1 1|jarre 11 19 1 1 1|jarre 60 19 1 1 0',
-        'badauds 22 10 2 1 0 recif|badauds 45 10 2 1 1 recif|badauds 16 19 2 1 2 recif|badauds 54 18 2 1 0 recif|badauds 29 26 2 1 1 recif|badauds 42 27 2 1 2 recif|badauds 20 35 2 1 0 recif|badauds 51 35 2 1 1 recif|badauds 28 41 2 1 2 recif|badauds 43 41 2 1 0 recif|badauds 6 29 2 1 2 recif')],
+      ...garnir(undefined, 'lampadaire 30 12|lampadaire 41 12|lampadaire 31 17|lampadaire 40 17|lampadaire 31 23|lampadaire 40 23|lampadaire 32 39|lampadaire 39 39|lampadaire 14 34|lampadaire 57 34|lampadaire 9 28|lampadaire 62 28|lampadaire 20 11|lampadaire 52 11|lampadaire 30 43|lampadaire 41 43', 'banc 32 16 1 2 0|banc 39 16 1 2 1|banc 26 40 1 2 0|banc 45 40 1 2 1|jarre 24 19 1 1 0|jarre 47 19 1 1 1|jarre 11 19 1 1 1|jarre 60 19 1 1 0',
+        'badauds 13 10 2 1 0 recif|badauds 45 10 2 1 1 recif|badauds 16 19 2 1 2 recif|badauds 54 18 2 1 0 recif|badauds 29 26 2 1 1 recif|badauds 42 27 2 1 2 recif|badauds 20 35 2 1 0 recif|badauds 51 35 2 1 1 recif|badauds 28 41 2 1 2 recif|badauds 43 41 2 1 0 recif|badauds 6 29 2 1 2 recif')],
   };
 
   const MURS = { haut: '#b8c8d0', clair: '#dce8e4', bas: ['#4c5c84', '#6c80a4', '#94a8c4', '#c0d0dc'] }, SOL = ['#8c7468', '#ac9080', '#ccb09c', '#ecd4bc'];
@@ -2363,7 +2363,7 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
       accueil: ['Je leur parle, ils t\'adoptent, et ils nagent autour de toi. Même hors de l\'eau. Ne me demande pas comment.', 'Ils sont neuf. Si un jour tu en comptes dix, c\'est qu\'il y a eu un mariage.'], encore: 'Ils ont grandi ! Tu leur racontes des histoires, au moins ?', vend: 'Un banc de poissons autour de toi, ou derrière ton navire ?' },
   ]);
   const gens = {
-    guide: { nom: 'Ondine, guide', id: 'v_mer_guide', zone: 'ville', ou: [38, 43], sens: -1 }, ancien: { nom: 'Le vieux Bernard', id: 'v_mer_ancien', zone: 'ville', ou: [31, 27], sens: 1 }, petite: { nom: 'Bulotte, six ans', id: 'v_mer_petite', zone: 'ville', ou: [46, 19], sens: -1 },
+    guide: { nom: 'Ondine, guide', id: 'v_mer_guide', zone: 'ville', ou: [38, 43], sens: -1 }, ancien: { nom: 'Le vieux Bernard', id: 'v_mer_ancien', zone: 'ville', ou: [31, 27], sens: 1 }, petite: { nom: 'Bulotte, six ans', id: 'v_mer_petite', zone: 'ville', ou: [47, 20], sens: -1 },
     gamin: { nom: 'Fretin, neuf ans', id: 'v_mer_gamin', zone: 'ville', ou: [25, 36], sens: 1 }, garde: { nom: 'Garde de la fabrique', id: 'v_mer_garde', zone: 'ville', ou: [12, 11], sens: -1 },
   };
   const scenes = {
@@ -2374,15 +2374,15 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'corail',
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Colline de Corail', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'corail',
     portes: {
-      corail: { x: 22, y: 42, invite: 'Aller à la Colline de Corail' },
-      palais: { x: 64, y: 17, ferme: 'Le chemin du palais Ryugu. Deux gardes, deux tridents. « Sur convocation seulement. » Camie parlait d\'un café, sur la Colline de Corail.' },
-      foret: { x: 7, y: 17, ferme: 'La Forêt sous-marine. Il y fait sombre. On n\'y va que pour voir quelqu\'un. Toi, tu n\'as encore personne à y accompagner.' },
-      place: { x: 50, y: 42, ferme: 'La descente vers la place Gyoncorde. Elle est vide, aujourd\'hui. « Il ne se passe jamais rien, là-bas », dit un passant. « Pourvu que ça dure. »' },
+      corail: { nom: 'Café des sirènes', vue: 'coraux', invite: 'Aller au Café des sirènes' },
+      palais: { nom: 'Palais Ryugu', vue: 'ryugu', ferme: 'Le chemin du palais Ryugu. Deux gardes, deux tridents. « Sur convocation seulement. » Camie parlait d\'un café, sur la Colline de Corail.' },
+      foret: { nom: 'Forêt sous-marine', vue: 'abysses', ferme: 'La Forêt sous-marine. Il y fait sombre. On n\'y va que pour voir quelqu\'un. Toi, tu n\'as encore personne à y accompagner.' },
+      place: { nom: 'Place Gyoncorde', vue: 'gyoncorde', ferme: 'La descente vers la place Gyoncorde. Elle est vide, aujourd\'hui. « Il ne se passe jamais rien, là-bas », dit un passant. « Pourvu que ça dure. »' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'EN BAS : à gauche la Colline de Corail et son café, à droite la place Gyoncorde. RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
+    pancartes: { plan_ville: 'RUE DU MILIEU : à gauche le Café des sirènes, à droite la place Gyoncorde. RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_MIROIRS;
@@ -2417,8 +2417,8 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
     ],
     batiments: [
       ...rangee('mi_o', '4.2@chaise 5.1:tasse@theiere 4.2 5.2@cousine', { sorte: A, x: 11, y: 16, tons: TONS, portes: PORTES }), ...rangee('mi_e', '5.2@horloger 4.2 5.1:marteau@orge 4.2@chat', { sorte: B, x: 43, y: 16, tons: 3, decale: 1, portes: PORTES }),
-      ...rangee('bas_o', '4.1@gourmand 5.2@dentiste 4.1:etoile@dragee 4.2', { sorte: B, x: 3, y: 33, tons: 3, portes: PORTES }), ...rangee('bas_e', '4.2 4.1@long_bras 5.2@macon 4.1', { sorte: A, x: 52, y: 33, tons: TONS, decale: 2, portes: PORTES }),
-      ...rangee('sud_o', '4.1 5.1@porte 4.1', { sorte: A, x: 5, y: 41, tons: TONS, decale: 1, portes: PORTES }), ...rangee('sud_e', '4.1 5.1 4.1', { sorte: B, x: 54, y: 41, tons: 3, decale: 2 }),
+      ...rangee('bas_o', '4.1@gourmand 5.2@dentiste 4.1:etoile@dragee 4.2>miroir', { sorte: B, x: 3, y: 33, tons: 3, portes: PORTES }), ...rangee('bas_e', '4.2>toit 4.1@long_bras 5.2@macon 4.1', { sorte: A, x: 52, y: 33, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('sud_o', '4.1 5.1@porte 4.2>foret', { sorte: A, x: 5, y: 41, tons: TONS, decale: 1, portes: PORTES }), ...rangee('sud_e', '4.2>ville 5.1 4.1', { sorte: B, x: 54, y: 41, tons: 3, decale: 2 }),
       ...rangee('loin_o', '4.2', { sorte: B, x: 1, y: 5, tons: 3, loin: true }), ...rangee('loin_e', '4.2', { sorte: A, x: 67, y: 5, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_o2', '4.2', { sorte: A, x: 1, y: 14, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_e2', '4.2', { sorte: B, x: 67, y: 14, tons: 3, loin: true }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('sucette_geante', 'sucette_geante', 11, 3, 'Regarder la sucette géante', { l: 8, p: 4, fige: true, acces: { dx: 4, dy: 4 } }), chose('tour_boules', 'tour_boules', 42, 3, 'Regarder la tour aux boules', { l: 5, p: 4, fige: true, acces: { dx: 2, dy: 5 } }), chose('gateau_raye', 'gateau_raye', 32, 2, 'Regarder le gâteau rayé', { l: 7, p: 6, fige: true, acces: { dx: 3, dy: 6 } })],
@@ -2453,12 +2453,12 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { boulevards, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'boulevards', porte: { x: 29, y: 27, modele: 'porte_cake', teinte: 3, invite: 'Entrer dans Chocolat Town' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'boulevards', porte: { ecriteau: 'Chocolat Town', x: 29, y: 27, modele: 'porte_cake', teinte: 3, invite: 'Entrer dans Chocolat Town' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      foret: { x: 22, y: 42, ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
-      ville: { x: 50, y: 42, invite: 'Aller à Sweet City', ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
-      toit: { x: 46, y: 34, ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
-      miroir: { x: 25, y: 34, ferme: 'Un grand miroir, au coin de la rue. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
+      foret: { nom: 'La forêt', vue: 'bonbons', ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
+      ville: { nom: 'Sweet City', vue: 'gateau', invite: 'Aller à Sweet City', ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
+      toit: { nom: 'Toit du château', vue: 'nuages', ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
+      miroir: { nom: 'Monde des miroirs', vue: 'miroir', ferme: 'Un grand miroir, au coin de la rue. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'RUE DU BAS : à gauche la forêt, à droite la route de Sweet City. PLACE DE LA PIÈCE MONTÉE : à gauche le grand miroir, à droite le ballon du château. Ne pas manger ce plan.', sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },
@@ -2495,18 +2495,18 @@ var CITE_QUILLES = (function (CADASTRE, PLUME) {
       ['sentier', 3, 12, 21, 12], ['sentier', 50, 12, 68, 12], ['sentier', 35, 48, 35, 12], ['sentier', 36, 48, 36, 12], ['sentier', 3, 19, 35, 19], ['sentier', 36, 19, 68, 19], ['sentier', 3, 23, 68, 23], ['sentier', 3, 30, 68, 30], ['sentier', 13, 23, 13, 30], ['sentier', 58, 23, 58, 30], ['sentier', 3, 37, 68, 37], ['sentier', 3, 45, 68, 45], ['boite', 30, 31, 12, 8, '_'],
     ],
     batiments: [
-      ...rangee('haut_o', '5.2@samourai 4.1:fil@petale 5.2 4.2@tatami', { sorte: S, x: 2, y: 16, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.2@estampes 5.2 4.1@barbier 5.2@theatre', { sorte: S, x: 51, y: 16, tons: TONS, decale: 2, portes: PORTES }),
-      ...rangee('mi_o', '4.1@soba 5.2 5.1:flamme@marmite 4.2 4.1@geta', { sorte: S, x: 4, y: 34, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.1 4.2@bains 5.1:marteau@meule 5.2 4.1@carpes', { sorte: S, x: 45, y: 34, tons: TONS, decale: 3, portes: PORTES }),
-      ...rangee('sud_o', '5.2 4.1 5.1 4.2', { sorte: S, x: 4, y: 42, tons: TONS, decale: 4 }), ...rangee('sud_e', '4.2 5.1 4.1 5.2', { sorte: S, x: 49, y: 42, tons: TONS }),
+      ...rangee('haut_o', '5.2@samourai 4.1:fil@petale 5.2 4.2@tatami', { sorte: S, x: 2, y: 16, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.2@estampes 5.2>tokage 4.1@barbier 5.2@theatre', { sorte: S, x: 51, y: 16, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('mi_o', '4.1@soba 5.2 5.1:flamme@marmite 4.2>oden 4.1@geta', { sorte: S, x: 4, y: 34, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.2>udon 4.2@bains 5.1:marteau@meule 5.2 4.1@carpes', { sorte: S, x: 45, y: 34, tons: TONS, decale: 3, portes: PORTES }),
+      ...rangee('sud_o', '5.2 4.1 5.1 4.2>okobore', { sorte: S, x: 4, y: 42, tons: TONS, decale: 4 }), ...rangee('sud_e', '4.2>fleurs 5.1 4.1 5.2', { sorte: S, x: 49, y: 42, tons: TONS }),
       ...rangee('loin_o', '4.2', { sorte: S, x: 1, y: 2, tons: TONS, loin: true }), ...rangee('loin_e', '4.2', { sorte: S, x: 66, y: 2, tons: TONS, loin: true, decale: 2 }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('chateau_fleurs', 'chateau_fleurs', 29, 1, 'Lever les yeux vers le château', { l: 14, p: 8, fige: true, acces: { dx: 7, dy: 8 } }), chose('pagode', 'pagode', 9, 4, 'Regarder la pagode', { l: 4, p: 4, fige: true, acces: { dx: 2, dy: 5 } })],
     meubles: [{ meuble: 'pont_wa', x: 14, y: 5, l: 15, p: 3, creux: true }, { meuble: 'pont_wa', x: 43, y: 5, l: 15, p: 3, creux: true }, { meuble: 'cascade_wano', x: 58, y: 4, l: 8, p: 3 }, { meuble: 'parapets', x: 33, y: 25, l: 6, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true }, { meuble: 'parapets', x: 12, y: 25, l: 3, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true }, { meuble: 'parapets', x: 57, y: 25, l: 3, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true },
       ...garnir(undefined, 'cerisier_wano 6 9 1 1 0|cerisier_wano 13 10 1 1 1|cerisier_wano 58 10 1 1 0|cerisier_wano 65 9 1 1 1|cerisier_wano 25 15 1 1 0|cerisier_wano 29 15 1 1 1|cerisier_wano 42 15 1 1 0|cerisier_wano 46 15 1 1 1|cerisier_wano 27 21 1 1 0|cerisier_wano 44 21 1 1 1|cerisier_wano 4 24 1 1 0|cerisier_wano 20 24 1 1 1|cerisier_wano 51 24 1 1 0|cerisier_wano 67 24 1 1 1|cerisier_wano 29 32 1 1 0|cerisier_wano 42 32 1 1 1|cerisier_wano 29 40 1 1 1|cerisier_wano 42 40 1 1 0|cerisier_wano 26 47 1 1 0|cerisier_wano 45 47 1 1 1|cerisier_wano 5 47 1 1 0|cerisier_wano 66 47 1 1 1',
         'pin_wano 2 9 1 1 0|pin_wano 69 9 1 1 0|pin_wano 11 47 1 1 0|pin_wano 60 47 1 1 0|lanterne_rue 31 14|lanterne_rue 40 14|lanterne_rue 32 21|lanterne_rue 39 21|lanterne_rue 32 24|lanterne_rue 39 24|lanterne_rue 32 29|lanterne_rue 39 29|lanterne_rue 10 24|lanterne_rue 16 24|lanterne_rue 55 24|lanterne_rue 61 24|lanterne_rue 30 38|lanterne_rue 41 38|lanterne_rue 31 43|lanterne_rue 40 43|lanterne_rue 17 36|lanterne_rue 54 36',
-        'carpe_vent 24 14 1 1 0|carpe_vent 47 14 1 1 1|carpe_vent 28 43 1 1 1|carpe_vent 43 43 1 1 0|ombrelle_wano 26 18 2 1 0|ombrelle_wano 44 18 2 1 1|ombrelle_wano 31 36 2 1 1|ombrelle_wano 39 36 2 1 0|statue_samourai 30 33 2 2 0|statue_samourai 40 33 2 2 0|puits_wano 27 40 2 2 0|charrette_wano 43 39 3 2 0', 'lanterne_pierre 33 11 1 1|lanterne_pierre 38 11 1 1|tonneaux_sake 24 38 2 1 0|tonneaux_sake 46 38 2 1 0|sac_riz 23 36 1 1 0|sac_riz 48 36 1 1 0|jarre 28 36 1 1 0|jarre 43 36 1 1 1'),
+        'carpe_vent 24 14 1 1 0|carpe_vent 47 14 1 1 1|carpe_vent 28 43 1 1 1|carpe_vent 43 43 1 1 0|ombrelle_wano 26 18 2 1 0|ombrelle_wano 44 18 2 1 1|ombrelle_wano 31 36 2 1 1|ombrelle_wano 39 36 2 1 0|statue_samourai 30 33 2 2 0|statue_samourai 40 33 2 2 0|puits_wano 27 40 2 2 0|charrette_wano 43 39 3 2 0', 'lanterne_pierre 33 11 1 1|lanterne_pierre 38 11 1 1|tonneaux_sake 24 38 2 1 0|tonneaux_sake 46 38 2 1 0|sac_riz 23 36 1 1 0|sac_riz 49 36 1 1 0|jarre 28 36 1 1 0|jarre 43 36 1 1 1'),
       ...garnir('wa', 'stand 6 20 3 2 0|terrasse 11 20 3 2 0|stand 16 20 3 2 4|stand 53 20 3 2 6|terrasse 58 20 3 2 1|stand 63 20 3 2 1|stand 6 38 3 2 1|terrasse 11 38 3 2 2|stand 16 38 3 2 7|stand 53 38 3 2 9|terrasse 58 38 3 2 3|stand 63 38 3 2 2', 'terrasse 25 32 3 2 1|terrasse 21 46 3 2 0|terrasse 48 46 3 2 2|stand 15 46 3 2 5|stand 54 46 3 2 0|parterre 30 40 1 3 0|parterre 41 40 1 3 1', 'garde_corps 3 24 1 1|garde_corps 22 24 5 1|garde_corps 45 24 5 1|garde_corps 5 29 5 1|garde_corps 18 29 6 1|garde_corps 48 29 6 1|garde_corps 62 29 5 1|guirlande 31 15 10 1 0|guirlande 31 40 10 1 1|guirlande 31 47 10 1 2'),
-      ...garnir(undefined, 'badauds 27 13 2 1 0 wano|badauds 41 13 2 1 1 wano|badauds 12 18 2 1 2 wano|badauds 56 18 2 1 0 wano|badauds 25 22 2 1 1 wano|badauds 45 22 2 1 2 wano|badauds 20 31 2 1 0 wano|badauds 50 31 2 1 1 wano|badauds 33 38 2 1 2 wano|badauds 38 32 2 1 0 wano|badauds 20 36 2 1 1 wano|badauds 53 36 2 1 2 wano|badauds 26 44 2 1 0 wano|badauds 44 46 2 1 1 wano')],
+      ...garnir(undefined, 'badauds 27 13 2 1 0 wano|badauds 41 13 2 1 1 wano|badauds 12 18 2 1 2 wano|badauds 60 18 2 1 0 wano|badauds 25 22 2 1 1 wano|badauds 45 22 2 1 2 wano|badauds 20 31 2 1 0 wano|badauds 50 31 2 1 1 wano|badauds 33 38 2 1 2 wano|badauds 38 32 2 1 0 wano|badauds 9 36 2 1 1 wano|badauds 53 36 2 1 2 wano|badauds 26 44 2 1 0 wano|badauds 44 46 2 1 1 wano')],
   };
 
   const MURS = { haut: '#ece0c8', clair: '#fffaf0', bas: ['#5c4030', '#7c5a44', '#a07c60', '#c8a484'] }, SOL = ['#8c7848', '#a89460', '#c8b480', '#e8d8a8'];
@@ -2529,13 +2529,13 @@ var CITE_QUILLES = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 26, modele: 'porte_wano', teinte: 1, invite: 'Remonter le fleuve vers les grands quais' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Capitale des Fleurs', x: 30, y: 26, modele: 'porte_wano', teinte: 1, invite: 'Remonter le fleuve vers les grands quais' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      okobore: { x: 23, y: 43, invite: 'Aller au village d\'Okobore', ferme: 'Le chemin d\'Okobore, dans les bambous. Quelque chose te retient. Tout à l\'heure, sur la plage, quelqu\'un criait.' },
-      fleurs: { x: 46, y: 43, invite: 'Entrer dans la ville du Shogun', ferme: 'La ville du Shogun. Des gardes fouillent chaque charrette. « On rouvre pour la fête du feu ! » Les quais, eux, sont à tout le monde.' },
-      oden: { x: 26, y: 36, ferme: 'Le chemin des ruines du château d\'Oden. Un garde le barre. « Personne ne monte pendant la récolte ! » Il vient d\'Okobore, avec le convoi.' },
-      udon: { x: 45, y: 36, teinte: 1, ferme: 'La route des carrières d\'Udon. Des coups de pioche, très loin. « On y entre avec des chaînes », dit l\'écriteau. Rien ne presse.' },
-      tokage: { x: 42, y: 21, ferme: 'Le chemin du port de Tokage. Le ciel est noir, par là-bas. Tu as encore quelqu\'un à voir en ville, avant de partir en guerre.' },
+      okobore: { nom: 'Okobore', vue: 'bambous', invite: 'Aller au village d\'Okobore', ferme: 'Le chemin d\'Okobore, dans les bambous. Quelque chose te retient. Tout à l\'heure, sur la plage, quelqu\'un criait.' },
+      fleurs: { nom: 'Ville du Shogun', vue: 'pagode', invite: 'Entrer dans la ville du Shogun', ferme: 'La ville du Shogun. Des gardes fouillent chaque charrette. « On rouvre pour la fête du feu ! » Les quais, eux, sont à tout le monde.' },
+      oden: { nom: 'Ruines d\'Oden', vue: 'chateau_mort', ferme: 'Le chemin des ruines du château d\'Oden. Un garde le barre. « Personne ne monte pendant la récolte ! » Il vient d\'Okobore, avec le convoi.' },
+      udon: { nom: 'Udon', vue: 'carriere', ferme: 'La route des carrières d\'Udon. Des coups de pioche, très loin. « On y entre avec des chaînes », dit l\'écriteau. Rien ne presse.' },
+      tokage: { nom: 'Port de Tokage', vue: 'orage', ferme: 'Le chemin du port de Tokage. Le ciel est noir, par là-bas. Tu as encore quelqu\'un à voir en ville, avant de partir en guerre.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'AVANT LE PONT, rue du bas : à gauche Okobore, à droite la ville du Shogun. Rue du haut : à gauche les ruines d\'Oden, à droite Udon. APRÈS LE PONT, à droite : Tokage.', chateau_fleurs: 'Le château de la capitale des fleurs, posé sur un rocher d\'où tombent quatre cascades. Un pin géant s\'enroule au-dessus, comme un bras autour d\'une épaule.', pagode: 'Cinq toits, et une flèche dorée. Elle tremble à chaque séisme, et elle ne tombe jamais. On dit qu\'elle a pris l\'habitude.' },
@@ -2574,8 +2574,8 @@ var CITE_COL = (function (CADASTRE, PLUME) {
     batiments: [
       ...rangee('nord_o', '6.2@skald _1 5.1@boulanger _1 6.2@chasseur', { sorte: S, x: 2, y: 8, tons: TONS, portes: PORTES }), ...rangee('nord_e', '5.2@tricoteuse _1 4.1', { sorte: S, x: 36, y: 8, tons: TONS, decale: 1, portes: PORTES }),
       ...rangee('mi_o', '5.1 _1 6.2:chope@broche _1 4.1@dent', { sorte: S, x: 3, y: 17, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_e', '6.2:fil@fourrure _1 4.1', { sorte: S, x: 40, y: 17, tons: TONS, decale: 3, portes: PORTES }),
-      ...rangee('bas_o', '6.2@forgeronne _1 5.1@ronfleur _1 5.2@soigneur', { sorte: S, x: 3, y: 29, tons: TONS, decale: 1, portes: PORTES }), ...rangee('bas_e', '5.1 _1 5.2', { sorte: S, x: 39, y: 29, tons: TONS, portes: PORTES }),
-      ...rangee('sud_o', '5.1 _1 5.2 _1 6.1', { sorte: S, x: 4, y: 39, tons: TONS, decale: 3 }), ...rangee('sud_e', '6.1 _1 4.2', { sorte: S, x: 39, y: 39, tons: TONS, decale: 1 }),
+      ...rangee('bas_o', '6.2@forgeronne _1 5.1@ronfleur _1 5.2@soigneur', { sorte: S, x: 3, y: 29, tons: TONS, decale: 1, portes: PORTES }), ...rangee('bas_e', '5.2>village _1 5.2>aurust', { sorte: S, x: 39, y: 29, tons: TONS, portes: PORTES }),
+      ...rangee('sud_o', '5.1 _1 5.2 _1 6.2>briques', { sorte: S, x: 4, y: 39, tons: TONS, decale: 3 }), ...rangee('sud_e', '6.2>racine _1 4.2', { sorte: S, x: 39, y: 39, tons: TONS, decale: 1 }),
       ...rangee('est_a', '5.1:livre@rune', { sorte: S, x: 61, y: 19, tons: TONS, decale: 1, portes: PORTES }), ...rangee('est_b', '5.2@oubli', { sorte: S, x: 64, y: 33, tons: TONS, portes: PORTES }), ...rangee('est_c', '5.1', { sorte: S, x: 62, y: 42, tons: TONS, decale: 2 }), ...rangee('loin_e', '5.2', { sorte: S, x: 60, y: 7, tons: TONS, loin: true, decale: 3 }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('grande_salle', 'grande_salle', 26, 2, 'Regarder la grande salle', { l: 9, p: 7, fige: true, acces: { dx: 4, dy: 7 } }), chose('chene', 'chene_chateau', 47, 1, 'Regarder le chêne au château', { l: 14, p: 6, fige: true, acces: { dx: 7, dy: 9 } }), chose('bucher', 'bucher_elb', 29, 20, 'Regarder le feu', { l: 3, p: 3, fige: true, acces: { dx: 1, dy: 3 } })],
@@ -2585,7 +2585,7 @@ var CITE_COL = (function (CADASTRE, PLUME) {
         'sapin_elb 1 35 1 1 3|sapin_elb 21 36 1 1 1|sapin_elb 24 30 1 1 2|sapin_elb 27 36 1 1 0|sapin_elb 47 36 1 1 3|sapin_elb 57 34 1 1 2|sapin_elb 61 34 1 1 0|sapin_elb 70 40 1 1 3|sapin_elb 57 42 1 1 1|sapin_elb 2 46 1 1 2|sapin_elb 6 47 1 1 0|sapin_elb 14 47 1 1 1|sapin_elb 22 47 1 1 3|sapin_elb 28 46 1 1 0|sapin_elb 43 46 1 1 2|sapin_elb 50 46 1 1 1|sapin_elb 57 47 1 1 3|sapin_elb 68 47 1 1 0', 'champignon_geant 31 36|champignon_geant 40 36|champignon_geant 3 25|champignon_geant 48 25|champignon_geant 26 46|champignon_geant 60 40|pousse_elb 22 35|pousse_elb 41 45|pousse_elb 60 14|pousse_elb 69 32'),
       ...garnir('geant', 'stand 5 12 3 2 0|stand 18 12 3 2 1|terrasse 12 12 3 2 0|stand 41 12 3 2 5|terrasse 46 12 3 2 1|stand 4 22 3 2 3|stand 42 20 3 2 6|terrasse 47 20 3 2 0|stand 6 34 3 2 1|terrasse 15 34 3 2 2|stand 18 34 3 2 0|stand 41 34 3 2 8|stand 64 21 3 2 7|terrasse 67 21 3 2 0', 'stand 8 44 3 2 4|terrasse 17 44 3 2 1|stand 24 44 3 2 0|stand 45 44 3 2 5|terrasse 62 35 3 2 3|parterre 32 45 1 3 0|parterre 39 45 1 3 1|parterre 32 38 1 3 1|parterre 39 38 1 1 0|guirlande 26 16 9 1 0|guirlande 31 41 10 1 1|guirlande 31 30 10 1 2'),
       ...garnir(undefined, 'lampe_ile 25 12 1 1 0 torche|lampe_ile 35 12 1 1 0 torche|lampe_ile 25 15 1 1 0 torche|lampe_ile 35 15 1 1 0 torche|lampe_ile 21 23 1 1 0 torche|lampe_ile 39 25 1 1 0 torche|lampe_ile 51 21 1 1 0 torche|lampe_ile 51 35 1 1 0 torche|lampe_ile 34 34 1 1 0 torche|lampe_ile 38 34 1 1 0 torche|lampe_ile 34 42 1 1 0 torche|lampe_ile 38 42 1 1 0 torche|lampe_ile 60 24 1 1 0 torche|lampe_ile 60 38 1 1 0 torche|lampe_ile 58 12 1 1 0 torche',
-        'badauds 27 18 2 1 0 elbaf|badauds 33 19 2 1 1 elbaf|badauds 26 22 2 1 2 elbaf|badauds 33 22 2 1 0 elbaf|badauds 28 9 2 1 1 elbaf|badauds 15 10 2 1 2 elbaf|badauds 42 10 2 1 0 elbaf|badauds 12 20 2 1 1 elbaf|badauds 40 22 2 1 2 elbaf|badauds 24 32 2 1 0 elbaf|badauds 44 32 2 1 1 elbaf|badauds 33 44 2 1 2 elbaf|badauds 21 42 2 1 0 elbaf|badauds 61 24 2 1 1 elbaf|badauds 63 38 2 1 2 elbaf')],
+        'badauds 27 18 2 1 0 elbaf|badauds 33 19 2 1 1 elbaf|badauds 26 22 2 1 2 elbaf|badauds 33 22 2 1 0 elbaf|badauds 28 9 2 1 1 elbaf|badauds 15 10 2 1 2 elbaf|badauds 42 10 2 1 0 elbaf|badauds 12 20 2 1 1 elbaf|badauds 40 22 2 1 2 elbaf|badauds 24 32 2 1 0 elbaf|badauds 50 32 2 1 1 elbaf|badauds 33 44 2 1 2 elbaf|badauds 23 42 2 1 0 elbaf|badauds 61 24 2 1 1 elbaf|badauds 63 38 2 1 2 elbaf')],
   };
 
   const MURS = { haut: '#c49c6c', clair: '#e4c490', bas: ['#5c3824', '#7c5234', '#a07048', '#c89868'] }, SOL = ['#6c4428', '#8c5c38', '#b08050', '#d8ac78'];
@@ -2608,12 +2608,12 @@ var CITE_COL = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 16, y: 27, modele: 'porte_elb', teinte: 4, invite: 'Aller au bourg des guerriers' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Elbaf', x: 16, y: 27, modele: 'porte_elb', teinte: 4, invite: 'Aller au bourg des guerriers' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      briques: { x: 28, y: 41, ferme: 'Une porte en briques de jouet. Elle couine. Des pas de géant viennent de la plage : il vaudrait mieux commencer par le trou dans la neige.' },
-      racine: { x: 44, y: 41, ferme: 'Une arche de racines, toute noire dedans. Quelqu\'un respire, là-dessous. Quelqu\'un de très grand. Mais les pas de cette nuit vont vers la porte en briques.' },
-      village: { x: 30, y: 31, ferme: 'Un arc-en-ciel, tout pâle. Ton pied passe au travers. Il ne tient debout que quand le soleil touche la racine. Il ne l\'a pas encore touchée.' },
-      aurust: { x: 38, y: 31, ferme: 'Deux pierres levées, couvertes de signes. Un garde pose un doigt devant toi. Un seul. « Aurust, c\'est fermé. Il faut une bonne raison. »' },
+      briques: { nom: 'Château de jouet', vue: 'jouets', ferme: 'Une porte en briques de jouet. Elle couine. Des pas de géant viennent de la plage : il vaudrait mieux commencer par le trou dans la neige.' },
+      racine: { nom: 'Sous la racine', vue: 'grotte', ferme: 'Une arche de racines, toute noire dedans. Quelqu\'un respire, là-dessous. Quelqu\'un de très grand. Mais les pas de cette nuit vont vers la porte en briques.' },
+      village: { nom: 'Le village', vue: 'arc_en_ciel', ferme: 'Un arc-en-ciel, tout pâle. Ton pied passe au travers. Il ne tient debout que quand le soleil touche la racine. Il ne l\'a pas encore touchée.' },
+      aurust: { nom: 'Château d\'Aurust', vue: 'neige', ferme: 'Deux pierres levées, couvertes de signes. Un garde pose un doigt devant toi. Un seul. « Aurust, c\'est fermé. Il faut une bonne raison. »' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'RUE DU BAS : à gauche le château de jouet, à droite la racine. RUE DU FEU : à gauche l\'arc-en-ciel du village, à droite le château d\'Aurust. Écrit en tout petit, pour les géants.', grande_salle: 'La grande salle. Sur les poutres, on a gravé un trait par bataille gagnée. On a dû ajouter des poutres.', chene: 'Un château bâti dans un chêne, ou un chêne poussé sous un château. Les géants se disputent encore là-dessus. Avec plaisir.', bucher: 'Un feu grand comme une maison. On y chauffe les mains, les plats, et les histoires.' },
@@ -3299,17 +3299,17 @@ var BOURG_SERRE = (function (PLUME) {
   const VERDICT = [{ fait: 'verdict' }, { paie: 1 }, { scene: 'eau_verdict' }];
   const histoire = {
     iceburg_quai: [
-      { si: ['maire_vu'], dit: ['N\'ma ! Le chantier n°1 est à l\'est. Suis les coups de marteau.'] },
-      { signe: '!', dit: ['N\'ma. Quelle belle tête de mouton, à l\'avant de ton navire ! On n\'en fait plus, des comme ça.', 'Je suis Iceburg, le maire de cette ville et le patron du chantier. J\'ai douze rendez-vous, ce matin. Je viens de tous les annuler. J\'ai le droit : je suis le maire.', 'Il est fatigué, ton bateau. Va au chantier n°1, à l\'est, et fais-le examiner. Mes charpentiers te diront la vérité. C\'est leur défaut.', { choeur: 'eau_ville', combien: 1 }], choix: [oui('Confier le Merry aux meilleurs', { puis: [{ fait: 'maire_vu' }] })] }],
+      { si: ['maire_vu'], dit: ['N\'ma ! Le chantier n°1 est en ville, sur le quai. Suis les coups de marteau.'] },
+      { signe: '!', dit: ['N\'ma. Quelle belle tête de mouton, à l\'avant de ton navire ! On n\'en fait plus, des comme ça.', 'Je suis Iceburg, le maire de cette ville et le patron du chantier. J\'ai douze rendez-vous, ce matin. Je viens de tous les annuler. J\'ai le droit : je suis le maire.', 'Il est fatigué, ton bateau. Va au chantier n°1, en ville, et fais-le examiner. Mes charpentiers te diront la vérité. C\'est leur défaut.', { choeur: 'eau_ville', combien: 1 }], choix: [oui('Confier le Merry aux meilleurs', { puis: [{ fait: 'maire_vu' }] })] }],
     kalifa_maire: [
-      { si: ['maire_vu'], dit: ['Le chantier n°1 est à l\'est, monsieur Iceburg. C\'est vous qui l\'avez construit. Je vous rappelle le chemin : c\'est mon métier.'] },
-      { signe: '!', dit: ['Monsieur Iceburg. Vous rentrez avec un navire en morceaux, un équipage de pirates et onze rendez-vous de retard. Je les ai annulés. Vous alliez me le demander.', 'Ce navire est fatigué, et vous le savez déjà. Faites-le quand même examiner. Au chantier n°1, à l\'est.', { choeur: 'eau_ville', combien: 1 }], choix: [oui('Confier le Merry aux meilleurs', { puis: [{ fait: 'maire_vu' }] })] }],
+      { si: ['maire_vu'], dit: ['Le chantier n°1 est en ville, monsieur Iceburg. C\'est vous qui l\'avez construit. Je vous rappelle le chemin : c\'est mon métier.'] },
+      { signe: '!', dit: ['Monsieur Iceburg. Vous rentrez avec un navire en morceaux, un équipage de pirates et onze rendez-vous de retard. Je les ai annulés. Vous alliez me le demander.', 'Ce navire est fatigué, et vous le savez déjà. Faites-le quand même examiner. Au chantier n°1, en ville.', { choeur: 'eau_ville', combien: 1 }], choix: [oui('Confier le Merry aux meilleurs', { puis: [{ fait: 'maire_vu' }] })] }],
     kalifa: [{ si: ['maire_vu'], dit: ['Vous me regardez, là. C\'est du harcèlement. ... Vous ne me regardez pas ? C\'est vexant. C\'est aussi du harcèlement.'] }, { dit: ['Douze rendez-vous, monsieur Iceburg. Annulés ? Bien, monsieur Iceburg. C\'était prévu : j\'avais préparé vos excuses.'] }],
     kaku: [{ signe: '!', dit: ['Un navire à examiner ? Attends-moi là, j\'en ai pour dix minutes !', { recit: 'Il saute du bord du chantier. De trente mètres ! Dix minutes plus tard, il revient par le toit. Il ne sourit plus. Il retire sa casquette, et il cherche ses mots.' }, { choeur: 'eau_quille', combien: 1 }], choix: [oui('« Alors ? Combien de jours ? »', { puis: VERDICT })] }],
     lulu_verdict: [{ signe: '!', dit: ['Kaku ! ... Attends. Tu es ici, et tu es aussi sur le mât, là-haut ? Il y a DEUX Kaku ? Bon. J\'ai dû mal dormir. C\'est pour un navire ? J\'y vais.', { recit: 'Il revient une heure plus tard. Il ne dit rien, et ses cheveux sont tout aplatis. Chez lui, c\'est mauvais signe.' }, { choeur: 'eau_quille', combien: 1 }], choix: [oui('« Alors ? Combien de jours ? »', { puis: VERDICT })] }],
     lucci_dock: [{ dit: ['Je m\'appelle Hattori ! Lui, c\'est Lucci ! Il ne parle pas, alors je parle pour lui ! Pouroupou !', { recit: 'C\'est le pigeon qui vient de parler. Il est en cravate, sur l\'épaule d\'un homme en haut-de-forme. Le pigeon salue. L\'homme, non. Il te regarde sans cligner des yeux.' }] }],
     paulie: [
-      { si: ['verdict'], dit: ['La bande de Franky ? Des voyous. Ils volent les navires, et ils les revendent en morceaux. Ils habitent au sud-est de la ville. Si tu leur casses la figure, personne ne pleurera.'] },
+      { si: ['verdict'], dit: ['La bande de Franky ? Des voyous. Ils volent les navires, et ils les revendent en morceaux. Ils habitent au bout du quai de la ville. Si tu leur casses la figure, personne ne pleurera.'] },
       { dit: ['Chut ! Tu ne m\'as pas vu ! Il y a trois messieurs, dehors, qui veulent leur argent. J\'ai encore perdu aux courses.', 'Et si tu as une navigatrice, DIS-lui de mettre un pantalon ! C\'est un CHANTIER, ici ! C\'est INDÉCENT !'] }],
     tilestone: [{ si: [FINI], dit: ['ON A CONSTRUIT TON NAVIRE EN CINQ JOURS ! JE PARLE MOINS FORT, LÀ, NON ? NON ?'] }, { si: [APRES], dit: ['KAKU ! LUCCI ! CINQ ANS À LA MÊME TABLE ! COMMENT ILS ONT PU NOUS FAIRE ÇA ?'] }, { si: ['matin', ICE], dit: ['PATRON ! VOUS ÊTES VIVANT ! ILS ONT TIRÉ SUR LE VEILLEUR ! IL PORTAIT VOTRE MANTEAU ! IL A VU UNE FEMME, ET IL A DIT SON NOM ! JE NE VOUS LE DIRAI PAS !'] }, { si: ['matin'], dit: ['ON A TIRÉ SUR LE PATRON ! IL A VU UNE FEMME, ET IL A DIT SON NOM ! JE NE TE LE DIRAI PAS !'] }, { dit: ['BONJOUR ! JE SUIS TILESTONE ! JE PARLE TOUJOURS COMME ÇA ! C\'EST À CAUSE DES MARTEAUX !'] }],
     famille: [{ signe: '!', dit: [{ si: ['!' + USOPP], texte: 'Tiens, tiens. De la visite. Le petit au long nez ? Il voulait reprendre votre argent. Il est revenu trois fois. TROIS. À la fin, on ne savait plus où taper.' }, { si: [USOPP], texte: 'Tiens, tiens. De la visite. Le loueur de barques ? Il voulait reprendre ton argent. Il est revenu trois fois. TROIS. À la fin, on ne savait plus où taper.' }, { si: [FRANKY], texte: 'Drôle de déguisement ! On dirait notre grand frère Franky ! Le vrai est parti faire des courses, avec TES deux cents millions. On va te l\'enlever, ce masque !' }, { si: ['!' + FRANKY], texte: 'Tes deux cents millions ? Notre grand frère Franky est parti faire des courses avec. Il a un rêve. Un rêve qui coûte cher.' }, { choeur: 'eau_famille', combien: 1, si: ['!' + USOPP] }], choix: [oui('Entrer. Par le mur', { puis: [{ combat: 'famille' }] })] }],
@@ -3339,7 +3339,7 @@ var BOURG_SERRE = (function (PLUME) {
       { si: ['verite'], dit: ['Le vieux train de la cave, patron ? On l\'a mis sur les rails, à la gare. Kokoro a ri pendant dix minutes. Ramenez-les tous.'] },
       { signe: '!', dit: ['Patron, on ne comprend rien. Si cette Robin n\'a rien fait, pourquoi est-ce qu\'elle suit ces gens ?', 'Alors tu leur dis tout. Le CP9 peut lancer le Buster Call : dix navires de guerre, qui effacent une île. Robin les suit pour sauver ton équipage. Elle ne vous a pas trahis. Elle donne sa vie pour vous.', 'Et ils ont pris Franky, ton frère. Vous avez eu le même maître, Tom. Il avait construit le navire de Roger. On l\'a jugé pour ça, sur l\'île d\'Enies Lobby. Il n\'en est jamais revenu.', 'Leur train est parti il y a dix minutes. Il n\'y en a pas d\'autre. Et une vague géante arrive sur la ville.', { choeur: 'eau_verite', combien: 2 }], choix: [oui('« Il n\'y en a pas d\'autre ? »', { puis: [{ fait: 'verite' }, { paie: 1 }] })] }],
     iceburg_sol: [
-      { si: ['verite'], dit: ['Va à la gare, à l\'ouest. Demande Kokoro. Dis-lui que j\'ai réparé le vieux train, à la cave. Elle comprendra. ... N\'ma. Ramène-les tous.'] },
+      { si: ['verite'], dit: ['Va à la gare, au bout du quai de la ville. Demande Kokoro. Dis-lui que j\'ai réparé le vieux train, à la cave. Elle comprendra. ... N\'ma. Ramène-les tous.'] },
       { signe: '!', dit: [{ si: ['!' + ROBIN], texte: 'Robin ne vous a pas trahis. Le CP9 peut lancer le Buster Call : dix navires de guerre, qui effacent une île. Elle les suit pour qu\'ils ne vous touchent pas. Elle donne sa vie pour vous.' }, { si: [ROBIN], texte: 'C\'est toi qu\'ils voulaient. Toi, ou le Buster Call : dix navires de guerre, qui effacent une île. Tes amis ont dit non AVANT que tu ouvres la bouche. Alors ils ont pris quelqu\'un d\'autre.' }, { si: ['!' + ROBIN], texte: 'Pourquoi elle ? Parce qu\'elle sait lire les ponéglyphes. Le Gouvernement a peur de ce qu\'ils racontent. Il a peur au point d\'avoir brûlé son île, avec tous les savants dessus.' }, { si: ['!' + FRANKY], texte: 'Et ils ont pris Franky, mon frère. Tom, notre maître, avait construit le navire de Roger. On l\'a jugé pour ça, sur l\'île d\'Enies Lobby. Il n\'en est jamais revenu.' }, { si: [FRANKY], texte: 'Et toi, l\'idiot, tu es VIVANT ! Huit ans que je te croyais mort ! C\'est toi qu\'ils cherchaient. Ils ont pris Usopp, qui te défendait. Et on ne revient jamais de l\'île d\'Enies Lobby.' }, 'Leur train est parti il y a dix minutes. Il n\'y en a pas d\'autre. Et une vague géante arrive sur la ville.', { choeur: 'eau_verite', combien: 2, si: ['!' + ROBIN] }, { choeur: 'eau_verite_barre', combien: 2, si: [ROBIN] }], choix: [oui('« Il n\'y en a pas d\'autre ? »', { puis: [{ fait: 'verite' }, { paie: 1 }] })] }],
     paulie_corde: [{ si: ['verite'], dit: ['Je viens avec toi. On vient tous. J\'ai une corde pour chacun de ces traîtres. On mangeait à la même TABLE !'] }, { si: ['chef:lucci'], dit: ['Il avait ton chapeau, ton pigeon et ta voix. Il m\'a dit : « Tu n\'as jamais été mon ami. » ... Dis quelque chose, toi. Pour que je sache que ce n\'était pas toi.'] }, { dit: ['Lucci m\'a dit : « Tu n\'as jamais été mon ami. » Avec sa vraie voix. Cinq ans que je lui parlais, moi. Cinq ans que je répondais à un PIGEON.'] }],
     portrait_tom: [{ titre: 'Un portrait', dit: ['Un homme-poisson énorme, qui rit la bouche ouverte : c\'est Tom. À côté de lui, deux enfants se tirent la langue. L\'un d\'eux a les cheveux bleus. L\'autre a la tête du maire.'] }],
@@ -3392,7 +3392,7 @@ var BOURG_SERRE = (function (PLUME) {
       chose('masque_sol', 'masque_blanc', 23, 23, 'Ramasser le masque', { si: ['franky_battu', '!robin_vue', AVANT] }), chose('fontaine', 'fontaine_ville', 17, 1, 'Regarder la fontaine', { l: 9, p: 3, acces: { dx: 4, dy: 3 } }), ...WAGONS.dans('ile')],
     histoire: {
       nom: 'La nuit des masques', bilan: 'Le Gouvernement emmène vos amis sur l\'île des juges. Et la moitié de la ville monte avec vous, dans un train sans frein.', etapes: [
-        { fin: ['maire_vu'], texte: 'Le Merry prend l\'eau. Sur le quai, quelqu\'un de bien habillé le regarde. Va lui parler.', ou: [['!' + ICE, 'kalifa_maire'], ['maire_vu', 'iceburg_quai']] }, { fin: ['verdict'], texte: 'Fais examiner le Merry au chantier n°1, à l\'est.', ou: [[KAKU, 'kaku'], ['verdict', 'lulu_verdict']] }, { fin: ['famille_battue'], texte: 'On a volé votre or ! Va chez les Franky, au sud-est.', ou: 'famille' },
+        { fin: ['maire_vu'], texte: 'Le Merry prend l\'eau. Sur le quai, quelqu\'un de bien habillé le regarde. Va lui parler.', ou: [['!' + ICE, 'kalifa_maire'], ['maire_vu', 'iceburg_quai']] }, { fin: ['verdict'], texte: 'Fais examiner le Merry au chantier n°1, sur le quai de la ville.', ou: [[KAKU, 'kaku'], ['verdict', 'lulu_verdict']] }, { fin: ['famille_battue'], texte: 'On a volé votre or ! Va chez les Franky, tout à droite du quai de la ville.', ou: 'famille' },
         { fin: ['duel_merry'], texte: 'La nuit tombe. Retourne au Merry, au cap.', ou: [[USOPP, 'usopp_cap'], ['duel_merry', 'demonteurs']] }, { fin: ['matin'], texte: 'Va poser la main sur le Merry.', ou: 'merry_cap' }, { fin: ['franky_battu'], texte: 'Quelqu\'un crie ton nom au chantier n°1.', ou: [[FRANKY, 'franky_colere'], ['franky_battu', 'agents']] },
         { fin: ['robin_vue'], texte: 'Il y a un masque blanc au bord du canal, en ville. Va voir.', ou: 'masque_sol' }, { fin: ['charpentiers_battus'], texte: 'Va voir le blessé, au chantier n°1. Ses amis te barrent la route.', ou: [[PAULIE, 'charpentiers'], ['charpentiers_battus', 'collegues']] }, { fin: ['masques_tombes'], texte: 'Monte dans la chambre du maire.', ou: [['!' + ICE, 'veilleur_lit'], ['masques_tombes', 'iceburg_lit']] },
         { fin: [APRES], texte: 'Le CP9 est dans la cour du chantier. Tiens-lui tête.', ou: 'G1' }, { fin: ['verite'], texte: 'Quelqu\'un veut te parler, sur le chantier.', ou: [['!' + ICE, 'lulu_sol'], ['verite', 'iceburg_sol']] }, { fin: ['vague_passee'], texte: 'Une vague géante arrive. Sonne la cloche, à la gare.', ou: 'cloche_alerte' }, { fin: ['depart'], texte: 'Kokoro cache un autre train. Va la voir.', ou: 'kokoro' }],
@@ -6231,6 +6231,7 @@ var SONS = (function (ORCHESTRE, BRUITAGES, RUMEURS) {
     cran_legende: () => { suite([523, 784, 1047, 1319, 1568], 0.05, { type: 'triangle', vol: 0.27, duree: 0.75 }); bruit(0.5, { vol: 0.6, freq: 700 }); note(82, 0.6, { type: 'sine', vol: 0.7, glisse: 0.5 }); },
     cran_souverain: () => { suite([392, 587, 784, 1175, 1568, 2349], 0.055, { type: 'triangle', vol: 0.28, duree: 1.2 }); note(196, 1.2, { type: 'sawtooth', vol: 0.12, attaque: 0.08 }); bruit(0.95, { vol: 0.85, freq: 420 }); note(49, 1.1, { type: 'sine', vol: 0.85, glisse: 0.5 }); },
     montee: () => { note(98, 0.85, { type: 'sawtooth', vol: 0.09, glisse: 3.2 }); note(147, 0.85, { type: 'triangle', vol: 0.16, glisse: 3.2 }); },
+    envol: () => { [0, 0.09, 0.19, 0.31].forEach((d, i) => bruit(0.07, { vol: 0.17 - i * 0.03, freq: 1500 + i * 260, type: 'bandpass', quand: ctx.currentTime + d })); },
     voile: () => { bruit(0.7, { vol: 0.5, freq: 620, type: 'bandpass' }); note(196, 0.5, { type: 'triangle', vol: 0.1, glisse: 1.3 }); },
     colere: () => { bruit(1, { vol: 0.6, freq: 320 }); note(98, 0.95, { type: 'sawtooth', vol: 0.24, glisse: 0.55 }); note(147, 0.8, { type: 'sawtooth', vol: 0.12, glisse: 0.6 }); },
     ko: () => note(330, 0.5, { type: 'sawtooth', vol: 0.3, glisse: 0.25 }),
@@ -9929,4 +9930,126 @@ var BATI = (function (T, X, K) {
   };
   return { MODELES, coque, maille, poser, rond, boule, boyau, arc, ancre, flamme, pierre, fer, laiton, rouille, corde, toile, bouquet, COQUES, CREPIS, enveloppe, grandJour, eclairer, allumees: () => allumees, vitre, matiereFacade };
 })(THREE, TEXTURES, KIT);
+
+;
+// Les fenetres des grands batiments : un cadre taille, des carreaux qui prennent le ciel le jour et la lumiere des lampes la nuit, un appui en relief. Globale CROISEES3D.
+var CROISEES3D = (function (T, X, K, B) {
+  'use strict';
+
+  const { bloc, groupe, couleur } = K, PX = 32, PETITE = 0.24; // PETITE : en dessous, une fenetre n'a ni rideau ni linteau
+  const CADRES = { pierre: ['#4a453f', '#7d7468', '#b0a592'], gres: ['#7c5a38', '#b88c5c', '#ecd0a0'], marbre: ['#6c7080', '#a8aeb8', '#f0f2ee'], bois: ['#3a2620', '#6b4630', '#a4744c'], sombre: ['#14121a', '#2a2632', '#4c4656'], laque: ['#5c1c1c', '#9c342c', '#d8644c'], or: ['#7a5420', '#c08c34', '#f4d47c'], fer: ['#22262e', '#48505c', '#8a949e'], cire: ['#7c6c98', '#b0a4c8', '#ece6f6'], creme: ['#c08c98', '#f0ccd0', '#fff6f0'], nuit: ['#1c2438', '#3a4a64', '#74889c'] };
+  const JOUR = ['#1f3444', '#35566a', '#5b8799', '#93bdc8', '#dff2f2'], PAPIER = ['#b89c70', '#dcc498', '#f2e2ba', '#fbf4dc'], TROU = ['#0b0a10', '#15131c', '#221f2b', '#35303c'];
+  const LUEURS = { chaude: ['#6e3a18', '#b86c26', '#eda545', '#ffd484', '#fff3c8'], violette: ['#3c2458', '#6c4894', '#a884cc', '#d8bcf0', '#fbf0ff'], braise: ['#5c180c', '#a83814', '#ee7426', '#ffb458', '#ffe9ac'], mer: ['#184458', '#2c7890', '#58b4c4', '#a8e4e4', '#f0fffa'], froide: ['#283c60', '#4c6c98', '#88acd0', '#c4e0f4', '#ffffff'] };
+
+  /** Chaque forme dit si un pixel est dans l'ouverture ; m : l'epaisseur de cadre a retirer. */
+  const FORMES = {
+    droite: (x, y, L, H, m) => x >= m && x <= L - m && y >= m && y <= H - m,
+    arche: (x, y, L, H, m) => (y < L / 2 ? Math.hypot(x - L / 2, y - L / 2) <= L / 2 - m : x >= m && x <= L - m && y <= H - m),
+    ogive: (x, y, L, H, m) => { const h = L * 0.866; return y < h ? Math.hypot(x, y - h) <= L - m && Math.hypot(x - L, y - h) <= L - m : x >= m && x <= L - m && y <= H - m; },
+    ronde: (x, y, L, H, m) => Math.hypot((x - L / 2) / (L / 2 - m), (y - H / 2) / (H / 2 - m)) <= 1,
+  };
+  const trame = (r, v, x, y) => r[Math.max(0, Math.min(r.length - 1, Math.round(v * (r.length - 1) + X.BAYER[(y & 3) * 4 + (x & 3)] * 0.6)))];
+
+  /** Ce qu'on voit dans le cadre. (x, y) : le pixel, l et h : la taille de la vitre. Renvoie [teinte, brille]. */
+  const DEDANS = {
+    vitre({ l, h, allumee, lueur, tons, graine, rideau }) {
+      const nx = Math.max(1, Math.round(l / 8)), ny = Math.max(1, Math.round(h / 10)), coupe = (v, n, t) => n > 1 && Array.from({ length: n - 1 }, (_, i) => Math.round((i + 1) * t / n) - 1).includes(v), d = X.des(graine + 7), par = Array.from({ length: nx * ny }, () => d());
+      return (x, y) => {
+        if (coupe(x, nx, l) || coupe(y, ny, h)) return [tons[0], false]; const u = (x + 0.5) / l, v = (y + 0.5) / h, k = par[Math.min(ny - 1, Math.floor(v * ny)) * nx + Math.min(nx - 1, Math.floor(u * nx))];
+        if (allumee) { const bord = Math.min(u, 1 - u), tissu = rideau && bord < 0.24 - v * 0.05; return [trame(lueur, tissu ? 0.24 + (x % 3 === 0 ? 0.14 : 0) : 0.94 - Math.hypot((u - 0.5) * 0.9, v - 0.6) * 0.62 + (k - 0.5) * 0.12, x, y), true]; }
+        const q = ((x + y * 0.8 + k * 9) % 13) / 13, reflet = q < 0.2 ? 0.34 : q > 0.32 && q < 0.4 ? 0.22 : 0; return [trame(JOUR, 0.5 - v * 0.4 + (k - 0.5) * 0.16 + reflet * (1 - v * 0.55), x, y), false];
+      };
+    },
+    /** Des losanges de verre bleu, sertis de plomb. */
+    losanges: ({ l, h, allumee, lueur, tons }) => (x, y) => ((x + y) % 5 === 0 || (x - y + 500) % 5 === 0 ? [allumee ? tons[0] : '#25405e', false] : allumee ? [trame(lueur, 0.9 - Math.hypot((x + 0.5) / l - 0.5, (y + 0.5) / h - 0.55) * 0.7, x, y), true] : [trame(['#2f5c92', '#4a86c0', '#78b4e0', '#b4dcf4'], 0.86 - (y / h) * 0.6, x, y), false]),
+    papier: ({ l, h, allumee, lueur, tons }) => (x, y) => (x % 6 === 5 || y % 7 === 6 ? [tons[0], false] : allumee ? [trame(lueur, 0.8 - Math.abs((y + 0.5) / h - 0.55) * 0.4, x, y), true] : [trame(PAPIER, 0.86 - (y / h) * 0.4, x, y), false]),
+    /** Une verriere d'atelier : de petits carreaux, dont quelques-uns sont casses. */
+    atelier({ l, allumee, lueur, tons, graine }) { const d = X.des(graine + 23), n = Math.ceil(l / 6), par = Array.from({ length: n * 24 }, () => d()); return (x, y) => { if (x % 6 === 5 || y % 6 === 5) return [tons[0], false]; const k = par[(Math.floor(y / 6) % 24) * n + Math.floor(x / 6)], casse = k < 0.12 && (x % 6) + (y % 6) > 3; if (casse) return [TROU[0], false]; return allumee ? [trame(lueur, 0.5 + (k - 0.4) * 0.5 + (y % 6 < 2 ? 0.14 : 0), x, y), true] : [trame(JOUR, 0.24 + k * 0.4 + ((x + y) % 6 < 2 ? 0.2 : 0), x, y), false]; }; },
+    /** Une ouverture sans vitre : le noir de la piece, et l'epaisseur du mur a gauche et en bas. */
+    vide: ({ l, h, tons }) => (x, y) => (x < Math.max(1, l * 0.12) ? [tons[0], false] : y > h - 2 ? [tons[1], false] : [trame(TROU, 0.1 + (y / h) * 0.6, x, y), false]),
+  };
+  function peindre(L, H, bord, o, seulLueur) {
+    const t = X.creerToile(L, H), c = t.getContext('2d'), forme = FORMES[o.forme], tons = CADRES[o.cadre], voir = DEDANS[o.sorte]({ ...o, l: L - bord * 2, h: H - bord * 2, lueur: LUEURS[o.lueur], tons }); if (seulLueur) { c.fillStyle = '#000'; c.fillRect(0, 0, L, H); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
+      const [a, b] = [x + 0.5, y + 0.5]; if (!forme(a, b, L, H, 0)) continue; let ton, brille = false;
+      if (!forme(a, b, L, H, bord)) ton = !forme(a - 1, b, L, H, 0) || !forme(a, b - 1, L, H, 0) ? tons[2] : !forme(a + 1, b, L, H, 0) || !forme(a, b + 1, L, H, 0) || forme(a, b + 1, L, H, bord) ? tons[0] : tons[1]; else [ton, brille] = voir(x - bord, y - bord);
+      if (seulLueur && !brille) continue; c.fillStyle = ton; c.fillRect(x, y, 1, 1);
+    } return t;
+  }
+  /**
+   * Une fenetre de l cases sur h, posee sur un mur : (x, y) est le milieu de son bas, z la face du mur.
+   * forme : droite, arche, ogive ou ronde ; cadre : voir CADRES ; sorte : vitre, losanges, papier, atelier ou vide ; allumee : sans rien dire, elle suit l'heure du lieu ; lueur : voir LUEURS ; appui : false pour ne pas avoir de relief.
+   */
+  function croisee(l, h, x, y, z, { forme = 'droite', cadre = 'pierre', sorte = 'vitre', allumee = B.allumees(), lueur = 'chaude', graine = 0, appui = true, rideau = l >= PETITE * 1.4 } = {}) {
+    const petite = l < PETITE, bord = petite ? 1 : 2, L = Math.round(l * PX) + bord * 2, H = Math.round(h * PX) + bord * 2, o = { forme, cadre, sorte, allumee: allumee && sorte !== 'vide', lueur, graine: graine % 3, rideau }, nom = ['croisee', L, H, ...Object.values(o)].join('_');
+    const m = K.materiau(nom + (B.allumees() ? 'n' : ''), () => new T.MeshLambertMaterial({ map: X.texture(nom, () => peindre(L, H, bord, o, false), { repete: false }), alphaTest: 0.5, ...(o.allumee ? { emissiveMap: X.texture(nom + 'L', () => peindre(L, H, bord, o, true), { repete: false }), emissive: '#ffffff', emissiveIntensity: B.allumees() ? 0.8 : 0.34 } : {}) }));
+    const q = new T.Mesh(K.geo(`croisee${L},${H}`, () => { const g = new T.PlaneGeometry(L / PX, H / PX); g.translate(0, (H / 2 - bord) / PX, 0); return g; }), m), tons = CADRES[cadre], e = petite ? 0.6 : 1; q.position.z = 0.03; q.receiveShadow = true;
+    const relief = !appui || forme === 'ronde' ? [] : [bloc(l + 0.2 * e, 0.07 * e, 0.16 * e, couleur(tons[2]), 0, -0.11 * e, 0.06), ...(forme === 'droite' && !petite ? [bloc(l + 0.2, 0.07, 0.11, couleur(tons[1]), 0, h + 0.05, 0.05)] : [])], g = groupe(q, ...relief); g.position.set(x, y, z); return g;
+  }
+  return { croisee, CADRES, FORMES, LUEURS };
+})(THREE, TEXTURES, KIT, BATI);
+
+;
+// Les drapeaux : une toile qui ondule au vent, plus fort loin du mat, et dont les plis prennent la lumiere. Le mouvement se calcule dans l'image : un drapeau fondu dans le decor ondule quand meme. Globale DRAPEAUX3D.
+var DRAPEAUX3D = (function (T, X, K, B, PAVILLONS) {
+  'use strict';
+
+  const PX = 32, PLIS = 14, REPOS = 0.4, MAT = { l: 1.24, h: 0.8, y: 2.18 }; // PX : pixels par case ; PLIS : decoupe de la toile ; REPOS : l'instant montre quand rien ne doit bouger ; MAT : le drapeau de l'ile
+  const USE = ['#4c3c48', '#6a5560', '#836c76'], VENT = { value: REPOS }; // USE : la toile de l'occupant, sombre, ton et clair ; VENT : l'heure, en secondes, partagee par toutes les toiles
+  const { bloc, groupe, couleur } = K;
+
+  /** Donne l'heure au vent ; 0 l'arrete, toiles gonflees. */
+  const souffler = (t) => { VENT.value = t || REPOS; };
+  /** Comment une toile est tenue. part : 0 au bord tenu, 1 au bord libre ; force : de combien elle bouge, en cases ; allure : sa vitesse. */
+  const TENUES = { cote: { part: 'uv.x', force: 0.13, allure: 1, chute: 'transformed.y += u * (.03 * sin(b) - .1 * u);' }, haut: { part: '1. - uv.y', force: 0.05, allure: 1, chute: '' }, bas: { part: 'uv.y', force: 0.2, allure: 0.34, chute: '' }, pied: { part: 'uv.y', force: 0.09, allure: 0.4, chute: '', sens: 'vec3(1., 0., .45)' } };
+  /** Fait onduler une matiere. tenue : 'cote' pour un drapeau, 'haut' pour une banniere pendue, 'bas' pour une algue, 'pied' pour des brins ronds, qui se penchent tous du meme cote. */
+  function onduler(m, tenue = 'cote') {
+    const { part, force, allure, chute, sens = 'objectNormal' } = TENUES[tenue]; m.flatShading = !TENUES[tenue].sens; m.side = T.DoubleSide;
+    m.onBeforeCompile = (s) => { s.uniforms.ventDrapeau = VENT; s.vertexShader = 'uniform float ventDrapeau;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n { float u = ${part}; vec3 q = (modelMatrix * vec4(position, 1.)).xyz; float w = ventDrapeau * ${allure.toFixed(2)}, a = u * 6.4 - w * 4.2 + dot(q, vec3(.7, .5, 1.3)), b = u * 3.1 - w * 2.6 + q.z * 1.7 + q.x * .4; transformed += ${sens} * u * ${force.toFixed(2)} * (sin(a) + .5 * sin(b)); ${chute} }`); };
+    m.customProgramCacheKey = () => 'drapeau' + tenue; return m;
+  }
+  /** La toile de l cases sur h. L'origine est au bord tenu : en bas a gauche pour un drapeau, au milieu du bord pour les autres. */
+  const toile = (l, h, tenue = 'cote') => K.geo(['drap', l, h, tenue].join('_'), () => { const cote = tenue === 'cote', g = new T.PlaneGeometry(l, h, cote ? PLIS : 2, cote ? 2 : PLIS); g.translate(cote ? l / 2 : 0, tenue === 'haut' ? -h / 2 : h / 2, 0); return g; });
+  function tendre(m, l, h, tenue) { const q = new T.Mesh(toile(l, h, tenue), m); q.castShadow = true; return q; }
+  /** Une toile peinte : dessin(c) sur l x h pixels. k : ses cases par 32 pixels. */
+  const peint = (cle, l, h, dessin, { k = 1, tenue = 'cote' } = {}) => tendre(K.materiau('drapeint' + cle + tenue, () => onduler(new T.MeshLambertMaterial({ map: X.texture('drapeint' + cle, () => X.sprite(l, h, dessin), { repete: false }), alphaTest: 0.5 }), tenue)), l / PX * k, h / PX * k, tenue);
+
+  const nuance = (hex, k) => '#' + new T.Color(hex).multiplyScalar(k).getHexString();
+  /** Le tissu : son fil, ses coutures, et, pour une vieille toile, ses trous et son bord qui s'effiloche. */
+  function tisser(c, L, H, [sombre, ton, clair], use) {
+    const d = X.des(L * 7 + H); c.fillStyle = ton; c.fillRect(0, 0, L, H); for (let k = 0; k < L * H / 12; k++) { c.fillStyle = k % 2 ? clair : sombre; c.globalAlpha = 0.4; c.fillRect(Math.floor(d() * L), Math.floor(d() * H), 1 + Math.floor(d() * 4), 1); } c.globalAlpha = 1;
+    c.fillStyle = sombre; c.fillRect(0, 0, L > 24 ? 3 : 2, H); c.fillRect(0, 0, L, 1); c.fillRect(0, H - 1, L, 1); c.fillStyle = clair; c.fillRect(3, 1, L - 3, 1); if (!use) { c.fillStyle = sombre; c.fillRect(L - 1, 0, 1, H); return; }
+    for (let y = 0; y < H; y++) { const n = Math.floor(d() * 4) + (y % 9 < 3 ? 3 : 0); c.clearRect(L - n, y, n, 1); } [[0.4, 0.3, 4, 3], [0.66, 0.62, 5, 4], [0.2, 0.74, 3, 2]].forEach(([x, y, l, h]) => { c.fillStyle = sombre; c.fillRect(Math.round(x * L) - 1, Math.round(y * H) - 1, l + 2, h + 2); c.clearRect(Math.round(x * L), Math.round(y * H), l, h); });
+  }
+  // --- la Marine : une mouette bleue sur du blanc, et son nom dessous ---
+  const LETTRES = { M: '10001 11011 10101 10001 10001', A: '01110 10001 11111 10001 10001', R: '11110 10001 11110 10010 10001', I: '111 010 010 010 111', N: '10001 11001 10101 10011 10001', E: '11111 10000 11110 10000 11111' };
+  /** L'aile droite, du corps a la pointe, en parts de la toile : son bord du haut, puis son bord du bas. */
+  const AILE = { haut: [[0, 0.4], [0.05, 0.3], [0.13, 0.2], [0.22, 0.17], [0.31, 0.22], [0.39, 0.33], [0.44, 0.43]], bas: [[0.44, 0.43], [0.36, 0.4], [0.27, 0.36], [0.18, 0.38], [0.1, 0.48], [0.04, 0.6], [0, 0.66]] };
+  const entre = (l, u) => { for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], [g, d] = a[0] < b[0] ? [a, b] : [b, a]; if (u >= g[0] && u <= d[0]) { const t = (u - g[0]) / (d[0] - g[0] || 1), s = t * t * (3 - 2 * t); return g[1] + (d[1] - g[1]) * s; } } return null; };
+  function mouette(c, L, H) {
+    c.fillStyle = '#e6e8e4'; c.fillRect(0, 0, L, H); const d = X.des(L + H); for (let k = 0; k < L * H / 14; k++) { c.fillStyle = k % 2 ? '#f8f8f2' : '#ccd2d4'; c.fillRect(Math.floor(d() * L), Math.floor(d() * H), 1 + Math.floor(d() * 3), 1); }
+    for (let x = 0; x < L; x++) { const u = Math.abs((x + 0.5) / L - 0.5); const h = entre(AILE.haut, u), b = entre(AILE.bas, u); if (h === null || b === null) continue; const y0 = Math.round(h * H), y1 = Math.round(b * H); for (let y = y0; y < y1; y++) { c.fillStyle = y === y0 || y === y1 - 1 ? '#17345c' : y < y0 + Math.max(1, (y1 - y0) * 0.3) ? '#4c80b8' : '#2c5890'; c.fillRect(x, y, 1, 1); } }
+    const m = L / 2, t = Math.max(1, Math.round(H / 26)); c.fillStyle = '#17345c'; c.fillRect(Math.round(m - t * 1.5), Math.round(H * 0.34), t * 3, t * 3); c.fillStyle = '#e8b040'; c.fillRect(Math.round(m - t / 2), Math.round(H * 0.34) + t * 2, t, t * 2);
+    const mot = [...'MARINE'].map((q) => LETTRES[q].split(' ')), pas = Math.max(1, Math.floor(Math.min(L * 0.62 / 33, H * 0.2 / 5))), large = mot.reduce((n, q) => n + q[0].length + 1, -1) * pas; let x = Math.round(m - large / 2); const y = Math.round(H * 0.74); c.fillStyle = '#2c5890'; mot.forEach((q) => { q.forEach((l, j) => [...l].forEach((v, i) => { if (v === '1') c.fillRect(x + i * pas, y + j * pas, pas, pas); })); x += (q[0].length + 1) * pas; });
+    c.fillStyle = '#2c5890'; c.fillRect(0, 0, L, Math.max(1, t)); c.fillRect(0, H - Math.max(1, t), L, Math.max(1, t));
+  }
+  /** L'embleme de la Marine, sur une toile de l cases sur h. */
+  const marine = (l, h, tenue = 'cote') => { const L = Math.round(l * PX), H = Math.round(h * PX); return peint('marine' + L + '_' + H, L, H, (c) => mouette(c, L, H), { tenue }); };
+
+  const tonsDe = (hex) => [nuance(hex, 0.5), hex, nuance(hex, 1.5)];
+  /** Une toile unie, de l cases sur h. bande : une bande claire en travers. */
+  const uni = (hex, l, h, { bande = null, tenue = 'cote' } = {}) => { const L = Math.round(l * PX), H = Math.round(h * PX); return peint(['uni', hex, bande, L, H].join('_'), L, H, (c) => { tisser(c, L, H, tonsDe(hex)); if (bande) { c.fillStyle = bande; c.fillRect(0, Math.round(H * 0.36), L, Math.max(2, Math.round(H * 0.26))); } }, { tenue }); };
+
+  /** La matiere d'un drapeau d'equipage : son embleme, sur sa couleur. Sans rien : la toile usee de l'occupant. */
+  function equipage(livree) {
+    const L = Math.round(MAT.l * PX), H = Math.round(MAT.h * PX), cle = livree ? `drap_${livree.teinte}_${livree.embleme}` : 'drap_occupant';
+    return K.materiau(cle, () => { const m = onduler(new T.MeshLambertMaterial({ map: X.texture(cle, () => X.sprite(L, H, (c) => { tisser(c, L, H, livree ? tonsDe(livree.teinte) : USE, !livree); if (livree) PAVILLONS.signer(c, livree.embleme, Math.round(L * 0.52), Math.round(H * 0.5), Math.round(H * 0.72), PAVILLONS.BLANC); }), { repete: false }), alphaTest: 0.5 })); if (livree) { m.emissive.set('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = 0.16; } return m; });
+  }
+  /** Le mat de l'ile. Il porte la toile de l'occupant, puis le pavillon de l'equipage quand l'ile est gagnee. */
+  function pavillon() {
+    const drap = tendre(equipage(null), MAT.l, MAT.h), fer = couleur('#3a3640'), q = groupe(bloc(0.62, 0.14, 0.62, B.pierre()), bloc(0.44, 0.12, 0.44, B.pierre(), 0, 0.14), B.rond(0.045, 0.07, 2.9, K.bois(), 0, 0.2, 0, 8), B.rond(0.085, 0.085, 0.06, fer, 0, 0.72, 0, 8), B.boule(0.085, B.laiton(), 0, 3.14, 0), B.rond(0.012, 0.012, 2.3, B.corde(), 0.09, 0.66, 0.03, 4), drap); drap.position.set(0.05, MAT.y, 0); drap.name = 'drapeau';
+    q.userData = { allumer: (oui) => { drap.material = equipage(oui && oui.teinte ? oui : null); } }; return q;
+  }
+  return { souffler, onduler, toile, peint, uni, marine, mouette, pavillon, MAT };
+})(THREE, TEXTURES, KIT, BATI, PAVILLONS);
 

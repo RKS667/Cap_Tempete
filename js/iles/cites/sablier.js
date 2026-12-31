@@ -26,15 +26,15 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
     batiments: [
       ...rangee('quai_o', '4.2@capitainerie 4.1:poisson', { sorte: S, x: 6, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_o2', '5.2:chope@cafetier 5.1 6.2:goutte@parfumerie', { sorte: S, x: 17, y: 34, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('quai_e', '6.2:feuille@datterie 5.1 5.2:roue@tapissier', { sorte: S, x: 39, y: 34, tons: TONS, decale: 5, portes: PORTES }), ...rangee('quai_e2', '4.1:ancre 4.2@barbier', { sorte: S, x: 58, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.3 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.3 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
-      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2*', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2* 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
+      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.2>erumalu 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.2>yuba 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
+      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2>rainbase', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2>route_royale 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
       ...rangee('fond_o', '5.3 4.2* 5.3 4.2*', { sorte: S, autre: D, x: 5, y: 2, tons: TONS, loin: true }), ...rangee('fond_e', '4.2* 5.3 4.2* 5.3', { sorte: S, autre: D, x: 49, y: 2, tons: TONS, loin: true, decale: 3 }),
       ...[6, 11, 16, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, i % 2 ? '4.3' : '4.2*', { sorte: S, autre: D, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, i % 2 ? '4.2*' : '4.3', { sorte: S, autre: D, x: 67, y, tons: TONS, loin: true, decale: i + 3 })]),
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
     ],
     choses: [chose('plan_ville', 'panneau', 31, 41, 'Lire le plan de la ville'), chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
     meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
-      ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|velum 18 23 7 3 1|velum 47 23 7 3 2|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
+      ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|guirlande 17 23 8 1 1|guirlande 47 23 8 1 0|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
         'stand 8 24 3 2 4|stand 12 24 3 2 2|stand 18 24 3 2 0|stand 22 24 3 2 6|stand 47 24 3 2 9|stand 51 24 3 2 7|stand 57 24 3 2 4|stand 61 24 3 2 3',
         'stand 8 30 3 2 5|stand 12 30 3 2 0|stand 18 30 3 2 2|stand 22 30 3 2 4|stand 47 30 3 2 6|stand 51 30 3 2 0|stand 57 30 3 2 8|stand 61 30 3 2 2',
         'garde_corps 6 33 4 1|garde_corps 10 33 4 1|garde_corps 17 33 5 1|garde_corps 22 33 5 1|garde_corps 27 33 6 1|garde_corps 39 33 5 1|garde_corps 44 33 5 1|garde_corps 49 33 6 1|garde_corps 58 33 4 1|garde_corps 62 33 4 1',
@@ -44,7 +44,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
         'terrasse 19 37 3 2 0|terrasse 25 40 3 2 1|terrasse 44 40 3 2 2|stand 6 40 3 2 1|stand 62 40 3 2 1|guirlande 30 36 12 1 0|parterre 7 17 4 1 0|parterre 60 17 4 1 1|terrasse 14 17 3 2 3|terrasse 53 17 3 2 0'),
       ...garnir(undefined, 'grand_palmier 11 40|grand_palmier 60 40',
         'jarre 17 33|jarre 5 27|jarre 6 31|jarre 65 31|jarre 65 23|caisses 16 40|tonneau 17 40 1 1 1|cordages 21 41|caisses 54 40|tonneau 55 40 1 1 0|cordages 50 41|caisses 34 45|tonneau 38 46 1 1 1|cordages 33 47|sacs 9 41|sacs 48 41',
-        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 20 15 2 1 1 desert|badauds 49 15 2 1 2 desert')],
+        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 13 15 2 1 1 desert|badauds 57 15 2 1 2 desert')],
   };
 
   const MURS = { haut: '#e0bc88', clair: '#f4dcb0', bas: ['#7a4a30', '#9c6844', '#c08c60', '#e0b48c'] }, SOL = ['#a87c54', '#c49a6c', '#dcb88c', '#f0d8b0'];
@@ -68,12 +68,12 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      erumalu: { x: 28, y: 25, modele: 'portique', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
-      yuba: { x: 43, y: 25, invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
-      rainbase: { x: 24, y: 14, invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
-      route_royale: { x: 47, y: 14, invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
+      erumalu: { nom: 'Erumalu', vue: 'ruines', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
+      yuba: { nom: 'Yuba', vue: 'dunes', invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
+      rainbase: { nom: 'Rainbase', vue: 'casino', invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
+      route_royale: { nom: 'Alubarna', vue: 'desert', invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'SUR LE QUAI : à manger et des parfums. RUE DU BAZAR : à gauche Erumalu, à droite Yuba. EN HAUT DES MARCHES : à gauche Rainbase, à droite Alubarna, la capitale.', palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },

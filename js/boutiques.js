@@ -3,28 +3,30 @@
 var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   'use strict';
 
-  const GENRES = ['table', 'atelier', 'parure'], SUIVRE = 0.5; // SUIVRE : la part de la prime la plus haute deja gagnee sous laquelle un prix ne descend pas, voir base
-  /** Les prix, en parts de cette base : { heures: part }, ou une fois pour toutes. Une revanche paie 0,4 de la prime : un bonus d'une demi-journee en coute donc entre deux et quatre. */
-  const PART = { bonus: { 12: 1.4, 24: 2.4 }, equipage: { 12: 2, 24: 3.4 }, passif: { 24: 3.2 }, lecon: { 24: 3.2 }, aura: 8, sillage: 4 };
-  const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, arrondir = (n) => Math.max(5, Math.round(n / 5) * 5);
-  /** La prime de l'ile, ou la moitie de la plus haute deja gagnee : un grand pirate ne se fournit pas pour trois sous dans la premiere ville venue. */
-  const base = (p, ville) => Math.max(primeDe(ville), SUIVRE * Math.max(0, ...D.ILES.filter((i) => (p.gagnees || []).includes(i.id)).map((i) => i.prime || 0)));
+  const GENRES = ['table', 'atelier', 'parure'], MENEURS = 4;
+  /** Ce que coute un article qui dure, en combats a gagner : { heures: combats }. Une tournee coute moins : celles qui rapportent des berrys doivent pouvoir se rembourser, en vingt a trente combats pour douze heures. */
+  const COMBATS = { bonus: { 12: 10, 24: 17 }, equipage: { 12: 6, 24: 10 }, passif: { 24: 25 }, lecon: { 24: 25 } };
+  /** Une parure, qui reste pour toujours, a un prix fixe : tant de fois la prime de l'ile. */
+  const PARURE = { aura: 8, sillage: 4 };
+  const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, pasDe = (n) => (n < 500 ? 5 : n < 5000 ? 10 : 100), arrondir = (n) => Math.max(5, Math.round(n / pasDe(n)) * pasDe(n));
+  /** Ce que rapporte un combat au niveau du joueur, celui de ses quatre plus forts, meme restes a bord : on ne paie pas moins cher en venant avec des debutants. */
+  const paieDe = (p) => { const l = p.equipage.map((m) => m.niveau).sort((a, b) => b - a).slice(0, MENEURS); return P.paieAu(l.reduce((s, n) => s + n, 0) / l.length); };
   const lire = (adresse) => { const [ville, genre] = String(adresse).split('/'); if (!GENRES.includes(genre) || !D.ILES.some((i) => i.id === ville)) throw new Error('Boutique inconnue : ' + adresse); return { ville, genre }; };
   const auraDe = (ville) => Object.keys(EXPLOITS.COULEURS).find((c) => EXPLOITS.COULEURS[c].ville === ville), sillageDe = (ville) => Object.keys(N.LIVREES.sillage).find((s) => N.LIVREES.sillage[s].ville === ville);
 
   /** Un article qui dure : offres, [{ heures, prix }]. */
-  function emplette(p, ville, cle) {
-    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(PART[genre]).map(([h, part]) => ({ heures: Number(h), prix: arrondir(base(p, ville) * part) }));
+  function emplette(p, cle) {
+    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(COMBATS[genre]).map(([h, combats]) => ({ heures: Number(h), prix: arrondir(paieDe(p) * combats) }));
     return { sorte: genre, cle, nom, texte, icone, effet: DONS.lire(EMPLETTES.don(cle)).texte, offres, prix: offres[0].prix, eue: false };
   }
   function parures(p, ville) {
     const a = auraDe(ville), s = sillageDe(ville), aura = EXPLOITS.COULEURS[a], sillage = N.LIVREES.sillage[s];
-    return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PART.aura), eue: aurasDe(p).includes(a) },
-      { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PART.sillage), eue: N.acquis(p, 'sillage', s) }];
+    return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PARURE.aura), eue: aurasDe(p).includes(a) },
+      { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PARURE.sillage), eue: N.acquis(p, 'sillage', s) }];
   }
   /** Ce qu'on y vend, trois articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres }. eue : une parure deja a lui. */
   function rayon(p, adresse) {
-    const { ville, genre } = lire(adresse), l = EMPLETTES.CLES.filter((c) => EMPLETTES.LISTE[c].ville === ville && EMPLETTES.LISTE[c].rayon === genre).map((c) => emplette(p, ville, c));
+    const { ville, genre } = lire(adresse), l = EMPLETTES.CLES.filter((c) => EMPLETTES.LISTE[c].ville === ville && EMPLETTES.LISTE[c].rayon === genre).map((c) => emplette(p, c));
     return genre === 'parure' ? [...l, ...parures(p, ville)] : l;
   }
   const aurasDe = (p) => (Array.isArray(p.auras) ? p.auras : []);
@@ -50,6 +52,6 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   /** Porte l'aura, ou l'enleve s'il l'a deja. */
   const parer = (p, cle, id) => EXPLOITS.porter(p, id, { couleur: EXPLOITS.tenue(p, id).couleur === cle ? null : cle });
 
-  return { GENRES, base, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
+  return { GENRES, COMBATS, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
 if (typeof module !== 'undefined') module.exports = BOUTIQUES;

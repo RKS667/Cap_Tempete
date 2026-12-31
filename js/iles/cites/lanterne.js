@@ -25,7 +25,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       rosace(36, 24, 3.2), rosace(36, 46, 2.4),
     ],
     batiments: [
-      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.1', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.1 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.2>place', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.2>digue 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
       ...rangee('voiliers_o', '5.2 _3 4.1:pain@boulanger 5.2 4.1:botte@bottier 4.2', { sorte: S, x: 7, y: 32, decale: 2, portes: PORTES }), ...rangee('voiliers_e', '4.2:livre@libraire 5.1 4.2 5.1:horloge@horloger _3 5.2@veuve', { sorte: S, x: 39, y: 32, portes: PORTES }),
       ...rangee('place_o', '6.3@pension 5.4 6.3:chope@rotisserie 7.4', { sorte: H, x: 7, y: 13, p: 3, portes: PORTES }), ...rangee('place_e', '7.4 6.3:fil@vestiaire 5.4 6.3@logeuse', { sorte: H, x: 41, y: 13, p: 3, decale: 1, portes: PORTES }),
       ...rangee('av_o', '5.3:plume@greffier 6.4', { sorte: H, x: 21, y: 8, p: 2, decale: 1, portes: PORTES }), ...rangee('av_e', '6.4 5.3', { sorte: H, x: 40, y: 8, p: 2 }),
@@ -34,7 +34,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       ...[33, 37, 43].flatMap((y, i) => [...rangee('bas_o' + i, '4.2', { sorte: S, x: 1, y, loin: true, decale: i }), ...rangee('bas_e' + i, '4.2', { sorte: S, x: 66, y, loin: true, decale: i + 2 })]),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 47, 'Lire le plan de la ville'), chose('mairie', 'mairie_logue', 29, 2, 'Regarder la mairie', { l: 14, p: 4, fige: true, acces: { dx: 7, dy: 4 } })],
-    meubles: [{ meuble: 'arche_logue', x: 31, y: 43, l: 10, p: 1, creux: true }, { meuble: 'campanile_logue', x: 45, y: 2, l: 3, p: 3 }, { meuble: 'grande_fontaine', x: 22, y: 22, l: 3, p: 3, teinte: 0 }, { meuble: 'grande_fontaine', x: 47, y: 22, l: 3, p: 3, teinte: 0 },
+    meubles: [{ meuble: 'arche_logue', x: 31, y: 38, l: 10, p: 1, creux: true }, { meuble: 'campanile_logue', x: 45, y: 2, l: 3, p: 3 }, { meuble: 'grande_fontaine', x: 22, y: 22, l: 3, p: 3, teinte: 0 }, { meuble: 'grande_fontaine', x: 47, y: 22, l: 3, p: 3, teinte: 0 },
       ...garnir('logue', 'stand 8 18 3 2 0|stand 12 18 3 2 1|stand 16 18 3 2 5|stand 8 25 3 2 2|stand 12 25 3 2 4|stand 16 25 3 2 7',
         'terrasse 53 18 3 2 0|terrasse 57 18 3 2 1|terrasse 61 18 3 2 2|kiosque 57 23 4 3 1|parterre 53 24 2 1 1|parterre 63 24 2 1 2|terrasse 53 28 3 2 3|terrasse 62 28 3 2 0',
         'arbre_bac 31 19 1 1 0|arbre_bac 40 19 1 1 1|arbre_bac 31 23 1 1 2|arbre_bac 40 23 1 1 0|arbre_bac 31 27 1 1 1|arbre_bac 40 27 1 1 2|guirlande 31 21 10 1 0|guirlande 31 29 10 1 2',
@@ -62,7 +62,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
     jumelle: { nom: 'Jumelle, qui attend son mari', id: 'v_jumelle', zone: 'ville', ou: [57, 46], sens: -1 }, gamin: { nom: 'Huppe, sept ans', id: 'v_huppe', zone: 'ville', ou: [46, 25], sens: 1 }, maraichere: { nom: 'Mirabelle, marchande de fruits', id: 'v_mirabelle', zone: 'ville', ou: [11, 20], sens: 1 },
   };
   const scenes = {
-    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Première fois dans la grande ville ? Tout droit, la place. En haut, la mairie.', 'Trois boutiques valent le détour : La Broche d\'Or et Le Vestiaire des Vents sur la place, Chez Trépointe dans la rue des voiliers, juste au-dessus.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['La Broche d\'Or pour manger, Chez Trépointe pour s\'équiper, Le Vestiaire des Vents pour se faire remarquer.'] }],
+    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Première fois dans la grande ville ? À gauche, l\'échafaud. Tout en haut, la mairie.', 'Trois boutiques valent le détour : La Broche d\'Or et Le Vestiaire des Vents sur la place, Chez Trépointe dans la rue des voiliers, juste au-dessus.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['La Broche d\'Or pour manger, Chez Trépointe pour s\'équiper, Le Vestiaire des Vents pour se faire remarquer.'] }],
     peintre: [{ dit: ['Je peins la foule du jour où Roger est mort. Dix mille visages, tous différents.', 'J\'en suis au quatre-centième. Bouge pas... Quatre cent un.'] }], garde_place: [{ dit: ['Circulez. Enfin, non : visitez. On nous a demandé d\'être aimables avec les touristes.', 'Vous n\'êtes pas pirate, au moins ? Non ? Parfait. Je n\'ai rien demandé, vous n\'avez rien dit.'] }],
     jumelle: [{ dit: ['Mon mari est parti chercher le One Piece. Il avait dit : « Je reviens pour le dîner. »', 'Ça fait six ans. Je garde son assiette au chaud. Surtout pour le plaisir de la lui jeter.'] }], gamin: [{ dit: ['Dans la fontaine, il y a des pièces. On jette une pièce, on fait un vœu.', 'Moi, j\'ai fait le vœu de trouver des pièces. Ça marche à tous les coups.'] }],
     maraichere: [{ dit: ['Des oranges du village de Kokoyashi ! Les meilleures d\'East Blue !', 'On raconte que là-bas, les pirates sont partis. Depuis, elles sont encore plus sucrées.'] }],
@@ -70,10 +70,10 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      place: { x: 27, y: 43, invite: 'Aller à la place de l\'échafaud' },
-      digue: { x: 44, y: 43, ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
+      place: { nom: 'L\'Échafaud', vue: 'echafaud', invite: 'Aller à la place de l\'échafaud' },
+      digue: { nom: 'Vieux quai', vue: 'mer', ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
     pancartes: { plan_ville: 'À GAUCHE : la place de l\'échafaud. À DROITE : le vieux quai. TOUT DROIT : la mairie. Quelqu\'un a écrit dessous : « Et la mer, elle est où ? » Un autre a répondu : « Partout. »', mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },

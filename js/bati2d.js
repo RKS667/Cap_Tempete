@@ -4,7 +4,7 @@ var BATI2D = (function (DECORS2D) {
   'use strict';
 
   const CL = 76, CH = 56, UN = Math.sqrt(CL * CL - CH * CH); // taille d'une case a l'ecran, et d'une unite de hauteur : la meme vue que les photos
-  const FORME = ['meuble', 'modele', 'type', 'genre', 'sens', 'teinte', 'l', 'p', 'porte', 'debout', 'sorte', 'lignes', 'taille'], VARIES = { massif: 3, jouets: 2 };
+  const FORME = ['meuble', 'modele', 'type', 'genre', 'sens', 'teinte', 'l', 'p', 'porte', 'debout', 'sorte', 'lignes', 'taille', 'ecriteau'], VARIES = { massif: 3, jouets: 2 };
   const OCCUPANT = '#6a5560', images = {}; // OCCUPANT : drapeau de ceux qui tiennent l'ile
 
   /** Nom de la photo d'un meuble, d'une maison ou d'un objet. etat : '', 'ouvert', 'allume' ou 'tourne'. */

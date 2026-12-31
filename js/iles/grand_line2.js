@@ -49,7 +49,7 @@ var GRAND_LINE2 = (function () {
       ...BOSSES.map(([x, y], i) => jeu('bosse' + i, 'jeu_tas', x, y, 'Creuser ici', { teinte: '#d8a860' })), { cle: 'etal_parfum', genre: 'chose', modele: 'etal_parfum', x: 18, y: 9, l: 2, p: 1, invite: 'Sentir les flacons' },
       { cle: 'merry', genre: 'chose', modele: 'merry', x: 22, y: 20, l: 6, p: 2, plat: true, invite: 'Regarder le Merry', acces: { dx: -1, dy: 0 } }, { cle: 'affiche', genre: 'chose', modele: 'panneau', x: 28, y: 12, invite: 'Lire l\'affiche' },
     ],
-    meubles: [{ meuble: 'grand_palmier', x: 16, y: 7 }, { meuble: 'grand_palmier', x: 30, y: 14 }, { meuble: 'parasol', x: 22, y: 10 }, { meuble: 'jarre', x: 21, y: 9 }, { meuble: 'caisses', x: 29, y: 17 }, { meuble: 'tonneau', x: 15, y: 18 }],
+    meubles: [{ meuble: 'grand_palmier', x: 20, y: 5 }, { meuble: 'grand_palmier', x: 30, y: 14 }, { meuble: 'parasol', x: 22, y: 10 }, { meuble: 'jarre', x: 21, y: 9 }, { meuble: 'caisses', x: 29, y: 17 }, { meuble: 'tonneau', x: 15, y: 18 }],
     gens: { safran: { nom: 'Safran, parfumeuse', id: 'v_safran', ou: [17, 10], sens: -1 }, datte: { nom: 'Datte', id: 'v_datte', ou: [26, 13], sens: -1 } },
     epreuve: { genre: 'fouilles', nom: 'Le sac du warusagi', tas: BOSSES.map((_, i) => 'bosse' + i), vrai: 'bosse6', bravo: 'Le sable est brûlant, et il sent la fleur d\'oranger. Tu tires une bretelle. Le sac de Safran sort d\'un coup, avec une plume blanche dedans. Il a signé, le voleur.', puis: [{ gain: { ecus: 115, xp: 90 } }] },
     hote: {
