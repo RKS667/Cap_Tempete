@@ -3736,10 +3736,10 @@ var BARATIE3D = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D, DRAPEAUX3D
   // --- les ailerons ----------------------------------------------------------------------------------------
   // Des planches claires, un bord de terre cuite, un flanc de douves. dx, dz : ou est le milieu de l'ovale, depuis le pied du modele, pose sur sa premiere rangee.
   const AILERONS = [{ forme: [11.6, 6.95, 3], dx: 0, dz: 6.1 }, { forme: [8.75, 4.35, 3], dx: 0, dz: 3 }, { forme: [5.15, 3.65, 3], dx: 0, dz: 2.5 }], LISERE = 0.34;
-  /** Le tour du pont. Ses planches couvrent a peine les cases du sol, et arrondissent ce qu'elles laissent en escalier. teinte : 0 autour du restaurant, 1 l'aileron de l'ouest, 2 celui du milieu. */
+  /** Le tour du pont. Ses planches restent un cheveu SOUS les cases du sol : au-dessus, elles cacheraient les cases en feu et les marques des combats. teinte : 0 autour du restaurant, 1 l'aileron de l'ouest, 2 celui du milieu. */
   function ailerons_baratie({ teinte = 0 } = {}) {
     const { forme: [rx, rz, n], dx, dz } = AILERONS[teinte % AILERONS.length], dehors = [rx + LISERE, rz + LISERE, n], nom = 'aileron' + teinte;
-    const g = groupe(plancher(nom, [rx, rz, n], 0.012, pont()), plancher(nom + 'bord', dehors, 0.07, terre(), LISERE), mur(nom + 'dedans', [rx, rz, n], 0, 0.07, terre()), mur(nom + 'haut', dehors, -0.12, 0.07, terre()), mur(nom + 'flanc', [rx + LISERE - 0.05, rz + LISERE - 0.05, n], -0.95, -0.12, flanc())); g.position.set(dx, 0, dz); return groupe(g);
+    const g = groupe(plancher(nom, [rx, rz, n], -0.006, pont()), plancher(nom + 'bord', dehors, 0.07, terre(), LISERE), mur(nom + 'dedans', [rx, rz, n], 0, 0.07, terre()), mur(nom + 'haut', dehors, -0.12, 0.07, terre()), mur(nom + 'flanc', [rx + LISERE - 0.05, rz + LISERE - 0.05, n], -0.95, -0.12, flanc())); g.position.set(dx, 0, dz); return groupe(g);
   }
   return { baratie, tete_poisson, poupe_baratie, ailerons_baratie };
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D, DRAPEAUX3D);
