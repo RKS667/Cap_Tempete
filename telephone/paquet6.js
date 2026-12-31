@@ -7290,7 +7290,7 @@ var UNE = (function (AURORE, AFFICHE) {
   /** L'annonce du moment. edition : a changer a chaque grande nouveaute ; qui ne voulait plus voir la precedente verra celle-ci. Rien de faux ici : tests/une.test.js relit chaque promesse dans les regles. */
   const ANNONCE = {
     edition: 'joyboy', id: 'joyboy', etiquette: 'Nouveau Souverain Divin', nom: 'Joy Boy', accroche: ['Neuf cents ans qu\'on l\'attend.', 'Ce soir, il est à la taverne.'],
-    atouts: [['epee', 'Frappe plus fort à chaque manche'], ['coeur', 'Empêche un K.-O. par combat'], ['foudre', 'Et Sonne alors tous les ennemis'], ['divin', 'Divin : 2 élan par tour']],
+    atouts: [['epee', 'Frappe plus fort à chaque manche'], ['coeur', 'Empêche un K.-O. par combat'], ['foudre', 'Et Sonne alors l\'attaquant'], ['divin', 'Divin : 2 élan par tour']],
     suite: [{ image: 'zone', nom: 'La Zone', mot: 'Dernier debout\u00a0? Libère-la.' }, { image: 'duo', nom: 'Oden et John', mot: 'Un Souverain, une Légende.' }, { image: 'logpose', nom: 'Log Pose fou', mot: 'Dix îles, un seul équipage.' }, { image: 'dragon', nom: 'Dragon', mot: 'Il peut devenir Souverain.' }],
   };
   // La premiere fois, en ms : les tambours de la liberation, de plus en plus vite ; le soleil monte d'un cran a chaque coup ; puis l'eclair.
@@ -10663,7 +10663,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 01:42' };
+var EDITION = { version: '2026-12-31 02:47' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

@@ -448,7 +448,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function repousser(e0, a, c, n) {
     const p = pousser(e0, a, c.uid, n), compte = c.camp === 'ennemi' && a.camp === 'joueur'; let e = p.etat;
     if (compte && p.choc) e = noter(e, 'chocs'); if (compte && p.plouf) e = noter(e, 'plongeons');
-    return { bu: 0, plouf: null, contre: null, ...p, ...retenir(e, c) };
+    return { bu: 0, plouf: null, contre: null, ...p, ...retenir(e, c, a.uid) };
   }
 
   /** Bousculade : c recule d'une case, rien de plus. */
@@ -576,7 +576,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** L'attaque simple de u deborde sur les voisins de sa cible c, pour une part des degats. */
   function eclabousser(e0, u, c, montant) {
     return vivants(e0, c.camp).filter((v) => v.uid !== c.uid && distance(v, c) === 1).reduce(({ etat, impacts }, v) => {
-      const part = Math.max(1, Math.round(montant * u.dons.eclat)), r = retenir(maj(etat, v.uid, { pv: Math.max(0, unite(etat, v.uid).pv - part) }), v);
+      const part = Math.max(1, Math.round(montant * u.dons.eclat)), r = retenir(maj(etat, v.uid, { pv: Math.max(0, unite(etat, v.uid).pv - part) }), v, u.uid);
       return { etat: r.etat, impacts: [...impacts, { uid: v.uid, montant: part, choc: 0, eclat: true, notes: [], allie: false, sauve: r.sauve, releve: r.releve, dechaine: r.dechaine, ko: unite(r.etat, v.uid).pv <= 0 }] };
     }, { etat: e0, impacts: [] });
   }
@@ -629,11 +629,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauve: true } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
   }
 
-  /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber, et tous ceux d'en face, sans bonus, sont Sonnes. */
-  function denouer(e, uid) {
+  /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber. Tous ceux d'en face perdent leurs bonus, et celui qui a frappe est Sonne. par : son uid, sinon celui dont c'est le tour. Sonner tout le monde lui donnait un tour gratuit ; mesures : recherche/114-joy-boy-et-vegapunk.md */
+  function denouer(e, uid, par = e.actif) {
     const c = unite(e, uid), lie = !vivant(c) && e.unites.find((v) => v.camp === c.camp && v.pouvoir && POUVOIRS.TOUS[v.pouvoir].noeud && !v.memo.noeud && (vivant(v) || v.uid === uid)); if (!lie) return e;
     const garde = maj(e, uid, { pv: 1 }), defait = montrer(maj(garde, lie.uid, { memo: { ...lie.memo, noeud: true } }), lie);
-    return vivants(defait).filter((v) => v.camp !== c.camp).reduce((s, v) => sonnerPourDeBon(OUTILS.oterBonus(s, v.uid), lie, v.uid), defait);
+    return vivants(defait).filter((v) => v.camp !== c.camp).reduce((s, v) => { const nu = OUTILS.oterBonus(s, v.uid); return v.uid === par ? sonnerPourDeBon(nu, lie, v.uid) : nu; }, defait);
   }
   /** Sonne quelqu'un, meme en plein dans son tour : sans un tour de plus, la fin de ce tour-la effacerait l'etat avant qu'il ne serve. */
   function sonnerPourDeBon(e, u, uid) {
@@ -641,10 +641,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
-  function retenir(e0, c) {
+  function retenir(e0, c, par) {
     const passe = franchir(e0, c.uid, c.pv); if (passe.dechaine) return { ...passe, sauve: false };
     const { etat: e1, releve } = relever(e0, c.uid); if (releve) return { etat: e1, sauve: false, releve };
-    const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid);
+    const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid, par);
     if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
     return { etat: maj({ ...e, sursis: e.sursis - 1 }, c.uid, { pv: 1 }), sauve: true };
   }
@@ -660,7 +660,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, a), { montant: base, notes } = estimer(e0, a, c, cle);
     const { ecart, sonne, graine } = hasard(e0);
     const plein = plafonner(c, Math.max(1, Math.round(base * precision * ecart))), garde = partager({ ...e0, graine }, a, c, plein), { montant } = garde;
-    const touche = retenir(maj(garde.etat, c.uid, { pv: Math.max(0, c.pv - montant), etats: t.efface ? B.sansType({ etats: etatsApresCoup(c) }, 'bonus') : etatsApresCoup(c) }), c), { pv } = unite(touche.etat, c.uid);
+    const touche = retenir(maj(garde.etat, c.uid, { pv: Math.max(0, c.pv - montant), etats: t.efface ? B.sansType({ etats: etatsApresCoup(c) }, 'bonus') : etatsApresCoup(c) }), c, a.uid), { pv } = unite(touche.etat, c.uid);
     let e = touche.etat, { sauve, releve, dechaine } = touche, suite = {}, pousse = { choc: 0, contre: null, plouf: null, bu: 0 };
     const suites = [], debout = pv > 0 && !releve && !dechaine;
     if (t.etat && debout && (t.etat !== 'sonne' || sonne)) { const p = poserEtat(e, a, c.uid, t.etat); e = p.etat; suite = p.suite; }
@@ -737,7 +737,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     /** leger : ne met jamais K.O. */
     infliger(e, u, uid, brut, leger) {
       const c = tenu(e, uid), montant = c ? Math.min(leger ? c.pv - 1 : Infinity, Math.max(1, Math.round(brut))) : 0; if (montant <= 0) return e;
-      const r = retenir(maj(e, uid, { pv: Math.max(0, c.pv - montant) }), c); return ajouter(r.etat, { uid, montant, ko: !vivant(unite(r.etat, uid)), releve: r.releve, dechaine: r.dechaine });
+      const r = retenir(maj(e, uid, { pv: Math.max(0, c.pv - montant) }), c, u.uid); return ajouter(r.etat, { uid, montant, ko: !vivant(unite(r.etat, uid)), releve: r.releve, dechaine: r.dechaine });
     },
     pousser(e, u, uid, n) { const c = tenu(e, uid); if (!c || B.possede(c, 'inebranlable')) return e; const r = repousser(e, unite(e, u.uid), c, n); return ajouter(r.etat, { uid, bouge: true, montant: r.choc || r.bu || 0, ko: !vivant(unite(r.etat, uid)) }); },
     attirer(e, u, uid, n) { const r = tirer(e, unite(e, u.uid), uid, n); return ajouter(r.etat, { uid, bouge: true, montant: r.bu || 0, ko: !vivant(unite(r.etat, uid)) }); },

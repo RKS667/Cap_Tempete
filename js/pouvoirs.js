@@ -34,6 +34,12 @@ var POUVOIRS = (function () {
   const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du coup qu'il vient de lui porter
   /** La sentence de Garling : quand un ennemi vient de tomber, ou qu'un ennemi seul vient de perdre un quart de ses PV. */
   const condamner = (e, u, { ko, quart }, O) => (ko || quart ? adverses(e, u, O).reduce((s, c) => O.poser(O.poser(s, u, c.uid, 'affaibli'), u, c.uid, 'brise'), O.montrer(e, u)) : e);
+  /** La main du Bouddha : sous quelle part de ses PV elle se referme, ce qu'elle rend, et sa force, en attaques de base de Sengoku. Mesures : recherche/115-la-main-du-bouddha.md */
+  const MAIN = { seuil: 0.5, soin: 0.1, force: 0.5 };
+  function refermer(e, u, v, a, O) {
+    const garde = O.soigner(O.poser(e, u, v.uid, 'bouclier'), u, v.uid, assise(v) * MAIN.soin), f = enVie(garde, a.uid, O); if (!f) return garde;
+    const frappe = O.infliger(garde, u, f.uid, O.estimer(garde, u, f, 'attaque').montant * MAIN.force); return enVie(frappe, f.uid, O) ? O.pousser(frappe, v, f.uid, 1) : frappe;
+  }
   const LECTURE = 1.4; // ce que Katakuri gagne sur un ennemi dont il a lu le coup
   const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
@@ -50,8 +56,8 @@ var POUVOIRS = (function () {
       inflige: (e, u, { c }) => ((u.memo.vus || []).includes(c.uid) ? 1 : 1.35), apres: (e, u, { touches }, O) => retenir(e, u, { vus: [...new Set([...(u.memo.vus || []), ...touches])] }, O) },
     rayleigh: { nom: 'Deux ans de leçons', texte: 'À chacun de ses tours, l\'allié le plus proche apprend : Galvanisé, puis Protégé, puis Insaisissable, et on recommence.',
       tour: (e, u, x, O) => { const eleve = siens(e, u, O).sort(parDistance(u, O))[0], n = u.memo.lecon || 0; return eleve ? O.poser(O.montrer(retenir(e, u, { lecon: n + 1 }, O), u), u, eleve.uid, LECONS[n % LECONS.length]) : e; } },
-    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens, lui compris, passe sous 40 % de ses PV, il devient Protégé.',
-      allieTouche: (e, u, { c }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * 0.4 && !vus.includes(v.uid) ? O.poser(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v.uid, 'bouclier') : e; } },
+    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens passe sous 50 % de ses PV, il devient Protégé et en récupère 10 %. La main frappe l\'attaquant à mi-force et le repousse d\'une case.',
+      allieTouche: (e, u, { c, a }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * MAIN.seuil && !vus.includes(v.uid) ? refermer(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v, a, O) : e; } },
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !O.terrain(e, c.x, c.y)); return l.length ? l.reduce((s, c) => O.poserSol(s, c.x, c.y, 'piege'), O.montrer(e, u)) : e; } },
     loki: { nom: 'L\'orage de Ragnir', texte: 'Tous les 3 coups portés, la foudre tombe sur tous les ennemis pour 30 % des dégâts du dernier coup.', compte: { nom: 'Orage', sur: 3 },
@@ -134,7 +140,7 @@ var POUVOIRS = (function () {
     // tient : le coup de trop le laisse a 1 PV, et rien ne l'abat jusqu'a la fin de la n-ieme manche apres celle-la ; une fois par combat, voir tenirBon dans regles.js
     oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +25 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
       inflige: (e, u, { c }) => (c.pv > u.pv ? 1.25 : 1) },
-    joyboy: { nom: 'Tambours de la libération', texte: 'À chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : tous les ennemis sont Sonnés et perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
+    joyboy: { nom: 'Tambours de la libération', texte: 'Chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : l\'attaquant est Sonné, les ennemis perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
       manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
     // --- ceux qui le deviennent

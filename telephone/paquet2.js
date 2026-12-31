@@ -441,7 +441,7 @@ var GENS_LEGENDES = {
   // --- Gouvernement, Egghead et savants
   stussy: { n: "Stussy", r: 2, role: "malin", k: "#ffe8b0", f: "opportuniste", w: "craintFeu", a: ["Tobu Shigan", "choc"], t: [["Morsure du sommeil", "lame", "sommeil"], ["Ailes de vampire", "souffle", "bond"]], s: ["Reine du quartier des plaisirs", { vol: 0.15 }],
     camp: "MADS, ancienne du CP0", alias: "Miss Buckingham Stussy, le clone", p: "Agent double, reine de la nuit et tout premier clone humain réussi. A gardé son secret plus de vingt ans.", v: "Oh, vous saignez du cou ? Quelle maladresse. Laissez-moi m'en occuper.", m: ["cartes", "Elle connaît un secret sur chaque port."] },
-  vegapunk: { n: "Vegapunk", r: 4, role: "soin", k: "#a0ffe0", f: "dosage", w: "craintLame", a: ["Soins de poche", "foudre", "soin"], t: [["Nano-soins", "foudre", "grandsoin"], ["Rayon pacifista", "feu", "rayon"]], s: ["Cinq cents ans d'avance", { soins: 1.15, elan: 1 }],
+  vegapunk: { n: "Vegapunk", r: 4, role: "soin", k: "#a0ffe0", f: "dosage", w: "craintLame", a: ["Soins de poche", "foudre", "soin12x2"], t: [["Nano-soins", "foudre", "grandsoin"], ["Rayon pacifista", "feu", "rayon"]], s: ["Cinq cents ans d'avance", { soins: 1.15, elan: 1 }],
     camp: "Savant, île d'Egghead", alias: "Le plus grand savant du monde", fruit: "Nomi Nomi no Mi", p: "Son cerveau ne cesse de grossir, alors il l'a mis dehors. Voulait donner de l'énergie gratuite au monde entier.", v: "Une petite expérience ! Rien de dangereux ! Enfin, statistiquement ! Tire la langue ?", m: ["infirmerie", "Il a inventé un remède ce matin. Il cherche la maladie."] },
   saturn: { n: "Saint Saturn", r: 4, role: "colosse", y: "ruse", k: "#a060d0", f: "phenix", w: "orgueil", a: ["Régénération du Doyen", "lame", "soin10x3"], t: [["Regard du doyen", "souffle", "ligne:brise"], ["Pluie de pattes", "lame", "deluge:affaibli"]],
     camp: "Cinq Doyens, Gouvernement mondial", alias: "Saint Jaygarcia Saturn", p: "Doyen chargé de la science et de la défense. Se change en bœuf-araignée et parle des gens comme d'insectes.", v: "As-tu déjà compté les fourmis sous ton pied ? Non. Moi non plus.", m: ["infirmerie", "Il note les résultats. On n'aime pas le mot « résultats »."] },
@@ -2229,6 +2229,12 @@ var POUVOIRS = (function () {
   const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du coup qu'il vient de lui porter
   /** La sentence de Garling : quand un ennemi vient de tomber, ou qu'un ennemi seul vient de perdre un quart de ses PV. */
   const condamner = (e, u, { ko, quart }, O) => (ko || quart ? adverses(e, u, O).reduce((s, c) => O.poser(O.poser(s, u, c.uid, 'affaibli'), u, c.uid, 'brise'), O.montrer(e, u)) : e);
+  /** La main du Bouddha : sous quelle part de ses PV elle se referme, ce qu'elle rend, et sa force, en attaques de base de Sengoku. Mesures : recherche/115-la-main-du-bouddha.md */
+  const MAIN = { seuil: 0.5, soin: 0.1, force: 0.5 };
+  function refermer(e, u, v, a, O) {
+    const garde = O.soigner(O.poser(e, u, v.uid, 'bouclier'), u, v.uid, assise(v) * MAIN.soin), f = enVie(garde, a.uid, O); if (!f) return garde;
+    const frappe = O.infliger(garde, u, f.uid, O.estimer(garde, u, f, 'attaque').montant * MAIN.force); return enVie(frappe, f.uid, O) ? O.pousser(frappe, v, f.uid, 1) : frappe;
+  }
   const LECTURE = 1.4; // ce que Katakuri gagne sur un ennemi dont il a lu le coup
   const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
@@ -2245,8 +2251,8 @@ var POUVOIRS = (function () {
       inflige: (e, u, { c }) => ((u.memo.vus || []).includes(c.uid) ? 1 : 1.35), apres: (e, u, { touches }, O) => retenir(e, u, { vus: [...new Set([...(u.memo.vus || []), ...touches])] }, O) },
     rayleigh: { nom: 'Deux ans de leçons', texte: 'À chacun de ses tours, l\'allié le plus proche apprend : Galvanisé, puis Protégé, puis Insaisissable, et on recommence.',
       tour: (e, u, x, O) => { const eleve = siens(e, u, O).sort(parDistance(u, O))[0], n = u.memo.lecon || 0; return eleve ? O.poser(O.montrer(retenir(e, u, { lecon: n + 1 }, O), u), u, eleve.uid, LECONS[n % LECONS.length]) : e; } },
-    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens, lui compris, passe sous 40 % de ses PV, il devient Protégé.',
-      allieTouche: (e, u, { c }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * 0.4 && !vus.includes(v.uid) ? O.poser(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v.uid, 'bouclier') : e; } },
+    sengoku: { nom: 'La main du Bouddha', texte: 'La première fois que chacun des siens passe sous 50 % de ses PV, il devient Protégé et en récupère 10 %. La main frappe l\'attaquant à mi-force et le repousse d\'une case.',
+      allieTouche: (e, u, { c, a }, O) => { const v = enVie(e, c.uid, O), vus = u.memo.vus || []; return v && v.pv < v.pvMax * MAIN.seuil && !vus.includes(v.uid) ? refermer(O.montrer(retenir(e, u, { vus: [...vus, v.uid] }, O), u), u, v, a, O) : e; } },
     akainu: { nom: 'Tout devient magma', texte: 'Sous chaque ennemi qu\'il frappe, le sol se change en braises. +25 % de dégâts sur ceux qui ont les pieds dedans.', inflige: (e, u, { c }, O) => (O.terrain(e, c.x, c.y) === 'piege' ? 1.25 : 1),
       apres: (e, u, { touches }, O) => { const l = touches.map((uid) => enVie(e, uid, O)).filter((c) => c && !O.terrain(e, c.x, c.y)); return l.length ? l.reduce((s, c) => O.poserSol(s, c.x, c.y, 'piege'), O.montrer(e, u)) : e; } },
     loki: { nom: 'L\'orage de Ragnir', texte: 'Tous les 3 coups portés, la foudre tombe sur tous les ennemis pour 30 % des dégâts du dernier coup.', compte: { nom: 'Orage', sur: 3 },
@@ -2329,7 +2335,7 @@ var POUVOIRS = (function () {
     // tient : le coup de trop le laisse a 1 PV, et rien ne l'abat jusqu'a la fin de la n-ieme manche apres celle-la ; une fois par combat, voir tenirBon dans regles.js
     oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +25 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
       inflige: (e, u, { c }) => (c.pv > u.pv ? 1.25 : 1) },
-    joyboy: { nom: 'Tambours de la libération', texte: 'À chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : tous les ennemis sont Sonnés et perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
+    joyboy: { nom: 'Tambours de la libération', texte: 'Chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : l\'attaquant est Sonné, les ennemis perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
       manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
     // --- ceux qui le deviennent
@@ -4842,7 +4848,7 @@ var PUISSANCE = (function () {
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
-    doflamingo: 0.95, vegapunk: 1, kuma: 1.02, zephyr: 1.25, katakuri: 0.97, beckman: 1.04,
+    doflamingo: 0.95, vegapunk: 0.9, kuma: 1.02, zephyr: 1.25, katakuri: 0.97, beckman: 1.04,
     king: 1.21, fujitora: 0.92, kizaru: 1.31, aokiji: 1.1, yamato: 1.2, shamrock: 0.92, gunko: 0.76, gaban: 1.3, bullet: 1.1, nusjuro: 1.38, warcury: 1.3, ju_peter: 1.08, saturn: 1.13,
     akainu: 1.45, sengoku: 1.3, garling: 1.26, shiki: 1.1, john: 0.9, mihawk: 1.26,
     rayleigh: 1.09, dragon: 0.99, loki: 1,
@@ -5410,7 +5416,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function repousser(e0, a, c, n) {
     const p = pousser(e0, a, c.uid, n), compte = c.camp === 'ennemi' && a.camp === 'joueur'; let e = p.etat;
     if (compte && p.choc) e = noter(e, 'chocs'); if (compte && p.plouf) e = noter(e, 'plongeons');
-    return { bu: 0, plouf: null, contre: null, ...p, ...retenir(e, c) };
+    return { bu: 0, plouf: null, contre: null, ...p, ...retenir(e, c, a.uid) };
   }
 
   /** Bousculade : c recule d'une case, rien de plus. */
@@ -5538,7 +5544,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** L'attaque simple de u deborde sur les voisins de sa cible c, pour une part des degats. */
   function eclabousser(e0, u, c, montant) {
     return vivants(e0, c.camp).filter((v) => v.uid !== c.uid && distance(v, c) === 1).reduce(({ etat, impacts }, v) => {
-      const part = Math.max(1, Math.round(montant * u.dons.eclat)), r = retenir(maj(etat, v.uid, { pv: Math.max(0, unite(etat, v.uid).pv - part) }), v);
+      const part = Math.max(1, Math.round(montant * u.dons.eclat)), r = retenir(maj(etat, v.uid, { pv: Math.max(0, unite(etat, v.uid).pv - part) }), v, u.uid);
       return { etat: r.etat, impacts: [...impacts, { uid: v.uid, montant: part, choc: 0, eclat: true, notes: [], allie: false, sauve: r.sauve, releve: r.releve, dechaine: r.dechaine, ko: unite(r.etat, v.uid).pv <= 0 }] };
     }, { etat: e0, impacts: [] });
   }
@@ -5591,11 +5597,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauve: true } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
   }
 
-  /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber, et tous ceux d'en face, sans bonus, sont Sonnes. */
-  function denouer(e, uid) {
+  /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber. Tous ceux d'en face perdent leurs bonus, et celui qui a frappe est Sonne. par : son uid, sinon celui dont c'est le tour. Sonner tout le monde lui donnait un tour gratuit ; mesures : recherche/114-joy-boy-et-vegapunk.md */
+  function denouer(e, uid, par = e.actif) {
     const c = unite(e, uid), lie = !vivant(c) && e.unites.find((v) => v.camp === c.camp && v.pouvoir && POUVOIRS.TOUS[v.pouvoir].noeud && !v.memo.noeud && (vivant(v) || v.uid === uid)); if (!lie) return e;
     const garde = maj(e, uid, { pv: 1 }), defait = montrer(maj(garde, lie.uid, { memo: { ...lie.memo, noeud: true } }), lie);
-    return vivants(defait).filter((v) => v.camp !== c.camp).reduce((s, v) => sonnerPourDeBon(OUTILS.oterBonus(s, v.uid), lie, v.uid), defait);
+    return vivants(defait).filter((v) => v.camp !== c.camp).reduce((s, v) => { const nu = OUTILS.oterBonus(s, v.uid); return v.uid === par ? sonnerPourDeBon(nu, lie, v.uid) : nu; }, defait);
   }
   /** Sonne quelqu'un, meme en plein dans son tour : sans un tour de plus, la fin de ce tour-la effacerait l'etat avant qu'il ne serve. */
   function sonnerPourDeBon(e, u, uid) {
@@ -5603,10 +5609,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   /** Evite un K.O. : celui qui sait se relever d'abord, puis le « dernier souffle » d'un combattant du joueur, qui garde 1 PV. */
-  function retenir(e0, c) {
+  function retenir(e0, c, par) {
     const passe = franchir(e0, c.uid, c.pv); if (passe.dechaine) return { ...passe, sauve: false };
     const { etat: e1, releve } = relever(e0, c.uid); if (releve) return { etat: e1, sauve: false, releve };
-    const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid);
+    const e = denouer(proteger(tenirBon(e1, c.uid), c.uid), c.uid, par);
     if (c.camp !== 'joueur' || e.sursis <= 0 || unite(e, c.uid).pv > 0) return { ...dechainer(e, c.uid), sauve: false };
     return { etat: maj({ ...e, sursis: e.sursis - 1 }, c.uid, { pv: 1 }), sauve: true };
   }
@@ -5622,7 +5628,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, a), { montant: base, notes } = estimer(e0, a, c, cle);
     const { ecart, sonne, graine } = hasard(e0);
     const plein = plafonner(c, Math.max(1, Math.round(base * precision * ecart))), garde = partager({ ...e0, graine }, a, c, plein), { montant } = garde;
-    const touche = retenir(maj(garde.etat, c.uid, { pv: Math.max(0, c.pv - montant), etats: t.efface ? B.sansType({ etats: etatsApresCoup(c) }, 'bonus') : etatsApresCoup(c) }), c), { pv } = unite(touche.etat, c.uid);
+    const touche = retenir(maj(garde.etat, c.uid, { pv: Math.max(0, c.pv - montant), etats: t.efface ? B.sansType({ etats: etatsApresCoup(c) }, 'bonus') : etatsApresCoup(c) }), c, a.uid), { pv } = unite(touche.etat, c.uid);
     let e = touche.etat, { sauve, releve, dechaine } = touche, suite = {}, pousse = { choc: 0, contre: null, plouf: null, bu: 0 };
     const suites = [], debout = pv > 0 && !releve && !dechaine;
     if (t.etat && debout && (t.etat !== 'sonne' || sonne)) { const p = poserEtat(e, a, c.uid, t.etat); e = p.etat; suite = p.suite; }
@@ -5699,7 +5705,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     /** leger : ne met jamais K.O. */
     infliger(e, u, uid, brut, leger) {
       const c = tenu(e, uid), montant = c ? Math.min(leger ? c.pv - 1 : Infinity, Math.max(1, Math.round(brut))) : 0; if (montant <= 0) return e;
-      const r = retenir(maj(e, uid, { pv: Math.max(0, c.pv - montant) }), c); return ajouter(r.etat, { uid, montant, ko: !vivant(unite(r.etat, uid)), releve: r.releve, dechaine: r.dechaine });
+      const r = retenir(maj(e, uid, { pv: Math.max(0, c.pv - montant) }), c, u.uid); return ajouter(r.etat, { uid, montant, ko: !vivant(unite(r.etat, uid)), releve: r.releve, dechaine: r.dechaine });
     },
     pousser(e, u, uid, n) { const c = tenu(e, uid); if (!c || B.possede(c, 'inebranlable')) return e; const r = repousser(e, unite(e, u.uid), c, n); return ajouter(r.etat, { uid, bouge: true, montant: r.choc || r.bu || 0, ko: !vivant(unite(r.etat, uid)) }); },
     attirer(e, u, uid, n) { const r = tirer(e, unite(e, u.uid), uid, n); return ajouter(r.etat, { uid, bouge: true, montant: r.bu || 0, ko: !vivant(unite(r.etat, uid)) }); },
