@@ -27,14 +27,14 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
       ['fleurs', 12, 40, 5, 2], ['fleurs', 60, 40, 5, 2], ['fleurs', 10, 4, 4, 2], ['fleurs', 61, 4, 4, 2], ['pre', 24, 44, 3, 2], ['pre', 48, 44, 3, 2],
     ],
     batiments: [
-      ...rangee('galerie_o', '4.2>sans_loi 5.2:etoile@savon 4.2>racines', { sorte: S, x: 14, y: 6, tons: TONS, portes: PORTES }), ...rangee('galerie_e', '4.3 5.2:lettre@photographe 4.2>parvis', { sorte: S, x: 45, y: 6, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('galerie_o', '4.2 5.2:etoile@savon 4.2', { sorte: S, x: 14, y: 6, tons: TONS, portes: PORTES }), ...rangee('galerie_e', '4.3 5.2:lettre@photographe', { sorte: S, x: 45, y: 6, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('fond_o', '4.3 4.2 4.3', { sorte: S, x: 16, y: 3, tons: TONS, loin: true, decale: 1 }), ...rangee('fond_e', '4.3 4.2 4.3', { sorte: S, x: 44, y: 3, tons: TONS, loin: true, decale: 3 }),
-      ...rangee('rue_o', '4.2@chapelier 5.3:cle@hotel 4.2>bosquet13 4.1@confiseur', { sorte: S, x: 10, y: 18, tons: TONS, decale: 1, portes: PORTES }), ...rangee('rue_e', '4.1@horloger 4.2>parc 5.3@disquaire 4.2', { sorte: S, x: 45, y: 18, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('rue_o', '4.2@chapelier 5.3:cle@hotel 4.2 4.1@confiseur', { sorte: S, x: 10, y: 18, tons: TONS, decale: 1, portes: PORTES }), ...rangee('rue_e', '4.1@horloger 4.2 5.3@disquaire 4.2', { sorte: S, x: 45, y: 18, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('ouest', '4.2@botaniste 6.2:goutte@resine 4.1@velos', { sorte: S, x: 5, y: 28, tons: TONS, portes: PORTES }), ...rangee('est', '4.1@pension 6.2:chope@trois_bulles 4.2@couple', { sorte: S, x: 53, y: 28, tons: TONS, decale: 3, portes: PORTES }),
     ],
     choses: [chose('plan_ville', 'panneau', 32, 43, 'Lire le plan de la ville'), chose('galerie_30', 'galerie_sabaody', 28, 4, 'Regarder la galerie', { l: 16, p: 4, fige: true, acces: { dx: 8, dy: 4 } }), chose('roue_ville', 'grande_roue', 55, 39, 'Regarder la grande roue', { l: 9, p: 3, fige: true, acces: { dx: 4, dy: 3 } })],
     meubles: [
-      ...[[8, 1, 33], [57, 1, 31], [3, 15, 34], [62, 15, 35], [1, 23, 36], [64, 23, 38]].map(([x, y, teinte]) => ({ meuble: 'yarukiman', x, y, l: 7, p: 4, teinte })),
+      ...[[8, 1, 33], [57, 1, 31], [1, 2, 34], [64, 2, 35], [1, 23, 36], [64, 23, 38]].map(([x, y, teinte]) => ({ meuble: 'yarukiman', x, y, l: 7, p: 4, teinte })),
       pont(33, 25, 6, 4, 'ns'), pont(33, 36, 6, 3, 'ns'), pont(33, 46, 6, 3, 'ns'), pont(23, 30, 5, 3, 'eo'), pont(45, 30, 5, 3, 'eo'),
       ...garnir('bulles', 'stand 13 11 3 2 4|terrasse 17 11 3 2 0|stand 21 11 3 2 9|terrasse 25 11 3 2 1|terrasse 44 11 3 2 2|stand 48 11 3 2 7|terrasse 52 11 3 2 3|stand 56 11 3 2 0',
         'stand 12 15 3 2 2|terrasse 16 15 3 2 1|stand 20 15 3 2 8|kiosque 25 15 4 3 0|kiosque 43 15 4 3 2|stand 49 15 3 2 5|terrasse 53 15 3 2 0|stand 57 15 3 2 6',
@@ -71,14 +71,14 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
     portes: {
-      bosquet13: { nom: 'Bosquet 13', vue: 'mangrove' },
-      parc: { nom: 'Sabaody Park', vue: 'roue', ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
-      sans_loi: { nom: 'Zone sans loi', vue: 'sans_loi', ferme: 'Un pont de racines vers la zone sans loi. Le numéro du bosquet a été gratté. Avant d\'y aller, il te faudrait les conseils de quelqu\'un du coin.' },
-      racines: { nom: 'Bosquet 27', vue: 'racines', ferme: 'Des racines à perte de vue, vers le bosquet 27. Sans carte, on s\'y perdrait trois jours.' },
-      parvis: { nom: 'Bosquet 1', vue: 'parvis', ferme: 'Le chemin du bosquet 1. Des gardes en costume. « Sur invitation. » Derrière eux, on entend des enchères.' },
+      bosquet13: { nom: 'Bosquet 13', vue: 'mangrove', bord: ['ouest', 30, 0, { pont: true }] },
+      parc: { nom: 'Sabaody Park', vue: 'roue', bord: ['est', 30, 0, { pont: true }], ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
+      sans_loi: { nom: 'Zone sans loi', vue: 'sans_loi', bord: ['ouest', 8, 2, { long: 9, pont: true }], ferme: 'Un pont de racines vers la zone sans loi. Le numéro du bosquet a été gratté. Avant d\'y aller, il te faudrait les conseils de quelqu\'un du coin.' },
+      racines: { nom: 'Bosquet 27', vue: 'racines', bord: ['est', 8, 2, { long: 9, pont: true }], ferme: 'Des racines à perte de vue, vers le bosquet 27. Sans carte, on s\'y perdrait trois jours.' },
+      parvis: { nom: 'Bosquet 1', porte: { x: 55, y: 5, modele: 'portail_racines', ecriteau: 'Bosquet 1' }, invite: 'Aller au bosquet 1', ferme: 'Le chemin du bosquet 1. Des gardes en costume. « Sur invitation. » Derrière eux, on entend des enchères.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'AU MILIEU : à gauche le bosquet 13, à droite la navette du parc. TOUT EN HAUT : à gauche la zone sans loi et le bosquet 27, à droite le bosquet 1.', galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
+    pancartes: { plan_ville: 'AU BOUT DES ÎLOTS : à gauche le bosquet 13, à droite le parc. AU BOUT DE LA RUE DU HAUT : à gauche la zone sans loi, à droite le bosquet 27. Derrière la galerie : le bosquet 1.', galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_AMBRELUNE;

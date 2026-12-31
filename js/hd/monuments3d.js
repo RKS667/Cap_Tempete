@@ -27,7 +27,7 @@ var MONUMENTS3D = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
   /** Un mot, en grosses lettres. force : sa lumiere a lui, pour se lire a l'ombre. */
   const mot = (texte, l, h, { fond = '#f4ecd8', encre = '#3a2420', bord = '#a87430', force = 0 } = {}) => ecriteau('mot' + texte, l, h, (c) => { const L = Math.round(l * 40), H = Math.round(h * 40); c.fillStyle = bord; c.fillRect(0, 0, L, H); c.fillStyle = fond; c.fillRect(2, 2, L - 4, H - 4); c.fillStyle = encre; c.font = `bold ${Math.round(H * 0.72)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texte, L / 2, H / 2 + 1, L - 8); }, force);
   /** Ou s'accroche le nom d'une ville sur sa porte : largeur, hauteur, a quelle hauteur et de combien en avant, en cases. */
-  const PLAQUES = { portique: [2.5, 0.56, 2.06, 0.16], porte_dress: [2.3, 0.56, 2.4, 0.46], porte_cake: [3.1, 0.62, 2.3, 0.34], porte_elb: [2.2, 0.66, 3.2, 0.46], portail_ryugu: [3.1, 0.6, 2.06, 0.36], porte_wano: [3.3, 0.66, 2.74, 0.98] };
+  const PLAQUES = { portique: [2.5, 0.56, 2.06, 0.16], porte_dress: [2.3, 0.56, 2.4, 0.46], porte_cake: [3.1, 0.62, 2.3, 0.34], porte_elb: [2.2, 0.66, 3.2, 0.46], portail_ryugu: [3.1, 0.6, 2.06, 0.36], porte_wano: [3.3, 0.66, 2.74, 0.98], portail_racines: [2.3, 0.54, 2.2, 0.3], chateau_fleurs: [3.3, 0.56, 1.5, 4.9] };
   /** Cloue sur la porte d'une ville une planche a son nom (o.ecriteau). Les autres portes restent comme elles sont. */
   function nommer(g, o) {
     if (!o.ecriteau) return g; const place = PLAQUES[o.modele]; if (!place) throw new Error('Porte sans place pour un nom : ' + o.modele);

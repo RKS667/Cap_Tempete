@@ -10331,8 +10331,8 @@ var PLANS = (function (R) {
     if (legende[c]) return { lettre: c, ...legende[c], cle: n > 1 ? legende[c].cle + n : legende[c].cle }; if (!GENRES[c]) return null;
     const o = { cle: c + n, lettre: c, genre: GENRES[c] }; return STYLES[c] ? { ...o, style: STYLES[c] } : rencontres[c] ? { ...o, role: rencontres[c] } : o;
   }
-  /** La porte d'un batiment. entree : le chemin qui passe sous un porche (js/iles/cadastre.js). */
-  const porteDe = (b) => (b.entree ? { lettre: 'porte', ...b.entree } : { lettre: 'porte', genre: 'porte', cle: 'porte_' + b.cle, x: b.x + b.porte, y: b.y + b.p - 1, vers: b.vers || null, ...(b.serrure ? { serrure: b.serrure } : {}), ...(b.ferme ? { ferme: b.ferme, ...(b.vers ? {} : { invite: 'Frapper' }) } : {}) });
+  const porteDe = (b) => ({ lettre: 'porte', genre: 'porte', cle: 'porte_' + b.cle, x: b.x + b.porte, y: b.y + b.p - 1, vers: b.vers || null, ...(b.serrure ? { serrure: b.serrure } : {}), ...(b.ferme ? { ferme: b.ferme, ...(b.vers ? {} : { invite: 'Frapper' }) } : {}) });
+  const DU_PASSAGE = ['chemin', 'si', 'note', 'double', 'serrure', 'ferme', 'devant']; // ce qu'un passage garde de sa fiche. devant : ou l'on se retrouve en revenant par la
   const casesDe = ({ x, y, l = 1, h = 1 }) => Array.from({ length: l * h }, (_, i) => ({ x: x + i % l, y: y + Math.floor(i / l) }));
   const grand = (o) => (o.l || 1) > 1 || (o.p || 1) > 1;
   /** Premiere case a pied sec a cote du bateau, s'il y en a un. */
@@ -10345,7 +10345,7 @@ var PLANS = (function (R) {
       if (legende[c] && legende[c].meuble) { meubles.push({ ...legende[c], x, y }); return; } if (!legende[c] && !GENRES[c]) return;
       compte[c] = (compte[c] || 0) + 1; objets.push({ ...nommer(c, compte[c], legende, rencontres), x, y });
     }));
-    objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...(q.chemin ? { chemin: q.chemin } : {}), ...(q.si ? { si: q.si } : {}), ...(q.note ? { note: q.note } : {}) }))); batiments.filter((b) => b.porte !== undefined && !b.muette).forEach((b) => objets.push(porteDe(b)));
+    objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...Object.fromEntries(DU_PASSAGE.filter((k) => q[k]).map((k) => [k, q[k]])) }))); batiments.filter((b) => b.porte !== undefined && !b.muette).forEach((b) => objets.push(porteDe(b)));
     // seuil : la colonne d'un portail par ou l'on passe.
     const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p }).filter((c) => m.seuil === undefined || c.x !== m.x + m.seuil)), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
     const depart = departDe(plan, objets); if (accueil) objets.push({ lettre: 'repere', genre: 'repere', cle: accueil, ...depart }); // la scene qui se joue toute seule en arrivant

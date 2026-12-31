@@ -19,7 +19,7 @@ var GRAND_LINE10 = (function () {
     choses: [
       jeu('vanne1', 'robinet_cake', 20, 25, 'Tourner le robinet', { teinte: '#d83c54' }), jeu('vanne2', 'robinet_cake', 26, 25, 'Tourner le robinet', { teinte: '#5c3c9c' }), jeu('vanne3', 'robinet_cake', 17, 19, 'Tourner le robinet', { teinte: '#ecac3c' }), jeu('vanne4', 'robinet_cake', 29, 19, 'Tourner le robinet', { teinte: '#58ac64' }), jeu('vanne5', 'robinet_cake', 25, 14, 'Tourner le robinet', { teinte: '#f0a8c0' }), jeu('coq', 'girouette_cake', 23, 17, 'Prendre le coq en sucre'),
       ...Object.entries(TRAVEES).flatMap(([groupe, l]) => l.map(([x, y, sens], i) => ({ cle: groupe + i, genre: 'chose', modele: 'travee_cake', x, y, jeu: 'travee', groupe, invite: 'Regarder la gaufrette', ...(sens ? { sens } : {}) }))),
-      { cle: 'macaron', genre: 'chose', fige: true, modele: 'douceur', teinte: 1, x: 36, y: 28, invite: 'Regarder le macaron' }, { cle: 'canne', genre: 'chose', fige: true, modele: 'sucre_orge', x: 9, y: 28, invite: 'Regarder le sucre d\'orge' }, decor('sucette_a', 'sucette', 20, 3, 1, 1), decor('sucette_b', 'sucette', 26, 3, 1, 1, { teinte: 2 }),
+      { cle: 'macaron', genre: 'chose', fige: true, modele: 'douceur', teinte: 1, x: 36, y: 28, invite: 'Regarder le macaron' }, { cle: 'canne', genre: 'chose', fige: true, modele: 'sucre_orge', x: 9, y: 28, invite: 'Regarder le sucre d\'orge' }, decor('sucette_a', 'sucette', 20, 1, 1, 1), decor('sucette_b', 'sucette', 25, 1, 1, 1, { teinte: 2 }),
     ],
     meubles: [{ meuble: 'caisses', x: 20, y: 30 }],
     gens: { biscotte: { nom: 'Biscotte, passeur de gaufrettes', id: 'v_cake_biscotte', ou: [25, 27], sens: -1 } },

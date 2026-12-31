@@ -200,7 +200,7 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
   }
   /** Le corps d'un grand batiment dans le style d'une ville : ses murs, ses fenetres, sa porte. o : { sorte, l, p, taille, ton, porte } ; il a la largeur et la profondeur exactes qu'on lui donne. */
   const corpsDe = ({ sorte, l, p, taille = 1, ton = 0, porte }) => { const s = STYLES[sorte]; return corps(s, { s, sorte, l, p, L: l, P: p, h: HAUT + (taille - 1) * ETAGE, ton, taille, porte }); }, hauteurDe = (taille) => HAUT + (taille - 1) * ETAGE;
-  /** Un etage et son toit, a poser sur un porche (js/hd/porches3d.js). DEMI : un seul rang de fenetres, et ses propres images. */
+  /** Un etage et son toit, a poser sur un panneau de sortie (js/hd/sorties3d.js). DEMI : un seul rang de fenetres, et ses propres images. */
   const DEMI = 0.5, dessusDe = ({ sorte, l, p, ton, h }) => { const s = STYLES[sorte], o = { s, sorte, l, p, L: l - 0.14, P: p - 0.3, h, x: 0, z: (p - 0.3) / 2, cote: 1, ton, taille: DEMI }; return groupe(corps(s, o), toit(s, o)); };
   const styleDe = (sorte) => { if (!STYLES[sorte]) throw new Error('Style de maison inconnu : ' + sorte); return STYLES[sorte]; };
   return { logis, corpsDe, hauteurDe, dessusDe, styleDe, arcature, surface, MATIERES, ORNES, DESSINS, anneaux, longueur, clochette, enLigne, fanion, courge, jarre, oiselet, MODELES: { logis } };

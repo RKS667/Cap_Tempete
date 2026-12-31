@@ -139,7 +139,7 @@ var BOURG_LANTERNE = (function (PLUME) {
     choses: [chose('avis', 'mur_avis', 22, 11, 'Lire les avis', { l: 2 })],
     histoire: {
       nom: 'La ville du début et de la fin', bilan: 'Un éclair, un inconnu dans le vent, et cinq rêves sur un tonneau. Grand Line est droit devant.', etapes: [
-        { fin: ['place_vue'], texte: 'Va voir l\'échafaud où Roger est mort, en ville. C\'est la première porte à gauche.', ou: 'echafaud' }, { fin: ['sabre_essaye'], texte: 'L\'échafaud est gardé. En attendant, va à l\'armurerie d\'Ipponmatsu, au port, en haut des marches.', ou: 'ipponmatsu' }, { fin: ['smoker_vu'], texte: 'Remonte sur la place. Le capitaine Smoker te surveille : va le voir.', ou: 'smoker' },
+        { fin: ['place_vue'], texte: 'Va voir l\'échafaud où Roger est mort, en ville. C\'est au bout de la rue, à gauche.', ou: 'echafaud' }, { fin: ['sabre_essaye'], texte: 'L\'échafaud est gardé. En attendant, va à l\'armurerie d\'Ipponmatsu, au port, en haut des marches.', ou: 'ipponmatsu' }, { fin: ['smoker_vu'], texte: 'Remonte sur la place. Le capitaine Smoker te surveille : va le voir.', ou: 'smoker' },
         { fin: ['echafaud_vu'], texte: 'Plus personne ne garde l\'échafaud. Monte voir ce que Roger a vu.', ou: 'echafaud' }, { fin: ['cirque_battu'], texte: 'Buggy et Alvida barrent la place. Bats-les.', ou: 'cirque' }, { fin: ['tashigi_battue'], texte: 'Smoker veut t\'empêcher de partir. Cours au vieux quai, à l\'est de la place.', ou: 'tashigi_quai' },
         { fin: [APRES], texte: 'Smoker est en fumée : tes coups le traversent. Tiens bon jusqu\'au bout.', ou: 'G1' }, { fin: ['depart'], texte: 'Le port est ouvert. Saute à bord du Merry, au bout du quai !', ou: 'merry' }],
     },

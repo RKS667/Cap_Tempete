@@ -152,10 +152,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const venuesDe = (p) => p.escale.venues || {};
   /** Ou mene une porte ou une sortie : une sortie ramene par ou l'on est venu. */
   const sortieDe = (p, o) => (o.genre === 'passage' && venuesDe(p)[o.chemin]) || o.vers;
-  function venuesApres(p, o) { const { [o.chemin]: _, ...reste } = venuesDe(p); return o.double ? { ...reste, [o.chemin]: { zone: zoneDe(p), x: o.x, y: o.y + 1 } } : reste; }
+  function venuesApres(p, o) { const { [o.chemin]: _, ...reste } = venuesDe(p); return o.double ? { ...reste, [o.chemin]: { zone: zoneDe(p), ...(o.devant || { x: o.x, y: o.y + 1 }) } } : reste; }
   /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
   function franchir(p, o) {
-    const { note } = o; if (!present(p, o)) return p; const vers = sortieDe(p, o), pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues, ...escale } = q.escale, suite = venuesApres(p, o);
+    const { note } = o; if (!present(p, o) || close(p, o)) return p; const vers = sortieDe(p, o), pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues, ...escale } = q.escale, suite = venuesApres(p, o);
     return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos, ...(Object.keys(suite).length ? { venues: suite } : {}) } };
   }
 
@@ -384,7 +384,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
 
   const SORTIES = ['passage', 'porte', 'bateau'];
   /** Un lieu redessine a pu refermer un mur autour du capitaine : plus de chemin vers l'entree, ni vers aucune sortie. */
-  const enferme = (p) => { const { pos, entree } = p.escale || {}; return Boolean(entree) && !chemin(p, pos, entree) && !ici(p).objets.some((o) => SORTIES.includes(o.genre) && cheminVers(p, pos, o)); };
+  const enferme = (p) => { const { pos, entree } = p.escale || {}; return Boolean(entree) && !chemin(p, pos, entree) && !ici(p).objets.some((o) => SORTIES.includes(o.genre) && !(o.vers && close(p, o)) && cheminVers(p, pos, o)); };
   /** Une partie que l'on rouvre. Si quelque chose a pousse sous les pieds du capitaine ou autour de lui depuis, il repart de l'entree du lieu, sans rien perdre de sa visite ; si l'escale ne veut plus rien dire, il retrouve la carte. */
   function retrouver(p) {
     if (valide(p) && !enferme(p)) return p; const e = p.escale; if (!P.ile(e.ile) || !zoneConnue(e)) return quitter(p);

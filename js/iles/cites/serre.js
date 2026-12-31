@@ -28,8 +28,8 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
       rosace(36, 28, 3.2), rosace(36, 16, 2.6),
     ],
     batiments: [
-      ...rangee('quai_o', '5.2:poisson@loueuse 4.2>gare 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2>dock', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.2>ferraille 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('mi_o', '5.3 4.2@dentiste 6.2>cap', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '5.2:poisson@loueuse 4.2 6.2:chope@marmite', { sorte: S, x: 5, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_m', '4.2@eclusier 5.1:oeil@masques', { sorte: S, x: 24, y: 34, tons: TONS, decale: 3, portes: PORTES }), ...rangee('quai_n', '5.1:roue@tonnelier 4.2', { sorte: S, x: 39, y: 34, tons: TONS, decale: 2, portes: PORTES }), ...rangee('quai_e', '6.2:marteau@compagnon 4.2 5.2:fil@voilier', { sorte: S, x: 52, y: 34, tons: TONS, decale: 1, portes: PORTES }),
+      ...rangee('mi_o', '5.3 4.2@dentiste 6.2', { sorte: S, x: 5, y: 20, tons: TONS, decale: 2, portes: PORTES }), ...rangee('mi_m', '3.2 4.3@chanteuse', { sorte: S, x: 24, y: 20, tons: TONS, portes: PORTES }), ...rangee('mi_n', '4.3@pianiste 3.2', { sorte: S, x: 41, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('mi_e', '6.3:goutte@embruns 4.2 5.3', { sorte: S, x: 52, y: 20, tons: TONS, decale: 1, portes: PORTES }),
       ...rangee('haut_o', '4.3 5.2:plume@architecte 4.3', { sorte: S, x: 13, y: 12, tons: TONS, portes: PORTES }), ...rangee('haut_e', '4.3 5.2@retraite 4.3', { sorte: S, x: 46, y: 12, tons: TONS, decale: 2, portes: PORTES }),
       ...[[9, '4.2 4.3 5.2 4.2 4.3'], [6, '5.2 4.2 4.3 4.2 4.2'], [3, '4.2 5.2 4.2 4.3 4.2'], [1, '5.2 4.1 4.2 4.1 4.2']].flatMap(([y, texte], i) => [...rangee('gradin_o' + i, texte, { sorte: S, x: 5, y, tons: TONS, loin: true, decale: i }), ...rangee('gradin_e' + i, texte, { sorte: S, x: 46, y, tons: TONS, loin: true, decale: i + 2 })]),
       ...[1, 5, 9, 13, 17, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, '4.2', { sorte: S, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '4.2', { sorte: S, x: 67, y, tons: TONS, loin: true, decale: i + 1 })]),
@@ -74,13 +74,13 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      cap: { nom: 'Le cap', vue: 'mer' },
-      dock: { nom: 'Chantier n°1', vue: 'grues' },
-      ferraille: { nom: 'Chez Franky', vue: 'rouille', ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
-      gare: { nom: 'Blue Station', vue: 'rails' },
+      cap: { nom: 'Le cap', vue: 'mer', bord: ['ouest', 26, 2, { long: 5, creuse: 8 }] },
+      dock: { nom: 'Chantier n°1', vue: 'grues', bord: ['est', 37, 0, { long: 5, creuse: 2 }] },
+      ferraille: { nom: 'Chez Franky', vue: 'rouille', bord: ['est', 46, 0, { long: 5 }], ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },
+      gare: { nom: 'Blue Station', vue: 'rails', bord: ['ouest', 37, 0, { long: 5, creuse: 2 }] },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'SUR CE QUAI : à gauche la gare, à droite le chantier n°1, puis les Franky. À L\'ÉTAGE, à gauche : le cap. TOUT EN HAUT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
+    pancartes: { plan_ville: 'SUR CE QUAI, à droite : les Franky. SUR LE QUAI D\'EN FACE : à gauche la gare, à droite le chantier n°1. À L\'ÉTAGE, à gauche : le cap. TOUT EN HAUT : la grande fontaine. L\'eau monte à minuit.', grande_fontaine: 'La grande fontaine de Water Seven. L\'eau monte de la mer, on ne sait pas comment, et redescend par toutes les rues. Sur le bord, des mots gravés : « Rien ne coule, ici. Tout circule. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_SERRE;

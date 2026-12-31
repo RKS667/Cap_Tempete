@@ -26,8 +26,8 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
     batiments: [
       ...rangee('quai_o', '4.2@capitainerie 4.1:poisson', { sorte: S, x: 6, y: 34, tons: TONS, portes: PORTES }), ...rangee('quai_o2', '5.2:chope@cafetier 5.1 6.2:goutte@parfumerie', { sorte: S, x: 17, y: 34, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('quai_e', '6.2:feuille@datterie 5.1 5.2:roue@tapissier', { sorte: S, x: 39, y: 34, tons: TONS, decale: 5, portes: PORTES }), ...rangee('quai_e2', '4.1:ancre 4.2@barbier', { sorte: S, x: 58, y: 34, tons: TONS, decale: 1, portes: PORTES }),
-      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.2>erumalu 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.2>yuba 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
-      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2>rainbase', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2>route_royale 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
+      ...rangee('bazar_o', '5.2* 4.3 5.2*:graine@epicier 4.2 5.2*:fil@dunes', { sorte: S, autre: D, x: 5, y: 20, tons: TONS, decale: 3, portes: PORTES }), ...rangee('bazar_e', '5.2*:cle@luthier 4.2 5.2*@potier 4.3@veilleur 5.2*', { sorte: S, autre: D, x: 44, y: 20, tons: TONS, portes: PORTES }),
+      ...rangee('haut_o', '4.3 5.2*:oeil@astrologue 4.3 5.2', { sorte: S, autre: D, x: 5, y: 12, tons: TONS, decale: 1, portes: PORTES }), ...rangee('haut_e', '5.2 4.3 5.2*:plume@ecrivaine 4.3', { sorte: S, autre: D, x: 49, y: 12, tons: TONS, decale: 4, portes: PORTES }),
       ...rangee('fond_o', '5.3 4.2* 5.3 4.2*', { sorte: S, autre: D, x: 5, y: 2, tons: TONS, loin: true }), ...rangee('fond_e', '4.2* 5.3 4.2* 5.3', { sorte: S, autre: D, x: 49, y: 2, tons: TONS, loin: true, decale: 3 }),
       ...[6, 11, 16, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, i % 2 ? '4.3' : '4.2*', { sorte: S, autre: D, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, i % 2 ? '4.2*' : '4.3', { sorte: S, autre: D, x: 67, y, tons: TONS, loin: true, decale: i + 3 })]),
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
@@ -43,7 +43,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
         'palmier_bac 28 22 1 1 0|palmier_bac 43 22 1 1 1|palmier_bac 30 31 1 1 2|palmier_bac 41 31 1 1 0|parterre 26 11 4 1 1|parterre 42 11 4 1 0|parterre 26 14 4 1 2|parterre 42 14 4 1 1|palmier_bac 30 9 1 1 1|palmier_bac 41 9 1 1 2|palmier_bac 30 17 1 1 0|palmier_bac 41 17 1 1 1',
         'terrasse 19 37 3 2 0|terrasse 25 40 3 2 1|terrasse 44 40 3 2 2|stand 6 40 3 2 1|stand 62 40 3 2 1|guirlande 30 36 12 1 0|parterre 7 17 4 1 0|parterre 60 17 4 1 1|terrasse 14 17 3 2 3|terrasse 53 17 3 2 0'),
       ...garnir(undefined, 'grand_palmier 11 40|grand_palmier 60 40',
-        'jarre 17 33|jarre 5 27|jarre 6 31|jarre 65 31|jarre 65 23|caisses 16 40|tonneau 17 40 1 1 1|cordages 21 41|caisses 54 40|tonneau 55 40 1 1 0|cordages 50 41|caisses 34 45|tonneau 38 46 1 1 1|cordages 33 47|sacs 9 41|sacs 48 41',
+        'jarre 17 33|jarre 6 23|jarre 6 31|jarre 65 31|jarre 65 23|caisses 16 40|tonneau 17 40 1 1 1|cordages 21 41|caisses 54 40|tonneau 55 40 1 1 0|cordages 50 41|caisses 34 45|tonneau 38 46 1 1 1|cordages 33 47|sacs 9 41|sacs 48 41',
         'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 13 15 2 1 1 desert|badauds 57 15 2 1 2 desert')],
   };
 
@@ -70,13 +70,13 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      erumalu: { nom: 'Erumalu', vue: 'ruines', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
-      yuba: { nom: 'Yuba', vue: 'dunes', invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
-      rainbase: { nom: 'Rainbase', vue: 'casino', invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
-      route_royale: { nom: 'Alubarna', vue: 'desert', invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
+      erumalu: { nom: 'Erumalu', vue: 'ruines', bord: ['ouest', 26, 2, { long: 5, creuse: 9 }], ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
+      yuba: { nom: 'Yuba', vue: 'dunes', bord: ['est', 26, 2, { long: 5, creuse: 9 }], ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
+      rainbase: { nom: 'Rainbase', vue: 'casino', bord: ['ouest', 15, 4, { long: 5, creuse: 2 }], ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
+      route_royale: { nom: 'Alubarna', vue: 'desert', bord: ['est', 15, 4, { long: 5, creuse: 2 }], ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'SUR LE QUAI : à manger et des parfums. RUE DU BAZAR : à gauche Erumalu, à droite Yuba. EN HAUT DES MARCHES : à gauche Rainbase, à droite Alubarna, la capitale.', palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },
+    pancartes: { plan_ville: 'SUR LE QUAI : à manger et des parfums. AU BOUT DE LA RUE DU BAZAR : à gauche Erumalu, à droite Yuba. AU BOUT DE LA RUE DU HAUT : à gauche Rainbase, à droite Alubarna, la capitale.', palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_SABLIER;

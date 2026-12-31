@@ -27,8 +27,8 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
       rosace(36, 25, 2.6), rosace(36, 10, 2.2),
     ],
     batiments: [
-      ...rangee('haut_o', '5.1 4.2:goutte@perle 4.2>foret 5.2@chorale', { sorte: S, x: 12, y: 8, tons: TONS, portes: PORTES }), ...rangee('haut_e', '5.2:livre@archiviste 4.2>palais 5.2@tailleur 4.1@dormeur', { sorte: S, x: 42, y: 8, tons: TONS, decale: 2, portes: PORTES }),
-      ...rangee('mi_o', '4.1@ecole 4.2 5.1:chope@algue 4.2>corail', { sorte: S, x: 12, y: 16, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.2>place 5.1:marteau@dojo 4.2 4.1@bulleur', { sorte: S, x: 43, y: 16, tons: TONS, decale: 3, portes: PORTES }),
+      ...rangee('haut_o', '5.1 4.2:goutte@perle 4.2 5.2@chorale', { sorte: S, x: 12, y: 8, tons: TONS, portes: PORTES }), ...rangee('haut_e', '5.2:livre@archiviste 4.2 5.2@tailleur 4.1@dormeur', { sorte: S, x: 42, y: 8, tons: TONS, decale: 2, portes: PORTES }),
+      ...rangee('mi_o', '4.1@ecole 4.2 5.1:chope@algue 4.2', { sorte: S, x: 12, y: 16, tons: TONS, decale: 1, portes: PORTES }), ...rangee('mi_e', '4.2 5.1:marteau@dojo 4.2 4.1@bulleur', { sorte: S, x: 43, y: 16, tons: TONS, decale: 3, portes: PORTES }),
       ...rangee('ouest', '5.1@mere', { sorte: S, x: 2, y: 25, tons: TONS, portes: PORTES }), ...rangee('ouest_b', '5.1@pecheur', { sorte: S, x: 2, y: 32, tons: TONS, decale: 2, portes: PORTES }), ...rangee('est', '5.1:oeil@cartomancienne', { sorte: S, x: 65, y: 25, tons: TONS, decale: 1, portes: PORTES }), ...rangee('est_b', '5.1', { sorte: S, x: 65, y: 32, tons: TONS, decale: 3 }),
       ...rangee('fond_o', '4.2 5.3 4.2', { sorte: S, x: 16, y: 4, tons: TONS, loin: true, decale: 2 }), ...rangee('fond_e', '4.2 5.3 4.2 4.3', { sorte: S, x: 43, y: 4, tons: TONS, loin: true }),
       ...[5, 14].flatMap((y, i) => [...rangee('bord_o' + i, '4.2', { sorte: S, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, '4.2', { sorte: S, x: 67, y, tons: TONS, loin: true, decale: i + 1 })]),
@@ -36,13 +36,13 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
     choses: [chose('plan_ville', 'panneau', 32, 44, 'Lire le plan de la ville'), chose('tour_conque', 'tour_conque', 31, 2, 'Regarder la tour-conque', { l: 10, p: 6, fige: true, acces: { dx: 5, dy: 6 } }), chose('fabrique', 'fabrique_bonbons', 3, 5, 'Regarder la fabrique', { l: 9, p: 4, fige: true, acces: { dx: 4, dy: 4 } })],
     meubles: [{ meuble: 'arche_corail', x: 31, y: 24, l: 10, p: 2, teinte: 0, creux: true }, { meuble: 'arche_corail', x: 31, y: 46, l: 10, p: 2, teinte: 2, creux: true }, { meuble: 'parapets', x: 34, y: 28, l: 4, p: 10, sens: 'ns', taille: 1, sorte: 'corail', creux: true },
       { meuble: 'poisson_taxi', x: 28, y: 31, l: 3, teinte: 0 }, { meuble: 'poisson_taxi', x: 40, y: 34, l: 3, teinte: 1 }, { meuble: 'poisson_taxi', x: 14, y: 23, l: 3, teinte: 2 }, { meuble: 'racine_eve', x: 60, y: 3, l: 4, p: 2, teinte: 1 },
-      ...garnir(undefined, 'corail_ville 29 14 2 2 0|corail_ville 41 14 2 2 1|corail_ville 31 20 2 2 2|corail_ville 39 20 2 2 3|corail_ville 23 25 2 2 0|corail_ville 47 25 2 2 1|corail_ville 14 30 2 2 3|corail_ville 57 30 2 2 0|corail_ville 16 26 2 2 1|corail_ville 55 25 2 2 2|corail_ville 24 42 2 2 1|corail_ville 46 42 2 2 2|corail_ville 11 24 2 2 1|corail_ville 59 24 2 2 2|corail_ville 9 11 2 2 0|corail_ville 61 10 2 2 3',
+      ...garnir(undefined, 'corail_ville 29 14 2 2 0|corail_ville 41 14 2 2 1|corail_ville 31 20 2 2 2|corail_ville 39 20 2 2 3|corail_ville 23 25 2 2 0|corail_ville 47 25 2 2 1|corail_ville 14 30 2 2 3|corail_ville 57 30 2 2 0|corail_ville 16 26 2 2 1|corail_ville 55 25 2 2 2|corail_ville 24 42 2 2 1|corail_ville 46 42 2 2 2|corail_ville 11 24 2 2 1|corail_ville 59 24 2 2 2|corail_ville 9 13 2 2 0|corail_ville 61 13 2 2 3',
         'corail_geant 3 42 4 2 0|corail_geant 13 45 4 2 1|corail_geant 55 45 4 2 0|corail_geant 65 42 4 2 1|coquillage 27 28 1 1 0|coquillage 44 38 1 1 1|anemone 27 37 1 1 0|anemone 44 29 1 1 1|anemone 19 42 1 1 2|anemone 52 42 1 1 0|algue 9 39 1 1 0|algue 62 39 1 1 1|algue 5 38 1 1 1|algue 66 38 1 1 0|conque_chant 33 44 1 1 0|coquillage 38 44 1 1 2'),
       ...garnir('corail', 'garde_corps 12 12 5 1|garde_corps 17 12 5 1|garde_corps 22 12 5 1|garde_corps 43 12 5 1|garde_corps 48 12 5 1|garde_corps 53 12 5 1|garde_corps 25 21 3 1|garde_corps 44 21 3 1',
         'stand 13 20 3 2 1|terrasse 17 20 3 2 0|stand 21 20 3 2 8|terrasse 48 20 3 2 2|stand 52 20 3 2 9|terrasse 56 20 3 2 1|stand 20 26 3 2 6|terrasse 26 24 3 2 0|terrasse 43 24 3 2 3|stand 49 27 3 2 2',
         'kiosque 19 30 4 3 1|kiosque 49 30 4 3 2|parterre 25 38 3 1 1|parterre 45 38 3 1 0|parterre 23 28 3 1 2|stand 18 38 3 2 0|terrasse 21 38 3 2 1|terrasse 48 38 3 2 2|stand 51 38 3 2 5|terrasse 14 38 3 2 3|terrasse 55 38 3 2 0|parterre 29 45 1 3 0|parterre 42 45 1 3 1|guirlande 31 39 10 1 0|guirlande 31 12 10 1 2|guirlande 31 20 10 1 1'),
       ...garnir(undefined, 'lampadaire 30 12|lampadaire 41 12|lampadaire 31 17|lampadaire 40 17|lampadaire 31 23|lampadaire 40 23|lampadaire 32 39|lampadaire 39 39|lampadaire 14 34|lampadaire 57 34|lampadaire 9 28|lampadaire 62 28|lampadaire 20 11|lampadaire 52 11|lampadaire 30 43|lampadaire 41 43', 'banc 32 16 1 2 0|banc 39 16 1 2 1|banc 26 40 1 2 0|banc 45 40 1 2 1|jarre 24 19 1 1 0|jarre 47 19 1 1 1|jarre 11 19 1 1 1|jarre 60 19 1 1 0',
-        'badauds 13 10 2 1 0 recif|badauds 45 10 2 1 1 recif|badauds 16 19 2 1 2 recif|badauds 54 18 2 1 0 recif|badauds 29 26 2 1 1 recif|badauds 42 27 2 1 2 recif|badauds 20 35 2 1 0 recif|badauds 51 35 2 1 1 recif|badauds 28 41 2 1 2 recif|badauds 43 41 2 1 0 recif|badauds 6 29 2 1 2 recif')],
+        'badauds 24 10 2 1 0 recif|badauds 45 10 2 1 1 recif|badauds 16 19 2 1 2 recif|badauds 54 18 2 1 0 recif|badauds 29 26 2 1 1 recif|badauds 42 27 2 1 2 recif|badauds 20 35 2 1 0 recif|badauds 51 35 2 1 1 recif|badauds 28 41 2 1 2 recif|badauds 43 41 2 1 0 recif|badauds 6 29 2 1 2 recif')],
   };
 
   const MURS = { haut: '#b8c8d0', clair: '#dce8e4', bas: ['#4c5c84', '#6c80a4', '#94a8c4', '#c0d0dc'] }, SOL = ['#8c7468', '#ac9080', '#ccb09c', '#ecd4bc'];
@@ -56,7 +56,7 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
   ]);
   const gens = {
     guide: { nom: 'Ondine, guide', id: 'v_mer_guide', zone: 'ville', ou: [38, 43], sens: -1 }, ancien: { nom: 'Le vieux Bernard', id: 'v_mer_ancien', zone: 'ville', ou: [31, 27], sens: 1 }, petite: { nom: 'Bulotte, six ans', id: 'v_mer_petite', zone: 'ville', ou: [47, 20], sens: -1 },
-    gamin: { nom: 'Fretin, neuf ans', id: 'v_mer_gamin', zone: 'ville', ou: [25, 36], sens: 1 }, garde: { nom: 'Garde de la fabrique', id: 'v_mer_garde', zone: 'ville', ou: [12, 11], sens: -1 },
+    gamin: { nom: 'Fretin, neuf ans', id: 'v_mer_gamin', zone: 'ville', ou: [25, 36], sens: 1 }, garde: { nom: 'Garde de la fabrique', id: 'v_mer_garde', zone: 'ville', ou: [12, 10], sens: -1 },
   };
   const scenes = {
     guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Un humain ! Pardon. Ça fait drôle, encore. Bienvenue dans la ville haute de la Colline.', 'Le Goûter des Sirènes, à gauche au premier étage de la ville. Le Dojo, en face. La Nacre, tout en haut, avant la fabrique.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['Le Goûter à gauche, Le Dojo à droite. La Nacre, un étage plus haut. Et ne marche pas sur les queues.'] }],
@@ -68,13 +68,13 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Colline de Corail', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'corail',
     portes: {
-      corail: { nom: 'Café des sirènes', vue: 'coraux', invite: 'Aller au Café des sirènes' },
-      palais: { nom: 'Palais Ryugu', vue: 'ryugu', ferme: 'Le chemin du palais Ryugu. Deux gardes, deux tridents. « Sur convocation seulement. » Camie parlait d\'un café, sur la Colline de Corail.' },
-      foret: { nom: 'Forêt sous-marine', vue: 'abysses', ferme: 'La Forêt sous-marine. Il y fait sombre. On n\'y va que pour voir quelqu\'un. Toi, tu n\'as encore personne à y accompagner.' },
-      place: { nom: 'Place Gyoncorde', vue: 'gyoncorde', ferme: 'La descente vers la place Gyoncorde. Elle est vide, aujourd\'hui. « Il ne se passe jamais rien, là-bas », dit un passant. « Pourvu que ça dure. »' },
+      corail: { nom: 'Café des sirènes', vue: 'coraux', bord: ['ouest', 18, 2] },
+      palais: { nom: 'Palais Ryugu', vue: 'ryugu', bord: ['est', 10, 4], ferme: 'Le chemin du palais Ryugu. Deux gardes, deux tridents. « Sur convocation seulement. » Camie parlait d\'un café, sur la Colline de Corail.' },
+      foret: { nom: 'Forêt sous-marine', vue: 'abysses', bord: ['ouest', 10, 4], ferme: 'La Forêt sous-marine. Il y fait sombre. On n\'y va que pour voir quelqu\'un. Toi, tu n\'as encore personne à y accompagner.' },
+      place: { nom: 'Place Gyoncorde', vue: 'gyoncorde', bord: ['est', 18, 2], ferme: 'La descente vers la place Gyoncorde. Elle est vide, aujourd\'hui. « Il ne se passe jamais rien, là-bas », dit un passant. « Pourvu que ça dure. »' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'RUE DU MILIEU : à gauche le Café des sirènes, à droite la place Gyoncorde. RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
+    pancartes: { plan_ville: 'AU BOUT DE LA RUE DU MILIEU : à gauche le Café des sirènes, à droite la place Gyoncorde. AU BOUT DE LA RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_MIROIRS;

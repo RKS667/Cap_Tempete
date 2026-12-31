@@ -2669,16 +2669,16 @@ var CADASTRE = (function () {
   /**
    * Une rangee de maisons, de gauche a droite. texte : « 4.2 3 _2 5.3:etoile 4@armes » : une maison de 4 cases a deux etages, une de 3, deux cases de vide, une de 5 a trois etages avec une enseigne, puis celle que decrit portes.armes.
    * @param {string} cle debut de la cle de chaque maison
-   * Une etoile apres les etages, « 4.2* » : la maison prend l'autre style de la rue. « 5.2>digue » : pas une maison, mais un porche, par ou part le chemin de la digue (js/hd/porches3d.js).
+   * Une etoile apres les etages, « 4.2* » : la maison prend l'autre style de la rue.
    * @param {{ sorte: string, autre?: string, x: number, y: number, p?: number, decale?: number, tons?: number, loin?: boolean, portes?: object }} o loin : un fond de ville, ou personne ne va ; tons : combien de couleurs se suivent
    */
   function rangee(cle, texte, { sorte, autre = sorte, x, y, p = PROFONDE, decale = 0, tons = TEINTES, loin = false, portes = {} }) {
     let ici = x, n = 0; const l = [];
     texte.trim().split(/\s+/).forEach((mot) => {
       if (mot[0] === '_') { ici += Number(mot.slice(1)); return; }
-      const [, large, etages, change, enseigne, nom, passage] = /^(\d+)(?:\.(\d))?(\*)?(?::([a-z]+))?(?:@([a-z_]+))?(?:>([a-z_0-9]+))?$/.exec(mot) || [], L = Number(large); if (!L) throw new Error('Maison illisible : ' + mot);
+      const [, large, etages, change, enseigne, nom] = /^(\d+)(?:\.(\d))?(\*)?(?::([a-z]+))?(?:@([a-z_]+))?$/.exec(mot) || [], L = Number(large); if (!L) throw new Error('Maison illisible : ' + mot);
       const plus = nom ? portes[nom] : {}; if (!plus) throw new Error('Porte inconnue : ' + nom);
-      l.push({ cle: nom || (passage ? 'porche_' + passage : `${cle}${n}`), modele: passage ? 'porche' : 'logis', sorte: change ? autre : sorte, teinte: (n + decale) % tons, x: ici, y, l: L, p, porte: Math.floor(L / 2), taille: Number(etages || 1), ...(enseigne ? { type: enseigne } : {}), ...(loin ? { loin: true } : {}), ...(passage ? { passage } : loin || !(plus.dans || plus.ferme) ? { muette: true } : {}), ...plus });
+      l.push({ cle: nom || `${cle}${n}`, modele: 'logis', sorte: change ? autre : sorte, teinte: (n + decale) % tons, x: ici, y, l: L, p, porte: Math.floor(L / 2), taille: Number(etages || 1), ...(enseigne ? { type: enseigne } : {}), ...(loin ? { loin: true } : {}), ...(loin || !(plus.dans || plus.ferme) ? { muette: true } : {}), ...plus });
       ici += L; n += 1;
     });
     return l;
@@ -2714,31 +2714,49 @@ var CADASTRE = (function () {
   /** Qui tient cette boutique : { nom, marchand, vend }. */
   function echoppe(adresse) { const [ville, genre] = adresse.split('/'), c = lire(ville); if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre]; }
   const cleDe = (chemin) => chemin.cle || chemin.a;
-  const porcheDe = (batiments, cle) => { const b = batiments.find((q) => q.passage === cle); if (!b) throw new Error('Aucun porche pour ' + cle); return b; };
+  // --- les sorties de la ville ----------------------------------------------------------------------------------------
+  // On quitte une ville par le bord de sa carte : une rue qui s'en va, avec un panneau au nom du lieu ; ou par un monument, quand c'est lui le lieu.
+  const RUE = 3, LONG = 6, VUE = 8; // en cases : largeur d'une rue qui sort de la carte, longueur qu'on lui degage, et ce qu'une maison peut cacher derriere elle
+  /** Une sortie lue. bord : [cote, y, niveau, { long, creuse, pont }] : le cote, la premiere rangee de la rue, la hauteur de son sol ; long : la longueur a degager ; creuse : combien de rangees du terrain d'a cote, plus haut, s'abaissent devant la rue pour ne pas la cacher ; pont : la rue passe sur l'eau, et s'arrete une case avant le bord. */
+  function rueDe({ bord: [cote, y, niveau = 0, { long = LONG, creuse = 0, pont = false } = {}] }, [large]) { const ouest = cote === 'ouest', rive = pont ? 1 : 0, bout = ouest ? rive : large - 1 - rive, dedans = ouest ? 1 : -1; return { cote, y, niveau, long, creuse, bout, dedans, x: ouest ? 1 : large - 1 - long }; }
   /** La grande ville au centre de l'ile : la premiere carte n'a plus qu'une porte, celle de la ville, et chaque autre lieu a la sienne dans la ville.
    *  arrivee : le chemin de la premiere carte a la ville. premier : le chemin du bourg dont la ville prend la porte, avec sa serrure.
-   *  portes : { chemin du bourg: { nom, vue, invite, ferme } }. Chacune est un porche, dans une rangee de maisons (rangee, « 5.2>digue »). Meme serrure et meme lieu.
+   *  portes : { chemin du bourg: { nom, vue, invite, ferme, bord } }, ou `porte: { x, y, modele }` au lieu de `bord` quand on passe par un monument ou une arche. Meme serrure et meme lieu que le chemin du bourg.
    *  Un chemin qui partait de la premiere carte part desormais de la ville. Un autre garde sa porte et gagne celle-ci : en ressortant, on revient par ou l'on est entre (double, voir ESCALE.franchir). */
   function centrer(chemins, { arrivee, premier, portes = {}, lieux }) {
     const trouver = (cle) => { const x = chemins.find((q) => cleDe(q) === cle); if (!x) throw new Error('Chemin inconnu : ' + cle); return x; }, auDebut = (x) => x.de === arrivee.de && Boolean(portes[cleDe(x)]);
     const versLaVille = premier ? { ...arrivee, porte: { ...trouver(premier).porte, ...arrivee.porte } } : arrivee;
-    const deLaVille = Object.entries(portes).map(([cle, { invite, ferme }]) => {
-      const x = trouver(cle), b = porcheDe(lieux[arrivee.a].batiments, cle), { serrure } = x.porte;
-      return { ...x, de: arrivee.a, porte: { x: b.x + b.porte, y: b.y + b.p - 1, porche: cle, invite: invite || x.porte.invite, ...(serrure ? { serrure, ferme: ferme || x.porte.ferme } : {}) }, ...(auDebut(x) ? {} : { cle: 'ville_' + cle, double: cle }) };
+    const placer = (o) => { if (!o.bord) return o.porte; const r = rueDe(o, lieux[arrivee.a].taille); return { bord: r.cote, x: r.bout, y: r.y + 1, l: RUE }; };
+    const deLaVille = Object.entries(portes).map(([cle, o]) => {
+      const x = trouver(cle), { serrure } = x.porte;
+      return { ...x, de: arrivee.a, porte: { ...placer(o), invite: o.invite || x.porte.invite, ...(serrure ? { serrure, ferme: o.ferme || x.porte.ferme } : {}) }, ...(auDebut(x) ? {} : { cle: 'ville_' + cle, double: cle }) };
     });
     return [...chemins.filter((x) => !auDebut(x)), versLaVille, ...deLaVille];
   }
-  /** Chaque porche recoit son nom et sa vue ; devant lui, un parvis de dalles. */
-  function percer(ville, portes) {
-    const batiments = ville.batiments.map((b) => (b.passage ? { ...b, ecriteau: portes[b.passage].nom, vue: portes[b.passage].vue } : b));
-    return { ...ville, batiments, traits: [...ville.traits, ...batiments.filter((b) => b.passage).map((b) => { const large = b.l % 2 ? 3 : 4; return ['boite', b.x + (b.l - large) / 2, b.y + b.p, large, 1, '_']; })] };
+  /** Vrai tant qu'une serrure n'est pas ouverte. Une serrure est une liste « l'un d'eux » : [[a, b]]. */
+  const tantQue = (serrure) => { if (serrure.length !== 1) throw new Error('Serrure a plusieurs conditions : ' + serrure); return serrure.flat().map((f) => '!' + f); };
+  /** Ce qu'une rue qui sort ajoute a la ville : son sol, son panneau, la borne d'en face, et une barriere tant que la route est fermee. */
+  function ouvrirRue(ville, cle, o, sorte, porte) {
+    const r = rueDe(o, ville.taille), pres = r.bout + r.dedans, panneau = r.dedans > 0 ? r.bout : r.bout - 2, haut = RUE + 1 + r.creuse;
+    return {
+      traits: [['boite', r.x, r.y, r.long, RUE, '_'], ['boite', panneau, r.y - 1, 3, 1, '_'], ['boite', r.bout, r.y + RUE, 1, 1, '_'], ['palier', r.niveau, r.x, r.y - 1, r.long, haut]],
+      meubles: [{ meuble: 'sortie_ville', sorte, sens: r.cote, x: panneau, y: r.y - 1, l: 3, p: 1, teinte: o.teinte || 0, ecriteau: o.nom, vue: o.vue }, { meuble: 'borne_ville', sorte, x: r.bout, y: r.y + RUE, l: 1, p: 1 }],
+      choses: porte.serrure ? Array.from({ length: RUE }, (_, i) => ({ cle: `barrage_${cle}${i ? i + 1 : ''}`, genre: 'chose', modele: 'barriere_ville', ...(i === RUE - 1 ? { teinte: 1 } : {}), x: pres, y: r.y + i, si: tantQue(porte.serrure), invite: 'Regarder la barrière', scene: 'barrage_' + cle })) : [],
+      scenes: porte.serrure ? { ['barrage_' + cle]: [].concat(porte.ferme).map((x) => (typeof x === 'string' ? { dit: [x] } : { si: x.si, dit: [x.texte] })) } : {},
+      prend: ({ x, y, l, p }) => x < r.x + r.long && x + l > r.x && y <= r.y + RUE + VUE && y + p > r.y - 1,
+    };
+  }
+  /** La ville, ses rues ouvertes jusqu'au bord. chemins : ceux de l'ile, deja centres : ils disent ce qui est ferme. Les maisons du fond qui barraient une rue s'en vont. */
+  function ouvrirRues(ville, { portes, arrivee }, chemins) {
+    const sorte = (ville.batiments.find((b) => !b.loin) || {}).sorte, l = Object.entries(portes).filter(([, o]) => o.bord).map(([cle, o]) => ouvrirRue(ville, cle, o, sorte, chemins.find((c) => c.de === arrivee.a && (cleDe(c) === cle || c.double === cle)).porte));
+    return { scenes: Object.assign({}, ...l.map((r) => r.scenes)), ville: { ...ville, traits: [...ville.traits, ...l.flatMap((r) => r.traits)], batiments: ville.batiments.filter((b) => !b.loin || !l.some((r) => r.prend(b))), meubles: [...ville.meubles, ...l.flatMap((r) => r.meubles)], choses: [...ville.choses, ...l.flatMap((r) => r.choses)] } };
   }
   const virees = () => { if (globalThis.VIREES) return globalThis.VIREES; if (typeof require === 'undefined') throw new Error('Promenades absentes de la page'); return require('./virees.js'); }; // ce qu'on y fait en se promenant
   /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
-    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), ville = percer(c.lieux[c.arrivee.a], c.portes), lieux = { ...c.lieux, [c.arrivee.a]: { ...ville, choses: [...ville.choses, ...v.choses] } };
-    return { ...b, lieux: { ...b.lieux, ...lieux }, chemins: centrer(b.chemins || [], c), gens: { ...b.gens, ...c.gens, ...v.gens }, quetes: [...(b.quetes || []), ...v.quetes],
-      scenes: V.devant({ ...b.scenes, ...c.scenes, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
+    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins), lieux = { ...c.lieux, [c.arrivee.a]: { ...ville, choses: [...ville.choses, ...v.choses] } };
+    return { ...b, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens }, quetes: [...(b.quetes || []), ...v.quetes],
+      scenes: V.devant({ ...b.scenes, ...c.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
   }
 
   return { VILLES, rangee, garnir, rosace, commerces, lire, echoppe, unir };
@@ -2779,11 +2797,12 @@ var ILOT = (function (DESSIN, CACHETTES) {
   // --- lieux du bourg -------------------------------------------------------------------
   const ENTRER = { sud: [0, -1], nord: [0, 1], est: [-1, 0], ouest: [1, 0] }; // ou l'on se trouve en arrivant par une sortie de ce cote
   const habitantsDe = (gens, zone) => Object.entries(gens).filter(([, g]) => g.ou && (g.zone || ZONE) === zone).map(([cle, { ou: [x, y], sens, si, plus }]) => ({ cle, genre: 'pnj', x, y, sens, ...(si ? { si } : {}), ...plus }));
-  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. porches : les entrees percees dans un batiment, qui dit `passage`. */
+  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. rues : les entrees au bord de la carte (porte: { bord, x, y, l }), que l'on prend en marchant. */
+  const PAS_DEDANS = 2, devantDe = ({ x, y, bord }) => (bord ? { x: x + ENTRER[bord][0] * PAS_DEDANS, y } : { x, y: y + 1 }); // ou l'on se retrouve en revenant
   function cheminsDe(chemins, zone) {
-    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note, double }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, chemin: double || cle || a, ...(double ? { double: true } : {}), ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
-    const sorties = chemins.filter((c) => c.a === zone && !c.double).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, chemin: cle || a, sens, ...(si ? { si } : {}) }; });
-    return { entrees: entrees.filter((o) => !o.porche), porches: entrees.filter((o) => o.porche), sorties };
+    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte: { bord, l = 1, ...porte }, sortie: s, si, note, double }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, chemin: double || cle || a, ...(double ? { double: true } : {}), ...(si ? { si } : {}), ...(note ? { note } : {}), ...(bord ? { y: porte.y - Math.floor(l / 2), l: 1, h: l, sens: bord, devant: devantDe({ ...porte, bord }) } : {}) }; });
+    const sorties = chemins.filter((c) => c.a === zone && !c.double).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, ...devantDe(porte) }, chemin: cle || a, sens, ...(si ? { si } : {}) }; });
+    return { entrees: entrees.filter((o) => !o.devant), rues: entrees.filter((o) => o.devant), sorties };
   }
   const SEUIL = (l) => (l.sortie === undefined ? Math.floor(l.plan[0].length / 2) : l.sortie);
   /** Relie chaque porte de batiment a sa piece. `dans` : la piece ; `si` et `ferme` : ce qui la garde fermee, et ce qu'on y lit. */
@@ -2828,11 +2847,11 @@ var ILOT = (function (DESSIN, CACHETTES) {
   const eclaircir = (zone, e, terrain = {}) => (e ? { ...zone, eclaircie: { si: e.si, lieu: { ...zone, ...terrain, teintes: { ...zone.teintes, brouillard: undefined, ...e.teintes, sols: { ...(zone.teintes || {}).sols, ...e.teintes.sols } }, palette: `${zone.palette || zone.cle}_clair` } } } : zone);
   /** Un lieu dehors, dessine en traits avec les couleurs et la vegetation de l'ile. */
   function dehors(d, cle, l, { gens, lieux, chemins }) {
-    const { entrees, porches, sorties } = cheminsDe(chemins, cle), batiments = relier(l.batiments || [], lieux).map((b) => (b.passage ? { ...b, entree: porches.find((o) => o.porche === b.passage) } : b)), meubles = l.meubles || [], choses = [...communs({ poses: l.poses || {}, plus: l.plus }), ...habitantsDe(gens, cle), ...entrees, ...(l.choses || [])];
-    const tracer = (traits) => { const t = DESSIN.tracer({ taille: l.taille, graine: l.graine, fond: l.fond, traits, choses: [...choses.filter((o) => !o.plat), ...batiments.map((b) => ({ ...b, p: b.p + 1 }))], meubles }); return { plan: ouvrir(degager(t.plan, l.epreuve, choses), sorties), relief: aplanir(t.relief, sorties) }; };
+    const { entrees, rues, sorties } = cheminsDe(chemins, cle), bords = [...sorties, ...rues], batiments = relier(l.batiments || [], lieux), meubles = l.meubles || [], choses = [...communs({ poses: l.poses || {}, plus: l.plus }), ...habitantsDe(gens, cle), ...entrees, ...(l.choses || [])];
+    const tracer = (traits) => { const t = DESSIN.tracer({ taille: l.taille, graine: l.graine, fond: l.fond, traits, choses: [...choses.filter((o) => !o.plat), ...batiments.map((b) => ({ ...b, p: b.p + 1 }))], meubles }); return { plan: ouvrir(degager(t.plan, l.epreuve, choses), bords), relief: aplanir(t.relief, bords) }; };
     const { plan, relief } = asseoir(l.plan ? l : tracer(l.traits), batiments), autres = (l.eclaircie || {}).traits, terrain = autres ? asseoir(tracer([...l.traits, ...autres]), batiments) : {}, noyer = (o) => (autres && plan[o.y][o.x] === '~' ? { ...o, noye: true } : o); // sous ce qui attend la maree basse, l'eau reste de l'eau
     const ailleurs = Boolean(l.biome && l.biome !== d.biome), nom = `${d.id}_${cle}`, semis = ailleurs ? l.semis : d.semis, lieu = { semis }; // un autre climat que celui de l'ile ou une autre lumiere, ont leurs propres photos
-    return eclaircir({ cle: nom, planche: ailleurs || l.teintes ? nom : d.id, nom: l.nom, sous: l.sous, biome: l.biome || d.biome, semis, teintes: l.teintes || (ailleurs ? undefined : d.teintes), ...(l.teintes ? { palette: nom } : {}), plan, relief, legende: habiller(legender(l.legende, gens), lieu), choses: CACHETTES.mettreEnScene(choses.map(noyer), lieu, l.traits), meubles: [...meubles, ...CACHETTES.batir(l.traits, semis, choses)], batiments, passages: sorties, accueil: l.accueil || 'arrivee_' + cle, cadre: l.cadre, fete: l.fete, ...(l.epreuve ? { epreuve: { si: [], puis: [], ...l.epreuve } } : {}), ...(l.sansFumee ? { sansFumee: true } : {}) }, l.eclaircie, terrain);
+    return eclaircir({ cle: nom, planche: ailleurs || l.teintes ? nom : d.id, nom: l.nom, sous: l.sous, biome: l.biome || d.biome, semis, teintes: l.teintes || (ailleurs ? undefined : d.teintes), ...(l.teintes ? { palette: nom } : {}), plan, relief, legende: habiller(legender(l.legende, gens), lieu), choses: CACHETTES.mettreEnScene(choses.map(noyer), lieu, l.traits), meubles: [...meubles, ...CACHETTES.batir(l.traits, semis, choses)], batiments, passages: bords, accueil: l.accueil || 'arrivee_' + cle, cadre: l.cadre, fete: l.fete, ...(l.epreuve ? { epreuve: { si: [], puis: [], ...l.epreuve } } : {}), ...(l.sansFumee ? { sansFumee: true } : {}) }, l.eclaircie, terrain);
   }
   function lieuxDe(d, bourg) {
     const { lieux = {}, chemins = [], batiments = [] } = bourg, gens = bourg.gens || {}, portes = new Map(), noter = (zone) => (b) => { if (b.dans) portes.set(b.dans, { ...b, zone }); };
@@ -3824,7 +3843,7 @@ var GRAND_LINE10 = (function () {
     choses: [
       jeu('vanne1', 'robinet_cake', 20, 25, 'Tourner le robinet', { teinte: '#d83c54' }), jeu('vanne2', 'robinet_cake', 26, 25, 'Tourner le robinet', { teinte: '#5c3c9c' }), jeu('vanne3', 'robinet_cake', 17, 19, 'Tourner le robinet', { teinte: '#ecac3c' }), jeu('vanne4', 'robinet_cake', 29, 19, 'Tourner le robinet', { teinte: '#58ac64' }), jeu('vanne5', 'robinet_cake', 25, 14, 'Tourner le robinet', { teinte: '#f0a8c0' }), jeu('coq', 'girouette_cake', 23, 17, 'Prendre le coq en sucre'),
       ...Object.entries(TRAVEES).flatMap(([groupe, l]) => l.map(([x, y, sens], i) => ({ cle: groupe + i, genre: 'chose', modele: 'travee_cake', x, y, jeu: 'travee', groupe, invite: 'Regarder la gaufrette', ...(sens ? { sens } : {}) }))),
-      { cle: 'macaron', genre: 'chose', fige: true, modele: 'douceur', teinte: 1, x: 36, y: 28, invite: 'Regarder le macaron' }, { cle: 'canne', genre: 'chose', fige: true, modele: 'sucre_orge', x: 9, y: 28, invite: 'Regarder le sucre d\'orge' }, decor('sucette_a', 'sucette', 20, 3, 1, 1), decor('sucette_b', 'sucette', 26, 3, 1, 1, { teinte: 2 }),
+      { cle: 'macaron', genre: 'chose', fige: true, modele: 'douceur', teinte: 1, x: 36, y: 28, invite: 'Regarder le macaron' }, { cle: 'canne', genre: 'chose', fige: true, modele: 'sucre_orge', x: 9, y: 28, invite: 'Regarder le sucre d\'orge' }, decor('sucette_a', 'sucette', 20, 1, 1, 1), decor('sucette_b', 'sucette', 25, 1, 1, 1, { teinte: 2 }),
     ],
     meubles: [{ meuble: 'caisses', x: 20, y: 30 }],
     gens: { biscotte: { nom: 'Biscotte, passeur de gaufrettes', id: 'v_cake_biscotte', ou: [25, 27], sens: -1 } },
@@ -4209,7 +4228,7 @@ var VIREES = (function (PLUME) {
         nom: 'Cinq chats au sec', qui: 'lavandiere', modele: 'chat', invite: 'Dire « poisson »', titre: 'Un chat de Ciseline', son: 'cri', texte: 'Retrouve les chats de Ciseline', ou: 'Cherche tout en haut, sur les terrasses, et au bout des quais.', teinter: true,
         dit: ['Quand l\'eau monte, mes cinq chats montent aussi. Plus haut, toujours plus haut.', 'L\'eau est redescendue. Pas eux. Tu me les renvoies ? Ils répondent à « poisson ».'], rappel: 'Cinq chats. En haut de la ville, sur les terrasses, et au bout des quais. Dis « poisson », et ils rentreront.',
         merci: ['Un, deux, trois, quatre... et cinq ! Ils ont l\'air déçus. C\'est bon signe.', 'Le jour de la grande marée, je les suivrai, eux. Ils savent toujours où c\'est sec.'], bilan: 'Cinq chats rentrés, zéro poisson donné. Ils s\'en souviendront.',
-        places: [[27, 2, 'Le roux ouvre un œil, se lève, et part devant. Il connaissait le chemin.'], [44, 5, 'Le gris te regarde. Tu dis « poisson ». Il demande à voir.'], [65, 11, 'Le blanc dormait dans un pot de fleurs. Il part avec le pot.'], [6, 22, 'Le brun avait trouvé une caisse avec vue sur le canal. Il la quitte à regret.'], [69, 46, 'Le noir n\'est pas perdu. Il visitait.']],
+        places: [[27, 2, 'Le roux ouvre un œil, se lève, et part devant. Il connaissait le chemin.'], [44, 5, 'Le gris te regarde. Tu dis « poisson ». Il demande à voir.'], [65, 11, 'Le blanc dormait dans un pot de fleurs. Il part avec le pot.'], [6, 22, 'Le brun avait trouvé une caisse avec vue sur le canal. Il la quitte à regret.'], [64, 46, 'Le noir n\'est pas perdu. Il visitait.']],
       },
       course: {
         nom: 'Le géant du quai', de: 'facteur', dit: ['J\'ai toujours cette lettre pour « le géant du quai ». Trois ans qu\'elle voyage dans mon sac !', 'Casimir connaît tous les charpentiers d\'ici. Tu lui demandes ? J\'ai encore deux cents lettres à sécher.'], rappel: 'Casimir, à L\'Atelier du Compagnon, sur le quai, à droite. Il connaît tout le monde.', bilan: 'Trois ans de voyage pour une seule ligne. Elle valait le timbre.',
@@ -4225,7 +4244,7 @@ var VIREES = (function (PLUME) {
         nom: 'Cinq bulles, cinq cadeaux', qui: 'petite', modele: 'bulle_cadeau', invite: 'Attraper la bulle', titre: 'Une bulle de Zeste', son: 'cristal', texte: 'Rattrape les bulles de Zeste', ou: 'Cherche au bord de l\'eau, sur chaque îlot.', teinter: true,
         dit: ['J\'ai gagné cinq bulles au parc ! Avec un cadeau dans chacune ! Et j\'ai ouvert la main...', 'Elles volent lentement. Mais moi, je cours lentement aussi. Tu m\'aides ?'], rappel: 'Cinq bulles. Elles s\'arrêtent toujours au bord de l\'eau. Elles n\'aiment pas se mouiller.',
         merci: ['Les cinq ! Tiens, je te donne celle qui est vide.', 'Comme ça, tu pourras mettre ce que tu veux dedans !'], bilan: 'Quatre cadeaux, et une bulle vide. C\'est la vide que tu gardes.',
-        places: [[4, 36, 'Dedans, un sucre d\'orge. La bulle éclate. Le sucre d\'orge, non.'], [10, 6, 'Dedans, une petite roue en fer-blanc. Elle tourne encore.'], [63, 8, 'Dedans, un sifflet. Tu ne souffles pas. Ici, il vaut mieux ne pas se faire remarquer.'], [27, 47, 'Dedans, une bague en verre. Elle va à tous les doigts : elle est fausse.'], [14, 41, 'Dedans, une autre bulle. Dedans, rien. C\'est la plus jolie.']],
+        places: [[4, 36, 'Dedans, un sucre d\'orge. La bulle éclate. Le sucre d\'orge, non.'], [10, 6, 'Dedans, une petite roue en fer-blanc. Elle tourne encore.'], [62, 6, 'Dedans, un sifflet. Tu ne souffles pas. Ici, il vaut mieux ne pas se faire remarquer.'], [27, 47, 'Dedans, une bague en verre. Elle va à tous les doigts : elle est fausse.'], [14, 41, 'Dedans, une autre bulle. Dedans, rien. C\'est la plus jolie.']],
       },
       course: {
         nom: 'Une bulle de secours', de: 'matelot', dit: ['On descend bientôt à dix mille mètres sous la mer, et je ne sais toujours pas nager.', 'Demande à Fiole, à L\'Atelier de la Résine, si la bulle du navire peut éclater. Moi, je n\'ose pas.'], rappel: 'L\'Atelier de la Résine, sur l\'îlot de gauche. Prends ton temps. Non, dépêche-toi.', bilan: 'Il descendra les yeux fermés. Il les aurait fermés de toute façon.',
@@ -4233,7 +4252,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Crochet, chasseur de primes', id: 'v_velours', ou: [47, 13], sens: -1, troupe: T3, noms: ['Crochet', 'Collègue de Crochet', 'Stagiaire de Crochet'], dit: ['Neuf grosses primes en ville, et on n\'en a attrapé aucune.', 'On va commencer plus petit. Toi, par exemple. Sans rancune ?'], merci: 'Bon. On va commencer ENCORE plus petit. Tiens, notre prime du mois. Elle te revient.', encore: 'On s\'est entraînés. Sur un tonneau. Il a perdu.', battu: 'On retourne voir le tonneau.', bilan: 'Trois chasseurs, zéro prime, et un tonneau qui se méfie.' },
       artiste: { nom: 'Savonnette, artiste en bulles', id: 'v_suie', ou: [31, 24], sens: 1, dit: ['La plus grosse bulle du monde ! Une fois, j\'y ai mis mon beau-frère.', 'Il est quelque part au-dessus de la mer. Il m\'envoie des cartes postales.'] },
-      coffres: [[66, 10], [4, 38]], ronde: { par: ['honorine', 'tinte'], coins: [[31, 20], [42, 20], [42, 22], [31, 22]] }, nuees: { sorte: 'perruche', lieux: [[13, 8], [58, 19], [14, 26], [56, 26]] },
+      coffres: [[59, 5], [4, 38]], ronde: { par: ['honorine', 'tinte'], coins: [[31, 20], [42, 20], [42, 22], [31, 22]] }, nuees: { sorte: 'perruche', lieux: [[13, 8], [58, 19], [14, 26], [56, 26]] },
     },
     miroirs: {
       zone: 'ville',
@@ -4241,7 +4260,7 @@ var VIREES = (function (PLUME) {
         nom: 'Cinq souliers dépareillés', qui: 'petite', modele: 'soulier', invite: 'Ramasser le soulier', titre: 'Un soulier tombé de la surface', son: 'pas', texte: 'Ramasse des souliers pour Bulotte', ou: 'Cherche dans les coins tranquilles, loin de l\'avenue.', teinter: true,
         dit: ['Il pleut des souliers, ici ! Ils tombent des bateaux, tout là-haut. Jamais par deux.', 'Moi, il m\'en faudra, à trente ans. Tu m\'en trouves cinq ? N\'importe lesquels, j\'apprendrai à boiter.'], rappel: 'Cinq souliers. Ils tombent dans les coins, là où personne ne passe. Regarde bien par terre.',
         merci: ['Cinq ! Tous différents ! J\'aurai les pieds les plus intéressants de l\'île !', 'Plus que vingt-quatre ans à attendre. Je m\'entraîne déjà à faire les lacets.'], bilan: 'Cinq souliers pour deux pieds qui n\'existent pas encore.',
-        places: [[22, 3, 'Une botte de marin. Un crabe y habite. Il négocie, puis il déménage.'], [66, 12, 'Un escarpin rouge. Là-haut, quelqu\'un est rentré de la fête à cloche-pied.'], [4, 21, 'Une sandale de paille. Elle a l\'air d\'avoir beaucoup couru.'], [67, 37, 'Une pantoufle brodée « Capitaine ». Personne n\'est jamais venu la réclamer.'], [18, 45, 'Une chaussure d\'enfant. Tu la frottes un peu avant de la ranger.']],
+        places: [[22, 3, 'Une botte de marin. Un crabe y habite. Il négocie, puis il déménage.'], [65, 14, 'Un escarpin rouge. Là-haut, quelqu\'un est rentré de la fête à cloche-pied.'], [4, 21, 'Une sandale de paille. Elle a l\'air d\'avoir beaucoup couru.'], [67, 37, 'Une pantoufle brodée « Capitaine ». Personne n\'est jamais venu la réclamer.'], [18, 45, 'Une chaussure d\'enfant. Tu la frottes un peu avant de la ranger.']],
       },
       course: {
         nom: 'La couleur du soleil', de: 'ancien', dit: ['Le soleil, je l\'ai vu une fois, il y a soixante ans. Je voudrais me rappeler sa couleur.', 'Coralie vend de la nacre, tout en haut de la ville. Demande-lui la plus chaude. Elle comprendra.'], rappel: 'La Nacre, tout en haut, avant la fabrique. « La plus chaude. » N\'oublie pas le mot.', bilan: 'Un morceau de soleil, à dix mille mètres sous la mer.',
@@ -4265,7 +4284,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Brasero, ancien gladiateur', id: 'v_brique', ou: [45, 26], sens: -1, troupe: T3, noms: ['Brasero', 'Porteur de filet', 'Jeune gladiateur'], dit: ['Deux cents combats au Colisée ! Et le public n\'a retenu que ma chute dans l\'escalier.', 'Aide-moi à finir sur une belle image. Trois contre ton équipage, ici, devant tout le monde.'], merci: 'J\'ai perdu, et ils ont applaudi ! En trente ans, c\'est la première fois ! Tiens, garde ma part.', encore: 'Le public en redemande. Enfin, ma mère.', battu: 'Magnifique. Tu as vu comme je suis tombé ? Avec grâce.', bilan: 'Une belle chute, sans escalier.' },
       artiste: { nom: 'Duende, chanteur de rue', id: 'v_armand', ou: [27, 17], sens: 1, dit: ['Ma chanson parle d\'un soldat de fer-blanc qui n\'a qu\'une jambe. Il protège une petite fille.', 'Je ne sais pas qui l\'a écrite. Mais tout le monde pleure au même couplet.'] },
-      coffres: [[47, 1], [1, 23]], ronde: { par: ['rika', 'carotte', 'oignon'], coins: [[32, 40], [40, 40], [40, 43], [32, 43]] }, nuees: { sorte: 'colombe', lieux: [[36, 12], [13, 27], [60, 27], [27, 46]] },
+      coffres: [[47, 1], [1, 23]], ronde: { par: ['rika', 'carotte', 'oignon'], coins: [[32, 40], [40, 40], [40, 43], [32, 43]] }, nuees: { sorte: 'colombe', lieux: [[36, 14], [13, 27], [60, 27], [27, 46]] },
     },
     fonderie: {
       zone: 'boulevards',
@@ -5091,7 +5110,7 @@ var BOURG_LANTERNE = (function (PLUME) {
     choses: [chose('avis', 'mur_avis', 22, 11, 'Lire les avis', { l: 2 })],
     histoire: {
       nom: 'La ville du début et de la fin', bilan: 'Un éclair, un inconnu dans le vent, et cinq rêves sur un tonneau. Grand Line est droit devant.', etapes: [
-        { fin: ['place_vue'], texte: 'Va voir l\'échafaud où Roger est mort, en ville. C\'est la première porte à gauche.', ou: 'echafaud' }, { fin: ['sabre_essaye'], texte: 'L\'échafaud est gardé. En attendant, va à l\'armurerie d\'Ipponmatsu, au port, en haut des marches.', ou: 'ipponmatsu' }, { fin: ['smoker_vu'], texte: 'Remonte sur la place. Le capitaine Smoker te surveille : va le voir.', ou: 'smoker' },
+        { fin: ['place_vue'], texte: 'Va voir l\'échafaud où Roger est mort, en ville. C\'est au bout de la rue, à gauche.', ou: 'echafaud' }, { fin: ['sabre_essaye'], texte: 'L\'échafaud est gardé. En attendant, va à l\'armurerie d\'Ipponmatsu, au port, en haut des marches.', ou: 'ipponmatsu' }, { fin: ['smoker_vu'], texte: 'Remonte sur la place. Le capitaine Smoker te surveille : va le voir.', ou: 'smoker' },
         { fin: ['echafaud_vu'], texte: 'Plus personne ne garde l\'échafaud. Monte voir ce que Roger a vu.', ou: 'echafaud' }, { fin: ['cirque_battu'], texte: 'Buggy et Alvida barrent la place. Bats-les.', ou: 'cirque' }, { fin: ['tashigi_battue'], texte: 'Smoker veut t\'empêcher de partir. Cours au vieux quai, à l\'est de la place.', ou: 'tashigi_quai' },
         { fin: [APRES], texte: 'Smoker est en fumée : tes coups le traversent. Tiens bon jusqu\'au bout.', ou: 'G1' }, { fin: ['depart'], texte: 'Le port est ouvert. Saute à bord du Merry, au bout du quai !', ou: 'merry' }],
     },
@@ -6467,7 +6486,7 @@ var BOURG_MIROIRS = (function (PLUME) {
       nom: 'L\'île au fond de la mer', bilan: 'Hody est battu, et la princesse est libre. Sur une pierre vieille de huit cents ans, un certain Joy Boy demande pardon à toute l\'île.', etapes: [
         { fin: ['camie_vue'], texte: 'Camie la sirène t\'attend, près du quai.', ou: 'camie' }, { fin: ['prophetie'], texte: 'Camie t\'emmène au Café des Sirènes, sur la Colline de Corail. La patronne lit l\'avenir.', ou: 'shyarly' }, { fin: ['neptune_vu'], texte: 'Le roi Neptune veut te voir. Le palais est à l\'est de la Colline.', ou: 'neptune' },
         { fin: ['shirahoshi_vue'], texte: 'Va voir la princesse, dans la tour aux haches.', ou: 'shirahoshi_tour' }, { fin: ['sortie_reussie'], texte: 'Megalo cache la princesse dans sa bouche. Sors par la petite porte du jardin.', ou: 'porte_jardin' }, { fin: ['tombe_eclairee'], texte: 'La tombe de la reine est dans la Forêt sous-marine, à l\'ouest. Mène la lumière jusqu\'à elle.', ou: 'm7' },
-        { fin: ['jinbe_raconte'], texte: 'Quelqu\'un que tu connais a posé des fleurs, à côté de la tombe.', ou: 'jinbe_foret' }, { fin: ['officiers_battus'], texte: 'Des hommes de Hody viennent enlever la princesse. Arrête-les.', ou: 'officiers' }, { fin: ['appel_entendu'], texte: 'Hody va exécuter le roi. La place Gyoncorde est au nord de la Colline de Corail.', ou: 'jinbe_place' },
+        { fin: ['jinbe_raconte'], texte: 'Quelqu\'un que tu connais a posé des fleurs, à côté de la tombe.', ou: 'jinbe_foret' }, { fin: ['officiers_battus'], texte: 'Des hommes de Hody viennent enlever la princesse. Arrête-les.', ou: 'officiers' }, { fin: ['appel_entendu'], texte: 'Hody va exécuter le roi. La place Gyoncorde est à l\'est, tout au bout de la rue.', ou: 'jinbe_place' },
         { fin: [APRES], texte: 'L\'île a crié ton nom. Hody est au milieu de la place.', ou: 'G1' }, { fin: ['sang_donne'], texte: 'Tu as perdu trop de sang. On s\'occupe de toi, au sud de la place.', ou: 'jinbe_place' }, { fin: ['depart'], texte: 'La princesse t\'attend à la crique, pour te dire au revoir.', ou: 'shirahoshi_quai' }],
     },
     quetes: [

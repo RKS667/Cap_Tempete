@@ -25,7 +25,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       rosace(36, 24, 3.2), rosace(36, 46, 2.4),
     ],
     batiments: [
-      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.2>place', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.2>digue 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
+      ...rangee('quai_o', '4.2 5.1:poisson@poissonnier 3.2 4.1 5.2:lettre@dortoir 4.2', { sorte: S, x: 7, y: 40, portes: PORTES }), ...rangee('quai_e', '4.2 5.2:ancre@cordier 3.1 4.2 5.1:scie 4.2', { sorte: S, x: 40, y: 40, decale: 1, portes: PORTES }),
       ...rangee('voiliers_o', '5.2 _3 4.1:pain@boulanger 5.2 4.1:botte@bottier 4.2', { sorte: S, x: 7, y: 32, decale: 2, portes: PORTES }), ...rangee('voiliers_e', '4.2:livre@libraire 5.1 4.2 5.1:horloge@horloger _3 5.2@veuve', { sorte: S, x: 39, y: 32, portes: PORTES }),
       ...rangee('place_o', '6.3@pension 5.4 6.3:chope@rotisserie 7.4', { sorte: H, x: 7, y: 13, p: 3, portes: PORTES }), ...rangee('place_e', '7.4 6.3:fil@vestiaire 5.4 6.3@logeuse', { sorte: H, x: 41, y: 13, p: 3, decale: 1, portes: PORTES }),
       ...rangee('av_o', '5.3:plume@greffier 6.4', { sorte: H, x: 21, y: 8, p: 2, decale: 1, portes: PORTES }), ...rangee('av_e', '6.4 5.3', { sorte: H, x: 40, y: 8, p: 2 }),
@@ -72,11 +72,11 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     portes: {
-      place: { nom: 'L\'Échafaud', vue: 'echafaud', invite: 'Aller à la place de l\'échafaud' },
-      digue: { nom: 'Vieux quai', vue: 'mer', ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
+      place: { nom: 'L\'Échafaud', vue: 'echafaud', bord: ['ouest', 44, 0, { creuse: 2 }] },
+      digue: { nom: 'Vieux quai', vue: 'mer', bord: ['est', 44, 0, { creuse: 2 }], ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'À GAUCHE : la place de l\'échafaud. À DROITE : le vieux quai. TOUT DROIT : la mairie. Quelqu\'un a écrit dessous : « Et la mer, elle est où ? » Un autre a répondu : « Partout. »', mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },
+    pancartes: { plan_ville: 'AU BOUT DE CETTE RUE : à gauche la place de l\'échafaud, à droite le vieux quai. TOUT DROIT : la mairie. Quelqu\'un a écrit dessous : « Et la mer, elle est où ? » Un autre a répondu : « Partout. »', mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_LANTERNE;
