@@ -6,9 +6,9 @@ var FESTIN = (function (D, P, R, DONS, FRUITIER, EVOLUTIONS, TAVERNE, SOIGNEURS)
   const nomDe = (id) => D.PERSOS[id].nom, effetDe = (cle) => DONS.lire(FRUITIER.don(cle)).texte, simple = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const force = (m) => R.statsAuNiveau(m.id, m.niveau, DONS.actifs(m), m.grade);
   /** Ceux qui se battent d'abord, puis les plus rares et les plus forts. */
-  function ranger(p) {
+  function ranger(p, gens = FRUITIER.candidats(p)) {
     const place = (m) => TAVERNE.ORDRE.indexOf(R.rareteAu(m.id, m.grade)), rang = (m) => { const k = p.equipe.indexOf(m.id); return k < 0 ? p.equipe.length : k; };
-    return [...FRUITIER.candidats(p)].sort((a, b) => rang(a) - rang(b) || place(b) - place(a) || b.niveau - a.niveau);
+    return [...gens].sort((a, b) => rang(a) - rang(b) || place(b) - place(a) || b.niveau - a.niveau);
   }
   /** Ce qui change dans ses forces : [['Attaque', 120, 144], ...]. */
   function gains(m, cle) { const avant = force(m), apres = force({ ...m, fruit: cle }); return FORCES.filter(([k]) => avant[k] !== apres[k]).map(([k, nom]) => [nom, avant[k], apres[k]]); }

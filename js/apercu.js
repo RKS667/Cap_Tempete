@@ -16,8 +16,8 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   };
 
   /** Une attaque prete a afficher et a jouer. */
-  function preparer({ id, niveau, choix, eveil, grade, stade, forme, fruit, haki, cauchemar }, cle) {
-    const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
+  function preparer({ id, niveau, choix, eveil, grade, stade, forme, fruit, haki, cauchemar, emplettes }, cle) {
+    const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar, emplettes }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
     return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : t.sansElan ? 'sans élan' : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
   }
 
@@ -151,7 +151,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
 
   /** Dos de carte. m : { id, niveau } et, pour un membre, ses talents et son grade. compte : attaques reussies du membre, ou null hors de l'equipage. montrer(sonore) lance la demonstration, cacher() l'arrete. planche : images du personnage dans le rendu en service. */
   function creerDos(m, planche, retourner, compte = null) {
-    const { id } = m, dos = noeud('article', 'dos'), tete = noeud('header', ''), retour = noeud('button', 'carte-voir', 'Retour'), scene = creerScene(planche), attaques = ['attaque', ...D.PERSOS[id].techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean).map((cle) => ({ ...preparer(m, cle), id, image: EVOLUTIONS.image(m) })); let choisie = 0, texte = noeud('div', '');
+    const { id } = m, dos = noeud('article', 'dos'), tete = noeud('header', ''), retour = noeud('button', 'carte-voir', 'Retour'), scene = creerScene(planche), attaques = ['attaque', ...D.PERSOS[id].techniques, EVOLUTIONS.attaqueDe(m), ...DONS.lecons(DONS.bienfaits(m))].filter(Boolean).map((cle) => ({ ...preparer(m, cle), id, image: EVOLUTIONS.image(m) })); let choisie = 0, texte = noeud('div', '');
     const choisir = (i, sonore) => { choisie = i; boutons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); const n = details(id, attaques[i], compte); texte.replaceWith(n); texte = n; scene.jouer(attaques[i], sonore); };
     const boutons = attaques.map((a, i) => boutonAttaque(a, () => choisir(i, true)));
     retour.type = 'button'; retour.setAttribute('aria-label', `Retourner la carte : ${D.PERSOS[id].nom}`); retour.addEventListener('click', retourner);

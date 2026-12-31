@@ -1,5 +1,5 @@
 // Petits elements d'affichage des bonus et malus, communs au combat et aux menus.
-var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE, CAUCHEMAR) {
+var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE, CAUCHEMAR, EMPLETTES) {
   'use strict';
 
   const FLECHES = { bonus: '▲', malus: '▼', transe: '★', force: '▲', faiblesse: '▼' };
@@ -54,7 +54,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   /** Le fruit du demon qu'il a mange en route, et ce qu'il lui donne. Rien pour les autres. */
   function mange(cle) { if (!cle) return []; const x = DONS.lire(FRUITIER.don(cle)), n = noeud('p', 'trait force fruit-mange'); n.append(noeud('b', '', `▲\u00a0${x.nom}`), ' ' + typo(x.texte)); return [n]; }
   /** Ses Hakis eveilles, et son cauchemar avec le temps qui lui reste quand on le connait. */
-  const bienfaits = (cles, m = null) => (cles || []).map((c) => { const x = DONS.lire(c), reste = m && c.startsWith('cauchemar@') ? CAUCHEMAR.reste(m) : '', n = noeud('p', 'trait force bienfait'); n.append(noeud('b', '', `▲\u00a0${x.nom}`), ' ' + typo(x.texte) + (reste ? typo(` Encore ${reste}.`) : '')); return n; });
+  const bienfaits = (cles, m = null) => (cles || []).map((c) => { const x = DONS.lire(c), reste = !m ? '' : c.startsWith('cauchemar@') ? CAUCHEMAR.reste(m) : EMPLETTES.reste(m, c), n = noeud('p', 'trait force bienfait'); n.append(noeud('b', '', `▲\u00a0${x.nom}`), ' ' + typo(x.texte) + (reste ? typo(` Encore ${reste}.`) : '')); return n; });
   /** Ce qu'est la case survolee, quand elle a quelque chose de special. */
   function lieu(type) { const t = R.TERRAINS[type], n = noeud('div', 'bulle bulle-lieu'); n.append(noeud('strong', '', t.nom), noeud('p', '', typo(t.texte + '.'))); return n; }
   /** Ses attaques ; `forme` ajoute celle de son evolution. */
@@ -106,4 +106,4 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
   }
 
   return { FLECHES, FORCES, bande, noeud, typo, traits, fruit, mange, bienfaits, lieu, effetsDe, expliquer, attaquesDe, ligneLiens, resume, bulle };
-})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE, CAUCHEMAR);
+})(DONNEES, BONUS, REGLES, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS, TRANSE, CAUCHEMAR, EMPLETTES);

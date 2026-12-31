@@ -29,7 +29,7 @@ var REPERES_BOURGS22 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
     return groupe(rond(0.3, 0.36, 0.14, bois(), 0, 0, 0, 12), g, bloc(0.018, 1.62, 0.018, blanc(), 0.01, 0.2, 0), ...[0, 1, 2].map((i) => tourner(bloc(0.03, 0.72, 0.03, bois(), -0.3 + i * 0.05, 0.1, 0.18), 0, 0, 0.14 - i * 0.08)));
   }
   /** La cible du tournoi. */
-  const cible_kuja = () => groupe(...[-0.32, 0.32].map((z) => tourner(bloc(0.08, 1.5, 0.08, bois(), 0.18, 0, z), 0, 0, -0.14)), ...[[0.62, '#f4ecd4'], [0.47, '#c83c3c'], [0.31, '#f4ecd4'], [0.15, '#c83c3c']].map(([r, c], i) => poser(tourner(rond(r, r, 0.06, couleur(c), 0, 0, 0, 18), 0, 0, Math.PI / 2), 0.02 - i * 0.035, 1, 0)));
+  const cible_kuja = () => tourner(groupe(...[-0.32, 0.32].map((z) => tourner(bloc(0.08, 1.5, 0.08, bois(), 0.18, 0, z), 0, 0, -0.14)), ...[[0.62, '#f4ecd4'], [0.47, '#c83c3c'], [0.31, '#f4ecd4'], [0.15, '#c83c3c']].map(([r, c], i) => poser(tourner(rond(r, r, 0.06, couleur(c), 0, 0, 0, 18), 0, 0, Math.PI / 2), 0.02 - i * 0.035, 1, 0))), 0, Math.PI / 2, 0);
 
   // --- le village et ses portes ------------------------------------------------------------------------------------
   /** La porte du village : la machoire d'une montagne. */

@@ -56,6 +56,7 @@
 .petit .action small { gap: calc(4 * var(--p)); font-size: calc(10.5 * var(--p)); }
 .petit .cout { gap: calc(4 * var(--p)); } .petit .cout i { width: calc(6 * var(--p)); height: calc(6 * var(--p)); } .petit .cout.gain { font-size: calc(12 * var(--p)); }
 .petit .action.retour { flex: 0 0 calc(64 * var(--p)); }
+.petit .actions:has(> :nth-child(8)) { gap: calc(4 * var(--p)); } .petit .actions:has(> :nth-child(8)) .action { padding-inline: calc(2 * var(--p)); } .petit .actions:has(> :nth-child(8)) .action small { gap: calc(3 * var(--p)); font-size: calc(10 * var(--p)); } .petit .actions:has(> :nth-child(8)) .cout { gap: calc(3 * var(--p)); } .petit .actions:has(> :nth-child(8)) .cout i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); } .petit .actions:has(> :nth-child(8)) .retour { flex-basis: calc(48 * var(--p)); }
 .petit .attente { font-size: calc(14 * var(--p)); padding-top: calc(14 * var(--p)); }
 
 /* --- combat : annonces, conseils, bulles --- */
@@ -83,6 +84,10 @@
 .petit .ile-menu { right: calc(var(--d) + 7 * var(--p)); top: calc(var(--ha) - 10 * var(--p)); gap: calc(4 * var(--p)); }
 .petit .ile-menu button[data-ico] { width: calc(41 * var(--p)); min-height: calc(51 * var(--p)); }
 .petit .ile-menu button[data-ico]::before { left: calc(7 * var(--p)); top: calc(17 * var(--p)); width: calc(27 * var(--p)); height: calc(27 * var(--p)); background-size: contain; }
+.mobile .enigme { left: calc(var(--g) + 14px); right: auto; top: calc(var(--ha) + 12px); } .mobile .ile-tete:has(+ .enigme:not([hidden])) { visibility: hidden; } /* elle prend la place de l'en-tete */
+.petit .enigme { left: calc(var(--g) + 7 * var(--p)); top: calc(var(--ha) + 5 * var(--p)); width: calc(236 * var(--p)); gap: calc(3 * var(--p)); padding: calc(6 * var(--p)) calc(10 * var(--p)) calc(8 * var(--p)); }
+.petit .enigme b { font-size: calc(13 * var(--p)); } .petit .enigme :is(small, p) { font-size: calc(11 * var(--p)); line-height: 1.22; } .petit .enigme .astuce { padding: calc(3 * var(--p)) calc(7 * var(--p)) calc(4 * var(--p)); }
+.petit .enigme button { min-height: calc(34 * var(--p)); padding: calc(2 * var(--p)) calc(6 * var(--p)) calc(5 * var(--p)); font-size: calc(11.5 * var(--p)); }
 .petit .ile-bord { left: auto; right: calc(var(--d) + 7 * var(--p)); bottom: auto; top: calc(var(--ha) + 45 * var(--p)); gap: 9px; padding: 11px 13px 11px; scale: .92; transform-origin: 100% 0; }
 .petit .ile-bord .xp { display: none; } .petit .ile-bord small { bottom: -2px; font-size: calc(10.5 * var(--p)); line-height: 1.2; }
 

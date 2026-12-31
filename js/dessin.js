@@ -65,13 +65,15 @@ var DESSIN = (function (R) {
     partout(F, (x, y) => { if (signe(x, y) === '~' && !F.creuse.has(`${x},${y}`) && !F.pris(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => signe(x + i, y + j) !== '~')) F.g[y][x] = '.'; }); // une flaque d'une case, oubliee entre deux terres
     const sabler = []; partout(F, (x, y) => { if ('",;:Tm'.includes(signe(x, y)) && !F.r[y][x] && touche(x, y, '~') && !touche(x, y, '=')) sabler.push([x, y]); }); sabler.forEach(([x, y]) => { F.g[y][x] = '.'; });
   }
+  /** Une ville continue au-dela du plan : le bord prend le sol et la hauteur de la case d'a cote. */
+  function deborder(F) { const copier = (x, y, u, v) => { F.g[y][x] = '/<>'.includes(F.g[v][u]) ? '_' : F.g[v][u]; F.r[y][x] = F.r[v][u]; }; for (let y = 1; y < F.h - 1; y++) { copier(0, y, 1, y); copier(F.l - 1, y, F.l - 2, y); } for (let x = 0; x < F.l; x++) { copier(x, 0, x, 1); copier(x, F.h - 1, x, F.h - 2); } }
   /** { plan, relief } de l'ile : des lignes de meme longueur. fond : ce qui entoure le lieu, la mer ou la falaise (^) ; on y taille alors une clairiere. */
   function tracer({ taille: [l, h], graine = 1, traits, poses = {}, choses = [], meubles = [], fond = '~' }) {
     const occupes = [...Object.entries(poses).flatMap(([c, p]) => places(p).map(([x, y]) => ({ c, x, y }))), ...[...choses, ...meubles].flatMap((o) => Array.from({ length: (o.l || 1) * (o.p || 1) }, (_, i) => ({ c: o.cle || o.meuble, x: o.x + i % (o.l || 1), y: o.y + Math.floor(i / (o.l || 1)) })))], prises = new Set(occupes.flatMap(({ x, y }) => AUTOUR.map(([i, j]) => `${x + i},${y + j}`)));
     const hors = occupes.find(({ x, y }) => !(x >= 0 && y >= 0 && x < l && y < h)); if (hors) throw new Error(`Objet hors du plan : ${hors.c} en ${hors.x},${hors.y}`);
     const vues = [...objets(poses), ...choses];
     const F = { g: Array.from({ length: h }, () => Array(l).fill(fond)), r: Array.from({ length: h }, () => Array(l).fill(0)), l, h, creuse: new Set(), des: hasard(graine), garde: (x, y) => prises.has(`${x},${y}`), pris: (x, y) => occupes.some((o) => o.x === x && o.y === y), vue: new Set(vues.flatMap(({ x, y }) => [-1, 0, 1].flatMap((i) => [1, 2, 3].map((j) => `${x + i},${y + j}`)))) };
-    traits.forEach(([genre, ...n]) => { if (!Object.hasOwn(TRAITS, genre)) throw new Error('Trait inconnu : ' + genre); TRAITS[genre](F, ...n); }); adoucir(F); return { plan: F.g.map((q) => q.join('')), relief: F.r.map((q) => q.join('')) };
+    traits.forEach(([genre, ...n]) => { if (!Object.hasOwn(TRAITS, genre)) throw new Error('Trait inconnu : ' + genre); TRAITS[genre](F, ...n); }); adoucir(F); if (!'~^'.includes(fond)) deborder(F); return { plan: F.g.map((q) => q.join('')), relief: F.r.map((q) => q.join('')) };
   }
   /** Les objets communs, dans l'ordre des lettres : [{ cle, genre, x, y }]. */
   const objets = (poses = {}) => Object.entries(poses).flatMap(([c, p]) => places(p).map(([x, y], i) => ({ lettre: c, ...OBJETS[c], cle: c + (i + 1), x, y })));

@@ -73,7 +73,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
     ouvre: (b, x) => ({ ...b, p: { ...b.p, ouvertes: [...new Set([...b.p.ouvertes, x])] } }),
     prime: (b, x) => (x > PRIME.de(b.p) ? { ...b, p: PRIME.relever(b.p, x), notes: [...b.notes, `Prime : ${PRIME.ecrire(x)} berrys`] } : b),
     navire: (b, x) => ({ ...b, p: FLOTTE.prendre(b.p, x), notes: [...b.notes, `Ton nouveau navire : ${FLOTTE.NAVIRES[x].nom}`], son: 'recrue' }), // celui que l'histoire donne : tout l'equipage monte a bord
-    son: (b, x) => ({ ...b, son: x }), combat: (b, x) => apres(b, { combat: x }), ecran: (b, x) => apres(b, { ecran: x }), partir: (b) => apres(b, { partir: true }), // l'histoire emporte le capitaine : retour a la carte
+    son: (b, x) => ({ ...b, son: x }), combat: (b, x) => apres(b, { combat: x }), ecran: (b, x) => apres(b, { ecran: x }), boutique: (b, x) => apres(b, { boutique: x }), partir: (b) => apres(b, { partir: true }), // l'histoire emporte le capitaine : retour a la carte
     aller: (b, x) => apres(b, { aller: x }), scene: (b, x) => apres({ ...b, p: { ...b.p, attente: [...new Set([...(b.p.attente || []), x])] } }, { scene: x }), // en attente jusqu'a ce qu'elle soit jouee : fermer le jeu ne la perd pas
   };
   /** Applique une liste d'effets. L'experience d'un recit ne se gagne qu'une fois : elle ne fond pas avec le niveau. */

@@ -7,6 +7,8 @@ var FOULES3D = (function (T, X, K) {
     kuja: ['kuja_garde', 'sweetpea', 'kikyo', 'aphelandra', 'kuja_petite', 'promeneuse'],
     dressrosa: ['dress_danseuse', 'dress_gambia', 'dress_papa', 'dress_meme', 'dress_fleuriste', 'dress_ours', 'dress_joueur', 'dress_robot', 'dress_gladiatrice', 'dress_lina'],
     ryugu: ['poisson_passant', 'poisson_passante', 'ishilly', 'poisson_vieux', 'petite_sirene', 'garde_ryugu', 'poisson_petit'],
+    recif: ['mer_garde', 'poisson_passante', 'mer_gamin', 'ishilly', 'mer_ancien', 'poisson_passant'],
+    desert: ['plomb', 'ecoutille', 'cabillot', 'tampon', 'mirliton', 'regain'],
     port: ['docker', 'lavandiere', 'sonnaille'], archipel: ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], eau: ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], garde: ['garde_enies', 'agent'], zombie: ['zombie_valet', 'zombie_mariee'], marine: ['bleu_marine', 'beret_blanc'],
     prison: ['detenu', 'detenu_gros'], geolier: ['geolier', 'saldeath'], gaz: ['homme_gaz', 'g5'], zou: ['zou_garde', 'zou_gorille', 'zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux'], cake: ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], wano: ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'],
     udon: ['wano_prisonnier', 'wano_gardien'], oni: ['oni_fetard', 'oni_serveuse', 'oni_masque'], egg: ['egg_chercheur', 'egg_savante', 'egg_petite', 'egg_bip'], elbaf: ['elb_chasseuse', 'elb_gamin', 'elb_gamine', 'elb_cuisiniere', 'elb_forgeron'],

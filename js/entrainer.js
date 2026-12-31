@@ -90,8 +90,8 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
 
     // --- le combat -----------------------------------------------------------------------------------
     async function combattre() {
-      const p = jeu.partie(), c = X.combat(p); if (!c) return; const { genre, force } = X.lire(p), { nom } = X.face(p), la = lieu();
-      const r = await jeu.livrer({ biome: LIEU.biome, rumeur: RUMEURS.ECRANS.colisee }, c, { titre: 'Entraînement', note: `En face : ${nom}.`, lieu: la, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
+      const p = jeu.partie(), c = X.combat(p); if (!c) return; const { genre, force } = X.lire(p), { nom } = X.face(p), la = LIEUX_LIBRES.duel(X.numero(p));
+      const r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, c, { titre: 'Entraînement', note: `En face : ${nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
       avis = ''; if (r.issue === 'abandon') { ouvrir(); return; }
       jeu.avancer(X.noter(jeu.partie(), r.issue, r.seuls), true); const auto = r.seuls ? ' Mené en Auto, il ne compte pas au tableau.' : '';
       if (r.issue === 'defaite') { ctx.ecranDefaite(combattre, ouvrir, `${nom} : ils l'emportent cette fois. Rien de perdu : change ton équipe, ou baisse leur force.${auto}`); return; }
@@ -99,7 +99,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     }
     function gagner(genre, nom, la, auto) {
       const p = jeu.partie(), { equipe: ids, bilan } = X.lire(p), rival = genre === 'rival'; SONS.musique('victoire'); SONS.jouer('victoire');
-      ctx.afficher(ctx.fondDecor(LIEU.biome, GRAINE, ids.map((id) => P.imageDe(p, id)), 'victoire', la), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, `${nom} : battus.${auto}`), !auto && bilan.serie > 1 ? el('p', { classe: 'ent-serie' }, `${bilan.serie} victoires à la suite${bilan.serie === bilan.record ? ', ton record' : ''}`) : null,
+      ctx.afficher(ctx.fondDecor(la.biome, GRAINE, ids.map((id) => P.imageDe(p, id)), 'victoire', la.theatre), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, `${nom} : battus.${auto}`), !auto && bilan.serie > 1 ? el('p', { classe: 'ent-serie' }, `${bilan.serie} victoires à la suite${bilan.serie === bilan.record ? ', ton record' : ''}`) : null,
         el('div', { classe: 'rangee' }, rival ? bouton('Équipage suivant', () => { jeu.avancer(X.suivant(jeu.partie()), true); combattre(); }, 'principal') : null, bouton('Revanche', combattre, rival ? '' : 'principal'), bouton('Changer les équipes', ouvrir))));
       const b = ctx.scene.querySelector('.resultat .principal'); if (b) b.focus({ preventScroll: true });
     }

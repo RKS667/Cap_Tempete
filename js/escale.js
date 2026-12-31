@@ -1,7 +1,7 @@
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES, ENIGMES) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -49,11 +49,11 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Quelqu'un a-t-il vole l'ombre du capitaine ? sansOmbre, sur l'ile : des listes de conditions ; il suffit que l'une d'elles soit vraie. */
   const sansOmbre = (p) => { const c = CONTREES.lire(p.escale.ile); return Boolean(c && c.sansOmbre && c.sansOmbre.some((si) => RECIT.vrai(p, p.escale.ile, si))); };
   const penche = (p) => { const l = [].concat(lieu(p.escale.ile, p.escale.zone).pente || 0), v = l.find((x) => typeof x === 'number' || RECIT.vrai(p, p.escale.ile, x.si)); return typeof v === 'number' ? v : v ? v.vaut : 0; };
-  let derniere = {}; // le dernier plan change par une epreuve : { lue, faite, vue }
+  let derniere = {}, relue = {}; // le dernier plan change par une epreuve : { lue, faite, vue } ; relue : le dernier etat d'enigme verifie, { d, brut, e }
   /** Le plan ou l'on est, tel que l'epreuve de l'ile l'a change. */
   function ici(p) {
-    const lue = PLANS.lire(sol(p)), d = epreuveIci(p); if (!d || !['caisses', 'ponts'].includes(d.genre)) return lue; const faite = epreuveFaite(p, p.escale.ile, d);
-    if (derniere.lue !== lue || derniere.faite !== faite) derniere = { lue, faite, vue: EPREUVES.deplacer(d, faite, lue) }; return derniere.vue;
+    const lue = PLANS.lire(sol(p)), d = epreuveIci(p); if (!d || !['caisses', 'ponts'].includes(d.genre)) return lue; const faite = d.enigme ? etatEnigme(p) : epreuveFaite(p, p.escale.ile, d);
+    if (derniere.lue !== lue || derniere.faite !== faite) derniere = { lue, faite, vue: (d.enigme ? ENIGMES : EPREUVES).deplacer(d, faite, lue) }; return derniere.vue;
   }
   const zonesDe = (idIle) => { const c = CONTREES.lire(idIle); return c ? Object.keys(c.zones) : [undefined]; };
   const zoneOu = (idIle, cle) => zonesDe(idIle).find((z) => lire(idIle, z).objets.some((o) => o.cle === cle));
@@ -68,11 +68,18 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** L'epreuve qui attend l'equipage ici, ou null si l'ile n'en a pas, si elle est faite, ou si son heure n'est pas venue. */
   function epreuve(p) { const d = epreuveIci(p); return d && !epreuveFaite(p, p.escale.ile, d) && RECIT.vrai(p, p.escale.ile, d.si) ? d : null; }
   /** Toucher cet objet la reussit-il ? */
-  const attendue = (p, o) => { const d = o.jeu ? epreuve(p) : null; return Boolean(d) && EPREUVES.geste(d, o, ici(p)); };
+  const attendue = (p, o) => { const d = o.jeu ? epreuve(p) : null; return Boolean(d) && (d.enigme ? ENIGMES : EPREUVES).geste(d, o, ici(p)); };
+  // Un casse-tete garde ou l'on en est dans p.escale.enigme, le temps de la visite. Avant qu'on en parle il est comme au debut, mais les ponts sont baisses : il ne gene personne. Un etat qu'on ne comprend plus (l'ile a change depuis) repart du debut.
+  const bornes = new Map(), borne = (d, quand, lue) => { const l = bornes.get(d) || {}; if (!l[quand]) { l[quand] = ENIGMES[quand](d, lue); bornes.set(d, l); } return l[quand]; }, enigmeIci = (p) => { const d = epreuveIci(p); return d && d.enigme ? d : null; };
+  function etatEnigme(p) {
+    const d = enigmeIci(p), nu = PLANS.lire(sol(p)), brut = p.escale.enigme; if (!epreuve(p)) return borne(d, epreuveFaite(p, p.escale.ile, d) || d.genre === 'ponts' ? 'fini' : 'debut', nu); if (!brut) return borne(d, 'debut', nu);
+    if (relue.d !== d || relue.brut !== brut) relue = { d, brut, e: ENIGMES.valide(d, nu, brut) ? brut : borne(d, 'debut', nu) }; return relue.e;
+  }
+  const jouerEnigme = (p, e) => ({ ...p, escale: { ...p.escale, enigme: e } }), enigmeFaite = (p) => { const d = enigmeIci(p); return d && epreuveFaite(p, p.escale.ile, d) ? d : null; };
   /** L'epreuve est reussie, une fois pour toutes. Renvoie le meme bilan qu'une scene. */
-  function reussir(p) { const { ile } = p.escale, c = CONTREES.lire(ile), d = epreuve(p); if (!d) return { p, texte: '' }; const { jeu, jeux, ...escale } = p.escale, r = RECIT.appliquer(c, { ...p, escale }, ile, [{ fait: faitDe(d) }, ...d.puis]); return { ...r, p: degager(r.p), texte: '', pages: [{ id: null, nom: d.nom, texte: d.bravo }] }; }
+  function reussir(p) { const { ile } = p.escale, c = CONTREES.lire(ile), d = epreuve(p); if (!d) return { p, texte: '' }; const { jeu, jeux, enigme, ...escale } = p.escale, r = RECIT.appliquer(c, { ...p, escale }, ile, [{ fait: faitDe(d) }, ...d.puis]); return { ...r, p: degager(r.p), texte: '', pages: [{ id: null, nom: d.nom, texte: d.bravo }] }; }
   /** Ce que l'epreuve montre d'un objet : { allume, ouvert, angle }, ou null. */
-  const aspect = (p, o) => { const d = o.jeu ? epreuveIci(p) : null; return d ? EPREUVES.aspect(d, epreuveFaite(p, p.escale.ile, d), o) : null; };
+  const aspect = (p, o) => { const d = o.jeu ? epreuveIci(p) : null; return !d ? null : d.enigme ? ENIGMES.aspect(d, etatEnigme(p), o, ici(p)) : EPREUVES.aspect(d, epreuveFaite(p, p.escale.ile, d), o); };
 
   const VIVANTS = ['bande', 'gardien', 'rencontre', 'pnj', 'repere', 'passage']; // ceux-la ne font pas partie du decor d'un combat
   const PART_PLUME = 0.6; // part des trouvailles d'une ile a faire pour accorder la plume du veille-cap
@@ -80,7 +87,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const faitsDe = (p, idIle) => RECIT.lieuxDe(CONTREES.lire(idIle), p, idIle);
   const fait = (p, cle) => faitsDe(p, p.escale.ile).includes(cle) || p.escale.battus.includes(cle);
   const conquise = (p) => p.gagnees.includes(p.escale.ile);
-  const present = (p, o) => (!o.si || RECIT.vrai(p, p.escale.ile, o.si)) && !(o.jeu && epreuveIci(p) && EPREUVES.leurre(epreuveIci(p), o)), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
+  const present = (p, o) => (!o.si || RECIT.vrai(p, p.escale.ile, o.si)) && !(o.jeu && epreuveIci(p) && !epreuveIci(p).enigme && EPREUVES.leurre(epreuveIci(p), o)), flaire = (p) => Boolean(APTITUDES.porteur(p, 'flair'));
   /** Faux quand l'objet a quitte l'ile. Une ile gagnee a sa revanche a chaque visite. */
   function actif(p, o) { return present(p, o) && !(['cachette', 'bande', 'gardien', 'rencontre', 'obstacle'].includes(o.genre) && fait(p, o.cle)) && !(o.genre === 'rencontre' && !aCroiser(p, p.escale.ile).length); } // personne a croiser : personne n'attend
   /** Ce qu'on voit : la croix demande la page, ou du flair ; une passerelle retendue reste en place. */
@@ -167,7 +174,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** L'objet ou mene la quete suivie, ou une trouvaille quand il n'y a plus de quete et que la plume est calee : lui-meme s'il est dans la zone, sinon la porte qui en rapproche. Ce qui se prend ou s'attrape ici passe avant celui qui le demande. */
   function guide(p) {
-    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (!q) return calee(p) ? tresor(p) : null; const d = epreuve(p); if (d && q.fin.includes(faitDe(d))) return EPREUVES.cible(d, ici(p)); if (!q.ou) return null; const o = objetDe(p, q.ou); if (!present(p, o)) return null;
+    const c = CONTREES.lire(p.escale.ile), q = c && RECIT.suivie(c, p, p.escale.ile); if (!q) return calee(p) ? tresor(p) : null; const d = epreuve(p); if (d && q.fin.includes(faitDe(d))) { const la = d.enigme ? ENIGMES.viser(d, etatEnigme(p)) : EPREUVES.cible(d, ici(p)); if (la || !d.enigme) return la; } if (!q.ou) return null; const o = objetDe(p, q.ou); if (!present(p, o)) return null;
     const zone = zoneOu(p.escale.ile, q.ou); return zone === zoneDe(p) ? o : versZone(p, zone);
   }
 
@@ -385,6 +392,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
-  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
+  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

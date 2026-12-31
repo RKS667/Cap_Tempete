@@ -3,7 +3,7 @@
 
 /* --- les iles : l'equipe passe en haut a droite, sous le menu, et laisse le coin du bas au pouce --- */
 .mobile:not(.petit) .ile-menu { scale: 1.5; transform-origin: 100% 0; }
-.mobile:not(.petit) .ile-tete { scale: 1.2; transform-origin: 0 0; }
+.mobile:not(.petit) :is(.ile-tete, .enigme) { scale: 1.2; transform-origin: 0 0; }
 .mobile:not(.petit) .ile-bord { left: auto; right: calc(var(--d) + 12 * var(--p)); top: calc(var(--ha) + 92 * var(--p)); bottom: auto; scale: 1.15; transform-origin: 100% 0; }
 .mobile:not(.petit) .manette { left: calc(var(--g) + 40 * var(--p)); bottom: calc(var(--sol) + 60 * var(--p)); width: calc(150 * var(--p)); height: calc(150 * var(--p)); }
 .mobile:not(.petit) .invite { right: calc(var(--d) + 40 * var(--p)); bottom: calc(var(--sol) + 96 * var(--p)); min-height: calc(70 * var(--p)); max-width: calc(280 * var(--p)); font-size: calc(20 * var(--p)); }

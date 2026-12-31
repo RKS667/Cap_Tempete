@@ -30,7 +30,7 @@ html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 
 .mobile #scene > :is(.page, .titre) { height: var(--haut); }
 .mobile #scene > .panneau { scale: var(--z); transform-origin: 0 0; max-width: calc(var(--large) - var(--ga) - var(--dr) - 16px); max-height: calc(var(--haut) - 14px); }
 .mobile #cadre dialog:not(.theatre, .bloc-notes) { zoom: calc(var(--k, 1) * var(--z)); max-width: calc(var(--large) - var(--ga) - var(--dr) - 12px); max-height: calc(var(--haut) - 10px); }
-.mobile #cadre dialog:is(.surgir, .embarque, .partance, .festin, .tirage, .sacre) { max-width: none; max-height: none; } /* celles-la remplissent l'ecran */
+.mobile #cadre dialog:is(.surgir, .embarque, .partance, .festin, .echoppe, .tirage, .sacre) { max-width: none; max-height: none; } /* celles-la remplissent l'ecran */
 .mobile #scene > .page { padding-left: calc(20px + var(--ga)); padding-right: calc(20px + var(--dr)); padding-bottom: calc(14px + .5 * var(--ba)); }
 
 /* --- la barre du haut : elle s'arrete avant l'encoche --- */
@@ -72,7 +72,7 @@ html.sur-mesure { --enc-g: max(0px, env(safe-area-inset-left, 0px) - var(--ecran
 html.sur-mesure body { inset: auto; left: var(--ecran-x); top: var(--ecran-y); width: var(--ecran-l); height: var(--ecran-h); }
 html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--ecran-x) + var(--ecran-l)); height: calc(2 * var(--ecran-y) + var(--ecran-h)); } html.deborde body { position: absolute; } /* plus grand que la fenetre annoncee : la page s'allonge pour etre peinte jusque-la */
 .sur-mesure #cadre dialog { inset: var(--bord-h) var(--bord-d) var(--bord-b) var(--bord-g); }
-.sur-mesure #cadre dialog:is(.theatre, .surgir, .embarque, .partance, .festin, .tirage, .sacre) { width: var(--part-l); height: var(--part-h); }
+.sur-mesure #cadre dialog:is(.theatre, .surgir, .embarque, .partance, .festin, .echoppe, .tirage, .sacre) { width: var(--part-l); height: var(--part-h); }
 .mobile:not(.sur-mesure) dialog.theatre { width: 100%; height: 100%; } /* 100vh compte la place des barres du navigateur, meme quand elles sont la */
 
 /* --- la fenetre « Resolution » : un cadre de laiton a la taille du jeu, et une feuille qui ne bouge pas --- */

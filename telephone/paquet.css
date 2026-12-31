@@ -336,6 +336,8 @@ canvas.pixel { image-rendering: pixelated; display: block; }
 .action kbd { position: absolute; left: 4px; top: -8px; min-width: 20px; padding: 1px 4px 3px; font-size: 13px; }
 .action.choisi { border-image-source: url(../assets/interface/bouton_bleu.png); }
 .action.retour { flex: 0 0 92px; }
+/* Quatre attaques speciales ou presque : huit boutons, donc des losanges plus serres. */
+.actions:has(> :nth-child(8)) { gap: 4px; } .actions:has(> :nth-child(8)) .action { padding-inline: 3px; } .actions:has(> :nth-child(8)) .action small { gap: 4px; font-size: 13px; } .actions:has(> :nth-child(8)) .cout { gap: 4px; } .actions:has(> :nth-child(8)) .cout i { width: 8px; height: 8px; } .actions:has(> :nth-child(8)) .retour { flex-basis: 76px; }
 .attente { font: 400 19px var(--titre); color: var(--papier2); }
 
 /* --- grandes annonces : une planche en travers de l'ecran --- */
@@ -2223,7 +2225,7 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .comp-corps { filter: drop-shadow(0 0 2px rgba(20, 8, 4, .9)) drop-shadow(0 6px 7px rgba(0, 0, 0, .5)); } .comp-corps.halo canvas, .avis-photo .halo canvas { filter: drop-shadow(0 0 2px var(--halo)) drop-shadow(0 0 3px var(--halo)) drop-shadow(0 0 11px var(--halo)); }
 .comp-feuille { display: grid; align-content: space-between; gap: 8px; padding: 26px 26px 26px; color: var(--encre); border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; }
 .comp-feuille ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; } .comp-feuille li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 10px; padding: 9px 11px 10px; background: rgba(125, 85, 39, .14); } .comp-feuille li.reussi { background: rgba(70, 140, 70, .22); } .comp-feuille li > div { grid-column: 1 / -1; display: grid; gap: 1px; } .comp-feuille li b { font: 400 19px/1.1 var(--titre); } .comp-feuille li div span { font-size: 15.5px; line-height: 1.28; } .comp-feuille li strong { font: 400 16.5px/1 var(--titre); } .comp-feuille li em { grid-column: 1 / -1; font: 700 14.5px/1.2 var(--texte); color: #a0561a; }
-.comp-tenue { display: grid; gap: 7px; justify-items: start; } .comp-tenue h3 { font-size: 20px; } .comp-tenue > div { display: flex; gap: 11px; } .comp-tenue p { font-size: 14.5px; }
+.comp-tenue { display: grid; gap: 7px; justify-items: start; } .comp-tenue h3 { font-size: 20px; } .comp-tenue > div { display: flex; flex-wrap: wrap; gap: 11px; } .comp-tenue p { font-size: 14.5px; }
 .comp-teinte { width: 36px; height: 36px; border-radius: 50%; background: var(--teinte); box-shadow: 0 0 0 3px #5a3a10; } .comp-teinte.mise { box-shadow: 0 0 0 3px #5a3a10, 0 0 0 7px var(--laiton); } .comp-teinte:disabled { opacity: .35; }
 /* celle qu'un donjon donne : une flamme noire qui tourne dans son bouton */
 .comp-teinte.vive { position: relative; overflow: hidden; background: #0c0620; } .comp-teinte.vive::before { content: ''; position: absolute; inset: -8px; background: conic-gradient(#0c0620, var(--teinte), #c4acff, var(--teinte), #0c0620 55%, var(--teinte) 78%, #0c0620); animation: tourner-ombre 2.4s linear infinite; } .comp-teinte.vive::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: radial-gradient(#0c0620 55%, rgba(12, 6, 32, .35)); }
@@ -2238,6 +2240,33 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 /* ses eclairs de Haki : un eclair par bouton, dans sa couleur */
 .comp-eclair { position: relative; width: 40px; height: 40px; border-radius: 6px; background: #d8c39a; box-shadow: 0 0 0 3px #5a3a10; } .comp-eclair i { position: absolute; inset: 0; } .comp-eclair.observation { background: #3a2a1c; --fil: #ffd23f; } .comp-eclair.deux { background: linear-gradient(115deg, #d8c39a 50%, #3a2a1c 50%); --fil: linear-gradient(115deg, #0b0a12 50%, #ffd23f 50%); } .comp-eclair.rois { background: #2a0d12; --fil: #e8324a; } .comp-eclair.aucun i::before { inset: 18px 9px; clip-path: none; background: #7a5a34; }
 .comp-eclair.mise { box-shadow: 0 0 0 3px #5a3a10, 0 0 0 7px var(--laiton); } .comp-eclair:disabled { opacity: .35; }
+
+/* Les boutiques des grandes villes : l'auvent raye, le marchand, ses articles, et pour qui. Une couleur par ville. */
+.echoppe { --raye: #a83c34; --mur: #4a2c22; --mur2: #331d18; position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #fff6e0; background: radial-gradient(circle at 20% 60%, var(--mur), var(--mur2) 78%); }
+.echoppe[open] { display: grid; grid-template: 58px 64px 1fr / 310px 384px 1fr; column-gap: 22px; padding: 0 34px 26px; }
+.echoppe[data-ville="sablier"] { --raye: #b8863c; --mur: #7a5430; --mur2: #4c3220; } .echoppe[data-ville="serre"] { --raye: #3474a8; --mur: #2c4c64; --mur2: #1c3044; } .echoppe[data-ville="ambrelune"] { --raye: #48a4a0; --mur: #2c5a54; --mur2: #1a3a3a; }
+.echoppe[data-ville="miroirs"] { --raye: #e87c80; --mur: #2c4c78; --mur2: #182c50; } .echoppe[data-ville="marche"] { --raye: #c83428; --mur: #7a3c24; --mur2: #4a2018; } .echoppe[data-ville="fonderie"] { --raye: #e8588c; --mur: #7c3458; --mur2: #4c1c3c; }
+.echoppe[data-ville="quilles"] { --raye: #7c2838; --mur: #3c2c54; --mur2: #241a38; } .echoppe[data-ville="col"] { --raye: #2c5070; --mur: #4c3a28; --mur2: #2c2018; }
+.etal-auvent { grid-area: 1 / 1 / 2 / -1; margin: 0 -34px; background: linear-gradient(rgba(0, 0, 0, .34), transparent 30%, transparent 70%, rgba(0, 0, 0, .3)), repeating-linear-gradient(90deg, var(--raye) 0 40px, #f8ecd4 40px 80px); mask: radial-gradient(circle at 20px 38px, #000 20px, transparent 20.5px) 0 0 / 40px 100%, linear-gradient(#000 38px, transparent 38px); filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .3)); }
+.echoppe header { grid-area: 2 / 1 / 3 / -1; display: flex; align-items: center; gap: 20px; } .echoppe h2 { margin-right: auto; font-size: 36px; text-shadow: var(--relief); } .etal-bourse { font: 400 24px var(--titre); color: #ffe08a; font-variant-numeric: lining-nums tabular-nums; }
+.etal-marchand { grid-area: 3 / 1; display: grid; align-content: end; justify-items: center; gap: 6px; } .etal-marchand canvas { filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .3)); } .etal-marchand b { font: 400 19px var(--titre); text-align: center; }
+.etal-bulle { position: relative; width: 100%; margin-bottom: 8px; padding: 12px 15px 14px; font-size: 16.5px; line-height: 1.34; color: #3a2218; background: #fff6e0; box-shadow: 0 0 0 3px #3a2218, 0 6px 0 3px rgba(0, 0, 0, .28); } .etal-bulle::after { content: ''; position: absolute; left: 50%; bottom: -13px; width: 18px; height: 13px; background: #fff6e0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.etal-rayon { grid-area: 3 / 2; display: grid; align-content: center; padding-bottom: 40px; gap: 18px; }
+.etal-carte { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 14px; width: 100%; padding: 14px 14px 16px; text-align: left; } .etal-carte > span { display: grid; gap: 5px; } .etal-carte b { font: 400 23px/1.05 var(--titre); }
+.etal-carte.choisie { outline: 4px solid var(--laiton); outline-offset: 2px; }
+.etal-effet { font: 600 15.5px/1.3 var(--texte); } .etal-prix { font: 400 19px var(--titre); color: #ffe08a; } .etal-prix.cher { color: #ffb09c; } .echoppe .eue { font: 400 18px var(--titre); color: #9ff0bd; }
+.etal-ico { width: 84px; height: 84px; background: url(../assets/interface/etal.png) calc(var(--n) * -84px) 0 / auto 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .3)); }
+.etal-detail { grid-area: 3 / 3; display: grid; align-content: center; gap: 12px; min-height: 0; } .etal-detail h3 { font-size: 26px; } .etal-detail p { font-size: 16px; line-height: 1.36; } .etal-detail .etal-mot { padding: 11px 15px 13px; font-size: 17.5px; background: rgba(16, 6, 12, .42); box-shadow: inset 4px 0 0 var(--laiton); }
+.etal-durees { display: flex; gap: 10px; } .etal-durees button { display: flex; align-items: baseline; gap: 10px; padding: 7px 16px 10px; } .etal-durees button.choisie { outline: 4px solid var(--laiton); outline-offset: 1px; } .etal-durees b { font: 400 21px var(--titre); }
+.etal-gens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; max-height: 352px; margin: 0; padding: 5px 10px 8px 5px; overflow-y: auto; list-style: none; }
+.etal-gens button { display: grid; justify-items: center; align-content: start; gap: 1px; width: 100%; height: 100%; padding: 5px 4px 8px; } .etal-gens button.choisie { outline: 3px solid var(--laiton); outline-offset: 1px; } .etal-gens b { width: 100%; font: 400 15px/1.1 var(--titre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.etal-gens small { font-size: 12.5px; line-height: 1.15; opacity: .88; } .etal-gens small.porte { color: #ffe08a; opacity: 1; }
+.etal-essai { display: grid; place-items: center; height: 260px; background: rgba(16, 6, 12, .34); } .etal-payer { justify-self: center; font-size: 21px; }
+.etal-trace { position: relative; height: 150px; background: linear-gradient(#2c74a8, #1c4c7c); overflow: hidden; } .etal-trace i { position: absolute; left: calc(20px + var(--r) * 30px); top: calc(66px + sin(var(--r) * 1.1) * 26px); width: 15px; height: 15px; animation: etal-goutte 1.8s ease-in-out calc(var(--r) * -.17s) infinite; }
+@keyframes etal-goutte { 0%, 100% { transform: scale(.55); } 50% { transform: scale(1.25); } }
+[data-animations="calmes"] .etal-trace i { animation: none; }
+/* Ce qu'on a offert au bord, dans la barre du haut. */
+.barre .bourse-bord button.aubaine { min-width: 0; min-height: 0; padding: 0; border-image: none; background: none; } .aubaine .etal-ico { display: block; width: 30px; height: 30px; background-position-x: calc(var(--n) * -30px); filter: none; }
 
 /* Laugh Tale : la route et ses pierres rouges, les trois equipes sur la plage, le Souverain au choix. Et les pavillons gagnes a trois etoiles. Matieres et boutons : matieres.css. */
 
@@ -2465,6 +2494,18 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .invite[hidden], .ile-message[hidden] { display: none; }
 kbd { display: inline-grid; place-items: center; min-width: 24px; padding: 2px 6px 4px; font: 700 14px/1.1 var(--texte); letter-spacing: 0; text-shadow: none; color: var(--craie); background: #24130c; box-shadow: inset 0 -3px 0 #40261a; }
 .ile-message { position: absolute; left: 50%; bottom: 100px; transform: translateX(-50%); max-width: 640px; padding: 12px 24px 15px; text-align: center; font-size: 17px; line-height: 1.35; pointer-events: none; border: 0 solid transparent; border-image: url(../assets/interface/bouton_sombre.png) 18 fill / 18px repeat stretch; image-rendering: pixelated; }
+
+/* --- casse-tete : sa plaque, sous le menu, tant qu'on est a cote --- */
+.enigme { position: absolute; right: 14px; top: 70px; width: 330px; display: grid; gap: 7px; padding: 15px 20px 18px; color: var(--craie); border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
+.enigme[hidden], .enigme .astuce[hidden] { display: none; }
+.enigme header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.enigme b { font: 400 20px/1.1 var(--titre); color: #ffe08a; text-shadow: var(--relief); }
+.enigme small { flex: none; font-size: 15px; color: #ffe08a; font-variant-numeric: lining-nums tabular-nums; }
+.enigme p { margin: 0; font-size: 15px; line-height: 1.32; }
+.enigme .astuce { padding: 7px 10px 9px; background: rgba(24, 12, 7, .55); box-shadow: inset 3px 0 0 #f5c04a; animation: enigme-astuce .22s ease-out; }
+.enigme nav { display: flex; gap: 6px; }
+.enigme button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 5px 9px 9px; font-size: 15px; white-space: nowrap; }
+@keyframes enigme-astuce { from { opacity: 0; transform: translateY(5px); } }
 
 /* --- dialogue : une feuille, un portrait encadre, un nom sur sa plaque --- */
 .parole { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 800px; min-height: 164px; display: flex; gap: 22px; padding: 28px 34px 26px 30px; color: var(--encre); cursor: pointer; border: 0 solid transparent; border-image: url(../assets/interface/feuille.png) 28 fill / 28px repeat; image-rendering: pixelated; filter: drop-shadow(0 6px 0 rgba(18, 8, 4, .4)); }
@@ -2890,8 +2931,8 @@ html.au-pad:not(.pad-souris), .au-pad:not(.pad-souris) * { cursor: none !importa
 html[data-animations="calmes"].au-pad :focus { animation: none !important; }
 
 /* --- les boutons : un rond noir et son signe, comme sur la manette --- */
-.pad-legende kbd, .au-pad :is(.hud, .invite) kbd { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; font: 700 15px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: #f4ecdc; background: radial-gradient(circle at 50% 30%, #4a4550, #1d1a22 72%); box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: none; }
-.au-pad :is(.hud, .invite) kbd { font-size: 0; } .au-pad :is(.hud, .invite) kbd::before { font-size: 15px; }
+.pad-legende kbd, .au-pad :is(.hud, .invite) kbd, .au-pad .enigme kbd { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; font: 700 15px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: #f4ecdc; background: radial-gradient(circle at 50% 30%, #4a4550, #1d1a22 72%); box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: none; }
+.au-pad :is(.hud, .invite) kbd, .au-pad .enigme kbd { font-size: 0; } .au-pad :is(.hud, .invite) kbd::before, .au-pad .enigme kbd::before { font-size: 15px; }
 .au-pad .hud [data-action]:not([data-action="attaque"], [data-action="garde"], [data-action="bousculer"], :has(+ [data-action="garde"])) kbd { display: none; } /* L1 sur la premiere attaque, R1 sur la derniere */
 [data-pad="ps"] :is(.pad-croix, .invite kbd, .retour kbd, .pad-rond, .pad-carre, .pad-triangle, [data-action="garde"] kbd, [data-action="bousculer"] kbd) { width: 25px; padding: 0; border-radius: 50%; }
 [data-pad="ps"] :is(.pad-croix, .invite kbd) { color: #8fbcf2; } [data-pad="ps"] :is(.pad-rond, .retour kbd) { color: #ff7d78; } [data-pad="ps"] :is(.pad-carre, [data-action="garde"] kbd) { color: #f0a3d2; } [data-pad="ps"] :is(.pad-triangle, [data-action="bousculer"] kbd) { color: #5fe3bd; }
@@ -2914,6 +2955,7 @@ html[data-animations="calmes"].au-pad :focus { animation: none !important; }
 dialog > .pad-legende { position: fixed; }
 .reglages:has([data-champ="commandes"]) { padding: 24px 44px 20px; } .reglages:has([data-champ="commandes"])[open] { gap: 9px; } .reglages:has([data-champ="commandes"]) .reglage { min-height: 46px; padding: 3px 0; } .reglages:has([data-champ="commandes"]) section + section:not(.a-droite) { padding-top: 9px; } /* un theme de plus : la fenetre tient toujours sans defiler */
 [data-pad].au-pad .hud-conseil button::before { content: '✕ '; } [data-pad="xbox"].au-pad .hud-conseil button::before { content: 'A '; }
+[data-pad="ps"].au-pad .enigme button:first-child kbd::before { content: 'L1'; } [data-pad="ps"].au-pad .enigme button:last-child kbd::before { content: 'R1'; } [data-pad="xbox"].au-pad .enigme button:first-child kbd::before { content: 'LB'; } [data-pad="xbox"].au-pad .enigme button:last-child kbd::before { content: 'RB'; }
 
 /* L'annonce d'un chef (js/bandeau.js) : la toile porte la bande et lui, les mots sont a gauche, dans la pente. */
 .bandeau { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
@@ -3016,7 +3058,7 @@ html.mobile, html.mobile body { position: fixed; inset: 0; width: 100%; height: 
 .mobile #scene > :is(.page, .titre) { height: var(--haut); }
 .mobile #scene > .panneau { scale: var(--z); transform-origin: 0 0; max-width: calc(var(--large) - var(--ga) - var(--dr) - 16px); max-height: calc(var(--haut) - 14px); }
 .mobile #cadre dialog:not(.theatre, .bloc-notes) { zoom: calc(var(--k, 1) * var(--z)); max-width: calc(var(--large) - var(--ga) - var(--dr) - 12px); max-height: calc(var(--haut) - 10px); }
-.mobile #cadre dialog:is(.surgir, .embarque, .partance, .festin, .tirage, .sacre) { max-width: none; max-height: none; } /* celles-la remplissent l'ecran */
+.mobile #cadre dialog:is(.surgir, .embarque, .partance, .festin, .echoppe, .tirage, .sacre) { max-width: none; max-height: none; } /* celles-la remplissent l'ecran */
 .mobile #scene > .page { padding-left: calc(20px + var(--ga)); padding-right: calc(20px + var(--dr)); padding-bottom: calc(14px + .5 * var(--ba)); }
 
 /* --- la barre du haut : elle s'arrete avant l'encoche --- */
@@ -3058,7 +3100,7 @@ html.sur-mesure { --enc-g: max(0px, env(safe-area-inset-left, 0px) - var(--ecran
 html.sur-mesure body { inset: auto; left: var(--ecran-x); top: var(--ecran-y); width: var(--ecran-l); height: var(--ecran-h); }
 html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--ecran-x) + var(--ecran-l)); height: calc(2 * var(--ecran-y) + var(--ecran-h)); } html.deborde body { position: absolute; } /* plus grand que la fenetre annoncee : la page s'allonge pour etre peinte jusque-la */
 .sur-mesure #cadre dialog { inset: var(--bord-h) var(--bord-d) var(--bord-b) var(--bord-g); }
-.sur-mesure #cadre dialog:is(.theatre, .surgir, .embarque, .partance, .festin, .tirage, .sacre) { width: var(--part-l); height: var(--part-h); }
+.sur-mesure #cadre dialog:is(.theatre, .surgir, .embarque, .partance, .festin, .echoppe, .tirage, .sacre) { width: var(--part-l); height: var(--part-h); }
 .mobile:not(.sur-mesure) dialog.theatre { width: 100%; height: 100%; } /* 100vh compte la place des barres du navigateur, meme quand elles sont la */
 
 /* --- la fenetre « Resolution » : un cadre de laiton a la taille du jeu, et une feuille qui ne bouge pas --- */
@@ -3305,6 +3347,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .petit .action small { gap: calc(4 * var(--p)); font-size: calc(10.5 * var(--p)); }
 .petit .cout { gap: calc(4 * var(--p)); } .petit .cout i { width: calc(6 * var(--p)); height: calc(6 * var(--p)); } .petit .cout.gain { font-size: calc(12 * var(--p)); }
 .petit .action.retour { flex: 0 0 calc(64 * var(--p)); }
+.petit .actions:has(> :nth-child(8)) { gap: calc(4 * var(--p)); } .petit .actions:has(> :nth-child(8)) .action { padding-inline: calc(2 * var(--p)); } .petit .actions:has(> :nth-child(8)) .action small { gap: calc(3 * var(--p)); font-size: calc(10 * var(--p)); } .petit .actions:has(> :nth-child(8)) .cout { gap: calc(3 * var(--p)); } .petit .actions:has(> :nth-child(8)) .cout i { width: calc(5 * var(--p)); height: calc(5 * var(--p)); } .petit .actions:has(> :nth-child(8)) .retour { flex-basis: calc(48 * var(--p)); }
 .petit .attente { font-size: calc(14 * var(--p)); padding-top: calc(14 * var(--p)); }
 
 /* --- combat : annonces, conseils, bulles --- */
@@ -3332,6 +3375,10 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 .petit .ile-menu { right: calc(var(--d) + 7 * var(--p)); top: calc(var(--ha) - 10 * var(--p)); gap: calc(4 * var(--p)); }
 .petit .ile-menu button[data-ico] { width: calc(41 * var(--p)); min-height: calc(51 * var(--p)); }
 .petit .ile-menu button[data-ico]::before { left: calc(7 * var(--p)); top: calc(17 * var(--p)); width: calc(27 * var(--p)); height: calc(27 * var(--p)); background-size: contain; }
+.mobile .enigme { left: calc(var(--g) + 14px); right: auto; top: calc(var(--ha) + 12px); } .mobile .ile-tete:has(+ .enigme:not([hidden])) { visibility: hidden; } /* elle prend la place de l'en-tete */
+.petit .enigme { left: calc(var(--g) + 7 * var(--p)); top: calc(var(--ha) + 5 * var(--p)); width: calc(236 * var(--p)); gap: calc(3 * var(--p)); padding: calc(6 * var(--p)) calc(10 * var(--p)) calc(8 * var(--p)); }
+.petit .enigme b { font-size: calc(13 * var(--p)); } .petit .enigme :is(small, p) { font-size: calc(11 * var(--p)); line-height: 1.22; } .petit .enigme .astuce { padding: calc(3 * var(--p)) calc(7 * var(--p)) calc(4 * var(--p)); }
+.petit .enigme button { min-height: calc(34 * var(--p)); padding: calc(2 * var(--p)) calc(6 * var(--p)) calc(5 * var(--p)); font-size: calc(11.5 * var(--p)); }
 .petit .ile-bord { left: auto; right: calc(var(--d) + 7 * var(--p)); bottom: auto; top: calc(var(--ha) + 45 * var(--p)); gap: 9px; padding: 11px 13px 11px; scale: .92; transform-origin: 100% 0; }
 .petit .ile-bord .xp { display: none; } .petit .ile-bord small { bottom: -2px; font-size: calc(10.5 * var(--p)); line-height: 1.2; }
 
@@ -3401,7 +3448,7 @@ html.deborde { position: absolute; inset: 0 auto auto 0; width: calc(2 * var(--e
 
 /* --- les iles : l'equipe passe en haut a droite, sous le menu, et laisse le coin du bas au pouce --- */
 .mobile:not(.petit) .ile-menu { scale: 1.5; transform-origin: 100% 0; }
-.mobile:not(.petit) .ile-tete { scale: 1.2; transform-origin: 0 0; }
+.mobile:not(.petit) :is(.ile-tete, .enigme) { scale: 1.2; transform-origin: 0 0; }
 .mobile:not(.petit) .ile-bord { left: auto; right: calc(var(--d) + 12 * var(--p)); top: calc(var(--ha) + 92 * var(--p)); bottom: auto; scale: 1.15; transform-origin: 100% 0; }
 .mobile:not(.petit) .manette { left: calc(var(--g) + 40 * var(--p)); bottom: calc(var(--sol) + 60 * var(--p)); width: calc(150 * var(--p)); height: calc(150 * var(--p)); }
 .mobile:not(.petit) .invite { right: calc(var(--d) + 40 * var(--p)); bottom: calc(var(--sol) + 96 * var(--p)); min-height: calc(70 * var(--p)); max-width: calc(280 * var(--p)); font-size: calc(20 * var(--p)); }

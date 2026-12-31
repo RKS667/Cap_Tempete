@@ -83,7 +83,7 @@ var RONDE1 = (function () {
     traits: [['terre', 20, 11, 16, 8.6, 0.25], ['terre', 4.5, 15.5, 4.2, 3.6, 0.25], ['terre', 34, 13, 4, 3.4, 0.2], ['boite', 6, 3, 13, 12], ['mont', 25, 2, 9, 1.4], ['pre', 12, 8, 6, 5], ['pre', 25, 8, 6, 4], ['pre', 4, 15, 3, 2.4], ['fleurs', 3, 14, 2, 1.2], ['fleurs', 28, 6, 2, 1.2], ['boite', 8, 5, 9, 7, ','], ['quai', 18, 18, 6, 3], ['sentier', 19, 19, 19, 15], ['sentier', 12, 14, 34, 14], ['sentier', 24, 14, 24, 9], ['sentier', 12, 14, 12, 12], ['sentier', 12, 15, 4, 16], ['enclos', 29, 5, 5, 5, 31], ['bois', 28, 15, 7, 4, 0.16]],
     poses: { D: [19, 20], F: [22, 16], C: [[31, 7], [8, 16]], V: [31, 9], X: [27, 18], J: [16, 16], a: [29, 11] },
     choses: [jeu('panier', 'panier_mandarines', 12, 7, 'Prendre le panier')],
-    meubles: [...verger.map(([x, y], i) => ({ meuble: 'mandarinier', x, y, ...(i % 7 === 3 ? { teinte: 1 } : {}) })), { meuble: 'mandarinier', x: 20, y: 8 }, { meuble: 'mandarinier', x: 28, y: 7 }, { meuble: 'puits', x: 21, y: 12 }, { meuble: 'etendoir', x: 26, y: 10, l: 2 }],
+    meubles: [...verger.map(([x, y], i) => ({ meuble: 'mandarinier', x, y, l: 1, voile: true, ...(i % 7 === 3 ? { teinte: 1 } : {}) })), { meuble: 'mandarinier', x: 20, y: 8 }, { meuble: 'mandarinier', x: 28, y: 7 }, { meuble: 'puits', x: 21, y: 12 }, { meuble: 'etendoir', x: 26, y: 10, l: 2 }],
     gens: { nako: { nom: 'Docteur Nako', id: 'v_archibald', ou: [14, 15], sens: -1 } },
     epreuve: { genre: 'guet', nom: 'Le panier du docteur', but: 'panier', bravo: 'Tu ressors du verger avec douze mandarines et une feuille dans les cheveux. Derrière toi, un homme-poisson compte les arbres. Il n\'a pas compté le panier.', puis: [{ gain: { ecus: 75, xp: 50 } }] },
     hote: {

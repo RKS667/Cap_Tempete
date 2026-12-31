@@ -4,7 +4,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   let S = null; // scene en cours
 
-  const TOUCHES_TECHNIQUES = ['2', '3', '7']; // la troisieme vient de l'evolution portee
+  const TOUCHES_TECHNIQUES = ['2', '3', '7', '8']; // la troisieme vient de l'evolution portee, une autre d'une lecon prise en ville
   const VIOLET = '#d3a6ff', MOUILLE = '#a5ecff'; // coups annonces ; chutes a l'eau
   const NOTES = { parfait: { attaque: 'Parfait !', defense: 'Parade !', couleur: '#ffe06b', son: 'parfait' }, bon: { attaque: 'Bien !', defense: 'Bloqué', couleur: '#d8f0ff', son: 'parade' } }, MANQUES = { tot: 'Trop tôt !', tard: 'Trop tard !' }; // ce que dit l'anneau
   const PLACES_FILE = 9, VITESSE_MAX = 3, PV_BAS = 0.3; // PV_BAS : sous cette part de vie, la jauge rougit
@@ -701,7 +701,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
       if (!S.tour && !S.marche && !document.querySelector('dialog[open]') && (ev.code === 'Space' || ev.code === 'Enter')) { ev.preventDefault(); if (ev.repeat) S.presse = ev.code === 'Space'; else { S.passer = true; appuyer(heureDe(ev)); } return; }
       if (!(S.tour || S.marche) || document.querySelector('dialog[open]')) return;
       if (lettre(ev, 'z')) { if (S.tour && TRANSE.possible(S.e)) commander({ type: 'transe' }); return; }
-      const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
+      const u = unite(S.e.actif), cles = { 1: 'attaque', 2: u.techniques[0], 3: u.techniques[1], 7: u.techniques[2], 8: u.techniques[3], 5: 'bousculer' }, n = ev.code.replace(/^(Digit|Numpad)/, ''), fleches = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.code];
       if (fleches) { ev.preventDefault(); souris = null; const c = S.survol || u; survoler({ x: Math.max(0, Math.min(R.COLS - 1, c.x + fleches[0])), y: Math.max(0, Math.min(R.LIGNES - 1, c.y + fleches[1])) }); return; }
       if (cles[n]) { if (S.e.elan[S.moi] >= R.technique(cles[n], u).cout && (n !== '5' || S.marche || R.bousculables(S.e, u).length)) commander({ type: 'cle', cle: cles[n], clavier: true }); else SONS.jouer('refus'); }
       else if (n === '4') commander({ type: 'garde' }); else if (n === '6') { if (S.tour && ORDRES.possible(S.e)) commander({ type: 'ordre' }); else SONS.jouer('refus'); } else if (ev.code === 'Escape') commander({ type: 'annuler' });

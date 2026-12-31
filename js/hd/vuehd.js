@@ -219,9 +219,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     return [-0.05, 0.05].map((z, rang) => { const m = new T.Mesh(new T.PlaneGeometry(FOUDRES.L * f, FOUDRES.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false })); m.position.set((FOUDRES.L / 2 - FOUDRES.CORPS.x) * f, (FOUDRES.PIEDS - FOUDRES.H / 2) * f, z); m.renderOrder = rang ? 4 : 2; m.userData = { rang, n: -1 }; mesh.add(m); return m; });
   }
   /** L'aura d'Ombre (aura_ombre.js) : des flammes derriere lui, d'autres devant, et une flaque couchee sous ses pieds, avant les marques des cases. */
-  const OMBRE_VIVE = [new T.Color('#4a26d8').multiplyScalar(1.5), new T.Color('#c4acff').multiplyScalar(1.5)], BATTRE_OMBRE = 640, ORDINAIRE = 86; // ORDINAIRE : la hauteur d'un corps, en pixels, voir statures.js
-  function porterOmbre({ mesh, id, carrure }) {
-    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre', () => AURA_OMBRE.planche(true), { repete: false });
+  const vives = {}, viveDe = (teinte) => vives[teinte] ||= AURA_OMBRE.battement(teinte).map((c) => new T.Color(c).multiplyScalar(1.5)), BATTRE_OMBRE = 640, ORDINAIRE = 86; // ORDINAIRE : la hauteur d'un corps, en pixels, voir statures.js
+  function porterOmbre({ mesh, id, carrure }, teinte) {
+    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre' + teinte, () => AURA_OMBRE.planche(true, teinte), { repete: false });
     return [-0.06, 0.06, 0].map((z, rang) => {
       const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * f, (sol ? AURA_OMBRE.L : AURA_OMBRE.H) * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
       if (sol) m.rotation.x = -Math.PI / 2; else m.position.set(0, (AURA_OMBRE.PIEDS - AURA_OMBRE.H / 2) * f, z); m.renderOrder = [1.5, 4, 0.5][rang]; m.userData = { rang, n: -1 }; mesh.add(m); return m;
@@ -234,7 +234,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       const { rang } = m.userData, sol = rang === 2; m.visible = la && !(sol && v.plonge); m.material.opacity = v.alpha * presence; if (sol) m.position.y = 0.004 - (v.vol || 0) / UNITE / ETIRE; if (!m.visible || m.userData.n === n) return; m.userData.n = n;
       const { uv } = m.geometry.attributes, a = n / AURA_OMBRE.N, b = (n + 1) / AURA_OMBRE.N, haut = 1 - rang * bas, pied = haut - bas * (sol ? plein : 1); [[a, haut], [b, haut], [a, pied], [b, pied]].forEach(([x, y], i) => uv.setXY(i, x, y)); uv.needsUpdate = true;
     });
-    if (!la) return; if (o.sacree) o.sacree.visible = false; o.uniformes.lueur.value.copy(OMBRE_VIVE[0]).lerp(OMBRE_VIVE[1], calme ? 0.3 : 0.5 + 0.5 * Math.sin(ms / BATTRE_OMBRE * Math.PI));
+    if (!la) return; if (o.sacree) o.sacree.visible = false; o.uniformes.lueur.value.copy(viveDe(o.teinteOmbre)[0]).lerp(viveDe(o.teinteOmbre)[1], calme ? 0.3 : 0.5 + 0.5 * Math.sin(ms / BATTRE_OMBRE * Math.PI));
   }
   function claquer(o, v, ms, presence) {
     const debout = v.anim !== 'ko', n = FOUDRES.image(ms, v.decalage, document.documentElement.dataset.animations === 'calmes');
@@ -331,7 +331,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     /** Donne un corps aux combattants, ceux du debut comme ceux des vagues. */
     const allureDe = (u) => [EVOLUTIONS.image(u), u.carrure || 1, u.halo || '', u.rois || 0, u.eclairs || ''].join(), oter = (o) => { decor.scene.remove(o.mesh); [o.mesh, ...(o.foudres || []), ...(o.ombre || [])].forEach((m) => { m.geometry.dispose(); m.material.dispose(); }); };
     /** Un corps neuf, a la place de celui qu'il avait : un chef qui change de phase change d'image. */
-    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } const eclairs = FOUDRES.de(u); if (eclairs) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, eclairs); if (AURA_OMBRE.de(u)) o.ombre = porterOmbre(o); o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
+    const incarnerUn = (u) => { const avant = persos[u.uid], o = creerPerso(EVOLUTIONS.image(u), decor.ambiance, versSoleil, u.carrure, u.halo); if (u.ombre) o.mesh.material.color.set(OMBRE); if (avant) { o.sol = avant.sol; oter(avant); } const eclairs = FOUDRES.de(u); if (eclairs) o.foudres = porterFoudres(o.mesh, PIXELS[o.id].haut, eclairs); if (AURA_OMBRE.de(u)) { o.teinteOmbre = u.halo; o.ombre = porterOmbre(o, u.halo); } o.allure = allureDe(u); persos[u.uid] = o; decor.scene.add(o.mesh); if (!bulles[u.uid]) bulles[u.uid] = creerBulle(decor.scene); };
     const incarner = () => S.e.unites.filter((u) => !persos[u.uid] || persos[u.uid].allure !== allureDe(u)).forEach(incarnerUn); incarner();
     let terrain = null, socle = null, lampes = [];
     const hauteurCase = (x, y) => (terrain && terrain[x + ',' + y] === 'hauteur' ? 0.32 : 0), hauteurSol = (x, z) => hauteurCase(Math.round(x + 3.5), Math.round(z + 1.5));
@@ -396,7 +396,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       });
     };
   }
-  const A_VOIR = ['porte', 'coffre', 'carnet', 'chose']; // ce qu'un grand decor ne doit pas cacher quand le joueur est a cote, en plus des gens
+  const PAS_DE_PORTE = 0.48, A_VOIR = ['porte', 'coffre', 'carnet', 'chose']; // ce qu'un grand decor ne doit pas cacher quand le joueur est a cote, en plus des gens
 
   const COUCHE = 1.45, REBOND = 0.05; // COUCHE : l'angle de quelqu'un tombe sur le dos ; REBOND : hauteur d'un pas, en cases
   const DESCENTE = 0.05, FOND = -0.6; // DESCENTE : pas du rayon vers le sol, en hauteur ; FOND : plus bas que la pente des plages
@@ -417,13 +417,14 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const incliner = (z) => { pente = (cadre.angle + Math.max(elan, auNord(z)) * ((cadre.nord ? cadre.nord.angle : cadre.angle) - cadre.angle)) * Math.PI / 180; etire = 1 / Math.cos(pente); camera.userData.pente = pente; };
     const reperes = MARQUES3D.creer(scene, (x, y, haut) => point(x, y, haut)), anneau = new T.Mesh(plat(), new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, color: new T.Color('#ffd76a').multiplyScalar(1.6) })); scene.add(air, anneau);
     const voiles = VOILES3D.creer(monde), viser = CAMERA.devancer(CAMERA.AVANCE); let pret = false, penche = 0, droit = 0, pente = cadre.angle * Math.PI / 180, etire = 1 / Math.cos(pente); // penche : dans une epave, l'image s'incline ; droit : l'angle qui garde debout les gens et ce qui pend
-    const point = (x, y, haut) => new T.Vector3(monde.versX(x), monde.hauteur(x, y) + haut, monde.versZ(y)), seuils = (ile.batiments || []).filter((b) => b.porte !== undefined).map((b) => point(b.x + b.porte, b.y + b.p - 1, 0)); // seuils : les portes des maisons
+    const point = (x, y, haut) => new T.Vector3(monde.versX(x), monde.hauteur(x, y) + haut, monde.versZ(y)), seuils = (ile.batiments || []).filter((b) => b.porte !== undefined && !b.loin).map((b) => point(b.x + b.porte, b.y + b.p - 1, 0).add(new T.Vector3(0, 0, PAS_DE_PORTE))); // seuils : les portes des maisons, vues de la rue
 
     function placer(a, ms, dt, calme) {
-      const sol = monde.hauteur(a.x, a.y); if (!persos.has(a.cle)) { const o = creerPerso(a.id, ambiance, versSoleil); o.sol = sol; o.ici = a; o.chemin = 0; scene.add(o.mesh); persos.set(a.cle, o); }
+      const sol = monde.hauteur(a.x, a.y), teinte = a.aura || null, vieux = persos.get(a.cle); if (vieux && vieux.teinteOmbre !== teinte) { oter(vieux); persos.delete(a.cle); }
+      if (!persos.has(a.cle)) { const o = creerPerso(a.id, ambiance, versSoleil); o.teinteOmbre = teinte; if (teinte) o.ombre = porterOmbre(o, teinte); o.sol = sol; o.ici = a; o.chemin = 0; scene.add(o.mesh); persos.set(a.cle, o); }
       const o = persos.get(a.cle), taille = a.echelle || o.carrure; o.sol += (sol - o.sol) * (1 - Math.exp(-dt / 45)); o.chemin += Math.min(1, Math.hypot(a.x - o.ici.x, a.y - o.ici.y)); o.ici = { x: a.x, y: a.y };
       const court = a.anim === 'course' && a.pas !== undefined && !calme, marche = court ? pasDe(a.id, o.chemin, PIXELS[a.id].haut / UNITE * taille) : null, saut = court && !marche ? Math.abs(Math.sin(a.pas * Math.PI)) * REBOND : 0; poser(o, marche || choisirPose(a.id, a, ms));
-      o.mesh.position.set(monde.versX(a.x), o.sol + 0.012 + saut + (a.leve || 0), monde.versZ(a.y) + 0.06); o.mesh.rotation.z = a.couche ? droit + a.sens * COUCHE : droit; if (a.couche) o.mesh.position.y += 0.3 * taille; o.mesh.scale.set(a.sens * taille, taille * etire * (a.anim === 'attente' ? 1 + Math.sin((ms + a.decalage) / 320) * 0.012 : 1), 1); o.uniformes.jour.value.x = versSoleil * a.sens; o.mesh.castShadow = !a.sansOmbre; o.vu = true;
+      o.mesh.position.set(monde.versX(a.x), o.sol + 0.012 + saut + (a.leve || 0), monde.versZ(a.y) + 0.06); o.mesh.rotation.z = a.couche ? droit + a.sens * COUCHE : droit; if (a.couche) o.mesh.position.y += 0.3 * taille; o.mesh.scale.set(a.sens * taille, taille * etire * (a.anim === 'attente' ? 1 + Math.sin((ms + a.decalage) / 320) * 0.012 : 1), 1); o.uniformes.jour.value.x = versSoleil * a.sens; o.mesh.castShadow = !a.sansOmbre; o.vu = true; if (o.ombre) flamber(o, { anim: a.anim, decalage: a.decalage, alpha: 1 }, ms, 1);
     }
     /** Un objet pousse rejoint sa nouvelle case en douceur. */
     function glisserObjet(q, e, dt, calme) { const { px, pz, x, y } = q.userData.depart, part = calme ? 1 : 1 - Math.exp(-dt / 60); q.position.x += (px + e.x - x - q.position.x) * part; q.position.z += (pz + e.y - y - q.position.z) * part; }
@@ -431,7 +432,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const attendu = reglages.souffler ? creerPerso(Object.keys(planches)[0] || Object.keys(PIXELS)[0], ambiance, versSoleil) : null; if (attendu) { attendu.mesh.visible = false; scene.add(attendu.mesh); } // il tient la place du capitaine, le temps de preparer ce qui le dessinera
     const prete = appreterScene(scene, camera);
     function dessiner(ms, dt, s) {
-      if (!prete()) return; if (attendu && attendu.mesh.parent) oter(attendu); arriver(s.heros, dt, s.calme); const t = ms / 1000, hx = monde.versX(s.heros.x), hz = monde.versZ(s.heros.y), hy = monde.hauteur(s.heros.x, s.heros.y), vu = s.calme ? { x: hx, y: hz } : viser(hx, hz, dt), vz = Math.max(cadre.z0, Math.min(cadre.z1, vu.y)), large = Math.max(elan, auNord(vz)), but = { x: Math.max(cadre.x0, Math.min(cadre.x1, vu.x)), y: cadre.y + hy + large * (cadre.nord ? cadre.nord.y : 0) + elan * ARRIVEE.y, z: Math.max(cadre.z0, vz - elan * ARRIVEE.nord) + cadre.z, d: cadre.d + large * (cadre.nord ? cadre.nord.d : 0) + elan * ARRIVEE.d }; vide.calme = s.calme; surveiller(dt); penche = CAMERA.pencher(penche, s.penche || 0, dt, s.calme || !pret); camera.userData.penche = penche; droit = CAMERA.redresser(penche, pente); (monde.pendus || []).forEach((n) => { n.rotation.z = droit; });
+      if (!prete()) return; if (attendu && attendu.mesh.parent) oter(attendu); arriver(s.heros, dt, s.calme); const t = ms / 1000, hx = monde.versX(s.heros.x), hz = monde.versZ(s.heros.y), hy = monde.hauteur(s.heros.x, s.heros.y), ou = s.vise || s.heros, vx = monde.versX(ou.x), vy = monde.versZ(ou.y), vu = s.calme ? { x: vx, y: vy } : viser(vx, vy, dt), vz = Math.max(cadre.z0, Math.min(cadre.z1, vu.y)), large = Math.max(elan, auNord(vz)), but = { x: Math.max(cadre.x0, Math.min(cadre.x1, vu.x)), y: cadre.y + hy + large * (cadre.nord ? cadre.nord.y : 0) + elan * ARRIVEE.y, z: Math.max(cadre.z0, vz - elan * ARRIVEE.nord) + cadre.z, d: cadre.d + large * (cadre.nord ? cadre.nord.d : 0) + elan * ARRIVEE.d }; vide.calme = s.calme; surveiller(dt); penche = CAMERA.pencher(penche, s.penche || 0, dt, s.calme || !pret); camera.userData.penche = penche; droit = CAMERA.redresser(penche, pente); (monde.pendus || []).forEach((n) => { n.rotation.z = droit; });
       persos.forEach((o) => { o.vu = false; }); s.acteurs.forEach((a) => placer(a, s.calme ? 0 : ms, dt, s.calme)); persos.forEach((o, cle) => { if (!o.vu) { oter(o); persos.delete(cle); } });
       objets.forEach((o) => { const q = poses.get(o.cle), e = s.etats[o.cle]; if (!q) return; q.visible = Boolean(e && e.visible); if (!e) return; if (q.userData.ouvrir) q.userData.ouvrir(e.ouvert); if (q.userData.allumer) q.userData.allumer(e.allume); if (q.userData.orienter) q.userData.orienter(e.angle); if (e.x !== undefined) glisserObjet(q, e, dt, s.calme); }); reperes.maj(s.sols || [], s.jets || [], t, s.calme);
       const cibles = [...seuils, ...objets.filter((o) => A_VOIR.includes(o.genre) && !o.decor && s.etats[o.cle] && s.etats[o.cle].visible).map((o) => { const g = poses.get(o.cle); return g && { x: g.position.x, y: g.position.y, z: g.position.z, g }; }).filter(Boolean), ...s.acteurs.filter((a) => !a.suite && a.cle !== 'moi').map((a) => persos.get(a.cle).mesh.position)];

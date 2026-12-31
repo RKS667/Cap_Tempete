@@ -94,10 +94,12 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   /** Ce que pese ton camp, de 0 a 1 : 0,5, les deux se valent. */
   function balance(p) { const eux = face(p).gens; if (!eux.length) return 1; const a = force(nous(p)), b = force(eux) * juste(p, eux) * FORCES[lire(p).force].plus; return a / (a + b); }
   const pret = (p) => face(p).gens.length > 0;
+  /** Le numero du combat : il change a chaque combat, et le terrain et le lieu avec lui. */
+  const numero = (p) => { const { tirage, bilan } = lire(p); return tirage + bilan.gagnes + bilan.perdus; };
   /** De quoi lancer COMBAT, ou null s'il n'y a personne en face. */
   function combat(p) {
-    const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran, tirage, bilan } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
-    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[(tirage + bilan.gagnes + bilan.perdus) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
+    const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
+    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
   }
   /** Un combat de plus au tableau. Joue en Auto, il ne compte pas : personne ne s'est entraine. */
   function noter(p, issue, auto = false) {
@@ -105,6 +107,6 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     return ranger(p, { bilan: { gagnes: b.gagnes + (gagne ? 1 : 0), perdus: b.perdus + (gagne ? 0 : 1), serie, record: Math.max(b.record, serie) } });
   }
 
-  return { GENRES, FORCES, CAMPS, TERRAINS, BANDES, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, combat, noter };
+  return { GENRES, FORCES, CAMPS, TERRAINS, BANDES, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, numero, combat, noter };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINEMENT;

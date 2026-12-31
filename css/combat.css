@@ -92,6 +92,8 @@
 .action kbd { position: absolute; left: 4px; top: -8px; min-width: 20px; padding: 1px 4px 3px; font-size: 13px; }
 .action.choisi { border-image-source: url(../assets/interface/bouton_bleu.png); }
 .action.retour { flex: 0 0 92px; }
+/* Quatre attaques speciales ou presque : huit boutons, donc des losanges plus serres. */
+.actions:has(> :nth-child(8)) { gap: 4px; } .actions:has(> :nth-child(8)) .action { padding-inline: 3px; } .actions:has(> :nth-child(8)) .action small { gap: 4px; font-size: 13px; } .actions:has(> :nth-child(8)) .cout { gap: 4px; } .actions:has(> :nth-child(8)) .cout i { width: 8px; height: 8px; } .actions:has(> :nth-child(8)) .retour { flex-basis: 76px; }
 .attente { font: 400 19px var(--titre); color: var(--papier2); }
 
 /* --- grandes annonces : une planche en travers de l'ecran --- */

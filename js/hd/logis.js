@@ -60,7 +60,12 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
   function volets(c, x, y, [sombre, ton]) { [-15, 9].forEach((d) => { c.fillStyle = sombre; c.fillRect(x + d, y - 8, 7, 17); c.fillStyle = ton; c.fillRect(x + d + 1, y - 7, 5, 15); c.fillStyle = sombre; for (let k = -5; k < 8; k += 3) c.fillRect(x + d + 1, y + k, 5, 1); }); }
   function corps(s, o) {
     const cle = ['logisface', o.sorte, o.l, o.taille, o.porte, o.ton, ...(o.eteint ? ['nuit'] : [])].join('_'), dim = { ...o, L: Math.round(o.L * PX), H: Math.round(o.h * PX) };
-    const f = maille(`logisplan${o.L},${o.h}`, () => { const q = new T.PlaneGeometry(o.L, o.h); q.translate(0, o.h / 2, 0); return q; }, B.matiereFacade(cle, (lueurSeule) => peindreFacade(s, dim, lueurSeule))); f.position.z = o.P / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.L, o.h, o.P, surface(s.mur, s.murs[o.ton % s.murs.length])), f);
+    const f = maille(`logisplan${o.L},${o.h}`, () => { const q = new T.PlaneGeometry(o.L, o.h); q.translate(0, o.h / 2, 0); return q; }, B.matiereFacade(cle, (lueurSeule) => peindreFacade(s, dim, lueurSeule))); f.position.z = o.P / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.L, o.h, o.P, surface(s.mur, s.murs[o.ton % s.murs.length])), f, ...(s.flancs ? flancs(s, o) : []));
+  }
+  /** Les fenetres des deux cotes d'une haute maison : on les voit en remontant une avenue. */
+  function flancs(s, o) {
+    const l = Math.max(2, Math.round(o.P)), dim = { ...o, l, porte: undefined, L: Math.round(o.P * PX), H: Math.round(o.h * PX) }, m = B.matiereFacade(['logisflanc', o.sorte, o.p, o.taille, o.ton, ...(o.eteint ? ['nuit'] : [])].join('_'), (lueurSeule) => peindreFacade(s, dim, lueurSeule));
+    return [-1, 1].map((k) => { const f = maille(`logisplan${o.P},${o.h}`, () => { const q = new T.PlaneGeometry(o.P, o.h); q.translate(0, o.h / 2, 0); return q; }, m); f.position.x = k * (o.L / 2 + 0.006); f.rotation.y = k * Math.PI / 2; f.castShadow = false; return f; });
   }
 
   // --- toits -----------------------------------------------------------------------------------------------
@@ -87,9 +92,14 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     couvercle: (l, p, h) => ({ anneaux: [[1.1, 1.12, -0.1], [1.2, 1.26, -0.04], [1.18, 1.24, 0.08], [0.98, 0.98, 0.32 * h], [0.66, 0.62, 0.68 * h], [0.28, 0.24, 0.93 * h], [0.02, 0.02, h]], carre: 2.6 }),
   };
   function toit(s, o) {
-    const m = surface(s.couverture, s.toits[o.ton % s.toits.length], 57, { side: T.DoubleSide }), h = s.pente || 1.2; if (s.toit === 'coque') return poser(B.coque(o.l + 0.7, o.p + 0.75, 1.42, o.ton % 4), 0, o.h - 0.16, 0); if (s.toit === 'terrasse') return terrasse(s, o, m);
+    const m = surface(s.couverture, s.toits[o.ton % s.toits.length], 57, { side: T.DoubleSide }), h = s.pente || 1.2; if (s.toit === 'coque') return poser(B.coque(o.l + 0.7, o.p + 0.75, 1.42, o.ton % 4), 0, o.h - 0.16, 0); if (s.toit === 'terrasse') return terrasse(s, o, m); if (s.toit === 'faitiere') return faitiere(s, o, m, h);
     const f = TOITS[s.toit](o.l, o.p, h), cle = ['logistoit', s.toit, o.l, o.p, h].join('_'), g = groupe(maille(cle, () => (f.anneaux ? anneaux(o.L, o.P, f.anneaux, f.carre) : longueur(o.L + 0.5, o.P, f.profil)), m)); if (f.profil) g.add(maille(cle + 'b', () => pignons(o.L - 0.02, o.P, f.profil), surface(s.mur, s.murs[o.ton % s.murs.length], 31, { side: T.DoubleSide }))); if (s.neige && f.profil) { const [[z, bas]] = f.profil; g.add(NEIGE3D.manteau({ long: o.L + 0.56, demi: z * o.P / 2, haut: h - bas, bas, graine: Math.round(o.l * 3 + o.ton) })); }
     if (s.faite) g.add(...s.faite.map((nom) => ORNES[nom]({ ...o, s, sommet: h, h: 0 }))); g.position.y = o.h; return g;
+  }
+  /** Un toit a deux pentes dont le pignon regarde la rue. */
+  function faitiere(s, o, m, h) {
+    const profil = TOITS.releve(0, 0, h).profil, cle = ['faitiere', o.l, o.p, h].join('_'), g = groupe(maille(cle, () => longueur(o.P + 0.7, o.L, profil), m), poser(maille(cle + 'b', () => pignons(o.P - 0.02, o.L, profil.slice(1, -1)), surface(s.mur, s.murs[o.ton % s.murs.length], 31, { side: T.DoubleSide })), 0, -0.05, 0)); g.rotation.y = Math.PI / 2;
+    return poser(groupe(g, ...(s.faite || []).map((nom) => ORNES[nom]({ ...o, s, sommet: h, h: 0 }))), 0, o.h, 0);
   }
   function terrasse(s, o, m) { const e = 0.16, r = 0.26; return poser(groupe(bloc(o.L + 0.16, 0.1, o.P + 0.16, m), bloc(o.L + 0.2, r, e, m, 0, 0.08, o.P / 2), bloc(o.L + 0.2, r, e, m, 0, 0.08, -o.P / 2), bloc(e, r, o.P, m, -o.L / 2, 0.08), bloc(e, r, o.P, m, o.L / 2, 0.08), ...(s.faite || []).map((nom) => ORNES[nom]({ ...o, s, sommet: 0.12, h: 0 }))), 0, o.h, 0); }
 
@@ -116,9 +126,39 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     const d = X.des(k * 13 + 4), fond = k > 3; for (let x = 1; x < 29; x++) { const h = (fond ? 9 : 6) + Math.round(Math.sin(x * 0.9 + k) * 1.4 + d() * 3), y0 = 15 - h; for (let y = y0; y < 15; y++) { c.fillStyle = VERDURE[Math.max(0, Math.min(3, (y - y0 < 2 ? 3 : y - y0 < 4 ? 2 : 1) - (fond ? 1 : 0) + (d() < 0.25 ? -1 : 0)))]; c.fillRect(x, y, 1, 1); } if (!fond && x % 5 === 2) for (let y = 15; y < 16 + d() * 4; y++) { c.fillStyle = VERDURE[1 + (y % 2)]; c.fillRect(x + (y > 17 ? 1 : 0), y, 1, 1); } }
     for (let i = 0; i < (fond ? 6 : 8); i++) { const [t, coeur] = BOUTONS[k % 4][d() < 0.62 ? 0 : 1], x = 2 + Math.round(i * (fond ? 4.6 : 3.4) + d() * 2), y = (fond ? 4 : 8) + Math.round(d() * 4); c.fillStyle = t; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = coeur; c.fillRect(x, y, 1, 1); }
   });
+  /** Un pan de mur perce d'une arche, le pied au milieu. */
+  function arcature(l, h, m, { e = 0.16, plein = 0.15 } = {}) { const r = l / 2 - plein, y = h - r - 0.16, arc = Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r]; }); return DECOUPE3D.decoupe(`arcature${l},${h},${plein},${e}`, [[-l / 2, 0], [-l / 2, h], [l / 2, h], [l / 2, 0], [r, 0], ...arc, [-r, 0]], e, m); }
   const ORNES = {
     marche: ({ x, z }) => bloc(0.92, 0.09, 0.34, pierre(), x, 0, z + 0.14),
     auvent({ s, x, z, ton }) { const a = bloc(1.06, 0.07, 0.56, surface(s.couverture, s.toits[ton % s.toits.length], 57), x, 1.66, z + 0.22); a.rotation.x = 0.32; return a; },
+    /** Une galerie d'arcades au pied de la maison, sous une terrasse a balustres. */
+    arcade: ({ s, l, L, z, ton }) => { const m = surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41), n = Math.round(l), w = L / n, H = 1.52; return groupe(...enLigne(n, L - w, (x) => poser(arcature(w, H, m), x, 0, z + 0.34)), bloc(L + 0.1, 0.1, 0.5, m, 0, H, z + 0.24), bloc(L + 0.1, 0.05, 0.07, m, 0, H + 0.34, z + 0.44), ...enLigne(n * 3, L - 0.1, (x) => bloc(0.06, 0.26, 0.06, m, x, H + 0.09, z + 0.44))); },
+    /** Une corniche saillante, sous le toit. */
+    corniche: ({ s, L, P, h, ton }) => { const m = surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41); return groupe(bloc(L + 0.22, 0.12, P + 0.22, m, 0, h - 0.14), ...enLigne(Math.round(L * 2.4), L - 0.1, (x) => bloc(0.1, 0.14, 0.12, m, x, h - 0.28, P / 2 + 0.05))); },
+    /** Des creneaux tout autour d'une terrasse. */
+    creneaux: ({ s, L, P, h, ton, sommet }) => { const m = surface(s.mur, s.murs[ton % s.murs.length]); return groupe(...enLigne(Math.round(L * 1.4), L - 0.14, (x) => bloc(0.36, 0.34, 0.2, m, x, sommet + h + 0.2, P / 2)), ...[-1, 1].flatMap((k) => enLigne(Math.max(2, Math.round(P * 1.4)), P - 0.3, (q) => bloc(0.2, 0.34, 0.36, m, k * L / 2, sommet + h + 0.2, q)))); },
+    /** Le glacage d'un toit de gateau : une creme epaisse posee sur le haut, qui coule par vagues. */
+    glacage({ s, l, p, L, P, ton }) {
+      const rangs = 7, { anneaux: liste } = TOITS[s.toit](l, p, s.pente || 1.2), carre = TOITS[s.toit](l, p, 1).carre, bas = (k) => 0.36 + Math.sin(k * 1.05 + ton * 2) * 0.13 + Math.sin(k * 2.6 + ton) * 0.07;
+      const place = (t) => { const f = Math.min(liste.length - 1.001, t * (liste.length - 1)), i = Math.floor(f), u = f - i, [a, b] = [liste[i], liste[i + 1]]; return [0, 1, 2].map((n) => a[n] + (b[n] - a[n]) * u); };
+      return maille(['glacage', s.toit, l, p, ton % 4].join('_'), () => {
+        const pos = [], uv = [], idx = []; for (let j = 0; j <= rangs; j++) for (let k = 0; k <= TOUR; k++) { const n = k % TOUR, t = bas(n) + (1 - bas(n)) * Math.max(0, j - 1) / (rangs - 1), [rx, rz, y] = place(t), gonfle = j === 0 ? 0 : j === 1 ? 0.1 : 0.075, a = k / TOUR * 2 * Math.PI, c = Math.cos(a), d = Math.sin(a), q = (Math.abs(c) ** carre + Math.abs(d) ** carre) ** (-1 / carre); pos.push(c * q * (rx * L / 2 + gonfle), y + (j === 0 ? -0.03 : gonfle), d * q * (rz * P / 2 + gonfle)); uv.push(k / TOUR * 6, j / rangs * 2); }
+        for (let i = 0; i < rangs; i++) for (let k = 0; k < TOUR; k++) { const a = i * (TOUR + 1) + k, b = a + TOUR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } return enveloppe(pos, null, uv, idx);
+      }, surface('neige', [['#e8d4dc', '#f8e8ec', '#fffaf6', '#ffffff'], ['#a8d4e4', '#c8e8f0', '#ecfafc', '#ffffff'], ['#f0c4d0', '#fcdce4', '#fff4f4', '#ffffff']][ton % 3], 61, { side: T.DoubleSide }));
+    },
+    /** Deux poutres sculptees qui suivent le pignon et se croisent au faite, avec un bouclier ou un ecu. */
+    cornes({ L, P, sommet, ton }) {
+      const m = surface('planche', ['#7c5030', '#a87444', '#d0a068', '#f4d49c'], 63), z = P / 2 + 0.38, k = Math.max(0.6, sommet * 0.28), r = 0.08 + sommet * 0.018, n = `${L.toFixed(1)}_${sommet}`;
+      const poutres = (d) => [-1, 1].map((s) => { const q = ATELIER3D.tube(`cornes${n}_${s}`, [[s * L * 0.56, 0.06, 0], [s * L * 0.3, sommet * 0.38, 0], [0, sommet + 0.04, 0], [-s * k * 0.42, sommet + k * 0.8, 0], [-s * k * 0.46, sommet + k * 1.3, 0]], [r, r, r * 1.1, r * 1.2, r * 0.5], m, 6); q.position.z = d + s * 0.05; return q; });
+      const ecu = rond(0.3, 0.3, 0.08, couleur(['#b43c34', '#3c6c9c', '#d8a83c', '#4c8c54'][ton % 4]), 0, 0, 0, 18); ecu.rotation.x = Math.PI / 2;
+      return groupe(...poutres(z), ...poutres(-P / 2 - 0.3), poser(groupe(ecu, boule(0.09, couleur('#f4ecd8'), 0, 0, 0.1)), 0, sommet - 0.02, z + 0.14));
+    },
+    /** Une cerise au sommet. */
+    cerise: ({ sommet }) => groupe(boule(0.24, couleur('#e02c44'), 0, sommet + 0.2), bloc(0.03, 0.3, 0.03, couleur('#5c8c3c'), 0.05, sommet + 0.4)),
+    /** Une coupole sur son tambour, au milieu d'un toit plat. */
+    coupole: ({ s, L, P, ton, sommet }) => { const r = Math.min(L * 0.36, P * 0.47), t = s.coupoles[ton % s.coupoles.length], mur = surface(s.mur, s.murs[ton % s.murs.length]); return groupe(rond(r * 0.98, r * 1.04, 0.42, mur, 0, sommet, 0, 18), rond(r * 1.1, r * 1.1, 0.08, surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41), 0, sommet + 0.4, 0, 18), ...[-0.5, 0, 0.5].map((a) => bloc(0.13, 0.2, 0.04, couleur('#3c4470'), Math.sin(a) * r, sommet + 0.12, Math.cos(a) * r + 0.02)), poser(MONUMENTS3D.coupole('toit' + r.toFixed(2), r, r * (s.bulbe ? 1.5 : 1.12), surface(s.dome || 'tuiles', t, 58), { bulbe: s.bulbe || 0.16, pointe: 0.25, epi: 0.34, n: 20 }), 0, sommet + 0.48, 0)); },
+    /** Un balcon ferme, au premier etage : du bois ajoure sur ses consoles. */
+    balcon: ({ s, L, z, taille, ton }) => { if (taille < 2) return new T.Group(); const [bas, haut] = s.balcon || ['#6a4428', '#a87848'], m = couleur(bas), c = couleur(haut), x = (ton % 2 ? 1 : -1) * L * 0.2, y = HAUT + 0.12; return groupe(bloc(1.1, 0.1, 0.4, c, x, y, z + 0.16), bloc(0.98, 0.74, 0.3, m, x, y + 0.1, z + 0.14), ...enLigne(5, 0.8, (k) => bloc(0.05, 0.6, 0.03, c, x + k, y + 0.17, z + 0.3)), bloc(0.98, 0.05, 0.03, c, x, y + 0.44, z + 0.3), bloc(1.16, 0.08, 0.44, c, x, y + 0.84, z + 0.16), ...[-0.36, 0.36].map((k) => bloc(0.09, 0.2, 0.24, c, x + k, y - 0.18, z + 0.1))); },
     lampe: ({ x, z, cote, eteint }) => groupe(bloc(0.05, 0.05, 0.28, fer(), x - cote * 0.58, 1.5, z + 0.12), bloc(0.15, 0.2, 0.15, eteint ? couleur('#4a5678') : lueur('#ffc46b', 1.6), x - cote * 0.58, 1.28, z + 0.24)),
     /** Une jardiniere sous la fenetre, deux rangs de fleurs. */
     bac: ({ x, z, cote, ton }) => groupe(bloc(0.66, 0.15, 0.2, bois(), x + cote * 1.08, 0.42, z + 0.1), bloc(0.7, 0.035, 0.24, boisSombre(), x + cote * 1.08, 0.555, z + 0.1), poser(jardiniere(ton % 4 + 4), x + cote * 1.08, 0.5, z + 0.07), poser(jardiniere(ton % 4), x + cote * 1.08, 0.4, z + 0.225)),
@@ -158,5 +198,7 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     const h = HAUT + (taille - 1) * ETAGE, L = l - 0.14, P = p - 0.3, x = (porte === undefined ? 0 : porte - l / 2 + 0.5), o = { s, sorte, l, p, L, P, h, x, z: P / 2, cote: x > 0 ? -1 : 1, ton: teinte, taille, porte, type, eteint };
     return groupe(corps(s, o), toit(s, o), ...['marche', 'enseigne', ...(s.orne || [])].map((nom) => ORNES[nom](o)));
   }
-  return { logis, surface, MATIERES, ORNES, DESSINS, anneaux, longueur, clochette, enLigne, fanion, courge, jarre, oiselet, MODELES: { logis } };
+  /** Le corps d'un grand batiment dans le style d'une ville : ses murs, ses fenetres, sa porte. o : { sorte, l, p, taille, ton, porte } ; il a la largeur et la profondeur exactes qu'on lui donne. */
+  const corpsDe = ({ sorte, l, p, taille = 1, ton = 0, porte }) => { const s = STYLES[sorte]; return corps(s, { s, sorte, l, p, L: l, P: p, h: HAUT + (taille - 1) * ETAGE, ton, taille, porte }); }, hauteurDe = (taille) => HAUT + (taille - 1) * ETAGE;
+  return { logis, corpsDe, hauteurDe, arcature, surface, MATIERES, ORNES, DESSINS, anneaux, longueur, clochette, enLigne, fanion, courge, jarre, oiselet, MODELES: { logis } };
 })(THREE, TEXTURES, KIT, BATI, STYLES_LOGIS, NEIGE3D, PAREMENTS);

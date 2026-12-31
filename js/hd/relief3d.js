@@ -156,7 +156,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
   const GRADINS = 4;
   /** Escaliers : des blocs de pierre, du plus bas au plus haut. */
   function escaliers(R, a, biome) {
-    const g = new T.Group(), m = K.matiere('gradin' + biome, () => X.MOTIFS.roche(a.dalle, 45)), PENTES = { '/': [0, -1], '<': [-1, 0], '>': [1, 0] };
+    const g = new T.Group(), m = K.matiere('gradin' + a.dalle.join(''), () => X.MOTIFS.roche(a.dalle, 45)), PENTES = { '/': [0, -1], '<': [-1, 0], '>': [1, 0] };
     for (let y = 0; y < R.lue.h; y++) for (let x = 0; x < R.lue.l; x++) {
       const sens = PENTES[R.signe(x, y)]; if (!sens) continue; const pied = R.haut(x, y);
       for (let k = 0; k < GRADINS; k++) { const h = MARCHE * (k + 1) / GRADINS, d = (k + 0.5) / GRADINS - 0.5, b = K.bloc(sens[0] ? 1 / GRADINS : 1, h + 0.5, sens[0] ? 1 : 1 / GRADINS, m, R.versX(x) + sens[0] * d, pied - 0.5, R.versZ(y) + sens[1] * d); g.add(b); }

@@ -1,6 +1,6 @@
 // L'aura d'Ombre : ce que gagne celui qui va au bout de Thriller Bark (ombres.js, exploits.js). Des flammes noires au bord violet dans son dos, deux rubans d'ombre qui tournent autour de lui, des braises qui montent, et une flaque qui ondule a ses pieds.
 // Une planche, faite une fois, pour les deux rendus et pour les menus : N images de large, trois rangees ; ce qui passe derriere lui, ce qui passe devant, et la flaque vue de dessus. La derniere image rejoint la premiere. Ce n'est qu'un dessin : elle ne change rien au combat.
-var AURA_OMBRE = (function () {
+var AURA_OMBRE = (function (VILLES) {
   'use strict';
 
   const L = 112, H = 132, N = 20, PAS = 74, RANGS = 3, TEINTE = '#5a3be8'; // TEINTE : celle de la couleur Ombre, voir exploits.js ; la taille d'une image, leur nombre, et le temps de chacune en ms
@@ -58,37 +58,40 @@ var AURA_OMBRE = (function () {
     }
   }
   const DOS = { haut: 112, g: 3, large: (h) => 20 + 17 * Math.sin(Math.PI * Math.min(1, 0.16 + h * 0.9)) }, JAMBES = { haut: 19, g: 11, large: () => 30, vide: 1.15 };
-  /** Les points d'une image : L x H, en rouge, vert, bleu, opacite. rang : 0 derriere lui, 1 devant, 2 la flaque. */
-  function points(rang, n) {
+  /** Les points d'une image : L x H, en rouge, vert, bleu, opacite. rang : 0 derriere lui, 1 devant, 2 la flaque. teinte : celle d'une aura de ville (auras_villes.js) ; sinon, Ombre. */
+  function points(rang, n, teinte = TEINTE) {
     const px = new Uint8ClampedArray(L * H * 4), phase = reste(n, N) / N;
-    if (rang === 0) { flammes(px, phase, DOS); rubans(px, phase, false); } else if (rang === 1) { flammes(px, phase, JAMBES); rubans(px, phase, true); braises(px, phase, 13, 5); } else flaque(px, phase);
+    if (VILLES.a(teinte)) VILLES.peindre(px, teinte, rang, phase, { L, H, CX, PIEDS });
+    else if (rang === 0) { flammes(px, phase, DOS); rubans(px, phase, false); } else if (rang === 1) { flammes(px, phase, JAMBES); rubans(px, phase, true); braises(px, phase, 13, 5); } else flaque(px, phase);
     return px;
   }
 
-  const faites = {}; let adresse = null;
+  const faites = {}, adresses = {};
   /** lineaire : pour la 3D, qui melange les couleurs dans une lumiere vraie : sans cela, le noir y devient gris. */
-  function planche(lineaire = false) {
-    if (faites[lineaire]) return faites[lineaire]; const faite = document.createElement('canvas'); faites[lineaire] = faite; faite.width = L * N; faite.height = H * RANGS; const c = faite.getContext('2d');
-    for (let rang = 0; rang < RANGS; rang++) for (let n = 0; n < N; n++) { const im = c.createImageData(L, H); im.data.set(points(rang, n)); if (lineaire) for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255 * (1 - (1 - im.data[i] / 255) ** 2.2); c.putImageData(im, n * L, rang * H); }
+  function planche(lineaire = false, teinte = TEINTE) {
+    const nom = teinte + lineaire; if (faites[nom]) return faites[nom]; const faite = document.createElement('canvas'); faites[nom] = faite; faite.width = L * N; faite.height = H * RANGS; const c = faite.getContext('2d');
+    for (let rang = 0; rang < RANGS; rang++) for (let n = 0; n < N; n++) { const im = c.createImageData(L, H); im.data.set(points(rang, n, teinte)); if (lineaire) for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255 * (1 - (1 - im.data[i] / 255) ** 2.2); c.putImageData(im, n * L, rang * H); }
     return faite;
   }
   /** Quelle image montrer. decalage : chacun la sienne. */
   const image = (ms, decalage = 0, calme = false) => (calme ? 4 : Math.floor((ms + decalage * 3) / PAS) % N);
-  /** Vrai pour qui la porte : il a mis la couleur Ombre. Les ombres prises a Thriller Bark ont la leur (ombres.js). */
-  const de = (u) => u.halo === TEINTE && !u.ombre;
+  /** La teinte de son aura animee, Ombre ou celle d'une ville ; null s'il n'en a pas. Les ombres prises a Thriller Bark ont la leur (ombres.js). */
+  const animee = (teinte) => teinte === TEINTE || VILLES.a(teinte), de = (u) => (animee(u.halo) && !u.ombre ? u.halo : null);
+  /** Entre quelles couleurs bat son contour, en 3D. */
+  const battement = (teinte) => (VILLES.a(teinte) ? VILLES.LISTE[teinte].bat : ['#4a26d8', '#c4acff']);
   const GEANT = 1.45;
   /** Combien de fois la planche s'agrandit pour quelqu'un de cette hauteur ; un : la hauteur d'un corps ordinaire. Autour d'un geant, elle grandit moins que lui : elle ne doit pas cacher ses voisins. */
   const echelle = (haut, un) => haut / TETE * Math.min(1, (GEANT * un / haut) ** 0.5);
   /** Pour le rendu classique : la pose autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. La flaque se couche sur le sol. */
-  function dessiner(c, { x, y, haut, un, rang, n, alpha = 1 }) {
-    const f = echelle(haut, un); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
-    if (rang === 2) c.drawImage(planche(), n * L, 2 * H, L, L, x - CX * f, y - CX * f * 0.4, L * f, L * f * 0.4); else c.drawImage(planche(), n * L, rang * H, L, H, x - CX * f, y - PIEDS * f, L * f, H * f);
+  function dessiner(c, { x, y, haut, un, rang, n, teinte = TEINTE, alpha = 1 }) {
+    const f = echelle(haut, un), la = planche(false, teinte); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
+    if (rang === 2) c.drawImage(la, n * L, 2 * H, L, L, x - CX * f, y - CX * f * 0.4, L * f, L * f * 0.4); else c.drawImage(la, n * L, rang * H, L, H, x - CX * f, y - PIEDS * f, L * f, H * f);
     c.restore();
   }
   /** Pour les menus : une image dans son aura. Style : horizon.css. */
-  function autour(el, noeud) { adresse ||= `url(${planche().toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}` }, voile(2), voile(0), noeud, voile(1)); }
-  /** Le meme, seulement si la couleur mise est Ombre. */
-  const parer = (el, noeud, teinte) => (teinte === TEINTE ? autour(el, noeud) : noeud);
-  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, de, echelle, dessiner, autour, parer };
-})();
+  function autour(el, noeud, teinte = TEINTE) { const adresse = adresses[teinte] ||= `url(${planche(false, teinte).toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}` }, voile(2), voile(0), noeud, voile(1)); }
+  /** Le meme, seulement si la couleur mise est une aura animee. */
+  const parer = (el, noeud, teinte) => (animee(teinte) ? autour(el, noeud, teinte) : noeud);
+  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, animee, de, battement, echelle, dessiner, autour, parer };
+})(typeof AURAS_VILLES !== 'undefined' ? AURAS_VILLES : require('./auras_villes.js'));
 if (typeof module !== 'undefined') module.exports = AURA_OMBRE;

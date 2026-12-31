@@ -66,6 +66,8 @@ var DRAPEAUX3D = (function (T, X, K, B, PAVILLONS) {
 // { mur, murs: [tons par variante], toit, pente, couverture, toits, fenetre, cadre, porte, portes: [[sombre, ton, clair]], volets, poutres, pied, orne: [decorations], faite: [decorations du toit], neige: vrai si le toit porte un manteau de neige }
 var STYLES_LOGIS = (function () {
   'use strict';
+
+  const PASTELS = [['#b87c84', '#d49ca0', '#ecbcb8', '#fcdcd4'], ['#6c94b4', '#8cb4cc', '#b0d0e0', '#d8ecf4'], ['#c0a070', '#d8bc8c', '#ecd8ac', '#fcf0d0'], ['#7ca48c', '#9cc0a4', '#bcd8bc', '#dcf0d8'], ['#9484b0', '#b0a0c8', '#ccbcdc', '#e8dcf0'], ['#b8783c', '#d49450', '#e8b474', '#fcd8a0']]; // les facades de Nanohana
   return {
     // Shells Town : un port blanc aux tuiles orange, sage et bien range, sous les canons de sa base.
     shells: { mur: 'crepi', murs: [['#c8b898', '#ddd0b4', '#efe6d0', '#fdf8ea'], ['#b8a890', '#d0c2a8', '#e6dcc6', '#f8f2e2'], ['#c0a888', '#d8c2a0', '#ecdabc', '#fbf0da']], toit: 'pignon', pente: 1.35, couverture: 'tuiles', toits: [['#8a3f24', '#b45a34', '#d8804c', '#eeac78'], ['#7a3428', '#a04c3a', '#c46e54', '#e09a7c'], ['#2f5a7a', '#437a9c', '#68a0be', '#9cc8dc']], fenetre: 'carree', cadre: '#6a4a34', porte: 'droite', portes: [['#24506e', '#3a7296', '#6298b8'], ['#5a2a20', '#8c4632', '#b46e50'], ['#2c5a40', '#437c58', '#6ea482']], volets: [['#24506e', '#4a88ac'], ['#2c5a40', '#5a9470']], pied: ['#6f665c', '#8c8274', '#aba08e', '#cbc0aa'], orne: ['lampe', 'bac', 'cheminee'] },
@@ -80,6 +82,9 @@ var STYLES_LOGIS = (function () {
     // Anse aux Tonneaux : on habite dans des futs couches, cercles de fer. Pas une seule cheminee.
     tonneaux: { mur: 'douves', murs: [['#5a3420', '#80502e', '#a87042', '#cb9660'], ['#4a3a2c', '#6e5840', '#947a58', '#b99e78']], toit: 'fut', pente: 1.3, couverture: 'planche', toits: [['#5f3820', '#8a5630', '#b27a48', '#d6a26a'], ['#54422f', '#7a6246', '#a08562', '#c6ab84'], ['#6a2f24', '#964636', '#bd6a4e', '#dc977a']], fenetre: 'ronde', cadre: '#3a3640', porte: 'ronde', portes: [['#5a1f1a', '#9a3a2c', '#c25c44'], ['#1f3f52', '#2f6a80', '#4f92a4']], orne: ['barils', 'bac'], faite: ['cerclage'] },
     // Port-Lanterne : hautes, etroites, serrees, et eclairees du haut en bas.
+    // Les grands immeubles de Loguetown : quatre etages sur des arcades, des volets, une corniche. Deux facons de toit.
+    logue_haut: { flancs: true, mur: 'crepi', murs: [['#b48c84', '#cca89c', '#e2c4b8', '#f6e0d4'], ['#b8a88c', '#d0c2a6', '#e6dac2', '#faf2de'], ['#8c98ac', '#aab4c4', '#c8d0da', '#eaeef2']], pierre: ['#8c8478', '#aaa294', '#c8c0b0', '#e8e2d2'], toit: 'pans', pente: 1.05, couverture: 'tuiles', toits: [['#6a3428', '#92503c', '#b87058', '#dca088'], ['#4a3c3c', '#6c5a56', '#908078', '#b8a89c'], ['#34465c', '#4c6480', '#6c88a4', '#a0b8cc']], fenetre: 'arche', cadre: '#6a5648', porte: 'arche', portes: [['#5a2c22', '#824636', '#ac6a52'], ['#24405a', '#3a6080', '#6088a8'], ['#2c4a3a', '#446a54', '#6c9078']], pied: ['#5c5854', '#7c7872', '#9e9a92', '#c2beb4'], orne: ['arcade', 'corniche'] },
+    logue_tour: { flancs: true, mur: 'blocs', murs: [['#94887c', '#b2a698', '#cec4b4', '#eae2d2'], ['#98a0a8', '#b4bcc2', '#d0d6d8', '#f0f4f2'], ['#a88c7c', '#c4a894', '#dcc4b0', '#f4e2d0']], pierre: ['#84807c', '#a4a09a', '#c4c0b6', '#e6e2d6'], toit: 'terrasse', couverture: 'blocs', toits: [['#84807c', '#a4a09a', '#c4c0b6', '#e6e2d6']], fenetre: 'haute', cadre: '#5a4638', porte: 'arche', portes: [['#24405a', '#3a6080', '#6088a8'], ['#5a2c22', '#824636', '#ac6a52']], volets: [['#34465c', '#587696'], ['#6a3428', '#a05a44'], ['#3c5a48', '#648a70']], pied: ['#5c5854', '#7c7872', '#9e9a92', '#c2beb4'], orne: ['arcade', 'corniche'], faite: ['creneaux'] },
     logue: { mur: 'crepi', murs: [['#a8a49c', '#c4c0b6', '#dedad0', '#f6f2e8'], ['#b8a48c', '#d0bea6', '#e6d8c2', '#faf0de'], ['#94a0a8', '#b2bcc2', '#d0d8da', '#eef4f4']], toit: 'pans', pente: 1.7, couverture: 'tuiles', toits: [['#34465c', '#4c6480', '#6c88a4', '#a0b8cc'], ['#6a3428', '#92503c', '#b87058', '#dca088'], ['#3c4a40', '#586a5a', '#7a8e7a', '#aabca4']], fenetre: 'haute', cadre: '#5a4638', porte: 'droite', portes: [['#5a2c22', '#824636', '#ac6a52'], ['#24405a', '#3a6080', '#6088a8'], ['#2c4a3a', '#446a54', '#6c9078']], volets: [['#34465c', '#587696'], ['#6a3428', '#a05a44'], ['#3c5a48', '#648a70']], pied: ['#5c5854', '#7c7872', '#9e9a92', '#c2beb4'], orne: ['lampe', 'cheminee', 'bac'], faite: ['girouette'] },
     lanterne: { mur: 'brique', murs: [['#3a2436', '#5e3a4c', '#83545e', '#a87674'], ['#2a2c4a', '#434868', '#626a88', '#8890a8'], ['#4a3024', '#724a34', '#9a6a4a', '#c08f68']], toit: 'fleche', pente: 1.9, couverture: 'tuiles', toits: [['#1f2240', '#2f3560', '#474f80', '#6a74a4'], ['#3f1f34', '#643048', '#8a4a5c', '#b07078'], ['#20343c', '#30505a', '#48707a', '#6c969c']], fenetre: 'haute', cadre: '#e0b050', porte: 'droite', portes: [['#1a1c34', '#2f3a5e', '#4a5a86'], ['#4a1a24', '#7e2f38', '#a84e52']], poutres: '#2a1c2c', orne: ['lanternes', 'lampe', 'cheminee'], faite: ['girouette'] },
     // Salines Blanches : des blocs de sel, des toits plats ou seche le linge, des volets bleus.
@@ -104,6 +109,27 @@ var STYLES_LOGIS = (function () {
     ambrelune: { mur: 'planche', murs: [['#8c6c50', '#a88868', '#c4a684', '#e0c8a4'], ['#7c7468', '#989084', '#b4aca0', '#d4ccc0']], toit: 'pignon', pente: 1.1, couverture: 'chaume', toits: [['#5c7444', '#7c945c', '#a0b478', '#c8d8a0'], ['#7c4c3c', '#a06850', '#c48c6c', '#e4b898']], fenetre: 'ronde', cadre: '#5c4434', porte: 'arche', portes: [['#5c3c2c', '#7c5840', '#a07c5c'], ['#3c4c50', '#546c70', '#789498']], pied: ['#7c6448', '#9c8058', '#bc9c70', '#dcc094'], orne: ['lampe'] },
     // Alubarna, capitale d'Alabasta : de la pierre blonde, des domes, des volets bleus.
     alubarna: { mur: 'blocs', murs: [['#b48c5c', '#cca672', '#e2c08e', '#f4dcb0'], ['#a8806a', '#c49a80', '#dcb698', '#f0d4b8']], toit: 'dome', pente: 1.25, couverture: 'crepi', toits: [['#d8c8a4', '#e8dcc0', '#f4ecd8', '#fffaec'], ['#2f6a78', '#44889a', '#64a8b4', '#98ccd0']], fenetre: 'arche', cadre: '#7a5a38', porte: 'arche', portes: [['#23405a', '#33607f', '#5a8cae'], ['#5a2c20', '#843e2a', '#b05c40']], volets: [['#33607f', '#5a8cae']], pied: ['#7a5c40', '#987654', '#b8946c', '#d8b88c'], orne: ['jarres', 'lampe'], faite: ['pomme'] },
+    // Nanohana, le grand port d'Alabasta : des maisons de toutes les couleurs, un toit plat a creneaux, et une coupole sur les plus riches.
+    nanohana: { flancs: true, mur: 'crepi', murs: PASTELS, pierre: ['#b89868', '#d4b884', '#ecd8a8', '#fff4d4'], toit: 'terrasse', couverture: 'crepi', toits: [['#b89868', '#d4b884', '#ecd8a8', '#fff4d4']], fenetre: 'arche', cadre: '#fff0d0', porte: 'arche', portes: [['#1f4a6a', '#2f6c90', '#5a9cbc'], ['#6a2a20', '#9c4430', '#c46c4c'], ['#24584c', '#3a8070', '#68b09c']], volets: [['#2f6c90', '#5a9cbc'], ['#9c4430', '#c46c4c']], pied: ['#a07850', '#c09868', '#dcb888', '#f0d8ac'], orne: ['corniche', 'balcon', 'auvent', 'jarres'], faite: ['creneaux'] },
+    nanohana_dome: { flancs: true, mur: 'crepi', murs: PASTELS, pierre: ['#b89868', '#d4b884', '#ecd8a8', '#fff4d4'], toit: 'terrasse', couverture: 'crepi', toits: [['#b89868', '#d4b884', '#ecd8a8', '#fff4d4']], coupoles: [['#1c7078', '#2c98a0', '#58c0c0', '#a8ece0'], ['#a84c1c', '#d8742c', '#f0a048', '#ffd48c'], ['#5c3c88', '#8058b0', '#a884d0', '#d8bcf0'], ['#2c6c40', '#44945c', '#74bc84', '#b8e8b8'], ['#a87420', '#d8a034', '#f4c85c', '#fff0ac'], ['#24588c', '#3c80bc', '#70acd8', '#b4dcf4']], fenetre: 'arche', cadre: '#fff0d0', porte: 'arche', portes: [['#6a2a20', '#9c4430', '#c46c4c'], ['#1f4a6a', '#2f6c90', '#5a9cbc']], pied: ['#a07850', '#c09868', '#dcb888', '#f0d8ac'], orne: ['corniche', 'jarres', 'lampe'], faite: ['coupole'] },
+    // Water Seven, la ville haute : des murs clairs serres les uns contre les autres, des tuiles rouges, et quelques toits bleus comme l'eau.
+    serre_ville: { flancs: true, mur: 'crepi', murs: [['#c8b8a4', '#dcd0bc', '#f0e6d4', '#fffaf0'], ['#a8bcc8', '#c0d2da', '#dae6ea', '#f8fdfd'], ['#d0a088', '#e4b89c', '#f4d0b4', '#ffe8d0'], ['#d8c498', '#e8d8b0', '#f6eac8', '#fff8e4']], pierre: ['#8494a8', '#a4b4c4', '#c8d6de', '#f0f8fa'], toit: 'pans', pente: 1, couverture: 'tuiles', toits: [['#8a3424', '#b85034', '#dc7848', '#f4a878'], ['#24507c', '#3a74a4', '#64a0c8', '#a4d0e8'], ['#94402c', '#c0603c', '#e08858', '#f8b88c'], ['#7c2c24', '#a84434', '#cc6c50', '#eca088']], fenetre: 'haute', cadre: '#f8f4e4', porte: 'arche', portes: [['#24506e', '#3a7296', '#6298b8'], ['#6a3424', '#985038', '#c07858'], ['#2c5a40', '#437c58', '#6ea482']], volets: [['#3c6c8c', '#6498b4'], ['#8c4434', '#bc6c50'], ['#3c7058', '#6ca484']], pied: ['#7c8c9c', '#9cacb8', '#c0ccd4', '#e8f0f2'], orne: ['corniche', 'lampe', 'bac'], faite: ['girouette'] },
+    // Sabaody, les bosquets riches : des murs de creme, des bulbes de sucre, des fenetres rondes, et des bulles aux portes.
+    ambrelune_ville: { flancs: true, mur: 'crepi', murs: [['#d0b8a0', '#e8d4bc', '#f8ead8', '#fffaf0'], ['#c8949c', '#e0b0b4', '#f4d0cc', '#fff0ea'], ['#94b8a8', '#b0d0c0', '#d0e8d8', '#f0fcf0'], ['#d0b478', '#e4cc94', '#f4e4b8', '#fff8e0']], pierre: ['#98a090', '#b8c0ac', '#d8dec8', '#f6faec'], toit: 'terrasse', couverture: 'crepi', toits: [['#98a090', '#b8c0ac', '#d8dec8', '#f6faec']], coupoles: [['#a82c54', '#d4507c', '#f088a8', '#ffc8d8'], ['#1c7870', '#30a498', '#6cccc0', '#bcf0e4'], ['#a8741c', '#d8a034', '#f4c860', '#fff0b0'], ['#5c3c94', '#8060bc', '#ac8cdc', '#dcc8f8']], dome: 'ecailles', bulbe: 0.95, fenetre: 'ronde', cadre: '#fff8e8', porte: 'arche', portes: [['#5c3c2c', '#7c5840', '#a88464'], ['#1c5c58', '#2c8478', '#64b4a4'], ['#7c2c4c', '#a84c70', '#d48098']], pied: ['#8c9484', '#a8b09c', '#c8d0b8', '#ecf0dc'], orne: ['corniche', 'lampe', 'bac'], faite: ['coupole'] },
+    // Dressrosa, le quartier de la Corrida : des murs de soleil, des balcons fleuris, des tuiles rouges.
+    marche_ville: { flancs: true, mur: 'crepi', murs: [['#d8b88c', '#ecd4ac', '#fae8c8', '#fffaec'], ['#c4843c', '#dca454', '#f4c878', '#fff0b8'], ['#c8685c', '#dc8c78', '#f0b09c', '#fcd8c8'], ['#c47c4c', '#dc9c64', '#f0bc84', '#fce0b4'], ['#d0b8a8', '#e8d4c4', '#f8ece0', '#fffefa']], pierre: ['#94603c', '#b47c50', '#d4a070', '#f0c898'], toit: 'pans', pente: 0.62, couverture: 'tuiles', toits: [['#8c3424', '#b04c30', '#d06c44', '#ec9c6c'], ['#9c4428', '#c05c34', '#dc804c', '#f4b07c']], fenetre: 'arche', cadre: '#fff4dc', porte: 'arche', portes: [['#5c3420', '#7c4a2c', '#a46c40'], ['#24606c', '#388088', '#60a8a8'], ['#7c2424', '#a43c34', '#cc6c58']], volets: [['#2c6c5c', '#5a9c88'], ['#24606c', '#4c94a0'], ['#8c3c2c', '#b8644c']], balcon: ['#6c3c24', '#b47c50'], pied: ['#a4846c', '#bca084', '#d8c0a4', '#f0e0c8'], orne: ['balcon', 'bac', 'lampe'], faite: ['girouette'] },
+    // L'ile des hommes-poissons, la ville haute : des murs de nacre, des toits en coquille, des fenetres rondes comme des hublots.
+    miroirs_ville: { flancs: true, mur: 'crepi', murs: [['#d89c98', '#ecb8b0', '#f8d4c8', '#fff0e4'], ['#84b4b8', '#a4d0cc', '#c8e8dc', '#f0fcf4'], ['#b49cc4', '#ccb8d8', '#e4d4ec', '#faf0fc'], ['#d8b07c', '#ecca98', '#fce4bc', '#fff8e4']], pierre: ['#8c98a0', '#a8b4b8', '#c8d0d0', '#ecf0ec'], toit: 'dome', pente: 1.1, couverture: 'ecailles', toits: [['#2c6c84', '#4490a0', '#70b8bc', '#b0e0d8'], ['#b0486c', '#d06c88', '#eca0a8', '#fcd4cc'], ['#a8741c', '#d09c3c', '#f0c868', '#fff0b4'], ['#5c4494', '#8064b8', '#ac90d8', '#dcccf4']], fenetre: 'ronde', cadre: '#fff4e0', porte: 'arche', portes: [['#2c5c74', '#447c94', '#70a8b8'], ['#8c4458', '#b06478', '#d490a0']], pied: ['#8c98a0', '#a8b4b8', '#c8d0d0', '#ecf0ec'], orne: ['corniche', 'lampe', 'galets'] },
+    // Sweet City, les boulevards : des murs de dragee, des tuiles de fraise, et du glacage qui coule.
+    cake_ville: { flancs: true, mur: 'crepi', murs: [['#d890b8', '#ecacc8', '#f8ccdc', '#ffecf4'], ['#a88cd0', '#c4a8e4', '#dcc8f4', '#f8ecff'], ['#e4b858', '#f4d07c', '#fce8a8', '#fffad8'], ['#8cc8b4', '#acdcc8', '#d0f0dc', '#f4fff4'], ['#e0a07c', '#f0b898', '#fcd4b8', '#fff0e0']], pierre: ['#c8a0a8', '#e0bcbc', '#f4d8d0', '#fff4ec'], toit: 'pans', pente: 1.24, couverture: 'tuiles', toits: [['#981c34', '#c4304c', '#e85868', '#fc9ca0'], ['#a83c5c', '#d0607c', '#ec90a0', '#fcc4c8'], ['#7c3c20', '#a05830', '#c47c4c', '#e8ac7c']], fenetre: 'arche', cadre: '#fffaf0', porte: 'arche', portes: [['#8c2c3c', '#b8485c', '#e0788c'], ['#5c3020', '#7c4830', '#a87050'], ['#3c6c94', '#5c94bc', '#94c4e0']], volets: [['#fcd4dc', '#fff0f0'], ['#f0c878', '#fce8b4']], pied: ['#b07c5c', '#cc9c74', '#e8c098', '#fce4c0'], orne: ['corniche', 'lampe', 'bac'], faite: ['glacage', 'cerise'] },
+    // Les memes, en brioche : des toits ronds, des fenetres rondes.
+    cake_brioche: { flancs: true, mur: 'crepi', murs: [['#e4c494', '#f4dab0', '#fceccc', '#fffaec'], ['#e0a8b8', '#f0c4cc', '#fce0e0', '#fff6f4'], ['#a4c8dc', '#c0dcec', '#dceef8', '#f8ffff']], pierre: ['#c8a0a8', '#e0bcbc', '#f4d8d0', '#fff4ec'], toit: 'cloche', pente: 1.5, couverture: 'ecailles', toits: [['#a86430', '#c88444', '#e4a864', '#f8d098'], ['#8c5c9c', '#ac7cbc', '#cca4d8', '#ecd0f4'], ['#c45c7c', '#e08098', '#f4a8b4', '#ffd8d8']], fenetre: 'ronde', cadre: '#fff4e4', porte: 'arche', portes: [['#5c3020', '#7c4830', '#a87050'], ['#8c3c5c', '#b0587c', '#d888a0']], pied: ['#b07c5c', '#cc9c74', '#e8c098', '#fce4c0'], orne: ['corniche', 'lampe', 'bac'], faite: ['glacage', 'cerise'] },
+    // Wano, le marche de la capitale : des murs clairs sur des poutres sombres, des toits releves de toutes les couleurs.
+    wa_ville: { flancs: true, mur: 'crepi', murs: [['#b8a898', '#d4c8b4', '#ece4d0', '#fffaf0'], ['#c49c74', '#dcb88c', '#f0d4ac', '#fff0d4'], ['#c8a8a8', '#e0c4bc', '#f4e0d4', '#fff8f0'], ['#98a4a4', '#b8c0bc', '#d8dcd0', '#f8f8ec']], pierre: ['#4c3428', '#6c4c38', '#90684c', '#b88c68'], toit: 'releve', pente: 0.86, couverture: 'tuiles', toits: [['#342c5c', '#4c4480', '#7068a8', '#a8a0d4'], ['#1c4c4c', '#2c6c68', '#4c9488', '#7cbcac'], ['#6c2434', '#943c4c', '#bc6068', '#dc9090'], ['#24405c', '#3a5c80', '#6084a8', '#98b4d0'], ['#3c5c2c', '#587c3c', '#80a458', '#b4d088']], fenetre: 'carree', cadre: '#4c3428', porte: 'droite', portes: [['#4c3428', '#6c4c38', '#90684c'], ['#5c2830', '#843c40', '#ac5c58']], volets: [['#fcecc4', '#fff8e4'], ['#f4d8a0', '#fcecc8']], poutres: '#4c3428', balcon: ['#5c2830', '#a8443c'], pied: ['#5c5860', '#7c7880', '#9c98a0', '#c0bcc0'], orne: ['balcon', 'lampe', 'bac'] },
+    // Elbaf, le bourg : des pignons sur la rue, des bardeaux rouges, et deux poutres sculptees qui se croisent au faite.
+    elbe_ville: { flancs: true, mur: 'rondins', murs: [['#5c3824', '#84563a', '#b07c50', '#dcac78'], ['#6c4830', '#946a44', '#c0945c', '#ecc890'], ['#54382c', '#785444', '#a07c60', '#ccac88'], ['#74503c', '#9c7450', '#c89c6c', '#f0d09c']], pierre: ['#5c6468', '#848c8c', '#b0b4ac', '#e4e4d4'], toit: 'faitiere', pente: 2.5, couverture: 'ecailles', toits: [['#742820', '#a04030', '#cc6448', '#f09c74'], ['#844820', '#ac6830', '#d48c48', '#f4c080'], ['#5c3428', '#845038', '#ac7450', '#d8a47c'], ['#2c5c40', '#448050', '#70a864', '#acd48c']], fenetre: 'arche', cadre: '#4c3020', porte: 'arche', portes: [['#5c3420', '#885434', '#b88454'], ['#4c2c24', '#744838', '#a47458'], ['#3c4c5c', '#5c7488', '#90a8b4']], volets: [['#b43c34', '#dc6c54'], ['#3c6c9c', '#6c9cc4']], poutres: '#4c3020', balcon: ['#5c3824', '#c89860'], pied: ['#5c6468', '#848c8c', '#b0b4ac', '#d8d8c8'], orne: ['balcon', 'lampe', 'barils'], faite: ['cornes'] },
+    // La grande salle des guerriers, dans le meme bois.
+    elbe_salle: { flancs: true, mur: 'rondins', murs: [['#5c3824', '#84563a', '#b07c50', '#dcac78']], toit: 'faitiere', pente: 4.2, couverture: 'ecailles', toits: [['#742820', '#a04030', '#cc6448', '#f09c74']], fenetre: 'arche', cadre: '#4c3020', porte: 'arche', portes: [['#4c2c24', '#744838', '#a47458']], poutres: '#4c3020', orne: [], faite: ['cornes'] },
     // Les villages d'Alabasta : des murs couleur de sable, de grandes tentes rayees en guise de toits, et des fentes contre le soleil.
     sablier: { mur: 'sable', murs: [['#c08050', '#d89a64', '#ecba80', '#f8d8a4'], ['#b8684c', '#d08460', '#e4a47c', '#f4c8a0']], toit: 'tente', pente: 1.5, couverture: 'rayures', toits: [['#a83c28', '#d05a38', '#f0dcae', '#fff4d4'], ['#1f6a78', '#3a94a0', '#f0dcae', '#fff4d4'], ['#a8741c', '#d89c30', '#f4e4b8', '#fff8dc']], fenetre: 'fente', cadre: '#7a3f2c', porte: 'arche', portes: [['#1f4a5a', '#2f7484', '#5a9caa'], ['#6a2a20', '#9c4430', '#c46c4c']], pied: ['#8f5a3c', '#ad754c', '#c89262', '#e0b080'], orne: ['jarres', 'auvent'], faite: ['verre'] },
     // Angel Island : des domes de nuage, blancs et ronds, des volets bleu ciel, et un coquillage a chaque porte.
@@ -645,6 +671,8 @@ var FOULES3D = (function (T, X, K) {
     kuja: ['kuja_garde', 'sweetpea', 'kikyo', 'aphelandra', 'kuja_petite', 'promeneuse'],
     dressrosa: ['dress_danseuse', 'dress_gambia', 'dress_papa', 'dress_meme', 'dress_fleuriste', 'dress_ours', 'dress_joueur', 'dress_robot', 'dress_gladiatrice', 'dress_lina'],
     ryugu: ['poisson_passant', 'poisson_passante', 'ishilly', 'poisson_vieux', 'petite_sirene', 'garde_ryugu', 'poisson_petit'],
+    recif: ['mer_garde', 'poisson_passante', 'mer_gamin', 'ishilly', 'mer_ancien', 'poisson_passant'],
+    desert: ['plomb', 'ecoutille', 'cabillot', 'tampon', 'mirliton', 'regain'],
     port: ['docker', 'lavandiere', 'sonnaille'], archipel: ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], eau: ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], garde: ['garde_enies', 'agent'], zombie: ['zombie_valet', 'zombie_mariee'], marine: ['bleu_marine', 'beret_blanc'],
     prison: ['detenu', 'detenu_gros'], geolier: ['geolier', 'saldeath'], gaz: ['homme_gaz', 'g5'], zou: ['zou_garde', 'zou_gorille', 'zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux'], cake: ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], wano: ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'],
     udon: ['wano_prisonnier', 'wano_gardien'], oni: ['oni_fetard', 'oni_serveuse', 'oni_masque'], egg: ['egg_chercheur', 'egg_savante', 'egg_petite', 'egg_bip'], elbaf: ['elb_chasseuse', 'elb_gamin', 'elb_gamine', 'elb_cuisiniere', 'elb_forgeron'],
@@ -996,7 +1024,12 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
   function volets(c, x, y, [sombre, ton]) { [-15, 9].forEach((d) => { c.fillStyle = sombre; c.fillRect(x + d, y - 8, 7, 17); c.fillStyle = ton; c.fillRect(x + d + 1, y - 7, 5, 15); c.fillStyle = sombre; for (let k = -5; k < 8; k += 3) c.fillRect(x + d + 1, y + k, 5, 1); }); }
   function corps(s, o) {
     const cle = ['logisface', o.sorte, o.l, o.taille, o.porte, o.ton, ...(o.eteint ? ['nuit'] : [])].join('_'), dim = { ...o, L: Math.round(o.L * PX), H: Math.round(o.h * PX) };
-    const f = maille(`logisplan${o.L},${o.h}`, () => { const q = new T.PlaneGeometry(o.L, o.h); q.translate(0, o.h / 2, 0); return q; }, B.matiereFacade(cle, (lueurSeule) => peindreFacade(s, dim, lueurSeule))); f.position.z = o.P / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.L, o.h, o.P, surface(s.mur, s.murs[o.ton % s.murs.length])), f);
+    const f = maille(`logisplan${o.L},${o.h}`, () => { const q = new T.PlaneGeometry(o.L, o.h); q.translate(0, o.h / 2, 0); return q; }, B.matiereFacade(cle, (lueurSeule) => peindreFacade(s, dim, lueurSeule))); f.position.z = o.P / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.L, o.h, o.P, surface(s.mur, s.murs[o.ton % s.murs.length])), f, ...(s.flancs ? flancs(s, o) : []));
+  }
+  /** Les fenetres des deux cotes d'une haute maison : on les voit en remontant une avenue. */
+  function flancs(s, o) {
+    const l = Math.max(2, Math.round(o.P)), dim = { ...o, l, porte: undefined, L: Math.round(o.P * PX), H: Math.round(o.h * PX) }, m = B.matiereFacade(['logisflanc', o.sorte, o.p, o.taille, o.ton, ...(o.eteint ? ['nuit'] : [])].join('_'), (lueurSeule) => peindreFacade(s, dim, lueurSeule));
+    return [-1, 1].map((k) => { const f = maille(`logisplan${o.P},${o.h}`, () => { const q = new T.PlaneGeometry(o.P, o.h); q.translate(0, o.h / 2, 0); return q; }, m); f.position.x = k * (o.L / 2 + 0.006); f.rotation.y = k * Math.PI / 2; f.castShadow = false; return f; });
   }
 
   // --- toits -----------------------------------------------------------------------------------------------
@@ -1023,9 +1056,14 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     couvercle: (l, p, h) => ({ anneaux: [[1.1, 1.12, -0.1], [1.2, 1.26, -0.04], [1.18, 1.24, 0.08], [0.98, 0.98, 0.32 * h], [0.66, 0.62, 0.68 * h], [0.28, 0.24, 0.93 * h], [0.02, 0.02, h]], carre: 2.6 }),
   };
   function toit(s, o) {
-    const m = surface(s.couverture, s.toits[o.ton % s.toits.length], 57, { side: T.DoubleSide }), h = s.pente || 1.2; if (s.toit === 'coque') return poser(B.coque(o.l + 0.7, o.p + 0.75, 1.42, o.ton % 4), 0, o.h - 0.16, 0); if (s.toit === 'terrasse') return terrasse(s, o, m);
+    const m = surface(s.couverture, s.toits[o.ton % s.toits.length], 57, { side: T.DoubleSide }), h = s.pente || 1.2; if (s.toit === 'coque') return poser(B.coque(o.l + 0.7, o.p + 0.75, 1.42, o.ton % 4), 0, o.h - 0.16, 0); if (s.toit === 'terrasse') return terrasse(s, o, m); if (s.toit === 'faitiere') return faitiere(s, o, m, h);
     const f = TOITS[s.toit](o.l, o.p, h), cle = ['logistoit', s.toit, o.l, o.p, h].join('_'), g = groupe(maille(cle, () => (f.anneaux ? anneaux(o.L, o.P, f.anneaux, f.carre) : longueur(o.L + 0.5, o.P, f.profil)), m)); if (f.profil) g.add(maille(cle + 'b', () => pignons(o.L - 0.02, o.P, f.profil), surface(s.mur, s.murs[o.ton % s.murs.length], 31, { side: T.DoubleSide }))); if (s.neige && f.profil) { const [[z, bas]] = f.profil; g.add(NEIGE3D.manteau({ long: o.L + 0.56, demi: z * o.P / 2, haut: h - bas, bas, graine: Math.round(o.l * 3 + o.ton) })); }
     if (s.faite) g.add(...s.faite.map((nom) => ORNES[nom]({ ...o, s, sommet: h, h: 0 }))); g.position.y = o.h; return g;
+  }
+  /** Un toit a deux pentes dont le pignon regarde la rue. */
+  function faitiere(s, o, m, h) {
+    const profil = TOITS.releve(0, 0, h).profil, cle = ['faitiere', o.l, o.p, h].join('_'), g = groupe(maille(cle, () => longueur(o.P + 0.7, o.L, profil), m), poser(maille(cle + 'b', () => pignons(o.P - 0.02, o.L, profil.slice(1, -1)), surface(s.mur, s.murs[o.ton % s.murs.length], 31, { side: T.DoubleSide })), 0, -0.05, 0)); g.rotation.y = Math.PI / 2;
+    return poser(groupe(g, ...(s.faite || []).map((nom) => ORNES[nom]({ ...o, s, sommet: h, h: 0 }))), 0, o.h, 0);
   }
   function terrasse(s, o, m) { const e = 0.16, r = 0.26; return poser(groupe(bloc(o.L + 0.16, 0.1, o.P + 0.16, m), bloc(o.L + 0.2, r, e, m, 0, 0.08, o.P / 2), bloc(o.L + 0.2, r, e, m, 0, 0.08, -o.P / 2), bloc(e, r, o.P, m, -o.L / 2, 0.08), bloc(e, r, o.P, m, o.L / 2, 0.08), ...(s.faite || []).map((nom) => ORNES[nom]({ ...o, s, sommet: 0.12, h: 0 }))), 0, o.h, 0); }
 
@@ -1052,9 +1090,39 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     const d = X.des(k * 13 + 4), fond = k > 3; for (let x = 1; x < 29; x++) { const h = (fond ? 9 : 6) + Math.round(Math.sin(x * 0.9 + k) * 1.4 + d() * 3), y0 = 15 - h; for (let y = y0; y < 15; y++) { c.fillStyle = VERDURE[Math.max(0, Math.min(3, (y - y0 < 2 ? 3 : y - y0 < 4 ? 2 : 1) - (fond ? 1 : 0) + (d() < 0.25 ? -1 : 0)))]; c.fillRect(x, y, 1, 1); } if (!fond && x % 5 === 2) for (let y = 15; y < 16 + d() * 4; y++) { c.fillStyle = VERDURE[1 + (y % 2)]; c.fillRect(x + (y > 17 ? 1 : 0), y, 1, 1); } }
     for (let i = 0; i < (fond ? 6 : 8); i++) { const [t, coeur] = BOUTONS[k % 4][d() < 0.62 ? 0 : 1], x = 2 + Math.round(i * (fond ? 4.6 : 3.4) + d() * 2), y = (fond ? 4 : 8) + Math.round(d() * 4); c.fillStyle = t; c.fillRect(x - 1, y, 3, 1); c.fillRect(x, y - 1, 1, 3); c.fillStyle = coeur; c.fillRect(x, y, 1, 1); }
   });
+  /** Un pan de mur perce d'une arche, le pied au milieu. */
+  function arcature(l, h, m, { e = 0.16, plein = 0.15 } = {}) { const r = l / 2 - plein, y = h - r - 0.16, arc = Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r]; }); return DECOUPE3D.decoupe(`arcature${l},${h},${plein},${e}`, [[-l / 2, 0], [-l / 2, h], [l / 2, h], [l / 2, 0], [r, 0], ...arc, [-r, 0]], e, m); }
   const ORNES = {
     marche: ({ x, z }) => bloc(0.92, 0.09, 0.34, pierre(), x, 0, z + 0.14),
     auvent({ s, x, z, ton }) { const a = bloc(1.06, 0.07, 0.56, surface(s.couverture, s.toits[ton % s.toits.length], 57), x, 1.66, z + 0.22); a.rotation.x = 0.32; return a; },
+    /** Une galerie d'arcades au pied de la maison, sous une terrasse a balustres. */
+    arcade: ({ s, l, L, z, ton }) => { const m = surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41), n = Math.round(l), w = L / n, H = 1.52; return groupe(...enLigne(n, L - w, (x) => poser(arcature(w, H, m), x, 0, z + 0.34)), bloc(L + 0.1, 0.1, 0.5, m, 0, H, z + 0.24), bloc(L + 0.1, 0.05, 0.07, m, 0, H + 0.34, z + 0.44), ...enLigne(n * 3, L - 0.1, (x) => bloc(0.06, 0.26, 0.06, m, x, H + 0.09, z + 0.44))); },
+    /** Une corniche saillante, sous le toit. */
+    corniche: ({ s, L, P, h, ton }) => { const m = surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41); return groupe(bloc(L + 0.22, 0.12, P + 0.22, m, 0, h - 0.14), ...enLigne(Math.round(L * 2.4), L - 0.1, (x) => bloc(0.1, 0.14, 0.12, m, x, h - 0.28, P / 2 + 0.05))); },
+    /** Des creneaux tout autour d'une terrasse. */
+    creneaux: ({ s, L, P, h, ton, sommet }) => { const m = surface(s.mur, s.murs[ton % s.murs.length]); return groupe(...enLigne(Math.round(L * 1.4), L - 0.14, (x) => bloc(0.36, 0.34, 0.2, m, x, sommet + h + 0.2, P / 2)), ...[-1, 1].flatMap((k) => enLigne(Math.max(2, Math.round(P * 1.4)), P - 0.3, (q) => bloc(0.2, 0.34, 0.36, m, k * L / 2, sommet + h + 0.2, q)))); },
+    /** Le glacage d'un toit de gateau : une creme epaisse posee sur le haut, qui coule par vagues. */
+    glacage({ s, l, p, L, P, ton }) {
+      const rangs = 7, { anneaux: liste } = TOITS[s.toit](l, p, s.pente || 1.2), carre = TOITS[s.toit](l, p, 1).carre, bas = (k) => 0.36 + Math.sin(k * 1.05 + ton * 2) * 0.13 + Math.sin(k * 2.6 + ton) * 0.07;
+      const place = (t) => { const f = Math.min(liste.length - 1.001, t * (liste.length - 1)), i = Math.floor(f), u = f - i, [a, b] = [liste[i], liste[i + 1]]; return [0, 1, 2].map((n) => a[n] + (b[n] - a[n]) * u); };
+      return maille(['glacage', s.toit, l, p, ton % 4].join('_'), () => {
+        const pos = [], uv = [], idx = []; for (let j = 0; j <= rangs; j++) for (let k = 0; k <= TOUR; k++) { const n = k % TOUR, t = bas(n) + (1 - bas(n)) * Math.max(0, j - 1) / (rangs - 1), [rx, rz, y] = place(t), gonfle = j === 0 ? 0 : j === 1 ? 0.1 : 0.075, a = k / TOUR * 2 * Math.PI, c = Math.cos(a), d = Math.sin(a), q = (Math.abs(c) ** carre + Math.abs(d) ** carre) ** (-1 / carre); pos.push(c * q * (rx * L / 2 + gonfle), y + (j === 0 ? -0.03 : gonfle), d * q * (rz * P / 2 + gonfle)); uv.push(k / TOUR * 6, j / rangs * 2); }
+        for (let i = 0; i < rangs; i++) for (let k = 0; k < TOUR; k++) { const a = i * (TOUR + 1) + k, b = a + TOUR + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } return enveloppe(pos, null, uv, idx);
+      }, surface('neige', [['#e8d4dc', '#f8e8ec', '#fffaf6', '#ffffff'], ['#a8d4e4', '#c8e8f0', '#ecfafc', '#ffffff'], ['#f0c4d0', '#fcdce4', '#fff4f4', '#ffffff']][ton % 3], 61, { side: T.DoubleSide }));
+    },
+    /** Deux poutres sculptees qui suivent le pignon et se croisent au faite, avec un bouclier ou un ecu. */
+    cornes({ L, P, sommet, ton }) {
+      const m = surface('planche', ['#7c5030', '#a87444', '#d0a068', '#f4d49c'], 63), z = P / 2 + 0.38, k = Math.max(0.6, sommet * 0.28), r = 0.08 + sommet * 0.018, n = `${L.toFixed(1)}_${sommet}`;
+      const poutres = (d) => [-1, 1].map((s) => { const q = ATELIER3D.tube(`cornes${n}_${s}`, [[s * L * 0.56, 0.06, 0], [s * L * 0.3, sommet * 0.38, 0], [0, sommet + 0.04, 0], [-s * k * 0.42, sommet + k * 0.8, 0], [-s * k * 0.46, sommet + k * 1.3, 0]], [r, r, r * 1.1, r * 1.2, r * 0.5], m, 6); q.position.z = d + s * 0.05; return q; });
+      const ecu = rond(0.3, 0.3, 0.08, couleur(['#b43c34', '#3c6c9c', '#d8a83c', '#4c8c54'][ton % 4]), 0, 0, 0, 18); ecu.rotation.x = Math.PI / 2;
+      return groupe(...poutres(z), ...poutres(-P / 2 - 0.3), poser(groupe(ecu, boule(0.09, couleur('#f4ecd8'), 0, 0, 0.1)), 0, sommet - 0.02, z + 0.14));
+    },
+    /** Une cerise au sommet. */
+    cerise: ({ sommet }) => groupe(boule(0.24, couleur('#e02c44'), 0, sommet + 0.2), bloc(0.03, 0.3, 0.03, couleur('#5c8c3c'), 0.05, sommet + 0.4)),
+    /** Une coupole sur son tambour, au milieu d'un toit plat. */
+    coupole: ({ s, L, P, ton, sommet }) => { const r = Math.min(L * 0.36, P * 0.47), t = s.coupoles[ton % s.coupoles.length], mur = surface(s.mur, s.murs[ton % s.murs.length]); return groupe(rond(r * 0.98, r * 1.04, 0.42, mur, 0, sommet, 0, 18), rond(r * 1.1, r * 1.1, 0.08, surface('blocs', s.pierre || s.murs[ton % s.murs.length], 41), 0, sommet + 0.4, 0, 18), ...[-0.5, 0, 0.5].map((a) => bloc(0.13, 0.2, 0.04, couleur('#3c4470'), Math.sin(a) * r, sommet + 0.12, Math.cos(a) * r + 0.02)), poser(MONUMENTS3D.coupole('toit' + r.toFixed(2), r, r * (s.bulbe ? 1.5 : 1.12), surface(s.dome || 'tuiles', t, 58), { bulbe: s.bulbe || 0.16, pointe: 0.25, epi: 0.34, n: 20 }), 0, sommet + 0.48, 0)); },
+    /** Un balcon ferme, au premier etage : du bois ajoure sur ses consoles. */
+    balcon: ({ s, L, z, taille, ton }) => { if (taille < 2) return new T.Group(); const [bas, haut] = s.balcon || ['#6a4428', '#a87848'], m = couleur(bas), c = couleur(haut), x = (ton % 2 ? 1 : -1) * L * 0.2, y = HAUT + 0.12; return groupe(bloc(1.1, 0.1, 0.4, c, x, y, z + 0.16), bloc(0.98, 0.74, 0.3, m, x, y + 0.1, z + 0.14), ...enLigne(5, 0.8, (k) => bloc(0.05, 0.6, 0.03, c, x + k, y + 0.17, z + 0.3)), bloc(0.98, 0.05, 0.03, c, x, y + 0.44, z + 0.3), bloc(1.16, 0.08, 0.44, c, x, y + 0.84, z + 0.16), ...[-0.36, 0.36].map((k) => bloc(0.09, 0.2, 0.24, c, x + k, y - 0.18, z + 0.1))); },
     lampe: ({ x, z, cote, eteint }) => groupe(bloc(0.05, 0.05, 0.28, fer(), x - cote * 0.58, 1.5, z + 0.12), bloc(0.15, 0.2, 0.15, eteint ? couleur('#4a5678') : lueur('#ffc46b', 1.6), x - cote * 0.58, 1.28, z + 0.24)),
     /** Une jardiniere sous la fenetre, deux rangs de fleurs. */
     bac: ({ x, z, cote, ton }) => groupe(bloc(0.66, 0.15, 0.2, bois(), x + cote * 1.08, 0.42, z + 0.1), bloc(0.7, 0.035, 0.24, boisSombre(), x + cote * 1.08, 0.555, z + 0.1), poser(jardiniere(ton % 4 + 4), x + cote * 1.08, 0.5, z + 0.07), poser(jardiniere(ton % 4), x + cote * 1.08, 0.4, z + 0.225)),
@@ -1094,7 +1162,9 @@ var LOGIS = (function (T, X, K, B, STYLES, NEIGE3D, PAREMENTS) {
     const h = HAUT + (taille - 1) * ETAGE, L = l - 0.14, P = p - 0.3, x = (porte === undefined ? 0 : porte - l / 2 + 0.5), o = { s, sorte, l, p, L, P, h, x, z: P / 2, cote: x > 0 ? -1 : 1, ton: teinte, taille, porte, type, eteint };
     return groupe(corps(s, o), toit(s, o), ...['marche', 'enseigne', ...(s.orne || [])].map((nom) => ORNES[nom](o)));
   }
-  return { logis, surface, MATIERES, ORNES, DESSINS, anneaux, longueur, clochette, enLigne, fanion, courge, jarre, oiselet, MODELES: { logis } };
+  /** Le corps d'un grand batiment dans le style d'une ville : ses murs, ses fenetres, sa porte. o : { sorte, l, p, taille, ton, porte } ; il a la largeur et la profondeur exactes qu'on lui donne. */
+  const corpsDe = ({ sorte, l, p, taille = 1, ton = 0, porte }) => { const s = STYLES[sorte]; return corps(s, { s, sorte, l, p, L: l, P: p, h: HAUT + (taille - 1) * ETAGE, ton, taille, porte }); }, hauteurDe = (taille) => HAUT + (taille - 1) * ETAGE;
+  return { logis, corpsDe, hauteurDe, arcature, surface, MATIERES, ORNES, DESSINS, anneaux, longueur, clochette, enLigne, fanion, courge, jarre, oiselet, MODELES: { logis } };
 })(THREE, TEXTURES, KIT, BATI, STYLES_LOGIS, NEIGE3D, PAREMENTS);
 
 ;
@@ -4897,7 +4967,7 @@ var REPERES_BOURGS22 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
     return groupe(rond(0.3, 0.36, 0.14, bois(), 0, 0, 0, 12), g, bloc(0.018, 1.62, 0.018, blanc(), 0.01, 0.2, 0), ...[0, 1, 2].map((i) => tourner(bloc(0.03, 0.72, 0.03, bois(), -0.3 + i * 0.05, 0.1, 0.18), 0, 0, 0.14 - i * 0.08)));
   }
   /** La cible du tournoi. */
-  const cible_kuja = () => groupe(...[-0.32, 0.32].map((z) => tourner(bloc(0.08, 1.5, 0.08, bois(), 0.18, 0, z), 0, 0, -0.14)), ...[[0.62, '#f4ecd4'], [0.47, '#c83c3c'], [0.31, '#f4ecd4'], [0.15, '#c83c3c']].map(([r, c], i) => poser(tourner(rond(r, r, 0.06, couleur(c), 0, 0, 0, 18), 0, 0, Math.PI / 2), 0.02 - i * 0.035, 1, 0)));
+  const cible_kuja = () => tourner(groupe(...[-0.32, 0.32].map((z) => tourner(bloc(0.08, 1.5, 0.08, bois(), 0.18, 0, z), 0, 0, -0.14)), ...[[0.62, '#f4ecd4'], [0.47, '#c83c3c'], [0.31, '#f4ecd4'], [0.15, '#c83c3c']].map(([r, c], i) => poser(tourner(rond(r, r, 0.06, couleur(c), 0, 0, 0, 18), 0, 0, Math.PI / 2), 0.02 - i * 0.035, 1, 0))), 0, Math.PI / 2, 0);
 
   // --- le village et ses portes ------------------------------------------------------------------------------------
   /** La porte du village : la machoire d'une montagne. */
@@ -6424,6 +6494,503 @@ var REPERES_BOURGS33 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
 })(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);
 
 ;
+// De quoi batir les monuments des grandes villes : coupoles, campaniles, arcades, balustrades, cadrans, bassins. Tout part du sol, au milieu. Globale MONUMENTS3D.
+var MONUMENTS3D = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser, boyau, maille } = B, { surface } = LOGIS, { tour, tube, bague } = A;
+  const serie = (n, f) => Array.from({ length: n }, (_, i) => f(i)), ligne = (n, large, f) => serie(n, (i) => f((n === 1 ? 0 : i / (n - 1) - 0.5) * large, i));
+  const or = () => surface('poli', ['#a87420', '#d09c34', '#f0c454', '#fff0a8'], 601);
+  /** Le profil d'une coupole, du bord au sommet. bulbe : elle s'evase avant de se refermer. pointe : elle finit en ogive. */
+  function profilDe(r, h, { bulbe = 0, pointe = 0, n = 12 } = {}) { return serie(n + 1, (i) => { const u = i / n, rayon = Math.cos(u * Math.PI / 2) ** (1 - pointe * 0.35) * (1 + bulbe * Math.sin(u * Math.PI) * (1 - u)); return [Math.max(0.01, r * rayon), h * Math.sin(u * Math.PI / 2) ** (1 + pointe * 0.5)]; }); }
+  /** Une coupole. cotes : ses aretes de pierre, ou 0 ; epi : ce qui la termine, en or. */
+  function coupole(cle, r, h, m, { bulbe = 0, pointe = 0, cotes = 0, arete = null, epi = 0.5, n = 28 } = {}) {
+    const p = profilDe(r, h, { bulbe, pointe }), g = groupe(tour(['coupole', cle, r, h, bulbe, pointe].join('_'), p, m, n));
+    if (cotes) serie(cotes, (i) => { const a = (i + 0.5) / cotes * Math.PI * 2; g.add(tube(`arete${cle}${i}`, p.map(([x, y]) => [Math.cos(a) * (x + 0.02), y, Math.sin(a) * (x + 0.02)]), Math.max(0.05, r * 0.035), arete, 5)); });
+    if (epi) g.add(rond(epi * 0.06, epi * 0.12, epi * 0.7, or(), 0, h - 0.06, 0, 8), boule(epi * 0.2, or(), 0, h + epi * 0.7, 0), rond(0.01, epi * 0.07, epi * 0.6, or(), 0, h + epi * 0.8, 0, 6)); return g;
+  }
+  /** Une file d'arches, sur toute la largeur. n : combien ; h : leur hauteur. */
+  const arcades = (l, h, n, m, plus) => groupe(...ligne(n, l - l / n, (x) => poser(LOGIS.arcature(l / n, h, m, plus), x, 0, 0)));
+  /** Un garde-corps a balustres, le long de x. */
+  const balustrade = (l, m, h = 0.42) => groupe(bloc(l, 0.07, 0.16, m), bloc(l, 0.08, 0.18, m, 0, h - 0.08), ...ligne(Math.max(2, Math.round(l * 2.6)), l - 0.14, (x, i) => (i % 6 === 0 ? bloc(0.15, h, 0.17, m, x) : rond(0.035, 0.055, h - 0.14, m, x, 0.06, 0, 6))));
+  /** Un cadran d'horloge, face a nous. */
+  const cadran = (r, fond = '#f8f0d8', encre = '#3a2c28') => { const d = K.panneau(`cadran${fond}${encre}`, 40, 40, (c) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const q = Math.hypot(x - 19.5, y - 19.5); if (q > 19.6) continue; c.fillStyle = q > 17 ? '#b8862c' : q > 16 ? encre : fond; c.fillRect(x, y, 1, 1); } c.fillStyle = encre; serie(12, (i) => { const a = i / 12 * Math.PI * 2; c.fillRect(Math.round(19 + Math.cos(a) * 13), Math.round(19 + Math.sin(a) * 13), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }); c.fillRect(19, 9, 2, 11); c.fillRect(20, 19, 8, 2); }, r * 2); return poser(groupe(poser(d, 0, -r, 0)), 0, 0, 0); };
+  /** De l'eau qui retombe d'une vasque : des filets courbes. r0, y0 : le bord d'ou elle part ; r1, y1 : ou elle arrive. */
+  const jets = (cle, n, [r0, y0], [r1, y1], m, e = 0.05) => serie(n, (i) => { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); return tube(`jet${cle}${i}`, serie(7, (k) => { const t = k / 6, r = r0 + (r1 - r0) * t; return [c * r, y0 + (y1 - y0) * t * t + Math.sin(t * Math.PI) * 0.12, s * r]; }), e, m, 5); });
+  const eau = () => surface('lisse', ['#4c9cc8', '#7cc4e4', '#b0e4f4', '#f4ffff'], 602, { emissive: '#1c4c68', emissiveIntensity: 0.35 });
+  /** Un ecriteau peint, face a nous. dessin(c, L, H) ; l, h : en cases. */
+  const ecriteau = (cle, l, h, dessin) => MOBILIER.tableau(cle, Math.round(l * 40), Math.round(h * 40), dessin);
+  /** Un mot, en grosses lettres. */
+  const mot = (texte, l, h, { fond = '#f4ecd8', encre = '#3a2420', bord = '#a87430' } = {}) => ecriteau('mot' + texte, l, h, (c) => { const L = Math.round(l * 40), H = Math.round(h * 40); c.fillStyle = bord; c.fillRect(0, 0, L, H); c.fillStyle = fond; c.fillRect(2, 2, L - 4, H - 4); c.fillStyle = encre; c.font = `bold ${Math.round(H * 0.72)}px Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(texte, L / 2, H / 2 + 1, L - 8); });
+  /** Ce modele bouge : f(t) a chaque image. */
+  const vivre = (g, f) => { g.userData = { ...g.userData, tourner: f }; return g; };
+  return { serie, ligne, or, profilDe, coupole, arcades, balustrade, cadran, jets, eau, ecriteau, mot, vivre, bague, boyau, maille, couleur, lueur, T, X, DECOUPE3D };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);
+
+;
+// Le mobilier de rue des grandes villes, le meme partout mais aux couleurs de chacune : etals garnis, terrasses de cafe, arbres en bac, garde-corps, parterres, guirlandes, kiosque. sorte : la ville ; teinte : la variante. Globale RUES3D.
+var RUES3D = (function (T, X, K, B, LOGIS, A, M, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser } = B, { surface } = LOGIS, { tourner, tour, tube } = A, { oeuf, amas } = DECOUPE3D, { serie, ligne } = M;
+  /** Les couleurs d'une ville. bois, pierre : du sombre au clair ; toiles : les rayures des auvents ; feuilles, fleurs ; fanions ; lampe. */
+  const PARURES = {
+    logue: { bois: ['#4a3024', '#6e4a34', '#94694a', '#bc9068'], pierre: ['#8c8478', '#aaa294', '#c8c0b0', '#e8e2d2'], toiles: [['#a83c34', '#f4ead4'], ['#2f5478', '#f4ead4'], ['#3f6a48', '#f4ead4'], ['#b8802c', '#f8f0dc']], feuilles: ['#24482c', '#38683a', '#58904a', '#90bc64'], fleurs: ['#d8584c', '#f4d068', '#f8f0e8'], fanions: ['#c84838', '#f0e4c8', '#33588a', '#d8a848'], lampe: '#ffc878' },
+    sable: { bois: ['#5c3a20', '#865a32', '#b08048', '#d8ac70'], pierre: ['#b89868', '#d4b884', '#ecd8a8', '#fff4d4'], toiles: [['#b83c5c', '#fbecc8'], ['#2c7c84', '#fbecc8'], ['#d08c2c', '#fff4d8'], ['#6c4c94', '#fbecc8']], feuilles: ['#2c5c34', '#487c3c', '#74a44c', '#b0cc6c'], fleurs: ['#e85c74', '#fcd060', '#fff4e4'], fanions: ['#c83c5c', '#f4c04c', '#2c8c90', '#fff0d0'], lampe: '#ffd488' },
+    eaux: { bois: ['#3c3430', '#5c5048', '#847468', '#b09c88'], pierre: ['#8c98a8', '#acb8c4', '#ccd6dc', '#f0f6f8'], toiles: [['#3474a8', '#f4f8f8'], ['#c85c40', '#f8f4e8'], ['#4c9c94', '#f4f8f8'], ['#e0a83c', '#fbf6e4']], feuilles: ['#20504c', '#347464', '#58a07c', '#9cd0a0'], fleurs: ['#5c9cdc', '#fbf6f0', '#f0a4b4'], fanions: ['#3c7cb8', '#f4f8f8', '#d86848', '#f0c050'], lampe: '#ffe0a0' },
+    bulles: { bois: ['#5a4030', '#80604a', '#a88468', '#d4b090'], pierre: ['#98a090', '#b8c0ac', '#d8dec8', '#f6faec'], toiles: [['#e0708c', '#fff4f4'], ['#48a4a0', '#f4fffa'], ['#8c74c4', '#f8f4ff'], ['#f0b048', '#fffae8']], feuilles: ['#205840', '#348458', '#5cb074', '#a4dc98'], fleurs: ['#f08cb0', '#fff0a8', '#a8e4f0'], fanions: ['#f07c94', '#fff4d4', '#58b8b4', '#a084d8'], lampe: '#fff0b8' },
+    corail: { bois: ['#6c4858', '#94687c', '#bc90a0', '#e8c0c8'], pierre: ['#8c9cb8', '#b0bed4', '#d4deea', '#f8fcff'], toiles: [['#e87c80', '#fff4ec'], ['#3c8cb4', '#f0fbff'], ['#f0b46c', '#fff8ec'], ['#9c70b8', '#fbf0ff']], feuilles: ['#a83c5c', '#d86478', '#f49c98', '#ffd0bc'], fleurs: ['#ffb4a0', '#fff0c8', '#a4dcec'], fanions: ['#f08488', '#fff4e4', '#54a8cc', '#f4c874'], lampe: '#c8f4ff' },
+    soleil: { bois: ['#5c3420', '#8c5230', '#b87848', '#dca878'], pierre: ['#b08c64', '#ccac80', '#e4cca0', '#fbecc8'], toiles: [['#c83428', '#fff0d0'], ['#e8902c', '#fff4d8'], ['#3c7844', '#fff4dc'], ['#d8a828', '#fffae4']], feuilles: ['#2c5428', '#487838', '#749c48', '#b0c868'], fleurs: ['#e84838', '#fcc834', '#ffe8b0'], fanions: ['#d83c2c', '#fcc838', '#f8f0dc', '#e87c28'], lampe: '#ffd080' },
+    sucre: { bois: ['#7c4434', '#a86448', '#d08c64', '#f4bc90'], pierre: ['#d898a8', '#ecb8c4', '#fcd8dc', '#fff8f6'], toiles: [['#e8588c', '#fff8fa'], ['#58b0d8', '#fffafc'], ['#f4a83c', '#fff8ec'], ['#8c5cc0', '#fdf6ff']], feuilles: ['#a84884', '#d470a8', '#f4a4c8', '#ffd8e8'], fleurs: ['#ff7ca0', '#fff4b0', '#a0e0f0'], fanions: ['#f0608c', '#fff4f0', '#6cc4e4', '#f8cc54'], lampe: '#fff0c0' },
+    wa: { bois: ['#3c2420', '#603830', '#8a5446', '#b87c68'], pierre: ['#74788c', '#989cac', '#bcc0c8', '#e4e6e8'], toiles: [['#7c2838', '#f4e8d4'], ['#2c3c70', '#f0ead8'], ['#4c6c4c', '#f4ecd4'], ['#643c74', '#f4e8dc']], feuilles: ['#a84874', '#d4749c', '#f0a4bc', '#ffdce4'], fleurs: ['#e87ca4', '#fbf0f0', '#a87cc8'], fanions: ['#a82c3c', '#f4ead4', '#2c4078', '#d8a43c'], lampe: '#ffb880' },
+    geant: { bois: ['#402a1c', '#64442c', '#8c6440', '#b88c5c'], pierre: ['#4c5058', '#6c7278', '#949a9c', '#c4c8c4'], toiles: [['#8c2c30', '#e8d8b0'], ['#2c5070', '#e8dcb8'], ['#54703c', '#ece0bc'], ['#a87830', '#f0e4c4']], feuilles: ['#24482c', '#3c6c34', '#649444', '#a4c464'], fleurs: ['#e86c4c', '#fcd45c', '#f4f0e4'], fanions: ['#a83434', '#e8d8b0', '#2c5478', '#c8983c'], lampe: '#ffbc6c' },
+  };
+  const lire = (sorte) => { const p = PARURES[sorte || 'logue']; if (!p) throw new Error('Parure de ville inconnue : ' + sorte); return p; };
+  const bois = (p, g = 0) => surface('planche', p.bois, 621 + g), pierre = (p) => surface('blocs', p.pierre, 623), melange = (a, b) => '#' + new T.Color(a).lerp(new T.Color(b), 0.5).getHexString();
+  const rayee = (p, k) => { const [a, b] = p.toiles[k % p.toiles.length], sombre = '#' + new T.Color(a).multiplyScalar(0.7).getHexString(), clair = '#' + new T.Color(b).multiplyScalar(0.86).getHexString(); return surface('rayures', [sombre, a, clair, b], 624, { side: T.DoubleSide }); };
+
+  // --- ce qu'on vend ------------------------------------------------------------------------------------------------
+  const FRUITS = ['#e84c3c', '#f4a82c', '#8cc040', '#f4d848', '#b03c74'], tas = (x, z, k, r = 0.085) => amas(`tasfruit${k % 5}${r}`, [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [0.5, 0.5], [1.5, 0.5]].map(([a, b], i) => [r, (a - 1) * r * 1.8 + (b ? r : 0), r + (i > 4 ? r * 1.4 : 0), b * r * 1.6 - r * 0.6]), couleur(FRUITS[k % 5])).translateX(x).translateZ(z);
+  const cagette = (p, x, z, k) => poser(groupe(bloc(0.62, 0.14, 0.44, bois(p, 1)), tas(0, 0, k).translateY(0.1)), x, 0, z);
+  const MARCHANDISES = [
+    (p, l) => ligne(Math.round(l / 0.7), l - 0.7, (x, i) => cagette(p, x, 0, i)), // 0 : des fruits
+    (p, l) => ligne(Math.round(l / 0.42), l - 0.5, (x, i) => { const c = couleur(['#7ca4bc', '#d88c74', '#a8b8c4'][i % 3]); return poser(groupe(oeuf(0.1, c, [0.7, 0.5, 2.1], 0, 0.06, 0), poser(tour('queue', [[0.01, 0], [0.09, 0.14]], c, 4), 0, 0.03, -0.2)), x, 0, (i % 2) * 0.12 - 0.05, (i % 3 - 1) * 0.3); }), // 1 : du poisson
+    (p, l) => ligne(Math.round(l / 0.3), l - 0.4, (x, i) => { const r = tourner(rond(0.1, 0.1, 0.56, surface('toile', [p.fanions[i % 4], p.fanions[i % 4], melange(p.fanions[i % 4], '#ffffff'), '#ffffff'], 625 + i % 4), 0, 0, 0, 12), Math.PI / 2); r.position.set(x, 0.1 + (i % 2) * 0.12, -0.28); return groupe(r); }), // 2 : des etoffes
+    (p, l) => ligne(Math.round(l / 0.34), l - 0.5, (x, i) => { const g = groupe(bloc(0.07, 0.03, 0.62, couleur('#d4dce4'), 0, 0, -0.08), bloc(0.2, 0.05, 0.05, couleur('#d8a43c'), 0, 0, 0.24), bloc(0.06, 0.05, 0.2, couleur(['#7c2c2c', '#2c4470', '#3c3440'][i % 3]), 0, 0, 0.36)); return poser(g, x, 0.02, 0, (i % 3 - 1) * 0.16); }), // 3 : des lames
+    (p, l) => ligne(Math.round(l / 0.4), l - 0.5, (x, i) => poser(groupe(rond(0.17, 0.13, 0.12, bois(p, 1), 0, 0, 0, 12), rond(0.01, 0.15, 0.2, couleur(['#d8742c', '#e8b43c', '#a83c2c', '#7c8c3c', '#e8d8b4'][i % 5]), 0, 0.11, 0, 12)), x, 0, (i % 2) * 0.16 - 0.06)), // 4 : des epices
+    (p, l) => ligne(Math.round(l / 0.4), l - 0.5, (x, i) => poser(i % 2 ? oeuf(0.12, couleur('#d89c54'), [1, 0.75, 1.9]) : oeuf(0.14, couleur('#c4803c'), [1.1, 0.8, 1.1]), x, 0.09, (i % 3) * 0.08 - 0.1)), // 5 : du pain
+    (p, l) => ligne(Math.round(l / 0.38), l - 0.5, (x, i) => { const c = couleur(['#b8603c', '#4c84a0', '#e4d4b0'][i % 3]); return poser(groupe(tour('poterie' + i % 2, i % 2 ? [[0.08, 0], [0.15, 0.12], [0.13, 0.24], [0.06, 0.32], [0.09, 0.38]] : [[0.09, 0], [0.16, 0.1], [0.15, 0.2], [0.1, 0.24]], c, 14)), x, 0, (i % 2) * 0.1 - 0.05); }), // 6 : des poteries
+    (p, l) => ligne(Math.round(l / 0.36), l - 0.5, (x, i) => poser(groupe(rond(0.13, 0.1, 0.18, couleur('#a8653c'), 0, 0, 0, 10), amas(`bouquet${i % 3}${p.fleurs[0]}`, serie(6, (k) => [0.075, Math.cos(k) * 0.09, 0.28 + (k % 3) * 0.05, Math.sin(k) * 0.09]), couleur(p.fleurs[i % 3])), oeuf(0.12, couleur(p.feuilles[1]), [1.1, 0.7, 1.1], 0, 0.2, 0)), x, 0, (i % 2) * 0.12 - 0.05)), // 7 : des fleurs
+    (p, l) => ligne(Math.round(l / 0.32), l - 0.5, (x, i) => poser(groupe(rond(0.09, 0.09, 0.2, couleur(['#f8e8f0', '#e0f0f8', '#fcf4d8'][i % 3]), 0, 0, 0, 12), rond(0.1, 0.1, 0.05, couleur(p.fanions[i % 4]), 0, 0.2, 0, 12), boule(0.05, couleur(p.fanions[(i + 1) % 4]), 0, 0.28, 0)), x, 0, (i % 2) * 0.14 - 0.06)), // 8 : des bocaux, des bonbons
+    (p, l) => ligne(Math.round(l / 0.4), l - 0.5, (x, i) => poser(groupe(bloc(0.24, 0.05, 0.24, couleur('#4c2c44')), poser(B.boyau ? tube('collier', serie(9, (k) => { const a = k / 8 * Math.PI * 2; return [Math.cos(a) * 0.08, 0.07, Math.sin(a) * 0.08]; }), 0.018, M.or(), 5) : bloc(0.1, 0.02, 0.1, M.or()), 0, 0, 0), boule(0.035, couleur(['#e83c5c', '#3c9ce8', '#4cc47c'][i % 3]), 0, 0.09, 0.08)), x, 0, (i % 2) * 0.12 - 0.05)), // 9 : des bijoux
+  ];
+  /** Un etal de marche : son comptoir, sa marchandise, son auvent raye. Trois cases sur deux, ou plus long. teinte : ce qu'on y vend. */
+  function stand({ l = 3, teinte = 0, sorte } = {}) {
+    const p = lire(sorte), L = l - 0.4, toile = rayee(p, teinte), auvent = tourner(bloc(L + 0.36, 0.05, 1.5, toile), 0.3); auvent.position.set(0, 1.86, 0.02);
+    return groupe(bloc(L, 0.5, 0.86, bois(p), 0, 0, 0.1), bloc(L + 0.12, 0.07, 0.98, bois(p, 1), 0, 0.5, 0.1), poser(groupe(...MARCHANDISES[teinte % MARCHANDISES.length](p, L)), 0, 0.57, 0.1), ...[-1, 1].flatMap((x) => [rond(0.045, 0.05, 2.24, bois(p, 1), x * L / 2, 0, -0.6, 7), rond(0.04, 0.045, 1.74, bois(p, 1), x * L / 2, 0, 0.62, 7)]), auvent,
+      ...ligne(Math.round(L / 0.3), L + 0.1, (x, i) => tourner(poser(DECOUPE3D.decoupe('feston', [[-0.15, 0], [0.15, 0], [0.12, -0.14], [0, -0.2], [-0.12, -0.14]], 0.02, couleur(p.toiles[teinte % p.toiles.length][i % 2])), x, 1.66, 0.74), 0, 0, 0)), poser(cagette(p, 0, 0, teinte + 2), -L * 0.28, 0, 0.72), poser(bloc(0.4, 0.34, 0.36, bois(p, 1)), L * 0.32, 0.17, 0.74), poser(boule(0.11, lueur(p.lampe, 1.3)), L * 0.36, 1.42, 0.5));
+  }
+  /** Le meme comptoir, dedans : sans auvent, la marchandise bien en vue. Trois cases sur une. */
+  const etalage = ({ l = 3, teinte = 0, sorte } = {}) => { const p = lire(sorte), L = l - 0.24; return groupe(bloc(L, 0.44, 0.74, bois(p)), bloc(L + 0.1, 0.07, 0.86, bois(p, 1), 0, 0.44, 0), bloc(L - 0.1, 0.02, 0.74, couleur(p.toiles[teinte % p.toiles.length][0]), 0, 0.51, 0), poser(groupe(...MARCHANDISES[teinte % MARCHANDISES.length](p, L)), 0, 0.53, 0), ...[-1, 1].map((x) => bloc(0.07, 0.36, 0.05, bois(p, 1), x * (L / 2 - 0.1), 0.06, 0.38))); };
+  /** La terrasse d'un cafe : deux tables rondes sous un parasol, des chaises, des tasses. Trois cases sur deux. */
+  function terrasse({ teinte = 0, sorte } = {}) {
+    const p = lire(sorte), toile = rayee(p, teinte), chaise = (x, z, r) => { const g = groupe(bloc(0.32, 0.05, 0.32, bois(p, 1), 0, 0.3, 0), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => bloc(0.04, 0.3, 0.04, bois(p), a * 0.13, 0, b * 0.13)), bloc(0.32, 0.36, 0.05, bois(p, 1), 0, 0.35, -0.14)); g.position.set(x, 0, z); g.rotation.y = r; return g; };
+    const table = (x, z) => poser(groupe(rond(0.42, 0.42, 0.05, bois(p, 1), 0, 0.5, 0, 16), rond(0.05, 0.08, 0.5, couleur('#3c3440'), 0, 0, 0, 8), rond(0.2, 0.24, 0.04, couleur('#3c3440'), 0, 0, 0, 12), rond(0.07, 0.05, 0.08, couleur('#fbf6ec'), 0.16, 0.55, 0.1, 10), rond(0.07, 0.05, 0.08, couleur('#fbf6ec'), -0.14, 0.55, -0.08, 10)), x, 0, z), tete = p.toiles[teinte % p.toiles.length];
+    return groupe(table(-0.78, 0.1), table(0.82, -0.1), chaise(-1.26, 0.1, Math.PI / 2), chaise(-0.3, 0.16, -Math.PI / 2), chaise(0.36, -0.12, Math.PI / 2), chaise(1.32, -0.08, -Math.PI / 2), rond(0.035, 0.035, 2, bois(p), -0.78, 0.5, 0.1, 7), tour('parasolrue' + teinte + sorte, [[0.98, 0], [0.6, 0.24], [0.04, 0.46]], toile, 12).translateX(-0.78).translateY(2).translateZ(0.1), boule(0.06, couleur(tete[0]), -0.78, 2.5, 0.1));
+  }
+  /** Un arbre de place, dans son bac de pierre. Une case. */
+  function arbre_bac({ teinte = 0, sorte } = {}) {
+    const p = lire(sorte), t = p.feuilles, h = 1.5 + (teinte % 3) * 0.2, tons = [t[0], t[1], t[2], t[2], t[3]];
+    return groupe(bloc(0.92, 0.3, 0.92, pierre(p)), bloc(1, 0.08, 1, pierre(p), 0, 0.3), bloc(0.76, 0.03, 0.76, couleur('#4a3426'), 0, 0.37), tube('troncbac' + teinte % 3, [[0, 0.3, 0], [0.05, 0.3 + h * 0.5, 0.02], [-0.03, 0.3 + h, 0]], [0.12, 0.09, 0.07], bois(p), 7), ARBRES3D.cimeGeante('bac' + sorte + teinte % 3, tons, [[0.62, 0, h + 0.62, 0], [0.44, -0.4, h + 0.4, 0.1], [0.44, 0.4, h + 0.44, 0.06], [0.4, 0.05, h + 1.02, -0.05]].map(([r, x, y, z]) => [r, x, y, z, 0.86]), 9));
+  }
+  /** Un parterre de fleurs dans sa bordure de pierre. l cases sur p. */
+  function parterre({ l = 3, p: prof = 1, teinte = 0, sorte } = {}) {
+    const p = lire(sorte), L = l - 0.16, P = prof - 0.16, d = X.des(teinte * 7 + l * 3 + prof), n = Math.round(L * P * 5), touffes = (k) => serie(Math.max(3, Math.round(n / 3)), () => [0.075 + d() * 0.03, (d() - 0.5) * (L - 0.34), 0.42 + d() * 0.1, (d() - 0.5) * (P - 0.3)]);
+    return groupe(bloc(L, 0.24, P, pierre(p)), bloc(L - 0.16, 0.04, P - 0.16, couleur('#4a3426'), 0, 0.21), amas(`parterrev${l}${prof}${teinte}${sorte}`, serie(Math.round(n * 0.9), () => [0.15 + d() * 0.07, (d() - 0.5) * (L - 0.36), 0.26 + d() * 0.07, (d() - 0.5) * (P - 0.32), 1, 0.8, 1]), couleur(p.feuilles[2])), ...[0, 1, 2].map((k) => amas(`parterref${l}${prof}${teinte}${sorte}${k}`, touffes(k), couleur(p.fleurs[k]))));
+  }
+  /** Un garde-corps de pierre au bord d'une terrasse. l cases de long. */
+  const garde_corps = ({ l = 4, sorte } = {}) => poser(groupe(poser(M.balustrade(l, pierre(lire(sorte)), 0.62), 0, 0, 0.3)), 0, 0, 0);
+  /** Des fanions tendus tres haut entre deux mats. l cases de large. */
+  function guirlande({ l = 8, teinte = 0, sorte } = {}) {
+    const p = lire(sorte), h = 3.5, n = Math.round(l * 1.8), y = (u) => h - 0.72 * (1 - u * u), f = (i) => A.tourner(DECOUPE3D.decoupe('fanionrue', [[-0.15, 0], [0.15, 0], [0, -0.34]], 0.02, couleur(p.fanions[(i + teinte) % p.fanions.length])));
+    return groupe(...[-1, 1].map((s) => groupe(rond(0.06, 0.09, h + 0.3, bois(p), s * (l / 2 - 0.3), 0, 0, 8), rond(0.2, 0.26, 0.2, pierre(p), s * (l / 2 - 0.3), 0, 0, 10), boule(0.11, M.or(), s * (l / 2 - 0.3), h + 0.36, 0))), tube(`corderue${l}`, serie(15, (i) => { const u = i / 7 - 1; return [u * (l / 2 - 0.3), y(u), 0]; }), 0.022, couleur('#8a7450'), 4), ...ligne(n, l - 1, (x, i) => poser(f(i), x, y(x / (l / 2 - 0.3)) - 0.01, 0)), ...ligne(3, l * 0.5, (x) => boule(0.12, lueur(p.lampe, 1.2), x, y(x / (l / 2 - 0.3)) - 0.42, 0)));
+  }
+  /** Le kiosque a musique : huit colonnes, un toit raye, une balustrade. Quatre cases sur trois. */
+  function kiosque({ teinte = 0, sorte } = {}) {
+    const p = lire(sorte), R = 1.5, au = (i) => { const a = (i + 0.5) / 8 * Math.PI * 2; return [Math.cos(a) * R, Math.sin(a) * R * 0.9]; };
+    return groupe(rond(1.72, 1.8, 0.3, pierre(p), 0, 0, 0, 8), rond(1.6, 1.66, 0.08, bois(p, 1), 0, 0.3, 0, 8), bloc(1, 0.15, 0.4, pierre(p), 0, 0, 1.8), ...serie(8, (i) => { const [x, z] = au(i); return groupe(rond(0.06, 0.08, 1.76, couleur(p.toiles[teinte % 4][1]), x, 0.38, z, 8), boule(0.09, M.or(), x, 2.12, z)); }), ...serie(8, (i) => { const [x, z] = au(i), [u, v] = au((i + 1) % 8); return i === 1 ? new T.Group() : tube(`garde${i}`, [[x, 0.82, z], [u, 0.82, v]], 0.035, bois(p), 5); }), tour('toitkiosque' + teinte + sorte, [[1.86, 0], [1.3, 0.42], [0.5, 0.82], [0.02, 1.3]], rayee(p, teinte), 16).translateY(2.1), rond(1.7, 1.74, 0.12, bois(p), 0, 2.02, 0, 16), boule(0.15, M.or(), 0, 3.5, 0), rond(0.18, 0.12, 0.5, couleur('#b8883c'), 0.5, 0.38, -0.3, 12), bloc(0.36, 0.6, 0.05, bois(p), -0.4, 0.38, 0.1));
+  }
+  return { PARURES, lire, bois, pierre, rayee, MODELES: { stand, etalage, terrasse, arbre_bac, parterre, garde_corps, guirlande, kiosque } };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, DECOUPE3D);
+
+;
+// Les monuments des grandes villes d'East Blue et de Grand Line. Loguetown : la porte de fer, la mairie sous son dome, le campanile. Globale REPERES_VILLES1.
+var REPERES_VILLES1 = (function (K, B, LOGIS, A, M) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser } = B, { surface, corpsDe, hauteurDe } = LOGIS, { tube, bague, tour, tourner } = A, { serie, ligne } = M;
+  const pierre = () => surface('blocs', ['#8c8478', '#aaa294', '#c8c0b0', '#e8e2d2'], 611), blanche = () => surface('blocs', ['#a8a49c', '#c8c4ba', '#e2ded2', '#faf6ea'], 612), tuile = () => surface('tuiles', ['#7a3424', '#a4502c', '#c8704c', '#e8a47c'], 613), fer = () => couleur('#2c2a34'), laiton = () => couleur('#c8963c'), ardoise = () => surface('tuiles', ['#34465c', '#4c6480', '#6c88a4', '#a0b8cc'], 614);
+
+  /** La porte de fer, a l'entree de la ville : deux piles a arcades, et une ferme de fonte a volutes qui porte le nom. Dix cases sur une. */
+  function arche_logue() {
+    const pile = (s) => groupe(bloc(1.5, 0.3, 1.1, pierre()), bloc(1.24, 3.3, 0.86, blanche(), 0, 0.3), bloc(1.5, 0.2, 1.1, pierre(), 0, 3.6), bloc(0.62, 1.5, 0.05, couleur('#4a4650'), 0, 0.6, 0.42), poser(LOGIS.arcature(0.9, 2.2, blanche(), { e: 0.14, plein: 0.13 }), 0, 0.3, 0.5), rond(0.1, 0.24, 0.3, pierre(), 0, 3.8, 0, 8), boule(0.26, laiton(), 0, 4.24, 0), bloc(0.06, 0.06, 0.4, fer(), s * 0.3, 2.9, 0.6), bloc(0.2, 0.26, 0.2, lueur('#ffc46b', 1.7), s * 0.3, 2.62, 0.78));
+    const bas = [[-4.1, 3.5, 0], [0, 4.7, 0], [4.1, 3.5, 0]], haut = [[-4.3, 4.1, 0], [0, 5.5, 0], [4.3, 4.1, 0]], travee = (t) => { const x = t * 4.1, u = 1 - Math.abs(t); return [x, 3.8 + u * 1.28]; };
+    return groupe(poser(pile(1), -4.4, 0, 0), poser(pile(-1), 4.4, 0, 0), ...[-0.16, 0.16].flatMap((z) => [tube('fermeb', bas.map(([x, y]) => [x, y, z]), 0.09, fer(), 6), tube('fermeh', haut.map(([x, y]) => [x, y, z]), 0.1, fer(), 6)]),
+      ...[-0.86, -0.66, -0.46, -0.28, 0.28, 0.46, 0.66, 0.86].flatMap((t, i) => { const [x, y] = travee(t); return [poser(bague(0.2, 0.28, 0.1, i % 2 ? laiton() : fer(), 18), x, y, 0), poser(boule(0.08, laiton()), x, y, 0.02)]; }),
+      poser(M.mot('LOGUETOWN', 3.3, 0.9), 0, 4.66, 0.42), bloc(3.44, 0.08, 0.3, laiton(), 0, 4.6, 0.34), bloc(3.44, 0.08, 0.3, laiton(), 0, 5.54, 0.34), rond(0.01, 0.12, 0.5, laiton(), 0, 5.5, 0, 6));
+  }
+
+  /** La mairie : trois etages d'arcades, un fronton, et un dome de tuiles aux huit aretes blanches sur son tambour. Quatorze cases sur quatre. */
+  function mairie_logue() {
+    const h = hauteurDe(3), aile = (s) => { const g = corpsDe({ sorte: 'logue_haut', l: 4.4, p: 2.6, taille: 3, ton: 1 }); return groupe(poser(g, s * 4.7, 0, -0.3), bloc(4.7, 0.16, 2.9, pierre(), s * 4.7, h, -0.3), poser(M.balustrade(4.6, blanche(), 0.36), s * 4.7, h + 0.16, 1.02), poser(M.arcades(4.4, 1.5, 4, pierre()), s * 4.7, 0, 1.26), bloc(4.5, 0.1, 0.6, pierre(), s * 4.7, 1.5, 1.2)); };
+    const centre = corpsDe({ sorte: 'logue_haut', l: 5, p: 3.2, taille: 4, ton: 0, porte: 2 }), H = hauteurDe(4), tambour = H + 0.5;
+    return groupe(aile(-1), aile(1), poser(centre, 0, 0, 0), bloc(5.4, 0.2, 3.6, pierre(), 0, H, 0), ...ligne(4, 4.2, (x) => groupe(rond(0.2, 0.24, 3.1, blanche(), x, 0.2, 1.95, 12), bloc(0.6, 0.2, 0.6, pierre(), x, 0, 1.95), bloc(0.56, 0.18, 0.56, pierre(), x, 3.3, 1.95))), bloc(5.1, 0.3, 0.9, pierre(), 0, 3.48, 1.8), poser(A.pignon(5.2, 0.9, 0.01, blanche()), 0, 3.78, 1.8),
+      poser(M.DECOUPE3D.decoupe('frontonlogue', [[-2.6, 0], [2.6, 0], [0, 1.1]], 0.7, blanche()), 0, 3.78, 1.8), poser(M.cadran(0.34), 0, 4.2, 2.17), ...ligne(5, 6, (x, i) => bloc(6.4 - Math.abs(0) - i * 0.001, 0.09 * (5 - i), 0.24, pierre(), 0, 0, 2.2 + i * 0.22)).slice(0, 4),
+      rond(2.3, 2.4, 0.5, pierre(), 0, H + 0.1, -0.1, 8), rond(2.05, 2.1, 1.3, blanche(), 0, tambour, -0.1, 8), ...serie(8, (i) => { const a = (i + 0.5) / 8 * Math.PI * 2, w = poser(tourner(rond(0.34, 0.34, 0.08, couleur('#3c4c60'), 0, 0, 0, 16), Math.PI / 2), 0, 0, 0), g = groupe(w, bague(0.34, 0.44, 0.1, pierre(), 18)); g.position.set(Math.sin(a) * 1.98, tambour + 0.66, -0.1 + Math.cos(a) * 1.98); g.rotation.y = a; return g; }),
+      rond(2.26, 2.2, 0.16, pierre(), 0, tambour + 1.3, -0.1, 8), poser(M.coupole('logue', 2.16, 2.7, tuile(), { cotes: 8, arete: blanche(), pointe: 0.7, epi: 0, n: 8 }), 0, tambour + 1.42, -0.1), rond(0.36, 0.44, 0.7, blanche(), 0, tambour + 4, -0.1, 8), ...serie(4, (i) => bloc(0.12, 0.4, 0.05, lueur('#ffd890', 1), Math.sin(i * Math.PI / 2) * 0.4, tambour + 4.15, -0.1 + Math.cos(i * Math.PI / 2) * 0.4)), poser(M.coupole('lanternon', 0.42, 0.5, tuile(), { epi: 0.6, n: 10 }), 0, tambour + 4.7, -0.1));
+  }
+
+  /** Le campanile : un fut carre, un cadran sur chaque face, une galerie a creneaux, un clocher ouvert, une fleche. Trois cases sur trois. */
+  function campanile_logue() {
+    const fut = 7.2, face = (f) => serie(4, (i) => { const g = groupe(f()); g.rotation.y = i * Math.PI / 2; return g; });
+    return groupe(bloc(2.6, 0.4, 2.6, pierre()), bloc(2.06, fut, 2.06, blanche(), 0, 0.4), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => bloc(0.3, fut, 0.3, pierre(), x * 0.94, 0.4, z * 0.94))), ...[2, 3.6].map((y) => bloc(2.2, 0.14, 2.2, pierre(), 0, y)), ...face(() => groupe(bloc(0.3, 0.9, 0.04, couleur('#3c4458'), 0, 2.5, 1.04), bloc(0.3, 0.7, 0.04, couleur('#3c4458'), 0, 1.1, 1.04), poser(M.cadran(0.72), 0, 5.6, 1.08), poser(bague(0.72, 0.84, 0.12, laiton(), 24), 0, 5.6, 1.06))),
+      bloc(2.7, 0.3, 2.7, pierre(), 0, fut + 0.4), ...face(() => groupe(...ligne(5, 2.2, (x) => bloc(0.34, 0.4, 0.22, blanche(), x, fut + 0.7, 1.24)), ...ligne(6, 2.3, (x) => bloc(0.14, 0.3, 0.2, pierre(), x, fut + 0.1, 1.2)))), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => bloc(0.26, 1.7, 0.26, blanche(), x * 0.62, fut + 0.7, z * 0.62))), poser(LOGIS.clochette(0.34, laiton()), 0, fut + 2.2, 0),
+      bloc(1.7, 0.18, 1.7, pierre(), 0, fut + 2.4), ...face(() => poser(LOGIS.arcature(1.5, 1.7, blanche(), { e: 0.1, plein: 0.26 }), 0, fut + 0.7, 0.7)), tour('flechelogue', [[1.02, 0], [0.5, 1.1], [0.16, 2.3], [0.02, 2.8]], ardoise(), 4).translateY(fut + 2.56).rotateY(Math.PI / 4), rond(0.02, 0.05, 0.7, laiton(), 0, fut + 5.2, 0, 6), boule(0.12, laiton(), 0, fut + 5.4, 0));
+  }
+
+  return { arche_logue, mairie_logue, campanile_logue };
+})(KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D);
+
+;
+// Les monuments des grandes villes, suite. Communs : le pont et son parapet, le long bassin, le boutre. Nanohana : le palais des parfums, le minaret, le grand velum du bazar. Globale REPERES_VILLES2.
+var REPERES_VILLES2 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser } = B, { surface, corpsDe, hauteurDe } = LOGIS, { tube, tour, tourner } = A, { serie, ligne } = M;
+  const sable = () => surface('blocs', ['#b89868', '#d4b884', '#ecd8a8', '#fff4d4'], 631), blanc = () => surface('crepi', ['#d4c4a4', '#e8dcc0', '#f6eeda', '#fffcf0'], 632), or = M.or;
+  const VOUTE = 0.5; // ce qui depasse de l'eau, sous le tablier d'un pont
+
+  // --- partout --------------------------------------------------------------------------------------------------------
+  /** Le parapet d'un pont, a poser sur les dalles qui enjambent l'eau : on marche au milieu. sens : `ns`, on le passe du sud au nord ; `eo`, d'ouest en est, et l'on voit ses arches. taille : la hauteur du tablier au-dessus de l'eau, en marches. */
+  function parapets({ l = 4, p = 4, sens = 'ns', sorte, taille = 1 } = {}) {
+    const q = R.lire(sorte), m = R.pierre(q), eo = sens === 'eo', creux = VOUTE * taille, long = eo ? l : p, demi = (eo ? p : l) / 2 - 0.14, lampe = (x, z) => groupe(bloc(0.36, 0.86, 0.36, m, x, 0, z), bloc(0.44, 0.1, 0.44, m, x, 0.86, z), rond(0.05, 0.05, 0.5, couleur('#3a3440'), x, 0.96, z, 8), boule(0.17, lueur(q.lampe, 1.2), x, 1.56, z));
+    const main = (s) => { const g = groupe(M.balustrade(long - 0.4, m, 0.6)); if (eo) return poser(g, 0, 0, s * demi); g.rotation.y = Math.PI / 2; return poser(g, s * demi, 0, 0); };
+    const arches = eo ? ligne(Math.max(1, Math.round(long / 3)), long - long / Math.max(1, Math.round(long / 3)), (x) => { const r = Math.min(1.1, long / Math.max(1, Math.round(long / 3)) / 2 - 0.3); return groupe(bloc(long / Math.max(1, Math.round(long / 3)), creux + 0.04, 0.1, m, x, -creux, p / 2 - 0.02), poser(DECOUPE3D.decoupe(`voutepont${r}${creux}`, [[-r, 0], ...serie(9, (i) => { const a = Math.PI - i / 8 * Math.PI; return [Math.cos(a) * r, Math.sin(a) * creux * 0.42 + creux * 0.42]; }), [r, 0]], 0.04, couleur('#1c3448')), x, -creux, p / 2 + 0.05)); }) : [];
+    return groupe(main(-1), main(1), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => (eo ? lampe(a * (l / 2 - 0.2), b * demi) : lampe(a * demi, b * (p / 2 - 0.2))))), ...arches);
+  }
+  /** Un palmier dans son bac de pierre. teinte : sa taille. */
+  function palmier_bac({ teinte = 0, sorte } = {}) {
+    const q = R.lire(sorte), m = R.pierre(q), h = 2.2 + (teinte % 3) * 0.4, d = teinte % 2 ? -1 : 1, tete = VEGETAL3D.palmes(); tete.position.set(d * 0.16, h + 0.3, 0); tete.scale.setScalar(1.12);
+    return groupe(bloc(0.92, 0.32, 0.92, m), bloc(1, 0.08, 1, m, 0, 0.32), bloc(0.76, 0.03, 0.76, couleur('#7a5636'), 0, 0.38), tube('stipe' + teinte % 6, [[0, 0.3, 0], [d * 0.02, 0.3 + h * 0.35, 0], [d * 0.08, 0.3 + h * 0.7, 0], [d * 0.16, 0.34 + h, 0]], [0.17, 0.13, 0.11, 0.1], surface('planche', ['#5a3a24', '#7d5636', '#a0744a', '#c49664'], 645), 8), tete, ...[[0.1, 0.1], [-0.1, 0.06], [0, -0.1]].map(([x, z]) => boule(0.09, couleur('#b8642c'), d * 0.16 + x, h + 0.22, z)));
+  }
+  /** Un long bassin borde de carreaux, avec ses jets. l cases sur p. */
+  function bassin_rue({ l = 6, p = 3, sorte, teinte = 0 } = {}) {
+    const q = R.lire(sorte), m = R.pierre(q), carreau = surface('carreaux', [['#1c5c78', '#2c84a0', '#e8c870', '#fbf4dc'], ['#7c2c48', '#a84c68', '#e8c870', '#fbf4dc'], ['#2c6c4c', '#48946c', '#e8d890', '#fbf8e4']][teinte % 3], 633), L = l - 0.2, P = p - 0.2, n = Math.max(1, Math.round(l / 2.4));
+    return groupe(bloc(L, 0.34, 0.34, m, 0, 0, P / 2 - 0.17), bloc(L, 0.34, 0.34, m, 0, 0, 0.17 - P / 2), bloc(0.34, 0.34, P, m, L / 2 - 0.17), bloc(0.34, 0.34, P, m, 0.17 - L / 2), bloc(L + 0.02, 0.2, 0.02, carreau, 0, 0.06, P / 2), bloc(L - 0.6, 0.02, P - 0.6, carreau, 0, 0.06), poser(EAUX3D.bassin((L - 0.66) / 2, (P - 0.66) / 2, { forme: 'droite' }), 0, 0.24, 0), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => groupe(bloc(0.5, 0.42, 0.5, m, a * (L / 2 - 0.17), 0, b * (P / 2 - 0.17)), boule(0.18, or(), a * (L / 2 - 0.17), 0.56, b * (P / 2 - 0.17))))),
+      ...ligne(n, L - L / n, (x) => groupe(rond(0.14, 0.24, 0.5, m, x, 0.1, 0, 10), rond(0.42, 0.18, 0.16, m, x, 0.56, 0, 14), ...EAUX3D.gerbe(6, [x, 0.74, 0], 0.26, Math.min(0.95, P / 2 - 0.5), { monte: 0.5 }))));
+  }
+  /** Un boutre a voile latine, au mouillage. teinte : sa voile. Cinq cases sur deux. */
+  function boutre({ teinte = 0 } = {}) {
+    const bois = surface('planche', ['#4a2c1a', '#6e4428', '#94603a', '#bc8858'], 634), clair = surface('planche', ['#7a5030', '#a07044', '#c49460', '#e4bc8c'], 635), toile = surface('toile', [['#c8b890', '#e0d4b0', '#f4ecd4', '#fffcf0'], ['#a83c2c', '#c85c40', '#e48860', '#f8bc94'], ['#2c6c84', '#4490a8', '#74b8c8', '#b8e4e8']][teinte % 3], 636, { side: T.DoubleSide });
+    const coque = B.maille('coqueboutre', () => { const pos = [], uv = [], idx = [], n = 14, rangs = [[0.2, -0.34], [0.8, -0.06], [1, 0.24], [1.04, 0.42]]; rangs.forEach(([k, y], j) => { for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, w = (1 - Math.abs(u) ** 2.6) * 0.72 * k, leve = Math.abs(u) ** 3 * (u > 0 ? 0.62 : 0.4); [1, -1].forEach((s) => { pos.push(u * 2.2 * (0.86 + j * 0.05), y + leve * (0.4 + j * 0.2), s * w); uv.push(i / 3, j / 2); }); } }); const w = (n + 1) * 2; for (let j = 0; j < rangs.length - 1; j++) for (let i = 0; i < n; i++) [0, 1].forEach((s) => { const a = j * w + i * 2 + s, b = a + 2, c = a + w, d = c + 2; idx.push(...(s ? [a, c, b, b, c, d] : [a, b, c, b, d, c])); }); return B.enveloppe(pos, null, uv, idx); }, surface('planche', ['#4a2c1a', '#6e4428', '#94603a', '#bc8858'], 637, { side: T.DoubleSide }));
+    const vergue = [[-1.7, 1.1, 0.1], [0.1, 2.7, 0.1], [1.9, 4.1, 0.1]], g = groupe(coque, bloc(3.3, 0.05, 1.1, clair, 0, 0.18), bloc(1, 0.34, 0.9, clair, -1.3, 0.2), bloc(1.1, 0.06, 1, bois, -1.3, 0.54), tourner(poser(rond(0.06, 0.1, 3.7, bois, 0, 0, 0, 8), 0.3, 0.2, 0), 0, 0, -0.1), tube('vergueboutre', vergue, 0.05, bois, 6), poser(K.tonneau(), 0.95, 0.22, 0.16), bloc(0.4, 0.3, 0.34, clair, 1.5, 0.22, -0.1));
+    const voile = B.maille('voileboutre', () => { const n = 8, pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i / n, v = j / n, x = -1.7 + 3.6 * u, haut = 1.1 + 3 * u, bas = 0.9 + 0.2 * u, y = haut + (bas - haut) * v; pos.push(x - v * u * 0.5, y, 0.14 + Math.sin(v * Math.PI) * Math.sin(u * Math.PI) * 0.42); uv.push(u * 3, v * 3 * u); } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } return B.enveloppe(pos, null, uv, idx); }, toile);
+    return M.vivre(groupe(g, voile), () => {});
+  }
+
+  // --- Nanohana -------------------------------------------------------------------------------------------------------
+  const mosaique = (k) => surface('carreaux', [['#1c7068', '#2c9484', '#e8b8c0', '#fbf0dc'], ['#a84c6c', '#cc7890', '#78b8a4', '#fbf0dc']][k % 2], 638 + k % 2), dore = (g) => surface('tuiles', ['#a0681c', '#cc942c', '#f0c04c', '#fff0a4'], 640 + g), vert = () => surface('tuiles', ['#1c6c58', '#2c9478', '#58bc9c', '#a8ecd0'], 642);
+  const ogive = (r, h, n = 7) => [[-r, 0], ...serie(n, (i) => { const t = i / (n - 1); return [-r + r * (1 - Math.cos(t * Math.PI / 2)), h * 0.55 + h * 0.45 * Math.sin(t * Math.PI / 2)]; }), ...serie(n, (i) => { const t = 1 - i / (n - 1); return [r - r * (1 - Math.cos(t * Math.PI / 2)), h * 0.55 + h * 0.45 * Math.sin(t * Math.PI / 2)]; }), [r, 0]];
+  const niche = (r, h, m, e = 0.06) => DECOUPE3D.decoupe(`ogive${r},${h},${e}`, ogive(r, h), e, m);
+  const creneaux = (l, z, y, m) => ligne(Math.round(l * 1.5), l - 0.3, (x) => bloc(0.36, 0.36, 0.22, m, x, y, z));
+  const dome = (cle, r, h, m, x, y, z, plus) => poser(M.coupole(cle, r, h, m, { bulbe: 0.2, pointe: 0.3, epi: 0.8, ...plus }), x, y, z);
+  /** Le palais des parfums : un long mur blanc a panneaux de mosaique, une porte en ogive, et trois coupoles d'or. Dix-huit cases sur quatre. */
+  function palais_nanohana() {
+    const b = blanc(), s = sable(), H = 3, panneau = (x, k) => groupe(poser(niche(1, 2.4, s, 0.14), x, 0.3, 1.52), poser(niche(0.84, 2.16, mosaique(k), 0.06), x, 0.36, 1.61), poser(niche(0.42, 1.3, couleur('#4c3c5c'), 0.04), x, 0.42, 1.66)), tourelle = (x) => groupe(rond(0.66, 0.74, 4.1, b, x, 0, 1.1, 12), rond(0.8, 0.7, 0.2, s, x, 4.1, 1.1, 12), rond(0.6, 0.6, 0.6, b, x, 4.3, 1.1, 12), ...[-0.5, 0.5].map((a) => bloc(0.16, 0.3, 0.05, couleur('#4c3c5c'), x + a * 0.5, 4.42, 1.68)), dome('tourelle', 0.68, 0.9, vert(), x, 4.86, 1.1, { epi: 0.5 }));
+    const etage = corpsDe({ sorte: 'nanohana_dome', l: 11, p: 2.4, taille: 2, ton: 2 }), tambour = (x, r, y) => groupe(rond(r * 1.02, r * 1.06, 0.9, b, x, y, -0.4, 20), rond(r * 1.14, r * 1.14, 0.12, s, x, y + 0.88, -0.4, 20), ...serie(7, (i) => { const a = (i / 6 - 0.5) * 2.4, w = poser(groupe(niche(0.13, 0.5, couleur('#4c3c5c'), 0.05)), x + Math.sin(a) * r * 1.03, y + 0.2, -0.4 + Math.cos(a) * r * 1.03); w.rotation.y = a; return w; }));
+    return groupe(bloc(17.6, H, 3, b), bloc(17.8, 0.3, 3.2, s), bloc(17.8, 0.18, 3.2, s, 0, H), ...creneaux(17.4, 1.5, H + 0.18, b), ...[-7.1, -4.9, -2.9, 2.9, 4.9, 7.1].map((x, i) => panneau(x, i)), tourelle(-8.5), tourelle(8.5),
+      poser(etage, 0, H - 1.1, -0.5), bloc(11.3, 0.2, 2.7, s, 0, H - 1.1 + hauteurDe(2), -0.5), ...creneaux(11, 0.8, H - 0.9 + hauteurDe(2), b), bloc(3.7, 4.3, 3.6, b, 0, 0, 0.1), bloc(3.9, 0.22, 3.8, s, 0, 4.3, 0.1), poser(niche(1.44, 3.7, s, 0.12), 0, 0.16, 1.92), poser(niche(1.26, 3.4, mosaique(0), 0.08), 0, 0.18, 1.97), poser(niche(0.94, 2.6, s, 0.1), 0, 0.18, 1.99), poser(niche(0.8, 2.4, couleur('#33283c'), 0.06), 0, 0.18, 2.03), ...[-0.4, 0.4].map((x) => bloc(0.7, 1.7, 0.05, surface('planche', ['#5a3018', '#7c4826', '#a86c3c', '#d09a60'], 643), x, 0.18, 2.06)), bloc(3, 0.18, 0.5, s, 0, 0, 2.2),
+      tambour(0, 1.7, 4.5), dome('grandor', 1.8, 2, dore(0), 0, 5.48, -0.4, { cotes: 0, epi: 1.1 }), tambour(-3.9, 1.1, 4.4), dome('petitor', 1.18, 1.3, dore(1), -3.9, 5.38, -0.4), tambour(3.9, 1.1, 4.4), dome('petitor', 1.18, 1.3, dore(1), 3.9, 5.38, -0.4));
+  }
+  /** Le minaret du port : un fut blanc, deux galeries, une lanterne, un bulbe vert. Deux cases sur deux. */
+  function minaret_nanohana({ teinte = 0 } = {}) {
+    const b = blanc(), s = sable(), fenetre = (y, r) => serie(4, (i) => { const a = i * Math.PI / 2 + 0.35, w = poser(groupe(niche(0.12, 0.5, couleur('#4c3c5c'), 0.05)), Math.sin(a) * r, y, Math.cos(a) * r); w.rotation.y = a; return w; }), galerie = (y, r) => groupe(rond(r + 0.34, r + 0.02, 0.34, s, 0, y, 0, 16), rond(r + 0.4, r + 0.4, 0.08, s, 0, y + 0.34, 0, 16), ...serie(14, (i) => { const a = i / 14 * Math.PI * 2; return bloc(0.07, 0.34, 0.07, b, Math.sin(a) * (r + 0.32), y + 0.42, Math.cos(a) * (r + 0.32)); }), rond(r + 0.38, r + 0.38, 0.06, s, 0, y + 0.76, 0, 16));
+    return groupe(bloc(1.7, 1.6, 1.7, b), bloc(1.84, 0.2, 1.84, s), bloc(1.84, 0.16, 1.84, s, 0, 1.6), poser(niche(0.4, 1.2, couleur('#4c3c5c'), 0.05), 0, 0.2, 0.86), rond(0.62, 0.74, 3.6, b, 0, 1.7, 0, 14), ...fenetre(2.6, 0.7), ...fenetre(4, 0.65), galerie(5, 0.6), rond(0.5, 0.56, 1.6, b, 0, 5.3, 0, 14), ...fenetre(6, 0.53), galerie(6.8, 0.5), ...serie(6, (i) => { const a = i / 6 * Math.PI * 2; return rond(0.05, 0.06, 0.9, b, Math.sin(a) * 0.4, 7.1, Math.cos(a) * 0.4, 6); }), boule(0.2, lueur('#ffe0a0', 1.3), 0, 7.6, 0), rond(0.56, 0.56, 0.1, s, 0, 8, 0, 14), dome('minaret' + teinte % 2, 0.56, 0.95, teinte % 2 ? dore(1) : vert(), 0, 8.1, 0, { epi: 0.6 }));
+  }
+  /** Le velum du bazar : une grande toile rayee tendue entre quatre mats, au-dessus des etals. On passe dessous. l cases sur p. */
+  function velum({ l = 6, p = 4, teinte = 0, sorte } = {}) {
+    const q = R.lire(sorte), m = R.bois(q), h = 3.1, nappe = B.maille(`velum${l},${p}`, () => { const n = 10, pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i / n * 2 - 1, v = j / n * 2 - 1; pos.push(u * (l / 2 - 0.2), h - 0.5 * (1 - u * u) * (1 - v * v * 0.4) - 0.16 * (1 - v * v), v * (p / 2 - 0.2)); uv.push(i / n * l, j / n * p); } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } return B.enveloppe(pos, null, uv, idx); }, surface('rayures', ((t) => [t[0], t[0], t[1], t[1]])(q.toiles[teinte % q.toiles.length]), 644 + teinte % 4, { side: T.DoubleSide }));
+    return groupe(nappe, ...[-1, 1].flatMap((a) => [-1, 1].map((b) => groupe(rond(0.06, 0.08, h + 0.3, m, a * (l / 2 - 0.2), 0, b * (p / 2 - 0.2), 8), boule(0.1, or(), a * (l / 2 - 0.2), h + 0.36, b * (p / 2 - 0.2))))));
+  }
+
+  return { parapets, palmier_bac, bassin_rue, boutre, palais_nanohana, minaret_nanohana, velum };
+})(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, RUES3D, DECOUPE3D);
+
+;
+// Les monuments des grandes villes, suite. Water Seven : la grande fontaine, ses chutes, les portes numerotees des chantiers. Sabaody : la galerie du bosquet 30, le tronc raye, le ballon de savon. Globale REPERES_VILLES3.
+var REPERES_VILLES3 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser } = B, { surface, corpsDe, hauteurDe } = LOGIS, { tube, tour, tourner, bague } = A, { serie, ligne } = M, TOUR = Math.PI * 2;
+  const pale = () => surface('blocs', ['#8494a8', '#a4b4c4', '#c8d6de', '#f0f8fa'], 651), ombre = () => surface('blocs', ['#5c7088', '#7c90a8', '#9cb0c4', '#c8d8e4'], 652), bleu = () => surface('tuiles', ['#24507c', '#3a74a4', '#64a0c8', '#a4d0e8'], 653), noir = () => couleur('#22384c');
+  /** Un arc de cercle plein, le pied au milieu : une bouche de tunnel. */
+  const bouche = (r, h) => DECOUPE3D.decoupe(`bouche${r}_${h}`, [[-r, 0], ...serie(11, (i) => { const a = Math.PI - i / 10 * Math.PI; return [Math.cos(a) * r, h - r + Math.sin(a) * r]; }), [r, 0]], 0.05, noir());
+  /** Range n choses en rond, chacune tournee vers le dehors. de, a : la part du tour, face a nous au milieu. */
+  const ronde = (n, r, f, de = -Math.PI, a = Math.PI) => serie(n, (i) => { const u = n === 1 ? 0 : de + (a - de) * i / (a - de >= TOUR - 0.01 ? n : n - 1), g = groupe(f(i)); g.position.set(Math.sin(u) * r, 0, Math.cos(u) * r); g.rotation.y = u; return g; });
+
+  // --- Water Seven ----------------------------------------------------------------------------------------------------
+  /** Une vasque : son pied, sa coupe, son collier de panneaux, et l'eau qui en deborde. y : son bord ; bas : ou l'eau retombe, et a quel rayon. */
+  function vasque(r, y, pied, [rb, yb], n) {
+    return groupe(tour('piedvasque' + r, [[pied * 1.5, 0], [pied, 0.24], [pied * 0.62, 0.8], [pied * 0.7, 1.3], [r * 0.6, 1.75], [r * 0.96, 2.1]], ombre(), 24).translateY(y - 2.5), rond(r, r * 0.98, 0.46, pale(), 0, y - 0.42, 0, 28), rond(r * 1.05, r * 1.05, 0.1, ombre(), 0, y - 0.02, 0, 28), poser(EAUX3D.bassin(r * 0.98), 0, y + 0.09, 0), ...ronde(10, r * 1.0, () => bloc(r * 0.34, 0.28, 0.05, bleu(), 0, y - 0.35, 0)),
+      ...serie(n, (i) => { const a = (i + 0.5) / n * TOUR; return EAUX3D.filet([Math.cos(a) * r, y + 0.06, Math.sin(a) * r], [Math.cos(a) * rb, yb, Math.sin(a) * rb], 0.22, r * 0.09); }));
+  }
+  /** La grande fontaine de Water Seven, en haut de la ville : un socle perce d'arches, trois vasques, et le jet. Dix cases sur huit. */
+  function fontaine_geante() {
+    const p = pale(), o = ombre();
+    return groupe(rond(4.4, 4.6, 0.5, o, 0, 0, 0, 40), rond(4.44, 4.44, 0.1, p, 0, 0.5, 0, 40), poser(EAUX3D.bassin(4.2), 0, 0.62, 0), rond(3.3, 3.45, 2.3, p, 0, 0.5, 0, 36), rond(3.56, 3.4, 0.3, o, 0, 2.8, 0, 36), rond(3.5, 3.5, 0.1, p, 0, 3.1, 0, 36), poser(EAUX3D.bassin(3.2), 0, 3.22, 0),
+      ...ronde(9, 3.42, (i) => groupe(poser(bouche(0.5, 1.5), 0, 0.66, 0.02), poser(LOGIS.arcature(1.3, 1.9, o, { e: 0.1, plein: 0.13 }), 0, 0.6, 0.02), ...(i % 2 ? [] : [poser(EAUX3D.chute(0.7, 0.9, { graine: 5 + i, levre: 0.3 }), 0, 0.62, 0.24)])), -1.9, 1.9), ...ronde(18, 3.5, () => bloc(0.16, 0.42, 0.16, p, 0, 3.12, 0)), rond(3.54, 3.54, 0.08, p, 0, 3.54, 0, 36),
+      vasque(2.35, 5.9, 0.9, [3.05, 3.25], 14), vasque(1.35, 8.5, 0.5, [2.1, 6], 10), rond(0.3, 0.5, 0.7, p, 0, 8.4, 0, 12), EAUX3D.trombe([[0.5, 0], [0.62, 0.5], [0.42, 1.3], [0.3, 2.2], [0.12, 3]], { lobes: 6 }).translateY(8.9), ...EAUX3D.gerbe(7, [0, 9.4, 0], 8.6, 1, { monte: 0.9, gros: 0.07 }));
+  }
+  /** L'eau de la fontaine passe sous une arche et tombe dans le canal. taille : la hauteur du mur, en marches ; l'eau est une demi-case plus bas. Quatre cases sur deux. */
+  function chute_serre({ taille = 4 } = {}) {
+    const p = pale(), o = ombre(), h = taille * 0.5, H = h + 0.5, w = LOGIS.arcature(3.9, H + 1.9, p, { e: 0.5, plein: 0.5 });
+    return groupe(poser(w, 0, -0.5, 0.5), poser(bouche(1.4, 2.4), 0, h * 0.42 - 0.5, 0.3), bloc(2.9, h * 0.42, 0.6, o, 0, -0.5, 0.4), poser(EAUX3D.chute(2.7, h * 0.42 + 0.1, { graine: 3, levre: 0.7 }), 0, -0.5, 0.86), bloc(4.1, 0.24, 0.8, o, 0, H + 1.4 - 0.5, 0.42), ...[-1, 1].map((s) => groupe(bloc(0.5, H + 2.2, 0.8, o, s * 1.8, -0.5, 0.5), boule(0.24, p, s * 1.8, H + 1.94, 0.5))), poser(M.balustrade(3.2, p, 0.5), 0, H + 1.14, 0.5), ...serie(5, (i) => boule(0.2 + (i % 2) * 0.08, couleur('#f4fcff'), (i - 2) * 0.56, -0.48, 1.1)));
+  }
+  /** La porte d'un chantier : un mur courbe, son grand numero, ses contreforts et les bras des grues derriere. Huit cases sur deux. */
+  function porte_quai({ teinte = 1 } = {}) {
+    const p = pale(), o = ombre(), bras = couleur('#4c6078'), numero = M.ecriteau('porteserre' + teinte, 2.2, 2.4, (c) => { c.fillStyle = '#7c90a8'; c.fillRect(0, 0, 88, 96); c.fillStyle = '#94a8bc'; for (let y = 0; y < 96; y += 12) c.fillRect(0, y, 88, 10); c.fillStyle = '#1c2c44'; c.font = 'bold 92px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(teinte), 44, 52); });
+    return groupe(bloc(7.8, 3.4, 1.2, p), bloc(8, 0.3, 1.4, o), bloc(8, 0.26, 1.4, o, 0, 3.4), bloc(2.9, 4.1, 1.3, o, 0, 0, 0.05), poser(numero, 0, 1.0, 0.74), bloc(3.1, 0.24, 1.5, p, 0, 4.1, 0.05), ...[-3.6, -1.7, 1.7, 3.6].map((x) => groupe(bloc(0.44, 3.9, 1.5, o, x, 0, 0.06), bloc(0.54, 0.16, 1.6, p, x, 3.9, 0.06))), ...[-2.65, 2.65].map((x) => poser(bouche(0.6, 1.7), x, 0.3, 0.63)), poser(M.balustrade(2.4, p, 0.44), -2.65, 3.66, 0.5), poser(M.balustrade(2.4, p, 0.44), 2.65, 3.66, 0.5),
+      ...[-2.6, 2.6].map((x, i) => groupe(tube('grueserre' + i, [[x, 3.5, -0.3], [x + (i ? 1.5 : -1.5), 6.4, -0.3]], 0.11, bras, 6), tube('grueserreb' + i, [[x + (i ? 0.7 : -0.7), 3.5, -0.3], [x + (i ? 1.5 : -1.5), 6.4, -0.3]], 0.07, bras, 6), bloc(0.02, 1.4, 0.02, couleur('#b8a880'), x + (i ? 1.5 : -1.5), 5, -0.3), bloc(0.5, 0.2, 0.3, couleur('#a8744a'), x + (i ? 1.5 : -1.5), 4.8, -0.3))));
+  }
+  /** Un Yagara Bull et sa nacelle : la tete d'un cheval de mer, la barque sur le dos. teinte : sa couleur. Trois cases sur une. */
+  function yagara({ teinte = 0 } = {}) {
+    const [peau, ventre, criniere] = [['#4c9cc8', '#d8f0f4', '#e8a83c'], ['#e08460', '#fce8d0', '#4c7cb0'], ['#7cb878', '#ecf8dc', '#c85c74'], ['#a888cc', '#f0e8fa', '#f0c050']][teinte % 4].map((t) => couleur(t)), bois = surface('planche', ['#5c3820', '#845430', '#ac7848', '#d4a474'], 654), dos = surface('toile', ['#8c2c38', '#b04450', '#d06c70', '#f0a8a0'], 655);
+    return groupe(DECOUPE3D.oeuf(0.5, peau, [2.4, 0.62, 0.86], -0.1, -0.02, 0), tube('couyagara', [[0.86, 0.06, 0], [1.16, 0.44, 0], [1.14, 0.86, 0], [1.24, 1.1, 0]], [0.3, 0.22, 0.17, 0.17], peau, 9), DECOUPE3D.oeuf(0.21, peau, [1.5, 0.86, 0.86], 1.36, 1.14, 0), DECOUPE3D.oeuf(0.12, ventre, [1.4, 0.9, 1.1], 1.62, 1.08, 0), ...[-1, 1].map((s) => groupe(boule(0.06, couleur('#fffdf4'), 1.36, 1.22, s * 0.16), boule(0.032, couleur('#241c2c'), 1.38, 1.22, s * 0.205))), ...serie(5, (i) => DECOUPE3D.oeuf(0.1, criniere, [0.7, 1.3, 0.7], 1.08 - i * 0.03, 1.28 - i * 0.19, 0)), tourner(poser(DECOUPE3D.decoupe('queueyagara', [[0, 0], [-0.6, 0.42], [-0.44, 0.1], [-0.7, -0.14]], 0.08, criniere), -1.2, 0.16, 0), 0, 0, 0),
+      bloc(1.5, 0.12, 0.84, bois, -0.14, 0.26), bloc(1.56, 0.26, 0.08, bois, -0.14, 0.32, 0.42), bloc(1.56, 0.26, 0.08, bois, -0.14, 0.32, -0.42), bloc(0.08, 0.36, 0.84, bois, -0.9, 0.32), bloc(0.46, 0.18, 0.7, dos, -0.6, 0.36), bloc(0.46, 0.18, 0.7, dos, 0.16, 0.36));
+  }
+
+  // --- Sabaody --------------------------------------------------------------------------------------------------------
+  const creme = () => surface('crepi', ['#d0b8a0', '#e8d4bc', '#f8ead8', '#fffaf0'], 661), BULBES = [['#a82c54', '#d4507c', '#f088a8', '#ffc8d8'], ['#1c7870', '#30a498', '#6cccc0', '#bcf0e4'], ['#a8741c', '#d8a034', '#f4c860', '#fff0b0'], ['#5c3c94', '#8060bc', '#ac8cdc', '#dcc8f8']];
+  const bulbe = (cle, r, h, k, epi = 0.6) => M.coupole('bulbe' + cle, r, h, surface('ecailles', BULBES[k % 4], 662 + k % 4), { bulbe: 1.05, pointe: 0.7, epi, n: 24 });
+  /** Une bulle de resine : une peau claire, deux reflets. */
+  const bulle = (r, x, y, z) => groupe(boule(r, K.materiau('peaubulle', () => new T.MeshLambertMaterial({ color: '#c8f4f0', transparent: true, opacity: 0.26, depthWrite: false, emissive: '#5cb8b8', emissiveIntensity: 0.3 })), x, y, z), poser(DECOUPE3D.lisse(r * 0.2, lueur('#ffffff', 0.9), [1.5, 0.7, 0.3], 0, 0, 0), x - r * 0.42, y + r * 0.5, z + r * 0.7));
+  /** La galerie du bosquet 30 : un palais de boutiques, ses vitrines, et cinq bulbes de couleur. Seize cases sur quatre. */
+  function galerie_sabaody() {
+    const m = creme(), p = surface('blocs', ['#98a090', '#b8c0ac', '#d8dec8', '#f6faec'], 666), vitrine = (x, k) => groupe(bloc(1.7, 1.9, 0.1, p, x, 0.2, 1.52), bloc(1.44, 1.5, 0.06, lueur(['#ffd8e4', '#d8fff4', '#fff0c0', '#ecdcff'][k % 4], 0.62), x, 0.4, 1.58), ...ligne(3, 0.9, (u, i) => boule(0.14 + (i % 2) * 0.05, couleur(['#d4507c', '#30a498', '#d8a034', '#8060bc'][(i + k) % 4]), x + u, 0.56, 1.64)), bloc(1.44, 0.06, 0.3, p, x, 0.38, 1.66), tourner(poser(bloc(1.86, 0.06, 0.66, surface('rayures', [[...BULBES[k % 4]].slice(1, 3), ['#f4e8d8', '#fffaf0']].flat(), 667 + k % 4)), x, 2.12, 1.76), 0.34));
+    const tourelle = (x, r, h, k) => groupe(rond(r, r * 1.06, h, m, x, 0, 0.3, 18), rond(r * 1.16, r * 1.04, 0.24, p, x, h, 0.3, 18), ...ronde(3, r + 0.02, () => groupe(bloc(0.34, 0.8, 0.06, couleur('#4c5c8c'), 0, h - 1.4, 0), bloc(0.42, 0.08, 0.1, p, 0, h - 1.48, 0)), -0.8, 0.8).map((g) => { g.position.x += x; g.position.z += 0.3; return g; }), poser(bulbe(r.toFixed(2), r * 1.02, r * 2, k), x, h + 0.24, 0.3));
+    return groupe(bloc(15.4, 3, 2.8, m), bloc(15.6, 0.24, 3, p), bloc(15.7, 0.2, 3.1, p, 0, 3), poser(M.balustrade(15.4, p, 0.5), 0, 3.2, 1.4), ...[-6.5, -4.6, 4.6, 6.5].map((x, i) => vitrine(x, i)), poser(corpsDe({ sorte: 'ambrelune_ville', l: 6.4, p: 3.2, taille: 3, ton: 0, porte: 3 }), 0, 0, 0.1), bloc(6.8, 0.22, 3.5, p, 0, hauteurDe(3), 0.1), tourelle(-7.4, 0.86, 4, 1), tourelle(7.4, 0.86, 4, 3), tourelle(-3.4, 0.8, 5.2, 2), tourelle(3.4, 0.8, 5.2, 2), rond(1.5, 1.6, 0.8, m, 0, hauteurDe(3) + 0.2, 0, 22), ...ronde(5, 1.56, () => bloc(0.28, 0.46, 0.05, couleur('#4c5c8c'), 0, hauteurDe(3) + 0.38, 0), -1.1, 1.1), poser(bulbe('30', 1.6, 2.9, 0, 1), 0, hauteurDe(3) + 1, 0),
+      poser(M.ecriteau('galerie30', 1.5, 1.3, (c) => { c.fillStyle = '#a8741c'; c.fillRect(0, 0, 60, 52); c.fillStyle = '#fff8e4'; c.fillRect(3, 3, 54, 46); c.fillStyle = '#c03c68'; c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('30', 30, 28); }), 0, 2.05, 1.82), bulle(0.5, -5.6, 4.6, 0.8), bulle(0.36, 5.4, 5.2, 0.9), bulle(0.28, 1.9, 7.4, 0.8), bulle(0.42, -2.1, 8.4, 0.6));
+  }
+  /** Le Yarukiman, la mangrove geante : un tronc raye grand comme une tour, des racines en arches, une cime. teinte : son numero. Sept cases sur quatre. */
+  function yarukiman({ teinte = 30 } = {}) {
+    const ecorce = surface('rayures', ['#5c4634', '#a88c68', '#caa980', '#e8d4b0'], 671), racine = surface('planche', ['#4c3a2c', '#745a42', '#9c7c5c', '#c8a884'], 672), g = teinte % 7, h = 8.4;
+    return groupe(tour('yarukiman', [[1.75, 0], [1.24, 1.1], [1.02, 2.6], [0.94, 5], [1.05, 7], [1.5, 8.6]], ecorce, 26), ...serie(9, (i) => { const a = i / 9 * TOUR + g, long = 2.5 + (i % 3) * 0.5, c = Math.cos(a) * long, s = Math.sin(a) * long * 0.62; return tube(`racineyaru${g}${i}`, [[c * 0.24, 2.1, s * 0.24], [c * 0.56, 1.7, s * 0.56], [c * 0.86, 0.8, s * 0.86], [c, -0.6, s]], [0.42, 0.38, 0.32, 0.26], racine, 8); }),
+      poser(M.ecriteau('numero' + teinte, 1.5, 1.1, (c) => { c.fillStyle = '#7c5c42'; c.fillRect(0, 0, 60, 44); c.fillStyle = '#8c6a4c'; for (let x = 0; x < 60; x += 10) c.fillRect(x, 0, 6, 44); c.fillStyle = '#fffaf0'; c.font = 'bold 44px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(teinte), 30, 24); }), 0, 3.4, 1.08), ARBRES3D.cimeGeante('yarukiman' + g % 2, ['#1c4c38', '#2c6c48', '#4c9458', '#8cc470'], [[1.7, 0, h + 1, 0, 0.72], [1.5, -2, h + 0.5, 0.3, 0.7], [1.5, 2, h + 0.7, 0.2, 0.7], [1.3, -1.1, h + 1.9, -0.2, 0.74], [1.3, 1.2, h + 2, -0.2, 0.74], [1.2, 0, h + 0.4, 1, 0.66]]), bulle(0.4, -1.9, 3.6, 0.9), bulle(0.26, 1.7, 5.2, 0.8));
+  }
+  /** Des bulles qui montent du sol, et ne s'arretent jamais. Une case. */
+  function bulles_ville({ teinte = 0 } = {}) {
+    const l = serie(4, (i) => bulle(0.16 + ((i + teinte) % 3) * 0.09, 0, 0, 0)), g = groupe(...l);
+    return M.vivre(g, (t) => { l.forEach((b, i) => { const u = (t * 0.09 + i * 0.27 + teinte * 0.13) % 1; b.position.set(Math.sin(t * 0.8 + i * 2 + teinte) * 0.24 + (i - 1.5) * 0.3, u * 6.4, Math.cos(i * 3 + teinte) * 0.3); b.scale.setScalar(Math.min(1, u * 8) * (u > 0.94 ? (1 - u) / 0.06 : 1) + 0.001); }); });
+  }
+
+  return { fontaine_geante, chute_serre, porte_quai, yagara, galerie_sabaody, yarukiman, bulles_ville };
+})(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, RUES3D, DECOUPE3D);
+
+;
+// Les monuments des grandes villes, suite. Dressrosa : le Colisee entier, le plateau du roi, l'aqueduc, les champs de tournesols. L'ile des hommes-poissons : la tour-conque, la fabrique de bonbons, l'arche et les arbres de corail. Globale REPERES_VILLES4.
+var REPERES_VILLES4 = (function (T, K, B, LOGIS, A, M, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser } = B, { surface } = LOGIS, { tube, tour, tourner } = A, { serie, ligne } = M, { oeuf } = DECOUPE3D, TOUR = Math.PI * 2;
+  const agrandi = (o, k) => { const g = groupe(o); g.scale.setScalar(k); return groupe(g); }, aplati = (k, ...l) => { const g = groupe(...l); g.scale.z = k; return groupe(g); };
+  /** n choses sur un ovale, tournees vers le dehors. k : ce que l'ovale garde de sa profondeur ; de, a : la part du tour, face a nous au milieu. */
+  const ovale = (n, r, k, f, de = -Math.PI, a = Math.PI) => serie(n, (i) => { const u = de + (a - de) * (n === 1 ? 0.5 : i / (a - de >= TOUR - 0.01 ? n : n - 1)), g = groupe(f(i)); g.position.set(Math.sin(u) * r, 0, Math.cos(u) * r * k); g.rotation.y = Math.atan2(Math.sin(u) * k, Math.cos(u)); return g; });
+
+  // --- Dressrosa ------------------------------------------------------------------------------------------------------
+  const sable = () => surface('blocs', ['#a87850', '#c89868', '#e4bc8c', '#fce4bc'], 681), ocre = () => surface('blocs', ['#94603c', '#b47c50', '#d4a070', '#f0c898'], 682), tuile = () => surface('tuiles', ['#8c3424', '#b04c30', '#d06c44', '#ec9c6c'], 683), or = () => couleur('#f0b83c'), falaise = () => surface('moellon', ['#84604c', '#a47c60', '#c49c7c', '#e4c4a0'], 684);
+  /** La forme d'une arche pleine : l de large, h de haut. */
+  const baie = (l, h) => DECOUPE3D.decoupe(`baie${l}_${h}`, [[-l / 2, 0], ...serie(9, (i) => { const a = Math.PI - i / 8 * Math.PI; return [Math.cos(a) * l / 2, h - l / 2 + Math.sin(a) * l / 2]; }), [l / 2, 0]], 0.05, couleur('#4c2c24'));
+  /** Le Colisee de la Corrida : quatre rangs d'arcades en rond, des statues, des drapeaux. Vingt cases sur neuf. */
+  function colisee_ville() {
+    const K2 = 0.46, rang = (r, y, h, n, l) => groupe(aplati(K2, rond(r, r, h, sable(), 0, y, 0, 48), rond(r + 0.22, r + 0.22, 0.26, ocre(), 0, y + h, 0, 48)), ...ovale(n, r + 0.02, K2, () => groupe(poser(baie(l, h * 0.74), 0, y + h * 0.1, 0), bloc(0.16, h, 0.18, ocre(), l * 0.86, y, 0)), -1.62, 1.62));
+    return groupe(aplati(K2, rond(9.7, 9.9, 0.4, ocre(), 0, 0, 0, 48)), rang(9.3, 0.4, 2, 17, 0.98), rang(9, 2.66, 1.8, 17, 0.9), rang(8.7, 4.7, 1.5, 19, 0.7), aplati(K2, rond(8.5, 8.7, 0.5, ocre(), 0, 6.4, 0, 48), rond(8.1, 8.1, 0.1, couleur('#5c3424'), 0, 6.86, 0, 48)),
+      ...ovale(9, 8.66, K2, (i) => groupe(bloc(0.4, 0.3, 0.4, ocre(), 0, 6.9, 0), rond(0.03, 0.04, 1.7, couleur('#5c4030'), 0, 7.1, 0, 6), poser(DRAPEAUX3D.uni(i % 2 ? '#e8b030' : '#c8343c', 0.96, 0.6, { bande: i % 2 ? '#c8343c' : '#f8d858' }), 0.03, 8.1, 0)), -1.5, 1.5), ...ovale(6, 9.04, K2, () => poser(agrandi(STATUES3D.tailler('kyros', STATUES3D.BRONZE, { haut: 1.5, fissures: 0 }), 1), 0, 2.92, 0.16), -1.2, 1.2),
+      bloc(3.6, 3.5, 1, sable(), 0, 0, 4.1), bloc(4, 0.26, 1.3, ocre(), 0, 3.5, 4.1), poser(M.balustrade(3.4, ocre(), 0.4), 0, 3.76, 4.6), poser(baie(1.8, 2.3), 0, 0.02, 4.62), ...[-2.05, 2.05].map((x) => groupe(rond(0.18, 0.22, 2.3, ocre(), x, 0, 4.72, 12), boule(0.22, lueur('#ffcf7c', 1.3), x, 2.46, 4.72))), poser(M.mot('CORRIDA', 3.2, 0.8, { fond: '#7c1c24', encre: '#f8d858', bord: '#f0b83c' }), 0, 2.56, 4.66));
+  }
+  /** Le plateau du roi : une falaise ronde plantee au milieu de l'ile, des jardins, et le palais tout en haut. Quatorze cases sur sept. */
+  function plateau_roi() {
+    const f = falaise(), v = ['#2c6c34', '#4c9444', '#7cbc58', '#c0e084'];
+    return groupe(aplati(0.5, tour('plateauroi', [[7, 0], [6.6, 0.8], [6.3, 2], [6.4, 3.4], [6.1, 4.8], [6.5, 5.4], [6.4, 5.7], [0.1, 5.8]], f, 40)), ...ovale(13, 6.3, 0.5, (i) => DECOUPE3D.oeuf(0.7 + (i % 3) * 0.2, surface('feuilles', v, 685), [1.3, 0.62, 0.9], 0, 5.7, 0)), ...ovale(7, 6.4, 0.5, (i) => EAUX3D.chute(0.5, 5.2, { graine: 7 + i, levre: 0.2 }), -1.1, 1.1).filter((_, i) => i === 1 || i === 5),
+      ...serie(5, (i) => poser(bloc(1.5, 0.12, 0.6, ocre()), -4.4 + i * 1.1, 0.7 + i * 1.02, 2.9 + (i < 2 ? -0.2 : 0.14))), poser(agrandi(REPERES_BOURGS27.palais_dress(), 0.56), 0, 5.7, -0.1));
+  }
+  /** L'aqueduc : deux rangs d'arches, et l'eau qui court tout en haut. l : sa longueur. Deux cases de profondeur. */
+  function aqueduc({ l = 10 } = {}) {
+    const n = Math.max(2, Math.round(l / 2.5)), pas = l / n, m = sable(), o = ocre();
+    return groupe(...ligne(n, l - pas, (x) => groupe(poser(LOGIS.arcature(pas, 2.7, m, { e: 0.7, plein: 0.2 }), x, 0, 0), ...[-1, 1].map((s) => poser(LOGIS.arcature(pas / 2, 1.3, m, { e: 0.56, plein: 0.16 }), x + s * pas / 4, 2.86, 0)))), ...serie(n + 1, (i) => bloc(0.44, 2.7, 0.94, o, -l / 2 + Math.min(l - 0.22, Math.max(0.22, i * pas)), 0, 0)), bloc(l, 0.18, 0.96, o, 0, 2.7, 0), bloc(l, 0.3, 0.8, o, 0, 4.14, 0), bloc(l, 0.24, 0.12, m, 0, 4.44, 0.34), bloc(l, 0.24, 0.12, m, 0, 4.44, -0.34), bloc(l - 0.1, 0.1, 0.56, lueur('#58b8d8', 0.35), 0, 4.44, 0));
+  }
+  /** Un champ de tournesols, serres comme une foule, tous tournes vers nous. l, p : sa taille. */
+  function champ_tournesols({ l = 6, p = 2, teinte = 0 } = {}) {
+    const petale = couleur('#f8c42c'), clair = couleur('#ffe070'), coeur = couleur('#6c3c1c'), tige = couleur('#4c8c34'), n = Math.round(l * 1.5), etoile = (m, r, k) => DECOUPE3D.decoupe('soleil' + r, serie(20, (i) => { const a = i / 20 * TOUR, q = i % 2 ? r * 0.62 : r; return [Math.cos(a) * q, Math.sin(a) * q]; }), 0.04, m);
+    return groupe(...serie(p, (j) => oeuf(1, surface('feuilles', ['#2c5c24', '#447c30', '#6ca044', '#a4cc64'], 686), [l / 2, 0.46, 0.62], 0, 0.1, j - (p - 1) / 2)), ...serie(p * 2, (j) => serie(n, (i) => { const x = (i + 0.5 + (j % 2) * 0.4 - 0.2) / n * l - l / 2, h = 0.8 + ((i * 7 + j * 5 + teinte * 3) % 5) * 0.09, z = (j + 0.5) / 2 - p / 2; return groupe(bloc(0.05, h, 0.05, tige, x, 0, z), poser(tourner(groupe(etoile(j % 2 ? petale : clair, 0.27), poser(rond(0.11, 0.11, 0.05, coeur, 0, 0, 0, 8).rotateX(Math.PI / 2), 0, 0, 0.03)), -0.4, ((i * 3 + j) % 5 - 2) * 0.09, i), x, h, z + 0.05)); })).flat());
+  }
+
+  // --- l'ile des hommes-poissons -------------------------------------------------------------------------------------------
+  const nacre = () => surface('ecailles', ['#c88898', '#e4a8b0', '#f8ccc8', '#fff0e8'], 691), creme = () => surface('crepi', ['#d0b4a8', '#e8d0c0', '#f8e8d8', '#fffcf4'], 692), CORAUX = [['#b0304c', '#dc5468', '#f48c90', '#ffc8c0'], ['#c05c1c', '#e8843c', '#f8b06c', '#ffe0b0'], ['#6c3c9c', '#9460c4', '#bc90e0', '#e8ccf8'], ['#1c7c84', '#34a8a8', '#70d0c4', '#c8f4e4']], corail = (k) => surface('fibres', CORAUX[k % 4], 693 + k % 4);
+  /** Une branche de corail et ses rameaux, du pied vers le ciel. */
+  function rameaux(cle, m, bout, h, l) {
+    return groupe(...serie(5, (i) => { const s = i % 2 ? 1 : -1, x = s * l * (0.24 + (i >> 1) * 0.3), y = h * (1 - (i >> 1) * 0.16), z = ((i * 7) % 3 - 1) * 0.2; return groupe(tube(`${cle}${i}`, [[0, 0, 0], [x * 0.3, y * 0.36, z * 0.4], [x * 0.86, y * 0.7, z], [x, y, z]], [0.26, 0.2, 0.15, 0.1], m, 8), boule(0.15, bout, x, y, z), ...[0.55, 0.78].map((q, j) => { const a = [x * q, y * q, z], b = [x * q - s * l * 0.17 * (j ? -1 : 1), y * q + h * 0.17, z + 0.12]; return groupe(tube(`${cle}${i}${j}`, [a, [(a[0] + b[0]) / 2, b[1] - h * 0.07, z + 0.06], b], [0.12, 0.1, 0.07], m, 6), boule(0.1, bout, ...b)); })); }));
+  }
+  /** Un arbre de corail, dans son rond de sable. teinte : sa couleur. Deux cases sur deux. */
+  const corail_ville = ({ teinte = 0 } = {}) => groupe(rond(0.78, 0.86, 0.22, creme(), 0, 0, 0, 18), rond(0.66, 0.66, 0.05, couleur('#f0dcb0'), 0, 0.2, 0, 18), poser(rameaux('coraille' + teinte % 4, corail(teinte), couleur(CORAUX[teinte % 4][3]), 2.5 + (teinte % 3) * 0.3, 1.15), 0, 0.2, 0));
+  /** Une bulle qui respire. */
+  const bulle = (r, x, y, z) => groupe(boule(r, K.materiau('bullemer', () => new T.MeshLambertMaterial({ color: '#dcf8ff', transparent: true, opacity: 0.24, depthWrite: false, emissive: '#6cc0dc', emissiveIntensity: 0.34 })), x, y, z), poser(DECOUPE3D.lisse(r * 0.2, lueur('#ffffff', 0.9), [1.5, 0.7, 0.3], 0, 0, 0), x - r * 0.42, y + r * 0.5, z + r * 0.7));
+  /** La tour-conque : un coquillage grand comme un palais, ses etages en spirale, ses fenetres rondes. Dix cases sur six. */
+  function tour_conque() {
+    const n = nacre(), c = creme(), spire = (k) => surface('ecailles', CORAUX[k], 697 + k), etages = [[3.3, 0, 2.6], [2.7, 2.3, 2.2], [2.1, 4.3, 1.9], [1.5, 6, 1.6], [0.95, 7.4, 1.3]];
+    const helice = tube('heliceconque', serie(49, (i) => { const u = i / 48, a = u * TOUR * 4.6 + 1, r = 3.4 * (1 - u) + 0.3, y = 0.5 + 8.4 * Math.pow(u, 0.9); return [Math.sin(a) * r, y, Math.cos(a) * r * 0.86]; }), serie(49, (i) => 0.36 - i / 48 * 0.24), spire(1), 9);
+    return groupe(...etages.map(([r, y, h], i) => aplati(0.86, tour('conque' + i, [[r * 0.94, y], [r * 1.05, y + h * 0.3], [r, y + h * 0.66], [r * 0.8, y + h]], i % 2 ? c : n, 32))), helice, tour('pointeconque', [[0.7, 8.5], [0.34, 9.6], [0.06, 11]], spire(1), 16), boule(0.2, lueur('#fff4c8', 1.2), 0, 11.1, 0),
+      ...etages.slice(0, 4).flatMap(([r, y, h], i) => ovale(5 - i, r * 1.04, 0.86, () => groupe(poser(tourner(rond(0.34, 0.34, 0.08, c, 0, 0, 0, 16), Math.PI / 2, 0, 0), 0, y + h * 0.62, 0), poser(tourner(rond(0.25, 0.25, 0.12, lueur('#8cdcf4', 0.5), 0, 0, 0, 16), Math.PI / 2, 0, 0), 0, y + h * 0.62, 0)), -1.1, 1.1)),
+      ...[-1, 1].map((s) => groupe(tourner(poser(oeuf(1.5, n, [1, 0.72, 0.8], 0, 0, 0), s * 3.6, 0.7, 0.9), 0, 0, 0), poser(rameaux('piedconque' + s, corail(s > 0 ? 2 : 3), couleur('#fff0e8'), 2.7, 0.9), s * 4.4, 0, 1.4))), poser(baie(1.5, 1.9), 0, 0, 2.94), tube('seuilconque', serie(13, (i) => { const a = Math.PI - i / 12 * Math.PI; return [Math.cos(a) * 0.92, 1.1 + Math.sin(a) * 0.96, 2.98]; }), serie(13, () => 0.16), spire(0), 8), bulle(0.6, -2.7, 7.2, 1.6), bulle(0.42, 2.4, 8.8, 1.2), bulle(0.34, 3.5, 5.2, 1.6));
+  }
+  /** La fabrique de bonbons : des murs de dragee, des cheminees de sucre d'orge qui soufflent des bulles, un tapis roulant. Dix cases sur quatre. */
+  function fabrique_bonbons() {
+    const rose = surface('crepi', ['#d080a0', '#e8a0b8', '#f8c4d0', '#ffecec'], 701), menthe = surface('crepi', ['#6cb8a4', '#90d0bc', '#bce8d4', '#ecfff4'], 702), raye = surface('rayures', ['#d8385c', '#f0607c', '#fff0f0', '#ffffff'], 703), dome = surface('ecailles', CORAUX[0], 704), BONBONS = ['#e84868', '#f8b830', '#48b8c8', '#8cc850', '#a870d0'], tapis = serie(9, (i) => oeuf(0.2, couleur(BONBONS[i % 5]), [1.3, 0.8, 1], 0, 1.02, 0));
+    const roule = groupe(...tapis), bulles = serie(5, (i) => bulle(0.2 + (i % 3) * 0.08, 0, 0, 0)), g = groupe(bloc(5.6, 3, 2.6, rose, -1.4, 0, -0.4), poser(M.coupole('fabrique', 1.7, 1.7, dome, { n: 28, epi: 0.5 }), -1.4, 3.1, -0.4), bloc(5.9, 0.2, 2.9, creme(), -1.4, 3, -0.4), bloc(3.6, 2.1, 2.4, menthe, 3, 0, -0.4), bloc(3.8, 0.18, 2.6, creme(), 3, 2.1, -0.4),
+      ...[[1.9, 3.2], [2.9, 4], [3.9, 3.2]].map(([x, h], i) => groupe(rond(0.34, 0.4, h, raye, x, 2.1, -0.8, 14), rond(0.46, 0.4, 0.2, creme(), x, 2.1 + h, -0.8, 14))), ...[-3.4, -1.4, 0.6].map((x, i) => groupe(poser(tourner(rond(0.52, 0.52, 0.1, creme(), 0, 0, 0, 20), Math.PI / 2, 0, 0), x, 2, 0.94), poser(tourner(rond(0.4, 0.4, 0.14, lueur(['#ffd88c', '#ffb8c8', '#b8f0dc'][i], 0.6), 0, 0, 0, 20), Math.PI / 2, 0, 0), x, 2, 0.94))),
+      poser(baie(1.2, 1.5), -1.4, 0, 0.94), poser(M.mot('BONBONS', 3.4, 0.6, { fond: '#fff4ec', encre: '#d8385c', bord: '#f8b830' }), 3, 1.42, 0.86), bloc(4.4, 0.7, 0.7, creme(), 2.6, 0, 1.3), bloc(4.5, 0.14, 0.8, couleur('#5c3c54'), 2.6, 0.7, 1.3), poser(roule, 2.6, 0, 1.3), ...bulles);
+    return M.vivre(g, (t) => { tapis.forEach((b, i) => { b.position.x = ((t * 0.3 + i * 0.5) % 4.5) - 2.25; }); bulles.forEach((b, i) => { const u = (t * 0.12 + i * 0.21) % 1; b.position.set([1.9, 2.9, 3.9][i % 3] + Math.sin(t + i) * 0.2, 5.4 + (i % 3 === 1 ? 0.8 : 0) + u * 3.4, -0.8); b.scale.setScalar(Math.max(0.001, Math.min(1, u * 6) * (u > 0.92 ? (1 - u) / 0.08 : 1))); }); });
+  }
+  /** Une arche de corail au-dessus de la rue. Dix cases sur deux ; on passe dessous. */
+  function arche_corail({ teinte = 0 } = {}) {
+    const m = corail(teinte), bout = couleur(CORAUX[teinte % 4][3]);
+    return groupe(...[0, 1].map((k) => tube(`archecorail${k}`, serie(17, (i) => { const a = Math.PI - i / 16 * Math.PI; return [Math.cos(a) * (4.4 - k * 0.5), Math.sin(a) * (4.1 - k * 0.7), Math.sin(i * 1.7 + k * 2) * 0.16 + k * 0.3]; }), serie(17, (i) => 0.4 - Math.sin(i / 16 * Math.PI) * 0.12 - k * 0.12), m, 10)), ...serie(9, (i) => { const a = Math.PI - (i + 0.5) / 9 * Math.PI, x = Math.cos(a) * 4.4, y = Math.sin(a) * 4.1; return groupe(tube('piquant' + i, [[x, y, 0], [x * 1.08, y + 0.42, 0.1], [x * 1.12 + (i % 2 ? 0.2 : -0.2), y + 0.86, 0.1]], [0.17, 0.13, 0.07], m, 7), boule(0.11, bout, x * 1.12 + (i % 2 ? 0.2 : -0.2), y + 0.86, 0.1)); }), ...[-1, 1].map((s) => groupe(oeuf(0.8, nacre(), [1, 0.6, 0.8], s * 4.4, 0.1, 0.1), boule(0.2, lueur('#fff0c0', 1.2), s * 3.7, 2.2, 0.5))));
+  }
+
+  return { colisee_ville, plateau_roi, aqueduc, champ_tournesols, corail_ville, tour_conque, fabrique_bonbons, arche_corail };
+})(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, DECOUPE3D);
+
+;
+// Les monuments des grandes villes, suite. Whole Cake : la sucette geante, la tour aux boules, le gateau raye, la maison au chapeau, les cornets qui volent. Wano : le chateau des fleurs sous son pin geant, le grand pont rouge, la pagode. Globale REPERES_VILLES5.
+var REPERES_VILLES5 = (function (T, K, B, LOGIS, A, M, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur } = K, { rond, boule, poser, maille } = B, { surface, anneaux } = LOGIS, { tube, tour, tourner } = A, { serie, ligne } = M, { oeuf } = DECOUPE3D, TOUR = Math.PI * 2;
+  /** n choses en rond, tournees vers le dehors ; de, a : la part du tour, face a nous au milieu. */
+  const ronde = (n, r, f, de = -Math.PI, a = Math.PI) => serie(n, (i) => { const u = de + (a - de) * (n === 1 ? 0.5 : i / (a - de >= TOUR - 0.01 ? n : n - 1)), g = groupe(f(i)); g.position.set(Math.sin(u) * r, 0, Math.cos(u) * r); g.rotation.y = u; return g; });
+  const baie = (l, h, c = '#5c2c3c') => DECOUPE3D.decoupe(`baie5${l}_${h}`, [[-l / 2, 0], ...serie(9, (i) => { const a = Math.PI - i / 8 * Math.PI; return [Math.cos(a) * l / 2, h - l / 2 + Math.sin(a) * l / 2]; }), [l / 2, 0]], 0.05, couleur(c));
+
+  // --- Whole Cake -------------------------------------------------------------------------------------------------------
+  const sucre = () => surface('neige', ['#e8d4dc', '#f8e8ec', '#fffaf6', '#ffffff'], 711), gaufre = () => surface('carreaux', ['#a86c2c', '#cc8c3c', '#e8b05c', '#f8d48c'], 712), rose = () => surface('crepi', ['#d87ca8', '#ec9cc0', '#f8c0d8', '#ffe4f0'], 713), tuile = () => surface('tuiles', ['#981c34', '#c4304c', '#e85868', '#fc9ca0'], 714), dore = () => couleur('#f0b83c'), orge = (k = 0) => surface('rayures', [['#e03c5c', '#f06880', '#fff4f0', '#ffffff'], ['#3c88d0', '#64acec', '#f4faff', '#ffffff'], ['#e8a020', '#f8c448', '#fff8e4', '#ffffff']][k % 3], 715 + k % 3);
+  /** Le glacage qui coule d'un gateau rond de rayon r : une couche bombee, et des gouttes tout autour. */
+  const coulis = (r, y, m = sucre(), n = Math.round(r * 8)) => groupe(rond(r * 0.94, r * 1.05, 0.24, m, 0, y, 0, 30), rond(r * 1.05, r * 1.05, 0.16, m, 0, y - 0.14, 0, 30), ...ronde(n, r * 1.01, (i) => { const h = ((i * 7) % 5) * 0.11; return groupe(oeuf(r * 0.12 + 0.06, m, [1, 1 + h * 1.5, 0.6], 0, y - 0.06 - h * 0.34, 0)); }));
+  /** Un cornet de gaufre, la pointe en haut, et sa boule. */
+  const cornet = (r, h, m = gaufre()) => rond(0.03, r, h, m, 0, 0, 0, 16);
+  /** Une spirale de chantilly, de plus en plus fine. */
+  const chantilly = (cle, r, h, m) => tube('chantilly' + cle, serie(41, (i) => { const u = i / 40, a = u * TOUR * 4; return [Math.sin(a) * r * (1 - u) * 0.8, u * h + r * 0.2, Math.cos(a) * r * (1 - u) * 0.8]; }), serie(41, (i) => r * 0.42 * (1 - i / 40 * 0.82)), m, 9);
+  /** Le visage d'un homie : deux yeux et un sourire, sur une boule de rayon r. */
+  const visage = (r, y, z) => groupe(...[-1, 1].map((s) => groupe(boule(r * 0.2, couleur('#ffffff'), s * r * 0.34, y + r * 0.2, z + r * 0.9), boule(r * 0.1, couleur('#241c2c'), s * r * 0.32, y + r * 0.2, z + r * 1.06))), tube('sourire' + r, serie(7, (i) => { const a = Math.PI * (1.15 + i / 6 * 0.7); return [Math.cos(a) * r * 0.42, Math.sin(a) * r * 0.36, 0]; }), serie(7, () => r * 0.055), couleur('#5c1c34'), 6).translateY(y + r * 0.08).translateZ(z + r * 0.95));
+
+  /** La sucette geante : une roue de sucre qui tourne au-dessus d'une tour de creme. Huit cases sur trois. */
+  function sucette_geante() {
+    const creme = surface('blocs', ['#c0a4a8', '#dcc4c0', '#f0e0d4', '#fffaf4'], 721), tete = groupe(rond(3.1, 3.1, 0.5, couleur('#f8c4dc'), 0, -0.25, 0, 44), ...serie(9, (i) => { const a = i / 9 * TOUR; return tube('volute' + i, serie(8, (k) => { const u = k / 7, b = a + u * 1.1; return [Math.cos(b) * u * 2.9, 0.2, Math.sin(b) * u * 2.9]; }), serie(8, (k) => 0.1 + k / 7 * 0.42), couleur(i % 3 ? '#8ca8e8' : '#a8bcf4'), 6); })), disque = groupe(tete), perles = serie(26, (i) => { const a = i / 26 * TOUR; return boule(0.32, couleur(i % 2 ? '#7cd8d0' : '#c4f4ec'), Math.cos(a) * 3.3, Math.sin(a) * 3.3, 0); });
+    tete.children.forEach((o, i) => { if (i) { o.scale.y = 0.32; o.position.y = 0.2; } }); disque.rotation.x = Math.PI / 2; const roue = groupe(disque, ...perles), g = groupe(rond(2.5, 2.7, 2.5, creme, 0, 0, 0, 30), coulis(2.6, 2.6), rond(1.7, 1.8, 1.3, creme, 0, 2.7, 0, 26), coulis(1.72, 4.1), ...ronde(7, 2.62, () => groupe(poser(baie(0.6, 1), 0, 0.9, 0)), -1.3, 1.3), ...ronde(4, 1.78, () => poser(baie(0.4, 0.6), 0, 3, 0), -0.9, 0.9), rond(0.3, 0.34, 1.4, orge(), 0, 4, 0, 12), poser(roue, 0, 7.6, 0));
+    return M.vivre(g, (t) => { roue.rotation.z = t * 0.18; });
+  }
+  /** La tour aux boules : une maison ronde aux tuiles rouges, un col de gaufre, trois boules de glace, un cornet. Cinq cases sur quatre. */
+  function tour_boules() {
+    const m = rose(), q = surface('crepi', ['#8c4cb0', '#a868c8', '#c88ce0', '#ecc4f8'], 722);
+    return groupe(rond(1.9, 2, 1.9, m, 0, 0, 0, 30), rond(1.62, 2.24, 0.7, tuile(), 0, 1.86, 0, 30), rond(1.5, 1.5, 1.5, m, 0, 2.5, 0, 28), rond(1.16, 1.78, 0.7, tuile(), 0, 3.9, 0, 28), ...ronde(8, 1.96, () => rond(0.12, 0.12, 1.9, orge(), 0, 0, 0, 8)), ...ronde(7, 1.54, () => rond(0.1, 0.1, 1.4, orge(1), 0, 2.5, 0, 8)), ...ronde(4, 1.5, () => poser(baie(0.42, 0.7), 0, 2.86, 0), -0.95, 0.95), poser(baie(0.9, 1.4, '#7c2438'), 0, 0, 1.98), rond(1.26, 0.9, 1.2, gaufre(), 0, 4.5, 0, 24), ...ronde(10, 1.2, () => bloc(0.36, 0.34, 0.2, gaufre(), 0, 5.7, 0)),
+      boule(1.2, q, 0, 6.5, 0), ...ronde(9, 0.98, (i) => oeuf(0.24, sucre(), [1, 1.5 + (i % 3) * 0.5, 0.6], 0, 7.1, 0)), boule(1.02, rose(), 0, 8.1, 0), poser(M.mot('BIG', 1.3, 0.62, { fond: '#fff0f4', encre: '#c4304c', bord: '#f088a8' }), 0, 7.86, 1.02), boule(0.74, q, 0, 9.4, 0), visage(0.7, 9.4, 0), poser(cornet(0.62, 1.7), 0, 9.9, 0), boule(0.12, dore(), 0, 11.6, 0), ...ronde(8, 0.86, (i) => boule(0.12, couleur(i % 2 ? '#f8d858' : '#7cd8d0'), 0, 8.7, 0)));
+  }
+  /** Le gateau raye : des colonnes de citron et de miel, un glacage qui coule, une montagne de chantilly. Sept cases sur cinq. */
+  function gateau_raye() {
+    const jaune = surface('crepi', ['#e0a02c', '#f4c048', '#fcdc78', '#fff4b8'], 723), miel = surface('crepi', ['#a86820', '#c88830', '#e4a848', '#f8cc78'], 724);
+    return groupe(rond(2.8, 2.5, 4.2, jaune, 0, 0, 0, 36), ...ronde(18, 2.58, (i) => tourner(bloc(0.44, 4.2, 0.26, i % 2 ? miel : jaune, 0, 0, 0.06), 0.07)), coulis(2.86, 4.3), rond(1.9, 2, 0.8, jaune, 0, 4.3, 0, 30), coulis(1.96, 5.2), poser(chantilly('raye', 1.7, 3.9, surface('crepi', ['#dca838', '#f0c458', '#fce090', '#fff8d4'], 725)), 0, 5.2, 0), poser(boule(0.42, couleur('#e03048'), 0, 0, 0), 0, 9.3, 0), tube('queuecerise', [[0, 9.6, 0], [0.12, 9.9, 0], [0.34, 10.1, 0]], [0.04, 0.03, 0.03], couleur('#4c7c34'), 5),
+      poser(baie(1.1, 1.7, '#7c4018'), 0, 0, 2.72), tube('seuilgateau', serie(13, (i) => { const a = Math.PI - i / 12 * Math.PI; return [Math.cos(a) * 0.7, 1.12 + Math.sin(a) * 0.72, 2.78]; }), serie(13, () => 0.13), orge(), 8), ...ronde(6, 2.86, (i) => (i === 2 || i === 3 ? new T.Group() : poser(baie(0.6, 0.9, '#7c4018'), 0, 1.9, 0)), -1.2, 1.2));
+  }
+  /** La maison au chapeau : une boite de gaufre, un matelas de creme bleue, et un haut-de-forme. Cinq cases sur trois. */
+  function maison_chapeau() {
+    const bleu = surface('neige', ['#8cc0dc', '#acd8ec', '#d4f0f8', '#ffffff'], 726), noir = surface('toile', ['#2c1c2c', '#44303c', '#5c4450', '#7c6470'], 727);
+    return groupe(bloc(4.6, 2.7, 2.5, gaufre()), ...[-2.24, 2.24].map((x) => rond(0.16, 0.16, 2.8, orge(2), x, 0, 1.2, 10)), bloc(4.7, 0.34, 2.7, bleu, 0, 2.7), ...ligne(9, 4.4, (x, i) => oeuf(0.32, bleu, [1, 1 + ((i * 5) % 4) * 0.34, 0.6], x, 2.66 - ((i * 5) % 4) * 0.07, 1.32)), oeuf(1.9, bleu, [1.06, 0.3, 0.66], 0, 3.06, 0), rond(1.36, 1.36, 0.12, noir, 0, 3.5, 0, 26), rond(0.98, 0.86, 1.5, noir, 0, 3.6, 0, 24), rond(0.9, 0.9, 0.26, couleur('#c4304c'), 0, 3.66, 0, 24), poser(baie(0.9, 1.5, '#5c2c18'), 0, 0, 1.28), ...[-1.4, 1.4].map((x) => groupe(poser(baie(0.6, 0.9, '#ffe4a0'), x, 1.1, 1.28), bloc(0.8, 0.1, 0.24, orge(), x, 1, 1.32))));
+  }
+  /** Le gateau aux fruits : deux etages de menthe, une rambarde de sucre, et une corbeille de fruits au sommet. Six cases sur quatre. */
+  function gateau_fruits() {
+    const menthe = surface('crepi', ['#94b878', '#b4d094', '#d4e8b4', '#f4fcdc'], 728), creme = surface('crepi', ['#dcb880', '#f0d4a0', '#fcecc8', '#fffcf0'], 729);
+    return groupe(rond(2.7, 2.8, 2.1, creme, 0, 0, 0, 34), coulis(2.74, 2.2), rond(2, 2.1, 1.6, menthe, 0, 2.2, 0, 30), coulis(2.04, 3.9), rond(1.4, 1.5, 0.6, creme, 0, 3.9, 0, 26), coulis(1.42, 4.6, sucre(), 10), ...ronde(9, 2.76, (i) => (i === 4 ? new T.Group() : poser(baie(0.5, 0.9), 0, 0.7, 0)), -1.5, 1.5), ...ronde(5, 2.08, () => poser(baie(0.42, 0.7), 0, 2.7, 0), -1, 1), poser(baie(1, 1.5), 0, 0, 2.9), ...ronde(16, 2.5, () => rond(0.05, 0.05, 0.5, orge(), 0, 2.4, 0, 6)),
+      oeuf(0.6, couleur('#e03c44'), [1, 0.94, 1], 0.7, 5.3, 0.2), tube('queuepomme', [[0.7, 5.8, 0.2], [0.76, 6.1, 0.2]], [0.05, 0.04], couleur('#5c3c1c'), 5), ...serie(9, (i) => boule(0.26, couleur(i % 2 ? '#5c3c8c' : '#7450a8'), Math.cos(i * 2.4) * 0.3 - 0.04, 5 + (i % 3) * 0.3, Math.sin(i * 2.4) * 0.3 + 0.5)), ...[0, 1, 2].map((i) => tube('banane' + i, [[-0.4, 4.9, 0.3], [-1 - i * 0.12, 5.3 + i * 0.16, 0.2 - i * 0.1], [-1.1 - i * 0.1, 6 + i * 0.2, 0 - i * 0.14]], [0.14, 0.24, 0.08], couleur('#f8d040'), 8)));
+  }
+  /** Une boule de glace sur son sucre d'orge. teinte : son parfum. Une case. */
+  function arbre_glace({ teinte = 0 } = {}) {
+    const [c, f] = [['#f08c30', '#ffc070'], ['#7cc4ec', '#d4f0ff'], ['#f07ca4', '#ffc8dc'], ['#94cc6c', '#dcf4b0']][teinte % 4], r = 0.74 + (teinte % 3) * 0.12, h = 1.7 + (teinte % 3) * 0.3;
+    return groupe(rond(0.12, 0.14, h, orge(teinte), 0, 0, 0, 10), rond(0.42, 0.5, 0.18, couleur('#8c5438'), 0, 0, 0, 14), boule(r, couleur(c), 0, h + r * 0.7, 0), ...ronde(9, r * 0.82, (i) => oeuf(r * 0.24, sucre(), [1, 1.3 + (i % 3) * 0.5, 0.6], 0, h + r * 1.1, 0)), oeuf(r * 0.92, sucre(), [1, 0.5, 1], 0, h + r * 1.34, 0), boule(r * 0.16, couleur(f), 0, h + r * 1.86, 0));
+  }
+  /** Un cornet qui vole au bout de sa ficelle. teinte : sa hauteur et sa couleur. Une case ; on passe a cote. */
+  function cornet_volant({ teinte = 0 } = {}) {
+    const h = 6 + (teinte % 4) * 1.3, m = teinte % 2 ? surface('rayures', ['#c8541c', '#e8843c', '#ffd8a0', '#fff4dc'], 730) : gaufre(), nef = groupe(rond(0.62, 0.04, 1.6, m, 0, 0, 0, 16), oeuf(0.66, sucre(), [1, 0.6, 1], 0, 1.62, 0), ...ronde(8, 0.56, (i) => oeuf(0.17, sucre(), [1, 1.4 + (i % 3) * 0.5, 0.6], 0, 1.42, 0)), boule(0.16, couleur('#e03c54'), 0, 2.06, 0)), g = groupe(poser(nef, 0, h, 0), tube('ficelle' + teinte % 4, [[0, 0.1, 0], [0.12, h * 0.5, 0], [0, h, 0]], [0.02, 0.02, 0.02], couleur('#c8a878'), 4), rond(0.16, 0.24, 0.14, couleur('#c4304c'), 0, 0, 0, 10));
+    return M.vivre(g, (t) => { nef.position.x = Math.sin(t * 0.5 + teinte * 2) * 0.12; nef.rotation.z = Math.sin(t * 0.5 + teinte * 2) * 0.05; });
+  }
+  /** Le pont de gaufre : une arche bordee de perles, au-dessus de l'avenue. Douze cases sur deux ; on passe dessous. */
+  function pont_gaufre() {
+    const arc = (r) => serie(21, (i) => { const a = Math.PI - i / 20 * Math.PI; return [Math.cos(a) * r, Math.sin(a) * r * 0.86, 0]; });
+    return groupe(tube('pontgaufre', arc(5.2), serie(21, () => 0.42), gaufre(), 10), ...arc(5.7).filter((_, i) => i > 1 && i < 19).map(([x, y], i) => boule(0.3, couleur(i % 2 ? '#fff4f0' : '#f8a8c0'), x, y, 0)), ...[-1, 1].map((s) => groupe(rond(0.72, 0.9, 1.3, rose(), s * 5.2, 0, 0, 20), poser(coulis(0.74, 1.4, sucre(), 9), s * 5.2, 0, 0))));
+  }
+
+  // --- Wano ---------------------------------------------------------------------------------------------------------------
+  const laque = () => couleur('#c8303c'), nuit = () => couleur('#2c2434'), blanc = () => surface('crepi', ['#c8bcc4', '#e0d8d8', '#f4f0ec', '#ffffff'], 741), violet = () => surface('tuiles', ['#342c5c', '#4c4480', '#7068a8', '#a8a0d4'], 742), pierre = () => surface('moellon', ['#5c5044', '#7c6c58', '#a08c70', '#ccb894'], 743), mousse = () => surface('feuilles', ['#1c5c40', '#2c7c4c', '#58a860', '#a4d880'], 744), orfin = () => surface('tuiles', ['#8c5c14', '#bc8824', '#e4b444', '#fce48c'], 745);
+  /** Un toit releve aux quatre coins. l, p : ses murs ; h : sa hauteur ; reste : la part des murs de l'etage du dessus. */
+  const toiture = (l, p, h, reste, m = violet()) => groupe(maille(`toiture${l}_${p}_${h}_${reste}`, () => anneaux(l, p, [[1.42, 1.5, 0.3], [1.26, 1.3, 0.06], [1.04, 1.06, 0.16], [reste + 0.16, reste + 0.16, h * 0.6], [reste, reste, h]], 9), m));
+  /** Une rambarde rouge en rond ou en long. */
+  const rambarde = (l, m) => groupe(bloc(l, 0.08, 0.08, m, 0, 0.5), bloc(l, 0.06, 0.06, m, 0, 0.26), ...ligne(Math.max(2, Math.round(l * 1.4)), l - 0.1, (x) => bloc(0.09, 0.6, 0.09, m, x)));
+  /** Le chateau de la capitale des fleurs : un rocher a cascades, un donjon blanc aux toits violets, et le pin geant qui s'enroule au-dessus. Quatorze cases sur sept. */
+  function chateau_fleurs() {
+    const etage = (y, l, p, h, haut, reste) => groupe(bloc(l, h, p, blanc(), 0, y, 0), ...ligne(Math.round(l * 1.2), l - 0.7, (x) => bloc(0.22, 0.42, 0.06, couleur('#4c4870'), x, y + h * 0.4, p / 2)), poser(toiture(l, p, haut, reste), 0, y + h, 0)), tronc = surface('ecailles', ['#5c3c28', '#84583c', '#ac7c54', '#d8a878'], 746);
+    const roche = tour('rocherfleurs', [[3.9, 0], [3.5, 1], [3.2, 2.6], [3.3, 4], [2.9, 4.9], [2.4, 5.2], [0.1, 5.3]], pierre(), 30), pin = tube('pingeant', [[3, 0.2, -1], [4.3, 2.6, -1.5], [5.3, 6, -1.6], [5.1, 9.6, -1.5], [3.4, 12.4, -1.3], [0.6, 13.4, -1], [-2, 12.6, -0.8], [-3.2, 10.9, -0.6]], [1, 0.9, 0.78, 0.66, 0.54, 0.44, 0.32, 0.18], tronc, 12), nuage = (r, x, y, z) => groupe(oeuf(r, mousse(), [1.5, 0.46, 1], x, y, z), oeuf(r * 0.7, mousse(), [1.4, 0.5, 1], x - r * 0.9, y + r * 0.16, z + 0.2), oeuf(r * 0.66, mousse(), [1.4, 0.5, 1], x + r * 0.9, y + r * 0.1, z + 0.1));
+    const socle = groupe(roche, ...serie(5, (i) => { const u = -1 + i * 0.5; return poser(tourner(EAUX3D.chute(0.52, 3.6 + (i % 2) * 0.9, { graine: 11 + i, levre: 0.24 }), 0, u * 0.9, 0), Math.sin(u) * 3.5, 0.3, Math.cos(u) * 3.4); }).filter((_, i) => i !== 2), ...serie(6, (i) => oeuf(0.6 + (i % 2) * 0.2, mousse(), [1.3, 0.6, 1], Math.cos(i * 1.05) * 3.2, 1 + (i % 3) * 1.5, Math.sin(i * 1.05) * 2.7))), corps = groupe(
+      bloc(5.6, 0.2, 4.4, laque(), 0, 5.2, 0), poser(rambarde(5.6, laque()), 0, 5.4, 2.1), ...[-1, 1].map((s) => poser(tourner(rambarde(4.2, laque()), 0, Math.PI / 2, 0), s * 2.7, 5.4, 0)), etage(5.3, 4.2, 3.2, 1.3, 1, 0.74), etage(7.4, 3.1, 2.36, 1, 0.9, 0.7), etage(9.1, 2.2, 1.7, 0.9, 1.3, 0.2), ...[-1, 1].map((s) => groupe(tube('dauphin' + s, [[s * 0.2, 11.3, 0], [s * 0.42, 11.5, 0], [s * 0.4, 11.9, 0]], [0.13, 0.11, 0.05], orfin(), 7))),
+      pin, nuage(1.7, 3.3, 13.1, -1), nuage(1.9, 0.2, 14.1, -0.8), nuage(1.3, -3.3, 10.9, -0.3), nuage(1.1, 5.9, 9.6, -1), nuage(1, 6, 6.4, -1.1), nuage(0.9, 5.4, 4.4, -1));
+    socle.scale.y = 0.62; corps.position.y = -1.95;
+    return groupe(socle, corps,
+      bloc(3.8, 2.2, 0.9, nuit(), 0, 0, 3.3), ...[-1.7, 1.7].map((x) => rond(0.2, 0.24, 2.4, laque(), x, 0, 3.7, 12)), bloc(1.7, 1.9, 0.1, couleur('#4c3020'), 0, 0, 3.78), ...[-0.42, 0.42].map((x) => groupe(bloc(0.76, 1.8, 0.06, orfin(), x, 0, 3.83), boule(0.07, nuit(), x * 0.3, 0.9, 3.9))), poser(maille('toitporte', () => anneaux(4, 1.5, [[1.3, 1.6, 0.4], [1.16, 1.34, 0.12], [0.9, 0.9, 0.34], [0.72, 0.3, 1], [0.7, 0.04, 1.06]], 9), orfin()), 0, 2.2, 3.4), tube('fronton', [[-1.6, 2.5, 4.3], [-0.7, 2.7, 4.4], [0, 3.2, 4.4], [0.7, 2.7, 4.4], [1.6, 2.5, 4.3]], [0.12, 0.16, 0.2, 0.16, 0.12], orfin(), 8));
+  }
+  /** Le grand pont rouge en arc, entre ses deux portes noires. l : sa longueur. Trois cases de profondeur. */
+  function pont_wa({ l = 14 } = {}) {
+    const r = l / 2 - 1.4, h = r * 0.62, arc = (dy, z) => serie(17, (i) => { const a = Math.PI - i / 16 * Math.PI; return [Math.cos(a) * r, Math.sin(a) * h + dy, z]; }), porte = (x) => groupe(...[-0.9, 0.9].map((z) => bloc(0.32, 3.9, 0.32, nuit(), x, 0, z)), poser(tourner(groupe(bloc(2.9, 0.26, 0.4, nuit(), 0, 0, 0), ...[-1, 1].map((s) => tourner(bloc(0.7, 0.24, 0.42, nuit(), s * 1.6, 0.06, 0), 0, 0, s * 0.3)), bloc(2.5, 0.16, 0.24, nuit(), 0, -0.7, 0), bloc(2.9, 0.08, 0.5, violet(), 0, 0.26, 0)), 0, Math.PI / 2, 0), x, 3.9, 0));
+    return groupe(...[-0.9, 0.9].flatMap((z) => [tube(`arcwa${l}${z}`, arc(0, z), serie(17, () => 0.17), laque(), 8), tube(`mainwa${l}${z}`, arc(0.72, z), serie(17, () => 0.08), laque(), 6)]), ...arc(0, 0).map(([x, y], i) => groupe(tourner(poser(bloc(l / 15, 0.12, 1.8, surface('planche', ['#8c2430', '#b43c40', '#d8605c', '#f49c8c'], 747), 0, 0, 0), x, y, 0), 0, 0, 0), ...(i % 2 ? [] : [-0.9, 0.9].map((z) => groupe(bloc(0.1, 0.74, 0.1, laque(), x, y, z), boule(0.12, orfin(), x, y + 0.86, z)))))), ...serie(5, (i) => { const x = (i - 2) * r * 0.36; return bloc(0.16, Math.sqrt(Math.max(0, 1 - (x / r) ** 2)) * h, 0.16, laque(), x, 0, 0); }), porte(-l / 2 + 0.8), porte(l / 2 - 0.8));
+  }
+  /** La pagode aux cinq toits. Quatre cases sur quatre. */
+  function pagode() {
+    const r = laque();
+    return groupe(bloc(3.4, 0.4, 3.4, pierre()), ...serie(5, (i) => { const c = 2.5 - i * 0.32, y = 0.4 + i * 1.62; return groupe(bloc(c, 1.1, c, blanc(), 0, y, 0), ...[-1, 1].flatMap((s) => [bloc(0.13, 1.1, 0.13, r, s * c / 2, y, c / 2), bloc(0.13, 1.1, 0.13, r, s * c / 2, y, -c / 2)]), bloc(c * 0.36, 0.76, 0.06, couleur('#5c2430'), 0, y + 0.08, c / 2), poser(rambarde(c * 1.1, r), 0, y - 0.02, c / 2 + 0.16), poser(toiture(c, c, 0.62, 0.8), 0, y + 1.1, 0)); }), rond(0.05, 0.09, 1.9, orfin(), 0, 8.4, 0, 8), ...serie(5, (i) => rond(0.2 - i * 0.02, 0.2 - i * 0.02, 0.06, orfin(), 0, 8.8 + i * 0.24, 0, 12)), boule(0.12, orfin(), 0, 10.3, 0));
+  }
+
+  return { sucette_geante, tour_boules, gateau_raye, maison_chapeau, gateau_fruits, arbre_glace, cornet_volant, pont_gaufre, chateau_fleurs, pont_wa, pagode };
+})(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, DECOUPE3D);
+
+;
+// Les monuments des grandes villes, fin. Elbaf : la grande salle des guerriers, le chene qui porte un chateau, les tours de guet en rondins, le bucher, les sapins. Globale REPERES_VILLES6.
+var REPERES_VILLES6 = (function (T, K, B, LOGIS, A, M, DECOUPE3D) {
+  'use strict';
+
+  const { bloc, groupe, couleur } = K, { rond, boule, poser } = B, { surface } = LOGIS, { tube, tour, tourner } = A, { serie, ligne } = M, { oeuf } = DECOUPE3D;
+  const rondins = () => surface('rondins', ['#4c2c20', '#744830', '#a07048', '#d0a070'], 761), poutre = () => surface('planche', ['#5c3824', '#885838', '#b48454', '#e0b880'], 762), pierre = () => surface('moellon', ['#5c6468', '#848c8c', '#b0b4ac', '#e4e4d4'], 763), claire = () => surface('blocs', ['#8c98ac', '#b0bcc8', '#d4dce0', '#fcfcf4'], 764), bardeau = () => surface('ecailles', ['#742820', '#a04030', '#cc6448', '#f09c74'], 765), ecorce = () => surface('fibres', ['#4c3424', '#74543c', '#a07c58', '#d0ac80'], 766), os = () => couleur('#f4ecd8'), fer = () => couleur('#4c5058');
+  const VERTS = [['#1c5030', '#2c743c', '#58a04c', '#a0d874'], ['#24603c', '#388848', '#68b058', '#b4e484'], ['#184838', '#286848', '#4c9058', '#8cc474']], feuille = (k) => surface('feuilles', VERTS[k % 3], 767 + k % 3);
+
+  /** Un crane a cornes, face a nous, de rayon r. */
+  const crane = (r) => groupe(oeuf(r, os(), [0.8, 1, 0.5], 0, 0, 0), oeuf(r * 0.52, os(), [0.8, 1.1, 0.6], 0, -r * 0.92, 0.04), ...[-1, 1].flatMap((s) => [oeuf(r * 0.2, couleur('#2c1c1c'), [1, 1.2, 0.5], s * r * 0.34, -r * 0.06, r * 0.44), tube(`corne${r}_${s}`, [[s * r * 0.6, r * 0.3, 0], [s * r * 1.4, r * 0.4, 0.02], [s * r * 1.9, r * 0.9, 0.06], [s * r * 1.94, r * 1.6, 0.1]], [r * 0.26, r * 0.22, r * 0.14, r * 0.03], couleur('#d8c498'), 8)]));
+  /** Un bouclier rond, peint en quartiers. */
+  const bouclier = (r, c) => groupe(tourner(rond(r, r, 0.12, couleur(c), 0, 0, 0, 22), Math.PI / 2, 0, 0), ...serie(4, (i) => tourner(bloc(r * 0.2, r * 1.9, 0.04, os(), 0, -r * 0.95, 0.13), 0, 0, i * Math.PI / 4)), boule(r * 0.24, fer(), 0, 0, 0.14));
+
+  /** La grande salle : un pignon enorme sur la rue, des poutres croisees, un crane, un perron de bois. Neuf cases sur sept. */
+  function grande_salle() {
+    return groupe(bloc(9, 0.5, 6.6, rondins()), poser(LOGIS.logis({ sorte: 'elbe_salle', l: 8, p: 6, porte: 3, taille: 2, teinte: 0 }), 0, 0.5, 0), poser(crane(0.62), 0, 6.6, 3.5), ...[-2.6, 2.6].map((x, i) => poser(bouclier(0.62, i ? '#3c6c9c' : '#b43c34'), x, 3.2, 3)), ...[-3.9, 3.9].map((x) => groupe(rond(0.3, 0.34, 3.4, rondins(), x, 0.5, 3.1, 12), poser(tourner(groupe(boule(0.34, poutre(), 0, 0, 0)), 0, 0, 0), x, 4.1, 3.1))), ...serie(3, (i) => bloc(3, 0.17, 0.34, poutre(), 0, 0.34 - i * 0.17, 3.44 + i * 0.3)), ...ligne(2, 5.2, (x, i) => poser(DRAPEAUX3D.uni(i ? '#b43c34' : '#3c6c9c', 0.7, 1.5, { bande: '#f4ecd8' }), x - 0.35, 1.5, 3.05)));
+  }
+  /** Le chene au chateau : un tronc fendu, des nuages de feuilles, des tours de pierre claire dans ses branches, deux cascades. Quatorze cases sur six. */
+  function chene_chateau() {
+    const tronc = tour('chene_elbaf', [[4.6, -0.1], [3.4, 0.5], [2.6, 1.5], [2.2, 3], [2.3, 4.4], [3, 5.4], [0.1, 5.6]], ecorce(), 26), racines = serie(8, (i) => { const u = i / 8 * Math.PI * 2 + 0.3; return tube('racine_elbaf' + i, [[Math.cos(u) * 2.2, 1.6, Math.sin(u) * 1.6], [Math.cos(u) * 4, 0.6, Math.sin(u) * 2.3], [Math.cos(u) * 5.8, 0.05, Math.sin(u) * 2.8]], [0.62, 0.42, 0.14], ecorce(), 8); });
+    const feuillage = [[-4.6, 5.6, 0.2, 1.7], [-2.6, 6.2, 1, 1.8], [2.7, 6.1, 1, 1.8], [4.8, 5.5, 0.1, 1.7], [-5.6, 6.6, -1, 1.5], [5.7, 6.7, -1, 1.5], [0, 5.7, 1.7, 1.5], [-1.4, 5.6, 1.8, 1.2], [1.6, 5.6, 1.8, 1.2], [-3.6, 7.4, -1, 1.6], [3.7, 7.4, -1, 1.6]].map(([x, y, z, r], i) => oeuf(r, feuille(i), [1.24, 0.7, 1], x, y, z));
+    const fleche = (x, z, r, h, y = 6) => groupe(rond(r, r * 1.08, h, claire(), x, y, z, 18), rond(r * 1.22, r * 1.1, 0.24, claire(), x, y + h, z, 18), ...serie(8, (i) => { const u = i / 8 * Math.PI * 2; return bloc(r * 0.36, 0.26, r * 0.36, claire(), x + Math.cos(u) * r * 1.08, y + h + 0.24, z + Math.sin(u) * r * 1.08); }), rond(0.02, r * 0.86, r * 1.7, bardeau(), x, y + h + 0.2, z, 16), ...serie(2, (i) => bloc(r * 0.3, r * 0.7, 0.05, couleur('#3c4c74'), x, y + h * (0.34 + i * 0.34), z + r * 1.03)));
+    return groupe(tronc, ...racines, ...feuillage, bloc(4.4, 1.7, 1.8, claire(), 0, 6, 0), ...ligne(6, 4, (x) => bloc(0.4, 0.3, 0.3, claire(), x, 7.7, 0.8)), ...ligne(4, 3, (x) => bloc(0.26, 0.6, 0.05, couleur('#3c4c74'), x, 6.7, 0.92)), fleche(-2.3, 0.1, 0.62, 2.7), fleche(2.3, 0.1, 0.62, 2.7), fleche(0, -0.4, 0.86, 3.7), ...[-1, 1].map((s) => poser(EAUX3D.chute(1.2, 6.6, { graine: 31 + s, levre: 0.3 }), s * 1.1, -1.4, 3.3)));
+  }
+  /** Une tour de guet en rondins croises, sous son toit pointu. Trois cases sur trois. */
+  function tour_guet() {
+    const h = 5.2, r = 1.15;
+    return groupe(bloc(3, 0.3, 3, pierre()), ...serie(13, (i) => { const y = 0.3 + i * 0.36, l = 2.7 - i * 0.03; return groupe(...[-1, 1].map((s) => (i % 2 ? bloc(0.3, 0.34, l, rondins(), s * r, y, 0) : bloc(l, 0.34, 0.3, rondins(), 0, y, s * r)))); }), bloc(3.1, 0.18, 3.1, poutre(), 0, h - 0.2, 0), ...[-1, 1].flatMap((x) => [-1, 1].map((z) => bloc(0.17, 1.5, 0.17, poutre(), x * 1.3, h, z * 1.3))), ...[-1, 1].flatMap((s) => [bloc(2.7, 0.12, 0.1, poutre(), 0, h + 0.5, s * 1.3), bloc(0.1, 0.12, 2.7, poutre(), s * 1.3, h + 0.5, 0)]), rond(0.04, 2.5, 1.9, bardeau(), 0, h + 1.4, 0, 4).rotateY(Math.PI / 4), poser(LOGIS.clochette(0.3, couleur('#d8a83c')), 0, h + 1.5, 0), poser(crane(0.3), 0, h + 0.5, 1.4), bloc(0.7, 1.1, 0.1, couleur('#3c2418'), 0, 0.3, 1.34));
+  }
+  /** Le bucher des fetes, dans son cercle de pierres. Trois cases sur trois. */
+  const bucher_elb = () => groupe(...serie(12, (i) => { const u = i / 12 * Math.PI * 2; return oeuf(0.3 + (i % 3) * 0.05, pierre(), [1, 0.7, 1], Math.cos(u) * 1.3, 0.14, Math.sin(u) * 1.3); }), ...serie(8, (i) => { const u = i / 8 * Math.PI * 2; return tube('buche_elb' + i, [[Math.cos(u) * 0.95, 0.05, Math.sin(u) * 0.95], [Math.cos(u) * 0.08, 1.7, Math.sin(u) * 0.08]], [0.16, 0.12], rondins(), 7); }), poser(FEUX3D.bucher(2), 0, 0.3, 0));
+  /** Un grand sapin. teinte : sa taille et son vert. Une case. */
+  function sapin_elb({ teinte = 0 } = {}) {
+    const k = 0.9 + (teinte % 4) * 0.16; return groupe(rond(0.13, 0.2, 0.9 * k, ecorce(), 0, 0, 0, 9), ...serie(4, (i) => rond(0.05, (1.05 - i * 0.2) * k, (1.15 - i * 0.08) * k, feuille(teinte + i), 0, (0.6 + i * 0.66) * k, 0, 11)));
+  }
+
+  return { grande_salle, chene_chateau, tour_guet, bucher_elb, sapin_elb };
+})(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, DECOUPE3D);
+
+;
+// Tous les monuments des grandes villes, en un seul lot. Globale REPERES_VILLES.
+var REPERES_VILLES = { ...REPERES_VILLES1, ...REPERES_VILLES2, ...REPERES_VILLES3, ...REPERES_VILLES4, ...REPERES_VILLES5, ...REPERES_VILLES6 };
+
+;
 // Les grandes pieces des places qui etaient nues : fontaines, statues, autels, et de quoi fermer un lieu (gradins de cote, arcades, grilles, murs de tuyaux). Chacune n'a sa place que sur une ile. Posees par js/garnitures.js.
 var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
   'use strict';
@@ -7061,7 +7628,7 @@ var RELIEF3D = (function (T, X, K, DECOR3D, SOLS, PLANS, TERRAINS, PIERRES3D, FA
   const GRADINS = 4;
   /** Escaliers : des blocs de pierre, du plus bas au plus haut. */
   function escaliers(R, a, biome) {
-    const g = new T.Group(), m = K.matiere('gradin' + biome, () => X.MOTIFS.roche(a.dalle, 45)), PENTES = { '/': [0, -1], '<': [-1, 0], '>': [1, 0] };
+    const g = new T.Group(), m = K.matiere('gradin' + a.dalle.join(''), () => X.MOTIFS.roche(a.dalle, 45)), PENTES = { '/': [0, -1], '<': [-1, 0], '>': [1, 0] };
     for (let y = 0; y < R.lue.h; y++) for (let x = 0; x < R.lue.l; x++) {
       const sens = PENTES[R.signe(x, y)]; if (!sens) continue; const pied = R.haut(x, y);
       for (let k = 0; k < GRADINS; k++) { const h = MARCHE * (k + 1) / GRADINS, d = (k + 0.5) / GRADINS - 0.5, b = K.bloc(sens[0] ? 1 / GRADINS : 1, h + 0.5, sens[0] ? 1 : 1 / GRADINS, m, R.versX(x) + sens[0] * d, pied - 0.5, R.versZ(y) + sens[1] * d); g.add(b); }
@@ -7683,10 +8250,10 @@ var HORIZONS3D = (function (T, X, AMERS, LOINTAINS3D) {
 
 ;
 // Monte une zone ecrite a la main : relief, mer, vegetation, maisons ou piece, meubles, objets et lumieres. Meme interface que ILE3D.
-var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
+var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_VILLES, RUES3D, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D) {
   'use strict';
 
-  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_RIRE, ...PIECES3D, ...CORRIDA3D, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
+  const { EAU, BORDURE } = RELIEF3D, DEHORS = { jour: 0.2, nuit: 0.42 }, PALEUR = { de: 1.2, perte: 0.75, moins: 0.55, plus: 1.05 }, ECUME = 1.9, MODELES = { ...BATI.MODELES, ...LOGIS.MODELES, ...MOBILIER.MODELES, ...MOBILIER_BOURGS.MODELES, ...REPERES, ...REPERES_BOURGS1, ...REPERES_BOURGS2, ...REPERES_BOURGS3, ...REPERES_BOURGS4, ...REPERES_BOURGS5, ...REPERES_BOURGS6, ...REPERES_BOURGS7, ...REPERES_BOURGS8, ...REPERES_BOURGS9, ...REPERES_BOURGS10, ...REPERES_BOURGS11, ...REPERES_BOURGS12, ...REPERES_BOURGS13, ...REPERES_BOURGS14, ...REPERES_BOURGS15, ...REPERES_BOURGS16, ...REPERES_BOURGS17, ...REPERES_BOURGS18, ...REPERES_BOURGS19, ...REPERES_BOURGS20, ...REPERES_BOURGS21, ...REPERES_BOURGS22, ...REPERES_BOURGS23, ...REPERES_BOURGS24, ...REPERES_BOURGS25, ...REPERES_BOURGS26, ...REPERES_BOURGS27, ...REPERES_BOURGS28, ...REPERES_BOURGS29, ...REPERES_BOURGS30, ...REPERES_BOURGS31, ...REPERES_BOURGS32, ...REPERES_BOURGS33, ...REPERES_VILLES, ...RUES3D.MODELES, ...REPERES_RIRE, ...PIECES3D, ...CORRIDA3D, ...CACHETTES3D.MODELES, ...JEUX3D }; // DEHORS : part de la force des lampes en plein air, au soleil et la nuit ; PALEUR : un sol clair renvoie plus de lumiere, la lampe y est donc moins forte ; ECUME : plus grand, l'ecume est plus fine
   /** Un modele du jeu, avec des images aussi fines que le sol, quelle que soit sa taille. */
   const batir = (nom, o) => FINESSE3D.affiner(MODELES[nom](o));
   const VENT = { value: 0 }, teintees = new WeakMap(), VARIANTES = 6;
@@ -7804,6 +8371,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
 
   // --- objets ---------------------------------------------------------------------------------------------
   const centre = (R, o) => [R.versX(o.x) + ((o.l || 1) - 1) / 2, R.versZ(o.y) + ((o.p || 1) - 1) / 2];
+  const HAUT_MAISON = 3.1; // la plus petite maison, pour savoir ce qu'elle cache
   const HAUT_CACHETTE = 1.7; // ce que le mur du fond d'une cachette peut cacher derriere lui
   /** Jusqu'ou monte un modele deja en place. */
   const hauteurDe = (g) => { let h = 0; g.updateMatrixWorld(true); g.traverse((m) => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); h = Math.max(h, m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld).max.y); }); return h; };
@@ -7853,7 +8421,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
 
     lue.plan.forEach((ligne, y) => [...ligne].forEach((c, x) => { if (R.signe(x, y) !== '=' ) return; const q = ILE3D.ponton(); q.position.set(R.versX(x), 0, R.versZ(y)); q.rotation.y = R.signe(x - 1, y) === '=' || R.signe(x + 1, y) === '=' ? 0 : Math.PI / 2; fixe.add(q); }));
     const hautes = [], vivants = [], elances = K.groupe(new T.Group()); for (const m of lue.meubles) { if (m.meuble === 'arbre' || m.voile) continue; yield; const q = K.groupe(BARQUES3D.embarcation(m) ? BARQUES3D.ranger(R, m, batir(m.meuble, m)) : batir(m.meuble, m)), [x, z] = centre(R, m); q.position.set(x, altitude(R, m), z); lampes.push(...eclats(q, null, part)); let anime = null, pendu = null; q.traverse((o) => { if (o.userData.flamme) anime = o.userData; if (o.userData.aplomb) pendu = o.userData.aplomb; }); if (pendu) pendus.push(pendu); const flotte = BARQUES3D.embarcation(m) && R.haut(m.x, m.y) === null; if (anime || pendu || flotte) { scene.add(q); vivants.push({ g: q, sol: q.position.y }); mouvants.push(...toursDe(q)); vifs.push({ q, u: anime || {}, base: q.position.y, flotte }); } else if (m.garni && m.l * m.p >= GRANDE_PIECE) { const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); hautes.push({ g, l: m.l, p: m.p, h: hauteurDe(g) - q.position.y, x, z, y: q.position.y }); } else { const sol = q.position.y; degager(q).forEach((o) => { scene.add(o); vivants.push({ g: o, sol }); }); (hauteurDe(q) - q.position.y < VOILES3D.HAUT ? fixe : elances).add(q); } }
-    const plantes = yield* planter(R, a, alea, ile.semis), bosquets = reunir(plantes, coller), grands = plantes.filter((v) => !v.loin && !v.mur).map((v) => ({ ...v, g: gerbe([v.g], coller) })); yield; [...bosquets, ...tapisser(plantes.filter((v) => v.mur), coller)].forEach((g) => scene.add(g)); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: 3.1, x, z, y: q.position.y }); }
+    const plantes = yield* planter(R, a, alea, ile.semis), bosquets = reunir(plantes, coller), grands = plantes.filter((v) => !v.loin && !v.mur).map((v) => ({ ...v, g: gerbe([v.g], coller) })); yield; [...bosquets, ...tapisser(plantes.filter((v) => v.mur), coller)].forEach((g) => scene.add(g)); for (const b of lue.batiments) { yield; const q = batir(b.modele, b), [x, z] = centre(R, b); q.position.set(x, R.haut(b.x, b.y + b.p - 1), z); if (b.loin) { fixe.add(q); continue; } const haut = Math.max(HAUT_MAISON, hauteurDe(q) - q.position.y); lampes.push(...eclats(q, null, part)); fumer(q); const mobiles = degager(q), g = coller(q); mobiles.forEach((o) => g.add(o)); grands.push({ g, l: b.l, p: b.p, h: haut, x, z, y: q.position.y }); }
     for (const m of lue.meubles) { if (!m.voile) continue; yield; const q = K.groupe(batir(m.meuble, m)), [x, z] = centre(R, m), y = R.sousPieds(m.x, m.y); q.position.set(x, y, z); lampes.push(...eclats(q, null, part)); grands.push({ g: coller(q), l: m.l, p: 1, h: HAUT_CACHETTE, x, z, y }); } grands.push(...hautes); grands.forEach((v) => scene.add(v.g));
     for (const o of objets) { yield; const modele = modeler(a, o), barque = BARQUES3D.embarcation(o), flotte = barque && R.haut(o.x, o.y) === null; if (!modele) continue; if (barque) BARQUES3D.ranger(R, o, modele); const pose = K.groupe(modele), [x, z] = centre(R, o); pose.position.set(x, altitude(R, o), z); lampes.push(...eclats(pose, o.cle, part)); fumer(pose); const { aplomb } = modele.userData, fond = o.fige && !aplomb, mobiles = fond ? degager(pose) : [], q = fond ? coller(pose) : pose; if (fond) mobiles.forEach((v) => q.add(v)); else mouvants.push(...toursDe(modele).filter((f) => f !== modele.userData.tourner)); if (aplomb) pendus.push(aplomb); q.userData = { ...modele.userData, depart: { x: o.x, y: o.y, px: x, pz: z } }; scene.add(q); poses.set(o.cle, q); if (flotte) vifs.push({ q, u: {}, base: q.position.y, flotte }); } yield; scene.add(coller(fixe), VOILES3D.percer(coller(elances))); yield; // elances : hauts et minces, ils s'effacent quand ils passent devant la camera
 
@@ -7881,7 +8449,7 @@ var ZONE3D = (function (T, X, K, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D
   /** Pour le rendu classique : un meuble, une maison ou un objet, seul, sans rien autour. */
   const modele = (a, o) => (o.meuble ? batir(o.meuble, o) : o.genre ? modeler(a, o) : batir(o.modele, o));
   return { construire, dresser, preparer, brille, fondre, modele, FEUILLAGES, teindre, semer, varianteEn, parcourirCollines, VARIANTES };
-})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
+})(THREE, TEXTURES, KIT, DECOR3D, AMBIANCES, SOLS, BATI, MOBILIER, ILE3D, RELIEF3D, VIE3D, PLANS, SEMIS, REPERES, JEUX3D, LOGIS, MOBILIER_BOURGS, REPERES_BOURGS1, REPERES_BOURGS2, REPERES_BOURGS3, REPERES_BOURGS4, REPERES_BOURGS5, REPERES_BOURGS6, REPERES_BOURGS7, REPERES_BOURGS8, REPERES_BOURGS9, REPERES_BOURGS10, REPERES_BOURGS11, REPERES_BOURGS12, REPERES_BOURGS13, REPERES_BOURGS14, REPERES_BOURGS15, REPERES_BOURGS16, REPERES_BOURGS17, REPERES_BOURGS18, REPERES_BOURGS19, REPERES_BOURGS20, REPERES_BOURGS21, REPERES_BOURGS22, REPERES_BOURGS23, REPERES_BOURGS24, REPERES_BOURGS25, REPERES_BOURGS26, REPERES_BOURGS27, REPERES_BOURGS28, REPERES_BOURGS29, REPERES_BOURGS30, REPERES_BOURGS31, REPERES_BOURGS32, REPERES_BOURGS33, REPERES_VILLES, RUES3D, REPERES_RIRE, PIECES3D, CORRIDA3D, CACHETTES3D, CACHETTES, PIERRES3D, MURS3D, FINESSE3D);
 
 ;
 // L'arene d'un combat dans le vrai lieu ou il se passe : la zone ou l'on marchait, une place degagee au milieu. Meme interface que DECOR3D.construire.
@@ -8398,99 +8966,4 @@ var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
 
   return { NAVIRES, mouiller, aFlot, flottaison };
 })(THREE, TEXTURES, KIT, BATI, FLOTTE3D, PAVILLONS, DRAPEAUX3D, DECOUPE3D);
-
-;
-// Le ciel du large, peint en pixels : un couchant, des nuages en volume, et l'orage qui monte. Sert a l'ecran titre. Globale CIEL3D.
-var CIEL3D = (function (T, X) {
-  'use strict';
-
-  const L = 860, H = 340, LIGNE = 292; // l'image, en pixels ; LIGNE : ou tombe l'horizon
-  const BANDE = 24, GROS = 160, LARGEUR = 12, PLUS_GROS = 1.25; // BANDE, GROS : ce qu'on peint d'affilee, en lignes ou en colonnes ; on range les bouffees d'un nuage par bandes de LARGEUR pixels ; PLUS_GROS : ce que leur bord flou deborde
-  const COUCHANT = [[0, '#171334'], [0.2, '#2c2050'], [0.42, '#5c346c'], [0.6, '#a04c74'], [0.74, '#dc7464'], [0.86, '#f8a868'], [0.95, '#ffd890'], [1, '#fff0b8']];
-  const NUEES = { loin: ['#6c4074', '#94547c', '#c07080', '#e8947c', '#fcc08c', '#ffe4b0'], orage: ['#1c1634', '#2a2048', '#3e2c5c', '#5c3c70', '#8c5078', '#d07c78', '#f8b088'], pres: ['#3c2854', '#583864', '#805074', '#b46c7c', '#e89880', '#fcc89c'] };
-  const melanger = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), octet = (c) => 0xff000000 | (Math.round(c[2]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[0]);
-  const trame = (x, y) => X.BAYER[(y & 3) * 4 + (x & 3)];
-
-  /** Une toile peinte point par point. peindre : rend la main entre deux morceaux. */
-  function* toile(peindre) { const t = X.creerToile(L, H), c = t.getContext('2d'), im = c.createImageData(L, H); yield* peindre(new Uint32Array(im.data.buffer)); c.putImageData(im, 0, 0); return t; }
-  /** Le fond : des bandes tramees, le soleil a demi couche, ses rayons, et les premieres etoiles. soleil : sa place, de 0 a 1. */
-  const fond = (soleil) => toile(function* (p) {
-    const tons = COUCHANT.map(([t, c]) => [t, X.rvb(c)]), d = X.des(12), N = 26, sx = soleil * L, bandes = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, k = Math.max(1, tons.findIndex(([s]) => s >= t)), [a, ca] = tons[k - 1], [b, cb] = tons[k]; return melanger(ca, cb, (t - a) / (b - a)); }), pleins = bandes.map(octet);
-    const etaler = (y0, y1) => { for (let y = y0; y < y1; y++) for (let x = 0; x < L; x++) {
-      const r = Math.hypot((x - sx) * 0.62, y - LIGNE), halo = Math.max(0, 1 - r / 210) ** 2 * 0.2, v = Math.min(1, Math.max(0, y / LIGNE + halo)) * N, i = Math.max(0, Math.min(N, Math.round(v + trame(x, y)))); let rai = 0;
-      if (y < LIGNE && r > 34 && r < 240) { const a = Math.atan2(LIGNE - y, x - sx); if (Math.sin(a * 23) + Math.sin(a * 13 + 1) > 1.05) rai = (1 - r / 240) * 0.13; }
-      p[y * L + x] = rai ? octet(melanger(bandes[i], [255, 236, 180], rai)) : pleins[i];
-    } };
-    for (let y = 0; y < H; y += BANDE) { etaler(y, Math.min(H, y + BANDE)); yield; }
-    for (let k = 0; k < 120; k++) { const x = Math.floor(d() * L), y = Math.floor(d() ** 1.6 * 130), c = d() > 0.75 ? [255, 246, 230] : [176, 168, 216]; p[y * L + x] = octet(c); if (d() > 0.93) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => { const q = (y + j) * L + x + i; if (p[q] !== undefined) p[q] = octet(melanger(c, [90, 60, 120], 0.5)); }); }
-    for (let y = -30; y <= 0; y++) for (let x = -30; x <= 30; x++) if (Math.hypot(x, y) < 29) p[(LIGNE + y) * L + Math.round(sx) + x] = octet(y > -7 && (y & 1) ? [255, 214, 140] : [255, 250, 224]);
-  });
-  /** Les bouffees d'un nuage : un corps serre, puis des volutes de plus en plus petites vers le haut. Renvoie [[x, y, rayon]]. */
-  function bouffer({ x, y, l, h }, d) {
-    const pas = h * 0.17, n = Math.max(3, Math.round(l / pas)), pics = [d() * 6, d() * 6];
-    return Array.from({ length: n + 1 }, (_, i) => {
-      const t = i / n * 2 - 1, cime = Math.sqrt(Math.max(0, 1 - t * t)) * (0.7 + 0.2 * Math.sin(t * 5 + pics[0]) + 0.16 * Math.sin(t * 11 + pics[1])), u = x + t * l / 2, r = h * (0.07 + 0.25 * cime);
-      return [[u, y - r * 0.5, r], ...[0.45, 0.68, 0.86].map((k) => { const q = h * (0.07 + d() * 0.09 + 0.17 * (1 - k)) * (0.45 + cime * 0.75); return [u + (d() - 0.5) * pas * 2, y - h * cime * k * (0.86 + d() * 0.24), q]; })];
-    }).flat();
-  }
-  /** Des nuages en volume, eclaires par le soleil bas. nuees : [{ x, y, l, h }] ; tons : du creux au bord brulant. Le ciel defile : un nuage coupe par un bord reprend de l'autre cote. */
-  function* amonceler(p, nuees, tons, graine, soleil) {
-    const d = X.des(graine), b = X.bruitEnColonnes(graine + 3, 58, H), fin = X.bruitEnColonnes(graine + 4, 170, H), gros = new Float64Array(H), menu = new Float64Array(H), rvb = tons.map((t) => octet(X.rvb(t))), n = rvb.length, sx = soleil * L;
-    for (const nuee of nuees) {
-      yield; const { x, y, l, h } = nuee, B = Float64Array.from(bouffer(nuee, d).flat()), cases = new Map(), x0 = Math.floor(x - l / 2 - h * 0.3), x1 = Math.ceil(x + l / 2 + h * 0.3), y0 = Math.max(0, Math.floor(y - h * 1.5)), y1 = Math.min(H - 1, Math.round(y + h * 0.1));
-      for (let k = 0; k < B.length; k += 3) { const r = B[k + 2] * PLUS_GROS; for (let q = Math.floor((B[k] - r) / LARGEUR); q <= Math.floor((B[k] + r) / LARGEUR); q++) { if (!cases.has(q)) cases.set(q, []); cases.get(q).push(k); } }
-      const gonfler = (px) => { const ici = cases.get(Math.floor(px / LARGEUR)); if (!ici) return; b(px / L, gros, y0, y1); fin(px / L, menu, y0, y1); for (let py = y0; py <= y1; py++) {
-        const flou = (gros[py] - 0.5) * 0.7 + (menu[py] - 0.5) * 0.3; if (py > y + flou * 7) continue; let z = 0, nx = 0, ny = 0, bord = 0;
-        const large = 1 + flou * 0.7; if (large <= 0) continue; for (let m = 0; m < ici.length; m++) { const k = ici[m], r = B[k + 2], u = (px - B[k]) / r, q0 = large - u * u; if (q0 <= 0) continue; const v = (py - B[k + 1]) / r, q = q0 - v * v; if (q <= 0) continue; const fond = Math.sqrt(q) * r + B[k + 1] * 0.12; if (fond > z) { z = fond; nx = u; ny = v; bord = 1 - Math.min(1, q * 1.6); } } if (!z) continue;
-        const loin = px - sx, vers = -Math.sign(loin) * Math.min(1, Math.abs(loin) / 120), pres = Math.max(0, 1 - Math.hypot(loin * 0.7, py - LIGNE) / 300), haut = Math.min(1, (y - py) / h), eclat = 0.3 + nx * vers * 0.24 - ny * (0.2 - pres * 0.3) + pres * 0.34 + haut * 0.12 + bord * (0.1 + pres * 0.2) + flou * 0.22;
-        p[py * L + ((px % L) + L) % L] = rvb[Math.max(0, Math.min(n - 1, Math.floor(eclat * n + trame(px & 3, py) * 0.9)))];
-      } };
-      for (let px = x0; px <= x1; px++) { gonfler(px); if ((px - x0) % GROS === GROS - 1) yield; }
-    }
-  }
-  /** Les rideaux de pluie sous l'orage : des voiles obliques, plus ou moins epais. */
-  function* pleuvoir(p, { x, y, l }, ton, graine) {
-    const b = X.bruit(graine, 74), fin = X.bruit(graine + 1, 300), [r, v, u] = X.rvb(ton);
-    const tomber = (py) => { for (let px = Math.round(x - l / 2); px < x + l / 2; px++) {
-      const q = px - (py - y) * 0.2, t = (px - x) / (l / 2), force = Math.max(0, b(q / L, 0.4) * 1.5 - 0.42) * (1 - t * t) * (0.8 + (fin(q / L, py / 900) - 0.5) * 0.9), a = Math.floor(Math.max(0, Math.min(1, force)) * 6 + trame(px & 3, py)) / 6 * 0.62, k = py * L + ((px % L) + L) % L; if (a > 0 && !(p[k] >>> 24)) p[k] = (Math.round(a * 255) << 24 | Math.round(u) << 16 | Math.round(v) << 8 | Math.round(r)) >>> 0;
-    } };
-    for (let py = Math.round(y - 6); py < LIGNE; py++) { tomber(py); if (py % BANDE === 0) yield; }
-  }
-  /** De longues bandes de nuages bas, posees sur l'horizon : le soleil passe entre elles. bandes : [[x, y, l, h]], x de 0 a 1. */
-  function strier(p, bandes, tons, graine, soleil) {
-    const b = X.bruit(graine, 40), rvb = tons.map((t) => octet(X.rvb(t))), n = rvb.length;
-    bandes.forEach(([x, y, l, h]) => { for (let py = Math.floor(y - h); py <= y + h; py++) for (let px = Math.floor(x * L - l / 2); px < x * L + l / 2; px++) { const t = (px - x * L) / (l / 2), e = 1 - t * t - ((py - y) / (h * (0.5 + b(px / L * 1.6, y / 40)))) ** 2; if (e <= 0) continue; const pres = Math.max(0, 1 - Math.abs(px / L - soleil) * 3.4); p[py * L + ((px % L) + L) % L] = rvb[Math.max(0, Math.min(n - 1, Math.floor((0.12 + pres * 0.62 + (py > y ? 0.2 : 0)) * n + trame(px & 3, py))))]; } });
-  }
-  /** Un eclair : une ligne brisee qui se ramifie, dessinee sur sa propre toile. */
-  const foudre = (graine) => X.sprite(60, 150, (c) => { const d = X.des(graine), tirer = (x, y, long, force) => { let u = x, v = y; for (let k = 0; k < long; k++) { u += (d() - 0.5) * 3.4; v += 1; if (k % 9 === 0) u += (d() - 0.5) * 11; c.fillStyle = force > 1 ? '#fffdf4' : '#d8ccff'; c.fillRect(Math.round(u), Math.round(v), force > 1 ? 2 : 1, 2); if (force > 1 && d() < 0.045) tirer(u, v, 16 + d() * 26, 1); } }; tirer(32, 0, 148, 2); });
-
-  const texture = (t) => { const q = new T.CanvasTexture(t); q.colorSpace = T.SRGBColorSpace; q.magFilter = T.NearestFilter; q.minFilter = T.LinearFilter; q.generateMipmaps = false; q.wrapS = T.RepeatWrapping; return q; };
-  const PASSAGE = { loin: 0.0009, orage: 0.0005, pres: 0.0024 }, CALME = 6.5, REPLIQUE = 0.16; // PASSAGE : vitesse des nuages, en largeurs d'image par seconde ; CALME : secondes entre deux eclairs
-  let gardees = null; // ces images ne changent jamais : on ne les peint qu'une fois
-  function* peintes(soleil, orage) {
-    if (gardees) return gardees; const O = orage * L, au = (l) => l.map(([x, y, w, h]) => ({ x: x * L, y, l: w, h }));
-    return gardees = {
-      fond: yield* fond(soleil), loin: yield* toile(function* (p) { yield* amonceler(p, au([[0.03, LIGNE - 3, 190, 46], [0.2, LIGNE - 3, 150, 34], [0.4, LIGNE - 3, 210, 40], [0.74, LIGNE - 3, 240, 44], [0.95, LIGNE - 3, 200, 60]]), NUEES.loin, 5, soleil); strier(p, [[0.52, LIGNE - 40, 210, 3.4], [0.63, LIGNE - 25, 260, 3], [0.57, LIGNE - 13, 330, 2.6], [0.69, LIGNE - 52, 150, 2.6], [0.46, LIGNE - 62, 170, 2.8]], NUEES.loin, 31, soleil); }),
-      orage: yield* toile(function* (p) { const corps = [{ x: O - 118, y: 158, l: 250, h: 66 }, { x: O + 120, y: 172, l: 330, h: 104 }, { x: O, y: 166, l: 360, h: 142 }]; yield* amonceler(p, corps, NUEES.orage, 9, soleil); yield* pleuvoir(p, { x: O + 34, y: 166, l: 400 }, NUEES.orage[1], 71); }),
-      pres: yield* toile((p) => amonceler(p, au([[0.09, 84, 230, 40], [0.36, 50, 170, 28], [0.52, 104, 150, 24], [0.9, 40, 240, 34]]), NUEES.pres, 14, soleil)),
-    };
-  }
-  /**
-   * Le ciel d'un couchant, a `loin` cases de l'oeil, un morceau a la fois. soleil : sa place dans l'image, de 0 a 1 ; orage : celle de la tempete.
-   * Renvoie { groupe, animer(t, calme) : l'eclat de la foudre, de 0 a 1, liberer }. L'horizon est a la hauteur 0 du groupe.
-   */
-  function* couchant({ loin, large, soleil, orage }) {
-    const g = new T.Group(), k = large / L, S = soleil * L, O = orage * L, images = yield* peintes(soleil, orage), plan = (image, z, plus = {}) => { const m = new T.Mesh(new T.PlaneGeometry(large, H * k), new T.MeshBasicMaterial({ map: texture(image), fog: false, depthWrite: false, ...plus })); m.position.set(0, (LIGNE - H / 2) * k, -loin + z); m.renderOrder = -20 + z; g.add(m); return m; };
-    plan(images.fond, 0); const couches = Object.fromEntries(['loin', 'orage', 'pres'].map((nom, i) => [nom, plan(images[nom], [1, 2, 4][i], { transparent: true })]));
-    const eclairs = [21, 34, 55].map((n) => { const m = new T.Mesh(new T.PlaneGeometry(60 * k * 0.9, 118 * k), new T.MeshBasicMaterial({ map: texture(foudre(n)), transparent: true, fog: false, depthWrite: false, color: new T.Color('#ffffff').multiplyScalar(2.4) })); m.position.set(0, (LIGNE - 176 - 59) * k, -loin + 3); m.renderOrder = -17; m.visible = false; g.add(m); return m; }), blanc = couches.orage.material.color;
-    const animer = (t, calme) => {
-      if (calme) { eclairs.forEach((m) => { m.visible = false; }); blanc.setRGB(1, 1, 1); return 0; } Object.entries(PASSAGE).forEach(([nom, v]) => { couches[nom].material.map.offset.x = -t * v; });
-      const tour = Math.floor(t / CALME), h = Math.abs(Math.sin(tour * 91.7) * 43758.5) % 1, u = t % CALME - h * 3, coup = u > 0 && u < 0.09 ? 1 : u > REPLIQUE && u < REPLIQUE + 0.13 ? 0.7 : u > 0 && u < 0.6 ? 0.25 * (1 - u / 0.6) : 0; eclairs.forEach((m, i) => { m.visible = coup > 0.5 && tour % 3 === i; m.position.x = (O - L / 2 + (h - 0.5) * 230) * k; }); blanc.setRGB(1 + coup * 0.9, 1 + coup * 0.9, 1 + coup * 1.4); return coup;
-    };
-    const liberer = () => g.children.forEach((m) => { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); });
-    return { groupe: g, animer, liberer, soleil: (S - L / 2) * k };
-  }
-
-  return { couchant };
-})(THREE, TEXTURES);
 

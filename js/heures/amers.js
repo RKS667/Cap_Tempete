@@ -26,7 +26,7 @@ var HEURES_AMERS = {
   golfe: { tout: [['brasier', { x: 0.62, y: -50, E: 1.35, voile: 0.16, avant: true }]], lac: [['brasier', { x: 0.34, y: -48, E: 1.2, voile: 0.34, avant: true }]], cour: [['brasier', { x: 0.64, y: -48, E: 1.2, voile: 0.36, avant: true }]] },
   marche: { tout: [['dressrosa', { x: 0.4, E: 1.05 }]], acacia: [['dressrosa', { x: 0.62, E: 1.1 }]], corrida: [['dressrosa', { x: 0.38, E: 1 }]], plateau: [['colisee', { x: 0.62, E: 0.8 }]] },
   plateau: { tout: [['arbre_baleine', { x: 0.4 }]], mokomo: [['arbre_baleine', { x: 0.6, E: 1.2 }]], baleine: [], tete: [] },
-  fonderie: { tout: [['chateau_gateau', { x: 0.62 }]], foret: [['chateau_gateau', { x: 0.4, E: 1.05 }]], toit: [] },
+  fonderie: { tout: [['chateau_gateau', { x: 0.62 }]], foret: [['chateau_gateau', { x: 0.4, E: 1.05 }]], boulevards: [['chateau_gateau', { x: 0.36 }]], toit: [] },
   quilles: { tout: [['capitale', { x: 0.42, E: 0.8, voile: 0.36 }]], okobore: [['capitale', { x: 0.62 }]], oden: [['capitale', { x: 0.62, E: 0.85, voile: 0.4 }]], udon: [['usines', { x: 0.4, E: 1.3, y: -46, avant: true }]], fleurs: [['capitale', { x: 0.54, E: 1.15 }]], tokage: [['crane_onigashima', { x: 0.4, E: 0.85, voile: 0.42 }]] },
   forge: { tout: [['crane_onigashima', { x: 0.4, E: 1.15, avant: true }]], toit: [] },
   balise: { tout: [['oeuf_labo', { x: 0.4 }]], ville: [['robot', { x: 0.62 }]], ferraille: [['oeuf_labo', { x: 0.42, E: 0.9 }]], labo: [['robot', { x: 0.4, y: -14, voile: 0.4 }]] },

@@ -43,10 +43,14 @@ var RUMEURS = (function () {
   const PAR_CLIMAT = { desert: [['vent', 0.55]], volcan: [['braises', 0.7]], neige: [['vent', 0.6]], tempete: [['vent', 0.9], ['pluie', 0.5], ['tonnerre', 0.7]], grotte: [['grotte', 1]], ruines: [['vent', 0.4]] };
   // Les lieux dont le climat ne dit pas tout. « tout » : l'ile entiere, sauf ses zones nommees.
   const LIEUX = {
-    lanterne: { digue: [['pluie', 1], ['vagues', 0.7], ['tonnerre', 1]] }, cratere: { crane: [['grotte', 1]] }, sablier: { tombeau: [['grotte', 1]] }, voliere: { ventre: [['grotte', 1]], tout: [['vent', 0.6]], foret_ciel: [['foret', 1]], shandora: [['vent', 0.7], ['tonnerre', 0.8]], sommet: [['vent', 1], ['tonnerre', 0.8]] }, tonneaux: { toit: [['foule', 0.8]] },
-    citadelle: { place: [['vent', 0.6]], toit: [['vent', 0.8]] }, golfe: { couloirs: [['machines', 1]], prod: [['machines', 1]] }, balise: { ville: [['machines', 0.5]], ferraille: [['machines', 0.7], ['vent', 0.4]] }, marche: { corrida: [['foule', 1]], port: [['machines', 0.9]] },
+    quilles: { ville: [['foule', 0.45]] },
+    miroirs: { ville: [['fonds', 0.8], ['foule', 0.35]] },
+    ambrelune: { ville: [['foule', 0.55]] },
+    serre: { ville: [['foule', 0.45], ['vagues', 0.45]] },
+    lanterne: { ville: [['foule', 0.5], ['vagues', 0.3]], digue: [['pluie', 1], ['vagues', 0.7], ['tonnerre', 1]] }, cratere: { crane: [['grotte', 1]] }, sablier: { ville: [['foule', 0.5], ['vent', 0.3]], tombeau: [['grotte', 1]] }, voliere: { ventre: [['grotte', 1]], tout: [['vent', 0.6]], foret_ciel: [['foret', 1]], shandora: [['vent', 0.7], ['tonnerre', 0.8]], sommet: [['vent', 1], ['tonnerre', 0.8]] }, tonneaux: { toit: [['foule', 0.8]] },
+    citadelle: { place: [['vent', 0.6]], toit: [['vent', 0.8]] }, golfe: { couloirs: [['machines', 1]], prod: [['machines', 1]] }, balise: { ville: [['machines', 0.5]], ferraille: [['machines', 0.7], ['vent', 0.4]] }, marche: { ville: [['foule', 0.6]], corrida: [['foule', 1]], port: [['machines', 0.9]] },
     gueule: { ile: [['vagues', 0.8]], cramoisi: [['vent', 0.6]], betes: [['grotte', 1]], brasier: [['braises', 1]] }, forge: { fete: [['foule', 0.9], ['braises', 0.4]], etage: [['braises', 0.6]], toit: [['vent', 0.9], ['braises', 0.5]] }, plateau: { tete: [['vent', 0.7]] },
-    col: { racine: [['vent', 0.8]], briques: [['foret', 0.6]], aurust: [['vent', 0.6]] }, fonderie: { foret: [['nuit', 1]], miroir: [['grotte', 0.8]] }, treille: { arene: [['foret', 0.6], ['foule', 0.5]] }, bastion: { remparts: [['braises', 1]], place: [['vent', 0.6], ['braises', 0.5]] }, passe: { tout: [['nuit', 0.7], ['vagues', 0.5]] }, duel: { tout: [['vent', 0.8], ['vagues', 0.4]] },
+    col: { ville: [['foule', 0.4], ['vent', 0.35]], racine: [['vent', 0.8]], briques: [['foret', 0.6]], aurust: [['vent', 0.6]] }, fonderie: { boulevards: [['foule', 0.45]], foret: [['nuit', 1]], miroir: [['grotte', 0.8]] }, treille: { arene: [['foret', 0.6], ['foule', 0.5]] }, bastion: { remparts: [['braises', 1]], place: [['vent', 0.6], ['braises', 0.5]] }, passe: { tout: [['nuit', 0.7], ['vagues', 0.5]] }, duel: { tout: [['vent', 0.8], ['vagues', 0.4]] },
   };
   /**
    * Ce que l'on entend d'un lieu : [[lit, force 0 a 1]...], ou rien dans une maison qui n'a pas ses bruits a elle.

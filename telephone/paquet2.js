@@ -5208,9 +5208,124 @@ var CAUCHEMAR = (function () {
 if (typeof module !== 'undefined') module.exports = CAUCHEMAR;
 
 ;
+// Ce qu'on achete dans les boutiques des grandes villes (boutiques.js), pour douze ou vingt-quatre heures. Quatre genres :
+// « bonus » (un plat, un equipement), « passif » (pour qui n'en a pas), « lecon » (une attaque de plus), un de chaque au plus par personne ; et « equipage », pour tout le bord : berrys, experience, tournees moins cheres.
+// Un membre porte `emplettes` : { bonus, passif, lecon }, une partie porte `aubaine` ; chacun { cle, fin }, fin en millisecondes. Une valeur abimee ou une horloge reculee ne donne rien.
+// Rien de tout cela ne compte au Classe ni dans les duels en ligne : la, personne n'arrive avec de quoi acheter mieux que l'autre. Ceux d'en face ne montent pas avec, voir DANGER. Fonctions pures.
+var EMPLETTES = (function (GENS) {
+  'use strict';
+
+  const HEURE = 36e5, DUREES = [12, 24], GENRES = ['bonus', 'passif', 'lecon']; // DUREES : en heures
+  /** rayon : la boutique qui le vend. icone : voir js/echoppe.js. attaque : [nom, nature, patron], voir GENS.technique. */
+  const LISTE = {
+    // Loguetown
+    l_brochette: { ville: 'lanterne', rayon: 'table', genre: 'bonus', icone: 'brochette', nom: 'Brochettes de la place', texte: 'Grillées face à l\'échafaud. Le cuisinier dit que Roger en avait repris.', effet: { pv: 1.07 } },
+    l_tonique: { ville: 'lanterne', rayon: 'table', genre: 'bonus', icone: 'bouteille', nom: 'Tonique du départ', texte: 'Le dernier verre avant Grand Line. Il réveille un marin mort.', effet: { vit: 2 } },
+    l_huile: { ville: 'lanterne', rayon: 'atelier', genre: 'bonus', icone: 'fiole', nom: 'Huile à lame', texte: 'Une goutte sur le fil, ou sur les poings. Tout glisse mieux.', effet: { atk: 1.05 } },
+    l_bottes: { ville: 'lanterne', rayon: 'atelier', genre: 'bonus', icone: 'bottes', nom: 'Bottes de quai', texte: 'Semelles cloutées. On ne recule plus sur un pont mouillé.', effet: { def: 1.06 } },
+    l_veine: { ville: 'lanterne', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'La chance du condamné', texte: 'Roger a souri, ici même. Depuis, on dit que la place porte chance.', effet: { sursaut: 0.15 } },
+    l_salve: { ville: 'lanterne', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon de tir du quai', texte: 'Le vieux canonnier du port montre son coup. Une seule fois.', attaque: ['Salve d\'adieu', 'tir', 'tir'] },
+    l_tournee: { ville: 'lanterne', rayon: 'table', genre: 'equipage', icone: 'tonneau', nom: 'Tournée générale', texte: 'Tout le monde boit, tout le monde raconte. On en apprend, des choses.', effet: { xp: 0.15 } },
+    // Nanohana, Alabasta
+    s_dattes: { ville: 'sablier', rayon: 'table', genre: 'bonus', icone: 'beignet', nom: 'Beignets de dattes', texte: 'Du miel, des dattes, encore du miel. De quoi traverser le désert.', effet: { regen: 0.02 } },
+    s_epices: { ville: 'sablier', rayon: 'table', genre: 'bonus', icone: 'bol', nom: 'Ragoût aux épices rouges', texte: 'On pleure, on transpire, puis on a envie de se battre.', effet: { atk: 1.05 } },
+    s_parfum: { ville: 'sablier', rayon: 'atelier', genre: 'bonus', icone: 'fiole', nom: 'Parfum de Nanohana', texte: 'Si fort que l\'ennemi ferme les yeux. Ça laisse le temps de bouger.', effet: { depart: ['esquive'] } },
+    s_voile: { ville: 'sablier', rayon: 'atelier', genre: 'bonus', icone: 'etoffe', nom: 'Voile du désert', texte: 'Il protège du soleil, du sable et des coups de travers.', effet: { def: 1.06 } },
+    s_mirage: { ville: 'sablier', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'Le pas du mirage', texte: 'On croit te voir ici. Tu es déjà là-bas.', effet: { retour: ['esquive'] } },
+    s_lame: { ville: 'sablier', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon de la garde royale', texte: 'Un vieux garde d\'Alubarna enseigne son geste à l\'ombre.', attaque: ['Lame du désert', 'lame', 'ligne:saigne'] },
+    s_troc: { ville: 'sablier', rayon: 'table', genre: 'equipage', icone: 'bourse', nom: 'Thé des marchands', texte: 'Trois verres, et l\'on te montre comment marchander.', effet: { ecus: 0.2 } },
+    // Water Seven
+    e_viande: { ville: 'serre', rayon: 'table', genre: 'bonus', icone: 'viande', nom: 'Viande à l\'eau', texte: 'Attendrie dans l\'eau de Water Seven. Elle fond toute seule.', effet: { pv: 1.07 } },
+    e_cola: { ville: 'serre', rayon: 'table', genre: 'bonus', icone: 'bouteille', nom: 'Caisse de cola', texte: 'Un cyborg du chantier ne jure que par ça.', effet: { elan: 1 } },
+    e_gants: { ville: 'serre', rayon: 'atelier', genre: 'bonus', icone: 'gants', nom: 'Gants de charpentier', texte: 'Ceux des chantiers Galley-La. Ils ont soulevé des mâts.', effet: { atk: 1.05 } },
+    e_masque: { ville: 'serre', rayon: 'atelier', genre: 'bonus', icone: 'masque', nom: 'Masque de carnaval', texte: 'Personne ne sait où tu regardes, ni quand tu frappes.', effet: { vit: 2, dos: 0.08 } },
+    e_ressac: { ville: 'serre', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'Le ressac', texte: 'L\'eau recule, puis elle revient. Fais pareil.', effet: { poussee: 1, choc: 1.15 } },
+    e_maree: { ville: 'serre', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon de la grande marée', texte: 'Ici, la mer monte sur les toits une fois l\'an. On apprend d\'elle.', attaque: ['Grande marée', 'souffle', 'balaye'] },
+    e_pourboire: { ville: 'serre', rayon: 'table', genre: 'equipage', icone: 'bourse', nom: 'Tablée du maire', texte: 'Assis à sa table, on entend où dort l\'argent.', effet: { ecus: 0.2 } },
+    // Sabaody
+    b_beignets: { ville: 'ambrelune', rayon: 'table', genre: 'bonus', icone: 'beignet', nom: 'Beignets du parc', texte: 'Encore chauds, glissés dans une bulle pour ne pas refroidir.', effet: { pv: 1.07 } },
+    b_glace: { ville: 'ambrelune', rayon: 'table', genre: 'bonus', icone: 'glace', nom: 'Glace aux trois bulles', texte: 'Une boule, une bulle, une boule. Le cœur repart à neuf.', effet: { regen: 0.025 } },
+    b_bulle: { ville: 'ambrelune', rayon: 'atelier', genre: 'bonus', icone: 'bulle', nom: 'Bulle de poche', texte: 'La résine des mangroves. Elle porte sur l\'eau et amortit les coups.', effet: { def: 1.05, nage: true } },
+    b_vernis: { ville: 'ambrelune', rayon: 'atelier', genre: 'bonus', icone: 'fiole', nom: 'Vernis de revêtement', texte: 'Le même que pour les navires. Une couche, pas deux.', effet: { def: 1.07 } },
+    b_resine: { ville: 'ambrelune', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'Peau de résine', texte: 'Une fine couche. Les coups de loin glissent dessus.', effet: { subit: { facteur: 0.88, si: 'loin' } } },
+    b_captive: { ville: 'ambrelune', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon de l\'enduiseur', texte: 'Souffler une bulle, c\'est facile. Y enfermer quelqu\'un, moins.', attaque: ['Bulle captive', 'souffle', 'harpon:ralenti'] },
+    b_ardoise: { ville: 'ambrelune', rayon: 'table', genre: 'equipage', icone: 'tonneau', nom: 'Ardoise du bar', texte: 'La patronne d\'à côté te fait un prix. Ne la fais pas attendre.', effet: { tarif: 0.12 } },
+    // Ile des hommes-poissons
+    m_gateau: { ville: 'miroirs', rayon: 'table', genre: 'bonus', icone: 'gateau', nom: 'Gâteau aux algues sucrées', texte: 'La reine mère en a envoyé un chargement à Big Mom. Il en restait.', effet: { pv: 1.07 } },
+    m_bonbons: { ville: 'miroirs', rayon: 'table', genre: 'bonus', icone: 'bonbon', nom: 'Bonbons de la fabrique', texte: 'Dix tonnes par mois. Un seul suffit à courir toute la journée.', effet: { elan: 1 } },
+    m_ecaille: { ville: 'miroirs', rayon: 'atelier', genre: 'bonus', icone: 'bouclier', nom: 'Écaille de roi des mers', texte: 'Tombée toute seule, promis. Rien ne la raye.', effet: { def: 1.07 } },
+    m_bandes: { ville: 'miroirs', rayon: 'atelier', genre: 'bonus', icone: 'gants', nom: 'Bandes de karaté', texte: 'Celles des dojos de Ryugu. L\'eau suit le poing.', effet: { inflige: { facteur: 1.08, si: 'contact' } } },
+    m_chant: { ville: 'miroirs', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'Le chant des sirènes', texte: 'Un air qu\'on fredonne sans y penser. Autour de toi, on va mieux.', effet: { soigne: 0.03 } },
+    m_paume: { ville: 'miroirs', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon de karaté', texte: 'Le maître du dojo frappe l\'eau. C\'est l\'autre qui tombe.', attaque: ['Paume du courant', 'choc', 'gros:brise'] },
+    m_perle: { ville: 'miroirs', rayon: 'table', genre: 'equipage', icone: 'bourse', nom: 'Soupe aux perles', texte: 'Compte bien ce qu\'il y a dans ton bol avant d\'avaler.', effet: { ecus: 0.22 } },
+    // Dressrosa
+    d_paella: { ville: 'marche', rayon: 'table', genre: 'bonus', icone: 'bol', nom: 'Paella de l\'Acacia', texte: 'Servie dans la poêle, pour quatre. Ou pour un seul pirate.', effet: { pv: 1.08 } },
+    d_vin: { ville: 'marche', rayon: 'table', genre: 'bonus', icone: 'bouteille', nom: 'Jus de raisin des arènes', texte: 'Les gladiateurs en boivent avant d\'entrer. Et après, s\'ils sortent.', effet: { vol: 0.05 } },
+    d_rose: { ville: 'marche', rayon: 'atelier', genre: 'bonus', icone: 'fleur', nom: 'Rose de la passion', texte: 'Une danseuse y a laissé un baiser. On se bat mieux avec.', effet: { atk: 1.06 } },
+    d_ecu: { ville: 'marche', rayon: 'atelier', genre: 'bonus', icone: 'bouclier', nom: 'Petit écu du Colisée', texte: 'Des pointes partout. Le public adore.', effet: { epines: 0.08, def: 1.04 } },
+    d_arene: { ville: 'marche', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'La rage de l\'arène', texte: 'Plus la foule crie, moins on sent les coups.', effet: { inflige: { facteur: 1.2, si: 'blesse' } } },
+    d_estoc: { ville: 'marche', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon du gladiateur', texte: 'Trois mille combats, une seule victoire. Il t\'apprend celle-là.', attaque: ['Estoc du Colisée', 'lame', 'charge'] },
+    d_pari: { ville: 'marche', rayon: 'table', genre: 'equipage', icone: 'bourse', nom: 'Paella des parieurs', texte: 'À cette table, tout le monde connaît le gagnant de ce soir.', effet: { ecus: 0.25 } },
+    // Whole Cake
+    c_piece: { ville: 'fonderie', rayon: 'table', genre: 'bonus', icone: 'gateau', nom: 'Part de pièce montée', texte: 'À manger vite : la propriétaire de l\'île a de l\'odorat.', effet: { pv: 1.08 } },
+    c_the: { ville: 'fonderie', rayon: 'table', genre: 'bonus', icone: 'tasse', nom: 'Thé de l\'heure du thé', texte: 'Trois sucres. La théière a insisté.', effet: { elan: 1, regen: 0.015 } },
+    c_sucre: { ville: 'fonderie', rayon: 'atelier', genre: 'bonus', icone: 'lame', nom: 'Lame de sucre d\'orge', texte: 'Elle colle à la plaie. C\'est très méchant, et ça sent la fraise.', effet: { atk: 1.06 } },
+    c_biscuit: { ville: 'fonderie', rayon: 'atelier', genre: 'bonus', icone: 'bouclier', nom: 'Plastron de biscuit', texte: 'Cuit trois fois. Il croustille, mais il tient.', effet: { def: 1.08 } },
+    c_faim: { ville: 'fonderie', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'L\'appétit de la famille', texte: 'Chaque adversaire en moins, c\'est une part en plus.', effet: { soinKo: 0.15 } },
+    c_dragees: { ville: 'fonderie', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon du confiseur', texte: 'Il pleut des bonbons, ici. Lui, il choisit où.', attaque: ['Pluie de dragées', 'tir', 'zone'] },
+    c_gouter: { ville: 'fonderie', rayon: 'table', genre: 'equipage', icone: 'livre', nom: 'Invitation au goûter', texte: 'Les anciens racontent, les petits écoutent. Reprends du thé.', effet: { xp: 0.18 } },
+    // La capitale des Fleurs, Wano
+    w_oden: { ville: 'quilles', rayon: 'table', genre: 'bonus', icone: 'bol', nom: 'Oden bouillant', texte: 'Le plat qui a donné son nom à un seigneur. Il se mange debout.', effet: { pv: 1.07, regen: 0.02 } },
+    w_sake: { ville: 'quilles', rayon: 'table', genre: 'bonus', icone: 'bouteille', nom: 'Saké des fleurs', texte: 'On le partage, et l\'on devient frères. C\'est la coutume.', effet: { atk: 1.04, vit: 2 } },
+    w_poudre: { ville: 'quilles', rayon: 'atelier', genre: 'bonus', icone: 'lame', nom: 'Poudre à polir', texte: 'Le secret des forgerons de Wano : de la patience, et cette poudre.', effet: { atk: 1.06 } },
+    w_charme: { ville: 'quilles', rayon: 'atelier', genre: 'bonus', icone: 'charme', nom: 'Charme du renard', texte: 'Accroché à la ceinture. Le premier coup passe toujours à côté.', effet: { depart: ['esquive'], def: 1.04 } },
+    w_souffle: { ville: 'quilles', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'Le second souffle', texte: 'Un samouraï ne s\'arrête pas au premier.', effet: { enchaine: true } },
+    w_aube: { ville: 'quilles', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon du dégainé', texte: 'La lame sort, la lame rentre. Entre les deux, il s\'est passé quelque chose.', attaque: ['Dégainé de l\'aube', 'lame', 'rayon:saigne'] },
+    w_tanuki: { ville: 'quilles', rayon: 'table', genre: 'equipage', icone: 'bourse', nom: 'Bol du tanuki', texte: 'La statue devant la porte a une bourse. La tienne aussi va gonfler.', effet: { ecus: 0.28 } },
+    // Elbaf
+    g_rot: { ville: 'col', rayon: 'table', genre: 'bonus', icone: 'viande', nom: 'Rôti de géant', texte: 'La plus petite part disponible. Elle pèse quarante kilos.', effet: { pv: 1.09 } },
+    g_hydromel: { ville: 'col', rayon: 'table', genre: 'bonus', icone: 'chope', nom: 'Hydromel d\'Elbaf', texte: 'Une chope de géant : on boit au bord, avec une échelle.', effet: { elan: 1, atk: 1.03 } },
+    g_rune: { ville: 'col', rayon: 'atelier', genre: 'bonus', icone: 'rune', nom: 'Rune de guerre', texte: 'Gravée pour toi par un vieux guerrier. Elle est chaude.', effet: { atk: 1.07 } },
+    g_fourrure: { ville: 'col', rayon: 'atelier', genre: 'bonus', icone: 'etoffe', nom: 'Col de fourrure', texte: 'Un poil de loup géant suffit pour en faire trois.', effet: { def: 1.09 } },
+    g_honneur: { ville: 'col', rayon: 'parure', genre: 'passif', icone: 'amulette', nom: 'L\'honneur des guerriers', texte: 'Ici, on ne choisit que des adversaires plus grands que soi.', effet: { inflige: { facteur: 1.12, si: 'superieur' } } },
+    g_colere: { ville: 'col', rayon: 'atelier', genre: 'lecon', icone: 'parchemin', nom: 'Leçon des géants', texte: 'Frapper le sol. Très fort. C\'est tout, et c\'est déjà beaucoup.', attaque: ['Colère d\'Elbaf', 'choc', 'seisme'] },
+    g_banquet: { ville: 'col', rayon: 'table', genre: 'equipage', icone: 'livre', nom: 'Banquet des géants', texte: 'Une nuit de sagas. Au matin, on se sent plus grand.', effet: { xp: 0.2 } },
+  };
+  const CLES = Object.keys(LISTE), lire = (cle) => (Object.hasOwn(LISTE, cle || '') ? LISTE[cle] : null), PREFIXE = 'emplette@', don = (cle) => PREFIXE + cle, cleDe = (d) => (String(d).startsWith(PREFIXE) ? d.slice(PREFIXE.length) : null);
+  /** Les attaques des lecons : { cle du don: technique }. */
+  const LECONS = Object.freeze(Object.fromEntries(CLES.filter((c) => LISTE[c].attaque).map((c) => [don(c), GENS.technique(LISTE[c].attaque)]))), lecon = (d) => (Object.hasOwn(LECONS, d) ? LECONS[d] : null);
+  const DIRE = { ecus: (v) => `+${v} % de berrys gagnés`, xp: (v) => `+${v} % d'expérience`, tarif: (v) => `Les tournées coûtent ${v} % de moins` };
+  /** Ce que cela change, en clair. `raconter` met en mots les effets d'un combat, voir dons.js. */
+  function dire(cle, raconter) {
+    const { genre, effet } = lire(cle); if (genre === 'lecon') { const t = lecon(don(cle)); return `Nouvelle attaque : ${t.nom}, ${t.cout} élan. ${t.texte}`; }
+    return genre === 'equipage' ? Object.entries(effet).map(([k, v]) => DIRE[k](Math.round(v * 100)) + ', pour tout le bord.').join(' ') : raconter(effet);
+  }
+
+  const vaut = (x, genre, ms) => { const { cle, fin } = x || {}, l = lire(cle); return l && l.genre === genre && fin > ms && fin - ms <= Math.max(...DUREES) * HEURE ? { cle, fin } : null; };
+  /** Ce qu'il a en ce moment dans ce genre : { cle, fin }, ou null. */
+  const actif = (m, genre, ms = Date.now()) => vaut(((m && m.emplettes) || {})[genre], genre, ms);
+  /** Les dons que cela lui fait. sien : il a deja un passif a lui, celui qu'on achete ne compte pas. */
+  const dons = (m, sien = false, ms = Date.now()) => GENRES.filter((g) => g !== 'passif' || !sien).map((g) => actif(m, g, ms)).filter(Boolean).map((x) => don(x.cle));
+  /** Lui, avec cela pour tant d'heures. Ce qui remplissait deja cette place s'en va. */
+  function donner(m, cle, heures, ms = Date.now()) { const l = lire(cle); return l && GENRES.includes(l.genre) && DUREES.includes(heures) ? { ...m, emplettes: { ...m.emplettes, [l.genre]: { cle, fin: ms + heures * HEURE } } } : m; }
+  /** Ce qui vaut pour tout le bord en ce moment, ou null. */
+  const aubaine = (p, ms = Date.now()) => vaut(p && p.aubaine, 'equipage', ms);
+  const feter = (p, cle, heures, ms = Date.now()) => { const l = lire(cle); return l && l.genre === 'equipage' && DUREES.includes(heures) ? { ...p, aubaine: { cle, fin: ms + heures * HEURE } } : p; };
+  /** Ce que l'aubaine ajoute aux gains : « ecus », « xp » ou « tarif », voir navire.js. */
+  const somme = (p, effet) => { const la = aubaine(p); return (la && lire(la.cle).effet[effet]) || 0; };
+  /** « 23 h », « 40 min » : le temps qu'il reste a { cle, fin }. */
+  const temps = (x, ms = Date.now()) => { const n = x ? x.fin - ms : 0; return n <= 0 ? '' : n >= HEURE ? `${Math.floor(n / HEURE)} h` : `${Math.max(1, Math.floor(n / 6e4))} min`; };
+  /** Le temps qu'il reste a ce don chez lui. */
+  const reste = (m, d, ms = Date.now()) => { const l = lire(cleDe(d)), la = l && actif(m, l.genre, ms); return la && don(la.cle) === d ? temps(la, ms) : ''; };
+
+  return { HEURE, DUREES, GENRES, LISTE, CLES, LECONS, lire, lecon, dire, don, cleDe, actif, dons, donner, aubaine, feter, somme, temps, reste };
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
+if (typeof module !== 'undefined') module.exports = EMPLETTES;
+
+;
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR, EMPLETTES) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -5281,7 +5396,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
   const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
-  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR].flatMap((M) => M.CLES.map((cle) => { const { nom, effet } = M.lire(cle); return [M.don(cle), { nom, effet, texte: raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour
+  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR, EMPLETTES].flatMap((M) => M.CLES.map((cle) => { const { nom, effet = {}, genre } = M.lire(cle); return [M.don(cle), { nom, effet: genre === 'equipage' ? {} : effet, texte: M.dire ? M.dire(cle, raconter) : raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour ; et ce qu'on achete en ville, pour quelques combats
   const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || BIENFAITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
@@ -5302,13 +5417,15 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
     ...t, ...['portee', 'pousse', 'cout', 'vol', 'prime', 'attire', 'perce'].reduce((o, k) => ({ ...o, ...plus(t, a, k) }), {}), ...fois(t, a, 'puissance'), ...(a.etat ? { aussi: [...(t.aussi || []), a.etat] } : {}),
     ...joindre(t, a, 'siens', a.siens), ...joindre(t, a, 'si', { nom: a.nom, si: a.si, facteur: a.facteur }), ...(a.gratuite ? { gratuite: true } : {}), ...(a.efface ? { efface: true, ...(t.soin ? { purge: true } : {}) } : {}), ...(a.rend ? (t.soin ? { soin: t.soin + a.rend } : { rend: (t.rend || 0) + a.rend }) : {}),
   });
+  /** Les attaques apprises en ville, parmi ces dons : la cle du don est aussi celle de l'attaque. */
+  const lecons = (cles) => (cles || []).filter((c) => EMPLETTES.lecon(c));
   /** Attaques de `id` changees par ces dons : { cle: technique }. null si rien ne change, pour ne rien copier. Une attaque simple qui soigne ne pousse pas et ne pose rien : elle touche les siens. */
   function armer(id, cles) {
-    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee;
-    const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return null;
+    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee, apprises = Object.fromEntries(lecons(cles).map((c) => [c, EMPLETTES.lecon(c)]));
+    const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return Object.keys(apprises).length ? apprises : null;
     const gagnees = (cles || []).filter((c) => c.startsWith(`${id}@`)).map((c) => EVOLUTIONS.attaqueDe({ id, forme: c.slice(id.length + 1) })).filter(Boolean);
     const siennes = [...D.PERSOS[id].techniques, ...gagnees].map((cle, i) => { const t = (arts[i] || []).reduce(forger, D.TECHNIQUES[cle]); return [cle, t.soin && somme.soins !== 1 ? { ...t, soin: t.soin * somme.soins } : t]; });
-    return { ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple || base.secours ? { attaque: { ...base, ...(base.secours ? { soin: base.soin * somme.soins } : {}), ...(simple ? { aussi: somme.pose } : {}), ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
+    return { ...apprises, ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple || base.secours ? { attaque: { ...base, ...(base.secours ? { soin: base.soin * somme.soins } : {}), ...(simple ? { aussi: somme.pose } : {}), ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
   }
 
   // --- l'arbre d'un membre ----------------------------------------------------------------------
@@ -5322,8 +5439,10 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
   /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, du fruit qu'il a mange, de ses Hakis eveilles et de son cauchemar, tant qu'il dure. */
-  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m)];
-  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ haki, cauchemar })];
+  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m), ...EMPLETTES.dons(m, Boolean(passifDe(m)))];
+  /** Son passif a lui, ou null : la plupart des Recrues, Veterans et Elites n'en ont pas, et peuvent en acheter un pour un jour. */
+  function passifDe({ id, grade }) { return id ? POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade })) : null; }
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar, emplettes }) => [...[passifDe({ id, grade })].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ id, grade, haki, cauchemar, emplettes })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-7][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -5331,8 +5450,8 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, lecons, passifDe, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'));
 if (typeof module !== 'undefined') module.exports = DONS;
 
 ;
@@ -5848,7 +5967,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
-      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
+      vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m), ...DONS.lecons(cles)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
       traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
     };
@@ -7295,7 +7414,7 @@ if (typeof module !== 'undefined') module.exports = DRAPEAUX;
 
 ;
 // Renom de l'equipage et navire : la progression longue de la campagne. Fonctions pures.
-var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
+var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX, EMPLETTES) {
   'use strict';
 
   // Chaque rang ouvre quelque chose de concret.
@@ -7340,7 +7459,10 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
     // tons : les couleurs des gouttes que le navire laisse derriere lui sur la carte, l'une apres l'autre
     sillage: { ecume: { nom: 'Écume', tons: ['#f4fff8'], planches: 0 }, s_braise: { nom: 'Braise', tons: ['#ffd35a', '#ff9a3c', '#f0562e'], planches: 40 }, s_petales: { nom: 'Pétales', tons: ['#ffd9e6', '#ff9fc0', '#f3719f'], planches: 40 }, s_abysse: { nom: 'Abysse', tons: ['#9fe8ff', '#5a8cff', '#7a4be0'], planches: 60 },
       s_foudre: { nom: 'Foudre', tons: ['#fff6b0', '#ffe14a', '#b48cff'], rang: 'commandant' }, s_or: { nom: 'Or', tons: ['#fff3b8', '#ffd95e', '#d9962a'], rang: 'empereur' }, s_arc: { nom: 'Arc-en-ciel', tons: ['#ff6b5e', '#ffb23e', '#ffe75a', '#6fdc7a', '#5ab8ff', '#b07bff'], rang: 'roi' },
-      s_aurore: { nom: 'Aurore', tons: ['#c8fff0', '#5af0c0', '#4aa8ff'], voyage: 3 }, s_lave: { nom: 'Lave', tons: ['#fff0a0', '#ff7a2e', '#8a1c1c'], voyage: 6 }, s_etoiles: { nom: 'Voie lactée', tons: ['#ffffff', '#cfd8ff', '#8f7bff', '#ffd0f0'], voyage: 10 } },
+      s_aurore: { nom: 'Aurore', tons: ['#c8fff0', '#5af0c0', '#4aa8ff'], voyage: 3 }, s_lave: { nom: 'Lave', tons: ['#fff0a0', '#ff7a2e', '#8a1c1c'], voyage: 6 }, s_etoiles: { nom: 'Voie lactée', tons: ['#ffffff', '#cfd8ff', '#8f7bff', '#ffd0f0'], voyage: 10 },
+      s_vent: { nom: 'Rafale', tons: ['#f4fff8', '#a8f4d8', '#4cc49c'], ville: 'lanterne', texte: 'Une rafale verte qui pousse ton navire, toujours dans le bon sens.' }, s_dune: { nom: 'Dunes', tons: ['#fff4c8', '#f0c868', '#c08c38'], ville: 'sablier', texte: 'Du sable fin d\'Alabasta. En pleine mer, oui.' }, s_canal: { nom: 'Eau des canaux', tons: ['#f0fcff', '#7cd0f8', '#2c7cc8'], ville: 'serre', texte: 'L\'eau claire de Water Seven, en tonneau. Elle ne se mélange pas.' },
+      s_bulles: { nom: 'Chapelet de bulles', tons: ['#ffffff', '#b8f4f0', '#8cc8f0', '#ffd0e8'], ville: 'ambrelune', texte: 'Un vernisseur de Sabaody en a trop mis sous la coque.' }, s_corail: { nom: 'Corail', tons: ['#fff0e8', '#ff9c84', '#e8547c'], ville: 'miroirs', texte: 'De la poudre de corail, offerte par la mer d\'en bas.' }, s_confettis: { nom: 'Confettis', tons: ['#ffd034', '#e83c2c', '#4c9c4c', '#f8f0dc'], ville: 'marche', texte: 'Ceux des arènes de Dressrosa, les soirs de victoire.' },
+      s_sucre: { nom: 'Sucre glace', tons: ['#fff8fc', '#ff9cc4', '#8cd4f8', '#fff0a0'], ville: 'fonderie', texte: 'Les poissons te suivent. Ils ont pris l\'habitude.' }, s_sakura: { nom: 'Mille cerisiers', tons: ['#fff4f8', '#ffc4dc', '#f084ac', '#c84c80'], ville: 'quilles', texte: 'Tout un printemps de Wano, semé derrière toi.' }, s_rune: { nom: 'Feu de géant', tons: ['#fff0b0', '#ffb040', '#e06c1c', '#6c2c1c'], ville: 'col', texte: 'La braise des grands feux d\'Elbaf. L\'eau ne l\'éteint pas.' } },
   };
   // Emblemes de voile : grilles de 9 cases sur 9, dessinees pour le jeu.
   const EMBLEMES = {
@@ -7409,10 +7531,10 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
   /** Le meilleur rang tenu a la fin d'une saison du classe, voir classe.js. -1 : aucun. */
   const souvenir = (p) => (p.classe && Array.isArray(p.classe.souvenirs) ? p.classe.souvenirs : []).reduce((m, s) => (s && Number.isInteger(s.rang) ? Math.max(m, s.rang) : m), -1);
   /** Vrai si le joueur a deja ce choix : gratuit, paye, pris a un amiral, ou gagne au classe. */
-  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; if (o.drapeau) return DRAPEAUX.eus(p).includes(cle); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
+  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.ville) return ((p.livree || {}).prises || []).includes(cle); if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; if (o.drapeau) return DRAPEAUX.eus(p).includes(cle); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
   /** Choisit une couleur, un embleme ou un sillage. Le premier choix se paie, les suivants sont libres. */
   function peindre(p, genre, cle) {
-    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || o.drapeau || (p.planches || 0) < o.planches)) return p;
+    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || o.drapeau || o.ville || (p.planches || 0) < o.planches)) return p;
     return { ...p, planches: (p.planches || 0) - (neuf ? o.planches : 0), livree: { ...livree(p), prises: neuf ? [...prises, cle] : prises, [genre]: cle } };
   }
   const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && (l.sillage === undefined || Object.hasOwn(LIVREES.sillage, l.sillage)) && Array.isArray(l.prises));
@@ -7423,7 +7545,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
 
   /** Bonus de combat donnes par le navire : ce qu'il est, ses salles, ceux qui les tiennent, ses pieces. */
   const faveurs = (p) => FLOTTE.joindre(p, BORD.joindre(p, { ...R.FAVEURS, pv: 1 + valeur(p, 'coque'), atk: 1 + valeur(p, 'forge'), bordee: valeur(p, 'canons'), elan: valeur(p, 'cuisine'), vit: valeur(p, 'vigie'), regen: valeur(p, 'infirmerie') }));
-  const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet); // les pieces, et le navire lui-meme
+  const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet) + EMPLETTES.somme(p, effet); // les pieces, le navire lui-meme, et ce qu'on a offert au bord en ville
   const attrait = (p) => valeur(p, 'proue') + somme(p, 'attrait'); // part de Legendes en plus a la taverne
   const partEcus = (p) => 1 + valeur(p, 'cale') + somme(p, 'ecus'), partXp = (p) => 1 + valeur(p, 'cartes') + somme(p, 'xp');
   const partReserve = (p) => valeur(p, 'hamacs') || AMELIORATIONS.hamacs.socle;
@@ -7433,7 +7555,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
   const valide = (n) => n === undefined || (!!n && typeof n === 'object' && Object.entries(n).every(([k, v]) => Object.hasOwn(NEUF, k) && Number.isInteger(v) && v >= 0 && v <= niveaux(k)));
 
   return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, vaut, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'));
 if (typeof module !== 'undefined') module.exports = NAVIRE;
 
 ;
@@ -8510,7 +8632,11 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
   /** Son titre, sur l'affiche du joueur : « La Lame de Zoro ». */
   const titre = (id) => { const { nom, style } = D.PERSOS[id]; return `${NOMS[style]} ${VOYELLES.test(nom) ? 'd\'' : 'de '}${nom}`; };
   /** Les couleurs dont il peut s'entourer, une fois le deuxieme defi reussi. */
-  const COULEURS = { or: { nom: 'Or', teinte: '#ffcf4a' }, azur: { nom: 'Azur', teinte: '#55c8ff' }, ecarlate: { nom: 'Écarlate', teinte: '#ff5a4a' }, jade: { nom: 'Jade', teinte: '#4fe08c' }, pourpre: { nom: 'Pourpre', teinte: '#c07bff' }, neige: { nom: 'Neige', teinte: '#f4fbff' }, ombre: { nom: 'Ombre', teinte: '#5a3be8', ou: 'Thriller Bark' } }; // ou : le donjon qui la donne, au lieu du defi (ombres.js)
+  const COULEURS = { or: { nom: 'Or', teinte: '#ffcf4a' }, azur: { nom: 'Azur', teinte: '#55c8ff' }, ecarlate: { nom: 'Écarlate', teinte: '#ff5a4a' }, jade: { nom: 'Jade', teinte: '#4fe08c' }, pourpre: { nom: 'Pourpre', teinte: '#c07bff' }, neige: { nom: 'Neige', teinte: '#f4fbff' }, ombre: { nom: 'Ombre', teinte: '#5a3be8', ou: 'Thriller Bark' },
+    vent: { nom: 'Vent vert', teinte: '#5fe0b4', ville: 'lanterne', texte: 'Le grand vent qui a soufflé sur Loguetown, un jour d\'orage. On n\'a jamais su d\'où il venait.' }, sable: { nom: 'Tempête de sable', teinte: '#f0c060', ville: 'sablier', texte: 'Le désert d\'Alabasta, qui tourne sans jamais retomber.' }, embruns: { nom: 'Embruns', teinte: '#58b8f0', ville: 'serre', texte: 'L\'eau de la grande fontaine de Water Seven, qui refuse de redescendre.' },
+    bulles: { nom: 'Bulles', teinte: '#c4f0e8', ville: 'ambrelune', texte: 'Elles montent des racines de Sabaody. Celles-ci te suivent.' }, poissons: { nom: 'Petits poissons', teinte: '#ff9880', ville: 'miroirs', texte: 'Un banc de l\'île des hommes-poissons. Ils t\'ont pris pour un corail.' }, tournesols: { nom: 'Tournesols', teinte: '#ffd034', ville: 'marche', texte: 'Les champs de Dressrosa, un jour de grand vent.' },
+    bonbons: { nom: 'Pluie de bonbons', teinte: '#ff78b0', ville: 'fonderie', texte: 'Il pleut du sucre sur Whole Cake. Pas partout : seulement sur toi.' }, cerisiers: { nom: 'Cerisiers', teinte: '#ffb4d4', ville: 'quilles', texte: 'Les pétales de la capitale des Fleurs. Au pays de Wano, on dit qu\'ils portent chance.' }, runes: { nom: 'Runes', teinte: '#ffb040', ville: 'col', texte: 'Des lettres de géants. Personne n\'ose te dire ce qu\'elles racontent.' } }; // ou : le donjon qui la donne, au lieu du defi (ombres.js)
+  // ou : le donjon qui la donne, au lieu du defi (ombres.js) ; ville : la grande ville qui la vend, pour tout l'equipage (boutiques.js)
   const AUCUNE = 'aucune'; // il a enleve l'aura qu'il portait d'office
   /** Celui qu'il doit battre : son rival dans l'histoire, ou null ; alors, n'importe quel grand nom. */
   const rivalDe = (id) => { const r = HISTOIRE.RENCONTRES.find((x) => (x[0] === id && D.jouable(x[1])) || (x[1] === id && D.jouable(x[0]))); return r ? (r[0] === id ? r[1] : r[0]) : null; };
@@ -8527,7 +8653,7 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
     ].map((d) => ({ ...d, reussi: d.fait >= d.but }));
   }
   /** A-t-il gagne cette couleur ? Celle des ombres revient a ceux qui sont alles au bout, seuls, a Thriller Bark. */
-  const teint = (p, m, couleur) => (COULEURS[couleur].ou ? ((((p.series || {}).ombres) || {}).finis || []).includes(m.id) : reussi(p, m, 'couleur'));
+  const teint = (p, m, couleur) => (COULEURS[couleur].ville ? Array.isArray(p.auras) && p.auras.includes(couleur) : COULEURS[couleur].ou ? ((((p.series || {}).ombres) || {}).finis || []).includes(m.id) : reussi(p, m, 'couleur'));
   const reussi = (p, m, cle) => defis(p, m).find((d) => d.cle === cle).reussi;
   /** Un combat gagne compte pour tous ceux qui s'y sont battus. Renvoie { exploits, neufs: [{ id, cle }] } ; avant, apres : l'equipage, pour les techniques. x : comme dans contrats.js. */
   function suivre(p, apres, x) {
@@ -8541,6 +8667,8 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
     const m = p.equipage.find((x) => x.id === id); if (!m) return { couleur: null, pose: false }; const e = brut(p, id), pose = e.pose && e.r; if (e.couleur === AUCUNE) return { couleur: null, pose };
     return { couleur: e.couleur && teint(p, m, e.couleur) ? e.couleur : teint(p, m, 'ombre') ? 'ombre' : null, pose };
   }
+  /** La teinte de son aura animee, Ombre ou celle d'une grande ville ; null s'il n'en porte pas. */
+  const aura = (p, id) => { const c = COULEURS[tenue(p, id).couleur]; return c && (c.ou || c.ville) ? c.teinte : null; };
   /** Change sa tenue. La meme partie si ce n'est pas encore gagne. */
   function porter(p, id, { couleur, pose }) {
     const m = p.equipage.find((x) => x.id === id), e = brut(p, id); if (!m) return p; const c = couleur !== undefined && (couleur === null || (Object.hasOwn(COULEURS, couleur) && teint(p, m, couleur))), q = pose !== undefined && (!pose || e.r); if (!c && !q) return p;
@@ -8553,7 +8681,7 @@ var EXPLOITS = (function (D, R, HISTOIRE) {
   /** Combien de defis sont reussis, sur combien : { faits, total }. */
   const bilan = (p) => p.equipage.reduce((s, m) => ({ faits: s.faits + defis(p, m).filter((d) => d.reussi).length, total: s.total + 3 }), { faits: 0, total: 0 });
 
-  return { VICTOIRES, COUPS, COULEURS, titre, rivalDe, defis, suivre, teint, tenue, porter, titres, lireTitre, teinte, bilan };
+  return { VICTOIRES, COUPS, COULEURS, titre, rivalDe, defis, suivre, teint, tenue, aura, porter, titres, lireTitre, teinte, bilan };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof HISTOIRE !== 'undefined' ? HISTOIRE : require('./histoire.js'));
 if (typeof module !== 'undefined') module.exports = EXPLOITS;
 
@@ -8600,7 +8728,7 @@ if (typeof module !== 'undefined') module.exports = ETOILES;
 
 ;
 // Partie en cours : equipage, ecus, iles ouvertes, recrutement, sauvegarde. Fonctions pures sauf la sauvegarde.
-var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES, HAKI_EVEILLE) {
+var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PRIME, RIVAUX, FLOTTE, FRUITIER, HAKI, CHASSES, EXPLOITS, ETOILES, DRAPEAUX, PHASES, HAKI_EVEILLE, EMPLETTES) {
   'use strict';
 
   const CLE = 'localgameop.partie.v1', FIL = 1; // FIL : partie ou la suite de l'archipel s'ouvre avec l'histoire
@@ -8988,9 +9116,10 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     const q = { ...p, contrats, ecus: p.ecus + somme('ecus'), planches: (p.planches || 0) + somme('planches'), ...(jour ? { chasses: jour.chasses } : {}), ...(siens ? { exploits: siens.exploits } : {}) }; return { partie: somme('pieces') || somme('offertes') ? gagnerPieces(offrir(q, somme('offertes')), somme('pieces')) : q, payes };
   }
   /** Les attaques reussies pendant le combat font progresser leur maitrise. Renvoie { equipage, maitrises: [{ id, cle, rang }] }. */
-  function pratiquer(equipage, etat) {
-    if (!etat || !etat.usages) return { equipage, maitrises: [] };
-    const suivis = equipage.map((m) => (etat.usages[m.id] ? { m, ...MAITRISE.ajouter(m.maitrise, etat.usages[m.id]) } : { m, compte: null, gagnes: [] }));
+  function pratiquer(tous, etat) {
+    if (!etat || !etat.usages) return { equipage: tous, maitrises: [] };
+    const siens = (usages) => Object.fromEntries(Object.entries(usages).filter(([cle]) => !EMPLETTES.lecon(cle))); // une attaque pretee pour un jour ne se maitrise pas
+    const suivis = tous.map((m) => (etat.usages[m.id] ? { m, ...MAITRISE.ajouter(m.maitrise, siens(etat.usages[m.id])) } : { m, compte: null, gagnes: [] }));
     return { equipage: suivis.map(({ m, compte }) => (compte ? { ...m, maitrise: compte } : m)), maitrises: suivis.flatMap(({ m, gagnes }) => gagnes.map((g) => ({ id: m.id, ...g }))) };
   }
   const faitsDe = (etat, ennemis) => ({ gagne: true, etat, champions: champions(ennemis), sansPerte: etat.unites.every((u) => u.camp !== 'joueur' || u.pv > 0) });
@@ -9116,7 +9245,7 @@ var PARTIE = (function (D, R, N, C, DONS, MAITRISE, ARENES, EVOLUTIONS, SAGA, PR
     CLE, rayonne, permise, double, direDouble, auBout, suitEquipe, niveauRetour, repere, passeAuNouveauMonde, situer, retenir, surSauver, lire, membreValide, placeValide, TAILLE_EQUIPE, COMPTOIR, EVEIL_MAX, OFFERTES, offrir, accueillir, imageDe, PIECES, CADEAUX, PIECES_ILE, gagnerPieces, prochaineEvolution, evoluer, montrerForme, direHaki, MURS, VIFS, BANDES, RUDESSE, rudesse, ALERTE, alerte, partAlerte, furie, partPaie, revientSeul, REPUTATION, reputation, cransContre, partReputation, PATIENCE, faiblesse, faiblit, faiblesseMax, suivreContrats, rangRenom: N.rang, NIVEAU_MAX, COURBE, HORIZON, ECHELLE, surEchelle, lireLigne, TOURNEE, valeur, auPrix, horizon, attendu, auNouveauMonde, hakiDe, hakiAuLarge, NOUVEAU_MONDE, LA_BAS, AGUERRIS, aguerrir, partHorizon, xpPour, prixEntrainement, nouvelle, possede, membre, combattant, combatDe, vaguesDe, champions, marquer, SUIVI, niveauSuivi, PALIERS, niveauRevanche, primeRevanche, chefSuivant, etoile, baremeEtoiles, palierA, palier, palierAuLarge, motDeRevanche, auPalier, ARDEUR, vigueurDe, ile, connues, ennemisDe, arbreDe, talentsLibres, choisirTalent, promotion, promouvoir, promouvable, rangOuvert, gradeAttendu, escarmouche, trouver, revanche, perdre, apprendre, engager, moderniser, primeDefi, defisDe, defisTenus, niveauMoyen, croises,
     entrainer, basculerEquipe, remplacer, deposer, mener, placesDe, placer, reformer, victoire, valide, sauver, charger,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof CONTRATS !== 'undefined' ? CONTRATS : require('./contrats.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof HAKI !== 'undefined' ? HAKI : require('./haki.js'), typeof CHASSES !== 'undefined' ? CHASSES : require('./chasses.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'));
 if (typeof module !== 'undefined') module.exports = PARTIE;
 
 ;
@@ -9261,10 +9390,12 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   /** Ce que pese ton camp, de 0 a 1 : 0,5, les deux se valent. */
   function balance(p) { const eux = face(p).gens; if (!eux.length) return 1; const a = force(nous(p)), b = force(eux) * juste(p, eux) * FORCES[lire(p).force].plus; return a / (a + b); }
   const pret = (p) => face(p).gens.length > 0;
+  /** Le numero du combat : il change a chaque combat, et le terrain et le lieu avec lui. */
+  const numero = (p) => { const { tirage, bilan } = lire(p); return tirage + bilan.gagnes + bilan.perdus; };
   /** De quoi lancer COMBAT, ou null s'il n'y a personne en face. */
   function combat(p) {
-    const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran, tirage, bilan } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
-    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[(tirage + bilan.gagnes + bilan.perdus) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
+    const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
+    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
   }
   /** Un combat de plus au tableau. Joue en Auto, il ne compte pas : personne ne s'est entraine. */
   function noter(p, issue, auto = false) {
@@ -9272,7 +9403,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
     return ranger(p, { bilan: { gagnes: b.gagnes + (gagne ? 1 : 0), perdus: b.perdus + (gagne ? 0 : 1), serie, record: Math.max(b.record, serie) } });
   }
 
-  return { GENRES, FORCES, CAMPS, TERRAINS, BANDES, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, combat, noter };
+  return { GENRES, FORCES, CAMPS, TERRAINS, BANDES, lire, regler, suivant, poser, oter, basculer, monter, rivaux, bandesAu, face, balance, pret, numero, combat, noter };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'));
 if (typeof module !== 'undefined') module.exports = ENTRAINEMENT;
 
@@ -10213,7 +10344,7 @@ var PLANS = (function (R) {
       if (legende[c] && legende[c].meuble) { meubles.push({ ...legende[c], x, y }); return; } if (!legende[c] && !GENRES[c]) return;
       compte[c] = (compte[c] || 0) + 1; objets.push({ ...nommer(c, compte[c], legende, rencontres), x, y });
     }));
-    objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...(q.si ? { si: q.si } : {}), ...(q.note ? { note: q.note } : {}) }))); batiments.filter((b) => b.porte !== undefined).forEach((b) => objets.push(porteDe(b)));
+    objets.push(...choses); passages.forEach((q) => casesDe(q).forEach((c, i) => objets.push({ lettre: 'passage', genre: 'passage', cle: q.cle + (i ? i + 1 : ''), ...c, vers: q.vers, sens: q.sens || null, ...(q.si ? { si: q.si } : {}), ...(q.note ? { note: q.note } : {}) }))); batiments.filter((b) => b.porte !== undefined && !b.muette).forEach((b) => objets.push(porteDe(b)));
     // seuil : la colonne d'un portail par ou l'on passe.
     const pleins = new Set([...meubles.filter((m) => !m.plat && !m.creux).flatMap((m) => casesDe({ ...m, l: m.l, h: m.p }).filter((c) => m.seuil === undefined || c.x !== m.x + m.seuil)), ...choses.filter((o) => grand(o) && !o.plat).flatMap((o) => casesDe({ ...o, h: o.p })), ...batiments.flatMap((b) => casesDe({ x: b.x, y: b.y, l: b.l, h: b.p }))].map((c) => cle(c.x, c.y)));
     const depart = departDe(plan, objets); if (accueil) objets.push({ lettre: 'repere', genre: 'repere', cle: accueil, ...depart }); // la scene qui se joue toute seule en arrivant
@@ -10492,13 +10623,15 @@ var DESSIN = (function (R) {
     partout(F, (x, y) => { if (signe(x, y) === '~' && !F.creuse.has(`${x},${y}`) && !F.pris(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => signe(x + i, y + j) !== '~')) F.g[y][x] = '.'; }); // une flaque d'une case, oubliee entre deux terres
     const sabler = []; partout(F, (x, y) => { if ('",;:Tm'.includes(signe(x, y)) && !F.r[y][x] && touche(x, y, '~') && !touche(x, y, '=')) sabler.push([x, y]); }); sabler.forEach(([x, y]) => { F.g[y][x] = '.'; });
   }
+  /** Une ville continue au-dela du plan : le bord prend le sol et la hauteur de la case d'a cote. */
+  function deborder(F) { const copier = (x, y, u, v) => { F.g[y][x] = '/<>'.includes(F.g[v][u]) ? '_' : F.g[v][u]; F.r[y][x] = F.r[v][u]; }; for (let y = 1; y < F.h - 1; y++) { copier(0, y, 1, y); copier(F.l - 1, y, F.l - 2, y); } for (let x = 0; x < F.l; x++) { copier(x, 0, x, 1); copier(x, F.h - 1, x, F.h - 2); } }
   /** { plan, relief } de l'ile : des lignes de meme longueur. fond : ce qui entoure le lieu, la mer ou la falaise (^) ; on y taille alors une clairiere. */
   function tracer({ taille: [l, h], graine = 1, traits, poses = {}, choses = [], meubles = [], fond = '~' }) {
     const occupes = [...Object.entries(poses).flatMap(([c, p]) => places(p).map(([x, y]) => ({ c, x, y }))), ...[...choses, ...meubles].flatMap((o) => Array.from({ length: (o.l || 1) * (o.p || 1) }, (_, i) => ({ c: o.cle || o.meuble, x: o.x + i % (o.l || 1), y: o.y + Math.floor(i / (o.l || 1)) })))], prises = new Set(occupes.flatMap(({ x, y }) => AUTOUR.map(([i, j]) => `${x + i},${y + j}`)));
     const hors = occupes.find(({ x, y }) => !(x >= 0 && y >= 0 && x < l && y < h)); if (hors) throw new Error(`Objet hors du plan : ${hors.c} en ${hors.x},${hors.y}`);
     const vues = [...objets(poses), ...choses];
     const F = { g: Array.from({ length: h }, () => Array(l).fill(fond)), r: Array.from({ length: h }, () => Array(l).fill(0)), l, h, creuse: new Set(), des: hasard(graine), garde: (x, y) => prises.has(`${x},${y}`), pris: (x, y) => occupes.some((o) => o.x === x && o.y === y), vue: new Set(vues.flatMap(({ x, y }) => [-1, 0, 1].flatMap((i) => [1, 2, 3].map((j) => `${x + i},${y + j}`)))) };
-    traits.forEach(([genre, ...n]) => { if (!Object.hasOwn(TRAITS, genre)) throw new Error('Trait inconnu : ' + genre); TRAITS[genre](F, ...n); }); adoucir(F); return { plan: F.g.map((q) => q.join('')), relief: F.r.map((q) => q.join('')) };
+    traits.forEach(([genre, ...n]) => { if (!Object.hasOwn(TRAITS, genre)) throw new Error('Trait inconnu : ' + genre); TRAITS[genre](F, ...n); }); adoucir(F); if (!'~^'.includes(fond)) deborder(F); return { plan: F.g.map((q) => q.join('')), relief: F.r.map((q) => q.join('')) };
   }
   /** Les objets communs, dans l'ordre des lettres : [{ cle, genre, x, y }]. */
   const objets = (poses = {}) => Object.entries(poses).flatMap(([c, p]) => places(p).map(([x, y], i) => ({ lettre: c, ...OBJETS[c], cle: c + (i + 1), x, y })));
@@ -10559,4 +10692,880 @@ var CACHETTES = (function () {
   return { FAMILLES, ECRINS, familleDe, enclosDe, batir, ecrinDe, mettreEnScene, masque };
 })();
 if (typeof module !== 'undefined') module.exports = CACHETTES;
+
+;
+// Ce qui se fait d'un geste sur les iles : prendre le panier, sonner la cloche, attraper la fee. Regles pures ; js/arbitre.js les suit pendant la marche.
+// Jusqu'au 30 decembre 2026, c'etaient des mini-jeux (viser, glisser, pousser, courir contre la montre). Le joueur les a fait enlever : « c'est chiant a mourir ». On touche la chose, l'histoire avance, rien ne se rate.
+// d : la description, dans les donnees de l'ile. Son `genre` dit ce qu'elle montre avant et apres. faite : vrai une fois le geste fait.
+var EPREUVES = (function () {
+  'use strict';
+
+  const but = (d) => [d.but], depart = (d) => [d.depart];
+  /** Les choses a toucher, par genre : une seule suffit. */
+  const GESTES = {
+    recit: () => [], gibier: () => [], // le dialogue s'en charge ; une bete s'attrape en allant a elle
+    ordre: (d) => d.suite, brume: (d) => d.cloches, lampes: (d) => d.lampes, fouilles: (d) => [d.vrai], miroirs: (d) => [d.but, ...Object.keys(d.depart)],
+    glace: but, ponts: but, souffles: but, guet: but, sommeil: but, frappe: depart, course: depart, sauvetage: depart,
+    caisses: (d, lue) => lue.objets.filter((o) => o.jeu === 'caisse').map((o) => o.cle),
+  };
+  function gestes(d, lue) { if (!Object.hasOwn(GESTES, d.genre)) throw new Error('Epreuve inconnue : ' + d.genre); return GESTES[d.genre](d, lue); }
+  /** Toucher cet objet suffit-il ? */
+  const geste = (d, o, lue) => gestes(d, lue).includes(o.cle);
+  /** La bete attend sur son perchoir : { x, y }, ou null si ce n'est pas une bete qu'on cherche. */
+  const bete = (d) => (d.genre === 'gibier' ? { x: d.perchoirs[0][0], y: d.perchoirs[0][1] } : null);
+  /** Ou aller : la bete, ou la premiere chose a toucher ; null pour un recit. */
+  const cible = (d, lue) => bete(d) || lue.objets.find((o) => o.cle === gestes(d, lue)[0]) || null;
+  /** Ceux qui sont la tant que ce n'est pas fait : la bete, ou les gens a prevenir. */
+  const presents = (d) => (d.genre === 'gibier' ? [{ cle: 'bete', id: d.bete, ...bete(d) }] : d.genre === 'sauvetage' ? d.gens.map(({ cle, id, x, y }) => ({ cle, id, x, y })) : []);
+  /** Un tas qui ne cache rien : on ne le montre pas. */
+  const leurre = (d, o) => d.genre === 'fouilles' && o.cle !== d.vrai && d.tas.includes(o.cle);
+
+  const allumer = (d, faite, o) => ({ allume: faite && gestes(d).includes(o.cle) }), emporter = (cle) => (d, faite, o) => ({ ouvert: faite && o.cle === d[cle] });
+  const ASPECTS = {
+    ordre: allumer, brume: allumer, lampes: (d, faite, o) => ({ allume: faite ? !d.eteindre && d.lampes.includes(o.cle) : d.depart.includes(o.cle) }),
+    miroirs: (d, faite, o) => (o.jeu === 'miroir' ? { angle: d.depart[o.cle] } : { allume: faite && o.cle === d.but }), ponts: (d, faite, o) => (o.jeu === 'travee' ? { allume: true, ouvert: true } : {}),
+    fouilles: emporter('vrai'), frappe: emporter('depart'), glace: emporter('but'), souffles: emporter('but'), guet: emporter('but'), sommeil: emporter('but'),
+  };
+  /** Ce qu'elle montre d'un objet : { allume, ouvert, angle }. */
+  const aspect = (d, faite, o) => (ASPECTS[d.genre] ? ASPECTS[d.genre](d, faite, o) : {});
+
+  /** Le plan tel qu'elle le change : les ponts sont ouverts, et les caisses vont a leur place une fois le geste fait. Le meme plan si rien ne bouge. */
+  function deplacer(d, faite, lue) {
+    if (d.genre === 'ponts') return { ...lue, objets: lue.objets.map((o) => (o.jeu === 'travee' ? { ...o, plat: true, pont: true } : o)) };
+    if (d.genre !== 'caisses' || !faite) return lue;
+    const rang = gestes(d, lue); return { ...lue, objets: lue.objets.map((o) => { const place = d.cibles[rang.indexOf(o.cle)]; return place ? { ...o, x: place[0], y: place[1] } : o; }) };
+  }
+
+  return { GENRES: Object.keys(GESTES), geste, bete, cible, presents, leurre, aspect, deplacer };
+})();
+if (typeof module !== 'undefined') module.exports = EPREUVES;
+
+;
+// Les casse-tete des quetes secondaires : on reflechit, rien ne presse, rien ne se perd. Jamais dans l'histoire principale (demande du joueur, 31 decembre 2026). Regles pures ; js/arbitre.js les suit pendant la marche, js/iles/casse_tetes.js les decrit ile par ile.
+// d : la description. e : ou l'on en est, garde dans la partie. lue : le plan de l'ile ; passe(a, b) : va-t-on d'une case a sa voisine ?
+// Un geste ou un pas renvoie { e, gagne, rate, mot, renvoi, demande } : renvoi, la case ou l'on est ramene ; demande, une question { titre, texte, choix: [{ nom, action }] } avant d'agir.
+// damier : { x, y, cases: ['..', '..'] }, un plateau dessine au sol, une lettre par case ; un espace n'en fait pas partie.
+var ENIGMES = (function () {
+  'use strict';
+
+  const SENS = { e: [1, 0], o: [-1, 0], n: [0, -1], s: [0, 1] }, VOISINES = Object.values(SENS), LONGUEUR = 90;
+  const cle = (x, y) => x + ',' + y, ecart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), basculer = (l, k) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]), memes = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+  const objet = (lue, k) => lue.objets.find((o) => o.cle === k), sur = (l, x, y) => l.some(([a, b]) => a === x && b === y), dans = ([x0, y0, l, h], { x, y }) => x >= x0 && x < x0 + l && y >= y0 && y < y0 + h;
+  const abri = (d) => ({ x: d.abri[0], y: d.abri[1] }), nombre = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  /** La lettre du damier sous la case, ou null. */
+  const lettre = ({ damier: { x, y, cases } }, c) => { const v = (cases[c.y - y] || '')[c.x - x]; return v && v !== ' ' ? v : null; };
+  const surDamier = (d) => d.damier.cases.flatMap((ligne, b) => [...ligne].map((v, a) => ({ x: d.damier.x + a, y: d.damier.y + b, v })).filter((c) => c.v !== ' '));
+  /** Prendre le but suffit ; il n'est plus la quand c'est fait. */
+  const PRIS = { pris: true }, emporter = (d, e, o) => (o.cle === d.but && e.pris ? { ouvert: true } : {}), prendre = (d, e, k) => (k === d.but ? { e: PRIS, gagne: true } : { e });
+
+  // --- lumiere, regards, glace ---------------------------------------------------------------
+  /** { cases: [{ x, y, dx, dy }], arrive } : le trajet du rayon. Un miroir a 0 penche comme « / », a 1 comme « \ ». */
+  function rayon(d, e, lue) {
+    let [x, y, dx, dy] = d.source; const cases = [];
+    for (let k = 0; k < LONGUEUR; k++) {
+      const c = (lue.plan[y] || '')[x]; if (!c || '#^Tm%'.includes(c)) break; const o = lue.objets.find((q) => q.x === x && q.y === y); cases.push({ x, y, dx, dy });
+      if (o && o.cle === d.but) return { cases, arrive: true };
+      if (o && o.jeu === 'miroir') [dx, dy] = e.tour[o.cle] ? [dy, dx] : [-dy, -dx]; else if ((o && k && !o.plat && !['bande', 'cachette'].includes(o.genre)) || lue.pleins.has(cle(x, y))) break;
+      x += dx; y += dy;
+    }
+    return { cases, arrive: false };
+  }
+  const reponses = new Map(); // d -> les miroirs tournes comme il faut, cherches une seule fois
+  /** Les miroirs de la solution la plus courte. */
+  function eclairer(d, lue) {
+    if (reponses.has(d)) return reponses.get(d); const noms = Object.keys(d.depart); let mieux = null;
+    for (let n = 0; n < 2 ** noms.length; n++) { const tour = Object.fromEntries(noms.map((k, i) => [k, d.depart[k] ^ (n >> i & 1)])), coups = n.toString(2).split('1').length; if ((!mieux || coups < mieux.coups) && rayon(d, { tour }, lue).arrive) mieux = { tour, coups }; }
+    reponses.set(d, mieux ? mieux.tour : d.depart); return reponses.get(d);
+  }
+  /** Les cases que voit un garde tourne vers `sens`, dans la cour. Un mur, un arbre ou un gros objet cache ce qu'il y a derriere. */
+  function champ(d, lue, g, sens) {
+    const [dx, dy] = SENS[sens], vues = [], clair = (x, y) => { const c = (lue.plan[y] || '')[x]; return Boolean(c) && !'#^Tm%~'.includes(c) && !lue.pleins.has(cle(x, y)); };
+    for (const cote of [0, 1, -1]) for (let n = 1; n <= d.portee; n++) { if (Math.abs(cote) > Math.floor(n / 2)) continue; const x = g.x + dx * n + dy * cote, y = g.y + dy * n + dx * cote; if (!clair(x, y) || (cote && !clair(g.x + dx * n, g.y + dy * n))) break; if (dans(d.cour, { x, y })) vues.push({ x, y }); }
+    return vues;
+  }
+  const regard = (g, tour) => g.regards[tour % g.regards.length], vus = (d, lue, tour) => d.gardes.flatMap((g) => champ(d, lue, g, regard(g, tour)));
+  const surGlace = (d, lue, c) => (lue.plan[c.y] || '')[c.x] === '*';
+  /** Ou l'on s'arrete en partant de `de` vers `sens` : au premier obstacle, ou des que le sol accroche. */
+  function glisser(d, lue, passe, de, [dx, dy]) { let c = de; for (let k = 0; k < LONGUEUR; k++) { const n = { x: c.x + dx, y: c.y + dy }; if (k && !surGlace(d, lue, c)) return c; if (!passe(c, n)) return c; c = n; } return c; }
+
+  const CHALEUR = [[2.3, 'Rien, mais ça brûle : c\'est juste à côté !'], [4.2, 'Rien. Le sol est chaud, tu approches.'], [7, 'Rien. À peine tiède.'], [11, 'Rien. C\'est plutôt froid par ici.'], [Infinity, 'Rien. Glacial, même.']];
+  const FLECHES = { '>': 'e', '<': 'o', '^': 'n', v: 's' };
+
+  const GENRES = {
+    // toucher des choses dans le bon ordre. suite : cles ; dits : ce que chacune repond
+    ordre: {
+      debut: () => ({ faits: [] }), fini: (d) => ({ faits: d.suite }), gestes: (d) => d.suite, compte: (d, e) => `${e.faits.length} sur ${d.suite.length}`, aspect: (d, e, o) => ({ allume: e.faits.includes(o.cle) }),
+      toucher(d, e, k) { const juste = k === d.suite[e.faits.length], faits = juste ? [...e.faits, k] : k === d.suite[0] ? [k] : [], perdu = !juste && e.faits.length > 0, dit = (d.dits || {})[k]; return { e: { faits }, rate: !juste, gagne: faits.length === d.suite.length, mot: [dit, perdu ? d.rate : dit ? '' : juste ? '' : d.rate].filter(Boolean).join(' ') }; },
+    },
+    // tout allumer ; chaque lampe entraine ses voisines. liens : { lampe: [celles qui changent] }, depart : allumees au debut
+    lampes: {
+      debut: (d) => ({ on: d.depart }), fini: (d) => ({ on: Object.keys(d.liens) }), gestes: (d) => Object.keys(d.liens), compte: (d, e) => `${e.on.length} sur ${Object.keys(d.liens).length}`, aspect: (d, e, o) => ({ allume: e.on.includes(o.cle) }),
+      toucher(d, e, k) { const on = d.liens[k].reduce(basculer, e.on); return { e: { on }, gagne: memes(on, Object.keys(d.liens)) }; },
+    },
+    // pousser des caisses sur des marques. cibles : [[x, y], ...] ; limite : [x, y, l, h], la cour d'ou elles ne sortent pas ; remise : ce qui remet tout en place
+    caisses: {
+      debut: (d, lue) => ({ en: Object.fromEntries(lue.objets.filter((o) => o.jeu === 'caisse').map((o) => [o.cle, [o.x, o.y]])) }), fini: (d, lue) => ({ en: Object.fromEntries(lue.objets.filter((o) => o.jeu === 'caisse').map((o, i) => [o.cle, d.cibles[i]])) }),
+      gestes: (d, lue) => [d.remise, ...lue.objets.filter((o) => o.jeu === 'caisse').map((o) => o.cle)], compte: (d, e) => `${d.cibles.filter(([x, y]) => sur(Object.values(e.en), x, y)).length} sur ${d.cibles.length}`,
+      bouge: (d, e, o) => (e.en[o.cle] ? { x: e.en[o.cle][0], y: e.en[o.cle][1] } : null), sols: (d, e) => d.cibles.map(([x, y]) => ({ x, y, ton: sur(Object.values(e.en), x, y) ? 'or' : 'cible' })),
+      toucher(d, e, k, m) { if (k === d.remise) return { e: GENRES.caisses.debut(d, m.base), remise: true }; const [x, y] = e.en[k], i = m.ici, sens = [x - i.x, y - i.y]; return Math.abs(sens[0]) + Math.abs(sens[1]) === 1 ? GENRES.caisses.pousser(d, e, k, sens, m) : { e }; },
+      pousser(d, e, k, [dx, dy], { passe }) { const [x, y] = e.en[k], n = { x: x + dx, y: y + dy }; if (!passe({ x, y }, n) || !dans(d.limite, n)) return { e, rate: true }; const en = { ...e.en, [k]: [n.x, n.y] }; return { e: { en }, gagne: d.cibles.every(([a, b]) => sur(Object.values(en), a, b)) }; },
+    },
+    // traverser un sol ou l'on glisse, jusqu'a `but`
+    glace: { debut: () => ({}), fini: () => PRIS, gestes: (d) => [d.but], aspect: emporter, toucher: prendre, elan: (d, e, { lue, passe, ici, vers }) => { if (!vers || !surGlace(d, lue, ici)) return null; const c = glisser(d, lue, passe, ici, vers); return c.x === ici.x && c.y === ici.y ? null : [c]; } },
+    // tourner des miroirs pour mener la lumiere jusqu'a `but`. source : [x, y, dx, dy]
+    miroirs: {
+      debut: (d) => ({ tour: d.depart }), fini: (d, lue) => ({ tour: eclairer(d, lue) }), gestes: (d) => Object.keys(d.depart), aspect: (d, e, o, lue) => (o.jeu === 'miroir' ? { angle: e.tour[o.cle] ? 1 : 0 } : o.cle === d.but ? { allume: rayon(d, e, lue).arrive } : {}),
+      toucher(d, e, k, { base }) { const suite = { tour: { ...e.tour, [k]: e.tour[k] ? 0 : 1 } }; return { e: suite, gagne: rayon(d, suite, base).arrive }; },
+      sols: (d, e, lue) => rayon(d, e, lue).cases.map(({ x, y }, i, l) => ({ x, y, ton: 'rayon', liens: [l[i - 1], l[i + 1]].filter(Boolean).map((q) => [q.x - x, q.y - y]) })),
+    },
+    // des leviers ouvrent et ferment des travees de pont, jusqu'a `but`. leviers : { levier: [groupes de travees] }
+    ponts: {
+      debut: (d) => ({ ouverts: d.ouverts, tires: [] }), fini: (d, lue) => ({ ouverts: [...new Set(lue.objets.filter((o) => o.jeu === 'travee').map((o) => o.groupe))], tires: [] }), gestes: (d) => [...Object.keys(d.leviers), d.but],
+      aspect: (d, e, o) => (o.jeu === 'travee' ? { allume: e.ouverts.includes(o.groupe), ouvert: e.ouverts.includes(o.groupe) } : { allume: e.tires.includes(o.cle) }), bouge: (d, e, o) => (o.jeu === 'travee' && e.ouverts.includes(o.groupe) ? { plat: true, pont: true } : null),
+      toucher: (d, e, k) => (d.leviers[k] ? { e: { ouverts: d.leviers[k].reduce(basculer, e.ouverts), tires: basculer(e.tires, k) } } : { e, gagne: true }),
+    },
+    // trouver ce qui est enterre. tas : cles ; vrai : le bon ; dit : 'chaleur' (chaud ou froid), 'pas' (a combien de pas) ou rien
+    fouilles: {
+      debut: () => ({ creuses: [] }), fini: (d) => ({ creuses: [d.vrai] }), gestes: (d) => d.tas, compte: (d, e) => (e.creuses.length ? nombre(e.creuses.length, 'trou') : ''), aspect: (d, e, o) => ({ ouvert: e.creuses.includes(o.cle) }),
+      toucher(d, e, k, { base }) { if (k === d.vrai) return { e: { creuses: [...e.creuses, k] }, gagne: true }; const a = objet(base, k), b = objet(base, d.vrai), pas = Math.abs(a.x - b.x) + Math.abs(a.y - b.y); return { e: { creuses: [...new Set([...e.creuses, k])] }, mot: d.dit === 'chaleur' ? CHALEUR.find(([n]) => ecart(a, b) <= n)[1] : d.dit === 'pas' ? d.faux.replace('{n}', pas) : d.faux }; },
+    },
+    // lire ce qui est ecrit, puis choisir. options : { cle: ce qu'on y lit } ; vrais : les bonnes ; geste : ce qu'on fait ; faux : ce qui arrive si l'on se trompe, et tout est a refaire
+    choix: {
+      debut: () => ({ pris: [] }), fini: (d) => ({ pris: d.vrais }), gestes: (d) => Object.keys(d.options), compte: (d, e) => (d.vrais.length > 1 ? `${e.pris.length} sur ${d.vrais.length}` : ''), aspect: (d, e, o) => ({ allume: e.pris.includes(o.cle), ouvert: Boolean(d.ouvrir) && e.pris.includes(o.cle) }),
+      toucher: (d, e, k) => (e.pris.includes(k) ? { e, mot: d.deja } : { e, demande: { titre: (d.titres || {})[k] || '', texte: d.options[k], choix: [{ nom: d.geste, action: 'oui' }] } }),
+      repondre(d, e, k) { if (!d.vrais.includes(k)) return { e: { pris: [] }, rate: true, mot: d.faux }; const pris = [...e.pris, k]; return { e: { pris }, gagne: pris.length === d.vrais.length, mot: d.juste }; },
+    },
+    // passer sans etre vu : les gardes ne tournent la tete que quand on fait un pas. gardes : [{ id, x, y, regards: 'eno' }] ; cour : [x, y, l, h] ; portee, en cases
+    regards: {
+      debut: () => ({ tour: 0 }), fini: () => ({ tour: 0, ...PRIS }), gestes: (d) => [d.but], aspect: emporter, toucher: prendre,
+      pas(d, e, { lue, ici }) { if (!dans(d.cour, ici)) return { e }; const tour = e.tour + 1; return vus(d, lue, tour).some((c) => c.x === ici.x && c.y === ici.y) ? { e: { tour: 0 }, rate: true, renvoi: abri(d), mot: d.mot } : { e: { tour } }; },
+      sols: (d, e, lue) => { const la = vus(d, lue, e.tour), apres = vus(d, lue, e.tour + 1); return [...apres.map((c) => ({ ...c, ton: 'regard' })), ...la.filter((c) => !sur(apres.map((q) => [q.x, q.y]), c.x, c.y)).map((c) => ({ ...c, ton: 'passe' }))]; },
+      acteurs: (d, e) => d.gardes.map((g, i) => { const s = regard(g, e.tour); return { cle: 'garde' + i, id: g.id, x: g.x, y: g.y, sens: s === 'o' ? -1 : s === 'e' ? 1 : i % 2 ? -1 : 1 }; }),
+    },
+    // des dalles de couleur a prendre toujours dans le meme ordre, jusqu'a `but`. suite : les lettres, qui reviennent en boucle ; tons : { lettre: ton de la marque }
+    couleurs: {
+      debut: () => ({ rang: 0 }), fini: () => ({ rang: 0, ...PRIS }), gestes: (d) => [d.but], aspect: emporter, toucher: (d, e, k) => (e.rang ? prendre(d, e, k) : { e, rate: true, mot: d.loin }),
+      pas(d, e, { ici }) { const v = lettre(d, ici); if (!v || v === '.') return { e: v ? e : { rang: 0 } }; return v === d.suite[e.rang % d.suite.length] ? { e: { rang: e.rang + 1 } } : { e: { rang: 0 }, rate: true, renvoi: abri(d), mot: d.mot }; },
+      sols: (d) => surDamier(d).filter((c) => c.v !== '.').map(({ x, y, v }) => ({ x, y, ton: d.tons[v] })),
+    },
+    // des fleches qui emportent jusqu'a la prochaine, ou jusqu'a une dalle ronde. damier : > < ^ v, 'o' ou l'on s'arrete, 'x' le but, '.' ou l'on ne fait que passer
+    fleches: {
+      debut: () => ({}), fini: () => PRIS, gestes: () => [],
+      pas: (d, e, { ici }) => (lettre(d, ici) === 'x' ? { e: PRIS, gagne: true } : { e }),
+      elan(d, e, { passe, ici }) {
+        let v = FLECHES[lettre(d, ici)], c = ici; if (!v) return null; const points = [];
+        for (let k = 0; k < LONGUEUR; k++) { const n = { x: c.x + SENS[v][0], y: c.y + SENS[v][1] }; if (!passe(c, n)) break; c = n; const l = lettre(d, c); if (!l || l === 'o' || l === 'x') break; if (FLECHES[l] && FLECHES[l] !== v) { points.push(c); v = FLECHES[l]; } }
+        return c.x === ici.x && c.y === ici.y ? null : [...points, c];
+      },
+      sols: (d) => surDamier(d).filter((c) => c.v !== '.' && c.v !== 'x').map(({ x, y, v }) => ({ x, y, ton: v === 'o' ? 'halte' : 'fleche_' + FLECHES[v] })), acteurs: (d, e) => { const c = surDamier(d).find((q) => q.v === 'x'); return e.pris ? [] : [{ cle: 'bete', id: d.bete, x: c.x, y: c.y, sens: 1 }]; },
+    },
+    // passer une fois, et une seule, sur chaque dalle
+    trace: {
+      debut: () => ({ vus: [] }), fini: (d) => ({ vus: surDamier(d).map((c) => cle(c.x, c.y)) }), gestes: () => [], compte: (d, e) => `${e.vus.length} sur ${surDamier(d).length}`,
+      pas(d, e, { ici }) { const k = cle(ici.x, ici.y), v = lettre(d, ici); if (!v) return e.vus.length ? { e: { vus: [] }, rate: e.vus.length > 1, mot: e.vus.length > 1 ? d.sorti : '' } : { e }; if (e.vus.includes(k)) return { e: { vus: [k] }, rate: true, mot: d.mot }; const l = [...e.vus, k]; return { e: { vus: l }, gagne: l.length === surDamier(d).length }; },
+      sols: (d, e) => surDamier(d).map(({ x, y }) => ({ x, y, ton: e.vus.includes(cle(x, y)) ? 'fait' : 'dalle' })),
+    },
+    // une bete qui file tout droit, a l'oppose de qui l'approche, jusqu'au premier obstacle. pre : [x, y, l, h] ; enclos : [x, y] ; depart : [x, y]
+    berger: {
+      debut: (d) => ({ ou: d.depart }), fini: (d) => ({ ou: d.enclos }), gestes: () => [], occupe: (d, e, c) => c.x === e.ou[0] && c.y === e.ou[1],
+      pas(d, e, { passe, ici }) {
+        const sens = [e.ou[0] - ici.x, e.ou[1] - ici.y]; if (Math.abs(sens[0]) + Math.abs(sens[1]) !== 1) return { e }; let c = { x: e.ou[0], y: e.ou[1] };
+        for (let k = 0; k < LONGUEUR; k++) { const n = { x: c.x + sens[0], y: c.y + sens[1] }; if (!dans(d.pre, n) || !passe(c, n)) break; c = n; if (c.x === d.enclos[0] && c.y === d.enclos[1]) break; }
+        return { e: { ou: [c.x, c.y] }, gagne: c.x === d.enclos[0] && c.y === d.enclos[1] };
+      },
+      sols: (d) => [{ x: d.enclos[0], y: d.enclos[1], ton: 'or' }, ...Array.from({ length: d.pre[2] * d.pre[3] }, (_, i) => ({ x: d.pre[0] + i % d.pre[2], y: d.pre[1] + Math.floor(i / d.pre[2]) })).filter(({ x, y }) => !sur([d.enclos], x, y) && !(d.pleins || []).includes(cle(x, y))).map((c) => ({ ...c, ton: 'pre' }))],
+      acteurs: (d, e) => [{ cle: 'bete', id: d.bete, x: e.ou[0], y: e.ou[1], sens: 1, file: true }],
+    },
+    // atteindre un total exact. cibles : { cle: points }
+    somme: {
+      debut: () => ({ total: 0, tirs: 0 }), fini: (d) => ({ total: d.total, tirs: 0 }), gestes: (d) => Object.keys(d.cibles), compte: (d, e) => `${e.total} sur ${d.total}, ${nombre(e.tirs, 'flèche')}`, noms: (d) => Object.fromEntries(Object.entries(d.cibles).map(([k, n]) => [k, String(n)])),
+      toucher(d, e, k) { const total = e.total + d.cibles[k]; return total > d.total ? { e: { total: 0, tirs: 0 }, rate: true, mot: d.trop.replace('{n}', total) } : { e: { total, tirs: e.tirs + 1 }, gagne: total === d.total }; },
+    },
+    // mesurer juste avec deux seaux. seaux : { cle: contenance }, la plus petite d'abord ; voulu : la quantite ; but : ou la verser
+    cruches: {
+      debut: (d) => ({ eau: Object.fromEntries(Object.keys(d.seaux).map((k) => [k, 0])) }), fini: (d) => ({ eau: Object.fromEntries(Object.keys(d.seaux).map((k) => [k, 0])), ...PRIS }), gestes: (d) => [...Object.keys(d.seaux), d.but], aspect: emporter, compte: (d, e) => Object.keys(d.seaux).map((k) => `${e.eau[k]} / ${d.seaux[k]}`).join(', '),
+      noms: (d, e) => Object.fromEntries(Object.keys(d.seaux).map((k) => [k, `${e.eau[k]} / ${d.seaux[k]}`])),
+      toucher(d, e, k) {
+        if (k !== d.but) { const autre = Object.keys(d.seaux).find((x) => x !== k), n = e.eau[k]; return { e, demande: { titre: d.titres[k], texte: n ? `Il y a ${nombre(n, 'louche')} d'eau dedans, sur ${d.seaux[k]}.` : `Il est vide. Il contient ${d.seaux[k]} louches, pas une de plus.`, choix: [...(n < d.seaux[k] ? [{ nom: 'Remplir au bord', action: 'remplir' }] : []), ...(n ? [{ nom: 'Vider', action: 'vider' }] : []), ...(n && e.eau[autre] < d.seaux[autre] ? [{ nom: 'Verser dans l\'autre', action: 'verser' }] : [])] } }; }
+        return Object.values(e.eau).includes(d.voulu) ? { e: { ...e, ...PRIS }, gagne: true } : { e, rate: true, mot: d.faux };
+      },
+      repondre(d, e, k, action) { const autre = Object.keys(d.seaux).find((x) => x !== k), n = action === 'verser' ? Math.min(e.eau[k], d.seaux[autre] - e.eau[autre]) : 0; return { e: { eau: action === 'remplir' ? { ...e.eau, [k]: d.seaux[k] } : action === 'vider' ? { ...e.eau, [k]: 0 } : { ...e.eau, [k]: e.eau[k] - n, [autre]: e.eau[autre] + n } } }; },
+    },
+  };
+
+  // --- entrees ---------------------------------------------------------------------------------
+  function regles(d) { if (!Object.hasOwn(GENRES, d.genre)) throw new Error('Enigme inconnue : ' + d.genre); return GENRES[d.genre]; }
+  const facultatif = (nom, rien) => (d, ...reste) => (regles(d)[nom] ? regles(d)[nom](d, ...reste) : rien);
+  const debut = (d, lue) => regles(d).debut(d, lue), fini = (d, lue) => regles(d).fini(d, lue);
+  /** Peut-on agir dessus ? */
+  const geste = (d, o, lue) => regles(d).gestes(d, lue).includes(o.cle);
+  /** Le plan tel que l'enigme l'a change : caisses poussees, travees baissees. Le meme plan si rien ne bouge. */
+  function deplacer(d, e, lue) { const f = regles(d).bouge; return f ? { ...lue, objets: lue.objets.map((o) => { const n = f(d, e, o); return n ? { ...o, ...n } : o; }) } : lue; }
+  /** Tout ce qui en fait partie, en cases : ses objets, son plateau, ses gardes. La plaque se montre quand on en approche. */
+  const lieux = (d, lue) => [...regles(d).gestes(d, lue).map((k) => objet(lue, k)).filter(Boolean), ...(d.damier ? surDamier(d) : []), ...(d.gardes || []), ...(d.pre ? [0, 1].flatMap((a) => [0, 1].map((b) => ({ x: d.pre[0] + a * (d.pre[2] - 1), y: d.pre[1] + b * (d.pre[3] - 1) }))) : []), ...(d.enclos ? [{ x: d.enclos[0], y: d.enclos[1] }] : [])];
+  /** Ou mener l'equipage quand rien ne se touche : la bete, ou le bord du damier. Rien : la fleche suit la quete. */
+  const viser = (d, e) => { const b = d.bete && facultatif('acteurs', [])(d, e)[0]; return b ? { x: b.x, y: b.y } : d.genre === 'trace' ? (({ x, y }) => ({ x, y }))(surDamier(d)[0]) : null; };
+  /** Les cases ou elle change la marche : on y glisse, on y est renvoye, une caisse ou un vide peut y barrer la route. Rien de l'histoire ne passe par la. */
+  function emprise(d, lue) {
+    const rect = ([x, y, l, h]) => Array.from({ length: l * h }, (_, i) => cle(x + i % l, y + Math.floor(i / l))), glace = () => lue.plan.flatMap((ligne, y) => [...ligne].flatMap((c, x) => (c === '*' ? [cle(x, y)] : [])));
+    return new Set([...(d.cour ? rect(d.cour) : []), ...(d.limite ? rect(d.limite) : []), ...(['couleurs', 'fleches'].includes(d.genre) ? surDamier(d).map((c) => cle(c.x, c.y)) : []), ...(d.genre === 'glace' ? glace() : []), ...(d.pre ? rect(d.pre) : []), ...(d.genre === 'ponts' ? lue.objets.filter((o) => o.jeu === 'travee').map((o) => cle(o.x, o.y)) : [])]);
+  }
+  const estTable = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v), estCase = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isInteger);
+  /** Une valeur gardee a-t-elle la forme de celle du depart ? */
+  function semblable(modele, v) { if (Array.isArray(modele)) return estCase(modele) ? estCase(v) : Array.isArray(v) && v.every((x) => typeof x === 'string'); return estTable(modele) ? estTable(v) && memes(Object.keys(modele), Object.keys(v)) && Object.keys(modele).every((k) => semblable(modele[k], v[k])) : typeof v === typeof modele && (typeof v !== 'number' || (Number.isInteger(v) && v >= 0)); }
+  /** Ce qu'une partie a garde peut-il se reprendre ? */
+  const valide = (d, lue, e) => estTable(e) && semblable(debut(d, lue), e);
+
+  return {
+    GENRES: Object.keys(GENRES), FLECHES, SENS, VOISINES, debut, fini, geste, valide, deplacer, lieux, viser, emprise, lettre, surDamier, rayon, champ, glisser,
+    toucher: (d, e, k, monde = {}) => regles(d).toucher(d, e, k, monde), repondre: (d, e, k, action) => regles(d).repondre(d, e, k, action), pousser: (d, e, k, sens, monde) => regles(d).pousser(d, e, k, sens, monde),
+    pas: (d, e, monde) => (regles(d).pas ? regles(d).pas(d, e, monde) : { e }), elan: facultatif('elan', null), occupe: facultatif('occupe', false), compte: facultatif('compte', ''), aspect: facultatif('aspect', {}), sols: facultatif('sols', []), acteurs: facultatif('acteurs', []), noms: facultatif('noms', {}),
+  };
+})();
+if (typeof module !== 'undefined') module.exports = ENIGMES;
+
+;
+// Ce que dit chacun quand on le croise sur une ile. Phrases originales, ecrites pour ce jeu : aucune replique du manga.
+// defi : il garde l'ile. duel : il cherche un bord et veut d'abord se mesurer a l'equipage.
+var VOIX = (function (GENS) {
+  'use strict';
+
+  const DEFI = {
+    marine_recrue: 'Halte ! Le règlement dit... attendez. Je l\'ai sur moi. Halte quand même !', marine_sabreur: 'J\'ai reçu l\'ordre de tenir l\'île. Personne ne m\'a donné l\'ordre d\'être aimable.',
+    pirate_recrue: 'Le drapeau, c\'est moi qui l\'ai hissé. Ça m\'a pris la matinée. Alors non.', pirate_tireur: 'Tu es à trente pas. À trente pas, je ne rate que les gens que j\'aime bien.',
+    hache: 'J\'ai un plan. Il commence par toi, et il finit juste après.', arbalete: 'On m\'a payé pour surveiller ce mât. Pas pour discuter.',
+    revolutionnaire: 'Frappe, je t\'en prie. Chaque coup me rend plus grand. Je parle littéralement.', revo_tireur: '(Une voix très basse.) Tu n\'as pas entendu ? Je disais : va-t\'en.',
+    luffy: 'C\'est toi le nouveau ? Super ! On se bat, et après on mange. Dans cet ordre, sinon je m\'endors.', zoro: 'Je cherchais la sortie depuis hier. Mais puisque tu es là, autant s\'échauffer.',
+    nami: 'Le péage est de deux mille berrys. Trois mille si tu poses des questions.', prince: 'Garde tes mains pour la vaisselle, moi je règle ça avec les pieds.',
+    bellamy: 'J\'ai pris mon élan contre des murs plus solides que toi.', smoker: 'Pose ton arme, jette ta barre et range ton sourire. Dans l\'ordre que tu veux.',
+    crocodile: 'Le sable finit toujours par recouvrir ceux qui parlent trop. Tu parles trop.', sabo: 'Je n\'ai rien contre toi. J\'ai quelque chose contre les drapeaux qu\'on plante chez les autres.',
+    ace: 'Désolé, je m\'étais assoupi. On en était où ? Ah oui. Le feu.', law: 'Ne bouge pas trop. Ça ne fait pas mal, mais après, il faut tout ranger.',
+    marco: 'Je préfère soigner. Mais il faut bien, de temps en temps, fournir la clientèle.', ivankov: 'Un visiteur ! Entre, entre ! La douleur est offerte, le maquillage est en supplément.',
+    katakuri: 'Tu vas faire un pas à gauche, puis regretter d\'être venu. J\'ai vu les deux.', kuma: 'Si tu pouvais partir en voyage, là, tout de suite... tu n\'aurais pas à me le demander deux fois.',
+    dragon: 'Le vent te portait jusqu\'ici. Il peut aussi bien te reporter ailleurs.', mihawk: 'Je cherchais un peu de calme. Montre-moi que tu vaux la peine de le perdre.',
+    shanks: 'Range ton drapeau et viens boire un verre. Non ? Dommage. Alors on fera l\'inverse.', rayleigh: 'À mon âge, on ne se bat plus. On corrige.',
+    garp: 'Encore un pirate ! Attends que je finisse ce biscuit, et je suis tout à toi.', sengoku: 'J\'ai prévu douze façons de te refouler. Je regrette que la première suffise.',
+    akainu: 'Il n\'y a pas d\'île pour les pirates. Pas même celle-ci.', barbe_blanche: 'Tu as du cran, gamin. Voyons si tu tiens debout quand la terre bouge.',
+    big_mom: 'C\'est l\'heure du goûter, et tu arrives les mains vides ?', roger: 'Enfin quelqu\'un ! Je commençais à me battre contre les vagues.',
+    kaido: 'Sers-toi à boire. Ce sera plus facile pour tomber.', loki: 'Les géants ont peur de moi. Toi, tu n\'as même pas la taille pour ça.', ...GENS.paroles,
+  };
+  const DUEL = {
+    revolutionnaire: 'Le ciel m\'ennuyait, la mer m\'amuse. Frappe-moi un peu, que je voie si ton équipage tape assez fort pour moi.', revo_tireur: '(À peine un souffle.) Je cherche un navire discret. Le tien fait un bruit affreux. Montre-moi qu\'il vaut mieux que ça.',
+    luffy: 'Ton bateau a une cuisine ? Alors il me plaît. Bats-toi avec moi, je monte à bord avec qui me fait rire !', zoro: 'On m\'a dit que le port était tout droit. Ça fait trois jours. Bats-moi, et je te suis : tu as l\'air de savoir où tu vas.',
+    nami: 'Tes cartes sont fausses, ta barre est tordue et tu dérives d\'un quart. Gagne contre moi, et je répare tout ça.', prince: 'J\'ai senti ta cambuse depuis la plage. C\'est une urgence. Un combat, et je prends les fourneaux.',
+    bellamy: 'Avant, je me moquais des gens comme toi. Aujourd\'hui, je préfère vérifier. En garde.', smoker: 'Je te poursuis depuis deux îles. Si tu me bats, j\'aurai au moins une bonne raison de rester sur ton pont : te surveiller.',
+    crocodile: 'Je ne suis pas les gens. Je place mes intérêts. Prouve-moi que tu en es un.', sabo: 'J\'ai perdu assez de temps à chercher les miens tout seul. Un duel, et on cherche à plusieurs ?',
+    ace: 'Tu as un bon feu de camp ? Sinon j\'apporte le mien. Bats-toi, et on partage le dîner.', law: 'J\'ai besoin d\'un navire. Tu as besoin d\'un médecin. Réglons d\'abord qui donne les ordres.',
+    marco: 'Ton équipage boite, tousse et rit trop fort. Ça me rappelle quelqu\'un. Montre-moi ce qu\'il vaut.', ivankov: 'Ton navire manque de panache ! De couleur ! De MOI ! Un combat, et j\'arrange tout ça.',
+  };
+  const PAR_DEFAUT = { defi: 'Le drapeau de l\'île est derrière moi. Il faudra me passer sur le corps.', duel: 'Je cherche un bord. Pas n\'importe lequel. Battez-moi à la loyale et je prends mon sac.' };
+
+  return { DEFI, DUEL, defi: (id) => DEFI[id] || PAR_DEFAUT.defi, duel: (id) => DUEL[id] || DEFI[id] || PAR_DEFAUT.duel };
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
+if (typeof module !== 'undefined') module.exports = VOIX;
+
+;
+// Dons de terrain : ce que chaque membre d'equipage sait faire hors du combat, sur les iles. Fonctions pures.
+// Les trois styles de combat en donnent chacun un ; certains persos ont en plus un don a eux, tire de leurs pouvoirs dans le manga.
+var APTITUDES = (function (D, GENS) {
+  'use strict';
+
+  const DONS = {
+    poigne: { nom: 'Poigne', texte: 'pousse les rochers', icone: '✊' },
+    lame: { nom: 'Lame', texte: 'tranche les ronces', icone: '⚔' },
+    ruse: { nom: 'Ruse', texte: 'crochète les grilles et embobine les gardes', icone: '🗝' },
+    flair: { nom: 'Flair', texte: 'remarque les cachettes et les passages secrets', icone: '👁' },
+    bond: { nom: 'Bond', texte: 'franchit les gouffres et tend une passerelle', icone: '↷' },
+    feu: { nom: 'Flamme', texte: 'allume les braseros éteints', icone: '🔥' },
+  };
+  const PAR_PERSO = {
+    luffy: { bond: 'Ses bras s\'étirent jusqu\'à l\'autre bord. Le reste suit, plus ou moins droit.' },
+    zoro: { flair: 'Il se perd si bien qu\'il tombe sur des passages que personne ne cherchait.' },
+    nami: { flair: 'Elle sent un trésor à travers un mur.' },
+    prince: { feu: 'Sa jambe chauffe à blanc quand il s\'énerve. Pratique, pour un brasero.' },
+    bellamy: { bond: 'Des ressorts à la place des jambes : aucun gouffre n\'est trop large.' },
+    smoker: { bond: 'Il devient fumée et se laisse porter de l\'autre côté.' },
+    crocodile: { bond: 'Il traverse en sable, et se refait une cravate à l\'arrivée.' },
+    sabo: { feu: 'Il a hérité des flammes de son frère Ace. Il en prend soin.' },
+    ace: { feu: 'Un doigt suffit. Le reste du brasero s\'incline.' },
+    law: { bond: 'Il échange sa place avec un caillou de l\'autre rive. Le caillou ne dit rien.' },
+    marco: { bond: 'Deux ailes bleues, et le vide n\'est plus un problème.' },
+    katakuri: { flair: 'Il voit un peu d\'avance ce que cache le prochain mur.' },
+    kuma: { bond: 'Une pression de la paume, et il est déjà en face.' },
+    mihawk: { flair: 'On ne lui cache rien : ses yeux ont fait sa réputation.' },
+    shanks: { flair: 'Il s\'arrête, sourit, et montre le mur du doigt.' },
+    rayleigh: { flair: 'Il repère une présence derrière trois mètres de roche.' },
+    akainu: { feu: 'Il allume le brasero. Et le mur derrière.' },
+    big_mom: { feu: 'Prométhée, son petit soleil, adore qu\'on le lui demande.' },
+    roger: { flair: 'Il entend la voix des choses, même celle des vieilles pierres.' },
+    kaido: { bond: 'Un dragon n\'a pas besoin de pont.', feu: 'Son souffle allume tout ce qui dépasse.' },
+    arbalete: { bond: 'Un carreau, une corde, un nœud : la passerelle est prête.' },
+    revo_tireur: { bond: 'Il se défait en nuée de suie et se refait en face, sans une plume de travers.' },
+    revolutionnaire: { flair: 'Il a grandi sur une île du ciel : il voit tout de suite ce qui cloche dans un mur.' },
+    ...GENS.dons,
+  };
+
+  /** Dons d'un perso : [{ cle, nom, texte, icone, raison }]. raison : pourquoi lui, ou rien si c'est son style. */
+  const de = (id) => [{ cle: D.PERSOS[id].style, raison: '' }, ...Object.entries(PAR_PERSO[id] || {}).map(([cle, raison]) => ({ cle, raison }))].map((x) => ({ ...x, ...DONS[x.cle] }));
+  const possede = (id, cle) => D.PERSOS[id].style === cle || Boolean((PAR_PERSO[id] || {})[cle]);
+  /** Membre qui a ce don : dans l'equipe d'abord, puis parmi ceux restes a bord. null si personne. */
+  const porteur = (p, cle) => p.equipage.find((m) => p.equipe.includes(m.id) && possede(m.id, cle)) || p.equipage.find((m) => possede(m.id, cle)) || null;
+  /** Persos qui ont ce don, pour dire au joueur qui chercher. */
+  const quiPeut = (cle) => D.JOUABLES.filter((id) => possede(id, cle));
+
+  return { DONS, PAR_PERSO, de, possede, porteur, quiPeut };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
+if (typeof module !== 'undefined') module.exports = APTITUDES;
+
+;
+// Moteur des recits d'ile : conditions, dialogues, choix, effets et quetes. Fonctions pures ; toutes les paroles sont dans les donnees de l'ile.
+// p.recits[ile] : faits deja arrives. p.sac : objets de quete. Une ile : { gens, objets, scenes, quetes } (voir js/iles/).
+var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
+  'use strict';
+
+  const faitsDe = (p, ile) => (p.recits || {})[ile] || [], sacDe = (p) => p.sac || [];
+  // p.lieux[ile] : ce qui est ouvert ou fouille pour de bon. Les iles redessinees ont garde les noms de l'ancien plan (C1, X1...) : elles notent « n:C1 »,
+  // pour qu'une ancienne partie y trouve des coffres pleins, et que la version d'avant retrouve les siens. Le renom compte les deux.
+  const MARQUE = 'n:', marqueDe = (I) => (I && I.redessinee ? MARQUE : ''), brut = (p, ile) => (p.lieux || {})[ile] || [];
+  function lieuxDe(I, p, ile) { const m = marqueDe(I), l = brut(p, ile); return m ? l.filter((cle) => cle.startsWith(m)).map((cle) => cle.slice(m.length)) : l; }
+  const noterLieu = (I, p, ile, cle) => ({ ...p, lieux: { ...p.lieux, [ile]: [...new Set([...brut(p, ile), marqueDe(I) + cle])] } });
+
+  // --- conditions -----------------------------------------------------------------
+  // « fait », « !fait », ou « genre:valeur » : sac, avec (a bord), equipe (sur l'ile), don, ile (gagnee), niveau. Une liste dans la liste : il suffit d'une seule de ses conditions.
+  // chef (capitaine en ce moment), prime (au moins tant de berrys).
+  const TESTS = {
+    chef: (p, x) => p.equipe[0] === x, prime: (p, x) => PRIME.de(p) >= Number(x), sac: (p, x) => sacDe(p).includes(x), avec: (p, x) => P.possede(p, x), equipe: (p, x) => p.equipe.includes(x), don: (p, x) => Boolean(APTITUDES.porteur(p, x)),
+    ile: (p, x) => p.gagnees.includes(x), niveau: (p, x) => P.niveauMoyen(p) >= Number(x), nombre: (p, x) => p.equipe.length >= Number(x), // combien ils sont sur l'ile, capitaine compris
+    recit: (p, x) => { const [ile, fait] = x.split('/'); return faitsDe(p, ile).includes(fait); }, // « recit:fonderie/pedro » : un fait vecu sur une autre ile
+  };
+  function vraie(p, ile, condition) {
+    if (Array.isArray(condition)) return condition.some((c) => vraie(p, ile, c));
+    const non = condition[0] === '!', corps = non ? condition.slice(1) : condition, [genre, valeur] = corps.split(':');
+    if (valeur !== undefined && !Object.hasOwn(TESTS, genre)) throw new Error('Condition inconnue : ' + condition);
+    return (valeur === undefined ? faitsDe(p, ile).includes(corps) : TESTS[genre](p, valeur)) !== non;
+  }
+  const vrai = (p, ile, si = []) => si.every((c) => vraie(p, ile, c));
+
+  // --- dialogues --------------------------------------------------------------------
+  const nomDe = (id) => D.PERSOS[id].nom, remplir = (p, texte) => texte.replaceAll('{capitaine}', nomDe(p.equipe[0]));
+  /** L'habitant `qui`, tel qu'on le voit en ce moment. masque : { si, nom, id }, ce que l'on voit de lui tant que `si` est vrai. */
+  function visage(I, p, ile, qui) { const g = I.gens[qui]; return g && g.masque && vrai(p, ile, g.masque.si) ? { ...g, ...g.masque } : g; }
+  /** Une page dite par quelqu'un : { id, nom, texte }. id : portrait. Une ligne de texte seule est dite par la personne a qui l'on parle. { recit } : le narrateur, sans nom ni portrait. */
+  function page(I, p, ile, cle, x) {
+    if (x.recit) return { id: null, nom: '', texte: remplir(p, x.recit) };
+    const l = typeof x === 'string' ? { texte: x } : x, qui = l.qui || cle, g = visage(I, p, ile, qui);
+    if (l.abord) return { id: P.imageDe(p, qui), nom: l.nom || nomDe(qui), texte: remplir(p, l.texte) }; // de l'equipage : son image a lui, meme si un habitant porte le meme nom
+    return { id: g ? g.id : !D.PERSOS[qui] ? null : p.equipe.includes(qui) ? P.imageDe(p, qui) : qui, nom: l.nom || (g ? g.nom : D.PERSOS[qui] ? nomDe(qui) : ''), texte: remplir(p, l.texte) };
+  }
+  /** Un membre d'equipage ne parle que s'il est la. Un habitant de l'ile, meme connu par ailleurs, est toujours chez lui. */
+  const presente = (I, p, ile) => (x) => typeof x === 'string' || (vrai(p, ile, x.si) && (!D.PERSOS[x.qui] || Boolean(I.gens[x.qui]) || p.equipe.includes(x.qui)));
+  /** { choeur: 'cle' } : la replique de l'equipage, dite par qui est la. Voir choeur.js. */
+  const voix = (p, x) => (x.choeur ? CHOEUR.voix(p, x.choeur, x.combien || 1).map((l) => ({ ...l, abord: true })) : [x]);
+  const pages = (I, p, ile, cle, dit = []) => dit.filter(presente(I, p, ile)).flatMap((x) => voix(p, x)).map((x) => page(I, p, ile, cle, x));
+
+  /** Ce que `cle` a a dire maintenant : { rang, pages, choix: [{ nom, rang }], signe, titre }, ou null. rang : la variante, a rendre a `conclure`. */
+  function scene(I, p, ile, cle) {
+    const l = I.scenes[cle]; if (!l) return null; const rang = l.findIndex((v) => vrai(p, ile, v.si)); if (rang < 0) return null; const v = l[rang];
+    return { rang, titre: I.gens[cle] ? visage(I, p, ile, cle).nom : v.titre || '', signe: v.signe || '', neuve: Boolean(v.puis || (v.choix || []).some((c) => c.puis)), pages: pages(I, p, ile, cle, v.dit), choix: (v.choix || []).map((c, k) => ({ nom: c.nom, rang: k, si: c.si })).filter((c) => vrai(p, ile, c.si)).map(({ nom, rang: k }) => ({ nom, rang: k })) };
+  }
+
+  // --- effets -------------------------------------------------------------------------
+  const noter = (p, ile, faits) => ({ ...p, recits: { ...p.recits, [ile]: [...new Set([...faitsDe(p, ile), ...faits])] } });
+  const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
+  const direPieces = (n) => `+${n} pièces d'évolution`;
+  /** Ce que vaut une quete, en parts, au niveau de l'ile : assez pour se sentir payer, sans vider l'interet des coffres. */
+  function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(P.auPrix(parts * (10 + 3 * n), n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }
+  /** Ce qui suit un dialogue. Une scene ou l'accueil d'une recrue laisse la place a ce qui vient derriere : un combat, un lieu, ou une autre scene. */
+  const apres = (b, s) => ({ ...b, suite: b.suite && (b.suite.scene || b.suite.embarque) ? { ...b.suite, puis: apres({ suite: b.suite.puis }, s).suite } : s });
+  /** Le lieu ou mene une suite, meme s'il faut d'abord jouer une scene. Rien si l'on reste sur place. */
+  const destination = (s) => (!s ? null : s.aller || destination(s.puis));
+  // Chaque effet recoit le bilan { p, notes, payes, montees, recrues, suite, son } et renvoie le suivant.
+  const EFFETS = {
+    fait: (b, x, { ile }) => ({ ...b, p: noter(b.p, ile, [].concat(x)) }),
+    sac: (b, x, { I }) => ({ ...b, p: { ...b.p, sac: [...new Set([...sacDe(b.p), x])] }, notes: [...b.notes, `Dans le sac : ${I.objets[x].nom}`], son: 'recrue' }),
+    rend: (b, x) => ({ ...b, p: { ...b.p, sac: sacDe(b.p).filter((o) => o !== x) } }),
+    gain: (b, x) => { const r = P.trouver(b.p, x); return { ...b, p: r.partie, payes: [...b.payes, ...r.payes], montees: [...b.montees, ...r.montees], notes: [...b.notes, dire(x)], son: 'cristal' }; },
+    paie: (b, x, contexte) => EFFETS.gain(b, salaire(contexte.ile, x), contexte),
+    recrue: (b, x, { effet }) => { const { p, neuf, eveil, pieces } = P.accueillir(b.p, x, Math.max(effet.niveau || 1, P.niveauMoyen(b.p) - 1)); return neuf ? apres({ ...b, p, recrues: [...b.recrues, x], notes: [...b.notes, `${nomDe(x)} rejoint l'équipage`], son: 'recrue' }, { embarque: x }) : { ...b, p, notes: [...b.notes, `${nomDe(x)} est déjà à bord : ${eveil ? `éveil ${eveil} sur ${P.EVEIL_MAX}, ` : ''}${direPieces(pieces)}`], son: 'recrue' }; },
+    pieces: (b, x) => { const n = (x === 'equipe' ? b.p.equipe : [x]).reduce((s, id) => s + P.CADEAUX[D.PERSOS[id].rarete], 0); return { ...b, p: P.gagnerPieces(b.p, n), notes: [...b.notes, direPieces(n)], son: 'cristal' }; }, // selon sa rarete ; « equipe » : de chacun de l'equipe
+    lieu: (b, x, { I, ile }) => ({ ...b, p: noterLieu(I, b.p, ile, x) }),
+    piece: (b, x) => (BORD.possede(b.p, x) ? b : { ...b, p: BORD.trouver(b.p, x), notes: [...b.notes, `Pièce de navire : ${BORD.PIECES[x].nom}`], son: 'recrue' }),
+    ouvre: (b, x) => ({ ...b, p: { ...b.p, ouvertes: [...new Set([...b.p.ouvertes, x])] } }),
+    prime: (b, x) => (x > PRIME.de(b.p) ? { ...b, p: PRIME.relever(b.p, x), notes: [...b.notes, `Prime : ${PRIME.ecrire(x)} berrys`] } : b),
+    navire: (b, x) => ({ ...b, p: FLOTTE.prendre(b.p, x), notes: [...b.notes, `Ton nouveau navire : ${FLOTTE.NAVIRES[x].nom}`], son: 'recrue' }), // celui que l'histoire donne : tout l'equipage monte a bord
+    son: (b, x) => ({ ...b, son: x }), combat: (b, x) => apres(b, { combat: x }), ecran: (b, x) => apres(b, { ecran: x }), boutique: (b, x) => apres(b, { boutique: x }), partir: (b) => apres(b, { partir: true }), // l'histoire emporte le capitaine : retour a la carte
+    aller: (b, x) => apres(b, { aller: x }), scene: (b, x) => apres({ ...b, p: { ...b.p, attente: [...new Set([...(b.p.attente || []), x])] } }, { scene: x }), // en attente jusqu'a ce qu'elle soit jouee : fermer le jeu ne la perd pas
+  };
+  /** Applique une liste d'effets. L'experience d'un recit ne se gagne qu'une fois : elle ne fond pas avec le niveau. */
+  function appliquer(I, p, ile, effets = []) {
+    return effets.reduce((b, effet) => { const [genre] = Object.keys(effet); if (!Object.hasOwn(EFFETS, genre)) throw new Error('Effet inconnu : ' + genre); return EFFETS[genre](b, effet[genre], { I, ile, effet }); }, { p, notes: [], payes: [], montees: [], recrues: [], suite: null, son: '' });
+  }
+  /** Sans choix : effets de la variante, une fois ses pages lues. Avec : effets de la reponse choisie. Renvoie le bilan et les pages de reponse. */
+  function conclure(I, p, ile, cle, rang, choix = null) {
+    const v = I.scenes[cle][rang], c = choix === null ? null : (v.choix || [])[choix], possible = c ? vrai(p, ile, c.si) : choix === null && vrai(p, ile, v.si);
+    return { ...appliquer(I, p, ile, possible ? (c || v).puis : []), pages: possible && c ? pages(I, p, ile, cle, c.dit) : [] };
+  }
+
+  // --- quetes ---------------------------------------------------------------------------
+  /** Journal : [{ cle, nom, genre, etat: 'cachee' | 'en cours' | 'finie', texte, ou, fin, faites, total }]. Une etape deja faite dans le desordre est comptee et sautee. */
+  /** Le texte d'une etape. {n} : combien de ses conditions sont deja remplies, pour les choses a retrouver. compte : les faits a compter, si ce ne sont pas les conditions elles-memes. */
+  const texteDe = (p, ile, e) => e.texte.replace('{n}', () => String((e.compte || e.fin).filter((c) => vraie(p, ile, c)).length));
+  /** Ce que montre la fleche d'une etape : un objet, ou, dans une liste [fait, objet], le premier dont il manque le fait. */
+  const viser = (p, ile, { ou }) => (Array.isArray(ou) ? (ou.find(([fait]) => !vrai(p, ile, [fait])) || ou[ou.length - 1])[1] : ou || null);
+  function quetes(I, p, ile) {
+    return I.quetes.map((q) => {
+      const faites = q.etapes.map((e) => vrai(p, ile, e.fin)), k = faites.indexOf(false), e = q.etapes[k];
+      return { cle: q.cle, nom: q.nom, genre: q.genre, etat: k < 0 ? 'finie' : vrai(p, ile, q.si) ? 'en cours' : 'cachee', texte: e ? texteDe(p, ile, e) : q.bilan, ou: e ? viser(p, ile, e) : null, fin: e ? e.fin.flat() : [], faites: faites.filter(Boolean).length, total: faites.length };
+    });
+  }
+  const principale = (I) => I.quetes.find((q) => q.genre === 'principale');
+  /** L'etape que l'histoire demande avant d'affronter le gardien, ou rien si elle mene deja a lui. */
+  function avantGardien(I, p, ile) { const { etapes } = principale(I), k = etapes.findIndex((e) => e.fin.flat().includes('ile:' + ile)), e = etapes.slice(0, k).find((x) => !vrai(p, ile, x.fin)); return e ? texteDe(p, ile, e) : ''; }
+  /** Vrai quand l'histoire de l'ile est vecue jusqu'au bout. */
+  const contee = (I, p, ile) => principale(I).etapes.every((e) => vrai(p, ile, e.fin));
+  /** Les quetes tout juste finies entrent au palmares de l'equipage, une fois pour toutes, et chacune vaut une tournee. Renvoie { p, finies }. */
+  function solder(I, p, ile) { const deja = p.quetes || [], finies = quetes(I, p, ile).filter((q) => q.etat === 'finie' && !q.muette && !deja.includes(`${ile}:${q.cle}`)); return { p: finies.length ? P.offrir({ ...p, quetes: [...deja, ...finies.map((q) => `${ile}:${q.cle}`)] }, finies.filter((q) => q.tournee !== false).length * P.OFFERTES.quete) : p, finies }; }
+  /** Quete a suivre : la principale d'abord, sinon la premiere en cours. */
+  const suivie = (I, p, ile) => { const l = quetes(I, p, ile).filter((q) => q.etat === 'en cours'); return l.find((q) => q.genre === 'principale') || l[0] || null; };
+
+  return { destination, vrai, salaire, faitsDe, noter, lieuxDe, noterLieu, visage, scene, conclure, appliquer, quetes, suivie, solder, avantGardien, contee };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof CHOEUR !== 'undefined' ? CHOEUR : require('./choeur.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
+if (typeof module !== 'undefined') module.exports = RECIT;
+
+;
+// Les scenes animees d'East Blue. Format : voir scenes.js et theatre.js. Les evenements sont ceux du manga ; les paroles sont les notres.
+// ROLES : les habitants et les figurants, qui n'ont pas de fiche de personnage.
+var SAGA_EAST_BLUE = (function () {
+  'use strict';
+
+  const ROLES = {
+    bourreau_g: { nom: 'Un bourreau', id: 'marine_recrue' }, bourreau_d: { nom: 'Un bourreau', id: 'marine_recrue' }, badaud: { nom: 'Un homme dans la foule', id: 'v_docker' },
+    soldat1: { nom: 'Un soldat', id: 'marine_recrue' }, soldat2: { nom: 'Un soldat', id: 'marine_recrue' }, soldat3: { nom: 'Un soldat', id: 'marine_recrue' }, soldat4: { nom: 'Un soldat', id: 'marine_recrue' }, lieutenant: { nom: 'Le lieutenant', id: 'marine_sabreur' },
+    mousse: { nom: 'Le mousse', id: 'coby_mousse', perso: 'coby' }, captif: { nom: 'Le prisonnier', id: 'v_captif' }, johnny: { nom: 'Johnny', id: 'v_johnny' }, rika: { nom: 'Rika', id: 'v_rika' }, ririka: { nom: 'Ririka', id: 'v_ririka' }, passant: { nom: 'Un passant', id: 'v_docker' }, passante: { nom: 'Une passante', id: 'v_lavandiere' },
+    boodle: { nom: 'Boodle', id: 'v_boodle' }, mohji: { nom: 'Mohji', id: 'mohji' }, cabaji: { nom: 'Cabaji', id: 'cabaji' }, chouchou: { nom: 'Chouchou', id: 'b_chouchou' }, gamin: { nom: 'Le gamin du refuge', id: 'v_grelot' },
+    clown1: { nom: 'Un clown', id: 'pirate_recrue' }, clown2: { nom: 'Un clown', id: 'pirate_tireur' }, villageois1: { nom: 'Une habitante', id: 'v_douelle' }, villageois2: { nom: 'Un habitant', id: 'v_barnabe' }, villageois3: { nom: 'Une habitante', id: 'v_tartane' }, villageois4: { nom: 'Un habitant', id: 'v_silex' }, meche: { nom: 'Mèche', id: 'v_meche' },
+    petit_sanji: { nom: 'Sanji', id: 'v_petit_sanji' }, patty: { nom: 'Patty', id: 'v_patty' }, carne: { nom: 'Carne', id: 'v_carne' }, johnny: { nom: 'Johnny', id: 'v_johnny' }, yosaku: { nom: 'Yosaku', id: 'v_yosaku' }, chew: { nom: 'Chew, officier d\'Arlong', id: 'v_chew' }, poisson1: { nom: 'Un homme-poisson', id: 'v_ecaille' }, poisson2: { nom: 'Un homme-poisson', id: 'v_aileron' }, nojiko: { nom: 'Nojiko', id: 'v_nojiko' }, bellmere: { nom: 'Bell-mère', id: 'bellmere' }, petite_nami: { nom: 'Nami, huit ans', id: 'v_petite_nami' }, petite_nojiko: { nom: 'Nojiko, dix ans', id: 'v_petite_nojiko' }, nezumi: { nom: 'Capitaine Nezumi', id: 'v_nezumi' }, rondin: { nom: 'Rondin', id: 'v_sigisbert' }, amandine: { nom: 'Amandine', id: 'v_trait' }, chabo: { nom: 'Chabo', id: 'v_point' }, nako: { nom: 'Docteur Nako', id: 'v_archibald' },
+    alvida_lisse: { nom: 'Alvida', id: 'alvida_lisse', perso: 'alvida' }, ipponmatsu: { nom: 'Ipponmatsu', id: 'v_ipponmatsu' }, lili: { nom: 'Lili', id: 'v_noctule' },
+    kaya: { nom: 'Kaya', id: 'v_kaya' }, merry: { nom: 'Merry', id: 'v_merry' }, klahadore: { nom: 'Klahadore', id: 'v_klahadore' }, piment: { nom: 'Piment', id: 'v_piment' }, carotte: { nom: 'Carotte', id: 'v_carotte' }, oignon: { nom: 'Oignon', id: 'v_oignon' }, galette: { nom: 'Galette', id: 'v_margot' }, voisine: { nom: 'Une voisine', id: 'v_sonnaille' }, prudent: { nom: 'Le vieux Prudent', id: 'v_prudent' }, chat1: { nom: 'Un pirate du Chat Noir', id: 'pirate_recrue' }, chat2: { nom: 'Un pirate du Chat Noir', id: 'pirate_tireur' },
+  };
+
+  /** Les trois premiers de l'equipe, ranges a partir de x, tournes vers la droite. */
+  const bande = (x, y, t = 1, plus = {}) => [{ qui: 'equipe:2', x: x - 0.17, y: y - 0.012, t, ...plus }, { qui: 'equipe:1', x: x - 0.09, y: y + 0.012, t, ...plus }, { qui: 'capitaine', x, y, t: t * 1.04, ...plus }];
+  const file = (n, x, pas, y, plus) => Array.from({ length: n }, (_, i) => ({ qui: 'soldat' + (i % 4 + 1), x: x + i * pas, y: y + (i % 2) * 0.018, ...plus }));
+  const ZORO_DEJA_LA = ['avec:zoro', '!zoro_croix'], ZORO_NOUVEAU = [['!avec:zoro', 'zoro_croix']];
+  // Nami livre le capitaine a Buggy. Si c'est elle, le capitaine, son second tient la corde a sa place.
+  const ALVIDA = { teinte: '#c8386e', embleme: 'aucun' }; // les couleurs de son navire
+  const NAMI_LIVRE = ['!chef:nami'], NAMI_EN_CAGE = ['chef:nami'], BUGGY_A_BORD = ['avec:buggy'], SANS_FIN = 1e7;
+  // A Sirop, Usopp est peut-etre deja du voyage. A la fin de l'ile il l'est toujours : usopp_croise dit s'il vient de monter.
+  const USOPP_ICI = ['!avec:usopp'], USOPP_REVIENT = ['avec:usopp'], USOPP_NEUF = ['usopp_croise'], USOPP_DEJA_LA = ['!usopp_croise'], NAMI_EST_LA = ['avec:nami'], NAMI_RESTEE = ['nami_restee'];
+
+  /** Loguetown : l'execution manquee. bourreau : Buggy, ou Alvida si c'est Buggy le capitaine. */
+  const execution = (bourreau, si) => [
+    { fond: 'logue_orage', vue: [0.5, 0.42, 1.9, 0.5, 0.42, 2.2], enchaine: true, si, musique: 'gardien', sons: [[200, 'porte'], [500, 'ko']], secousse: 480, acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66, poses: [[0, 'attente'], [450, 'touche'], [1100, 'attente']] }, { qui: bourreau, x: 0.585, y: 0.475, t: 0.66, sens: -1, apparait: 300 }],
+      dit: ['Une planche te tombe sur la nuque. Un trou pour la tête, deux pour les mains. Clac. Quelqu\'un a répété ce geste toute la nuit devant une glace.', bourreau === 'buggy' ? { qui: 'buggy', texte: 'GYAHAHA ! Et MOI, tu me reconnais ? Dis mon nom ! DIS-LE ! J\'ai traversé tout East Blue en PIÈCES DÉTACHÉES à cause de toi !' } : { qui: 'alvida_lisse', texte: 'Tu croyais vraiment que j\'allais te laisser la vedette, Buggy ? Regarde-moi cette foule. Elle est venue pour MOI.' }] },
+    { fond: 'logue_orage', vue: [0.52, 0.42, 1.8, 0.52, 0.42, 1.9], enchaine: true, si, foule: 11, musique: 'gardien', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }, { qui: bourreau, x: 0.585, y: 0.475, t: 0.66, sens: -1, pose: 'attaque' }],
+      dit: [{ qui: bourreau, texte: 'MESDAMES ET MESSIEURS ! Vous vouliez revoir ça depuis vingt-deux ans ! Même place, même heure, même public ! Aujourd\'hui, on coupe une tête à trente millions !' }, { qui: bourreau, texte: 'Motif de la condamnation : m\'avoir ÉNORMÉMENT agacé les nerfs. Un dernier mot ? Fais court, il va pleuvoir.' }] },
+  ];
+
+  const SCENES = {
+    // --- ouverture : Loguetown, vingt-deux ans plus tot ------------------------------------------------
+    ouverture: { titre: 'L\'homme qui avait tout', ile: 'ancres', quand: 'partie:nouvelle', film: { nom: 'roger', morceaux: [[0, 88.1]] }, plans: [
+      { fond: 'noir', duree: 3000, carton: ['Loguetown', 'Il y a vingt-deux ans'], musique: 'enigme' },
+      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.62, 1.05, 0.5, 0.42, 1.3], ambiance: ['pluie'], foule: 13, glisse: 9000, acteurs: [{ qui: 'bourreau_g', x: 0.4, y: 0.47, t: 0.6, sens: 1 }, { qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }, { qui: 'bourreau_d', x: 0.6, y: 0.47, t: 0.6, sens: -1 }],
+        dit: ['Un monde presque entièrement couvert de mer, et un seul homme à en avoir fait le tour : Gold Roger, le Roi des pirates. Ce matin-là, on l\'exécute.', 'Le Gouvernement mondial veut faire peur : voilà ce qui attend tous les pirates.', { qui: 'badaud', texte: 'Eh, Roger ! Ton trésor, le One Piece ! Dis-nous où il est !' }] },
+      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.4, 1.9, 0.5, 0.37, 2.5], ambiance: ['pluie'], enchaine: true, glisse: 6000, acteurs: [{ qui: 'bourreau_g', x: 0.4, y: 0.47, t: 0.6, sens: 1 }, { qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }, { qui: 'bourreau_d', x: 0.6, y: 0.47, t: 0.6, sens: -1 }],
+        dit: [{ qui: 'roger', texte: 'Ha ha ! Mon trésor ? Il vous intéresse, hein ?' }, { qui: 'roger', texte: 'Je l\'ai laissé tout au bout de la route. Prenez la mer ! Le premier qui arrive là-bas le garde !' }] },
+      { filme: true, fond: 'logue_echafaud', vue: [0.5, 0.42, 1.5], duree: 2200, enchaine: true, secousse: 700, sons: [[250, 'lame'], [500, 'seisme']], teinte: ['#0a0810', 0.35], acteurs: [{ qui: 'roger', x: 0.5, y: 0.475, t: 0.66, ombre: true }], effets: [{ type: 'taillade', x: 0.5, y: 0.4, de: 200, ms: 700, t: 1.1 }, { type: 'flash', de: 420, ms: 1300 }] },
+      { fond: 'noir', dit: ['Puis il est mort, en souriant. Personne n\'a compris ce sourire. Et des milliers de gens sont devenus pirates pour aller voir ce qu\'il avait trouvé.'], son: 'vent' },
+      { fond: 'aube', vue: [0.5, 0.5, 1.06, 0.5, 0.5, 1], duree: 5200, glisse: 9000, carton: ['East Blue', 'Vingt-deux ans plus tard'], musique: 'mer', son: 'voile', barques: [{ x: 0.19, y: 0.79, t: 0.6, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.29, ms: 11000, lineaire: true } }] },
+      { fond: 'aube', vue: [0.44, 0.66, 1.5, 0.48, 0.64, 1.62], glisse: 14000, barques: [{ x: 0.45, y: 0.8, t: 1, monte: ['equipe:2', 'equipe:1', 'capitaine'] }],
+        dit: ['Voici {capitaine}. Une barque, pas d\'argent, un drapeau cousu à la main. Et un but : trouver le One Piece, et comprendre ce sourire.', { choeur: 'depart', combien: 2 }] },
+      { fond: 'aube', vue: [0.52, 0.6, 1.3, 0.54, 0.56, 1.14], enchaine: true, glisse: 8000, barques: [{ x: 0.42, y: 0.78, t: 0.92, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.6, ms: 26000, lineaire: true } }],
+        dit: ['Le One Piece est au bout de Grand Line, la mer la plus dangereuse du monde. Pour y entrer, il faut un équipage, une carte et un vrai navire. Tu n\'as rien de tout ça. Pas encore.'] }] },
+
+    // --- Alvida : elle barre la route avant meme le premier port. Le combat est dans prologue.js ----------------
+    alvida_abordage: { titre: 'La plus belle femme des mers', ile: 'ancres', quand: 'partie:nouvelle', plans: [
+      { fond: 'aube', vue: [0.52, 0.52, 1.04, 0.56, 0.54, 1.18], glisse: 9000, attend: 1500, musique: 'abordage', sons: [[300, 'voile'], [1500, 'cloche']], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.95, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'], va: { x: 0.71, ms: 5200 } }, { x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }],
+        dit: ['Un navire rose fonce droit sur toi. C\'est celui d\'Alvida, une pirate qui attaque toutes les barques du coin.'] },
+      { fond: 'aube', vue: [0.7, 0.55, 1.75, 0.71, 0.54, 1.9], glisse: 9000, barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.71, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'] }],
+        dit: [{ si: ['chef:alvida'], texte: 'À son bord, une femme avec une massue. Elle te ressemble. Tu trouves qu\'elle a moins d\'allure.' }, { qui: 'alvida', texte: 'Vous, dans la barque ! Une question avant que je vous coule : qui est la plus belle femme de toutes les mers ?' },
+          { qui: 'mousse', texte: 'Dites que c\'est elle, s\'il vous plaît ! Je suis monté sur son bateau par erreur, et ça fait deux ans qu\'elle m\'oblige à laver le pont !' }] },
+      { fond: 'aube', vue: [0.28, 0.6, 1.8, 0.28, 0.6, 1.95], glisse: 7000, barques: [{ x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }], dit: ['{capitaine} la regarde longtemps, puis donne son avis : ce n\'est sûrement pas elle.'] },
+      { fond: 'aube', vue: [0.62, 0.55, 1.35, 0.55, 0.57, 1.5], enchaine: true, glisse: 2600, secousse: 800, sons: [[200, 'cri'], [900, 'coup'], [1150, 'seisme']], effets: [{ type: 'impact', x: 0.42, y: 0.72, de: 900, ms: 500, t: 1.3 }], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.71, y: 0.79, t: 1.3, sens: -1, monte: ['mousse', 'alvida'], va: { x: 0.62, ms: 900 } }, { x: 0.27, y: 0.83, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'] }], attend: 1500,
+        dit: [{ qui: 'alvida', texte: 'QU\'EST-CE QUE TU AS DIT ? À l\'abordage ! Je vais les aplatir à coups de massue !' }] }] },
+    alvida_vaincue: { titre: 'Le mousse de trop', ile: 'ancres', plans: [
+      { fond: 'aube', vue: [0.55, 0.5, 1.2, 0.72, 0.42, 1.2], glisse: 1800, duree: 2600, secousse: 500, sons: [[150, 'coup'], [500, 'cri'], [2000, 'plouf']], effets: [{ type: 'impact', x: 0.52, y: 0.56, de: 120, ms: 480, t: 1.5 }, { type: 'flash', de: 120, ms: 260 }], barques: [{ navire: 'miss_love_duck', livree: ALVIDA, x: 0.45, y: 0.79, t: 1.3, sens: -1, monte: ['mousse'] }], acteurs: [{ qui: 'alvida', x: 0.52, y: 0.6, t: 0.9, sens: -1, pose: 'touche', va: { x: 1.25, y: 0.12, de: 150, ms: 1500, pose: 'touche', lineaire: true } }] },
+      { fond: 'aube', vue: [0.44, 0.62, 1.5, 0.48, 0.6, 1.62], glisse: 12000, musique: 'mer', barques: [{ x: 0.45, y: 0.8, t: 1, monte: ['mousse', 'equipe:2', 'equipe:1', 'capitaine'] }],
+        dit: [{ si: ['chef:coby'], texte: 'Le mousse saute dans ta barque. Il te regarde, tu le regardes. Même mèche, mêmes lunettes. Personne ne fait de remarque.' }, { qui: 'mousse', texte: 'Elle est partie... Vraiment partie ! Merci ! Je m\'appelle Coby. Mon rêve, c\'est d\'entrer dans la Marine, les soldats qui arrêtent les pirates.' },
+          { qui: 'mousse', texte: 'Oui, je sais : vous êtes des pirates. Un jour, on sera ennemis. Mais il y a une base de la Marine à Shells Town... Vous m\'y déposeriez quand même ?' }, 'Là-bas, il y a des vivres, et peut-être quelqu\'un d\'assez fou pour rejoindre l\'équipage. Cap sur Shells Town.'] }] },
+
+    // --- Shells Town ------------------------------------------------------------------------------------------
+    shells_arrivee: { titre: 'La ville qui a peur', ile: 'ancres', quand: 'ancres:arrivee', plans: [
+      { fond: 'shells_large', vue: [0.3, 0.62, 1.5, 0.66, 0.34, 1.5], duree: 4200, glisse: 6500, carton: ['Shells Town', 'Chapitre 1'], son: 'voile' },
+      { fond: 'shells_quai', vue: [0.45, 0.6, 1.25, 0.5, 0.6, 1.35], acteurs: [...bande(0.36, 0.82), { qui: 'coby', x: 0.53, y: 0.83, t: 0.95, sens: -1 }, { qui: 'passant', x: 0.72, y: 0.78, t: 0.92, sens: -1 }, { qui: 'passante', x: 0.82, y: 0.8, t: 0.92, sens: -1 }],
+        dit: [{ qui: 'coby', texte: 'Voilà Shells Town, {capitaine} ! La base de la Marine est là-haut. C\'est là que je vais m\'engager !' }, { choeur: 'shells_tours' }, { qui: 'coby', texte: 'Normalement, la Marine protège les gens contre les pirates. Alors pourquoi personne ne sourit, ici ?' },
+          { qui: 'coby', texte: 'On dit qu\'ils ont un prisonnier célèbre : Zoro, le chasseur de pirates. Un monstre, paraît-il.', si: ZORO_NOUVEAU }, { qui: 'coby', texte: 'On dit qu\'ils ont attaché un chasseur de primes dans la cour. Sur ordre du chef de la base, le capitaine Morgan.', si: ZORO_DEJA_LA }] },
+      { fond: 'shells_quai', vue: [0.62, 0.62, 1.6], enchaine: true, son: 'cri', acteurs: [{ qui: 'coby', x: 0.53, y: 0.83, t: 0.95, sens: 1, saute: 300 }, { qui: 'passant', x: 0.72, y: 0.78, t: 0.92, sens: -1, saute: 60, va: { x: 0.8, de: 60, ms: 520, pose: 'touche' } }, { qui: 'passante', x: 0.82, y: 0.8, t: 0.92, sens: -1, saute: 120, va: { x: 0.92, de: 120, ms: 520, pose: 'touche' } }],
+        dit: ['Sur le quai, tout le monde recule d\'un pas. Quelqu\'un ferme ses volets.', { qui: 'passant', texte: 'Chut ! Ne prononce pas ce nom ici !' }, { qui: 'coby', texte: 'Quel nom ? Zoro ? Ou celui du capitaine Morgan ?', si: ZORO_NOUVEAU }, { qui: 'coby', texte: 'Quel nom ? Celui du capitaine Morgan ?', si: ZORO_DEJA_LA }, 'Tout le quai recule encore. C\'est bien Morgan qui leur fait peur.', { qui: 'coby', texte: 'Ils ont plus peur du chef de la Marine que des pirates... Il s\'est passé quelque chose, ici. Je veux savoir quoi.' }] }] },
+    shells_boulette: { titre: 'La boulette de riz', ile: 'ancres', plans: [
+      { fond: 'shells_cour', vue: [0.5, 0.55, 1.3, 0.5, 0.52, 1.55], ambiance: ['brume'], musique: 'grotte', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.36, y: 0.73, t: 1 }],
+        dit: ['Il est attaché là depuis neuf jours, en plein soleil, sans manger. Il ne se plaint pas. Il te regarde, c\'est tout.', { qui: 'captif', texte: 'Si les soldats te trouvent ici, tu finiras à côté de moi. Va-t\'en.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Si les soldats te trouvent ici, on sera deux à ce poteau. File, l\'ami !', si: ZORO_DEJA_LA }] },
+      { fond: 'shells_cour', vue: [0.55, 0.58, 1.5, 0.62, 0.58, 1.5], musique: 'complot', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.36, y: 0.73, t: 1 }, { qui: 'helmeppo', x: 0.92, y: 0.73, t: 1, sens: -1, va: { x: 0.64, ms: 1600 } }, { qui: 'soldat1', x: 1.02, y: 0.72, t: 1, sens: -1, va: { x: 0.78, ms: 1700 } }, { qui: 'soldat2', x: 1.1, y: 0.75, t: 1, sens: -1, va: { x: 0.87, ms: 1800 } }], attend: 1500,
+        dit: [{ qui: 'helmeppo', texte: 'Tiens, de la visite ! Je suis Helmeppo, le fils du capitaine Morgan. Et ça, c\'est quoi ? Du riz ? Donne !' }, { qui: 'helmeppo', texte: 'Beurk ! Du SUCRE ! On met du sel, dans une boulette de riz ! Quelle idiote a fait ça ?' }] },
+      { fond: 'shells_cour', vue: [0.58, 0.66, 1.9], enchaine: true, secousse: 260, sons: [[350, 'coup'], [800, 'coup']], effets: [{ type: 'fumee', x: 0.6, y: 0.73, de: 350, ms: 900, t: 0.5 }], acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'helmeppo', x: 0.64, y: 0.73, t: 1, sens: -1, poses: [[200, 'touche'], [1000, 'attente']], saute: 200 }], attend: 1100,
+        dit: ['Il jette la boulette par terre et l\'écrase du talon.', { qui: 'helmeppo', texte: 'Toi, au poteau, souviens-toi de notre marché : un mois sans manger, et je te libère. Plus que trois semaines ! Hé hé hé !' }] },
+      { fond: 'shells_cour', vue: [0.47, 0.6, 1.6, 0.47, 0.6, 1.9], ambiance: ['brume'], musique: 'grotte', acteurs: [{ qui: 'captif', x: 0.5, y: 0.7, t: 1, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.5, y: 0.7, t: 1, si: ZORO_DEJA_LA }, ...bande(0.36, 0.73)],
+        dit: ['Il s\'en va. Par terre, il ne reste qu\'un petit tas de riz et de boue.', { qui: 'captif', texte: 'Ramasse-la. ... Donne-la-moi. Oui, avec la terre.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Ramasse-la, tu veux ? ... Oui, avec la terre. Allez.', si: ZORO_DEJA_LA }, 'Il mange tout, jusqu\'au dernier grain.', { qui: 'captif', texte: 'Dis à la petite que c\'était très bon. Et ne t\'inquiète pas pour moi : j\'ai une promesse à tenir. Je ne mourrai pas ici.', si: ZORO_NOUVEAU }, { qui: 'johnny', texte: 'Tu diras à la petite... que c\'était la meilleure de ma vie.', si: ZORO_DEJA_LA }, { choeur: 'shells_prisonnier' }] }] },
+    shells_trois_sabres: { titre: 'Vingt fusils', ile: 'ancres', plans: [
+      { fond: 'shells_cour_libre', vue: [0.4, 0.56, 1.25, 0.6, 0.56, 1.25], musique: 'gardien', son: 'cloche', acteurs: [{ qui: 'zoro', x: 0.3, y: 0.7, t: 1.05, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.3, y: 0.7, t: 1, si: ZORO_DEJA_LA }, { qui: 'capitaine', x: 0.2, y: 0.73, t: 1 }, ...file(5, 1.02, 0.07, 0.72, { t: 0.95, sens: -1 }).map((a, i) => ({ ...a, va: { x: 0.6 + i * 0.07, de: i * 90, ms: 1200 } })), { qui: 'morgan', x: 1.4, y: 0.71, t: 1.1, sens: -1, va: { x: 0.96, de: 300, ms: 1500 } }], attend: 1500,
+        dit: ['Une cloche sonne. Vingt soldats entourent la cour, fusils levés.', { qui: 'morgan', texte: 'Un pirate dans MA cour, qui libère MON prisonnier. Je suis le capitaine Morgan. Personne ne me désobéit.' }, { qui: 'morgan', texte: 'Dans ce monde, il n\'y a que le grade qui compte. J\'ai le plus haut, donc j\'ai toujours raison. FEU !' }, { choeur: 'shells_sabres', combien: 2 }] },
+      { fond: 'shells_cour_libre', vue: [0.4, 0.58, 1.7], enchaine: true, duree: 1900, secousse: 900, sons: [[200, 'tir'], [380, 'tir'], [560, 'tir'], [900, 'lame'], [1050, 'lame']], effets: [{ type: 'boulet', x: 0.8, y: 0.58, x2: 0.38, y2: 0.58, de: 200, ms: 420, r: 5 }, { type: 'boulet', x: 0.86, y: 0.6, x2: 0.36, y2: 0.6, de: 380, ms: 420, r: 5 }, { type: 'boulet', x: 0.8, y: 0.62, x2: 0.4, y2: 0.62, de: 560, ms: 420, r: 5 }, { type: 'taillade', x: 0.4, y: 0.58, de: 850, ms: 600 }, { type: 'taillade', x: 0.44, y: 0.62, de: 1000, ms: 600 }, { type: 'impact', x: 0.4, y: 0.6, de: 900, ms: 420, t: 0.7 }],
+        acteurs: [{ qui: 'capitaine', x: 0.2, y: 0.73, t: 1 }, { qui: 'zoro', x: 0.3, y: 0.71, t: 1.05, va: { x: 0.36, de: 700, ms: 260 }, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.3, y: 0.71, t: 1, va: { x: 0.36, de: 700, ms: 260 }, si: ZORO_DEJA_LA }] },
+      { fond: 'shells_cour_libre', vue: [0.33, 0.58, 1.55, 0.33, 0.58, 1.75], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.24, y: 0.73, t: 1 }, { qui: 'zoro', x: 0.38, y: 0.72, t: 1.05, si: ZORO_NOUVEAU }, { qui: 'johnny', x: 0.38, y: 0.72, t: 1, si: ZORO_DEJA_LA }],
+        dit: ['Les balles tombent par terre, coupées en deux.', { qui: 'zoro', texte: 'Je m\'appelle Roronoa Zoro. J\'ai promis à une amie de devenir le plus grand sabreur du monde. Alors je n\'ai pas le droit de mourir ici.', si: ZORO_NOUVEAU }, { qui: 'zoro', texte: 'Tu m\'as rendu mes sabres, {capitaine}. Je te suis. Mais ne te mets jamais entre cette promesse et moi.', si: ZORO_NOUVEAU },
+          { qui: 'johnny', texte: 'C\'est grand frère Zoro qui m\'a appris ça ! Bon, lui, il coupe aussi les fusils. Moi, je m\'arrête aux balles.', si: ZORO_DEJA_LA }, { qui: 'morgan', texte: 'Bande d\'incapables ! Écartez-vous. Je vais les couper en deux moi-même !' }] }] },
+    shells_salut: { titre: 'Le salut', ile: 'ancres', plans: [
+      { fond: 'shells_quai', vue: [0.4, 0.6, 1.25, 0.5, 0.6, 1.3], musique: 'village', ambiance: ['petales'], acteurs: [...bande(0.32, 0.82), { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.66, y: 0.8, t: 1, sens: -1 }, ...file(3, 0.76, 0.075, 0.79, { t: 0.95, sens: -1 })],
+        dit: [{ qui: 'lieutenant', texte: 'Vous avez libéré cette ville. Merci. Mais vous êtes des pirates, et nous sommes la Marine. Le règlement m\'oblige à vous demander de partir.' }, { qui: 'lieutenant', texte: 'Une question, avant. Ce garçon est arrivé avec vous. S\'il est des vôtres, il ne pourra jamais être soldat. Il est de votre équipage ?' }, { qui: 'coby', texte: 'Moi ? Je... je ne suis pas... je ne les conn...' }] },
+      { fond: 'shells_quai', vue: [0.4, 0.62, 1.7], enchaine: true, acteurs: [...bande(0.36, 0.82), { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1, poses: [[5200, 'attente']], tremble: true }],
+        dit: ['Coby ne sait pas mentir. Alors tu l\'aides à ta façon : devant tout le quai, tu te moques de lui et de ses deux ans à laver le pont d\'Alvida.', { qui: 'coby', texte: 'Arrête... Arrête ! TAIS-TOI !' }] },
+      { fond: 'shells_quai', vue: [0.41, 0.62, 2], enchaine: true, duree: 1500, secousse: 450, sons: [[260, 'coup']], effets: [{ type: 'impact', x: 0.42, y: 0.66, de: 260, ms: 480, t: 0.8 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.82, t: 1.04, poses: [[260, 'touche']], va: { x: 0.33, de: 260, ms: 300, pose: 'touche' } }, { qui: 'coby', x: 0.48, y: 0.83, t: 0.95, sens: -1, va: { x: 0.42, ms: 220 }, poses: [[220, 'attaque']] }] },
+      { fond: 'shells_quai', vue: [0.55, 0.6, 1.3], acteurs: [...bande(0.33, 0.82), { qui: 'coby', x: 0.46, y: 0.83, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.66, y: 0.8, t: 1, sens: -1 }, ...file(3, 0.76, 0.075, 0.79, { t: 0.95, sens: -1 })],
+        dit: [{ qui: 'lieutenant', texte: 'Ça suffit ! On ne frappe pas comme ça ses amis. Il n\'est donc pas des vôtres. Partez, maintenant.' }, 'Coby comprend enfin : tu l\'as fait exprès. Grâce à ce coup de poing, il peut s\'engager.', { qui: 'coby', texte: 'Prenez-moi dans la Marine ! Je balaierai, je frotterai, je ferai tout ! Un jour, je serai un officier. Un vrai !' }] },
+      { fond: 'soir', vue: [0.5, 0.56, 1, 0.56, 0.56, 1.12], musique: 'espoir', barques: [{ x: 0.42, y: 0.8, t: 0.82, monte: ['equipe:3', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.62, ms: 16000 } }],
+        dit: ['La barque prend le large. Tout le quai la regarde partir.', { qui: 'coby', texte: '{capitaine} ! Merci ! Je ne vous oublierai jamais !' }] },
+      { fond: 'shells_quai', vue: [0.55, 0.56, 1.05, 0.55, 0.56, 1.25], teinte: ['#ff9a5a', 0.16], enchaine: true, son: 'victoire', acteurs: [{ qui: 'coby', x: 0.34, y: 0.82, t: 0.95, sens: -1 }, { qui: 'lieutenant', x: 0.46, y: 0.81, t: 1, sens: -1 }, ...file(6, 0.55, 0.075, 0.8, { t: 0.95, sens: -1 }), { qui: 'rika', x: 0.24, y: 0.85, t: 0.9, sens: -1 }, { qui: 'ririka', x: 0.17, y: 0.84, t: 0.95, sens: -1 }],
+        dit: ['Un soldat se met au garde-à-vous. Puis dix. Puis toute la base. Des soldats de la Marine saluent des pirates.', { qui: 'lieutenant', texte: 'Saluer des pirates est interdit. Toute la base sera privée de dîner pendant une semaine.' }, { qui: 'lieutenant', texte: '... Gardez la pose, messieurs.' }, { choeur: 'shells_adieu', combien: 2 }, 'Un premier port, un premier ami. Il manque encore une carte de Grand Line. On dit qu\'un pirate en garde une, plus au sud, dans une ville que tout le monde a fuie.'] },
+      { fond: 'noir', duree: 3000, carton: ['Cap au sud', 'Orange Town'], son: 'voile' }] },
+
+    // --- Orange Town ------------------------------------------------------------------------------------------
+    orange_arrivee: { titre: 'La ville qui se tait', ile: 'tonneaux', quand: 'tonneaux:arrivee', plans: [
+      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Orange Town', 'Chapitre 2'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 9000 } }] },
+      { fond: 'orange_rue', vue: [0.5, 0.42, 1.05], duree: 1650, musique: 'complot', sons: [[500, 'canon'], [1250, 'seisme']], effets: [{ type: 'boulet', x: 0.95, y: 0.02, x2: 0.36, y2: 0.42, arc: 0.12, de: 500, ms: 750, r: 9 }, { type: 'flash', de: 1250, ms: 500 }, { type: 'explosion', x: 0.37, y: 0.46, de: 1250, ms: 1500, t: 1.9 }] },
+      { fond: 'orange_rue_rasee', vue: [0.5, 0.42, 1.05, 0.46, 0.46, 1.3], enchaine: true, secousse: 700, attend: 1100, effets: [{ type: 'explosion', x: 0.37, y: 0.46, ms: 1100, t: 1.9 }, { type: 'fumee', x: 0.37, y: 0.52, ms: 2600, t: 1.9 }, { type: 'fumee', x: 0.38, y: 0.52, de: 900, ms: 3600, t: 2 }],
+        dit: ['Une ville propre, fleurie, et complètement vide. Soudain, un sifflement. Une maison explose. Au loin, des gens applaudissent.', { choeur: 'orange_arrivee', combien: 2 }] },
+      { fond: 'orange_toit', vue: [0.5, 0.5, 1.2, 0.56, 0.5, 1.45], musique: 'abordage', acteurs: [{ qui: 'clown1', x: 0.2, y: 0.8, t: 0.95, saute: 300 }, { qui: 'clown2', x: 0.29, y: 0.77, t: 0.95, saute: 700 }, { qui: 'cabaji', x: 0.4, y: 0.78, t: 1 }, { qui: 'buggy', x: 0.6, y: 0.8, t: 1.12, sens: -1 }],
+        dit: [{ qui: 'buggy', texte: 'HA HA HA ! En plein dans la cuisine ! Rechargez ! Cette ville appartient à Buggy le Clown, et je vais la démolir maison par maison !' }, { qui: 'cabaji', texte: 'Capitaine Buggy ! On nous a volé la carte de Grand Line ! Le coffre est vide !' }, { qui: 'buggy', texte: 'Ma carte ? La carte de la mer la plus dangereuse du monde ? Celle que tous les pirates d\'East Blue veulent me prendre ?' }, { qui: 'buggy', texte: 'RETROUVEZ-MOI CE VOLEUR ! Et le premier qui rit de mon nez, je le tire au canon !' }] }] },
+    orange_cage: { titre: 'Le plan de Nami', ile: 'tonneaux', plans: [
+      { fond: 'orange_toit', vue: [0.42, 0.52, 1.25, 0.5, 0.52, 1.35], musique: 'complot', acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.8, t: 1 }, { qui: 'nami', x: 0.23, y: 0.82, t: 1, si: NAMI_LIVRE }, { qui: 'equipe:1|gamin', x: 0.23, y: 0.82, t: 1, si: NAMI_EN_CAGE }, { qui: 'buggy', x: 0.62, y: 0.8, t: 1.12, sens: -1 }, { qui: 'cabaji', x: 0.75, y: 0.77, t: 1, sens: -1 }, { qui: 'clown1', x: 0.84, y: 0.8, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'nami', texte: 'Capitaine Buggy ! Voici le voleur, et voici votre carte. Je me suis disputée avec mon chef. Laissez-moi travailler pour vous.', si: NAMI_LIVRE }, { qui: 'nami', texte: 'Je me rends ! Voici votre carte ! Mettez-moi en cage, je l\'ai bien mérité ! ... Parfait. Tout se passe comme prévu.', si: NAMI_EN_CAGE }, { qui: 'buggy', texte: 'Un cadeau ! J\'ADORE les cadeaux ! Enfermez-moi ça, et sortez les bouteilles : ce soir, on fait la FÊTE !' }] },
+      { fond: 'orange_toit', vue: [0.5, 0.54, 1.4, 0.44, 0.56, 1.6], enchaine: true, son: 'porte', ambiance: ['confettis'], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'nami', x: 0.54, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }, { qui: 'buggy', x: 0.66, y: 0.8, t: 1.12, sens: -1 }, { qui: 'clown1', x: 0.78, y: 0.8, t: 0.95, saute: 400 }, { qui: 'cabaji', x: 0.86, y: 0.77, t: 1, sens: -1 }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }],
+        dit: ['La grille se ferme. Puis on pousse un canon juste devant la cage. Ça, ce n\'était pas dans le plan.', { qui: 'buggy', texte: 'Petite, tu veux entrer dans mon équipage ? Alors prouve-le. Voici une allumette. Tire sur ton ancien chef !', si: NAMI_LIVRE }, { qui: 'buggy', texte: 'Et maintenant, le grand numéro ! Un voleur, un canon, et PLUS de voleur ! Qui veut allumer la mèche ?', si: NAMI_EN_CAGE }] },
+      { fond: 'orange_toit', vue: [0.5, 0.6, 1.8, 0.52, 0.6, 2], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'nami', x: 0.54, y: 0.82, t: 1, tremble: true, si: NAMI_LIVRE }, { qui: 'clown1', x: 0.56, y: 0.81, t: 0.95, sens: -1, si: NAMI_EN_CAGE }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }],
+        dit: [{ si: NAMI_LIVRE, qui: 'nami', texte: 'Voler les pirates, d\'accord. Mentir, d\'accord. Mais tuer quelqu\'un... Non. Je ne deviendrai pas comme eux.' }, 'Un clown s\'impatiente et craque une allumette. La mèche s\'allume. Elle est très courte.', { si: NAMI_LIVRE, qui: 'nami', texte: 'Éteins-toi ! Aïe ! ÇA BRÛLE ! ... Ne me regarde pas comme ça, je n\'essaie PAS de te sauver !' }, { si: NAMI_EN_CAGE, qui: 'nami', texte: 'Bon. Dans mon plan, à ce moment-là, quelqu\'un venait me sauver. MAINTENANT, ce serait bien !' }] },
+      { fond: 'orange_toit', vue: [0.56, 0.56, 1.5], enchaine: true, duree: 2600, secousse: 1500, musique: 'abordage', sons: [[150, 'lame'], [900, 'canon'], [1150, 'seisme']], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'renfort:yamato|renfort:lame|equipe:1', x: 0.1, y: 0.83, t: 1.05, va: { x: 0.56, ms: 420 }, poses: [[430, 'attaque']] }, { qui: 'buggy', x: 0.76, y: 0.8, t: 1.12, sens: -1, saute: 700 }, { qui: 'cabaji', x: 0.88, y: 0.77, t: 1, sens: -1, saute: 760 }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }, { type: 'taillade', x: 0.6, y: 0.66, de: 380, ms: 500 }, { type: 'boulet', x: 0.62, y: 0.68, x2: 0.8, y2: 0.7, de: 900, ms: 200, r: 12 }, { type: 'flash', de: 1080, ms: 700 }, { type: 'explosion', x: 0.8, y: 0.7, de: 1100, ms: 1500, t: 2 }] },
+      { si: ['equipe:yamato', '!chef:yamato'], fond: 'orange_toit', vue: [0.5, 0.55, 1.3, 0.46, 0.58, 1.6], ambiance: ['brume'], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'renfort:yamato', x: 0.54, y: 0.82, t: 1.05, sens: -1 }, { qui: 'nami', x: 0.68, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }, { type: 'fumee', x: 0.8, y: 0.72, ms: 3000, t: 2 }],
+        dit: ['L\'équipage surgit et retourne le canon vers la fête. BOUM ! Quand la fumée se lève, il n\'y a presque plus de terrasse.', { qui: 'buggy', texte: 'MON CANON ! MA FÊTE ! ... MOHJI ! LÂCHE TON LION ! Rapporte-moi leurs têtes !' }, { choeur: 'orange_cage', de: 'renfort:yamato' }] },
+      { si: ['equipe:yamato', '!chef:yamato'], fond: 'orange_toit', vue: [0.46, 0.55, 1.4, 0.42, 0.5, 1.3], enchaine: true, duree: 2500, secousse: 1100, sons: [[380, 'lame'], [620, 'coup'], [660, 'seisme']], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1, poses: [[620, 'touche']], va: { x: -0.35, y: 0.5, de: 680, ms: 1100, lineaire: true, arc: 0.45, pose: 'touche' } }, { qui: 'renfort:yamato', x: 0.54, y: 0.82, t: 1.05, sens: -1, poses: [[200, 'attaque']] }, { qui: 'nami', x: 0.68, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE, saute: 660 }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: 680 }, { type: 'taillade', x: 0.46, y: 0.66, de: 480, ms: 420 }, { type: 'impact', x: 0.43, y: 0.7, de: 600, ms: 520, t: 1.6 }, { type: 'flash', de: 620, ms: 260 }, { type: 'cage', x: 0.4, y: 0.81, x2: -0.35, y2: 0.52, arc: 0.45, de: 680, ms: 1100 }] },
+      { si: ['equipe:yamato', '!chef:yamato'], fond: 'orange_toit', vue: [0.5, 0.55, 1.3], enchaine: true, ambiance: ['brume'], acteurs: [{ qui: 'renfort:yamato', x: 0.5, y: 0.82, t: 1.05, sens: -1 }, { qui: 'nami', x: 0.62, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }], dit: ['Les barreaux tiennent bon. C\'est la cage entière qui s\'envole, avec toi dedans. Elle retombe trois rues plus loin.', 'La clé aussi est tombée dans la rue. Un petit chien blanc vient de l\'avaler.'] },
+      { si: [['!equipe:yamato', 'chef:yamato']], fond: 'orange_toit', vue: [0.5, 0.55, 1.3], ambiance: ['brume'], acteurs: [{ qui: 'capitaine', x: 0.4, y: 0.79, t: 1 }, { qui: 'renfort:yamato|renfort:lame|equipe:1', x: 0.53, y: 0.82, t: 1.05, sens: -1 }, { qui: 'nami', x: 0.27, y: 0.82, t: 1, si: NAMI_LIVRE }], effets: [{ type: 'cage', x: 0.4, y: 0.81, ms: SANS_FIN }, { type: 'fumee', x: 0.76, y: 0.74, ms: 3000, t: 2 }, { type: 'fumee', x: 0.84, y: 0.7, de: 900, ms: 3400, t: 2.2 }],
+        dit: ['L\'équipage surgit et retourne le canon vers la fête. BOUM ! Quand la fumée se lève, il n\'y a presque plus de terrasse.', { choeur: 'orange_cage', combien: 2 }, { qui: 'buggy', texte: 'MON CANON ! MA FÊTE ! ... MOHJI ! LÂCHE TON LION ! Rapporte-moi leurs têtes !' }, { si: ['chef:yamato'], texte: 'Tu frappes la grille de toutes tes forces, de l\'intérieur. Le toit tremble. Les barreaux tiennent bon.' }, 'L\'équipage s\'enfuit par les toits en portant la cage. Mais la clé est tombée dans la rue, et un petit chien blanc vient de l\'avaler.'] }] },
+    orange_boutique: { titre: 'Le trésor de Chouchou', ile: 'tonneaux', plans: [
+      { fond: 'orange_boutique', vue: [0.5, 0.58, 1.25, 0.46, 0.6, 1.5], musique: 'complot', sons: [[500, 'seisme']], secousse: 500, acteurs: [{ qui: 'chouchou', x: 0.4, y: 0.82, t: 1 }, { qui: 'mohji', x: 1.1, y: 0.83, t: 1.2, sens: -1, va: { x: 0.7, ms: 1500, pose: 'course' } }], attend: 1500,
+        dit: [{ qui: 'mohji', texte: 'Je suis Mohji, le dompteur du capitaine Buggy ! Et voici mon lion. Il a faim. Oh ! Un magasin de nourriture pour animaux !' }, { qui: 'chouchou', texte: 'Grrrrr... OUAF ! OUAF !' }, { qui: 'mohji', texte: 'Pousse-toi, sale cabot. Assis ! ... ASSIS ! Richie, écarte-le.' }] },
+      { fond: 'orange_boutique', vue: [0.52, 0.62, 1.55], enchaine: true, duree: 2600, secousse: 900, sons: [[250, 'coup'], [900, 'coup'], [1500, 'cri']], acteurs: [{ qui: 'chouchou', x: 0.4, y: 0.82, t: 1, va: { x: 0.52, ms: 280, pose: 'course' } }, { qui: 'mohji', x: 0.64, y: 0.82, t: 1.2, sens: -1, poses: [[300, 'touche'], [900, 'attaque']] }], effets: [{ type: 'impact', x: 0.55, y: 0.74, de: 270, ms: 420, t: 0.8 }, { type: 'impact', x: 0.5, y: 0.76, de: 900, ms: 420, t: 0.7 }, { type: 'taillade', x: 0.5, y: 0.74, de: 880, ms: 520, t: 0.8 }] },
+      { fond: 'orange_boutique_feu', vue: [0.48, 0.64, 1.4, 0.44, 0.74, 1.95], ambiance: ['braises'], musique: 'grotte', son: 'feu', acteurs: [{ qui: 'chouchou', x: 0.42, y: 0.79, t: 1 }],
+        dit: ['Le lion le frappe. Le petit chien se relève. Le lion le frappe encore. Il se relève encore. Alors, pour en finir, le dompteur met le feu à la boutique.', 'Chouchou aboie jusqu\'à ce que le toit s\'effondre. Puis, d\'un seul coup, il se tait.'] },
+      { fond: 'orange_boutique_feu', vue: [0.4, 0.68, 1.6, 0.36, 0.7, 1.75], enchaine: true, ambiance: ['braises'], acteurs: [{ qui: 'chouchou', x: 0.42, y: 0.79, t: 1 }, { qui: 'capitaine', x: 0.29, y: 0.79, t: 1.02 }], dit: ['Clic. La cage est ouverte. Au bout de la rue, Mohji rit encore. Plus pour longtemps.'] }] },
+    orange_victoire: { titre: 'Le secret du clown', ile: 'tonneaux', quand: 'tonneaux:victoire', plans: [
+      { fond: 'orange_toit', vue: [0.5, 0.56, 1.3, 0.56, 0.56, 1.45], musique: 'gardien', acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.8, t: 1.02 }, { qui: 'buggy', x: 0.66, y: 0.8, t: 0.62, sens: -1, tremble: true }, { qui: 'nami', x: 0.84, y: 0.82, t: 1, sens: -1, si: NAMI_LIVRE }, { qui: 'equipe:1', x: 0.84, y: 0.82, t: 1, sens: -1, si: NAMI_EN_CAGE }],
+        dit: [{ qui: 'buggy', texte: 'C\'est tout ? On ne peut pas me découper, je me détache moi-même ! Allez, mes morceaux, revenez ! Mains ! Jambes ! Ventre !' }, 'Seuls reviennent une tête, deux mains et deux pieds.', { qui: 'nami', texte: 'Vous cherchez le reste ? J\'ai tout attaché ensemble. Je suis très douée avec les cordes.' }, { qui: 'buggy', texte: 'Vous ne savez pas à qui vous parlez ! Gamin, j\'étais mousse sur le plus grand navire pirate de Grand Line ! J\'y ai vu des choses que vous n\'imaginez même pas !' }] },
+      { fond: 'orange_toit', vue: [0.5, 0.5, 1.2], enchaine: true, duree: 2700, secousse: 800, sons: [[320, 'coup'], [420, 'canon'], [1500, 'cri']], acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.8, t: 1.02, va: { x: 0.58, ms: 300 }, poses: [[300, 'attaque']] }, { qui: 'buggy', x: 0.66, y: 0.8, t: 0.62, sens: -1, va: { x: 0.95, y: -0.25, t: 0.12, de: 380, ms: 1700, pose: 'touche', lineaire: true } }], effets: [{ type: 'impact', x: 0.65, y: 0.7, de: 320, ms: 520, t: 1.5 }, { type: 'flash', de: 320, ms: 400 }, { type: 'impact', x: 0.93, y: 0.08, de: 2050, ms: 500, t: 0.25 }] },
+      { fond: 'orange_rue_rasee', vue: [0.5, 0.5, 1, 0.62, 0.74, 1.9], glisse: 5200, musique: 'victoire', ambiance: ['petales'], acteurs: [{ qui: 'chouchou', x: 0.62, y: 0.8, t: 1, saute: 900 }], dit: ['Un dernier coup, et Buggy disparaît dans le ciel. Quel navire ? Qu\'est-ce qu\'il a vu, là-bas ? Trop tard pour le lui demander. En bas, dans la rue, un premier volet s\'ouvre.', { qui: 'buggy', texte: 'Moi, il m\'aurait fallu un plus gros canon. Je dis ça sans rancune. Presque.', si: BUGGY_A_BORD }] }] },
+    orange_depart: { titre: 'Des fourches et un merci', ile: 'tonneaux', plans: [
+      { fond: 'orange_rue_rasee', vue: [0.5, 0.56, 1.25, 0.46, 0.58, 1.4], musique: 'village', acteurs: [...bande(0.3, 0.86), { qui: 'villageois1', x: 0.62, y: 0.83, t: 1, sens: -1 }, { qui: 'villageois2', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'villageois3', x: 0.8, y: 0.82, t: 1, sens: -1 }, { qui: 'villageois4', x: 0.89, y: 0.85, t: 1, sens: -1 }],
+        dit: [{ qui: 'villageois1', texte: 'Notre maire ! Par terre, avec une grosse bosse ! Qui a fait ça ? Les pirates ?' }, 'Tu pourrais tout leur expliquer. Mais tu regardes cette ville, prête à se battre pour son maire. Elle est très bien comme ça.', { qui: 'capitaine', texte: 'Le vieux ? C\'est moi qui l\'ai assommé.' }, { qui: 'nami', texte: '... Pourquoi. POURQUOI tu leur dis ça ? On vient de les SAUVER !', si: NAMI_LIVRE }, { qui: 'villageois2', texte: 'Ils AVOUENT ! Attrapez-les !' }] },
+      { fond: 'orange_rue_rasee', vue: [0.45, 0.6, 1.4, 0.55, 0.6, 1.4], enchaine: true, duree: 2800, musique: 'abordage', son: 'cri', acteurs: [{ qui: 'equipe:2', x: 0.4, y: 0.85, t: 1, va: { x: 1.1, ms: 2300 } }, { qui: 'equipe:1', x: 0.33, y: 0.87, t: 1, va: { x: 1.06, ms: 2400 } }, { qui: 'capitaine', x: 0.25, y: 0.86, t: 1.04, va: { x: 1.02, ms: 2500 } }, ...[1, 2, 3, 4].map((n) => ({ qui: 'villageois' + n, x: -0.02 - n * 0.07, y: 0.83 + (n % 2) * 0.03, t: 1, va: { x: 0.62 - n * 0.07, de: 200, ms: 2500 } }))] },
+      { fond: 'orange_boutique_feu', vue: [0.48, 0.64, 1.4, 0.46, 0.7, 1.7], enchaine: true, acteurs: [{ qui: 'chouchou', x: 0.52, y: 0.79, t: 1, sens: -1, saute: 300 }, ...[1, 2, 3, 4].map((n) => ({ qui: 'villageois' + n, x: 0.38 - (n - 1) * 0.085, y: 0.78 + (n % 2) * 0.03, t: 1 }))],
+        dit: [{ qui: 'chouchou', texte: 'OUAF ! OUAF ! GRRRR !' }, { qui: 'villageois3', texte: 'Chouchou ? Laisse-nous passer ! Ils s\'enfuient ! ... Mais pourquoi il les protège ?' }, 'Le petit chien barre la rue à lui tout seul. Lui, il sait ce que vous avez fait.'] },
+      { fond: 'soir', vue: [0.5, 0.56, 1, 0.54, 0.56, 1.14], musique: 'titre', barques: [{ x: 0.4, y: 0.8, t: 0.82, monte: ['nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.6, ms: 18000 } }], dit: [{ choeur: 'orange_depart', combien: 2 }, { si: NAMI_LIVRE, qui: 'nami', texte: 'Tu as laissé un sac devant la mairie. EXPRÈS. Tu leur as payé leurs maisons avec MON or. Je vais te noyer.' }] },
+      { fond: 'orange_port', vue: [0.5, 0.56, 1.1, 0.44, 0.64, 1.55], teinte: ['#ff9a5a', 0.16], enchaine: true, acteurs: [{ qui: 'boodle', x: 0.46, y: 0.74, t: 1, sens: 1, saute: 500 }, { qui: 'chouchou', x: 0.37, y: 0.76, t: 1 }, { qui: 'meche', x: 0.3, y: 0.75, t: 0.95 }], dit: ['Sur le quai, le maire arrive en boitant, à bout de souffle, une bosse sous le chapeau.', { qui: 'boodle', texte: 'ILS ME LAISSENT TOUT LE MÉRITE, CES IDIOTS ! ... HÉ ! VOUS ! MERCI ! MERCI, ESPÈCES DE VAURIENS !', si: [['nami_croisee', '!avec:nami']] }, { qui: 'boodle', texte: 'ALLEZ ! FILEZ ! JE LEUR DIRAI TOUT, MOI ! ... ET MERCI ! MERCI, ESPÈCES DE VAURIENS !', si: ['avec:nami', '!nami_croisee'] }, { qui: 'chouchou', texte: 'Ouaf !' }, 'La carte de Grand Line est à bord. Mais une barque n\'y tiendrait pas une heure : il faut un vrai navire. On dit qu\'il y en a un, au nord, caché dans un tout petit village.'] },
+      { fond: 'noir', duree: 3000, carton: ['Cap au nord', 'Le village de Sirop'], son: 'voile' }] },
+    // --- Le village de Sirop ----------------------------------------------------------------------------------
+    sirop_arrivee: { titre: 'Le grand capitaine Usopp', ile: 'carillon', quand: 'carillon:arrivee', plans: [
+      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Le village de Sirop', 'Chapitre 3'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 9000 } }] },
+      { fond: 'sirop_plage', vue: [0.42, 0.56, 1.15, 0.5, 0.54, 1.3], musique: 'village', acteurs: [...bande(0.28, 0.84), { qui: 'usopp', x: 0.52, y: 0.69, t: 0.84, sens: -1, si: USOPP_ICI }, { qui: 'piment', x: 0.605, y: 0.69, t: 0.8, sens: -1 }, { qui: 'carotte', x: 0.66, y: 0.71, t: 0.8, sens: -1 }, { qui: 'oignon', x: 0.715, y: 0.69, t: 0.8, sens: -1, tremble: true }],
+        dit: [{ si: USOPP_ICI, qui: 'usopp', texte: 'HALTE ! Je suis le grand capitaine Usopp ! J\'ai quatre-vingts millions d\'hommes, cachés derrière ces arbres !' }, { si: USOPP_ICI, qui: 'carotte', texte: 'On est trois, capitaine.' }, { si: USOPP_ICI, qui: 'usopp', texte: 'CHUT ! ... Quatre-vingts millions, et trois !' },
+          { si: USOPP_REVIENT, qui: 'piment', texte: 'Un drapeau de pirates ! C\'est lui ! C\'est le capitaine Usopp ! Il est REVENU ! Avec un équipage ! Un équipage de GRANDS !' }, { si: USOPP_REVIENT, qui: 'usopp', texte: 'Mes braves ! Ne pleurez pas ! ... Moi ? Non. C\'est le sel. Il y a beaucoup de sel, par ici.' }, { choeur: 'sirop_bluff', combien: 2 }] },
+      { fond: 'sirop_plage', vue: [0.55, 0.56, 1.4, 0.62, 0.55, 1.4], enchaine: true, duree: 2400, son: 'cri', acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.52, y: 0.69, t: 0.84, sens: -1, saute: 100, si: USOPP_ICI }, ...['piment', 'carotte', 'oignon'].map((qui, i) => ({ qui, x: 0.605 + i * 0.055, y: 0.69 + (i % 2) * 0.02, t: 0.8, sens: 1, saute: 60 + i * 90, disparait: 1350 + i * 110, va: { x: 0.745, y: 0.635, t: 0.62, de: 500 + i * 110, ms: 1300 } }))] },
+      { fond: 'sirop_plage', vue: [0.5, 0.58, 1.5], enchaine: true, acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.62, y: 0.78, t: 0.96, sens: -1, si: USOPP_ICI }],
+        dit: [{ si: USOPP_ICI, qui: 'usopp', texte: 'Bon, d\'accord. Ils étaient trois. Et ils viennent de s\'enfuir. ... Vous n\'avez pas peur du tout, hein ?' }, { si: USOPP_REVIENT, qui: 'usopp', texte: 'Ils sont partis prévenir le village. Personne ne les croira. C\'est moi qui leur ai tout appris.' }, 'Au-dessus du village, on voit une grande maison blanche. Si quelqu\'un possède un navire, ici, c\'est là-bas.'] }] },
+    sirop_manoir: { titre: 'La fenêtre du premier étage', ile: 'carillon', plans: [
+      { fond: 'sirop_manoir', vue: [0.78, 0.6, 1.4, 0.78, 0.58, 1.6], musique: 'village', ambiance: ['petales'], effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: 1, nu: true }, { qui: 'usopp', x: 0.86, y: 0.8, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.96, y: 0.84, t: 1, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'Et là, une taupe géante sort de terre ! Grande comme une colline ! Moi, sans trembler, je sors de ma poche... un éventail !' }, { qui: 'kaya', texte: 'Un éventail ? Contre une taupe géante ?' }, { qui: 'usopp', texte: 'Il faisait chaud. Elle m\'a remercié. On s\'écrit, depuis.' }, 'Kaya rit. Cela faisait longtemps qu\'on n\'avait pas ri dans cette maison.'] },
+      { fond: 'sirop_manoir', vue: [0.62, 0.56, 1.35], enchaine: true, musique: 'complot', son: 'porte', effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: -1, nu: true }, { qui: 'klahadore', x: 0.32, y: 0.82, t: 1.05, va: { x: 0.56, ms: 1600 } }, { qui: 'usopp', x: 0.76, y: 0.84, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.87, y: 0.86, t: 1, sens: -1 }], attend: 1500,
+        dit: [{ qui: 'klahadore', texte: 'Que faites-vous ici ? ... Ah. Monsieur Usopp, le menteur du village.' }, { qui: 'klahadore', texte: 'Votre père est un sale pirate, n\'est-ce pas ? Il a abandonné sa femme et son fils pour de l\'or. À votre place, moi aussi, je mentirais.' }, { qui: 'usopp', texte: 'Retire ça.' }, { qui: 'klahadore', texte: 'Pourquoi vous fâcher ? Vous n\'avez qu\'à mentir, comme d\'habitude. Dites que ce n\'est pas votre père.' }] },
+      { fond: 'sirop_manoir', vue: [0.62, 0.66, 2], enchaine: true, duree: 1700, secousse: 520, sons: [[260, 'coup'], [700, 'cristal']], effets: [{ type: 'impact', x: 0.585, y: 0.66, de: 250, ms: 520, t: 0.9 }], acteurs: [{ qui: 'klahadore', x: 0.56, y: 0.82, t: 1.05, va: { x: 0.49, de: 260, ms: 420, pose: 'touche', puis: 'ko' } }, { qui: 'usopp', x: 0.76, y: 0.84, t: 0.98, sens: -1, va: { x: 0.63, ms: 250, sens: -1 }, poses: [[250, 'attaque']] }, { qui: 'capitaine', x: 0.87, y: 0.86, t: 1, sens: -1 }] },
+      { fond: 'sirop_manoir', vue: [0.6, 0.6, 1.5, 0.58, 0.62, 1.7], enchaine: true, effets: [{ type: 'balcon', x: 0.665, y: 0.545, ms: SANS_FIN, t: 0.62 }], acteurs: [{ qui: 'kaya', x: 0.665, y: 0.545, t: 0.62, sens: -1, nu: true, saute: 200 }, { qui: 'klahadore', x: 0.49, y: 0.82, t: 1.05 }, { qui: 'usopp', x: 0.63, y: 0.84, t: 0.98, sens: -1 }, { qui: 'capitaine', x: 0.8, y: 0.86, t: 1, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'Je mens sur tout ! Sur les taupes, sur les géants ! Mais PAS sur mon père ! Il est parti en mer, il a tout risqué, et j\'en suis FIER !' }, { qui: 'usopp', texte: 'Je suis le fils d\'un pirate ! C\'est la seule chose vraie que j\'aie jamais racontée !' }, { qui: 'kaya', texte: 'Arrêtez ! Usopp, va-t\'en ! ... S\'il te plaît.' }, 'Usopp s\'en va. Le majordome remonte ses lunettes avec la paume de la main, bien à plat. Quel drôle de geste.', { choeur: 'sirop_manoir', combien: 2 }] }] },
+    sirop_falaise: { titre: 'Le capitaine aux mille plans', ile: 'carillon', plans: [
+      { fond: 'sirop_falaise', vue: [0.3, 0.42, 1.7, 0.64, 0.66, 1.4], glisse: 6000, musique: 'complot', son: 'vent', acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55 }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, si: ['chef:usopp'] }, { qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }], attend: 2600,
+        dit: [{ qui: 'django', texte: 'Mes hommes sont prêts, capitaine Kuro. Ça fait une semaine qu\'on attend ton signal.' }, { qui: 'klahadore', texte: 'Ne m\'appelle pas comme ça. Pour tout le monde, le pirate Kuro a été arrêté il y a trois ans, par un certain Morgan.' }, { qui: 'django', texte: 'Ce crétin de Morgan ! Je l\'ai hypnotisé, et il croit encore que c\'est lui qui t\'a eu. Ils l\'ont même nommé capitaine pour ça !' }] },
+      { fond: 'sirop_falaise', vue: [0.66, 0.68, 1.6, 0.68, 0.68, 1.85], enchaine: true, acteurs: [{ qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'klahadore', texte: 'Et grâce à lui, personne ne me cherche. Demain, à l\'aube, tes hommes attaquent le village. Toi, tu hypnotises Kaya, et elle signe un testament : toute sa fortune pour son majordome.' }, { qui: 'django', texte: 'Et après ?' }, { qui: 'klahadore', texte: 'Après, elle meurt dans l\'attaque. Un triste accident. Trois ans que je lui sers le thé en attendant ce jour.' }] },
+      { fond: 'sirop_falaise', vue: [0.26, 0.4, 1.9, 0.27, 0.38, 2.2], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55 }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, tremble: true, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, tremble: true, si: ['chef:usopp'] }],
+        dit: [{ qui: 'usopp', texte: 'Kaya... Ils vont tuer Kaya ! Il faut partir, sans bruit, et prévenir tout le monde...' }, 'Trop tard. Tu t\'es déjà mis debout au bord de la falaise, les mains en porte-voix : « HÉ ! VOUS, EN BAS ! ON A TOUT ENTENDU ! »', { choeur: 'sirop_falaise' }] },
+      { fond: 'sirop_falaise', vue: [0.66, 0.667, 1.5, 0.66, 0.667, 1.75], enchaine: true, musique: 'gardien', effets: [{ type: 'anneau', x: 0.671, y: 0.706, ms: SANS_FIN }], acteurs: [{ qui: 'klahadore', x: 0.6, y: 0.84, t: 0.95, sens: -1 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1, pose: 'vise' }], dit: [{ qui: 'django', texte: 'Toi, là-haut, regarde bien cet anneau. Quand je dirai « un, deux, Django », tu dormiras. Un... Deux... DJANGO !' }] },
+      { fond: 'sirop_falaise', vue: [0.33, 0.42, 1.5, 0.4, 0.68, 1.5], enchaine: true, duree: 2800, glisse: 1500, secousse: 0, sons: [[1080, 'coup']], effets: [{ type: 'fumee', x: 0.42, y: 0.8, de: 1050, ms: 1500, t: 1.1 }, { type: 'impact', x: 0.42, y: 0.8, de: 1050, ms: 420, t: 0.7 }], acteurs: [{ qui: 'capitaine', x: 0.27, y: 0.42, t: 0.55, va: { x: 0.42, y: 0.84, t: 0.95, de: 300, ms: 800, pose: 'touche', puis: 'ko', lineaire: true } }, { qui: 'usopp', x: 0.21, y: 0.425, t: 0.52, saute: 500, si: ['!chef:usopp'] }, { qui: 'piment', x: 0.21, y: 0.425, t: 0.52, saute: 500, si: ['chef:usopp'] }] },
+      { fond: 'sirop_falaise', vue: [0.55, 0.62, 1.35, 0.6, 0.62, 1.5], enchaine: true, musique: 'complot', acteurs: [{ qui: 'capitaine', x: 0.42, y: 0.84, t: 0.95, pose: 'ko' }, { qui: 'klahadore', x: 0.62, y: 0.84, t: 0.95, sens: -1 }, { qui: 'django', x: 0.75, y: 0.85, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'klahadore', texte: 'Une chute pareille, personne n\'y survit. L\'autre court prévenir le village. Laisse-le faire.' }, { qui: 'django', texte: 'On ne le rattrape pas ?' }, { qui: 'klahadore', texte: 'Il crie « les pirates arrivent » tous les matins depuis dix ans. Personne ne le croira.' }, 'La nuit tombe. En bas de la falaise, tu ronfles. Tu n\'as pas une égratignure.'] }] },
+    sirop_menteur: { titre: 'Cette fois, c\'est vrai', ile: 'carillon', plans: [
+      { fond: 'sirop_rue', vue: [0.5, 0.56, 1.2, 0.46, 0.58, 1.4], teinte: ['#ff8a4a', 0.2], musique: 'village', son: 'cri', acteurs: [{ qui: 'usopp', x: 0.4, y: 0.82, t: 1, saute: 300 }, { qui: 'capitaine', x: 0.29, y: 0.85, t: 1 }, { qui: 'voisine', x: 0.62, y: 0.8, t: 0.98, sens: -1 }, { qui: 'galette', x: 0.71, y: 0.83, t: 0.98, sens: -1 }, { qui: 'prudent', x: 0.81, y: 0.8, t: 0.98, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'LES PIRATES ARRIVENT ! DEMAIN, À L\'AUBE ! IL FAUT PARTIR ! TOUT LE MONDE ! C\'EST VRAI !' }, { qui: 'voisine', texte: 'Le matin, passe encore. Mais maintenant, il crie aussi le SOIR !' }, { qui: 'galette', texte: 'Regarde mes mains, Usopp. À gauche, le balai. À droite, la poêle. Choisis.' }, { qui: 'usopp', texte: 'Mais cette fois, c\'est vrai... Écoutez-moi, c\'est VRAI !' }] },
+      { fond: 'sirop_manoir', vue: [0.55, 0.62, 1.4, 0.58, 0.64, 1.6], teinte: ['#40285a', 0.34], musique: 'grotte', acteurs: [{ qui: 'usopp', x: 0.48, y: 0.84, t: 0.98 }, { qui: 'kaya', x: 0.62, y: 0.83, t: 0.95, sens: -1 }, { qui: 'merry', x: 0.86, y: 0.82, t: 1, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'Kaya ! Klahadore est un pirate ! Il veut te tuer pour ton argent ! Viens avec moi, vite !' }, { qui: 'kaya', texte: 'Tu dis ça pour te venger de lui. ... Je te savais menteur, Usopp. Je ne te savais pas méchant.' }, 'Elle le gifle.', { qui: 'merry', texte: 'Lâchez mademoiselle Kaya ! Un pas de plus, et je tire !' }] },
+      { fond: 'sirop_manoir', vue: [0.52, 0.66, 1.9], enchaine: true, duree: 1900, teinte: ['#40285a', 0.34], secousse: 300, sons: [[300, 'tir']], effets: [{ type: 'flash', de: 300, ms: 300 }, { type: 'impact', x: 0.47, y: 0.7, de: 320, ms: 380, t: 0.5 }], acteurs: [{ qui: 'usopp', x: 0.48, y: 0.84, t: 0.98, sens: -1, poses: [[300, 'touche']], va: { x: 0.1, de: 700, ms: 1300, sens: -1 } }, { qui: 'kaya', x: 0.62, y: 0.83, t: 0.95, sens: -1, saute: 320 }] },
+      { fond: 'sirop_plage', vue: [0.5, 0.6, 1.4, 0.48, 0.6, 1.5], teinte: ['#1a1a4a', 0.46], son: 'vent', acteurs: [{ qui: 'usopp', x: 0.44, y: 0.82, t: 0.98 }, { qui: 'piment', x: 0.58, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.72, y: 0.8, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'piment', texte: 'Capitaine ! Tu saignes ! Alors c\'est vrai ? Les pirates arrivent ?' }, 'Il cache sa blessure derrière son dos. S\'il dit la vérité aux trois petits, ils voudront se battre.', { qui: 'usopp', texte: 'HA HA HA ! Bien sûr que NON ! Je vous ai bien eus, hein ? Allez, au lit !' }, { qui: 'oignon', texte: 'Pff... T\'es nul, capitaine. J\'ai eu vraiment peur, moi.' }] },
+      { fond: 'sirop_plage', vue: [0.42, 0.62, 1.6, 0.4, 0.63, 1.9], teinte: ['#1a1a4a', 0.46], enchaine: true, ambiance: ['etoiles'], acteurs: [{ qui: 'usopp', x: 0.44, y: 0.82, t: 0.98, sens: -1 }, ...bande(0.33, 0.84)],
+        dit: [{ qui: 'usopp', texte: 'Ils sont fâchés, mais ils dormiront tranquilles. C\'est mieux.' }, { qui: 'usopp', texte: 'Demain, je serai sur la plage, et j\'arrêterai ces pirates. Au village, personne ne saura jamais qu\'ils sont venus.' }, { qui: 'usopp', texte: 'Toute ma vie, j\'ai crié que les pirates arrivaient. Demain, je ferai en sorte que ce soit encore un MENSONGE.' }, { choeur: 'sirop_menteur', combien: 2 }] }] },
+    sirop_aube: { titre: 'La mauvaise plage', ile: 'carillon', plans: [
+      { fond: 'noir', duree: 2400, carton: ['L\'aube', 'Sur la plage du sud'], son: 'vent' },
+      { fond: 'sirop_plage', vue: [0.44, 0.58, 1.3, 0.46, 0.6, 1.5], teinte: ['#ff9a7a', 0.24], musique: 'complot', acteurs: [...bande(0.36, 0.84), { qui: 'usopp', x: 0.5, y: 0.82, t: 0.98 }],
+        dit: ['L\'huile brille sur la pente. Tout le monde est à son poste. Personne ne vient.', { qui: 'usopp', texte: 'Ils sont peut-être en retard. Ça arrive, aux méchants. Une panne de réveil.' }, 'Soudain, des cris. Mais ils viennent de l\'autre côté du village.', { qui: 'usopp', texte: 'Il y a une autre plage au NORD ! Avec la même pente ! ON A HUILÉ LA MAUVAISE PLAGE !' }, { choeur: 'sirop_aube', combien: 2 }] },
+      { fond: 'sirop_aube', vue: [0.6, 0.5, 1.1, 0.64, 0.68, 1.5], glisse: 3200, musique: 'abordage', sons: [[400, 'cloche']], acteurs: [{ qui: 'django', x: 0.52, y: 0.9, t: 1, sens: -1 }, { qui: 'chat1', x: 0.66, y: 0.87, t: 0.95, sens: -1, saute: 300 }, { qui: 'chat2', x: 0.75, y: 0.92, t: 0.95, sens: -1, saute: 600 }, { qui: 'chat1', x: 0.84, y: 0.88, t: 0.95, sens: -1, saute: 450 }],
+        dit: [{ qui: 'django', texte: 'On monte, on casse tout, on redescend. Le capitaine Kuro n\'aime pas attendre.' }, 'Entre les pirates et le village, il n\'y a qu\'une pente. Et toi, en travers.'] }] },
+    sirop_kuro: { titre: 'Trois ans de thé', ile: 'carillon', plans: [
+      { fond: 'sirop_aube', vue: [0.42, 0.62, 1.35, 0.46, 0.64, 1.45], musique: 'grotte', acteurs: [{ qui: 'kaya', x: 0.24, y: 0.88, t: 0.95 }, { qui: 'usopp', x: 0.13, y: 0.9, t: 0.98 }, { qui: 'capitaine', x: 0.36, y: 0.92, t: 1.02 }, { qui: 'kuro', x: 0.66, y: 0.89, t: 1.06, sens: -1 }],
+        dit: [{ qui: 'kaya', texte: 'Klahadore ! Arrête ! Si c\'est mon argent que tu veux, prends tout !' }, { qui: 'kuro', texte: 'Mademoiselle, vous êtes sortie sans votre châle. Vous allez prendre froid. ... Tiens. C\'est l\'habitude.' }, { qui: 'kaya', texte: 'Nos promenades... Les lunettes que je t\'ai offertes... Tout était faux ?' }, { qui: 'kuro', texte: 'Je vous ai souri pendant mille jours. Je les ai comptés. Je veux votre argent, et je veux qu\'on m\'oublie. Pour ça, il ne doit rester aucun témoin.' }] },
+      { fond: 'sirop_aube', vue: [0.55, 0.6, 1.4], enchaine: true, duree: 3000, secousse: 1900, musique: 'gardien', sons: [[250, 'vent'], [500, 'lame'], [820, 'lame'], [1150, 'lame'], [1500, 'cri'], [1700, 'lame']], effets: [[0.62, 0.62, 480], [0.78, 0.7, 800], [0.5, 0.74, 1120], [0.88, 0.6, 1400], [0.68, 0.78, 1680]].map(([x, y, de]) => ({ type: 'taillade', x, y, de, ms: 520, t: 1.1 })), acteurs: [{ qui: 'kuro', x: 0.66, y: 0.89, t: 1.06, sens: -1, disparait: 250 }, { qui: 'chat1', x: 0.8, y: 0.9, t: 0.95, sens: -1, poses: [[820, 'touche'], [1300, 'ko']] }, { qui: 'chat2', x: 0.9, y: 0.87, t: 0.95, sens: -1, poses: [[1400, 'touche'], [1900, 'ko']] }, { qui: 'capitaine', x: 0.36, y: 0.92, t: 1.02 }] },
+      { fond: 'sirop_aube', vue: [0.34, 0.62, 1.5], enchaine: true, acteurs: [{ qui: 'kaya', x: 0.27, y: 0.88, t: 0.95 }, { qui: 'usopp', x: 0.17, y: 0.9, t: 0.98 }, { qui: 'capitaine', x: 0.4, y: 0.92, t: 1.02 }, ...['piment', 'carotte', 'oignon'].map((qui, i) => ({ qui, x: -0.05 - i * 0.05, y: 0.87 + i * 0.02, t: 0.95, va: { x: 0.08 - i * 0.045 + 0.02 * i, ms: 900 } }))],
+        dit: ['Kuro disparaît. Il bouge si vite qu\'on ne le voit plus. Ses griffes frappent partout, même ses propres hommes.', { qui: 'usopp', texte: 'Piment ! Carotte ! Oignon ! Emmenez Kaya dans la forêt ! C\'est un ordre de votre capitaine !' }, { qui: 'carotte', texte: 'Alors, les pirates, c\'était VRAI ! ... Oui, capitaine ! À vos ordres !' }, { choeur: 'sirop_kuro', combien: 2 }] }] },
+    sirop_victoire: { titre: 'Il ne s\'est rien passé', ile: 'carillon', quand: 'carillon:victoire', plans: [
+      { fond: 'sirop_aube', vue: [0.5, 0.58, 1.3], duree: 2600, secousse: 900, sons: [[300, 'coup'], [420, 'seisme']], effets: [{ type: 'impact', x: 0.6, y: 0.76, de: 300, ms: 560, t: 1.6 }, { type: 'flash', de: 300, ms: 420 }, { type: 'fumee', x: 0.82, y: 0.86, de: 900, ms: 1600, t: 1.3 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.9, t: 1.04, va: { x: 0.54, ms: 290 }, poses: [[290, 'attaque']] }, { qui: 'kuro', x: 0.61, y: 0.89, t: 1.06, sens: -1, va: { x: 0.84, de: 330, ms: 700, pose: 'touche', puis: 'ko' } }] },
+      { fond: 'sirop_aube', vue: [0.52, 0.6, 1.4, 0.56, 0.62, 1.55], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.9, t: 1.04 }, { qui: 'kuro', x: 0.84, y: 0.89, t: 1.06, sens: -1, pose: 'ko' }],
+        dit: ['Le capitaine Kuro s\'effondre. Il avait tout prévu, depuis trois ans. Sauf toi.', { qui: 'usopp', texte: 'Django ! Où est Django ? ... La forêt. IL EST DANS LA FORÊT !' }] },
+      { fond: 'sirop_foret', vue: [0.55, 0.615, 1.3, 0.6, 0.667, 1.5], musique: 'complot', effets: [{ type: 'anneau', x: 0.706, y: 0.707, ms: SANS_FIN }], acteurs: [{ qui: 'kaya', x: 0.5, y: 0.86, t: 0.95 }, { qui: 'piment', x: 0.4, y: 0.88, t: 0.95, pose: 'ko' }, { qui: 'oignon', x: 0.34, y: 0.84, t: 0.95, pose: 'ko' }, { qui: 'carotte', x: 0.57, y: 0.88, t: 0.95, tremble: true }, { qui: 'django', x: 0.78, y: 0.86, t: 1.02, sens: -1, pose: 'vise' }],
+        dit: [{ qui: 'django', texte: 'Voilà, c\'est signé : « Je laisse toute ma fortune à mon majordome. » Il ne me reste plus qu\'à en finir, mademoiselle.' }, { qui: 'carotte', texte: 'Touche pas à Kaya ! On est les pirates d\'Usopp ! On est... on est trois !' }, { qui: 'django', texte: 'Désolé, un ordre est un ordre. Regardez bien mon anneau. Ses bords coupent comme un rasoir. Un... deux...' }] },
+      { fond: 'sirop_foret', vue: [0.2, 0.62, 1.7, 0.22, 0.62, 2], enchaine: true, acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.13, y: 0.88, t: 1.02 }, { qui: 'usopp', x: 0.23, y: 0.87, t: 0.98 }],
+        dit: [{ qui: 'usopp', texte: 'Je ne peux plus marcher. Mais je peux encore viser. Coupez cette branche, elle me gêne.' }, 'La branche tombe. Usopp ferme un œil. Cette fois, ses mains ne tremblent pas.', { qui: 'usopp', texte: 'KAYAKU BOSHI !' }] },
+      { fond: 'sirop_foret', vue: [0.6, 0.6, 1.3], enchaine: true, duree: 2700, secousse: 900, sons: [[100, 'tir'], [620, 'canon']], effets: [{ type: 'boulet', x: 0.1, y: 0.66, x2: 0.78, y2: 0.68, arc: 0.05, de: 60, ms: 540, r: 5 }, { type: 'explosion', x: 0.79, y: 0.7, de: 600, ms: 1300, t: 1.1 }, { type: 'flash', de: 590, ms: 420 }], acteurs: [{ qui: 'kaya', x: 0.5, y: 0.86, t: 0.95 }, { qui: 'carotte', x: 0.57, y: 0.88, t: 0.95, saute: 620 }, { qui: 'django', x: 0.78, y: 0.86, t: 1.02, sens: -1, va: { x: 0.93, de: 610, ms: 700, pose: 'touche', puis: 'ko' } }] },
+      { fond: 'sirop_plage', vue: [0.52, 0.58, 1.25, 0.5, 0.6, 1.45], teinte: ['#ffb070', 0.14], musique: 'espoir', acteurs: [...bande(0.28, 0.85), { qui: 'usopp', x: 0.46, y: 0.83, t: 0.98 }, { qui: 'piment', x: 0.59, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.71, y: 0.8, t: 0.95, sens: -1 }, { qui: 'kaya', x: 0.8, y: 0.82, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'Écoutez-moi bien. Ce matin, il ne s\'est RIEN passé. Pas de pirates, pas de bataille, pas de Kuro.' }, { qui: 'piment', texte: 'Mais ils nous croiraient, cette fois ! On serait des héros ! TU serais un héros !' }, { qui: 'usopp', texte: 'Et ils auraient peur tous les soirs, en fermant leurs volets. J\'aime mieux qu\'ils me prennent pour un menteur.' }, 'Kaya et les trois petits promettent de se taire. Le village ne saura jamais ce qu\'il lui doit.', { choeur: 'sirop_secret', combien: 2 }] }] },
+    sirop_merry: { titre: 'Le Vogue Merry', ile: 'carillon', plans: [
+      { fond: 'sirop_merry', vue: [0.36, 0.44, 1.5, 0.5, 0.5, 1], duree: 4200, glisse: 4200, musique: 'titre', son: 'voile', ambiance: ['petales'] },
+      { fond: 'sirop_merry', vue: [0.5, 0.56, 1.15, 0.52, 0.6, 1.25], enchaine: true, acteurs: [...bande(0.34, 0.87), { qui: 'kaya', x: 0.64, y: 0.86, t: 0.95, sens: -1 }, { qui: 'merry', x: 0.74, y: 0.88, t: 1, sens: -1 }],
+        dit: [{ qui: 'merry', texte: 'Voici le Vogue Merry. Une caravelle, avec une cuisine, une cabine et de la place pour tout un équipage. Je l\'ai dessinée moi-même.' }, { qui: 'kaya', texte: 'Elle est à vous. Je ne peux raconter à personne ce que vous avez fait. Alors c\'est ma façon de vous dire merci.' }, { choeur: 'sirop_merry', combien: 2 }] },
+      { fond: 'sirop_plage', vue: [0.55, 0.58, 1.3, 0.5, 0.6, 1.4], si: USOPP_NEUF, son: 'coup', secousse: 260, acteurs: [{ qui: 'usopp', x: 0.86, y: 0.8, t: 0.98, sens: -1, va: { x: 0.56, ms: 1300, sens: -1 } }, ...bande(0.36, 0.85)], attend: 1200,
+        dit: [{ qui: 'usopp', texte: 'Bon ! Adieu, les amis ! Moi aussi, je prends la mer ! On se croisera peut-être un jour. Portez-vous bien !' }, { qui: 'capitaine', texte: 'Pourquoi « on se croisera » ? Monte.' }, { qui: 'usopp', texte: '... Hein ?' }, { qui: 'capitaine', texte: 'On est déjà du même équipage, non ?' }, 'Usopp ouvre la bouche. Rien ne sort. Pour une fois, il n\'a rien préparé.', { qui: 'usopp', texte: 'D\'ACCORD ! MAIS C\'EST MOI LE CAPITAINE !' }] },
+      { fond: 'sirop_plage', vue: [0.55, 0.58, 1.3, 0.5, 0.6, 1.4], si: USOPP_DEJA_LA, acteurs: [{ qui: 'usopp', x: 0.46, y: 0.83, t: 0.98 }, { qui: 'piment', x: 0.59, y: 0.8, t: 0.95, sens: -1 }, { qui: 'carotte', x: 0.65, y: 0.83, t: 0.95, sens: -1 }, { qui: 'oignon', x: 0.71, y: 0.8, t: 0.95, sens: -1 }],
+        dit: [{ qui: 'usopp', texte: 'Les pirates d\'Usopp sont dissous. C\'est un ordre. Toi, Carotte, tu seras charpentier. Oignon, tu écriras des romans. Et toi, Piment, tu tiendras le Meshi.' }, { qui: 'oignon', texte: 'Tu reviendras, capitaine ?' }, { qui: 'usopp', texte: 'Évidemment. Il faut bien que quelqu\'un vous raconte.' }] },
+      { fond: 'mer', vue: [0.5, 0.56, 1, 0.56, 0.56, 1.12], barques: [{ navire: 'merry', x: 0.34, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.56, ms: 20000 } }], dit: ['La voile se gonfle. À l\'avant, la tête de mouton sourit à l\'horizon.', { choeur: 'sirop_depart', combien: 2 }, 'Une carte, un vrai navire. Il manque encore un cuisinier : sur Grand Line, la faim a coulé plus de monde que les canons.'] },
+      { fond: 'sirop_rue', vue: [0.54, 0.64, 1.4, 0.52, 0.65, 1.55], teinte: ['#ffb070', 0.16], musique: 'village', acteurs: [{ qui: 'piment', x: 0.4, y: 0.84, t: 0.95, saute: 300 }, { qui: 'carotte', x: 0.5, y: 0.86, t: 0.95, saute: 520 }, { qui: 'oignon', x: 0.6, y: 0.84, t: 0.95, saute: 740 }, { qui: 'voisine', x: 0.8, y: 0.8, t: 0.98, sens: -1 }],
+        dit: ['Le lendemain, à l\'aube, dans la rue du village.', { qui: 'piment', texte: 'LES PIRATES ARRIVENT !' }, { qui: 'carotte', texte: 'LES PIRATES ARRIVENT !' }, { qui: 'oignon', texte: 'ILS ARRIVENT VRAIMENT ! ENFIN, NON ! MAIS QUAND MÊME !' }, { qui: 'voisine', texte: '... Ah. C\'est l\'heure de se lever.' }] },
+      { fond: 'noir', duree: 3000, carton: ['Cap au nord', 'Un restaurant au milieu de la mer'], son: 'voile' }] },
+    // --- Le Baratie -------------------------------------------------------------------------------------------
+    baratie_arrivee: { titre: 'Le restaurant au milieu de la mer', ile: 'baratie', quand: 'baratie:arrivee', plans: [
+      { fond: 'mer', vue: [0.5, 0.56, 1, 0.55, 0.56, 1.1], duree: 3600, carton: ['Le Baratie', 'Chapitre 4'], musique: 'mer', son: 'voile', barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.54, ms: 12000 } }] },
+      { fond: 'mer', vue: [0.52, 0.58, 1.1, 0.6, 0.58, 1.25], enchaine: true, barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.15, monte: ['nami', 'usopp', 'equipe:2', 'equipe:1', 'capitaine'] }, { x: 0.82, y: 0.8, t: 0.58, monte: ['yosaku', 'johnny'], voile: 'nue' }],
+        dit: [{ qui: 'johnny', texte: 'OHÉ ! À l\'aide ! Mon ami Yosaku est malade, et il n\'y a plus rien à manger à bord ! Il voit des tartes voler !' }, { qui: 'johnny', texte: 'Vous cherchez un cuisinier ? Il y a un restaurant célèbre, à deux jours d\'ici, au milieu de la mer. Suivez-nous !' }] },
+      { fond: 'baratie_large', vue: [0.36, 0.5, 1.6, 0.52, 0.5, 1.02], glisse: 4200, musique: 'village', son: 'voile', attend: 2600, dit: ['Voilà le Baratie : un restaurant construit sur un navire en forme de poisson. On y sert tout le monde, même les pirates.', 'Un navire de la Marine passe tout près. Il aperçoit ton drapeau noir, et il tire aussitôt.'] },
+      { fond: 'baratie_large', vue: [0.5, 0.52, 1.1], enchaine: true, duree: 3300, secousse: 0, sons: [[150, 'canon'], [1100, 'parade'], [2150, 'canon'], [2300, 'cristal']], effets: [{ type: 'boulet', x: 1.05, y: 0.5, x2: 0.4, y2: 0.76, arc: 0.12, de: 150, ms: 950, r: 6 }, { type: 'impact', x: 0.4, y: 0.76, de: 1080, ms: 460, t: 1.1 }, { type: 'boulet', x: 0.4, y: 0.76, x2: 0.412, y2: 0.3, arc: 0.24, de: 1140, ms: 1010, r: 6 }, { type: 'explosion', x: 0.412, y: 0.295, de: 2130, ms: 1100, t: 0.9 }, { type: 'fumee', x: 0.412, y: 0.275, de: 2300, ms: 2400, t: 0.8 }, { type: 'flash', de: 2130, ms: 380 }], acteurs: [{ qui: 'capitaine', x: 0.37, y: 0.94, t: 0.9, saute: 1000, poses: [[1000, 'attaque'], [1500, 'attente']] }] },
+      { fond: 'baratie_pont', vue: [0.36, 0.5, 1.2, 0.34, 0.34, 1.5], musique: 'abordage', effets: [{ type: 'fumee', x: 0.28, y: 0.1, ms: 4000, t: 0.9 }], dit: ['Tu as renvoyé le boulet très fort. Mais pas du tout au bon endroit. Il a traversé le toit du restaurant.', 'Un vieux cuisinier à la moustache tressée passe la tête par le trou.', { qui: 'zeff', texte: 'QUI. A. FAIT. ÇA.' }, { choeur: 'baratie_toit', combien: 2 }] }] },
+    baratie_gin: { titre: 'Un repas, pas de la pitié', ile: 'baratie', plans: [
+      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.3, 0.55, 0.64, 1.55], musique: 'village', acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1, sens: -1, pose: 'ko' }, { qui: 'prince', x: 0.32, y: 0.78, t: 1.02, va: { x: 0.49, ms: 1900 } }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }], attend: 1700,
+        dit: [{ qui: 'prince', texte: 'Riz sauté aux fruits de mer. Attention, c\'est chaud.' }, { qui: 'gin', texte: 'Remporte ça. Je suis un pirate. Je ne veux pas de ta pitié.' }, { qui: 'prince', texte: 'Ce n\'est pas de la pitié. Tu as faim, je suis cuisinier. C\'est tout.' }] },
+      { fond: 'baratie_pont', vue: [0.55, 0.66, 1.7, 0.6, 0.68, 2], enchaine: true, acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1, sens: -1, tremble: true }, { qui: 'prince', x: 0.49, y: 0.78, t: 1.02 }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }],
+        dit: ['Il résiste trois secondes. Puis il mange, avec les mains, en pleurant.', { qui: 'gin', texte: 'C\'est bon... C\'est tellement bon... Je croyais que plus personne ne me donnerait jamais rien.' }, { qui: 'prince', texte: 'Il en reste. Prends ton temps.' }] },
+      { fond: 'baratie_pont', vue: [0.6, 0.6, 1.4], enchaine: true, musique: 'enigme', acteurs: [{ qui: 'gin', x: 0.62, y: 0.79, t: 1 }, { qui: 'prince', x: 0.47, y: 0.78, t: 1.02 }, { qui: 'capitaine', x: 0.8, y: 0.81, t: 1, sens: -1 }],
+        dit: [{ qui: 'gin', texte: 'Toi... tu vises Grand Line ? N\'y va pas. Écoute-moi. N\'y va PAS.' }, { qui: 'gin', texte: 'Je suis Gin, de la flotte de Don Krieg. La plus grande d\'East Blue : cinquante navires, cinq mille hommes. Sur Grand Line, on a tenu sept jours.' }, 'Qu\'est-ce qui peut détruire cinquante navires en sept jours ? Gin tremble rien que d\'y penser. Il repart vers le large sans répondre. Il a gardé la cuillère.', { choeur: 'baratie_gin', combien: 2 }] }] },
+    baratie_rocher: { titre: 'Quatre-vingt-cinq jours', ile: 'baratie', plans: [
+      { fond: 'noir', duree: 2600, carton: ['Il y a neuf ans', 'Au large, une nuit de tempête'], son: 'orage' },
+      { fond: 'tempete', vue: [0.5, 0.56, 1.05, 0.5, 0.58, 1.25], ambiance: ['souvenir', 'pluie'], musique: 'souvenir', secousse: 300, sons: [[500, 'orage']], effets: [{ type: 'foudre', x: 0.7, y: 0.6, de: 480, ms: 600 }], barques: [{ x: 0.66, y: 0.84, t: 0.76, monte: ['zeff'], voile: 'nue' }], dit: ['Zeff est alors un pirate célèbre : il vient de passer un an sur Grand Line. Cette nuit-là, son navire coule. Celui de Sanji, un petit commis de dix ans, coule aussi.', 'Zeff repêche l\'enfant. Ils se réveillent sur un rocher, au milieu de nulle part.'] },
+      { fond: 'baratie_rocher', vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], ambiance: ['souvenir'], acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: -1 }, { qui: 'petit_sanji', x: 0.4, y: 0.85, t: 0.95 }],
+        dit: [{ qui: 'zeff', texte: 'Voilà ta part, gamin. De quoi manger pendant cinq jours.' }, { qui: 'zeff', texte: 'Le gros sac, c\'est la mienne. Surveille la mer de ton côté, moi du mien. Et ne viens me parler que si tu vois un bateau.' }] },
+      { fond: 'noir', duree: 2200, carton: ['Soixante-dix jours plus tard', ''], son: 'vent' },
+      { fond: 'baratie_rocher', vue: [0.52, 0.66, 1.5, 0.56, 0.68, 1.8], ambiance: ['souvenir'], acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: 1 }, { qui: 'petit_sanji', x: 0.34, y: 0.87, t: 0.95, va: { x: 0.51, ms: 3600 } }], attend: 2600,
+        dit: ['Le petit n\'en peut plus. Il rampe jusqu\'au gros sac de Zeff et l\'ouvre. Il n\'y a rien à manger dedans. Seulement de l\'or.', { qui: 'petit_sanji', texte: 'Tu m\'avais donné TOUTE la nourriture ? Mais alors... qu\'est-ce que tu as mangé, TOI ?' }, 'Zeff regarde la mer. Il lui manque une jambe.', { qui: 'zeff', texte: 'Tu rêves de trouver All Blue, la mer où nagent tous les poissons du monde. C\'était mon rêve aussi. Moi, j\'ai eu mon tour. À toi, maintenant.' }] },
+      { fond: 'baratie_rocher', vue: [0.52, 0.68, 1.9], ambiance: ['souvenir'], enchaine: true, acteurs: [{ qui: 'zeff', x: 0.64, y: 0.86, t: 1.05, sens: -1 }, { qui: 'petit_sanji', x: 0.51, y: 0.87, t: 0.95, tremble: true }], dit: [{ qui: 'petit_sanji', texte: 'Ton restaurant sur la mer, je t\'aiderai à le faire ! Et je ne jetterai plus jamais de nourriture ! JAMAIS !' }, 'Quinze jours plus tard, un navire les a trouvés.'] },
+      { fond: 'baratie_salle', vue: [0.5, 0.62, 1.3, 0.48, 0.64, 1.5], musique: 'espoir', acteurs: [{ qui: 'zeff', x: 0.43, y: 0.88, t: 1.05 }, { qui: 'capitaine', x: 0.58, y: 0.88, t: 1, sens: -1 }],
+        dit: [{ qui: 'zeff', texte: 'Voilà pourquoi il nourrit tous ceux qui ont faim. Même ceux qui ne le méritent pas.' }, { qui: 'zeff', texte: 'Il rêve encore d\'All Blue. Mais il reste ici, parce qu\'il croit qu\'il me doit une jambe. Quel imbécile.' }, { choeur: 'baratie_rocher', combien: 2 }] },
+      { fond: 'baratie_galion', vue: [0.3, 0.5, 1.8, 0.66, 0.46, 1.35], glisse: 5200, musique: 'complot', sons: [[600, 'cloche']], dit: ['Soudain, la salle s\'assombrit. Dehors, un navire immense arrive droit sur le restaurant.'] }] },
+    baratie_krieg: { titre: 'Un client à genoux', ile: 'baratie', plans: [
+      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.2, 0.47, 0.64, 1.45], musique: 'grotte', son: 'porte', acteurs: [{ qui: 'krieg', x: 0.52, y: 0.78, t: 1.1, sens: 1, pose: 'ko' }, { qui: 'gin', x: 0.4, y: 0.77, t: 1 }, { qui: 'patty', x: 0.7, y: 0.76, t: 1, sens: -1 }, { qui: 'carne', x: 0.79, y: 0.78, t: 1, sens: -1 }],
+        dit: ['Cinquante navires, cinq mille hommes. Il n\'en reste qu\'un galion en ruine, et un capitaine qui meurt de faim.', { qui: 'gin', texte: 'De l\'eau ! Du pain ! J\'ai de quoi payer, cette fois ! Je vous en prie, sauvez mon capitaine !' }, { qui: 'patty', texte: 'Don KRIEG ? Il trahit tous ceux qui l\'aident ! Qu\'il meure ! Et qu\'on appelle la Marine !' }, { qui: 'krieg', texte: 'Des restes... N\'importe quoi... Je ne toucherai à personne. Je le jure.' }] },
+      { fond: 'baratie_salle', vue: [0.46, 0.64, 1.6], enchaine: true, acteurs: [{ qui: 'krieg', x: 0.52, y: 0.78, t: 1.1, sens: -1, pose: 'ko' }, { qui: 'gin', x: 0.62, y: 0.77, t: 1, sens: -1 }, { qui: 'patty', x: 0.76, y: 0.76, t: 1, sens: -1, saute: 500 }, { qui: 'prince', x: 0.2, y: 0.78, t: 1.02, va: { x: 0.4, ms: 1500 } }], attend: 1300,
+        dit: [{ qui: 'patty', texte: 'SANJI ! Pose cette assiette ! Tu sais ce qu\'il fera, quand il aura fini ?' }, { qui: 'prince', texte: 'Oui. Mais là, tout de suite, il a faim.' }] },
+      { fond: 'baratie_salle', vue: [0.46, 0.64, 1.7], enchaine: true, duree: 2200, secousse: 700, musique: 'gardien', sons: [[700, 'coup'], [900, 'cristal']], effets: [{ type: 'impact', x: 0.4, y: 0.72, de: 690, ms: 520, t: 1.4 }, { type: 'flash', de: 690, ms: 260 }], acteurs: [{ qui: 'krieg', x: 0.52, y: 0.88, t: 1.1, sens: -1, poses: [[0, 'attente'], [560, 'attaque']] }, { qui: 'gin', x: 0.62, y: 0.87, t: 1, sens: -1, saute: 700 }, { qui: 'prince', x: 0.4, y: 0.88, t: 1.02, va: { x: 0.24, de: 700, ms: 520, pose: 'touche', puis: 'ko' } }] },
+      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.3], enchaine: true, acteurs: [{ qui: 'krieg', x: 0.5, y: 0.88, t: 1.1 }, { qui: 'gin', x: 0.39, y: 0.87, t: 1 }, { qui: 'prince', x: 0.23, y: 0.88, t: 1.02 }, { qui: 'patty', x: 0.67, y: 0.86, t: 1, sens: -1 }, { qui: 'zeff', x: 0.95, y: 0.88, t: 1.05, sens: -1, va: { x: 0.78, de: 2500, ms: 1400, sens: -1 } }],
+        dit: [{ qui: 'krieg', texte: 'C\'était délicieux. Alors je prends ce restaurant. Donnez-moi cent repas pour mes hommes, et descendez de MON navire.' }, { qui: 'gin', texte: 'Don Krieg ! Il vous a sauvé la vie ! Vous aviez PROMIS !' }, { qui: 'zeff', texte: 'Cent repas. Ils sont dans ce sac. Prends-les.' }, { qui: 'patty', texte: 'CHEF ?!' }, { qui: 'zeff', texte: 'Un homme qui a faim, on le nourrit. S\'il revient ensuite avec un sabre, on se bat. Dans cet ordre.' }, { qui: 'krieg', texte: 'Zeff aux pieds rouges... L\'un des rares à être revenus vivants de Grand Line. Tu tenais un journal de bord. Je le veux aussi.' }, { choeur: 'baratie_krieg', combien: 2 }] }] },
+    baratie_mihawk: { titre: 'Une seule défaite', ile: 'baratie', film: { nom: 'mihawk' }, plans: [
+      { fond: 'mer', vue: [0.6, 0.56, 1.1, 0.72, 0.56, 1.5], si: ['!nami_restee'], musique: 'complot', barques: [{ navire: 'sien', x: 0.6, y: 0.8, t: 0.8, monte: ['nami'], va: { x: 0.95, ms: 26000 } }], dit: ['Au loin, le Vogue Merry s\'éloigne. Quelqu\'un vient de voler ton navire. À la barre, c\'est Nami.', { qui: 'nami', texte: 'Désolée. C\'était bien, avec vous. ... Trop bien. C\'est pour ça que je pars.' }] },
+      { fond: 'mer', vue: [0.6, 0.56, 1.1, 0.72, 0.56, 1.5], si: NAMI_RESTEE, musique: 'complot', barques: [{ navire: 'sien', x: 0.6, y: 0.8, t: 0.8, monte: ['chew'], va: { x: 0.95, ms: 26000 } }], dit: ['Au loin, le Vogue Merry s\'éloigne. Quelqu\'un vient de voler ton navire. À la barre, il y a un homme à la peau bleue, avec des nageoires.'] },
+      { fond: 'baratie_pont', vue: [0.6, 0.62, 1.4, 0.6, 0.64, 1.6], acteurs: [...bande(0.5, 0.89), { qui: 'johnny', x: 0.68, y: 0.88, t: 1, sens: -1 }, { qui: 'nami', x: 0.79, y: 0.9, t: 1, sens: -1, si: NAMI_RESTEE }],
+        dit: [{ si: ['!nami_restee'], qui: 'johnny', texte: 'Hier soir, elle fixait l\'affiche d\'un pirate : Arlong, un homme-poisson. Elle tremblait.' }, { si: NAMI_RESTEE, qui: 'nami', texte: 'Il y avait un mot, cloué au quai : « Rentre, ou on coule le navire. » C\'est signé Arlong. ... Je ne peux pas vous expliquer. Pas maintenant.' }] },
+      { filme: true, fond: 'baratie_galion', vue: [0.66, 0.46, 1.35, 0.68, 0.44, 1.5], duree: 2900, secousse: 0, musique: 'gardien', sons: [[900, 'lame'], [1500, 'seisme']], effets: [{ type: 'taillade', x: 0.66, y: 0.42, de: 880, ms: 900, t: 3.6 }, { type: 'flash', de: 900, ms: 500 }, { type: 'fumee', x: 0.66, y: 0.6, de: 1500, ms: 1600, t: 1.8 }] },
+      { filme: true, fond: 'baratie_coupe', vue: [0.4, 0.5, 1.5, 0.44, 0.52, 1.15], glisse: 2600, secousse: 500, son: 'seisme', effets: [{ type: 'fumee', x: 0.46, y: 0.66, ms: 2200, t: 1.8 }], attend: 1500, dit: ['Un bruit sec. Le galion de Krieg vient de se fendre en deux. Un seul coup de sabre a suffi.', { qui: 'gin', texte: 'C\'est LUI ! C\'est l\'homme qui a détruit nos cinquante navires ! À lui tout SEUL ! Il nous a suivis jusqu\'ici !' }] },
+      { fond: 'soir', vue: [0.5, 0.5, 1.2, 0.5, 0.52, 1.6], ambiance: ['brume'], musique: 'menace', barques: [{ navire: 'cercueil', x: 0.44, y: 0.7, t: 1.2, monte: ['mihawk'], va: { x: 0.52, ms: 14000 } }], dit: ['Entre les deux moitiés passe une toute petite barque. Un homme y est assis, une grande épée noire dans le dos : Mihawk, le plus grand sabreur du monde.', { qui: 'mihawk', texte: 'Cette flotte m\'avait réveillé pendant ma sieste. Je voulais voir ce qu\'il en restait.' }] },
+      { fond: 'baratie_coupe', vue: [0.5, 0.64, 1.4, 0.5, 0.66, 1.6], acteurs: [{ qui: 'style:lame|capitaine', x: 0.36, y: 0.94, t: 1.05 }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }],
+        dit: [{ qui: 'style:lame|capitaine', texte: 'Mihawk ! Je te cherche depuis que j\'ai pris la mer. Le titre de plus grand sabreur du monde, je le veux. Bats-toi !' }, { qui: 'mihawk', texte: 'Tu ne vois donc pas ce qui nous sépare ? Soit. Ce petit couteau suffira. D\'habitude, il me sert à manger.' }, { choeur: 'baratie_duel' }] },
+      { fond: 'baratie_coupe', vue: [0.5, 0.68, 1.8], enchaine: true, duree: 3600, musique: 'sabres', secousse: 0, sons: [[350, 'lame'], [700, 'parade'], [1200, 'lame'], [1500, 'parade'], [2100, 'lame'], [2350, 'parade'], [2900, 'coup']], effets: [{ type: 'impact', x: 0.57, y: 0.74, de: 690, ms: 300, t: 0.6 }, { type: 'taillade', x: 0.55, y: 0.72, de: 1190, ms: 420, t: 0.9 }, { type: 'impact', x: 0.57, y: 0.7, de: 1490, ms: 300, t: 0.6 }, { type: 'taillade', x: 0.55, y: 0.74, de: 2090, ms: 420, t: 1 }, { type: 'impact', x: 0.57, y: 0.72, de: 2340, ms: 300, t: 0.6 }, { type: 'impact', x: 0.48, y: 0.76, de: 2890, ms: 500, t: 1.1 }], acteurs: [{ qui: 'style:lame|capitaine', x: 0.36, y: 0.94, t: 1.05, va: { x: 0.5, ms: 380, pose: 'course' }, poses: [[380, 'attaque'], [1000, 'attente'], [1180, 'attaque'], [1800, 'attente'], [2080, 'attaque'], [2900, 'touche']] }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }] },
+      { fond: 'baratie_coupe', vue: [0.5, 0.68, 1.7, 0.48, 0.68, 1.9], enchaine: true, musique: 'grotte', acteurs: [{ qui: 'style:lame|capitaine', x: 0.48, y: 0.94, t: 1.05, tremble: true }, { qui: 'mihawk', x: 0.64, y: 0.93, t: 1.1, sens: -1 }],
+        dit: ['Le petit couteau s\'enfonce, tout près du cœur. Un pas en arrière, et ce serait fini. Il n\'y a pas de pas en arrière.', { qui: 'mihawk', texte: 'Tu vas mourir. Pourquoi ne recules-tu pas ?' }, { qui: 'style:lame|capitaine', texte: 'J\'ai fait une promesse à quelqu\'un qui n\'est plus là. Si je recule maintenant, je ne pourrai plus jamais la tenir.' }, { qui: 'mihawk', texte: '... Voilà longtemps que je n\'avais pas vu un tel courage. Je range ce couteau. Tu mérites ma vraie lame.' }] },
+      { fond: 'baratie_coupe', vue: [0.5, 0.66, 1.6], enchaine: true, duree: 2600, secousse: 700, sons: [[800, 'lame'], [1300, 'coup'], [1900, 'plouf']], effets: [{ type: 'taillade', x: 0.5, y: 0.72, de: 790, ms: 800, t: 2.6 }, { type: 'flash', de: 800, ms: 520 }], acteurs: [{ qui: 'style:lame|capitaine', x: 0.42, y: 0.94, t: 1.05, poses: [[500, 'attaque'], [900, 'touche'], [1500, 'ko']] }, { qui: 'mihawk', x: 0.62, y: 0.93, t: 1.1, sens: -1, va: { x: 0.36, de: 700, ms: 180, sens: -1 }, poses: [[640, 'attaque'], [1300, 'attente']] }] },
+      { fond: 'baratie_coupe', vue: [0.44, 0.7, 1.7, 0.42, 0.72, 2.1], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'style:lame|capitaine', x: 0.42, y: 0.94, t: 1.05, pose: 'ko' }, { qui: 'mihawk', x: 0.66, y: 0.93, t: 1.1, sens: -1 }],
+        dit: ['L\'épée noire a frappé. Au milieu des planches brisées, une main se lève. Elle tient encore un sabre, pointé vers le ciel.', { qui: 'style:lame|capitaine', texte: 'Écoutez-moi bien, vous tous ! Aujourd\'hui, j\'ai perdu. C\'est la dernière fois. Un jour, c\'est LUI que je battrai !' }, { qui: 'mihawk', texte: 'Alors vis. Découvre le monde, deviens plus fort. Je t\'attendrai au sommet.' }, { choeur: 'baratie_voeu', combien: 2 }, { qui: 'johnny', texte: 'Mihawk... C\'est l\'un des Sept grands corsaires. Sept pirates qui travaillent pour le Gouvernement mondial. Pourquoi le Gouvernement a-t-il besoin de pirates ? Ça, personne n\'ose le demander.' }] },
+      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.3], musique: 'abordage', son: 'cloche', secousse: 300, acteurs: [{ qui: 'zeff', x: 0.44, y: 0.88, t: 1.05 }, { qui: 'carne', x: 0.57, y: 0.88, t: 1, sens: -1, saute: 200 }, { qui: 'patty', x: 0.66, y: 0.87, t: 1, sens: -1, saute: 420 }],
+        dit: [{ qui: 'carne', texte: 'Chef ! Krieg et ses hommes ont fini de manger ! Ils ATTAQUENT le restaurant !' }, { qui: 'zeff', texte: 'Tant mieux. Je n\'aime pas qu\'on se batte le ventre vide. ... Tirez le levier ! SORTEZ LES AILERONS !' }] }] },
+    baratie_gaz: { titre: 'Le masque', ile: 'baratie', plans: [
+      { fond: 'baratie_coupe', vue: [0.5, 0.64, 1.35, 0.52, 0.66, 1.5], musique: 'complot', acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.22, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.5, y: 0.93, t: 1, tremble: true }, { qui: 'krieg', x: 0.72, y: 0.93, t: 1.12, sens: -1 }],
+        dit: [{ qui: 'krieg', texte: 'Achève-les, Gin. C\'est un ordre.' }, { qui: 'gin', texte: 'Je ne peux pas. Ce cuisinier m\'a sauvé la vie sans rien demander. Personne n\'avait jamais fait ça pour moi. Je ne peux PAS, Don Krieg.' }, { qui: 'krieg', texte: 'Alors tu ne me sers plus à rien.' }] },
+      { fond: 'baratie_coupe', vue: [0.48, 0.68, 1.6], enchaine: true, duree: 3000, teinte: ['#b8c840', 0.24], sons: [[300, 'clic'], [900, 'canon'], [1000, 'vent']], effets: [{ type: 'boulet', x: 0.7, y: 0.76, x2: 0.45, y2: 0.88, arc: 0.12, de: 200, ms: 700, r: 5 }, { type: 'fumee', x: 0.45, y: 0.84, de: 900, ms: 2100, t: 2.4 }, { type: 'fumee', x: 0.36, y: 0.8, de: 1100, ms: 1900, t: 2.2 }, { type: 'fumee', x: 0.54, y: 0.8, de: 1200, ms: 1800, t: 2 }], acteurs: [{ qui: 'capitaine', x: 0.33, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.22, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.5, y: 0.93, t: 1, sens: -1, va: { x: 0.4, de: 950, ms: 380, sens: -1 }, poses: [[1700, 'touche'], [2400, 'ko']] }, { qui: 'krieg', x: 0.76, y: 0.93, t: 1.12, sens: -1 }] },
+      { fond: 'baratie_coupe', vue: [0.42, 0.68, 1.6, 0.42, 0.7, 1.8], enchaine: true, teinte: ['#b8c840', 0.12], acteurs: [{ qui: 'capitaine', x: 0.31, y: 0.94, t: 1.04 }, { qui: 'prince', x: 0.2, y: 0.92, t: 1.02 }, { qui: 'gin', x: 0.42, y: 0.94, t: 1, sens: -1, pose: 'ko' }, { qui: 'krieg', x: 0.76, y: 0.93, t: 1.12, sens: -1 }],
+        dit: ['Krieg a lancé un gaz mortel. Quelqu\'un plaque un masque sur ton visage. C\'est Gin. Il t\'a donné le sien.', { qui: 'gin', texte: 'Il était... vraiment bon... ce riz...' }, 'Tu te relèves. Cette fois, tu es vraiment en colère.', { choeur: 'baratie_gaz', combien: 2 }] }] },
+    baratie_victoire: { titre: 'On ouvre à midi', ile: 'baratie', quand: 'baratie:victoire', plans: [
+      { fond: 'baratie_coupe', vue: [0.5, 0.62, 1.4], duree: 2700, secousse: 1000, sons: [[300, 'coup'], [420, 'cristal'], [1200, 'seisme']], effets: [{ type: 'impact', x: 0.62, y: 0.76, de: 300, ms: 620, t: 1.8 }, { type: 'flash', de: 300, ms: 420 }, { type: 'fumee', x: 0.86, y: 0.86, de: 1150, ms: 1500, t: 1.5 }], acteurs: [{ qui: 'capitaine', x: 0.34, y: 0.94, t: 1.04, va: { x: 0.54, ms: 290 }, poses: [[290, 'attaque']] }, { qui: 'krieg', x: 0.64, y: 0.93, t: 1.12, sens: -1, va: { x: 0.88, de: 330, ms: 800, pose: 'touche', puis: 'ko' } }] },
+      { fond: 'baratie_coupe', vue: [0.5, 0.62, 1.3], enchaine: true, duree: 2700, sons: [[200, 'clic'], [800, 'parade'], [1500, 'plouf'], [2000, 'plouf']], acteurs: [{ qui: 'capitaine', x: 0.54, y: 0.94, t: 1.04, va: { x: 0.68, y: 1.5, de: 800, ms: 800, pose: 'touche', lineaire: true } }, { qui: 'prince', x: 0.1, y: 0.93, t: 1.02, va: { x: 0.66, y: 1.5, de: 1150, ms: 900, lineaire: true } }, { qui: 'krieg', x: 0.88, y: 0.93, t: 1.12, sens: -1, pose: 'ko' }] },
+      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.25, 0.55, 0.62, 1.45], musique: 'titre', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.9, t: 1.02 }, { qui: 'prince', x: 0.47, y: 0.88, t: 1.02 }, { qui: 'gin', x: 0.66, y: 0.88, t: 1, sens: -1 }, { qui: 'krieg', x: 0.8, y: 0.91, t: 1.1, sens: -1, pose: 'ko' }],
+        dit: ['Krieg est battu, son armure est en miettes. Et Sanji a plongé pour te sortir de l\'eau, sans même enlever ses chaussures.', { qui: 'gin', texte: 'Je le ramène. C\'est mon capitaine, même après ça. On repartira de zéro.' }, { qui: 'gin', texte: 'J\'ai respiré son gaz. Il me reste peut-être un an, peut-être une heure. Alors, à partir de maintenant, c\'est moi qui décide.' }, { qui: 'prince', texte: 'Tu me dois une cuillère. Reviens la rendre.' }] },
+      { fond: 'baratie_pont', vue: [0.4, 0.6, 1.4], enchaine: true, acteurs: [{ qui: 'zeff', x: 0.24, y: 0.87, t: 1.05 }, { qui: 'capitaine', x: 0.4, y: 0.9, t: 1.02, sens: -1 }, { qui: 'patty', x: 0.56, y: 0.88, t: 1, sens: -1 }, { qui: 'carne', x: 0.64, y: 0.9, t: 1, sens: -1 }], dit: [{ qui: 'zeff', texte: 'Un trou dans le toit, un pont en morceaux, quarante assiettes cassées. ... Mais tu as sauvé mon restaurant. On est quittes.' }, { qui: 'patty', texte: 'ON OUVRE À MIDI !' }, { choeur: 'baratie_victoire', combien: 2 }] }] },
+    baratie_adieu: { titre: 'La pire soupe du monde', ile: 'baratie', plans: [
+      { fond: 'baratie_salle', vue: [0.5, 0.6, 1.25, 0.5, 0.62, 1.4], musique: 'taverne', acteurs: [{ qui: 'patty', x: 0.62, y: 0.87, t: 1, sens: -1, saute: 200 }, { qui: 'carne', x: 0.71, y: 0.89, t: 1, sens: -1, saute: 460 }, { qui: 'zeff', x: 0.82, y: 0.88, t: 1.05, sens: -1 }, { qui: 'prince', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'capitaine', x: 0.28, y: 0.89, t: 1 }],
+        dit: [{ qui: 'patty', texte: 'POUAH ! Qui a fait cette soupe ? C\'est de l\'eau de vaisselle !' }, { qui: 'carne', texte: 'De l\'eau de vaisselle SALE !' }, { qui: 'prince', texte: 'C\'est moi. Comme tous les matins depuis neuf ans.' }, { qui: 'zeff', texte: 'Infecte. J\'ai jeté la mienne. Va apprendre ton métier ailleurs.' }, 'Zeff ne jette jamais rien. Sanji le sait mieux que personne. Il devient tout blanc, et il sort sans un mot.'] },
+      { fond: 'baratie_salle', vue: [0.62, 0.62, 1.5, 0.66, 0.64, 1.7], enchaine: true, musique: 'village', son: 'porte', acteurs: [{ qui: 'patty', x: 0.62, y: 0.87, t: 1, sens: 1 }, { qui: 'carne', x: 0.71, y: 0.89, t: 1 }, { qui: 'zeff', x: 0.82, y: 0.88, t: 1.05, sens: -1 }, { qui: 'capitaine', x: 0.48, y: 0.89, t: 1 }],
+        dit: ['La porte claque. Aussitôt, tout le monde replonge sa cuillère dans la soupe.', { qui: 'carne', texte: '... Elle est délicieuse.' }, { qui: 'patty', texte: 'Il en reste ? Il en reste, chef ?' }, { qui: 'zeff', texte: 'Moins fort. Il est derrière la porte. Il a toujours écouté aux portes.' }] },
+      { fond: 'baratie_pont', vue: [0.55, 0.6, 1.25, 0.6, 0.62, 1.4], teinte: ['#ffb070', 0.12], musique: 'souvenir', acteurs: [{ qui: 'zeff', x: 0.2, y: 0.87, t: 1.05 }, { qui: 'patty', x: 0.31, y: 0.89, t: 1 }, { qui: 'carne', x: 0.4, y: 0.87, t: 1 }, { qui: 'prince', x: 0.56, y: 0.89, t: 1.02, va: { x: 0.72, ms: 3000 } }, { qui: 'capitaine', x: 0.86, y: 0.91, t: 1, sens: -1 }], attend: 2400,
+        dit: ['Sanji a compris : c\'est leur façon de le laisser partir. Il traverse le pont, son sac sur l\'épaule. Les cuisiniers regardent leurs chaussures.', { qui: 'zeff', texte: 'Sanji.' }, { qui: 'zeff', texte: '... Couvre-toi, la nuit. Il fait froid, en mer.' }, 'Sanji s\'arrête net.'] },
+      { fond: 'baratie_pont', vue: [0.55, 0.66, 1.6, 0.6, 0.68, 1.9], teinte: ['#ffb070', 0.12], enchaine: true, musique: 'espoir', secousse: 200, acteurs: [{ qui: 'zeff', x: 0.2, y: 0.87, t: 1.05 }, { qui: 'patty', x: 0.36, y: 0.89, t: 1, tremble: true }, { qui: 'carne', x: 0.44, y: 0.87, t: 1, tremble: true }, { qui: 'prince', x: 0.66, y: 0.89, t: 1.02, sens: -1, pose: 'ko' }, { qui: 'capitaine', x: 0.86, y: 0.91, t: 1, sens: -1 }],
+        dit: ['Il tombe à genoux, le front contre les planches.', { qui: 'prince', texte: 'CHEF ! Neuf ans que vous me nourrissez ! Neuf ans que je vous réponds de travers ! Je n\'ai jamais dit MERCI ! Alors... MERCI ! POUR TOUT !' }, { qui: 'patty', texte: 'TU VAS NOUS MANQUER, SALE GOSSE !' }, { qui: 'carne', texte: 'C\'EST LES OIGNONS ! ON A TOUS ÉPLUCHÉ DES OIGNONS !' }, { qui: 'zeff', texte: 'Bande d\'idiots. Un homme, ça s\'en va sans faire de bruit.' }, 'Zeff regarde le ciel, pour qu\'on ne voie pas ses larmes.', { choeur: 'baratie_adieu', combien: 2 }] },
+      { fond: 'soir', vue: [0.5, 0.56, 1.05, 0.55, 0.56, 1.2], musique: 'mer', son: 'voile', barques: [{ x: 0.34, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.56, ms: 20000 } }], dit: ['Tu as trouvé un cuisinier. Maintenant, il faut reprendre le Merry. Et comprendre pourquoi Nami a si peur d\'Arlong.', { choeur: 'baratie_depart', combien: 2 }] },
+      { fond: 'noir', duree: 3000, carton: ['Cap à l\'est', 'L\'île d\'Arlong'], son: 'orage' }] },
+    // --- Arlong Park ------------------------------------------------------------------------------------------
+    arlong_arrivee: { titre: 'L\'île d\'Arlong', ile: 'semaphore', quand: 'semaphore:arrivee', plans: [
+      { fond: 'mer', vue: [0.5, 0.56, 1, 0.52, 0.56, 1.15], duree: 3600, carton: ['Arlong Park', 'Chapitre 5'], musique: 'mer', son: 'voile', barques: [{ x: 0.2, y: 0.8, t: 0.72, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.3, ms: 12000 } }] },
+      { fond: 'mer', vue: [0.55, 0.52, 1.1, 0.58, 0.52, 1.25], enchaine: true, musique: 'gardien', secousse: 900, sons: [[200, 'seisme'], [1300, 'cri']], effets: [{ type: 'fumee', x: 0.82, y: 0.74, de: 200, ms: 1600, t: 2 }], barques: [{ x: 0.36, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'] }], acteurs: [{ qui: 'momoo', x: 0.82, y: 1.25, t: 1.5, sens: -1, va: { x: 0.8, y: 0.86, de: 200, ms: 1300, lineaire: true } }], attend: 1700,
+        dit: ['En pleine mer, une vache géante sort de l\'eau, avec des nageoires et un anneau dans le nez. C\'est une bête d\'Arlong : elle garde la route de son île.', { qui: 'prince', texte: 'Elle regarde mon ragoût. ... Personne ne bouge, je m\'en occupe. Une bête qui a faim, ça se nourrit.' }] },
+      { fond: 'mer', vue: [0.58, 0.52, 1.25], enchaine: true, duree: 2600, sons: [[700, 'coup'], [900, 'cri'], [1700, 'plouf']], effets: [{ type: 'impact', x: 0.74, y: 0.52, de: 690, ms: 600, t: 2 }, { type: 'flash', de: 690, ms: 300 }], barques: [{ x: 0.36, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'] }], acteurs: [{ qui: 'momoo', x: 0.8, y: 0.86, t: 1.5, sens: -1, va: { x: 0.9, y: 0.92, de: 700, ms: 900, pose: 'touche', puis: 'ko' } }] },
+      { fond: 'mer', vue: [0.5, 0.54, 1, 0.52, 0.54, 1.1], enchaine: true, musique: 'abordage', dit: ['Elle a mangé le ragoût. Puis elle a essayé de manger le cuisinier. Elle ne recommencera pas.', 'Une corde autour de l\'anneau, et la vache tire la chaloupe tout droit vers l\'est, jusque chez son maître.', { choeur: 'arlong_arrivee', combien: 2 }], barques: [{ x: 0.24, y: 0.82, t: 0.82, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.36, ms: 9000 } }], acteurs: [{ qui: 'momoo', x: 0.72, y: 0.9, t: 1.2, sens: 1, va: { x: 0.86, ms: 9000, lineaire: true } }] },
+      { fond: 'arlong_parc', vue: [0.47, 0.72, 1.7, 0.47, 0.46, 1.02], glisse: 6500, musique: 'complot', attend: 3000, dit: ['Voilà l\'île d\'Arlong. Au bout, une tour de cinq étages domine tous les villages. C\'est là qu\'il vit.', 'Une seule fenêtre est éclairée, en plein jour. Quelqu\'un y dessine des cartes.'] }] },
+    arlong_taxe: { titre: 'Payer pour vivre', ile: 'semaphore', plans: [
+      { fond: 'arlong_place', vue: [0.5, 0.6, 1.2, 0.52, 0.62, 1.4], musique: 'gardien', son: 'pas', acteurs: [{ qui: 'genzo', x: 0.42, y: 0.86, t: 1 }, { qui: 'rondin', x: 0.3, y: 0.84, t: 1 }, { qui: 'amandine', x: 0.22, y: 0.87, t: 1 }, { qui: 'arlong', x: 0.92, y: 0.88, t: 1.2, sens: -1, va: { x: 0.62, ms: 2200, sens: -1 } }, { qui: 'chew', x: 1, y: 0.86, t: 1.05, sens: -1, va: { x: 0.74, ms: 2300, sens: -1 } }, { qui: 'poisson2', x: 1.08, y: 0.89, t: 1.05, sens: -1, va: { x: 0.83, ms: 2400, sens: -1 } }], attend: 2300,
+        dit: ['Tous les volets se ferment. Le sol tremble. Arlong arrive. C\'est un homme-poisson : ils respirent sous l\'eau, et ils sont dix fois plus forts que les humains.', { qui: 'arlong', texte: 'Shahaha ! Mes chers humains ! C\'est le jour de l\'impôt. Vous voulez rester en vie ? Alors, payez.' }, { qui: 'arlong', texte: 'Vous avez tous payé. C\'est bien. Mais toi, gendarme, on a trouvé un sabre chez toi. Un SABRE. Pour quoi faire ?' }] },
+      { fond: 'arlong_place', vue: [0.52, 0.62, 1.4, 0.52, 0.62, 1.7], enchaine: true, secousse: 200, son: 'coup', acteurs: [{ qui: 'genzo', x: 0.53, y: 0.76, t: 1, tremble: true, pose: 'touche' }, { qui: 'rondin', x: 0.3, y: 0.84, t: 1 }, { qui: 'amandine', x: 0.22, y: 0.87, t: 1 }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, pose: 'attaque' }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }],
+        dit: ['Il soulève Genzo par le col, d\'une seule main.', { qui: 'arlong', texte: 'Avoir une arme, c\'est vouloir me tuer. À Gosa aussi, ils ont voulu me résister. Tu as vu ce qu\'il reste de Gosa ?' }, { qui: 'genzo', texte: 'Ne bougez pas, vous autres... On a tenu huit ans. On peut tenir... encore...' }] },
+      { fond: 'arlong_place', vue: [0.52, 0.6, 1.3], enchaine: true, duree: 2800, sons: [[300, 'tir'], [620, 'feu']], secousse: 640, effets: [{ type: 'boulet', x: 0.1, y: 0.7, x2: 0.63, y2: 0.52, arc: 0.12, de: 280, ms: 340, r: 3 }, { type: 'explosion', x: 0.63, y: 0.52, de: 620, ms: 900, t: 0.9 }, { type: 'fumee', x: 0.63, y: 0.52, de: 700, ms: 1900, t: 1 }], acteurs: [{ qui: 'equipe:1|capitaine', x: 0.08, y: 0.9, t: 1.02, poses: [[200, 'attaque'], [900, 'attente']] }, { qui: 'genzo', x: 0.53, y: 0.76, t: 1, va: { x: 0.44, y: 0.87, de: 650, ms: 400, pose: 'touche', puis: 'ko' } }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, poses: [[0, 'attaque'], [640, 'touche'], [1500, 'attente']] }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }] },
+      { fond: 'arlong_place', vue: [0.5, 0.6, 1.25], enchaine: true, acteurs: [{ qui: 'equipe:1|capitaine', x: 0.14, y: 0.9, t: 1.02 }, { qui: 'genzo', x: 0.42, y: 0.87, t: 1, pose: 'ko' }, { qui: 'arlong', x: 0.62, y: 0.88, t: 1.2, sens: -1, tremble: true }, { qui: 'chew', x: 0.74, y: 0.86, t: 1.05, sens: -1 }, { qui: 'poisson2', x: 0.83, y: 0.89, t: 1.05, sens: -1 }],
+        dit: ['Un tir part de derrière le puits et touche Arlong en plein visage. Il n\'a pas une égratignure. Mais il est furieux.', { qui: 'arlong', texte: 'QUI. A. FAIT. ÇA. Un humain a levé la main sur MOI ? Je vais raser ce village !' }, { qui: 'chew', texte: 'Calmez-vous, patron ! Si vous rasez le village, plus personne ne paiera le mois prochain !' }] },
+      { fond: 'arlong_place', vue: [0.56, 0.6, 1.3, 0.6, 0.62, 1.6], enchaine: true, si: ['!chef:nami'], musique: 'complot', acteurs: [{ qui: 'genzo', x: 0.36, y: 0.87, t: 1 }, { qui: 'capitaine', x: 0.22, y: 0.89, t: 1.02 }, { qui: 'nami', x: 0.58, y: 0.87, t: 1, sens: -1 }, { qui: 'arlong', x: 0.72, y: 0.88, t: 1.2, sens: 1, va: { x: 0.95, de: 600, ms: 9000 } }],
+        dit: ['Une fille arrive, un rouleau de cartes sous le bras. C\'est Nami. Sur son épaule, elle porte le tatouage des pirates d\'Arlong.', { qui: 'nami', texte: 'Laisse tomber, Arlong. Ce ne sont que des touristes. ... Quoi ? Je ne vous connais pas. Rentrez chez vous.' }, 'Les villageois lui tournent le dos. Nami avait dit qu\'elle détestait les pirates. Alors pourquoi travaille-t-elle pour le pire de tous ?', { choeur: 'arlong_taxe', combien: 2 }] },
+      { fond: 'arlong_place', vue: [0.56, 0.6, 1.3, 0.5, 0.62, 1.6], enchaine: true, si: ['chef:nami'], musique: 'grotte', acteurs: [{ qui: 'genzo', x: 0.32, y: 0.87, t: 1 }, { qui: 'capitaine', x: 0.48, y: 0.87, t: 1.02 }, { qui: 'arlong', x: 0.66, y: 0.88, t: 1.2, sens: -1 }],
+        dit: [{ qui: 'arlong', texte: 'Tiens, ma petite navigatrice est rentrée. Avec des amis ? Shahaha ! Tu vas les voler, eux aussi ?' }, { qui: 'nami', texte: 'Évidemment. J\'ai bientôt fini, Arlong. Cent millions, et le village est à moi. Tu te souviens de ta promesse ?' }, { qui: 'arlong', texte: 'Je tiens toujours mes promesses, quand il s\'agit d\'argent. Tu le sais bien.' }, 'Tu souris. Tu fais ce sourire depuis huit ans. Il ne te sert qu\'ici.', { choeur: 'arlong_taxe', combien: 2 }] }] },
+    arlong_bellmere: { titre: 'La maison aux mandarines', ile: 'semaphore', film: { nom: 'bellmere', morceaux: [[0, 64.1]] }, plans: [
+      { fond: 'noir', duree: 2600, carton: ['Il y a dix-huit ans', 'Une ville en flammes, sous la pluie'], son: 'orage' },
+      { fond: 'tempete', vue: [0.5, 0.56, 1.1, 0.5, 0.6, 1.5], ambiance: ['souvenir', 'pluie'], musique: 'souvenir', sons: [[500, 'orage']], barques: [{ x: 0.5, y: 0.82, t: 0.8, monte: ['petite_nojiko', 'bellmere'], voile: 'nue' }], dit: [{ qui: 'nojiko', texte: 'Bell-mère était soldate dans la Marine. Blessée, seule au milieu d\'une ville détruite, elle attendait la mort. Une petite fille de trois ans est passée devant elle.' }, { qui: 'nojiko', texte: 'C\'était moi. Je portais un bébé que j\'avais trouvé dans les ruines : Nami. Bell-mère s\'est relevée, elle nous a prises toutes les deux, et elle nous a élevées ici.' }] },
+      { fond: 'arlong_verger', vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], ambiance: ['souvenir'], musique: 'village', acteurs: [{ qui: 'bellmere', x: 0.5, y: 0.88, t: 1.02, sens: -1 }, { qui: 'petite_nojiko', x: 0.62, y: 0.82, t: 1, sens: -1 }, { qui: 'petite_nami', x: 0.38, y: 0.82, t: 1, saute: 600 }],
+        dit: [{ qui: 'petite_nami', texte: 'Regarde, Bell-mère ! J\'ai dessiné toute l\'île ! De mémoire ! Un jour, je dessinerai la carte du monde ENTIER !' }, { qui: 'bellmere', texte: 'Il ne manque même pas une crique... Tu es un génie ! ... Et ce livre de navigation, là, sous ton pull, tu l\'as PAYÉ, ton génie ?' }, { qui: 'nojiko', texte: 'On était pauvres. On mangeait surtout des mandarines. Elle, elle disait qu\'elle n\'avait pas faim.' }] },
+      { fond: 'arlong_verger', vue: [0.5, 0.64, 1.4, 0.44, 0.66, 1.7], ambiance: ['souvenir'], enchaine: true, acteurs: [{ qui: 'bellmere', x: 0.5, y: 0.88, t: 1.02, sens: -1 }, { qui: 'petite_nojiko', x: 0.62, y: 0.82, t: 1, sens: -1 }, { qui: 'petite_nami', x: 0.38, y: 0.82, t: 1, tremble: true }],
+        dit: [{ qui: 'petite_nami', texte: 'J\'en ai marre d\'être pauvre ! T\'es même pas ma vraie maman ! J\'aurais dû être trouvée par des gens RICHES !' }, { qui: 'nojiko', texte: 'Bell-mère l\'a giflée. Nami s\'est enfuie jusqu\'au village, chez Genzo.' }, { qui: 'bellmere', texte: 'Nojiko, va la chercher, tu veux ? Dis-lui que ce soir, je fais un VRAI repas.' }] },
+      { fond: 'noir', duree: 2600, carton: ['Le même soir', 'Arlong débarque sur l\'île'], son: 'cloche', musique: 'gardien' },
+      { fond: 'arlong_verger', vue: [0.5, 0.62, 1.3, 0.52, 0.64, 1.5], ambiance: ['souvenir'], teinte: ['#3a2450', 0.32], acteurs: [{ qui: 'bellmere', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'arlong', x: 0.62, y: 0.89, t: 1.2, sens: -1 }, { qui: 'poisson1', x: 0.76, y: 0.87, t: 1.05, sens: -1 }],
+        dit: [{ qui: 'arlong', texte: 'À partir d\'aujourd\'hui, cette île est à moi. Cent mille berrys par adulte, cinquante mille par enfant. Celui qui ne paie pas meurt.' }, { qui: 'nojiko', texte: 'Elle avait cent mille berrys. Assez pour elle, pas pour nous. Alors, pour nous cacher, le village a dit qu\'elle vivait seule.' }, { qui: 'arlong', texte: 'Tu vis donc seule, humaine ? Alors le compte y est. Tu peux vivre.' }, { qui: 'nojiko', texte: 'Il lui suffisait de dire oui.' }] },
+      { fond: 'arlong_verger', vue: [0.44, 0.68, 1.8, 0.42, 0.7, 2.1], ambiance: ['souvenir'], teinte: ['#3a2450', 0.32], enchaine: true, musique: 'espoir', acteurs: [{ qui: 'bellmere', x: 0.42, y: 0.88, t: 1.02 }, { qui: 'arlong', x: 0.62, y: 0.89, t: 1.2, sens: -1 }],
+        dit: [{ qui: 'bellmere', texte: 'Non. Cet argent, c\'est pour mes deux filles. ... Il n\'y en a pas pour moi.' }, { qui: 'bellmere', texte: 'Je ne peux pas dire que je n\'ai pas d\'enfants. Même pour rester en vie. Je suis leur mère, vous comprenez ?' }, { qui: 'nojiko', texte: 'On est sorties de notre cachette en criant. Elle a eu le temps de nous serrer dans ses bras.' }, { qui: 'bellmere', texte: 'Écoutez-moi bien. Quoi qu\'il arrive, vivez. Il vous arrivera de belles choses, je vous le promets. Je vous aime.' }] },
+      { filme: true, fond: 'noir', duree: 2400, sons: [[500, 'tir']], effets: [{ type: 'flash', de: 480, ms: 500 }], musique: 'souvenir' },
+      { fond: 'arlong_verger', vue: [0.55, 0.62, 1.4], ambiance: ['souvenir', 'petales'], teinte: ['#3a2450', 0.4], acteurs: [{ qui: 'petite_nojiko', x: 0.38, y: 0.82, t: 1, tremble: true }, { qui: 'petite_nami', x: 0.52, y: 0.82, t: 1, tremble: true }, { qui: 'arlong', x: 0.7, y: 0.89, t: 1.2, sens: -1 }],
+        dit: [{ qui: 'nojiko', texte: 'Arlong l\'a tuée devant nous. Puis il a ramassé un papier tombé de la poche de Nami : une carte de l\'île.' }, { qui: 'arlong', texte: 'C\'est une ENFANT qui a dessiné ça ? Quel talent ! Emmenez-la. Elle fera les cartes du monde entier pour moi.' }, { qui: 'nojiko', texte: 'Elle avait huit ans. Elle a passé un marché avec lui : le jour où elle lui apporterait cent millions de berrys, il rendrait sa liberté au village.' }, { qui: 'petite_nami', texte: 'Cent millions. J\'y arriverai. Je ne pleurerai plus. Et je ne demanderai jamais d\'aide à personne.' }] },
+      { fond: 'arlong_cap', vue: [0.42, 0.62, 1.2, 0.42, 0.64, 1.5], musique: 'espoir', acteurs: [{ qui: 'nojiko', x: 0.55, y: 0.92, t: 1.02, sens: -1 }, { qui: 'capitaine', x: 0.68, y: 0.93, t: 1.02, sens: -1 }],
+        dit: [{ qui: 'nojiko', texte: 'Voilà pourquoi elle vole les pirates depuis huit ans. Toute seule. Il ne lui manque plus que sept millions.' }, { qui: 'nojiko', texte: 'Tout le village est au courant, c\'est moi qui l\'ai dit. Mais on fait semblant de la détester. Si elle savait qu\'on compte sur elle, elle ne pourrait plus jamais abandonner.' }, 'Les « sept millions » de Nami, c\'était donc ça : le prix d\'un village. Tu te lèves. Tu n\'as plus du tout envie de repartir.', { choeur: 'arlong_bellmere', combien: 2 }] }] },
+    arlong_nezumi: { titre: 'La promesse d\'Arlong', ile: 'semaphore', plans: [
+      { fond: 'arlong_trou', vue: [0.5, 0.62, 1.25, 0.5, 0.64, 1.4], musique: 'complot', son: 'pas', acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'soldat1', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'soldat2', x: 0.82, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'capitaine', x: 0.16, y: 0.88, t: 1.02 }],
+        dit: [{ qui: 'nojiko', texte: 'NE TOUCHEZ PAS À CET ARBRE ! Vous êtes la Marine, vous devriez nous PROTÉGER ! ... Comment savez-vous qu\'il y a de l\'argent, ici ? Personne ne le sait !' }, { qui: 'nezumi', texte: 'Tchi tchi tchi ! Quatre-vingt-treize millions ! On nous a donné le chiffre exact. Un ami à nous. Avec un très long nez.' }] },
+      { fond: 'arlong_trou', vue: [0.44, 0.64, 1.5], enchaine: true, musique: 'grotte', si: ['!chef:nami'], acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'nami', x: 0.08, y: 0.88, t: 1, va: { x: 0.42, ms: 1100 } }, { qui: 'capitaine', x: 0.2, y: 0.88, t: 1.02 }], attend: 1100,
+        dit: [{ qui: 'nami', texte: 'Arlong... C\'est Arlong qui vous envoie ? Mais il avait PROMIS ! Il ne ment jamais, quand il s\'agit d\'argent...' }, 'Arlong n\'a pas menti : ce n\'est pas lui qui vole, c\'est la Marine qu\'il paie. Nami devra tout recommencer. Il ne l\'a jamais laissée gagner.', 'Nami part en courant vers le village.'] },
+      { fond: 'arlong_trou', vue: [0.44, 0.64, 1.5], enchaine: true, musique: 'grotte', si: ['chef:nami'], acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.3, y: 0.86, t: 1 }, { qui: 'capitaine', x: 0.42, y: 0.88, t: 1.02, tremble: true }],
+        dit: [{ qui: 'nami', texte: 'Arlong... C\'est Arlong qui vous envoie ? Mais il avait PROMIS ! Il ne ment jamais, quand il s\'agit d\'argent...' }, 'Arlong n\'a pas menti : ce n\'est pas lui qui vole, c\'est la Marine qu\'il paie. Tu devras tout recommencer. Il ne t\'a jamais laissée gagner.'] },
+      { fond: 'arlong_trou', vue: [0.6, 0.64, 1.5], enchaine: true, acteurs: [{ qui: 'nezumi', x: 0.6, y: 0.84, t: 1, sens: 1, va: { x: 1.1, de: 900, ms: 5000 } }, { qui: 'soldat1', x: 0.72, y: 0.86, t: 1, sens: -1 }, { qui: 'soldat2', x: 0.82, y: 0.84, t: 1, sens: -1 }, { qui: 'soldat3', x: 0.64, y: 0.88, t: 1, sens: -1 }], dit: [{ qui: 'nezumi', texte: 'Emportez l\'argent au bateau ! Et débarrassez-moi de ces gêneurs !' }, { choeur: 'arlong_nezumi', combien: 2 }] }] },
+    arlong_aide: { titre: 'Il suffisait de demander', ile: 'semaphore', plans: [
+      { fond: 'arlong_soir', vue: [0.5, 0.58, 1.2, 0.5, 0.6, 1.35], musique: 'souvenir', si: ['!chef:nami'], acteurs: [{ qui: 'genzo', x: 0.62, y: 0.85, t: 1, sens: 1, va: { x: 0.95, de: 1800, ms: 3000 } }, { qui: 'rondin', x: 0.7, y: 0.87, t: 1, va: { x: 1.05, de: 1800, ms: 3000 } }, { qui: 'amandine', x: 0.56, y: 0.88, t: 1, va: { x: 0.98, de: 1900, ms: 3300 } }, { qui: 'nami', x: 0.36, y: 0.88, t: 1 }],
+        dit: [{ qui: 'nami', texte: 'Attendez ! N\'y allez pas ! Il va vous tuer ! Je vais recommencer ! Cent millions, je sais comment faire, maintenant !' }, { qui: 'genzo', texte: 'C\'est fini, petite. Tu te bats pour nous depuis huit ans. On le savait tous. Maintenant, c\'est notre tour. Pars. Tu es libre.' }, 'Les villageois prennent leurs fourches. Ils savent qu\'ils vont mourir. Nami ne peut pas les arrêter.'] },
+      { fond: 'arlong_soir', vue: [0.5, 0.58, 1.2, 0.5, 0.6, 1.35], musique: 'souvenir', si: ['chef:nami'], acteurs: [{ qui: 'genzo', x: 0.62, y: 0.85, t: 1, sens: 1, va: { x: 0.95, de: 1800, ms: 3000 } }, { qui: 'rondin', x: 0.7, y: 0.87, t: 1, va: { x: 1.05, de: 1800, ms: 3000 } }, { qui: 'amandine', x: 0.56, y: 0.88, t: 1, va: { x: 0.98, de: 1900, ms: 3300 } }, { qui: 'capitaine', x: 0.36, y: 0.88, t: 1.02 }],
+        dit: [{ qui: 'nami', texte: 'Attendez ! N\'y allez pas ! Il va vous tuer ! Je vais recommencer ! Cent millions, je sais comment faire, maintenant !' }, { qui: 'genzo', texte: 'C\'est fini, petite. Tu te bats pour nous depuis huit ans. On le savait tous. Maintenant, c\'est notre tour. Pars. Tu es libre.' }, 'Les villageois prennent leurs fourches. Ils savent qu\'ils vont mourir. Tu ne peux pas les arrêter.'] },
+      { fond: 'arlong_soir', vue: [0.4, 0.62, 1.6, 0.38, 0.62, 2], enchaine: true, si: ['!chef:nami'], acteurs: [{ qui: 'nami', x: 0.36, y: 0.8, t: 1, pose: 'ko', tremble: true }, { qui: 'capitaine', x: 0.12, y: 0.8, t: 1.02, va: { x: 0.25, de: 2500, ms: 2400 } }],
+        dit: ['La place est vide. Nami est à genoux. Avec un couteau, elle frappe le tatouage sur son épaule, encore et encore.', { qui: 'nami', texte: 'Arlong... Arlong... ARLONG !' }, 'Une main lui attrape le poignet. C\'est la tienne.', { qui: 'nami', texte: 'Qu\'est-ce que tu fais encore là ? Tu ne sais rien de cette île ! Ça ne te regarde pas ! VA-T\'EN !' }, 'Tu ne réponds pas. Et tu ne pars pas.'] },
+      { fond: 'arlong_soir', vue: [0.32, 0.62, 2, 0.32, 0.62, 2.4], enchaine: true, si: ['!chef:nami'], musique: 'epopee', acteurs: [{ qui: 'nami', x: 0.36, y: 0.8, t: 1, pose: 'ko', sens: -1, tremble: true }, { qui: 'capitaine', x: 0.25, y: 0.8, t: 1.02 }], attend: 1200,
+        dit: ['Le couteau tombe. Nami pleure. Il y a un mot qu\'elle n\'a pas dit depuis ses huit ans.', { qui: 'nami', texte: '... Aide-moi.' }, 'Tu poses ta main sur sa tête. Puis tu te tournes vers la tour d\'Arlong.', { qui: 'capitaine', texte: 'Il suffisait de demander.' }] },
+      { fond: 'arlong_soir', vue: [0.4, 0.62, 1.6, 0.38, 0.62, 2], enchaine: true, si: ['chef:nami'], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.8, t: 1.02, pose: 'ko', tremble: true }, { qui: 'equipe:1', x: 0.12, y: 0.8, t: 1.02, va: { x: 0.25, de: 2500, ms: 2400 } }],
+        dit: ['La place est vide. Tu es à genoux. Avec un couteau, tu frappes le tatouage sur ton épaule, encore et encore.', 'Une main t\'attrape le poignet. Ton équipage est là. Tu leur avais ordonné de partir. Personne n\'est parti.', { qui: 'nami', texte: 'C\'est un ordre du capitaine ! Allez-vous-en ! Vous ne savez RIEN de cette île !' }, 'Ils ne répondent pas. Et ils ne partent pas.'] },
+      { fond: 'arlong_soir', vue: [0.32, 0.62, 2, 0.32, 0.62, 2.4], enchaine: true, si: ['chef:nami'], musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.8, t: 1.02, pose: 'ko', sens: -1, tremble: true }, { qui: 'equipe:1', x: 0.25, y: 0.8, t: 1.02 }], attend: 1200,
+        dit: ['Le couteau tombe. Tu pleures. Il y a un mot que tu n\'as pas dit depuis tes huit ans.', { qui: 'nami', texte: '... Aidez-moi.' }, 'Ils se tournent tous ensemble vers la tour d\'Arlong.', { qui: 'equipe:1|zoro', texte: 'Il suffisait de demander, capitaine.' }] },
+      { fond: 'arlong_soir', vue: [0.5, 0.6, 1.2, 0.5, 0.58, 1.5], son: 'lame', acteurs: [{ qui: 'equipe:3', x: 0.28, y: 0.93, t: 1.05 }, { qui: 'equipe:1', x: 0.42, y: 0.95, t: 1.08 }, { qui: 'capitaine', x: 0.56, y: 0.95, t: 1.12 }, { qui: 'equipe:2', x: 0.7, y: 0.93, t: 1.05 }], musique: 'epopee', attend: 900, dit: [{ choeur: 'arlong_aide', combien: 3 }] },
+      { fond: 'arlong_gosa', vue: [0.3, 0.6, 1.25, 0.62, 0.6, 1.25], enchaine: true, duree: 5200, musique: 'course', carton: ['En route vers la tour d\'Arlong', ''], son: 'pas', acteurs: [{ qui: 'equipe:3', x: 0.02, y: 0.88, t: 1, va: { x: 0.52, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'equipe:2', x: 0.1, y: 0.9, t: 1, va: { x: 0.6, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'equipe:1', x: 0.18, y: 0.87, t: 1.02, va: { x: 0.68, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'capitaine', x: 0.27, y: 0.89, t: 1.05, va: { x: 0.77, ms: 5200, pose: 'course', lineaire: true } }, { qui: 'chabo', x: 0.86, y: 0.86, t: 1, sens: -1 }] },
+      { fond: 'arlong_bas', vue: [0.5, 0.62, 1.3], duree: 3000, secousse: 700, musique: 'gardien', sons: [[640, 'seisme'], [700, 'cristal']], effets: [{ type: 'explosion', x: 0.14, y: 0.76, de: 640, ms: 1000, t: 1.6 }, { type: 'fumee', x: 0.14, y: 0.76, de: 760, ms: 2200, t: 2 }], acteurs: [{ qui: 'capitaine', x: -0.1, y: 0.86, t: 1.05, va: { x: 0.22, de: 1300, ms: 900 } }, { qui: 'arlong', x: 0.72, y: 0.86, t: 1.2, sens: -1 }, { qui: 'kuroobi', x: 0.58, y: 0.84, t: 1.1, sens: -1 }, { qui: 'chew', x: 0.84, y: 0.88, t: 1.05, sens: -1 }] },
+      { fond: 'arlong_bas', vue: [0.45, 0.62, 1.4, 0.4, 0.64, 1.6], enchaine: true, acteurs: [{ qui: 'capitaine', x: 0.26, y: 0.86, t: 1.05 }, { qui: 'arlong', x: 0.72, y: 0.86, t: 1.2, sens: -1 }, { qui: 'kuroobi', x: 0.58, y: 0.84, t: 1.1, sens: -1 }, { qui: 'chew', x: 0.84, y: 0.88, t: 1.05, sens: -1 }], dit: ['Le portail d\'Arlong Park vole en éclats.', { qui: 'capitaine', texte: 'Lequel d\'entre vous est Arlong ?' }, { qui: 'arlong', texte: 'C\'est moi. Et toi, tu es quoi ?' }, { qui: 'capitaine', texte: 'Quelqu\'un qui est très, très en colère.' }] }] },
+    arlong_cartes: { titre: 'Une fenêtre ouverte', ile: 'semaphore', plans: [
+      { fond: 'arlong_cartes', vue: [0.55, 0.52, 1.7, 0.5, 0.5, 1.2], musique: 'grotte', acteurs: [{ qui: 'capitaine', x: 0.3, y: 0.86, t: 1.04 }], attend: 1200, dit: ['C\'est la chambre où Nami dessine depuis huit ans. Les murs sont couverts de cartes. Il y a du sang séché sur la plume.', 'En bas, Arlong rit : « Cette fille est à moi ! Personne ne sait l\'utiliser mieux que moi ! »', 'L\'utiliser. Comme un outil.'] },
+      { fond: 'arlong_cartes', vue: [0.5, 0.55, 1.2], enchaine: true, duree: 3000, musique: 'combat', secousse: 600, sons: [[560, 'coup'], [700, 'cristal'], [1300, 'seisme'], [2000, 'cristal']], effets: [{ type: 'impact', x: 0.5, y: 0.6, de: 560, ms: 600, t: 2 }, { type: 'explosion', x: 0.5, y: 0.35, de: 700, ms: 900, t: 1.4 }, { type: 'impact', x: 0.24, y: 0.5, de: 1300, ms: 500, t: 1.6 }, { type: 'impact', x: 0.78, y: 0.5, de: 1950, ms: 500, t: 1.6 }, { type: 'fumee', x: 0.5, y: 0.6, de: 800, ms: 2200, t: 2.4 }, { type: 'flash', de: 1950, ms: 400 }], acteurs: [{ qui: 'capitaine', x: 0.3, y: 0.86, t: 1.04, va: { x: 0.46, ms: 520 }, poses: [[520, 'attaque'], [1200, 'attente'], [1250, 'attaque'], [1800, 'attente'], [1880, 'attaque'], [2500, 'attente']] }] },
+      { fond: 'arlong_parc', vue: [0.47, 0.4, 1.7, 0.47, 0.5, 1.3], secousse: 300, son: 'cristal', ambiance: ['petales'], effets: [{ type: 'fumee', x: 0.47, y: 0.32, ms: 2600, t: 1.4 }, { type: 'explosion', x: 0.47, y: 0.32, ms: 900, t: 1 }, { type: 'boulet', x: 0.47, y: 0.32, x2: 0.62, y2: 0.95, arc: 0.12, de: 100, ms: 1300, r: 8 }], attend: 1300, dit: ['Un bureau vole par la fenêtre. Puis une armoire. Puis des milliers de cartes tombent en pluie sur la cour.', { si: ['!chef:nami'], qui: 'nami', texte: '... Merci.' }, { si: ['chef:nami'], texte: 'Pendant huit ans, tu as rêvé de quitter cette pièce. Maintenant, elle n\'existe plus.' }, { qui: 'arlong', texte: 'HUIT ANS DE TRAVAIL ! MES CARTES !' }, { choeur: 'arlong_cartes', combien: 2 }] }] },
+    arlong_victoire: { titre: 'La tour s\'écroule', ile: 'semaphore', quand: 'semaphore:victoire', plans: [
+      { fond: 'arlong_parc', vue: [0.47, 0.42, 1.5, 0.47, 0.46, 1.1], duree: 3600, musique: 'gardien', secousse: 500, sons: [[400, 'coup'], [900, 'seisme'], [1900, 'seisme'], [2700, 'seisme']], effets: [{ type: 'impact', x: 0.47, y: 0.26, de: 400, ms: 700, t: 2 }, { type: 'fumee', x: 0.47, y: 0.3, de: 700, ms: 2800, t: 1.6 }, { type: 'explosion', x: 0.45, y: 0.44, de: 1200, ms: 900, t: 1.2 }, { type: 'explosion', x: 0.5, y: 0.6, de: 1800, ms: 900, t: 1.4 }, { type: 'fumee', x: 0.47, y: 0.7, de: 1700, ms: 1900, t: 3 }, { type: 'flash', de: 2900, ms: 700 }] },
+      { fond: 'arlong_ruine', vue: [0.5, 0.5, 1.1, 0.5, 0.5, 1.2], ambiance: ['petales'], effets: [{ type: 'fumee', x: 0.5, y: 0.6, ms: 3600, t: 3.4 }, { type: 'fumee', x: 0.3, y: 0.7, ms: 3000, t: 2.4 }, { type: 'fumee', x: 0.7, y: 0.7, ms: 3200, t: 2.4 }], musique: 'grotte', attend: 2800, dit: ['La tour d\'Arlong n\'est plus qu\'un tas de pierres. Derrière le mur, tout le village attend. Personne n\'ose respirer.', 'Puis quelqu\'un sort des décombres.'] },
+      { fond: 'arlong_ruine', vue: [0.52, 0.42, 1.6, 0.52, 0.42, 1.9], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.52, y: 0.5, t: 0.92 }], si: ['!chef:nami'], attend: 900, dit: [{ qui: 'capitaine', texte: 'NAMI !' }, { qui: 'capitaine', texte: 'TU ES DES NÔTRES !' }] },
+      { fond: 'arlong_ruine', vue: [0.52, 0.42, 1.6, 0.52, 0.42, 1.9], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'capitaine', x: 0.52, y: 0.5, t: 0.92 }], si: ['chef:nami'], attend: 900, dit: ['Tu es debout sur les ruines de la chambre où tu étais prisonnière. D\'ici, on voit toute la mer.', { qui: 'equipe:1|zoro', texte: 'CAPITAINE ! REVENEZ ! ON REPART ENSEMBLE !' }] },
+      { fond: 'arlong_ruine', vue: [0.45, 0.62, 1.4, 0.42, 0.64, 1.8], enchaine: true, musique: 'epopee', acteurs: [{ qui: 'nami', x: 0.4, y: 0.86, t: 1, tremble: true }, { qui: 'nojiko', x: 0.28, y: 0.87, t: 1 }, { qui: 'genzo', x: 0.56, y: 0.86, t: 1, sens: -1 }, { qui: 'chabo', x: 0.66, y: 0.88, t: 1, sens: -1, saute: 300 }],
+        dit: [{ si: ['!chef:nami'], qui: 'nami', texte: '... OUI !' }, { si: ['chef:nami'], qui: 'nami', texte: '... J\'ARRIVE !' }, 'Pendant huit ans, personne n\'avait eu le droit de crier de joie, sur cette île. Tout le village se rattrape d\'un coup.', { qui: 'genzo', texte: 'ARLONG PARK EST TOMBÉ !' }, { choeur: 'arlong_victoire', combien: 3 }] }] },
+    arlong_depart: { titre: 'Au revoir, voleuse', ile: 'semaphore', plans: [
+      { fond: 'arlong_cap', vue: [0.42, 0.62, 1.3, 0.4, 0.64, 1.7], musique: 'souvenir', acteurs: [{ qui: 'nami', x: 0.52, y: 0.92, t: 1.02, sens: -1 }], dit: ['Au petit matin, Nami monte seule sur le cap, là où repose Bell-mère.', { qui: 'nami', texte: 'Je m\'en vais, Bell-mère. Avec des pirates. Des idiots. Tu les adorerais.' }, { qui: 'nami', texte: 'Je vais la dessiner, ma carte du monde. Pour moi, cette fois.' }] },
+      { fond: 'arlong_place', vue: [0.3, 0.6, 1.2, 0.68, 0.6, 1.2], musique: 'village', glisse: 5600, attend: 2800, acteurs: [{ qui: 'rondin', x: 0.3, y: 0.83, t: 1 }, { qui: 'amandine', x: 0.42, y: 0.84, t: 1 }, { qui: 'chabo', x: 0.54, y: 0.83, t: 1, saute: 500 }, { qui: 'nako', x: 0.65, y: 0.84, t: 1, sens: -1 }, { qui: 'nojiko', x: 0.76, y: 0.83, t: 1, sens: -1 }, { qui: 'nami', x: 0.02, y: 0.92, t: 1.05, va: { x: 0.98, ms: 5400, pose: 'course', lineaire: true } }],
+        dit: [{ qui: 'nami', texte: 'LARGUEZ LES AMARRES !' }, 'Tout le village est venu lui dire au revoir. Nami passe au milieu en courant, sans s\'arrêter, sans un regard.', { qui: 'rondin', texte: 'Elle ne nous dit même pas merci ? Même pas adieu ?' }] },
+      { fond: 'mer', vue: [0.5, 0.52, 1.1, 0.55, 0.54, 1.3], musique: 'titre', son: 'voile', barques: [{ navire: 'sien', x: 0.44, y: 0.82, t: 1.15, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine', 'nami'], va: { x: 0.56, ms: 16000 } }],
+        dit: ['Elle saute à bord. Elle se retourne. Elle soulève son pull, et il en tombe quarante portefeuilles.', { qui: 'nami', texte: 'Portez-vous bien, tout le monde !' }, { qui: 'genzo', texte: 'MON PORTEFEUILLE ! SALE GAMINE ! REVIENS QUAND TU VEUX ! TU NOUS ENTENDS ? QUAND TU VEUX !' }, 'Sur son épaule, il n\'y a plus le tatouage d\'Arlong. À la place, il y a un moulinet et une mandarine.', { choeur: 'arlong_depart', combien: 3 }] },
+      { fond: 'arlong_cap', vue: [0.4, 0.66, 1.5, 0.4, 0.68, 1.8], ambiance: ['petales'], musique: 'espoir', acteurs: [{ qui: 'genzo', x: 0.54, y: 0.92, t: 1.02, sens: -1 }], dit: [{ qui: 'genzo', texte: 'Tu as vu ça, Bell-mère ? Elle RIT. ... Tiens, je te laisse mon moulinet. Je le portais pour la faire sourire. Elle n\'en a plus besoin.' }] },
+      { fond: 'noir', avis: true, musique: 'victoire', son: 'cloche', dit: ['Le lendemain, une mouette laisse tomber un journal sur le pont. À l\'intérieur, il y a un avis de recherche. Avec ta tête dessus.', { choeur: 'arlong_prime', combien: 3 }, 'Trente millions de berrys, la plus grosse prime d\'East Blue. Le Gouvernement mondial connaît ton nom, maintenant.'] },
+      { fond: 'noir', duree: 3000, carton: ['Cap sur Loguetown', 'La ville où le Roi des pirates est né, et où il est mort'], son: 'orage' }] },
+    // --- Loguetown --------------------------------------------------------------------------------------------
+    logue_arrivee: { titre: 'La ville du début et de la fin', ile: 'lanterne', quand: 'lanterne:arrivee', plans: [
+      { fond: 'mer', vue: [0.5, 0.52, 1, 0.55, 0.52, 1.12], duree: 3600, carton: ['Loguetown', 'Chapitre 6'], musique: 'mer', son: 'voile', barques: [{ navire: 'sien', x: 0.36, y: 0.82, t: 1.05, monte: ['prince', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.52, ms: 12000 } }] },
+      { fond: 'logue_port', vue: [0.3, 0.62, 1.4, 0.66, 0.5, 1.25], glisse: 9000, musique: 'village', attend: 1200, dit: ['Loguetown est la dernière ville avant Grand Line. Tous les pirates d\'East Blue y passent avant le grand départ.', 'C\'est ici qu\'est né Gol D. Roger, le Roi des pirates. Et c\'est ici qu\'il a été exécuté, il y a vingt-deux ans.', 'Juste avant de mourir, il a souri. Personne n\'a jamais su pourquoi. Et ses derniers mots ont jeté des milliers de pirates sur la mer.'] },
+      { fond: 'logue_port', vue: [0.5, 0.66, 1.5, 0.52, 0.66, 1.65], acteurs: [...bande(0.44, 0.86), { qui: 'prince', x: 0.56, y: 0.86, t: 1.02, sens: -1 }, { qui: 'nami', x: 0.65, y: 0.87, t: 1, sens: -1 }],
+        dit: [{ choeur: 'logue_arrivee', combien: 3 }, 'Chacun part faire ses courses. Rendez-vous au bateau, avant l\'orage.', 'Toi, tu veux voir une seule chose : l\'échafaud où Roger est mort. Il est tout en haut de la ville.'] }] },
+    logue_kitetsu: { titre: 'Le sabre maudit', ile: 'lanterne', plans: [
+      { fond: 'logue_boutique', vue: [0.5, 0.6, 1.3, 0.52, 0.62, 1.5], musique: 'sabres', son: 'lame', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.56, y: 0.86, t: 1, sens: -1 }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1 }],
+        dit: [{ qui: 'tashigi', texte: 'Attendez... Cette garde, ce fil en forme de flammes... C\'est un Sandai Kitetsu ! Un GRAND sabre ! Il vaut un MILLION !' }, { qui: 'tashigi', texte: 'Monsieur Ipponmatsu ! Vous la vendez cinquante mille ? Dans un TONNEAU ?' }, { qui: 'ipponmatsu', texte: 'Non ! Reposez ça ! Je ne la vends pas ! ... Cette lame est maudite. Tous ceux qui l\'ont portée sont morts.' }, { qui: 'ipponmatsu', texte: 'Je voudrais m\'en débarrasser. Mais j\'aurais votre mort sur la conscience.' }] },
+      { fond: 'logue_boutique', vue: [0.4, 0.62, 1.9, 0.4, 0.62, 2.2], enchaine: true, musique: 'sabres', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.56, y: 0.86, t: 1, sens: -1 }], dit: [{ qui: 'style:lame|equipe:1|capitaine', texte: 'Maudite, hein. Je le savais. Je l\'ai senti dès que je l\'ai touchée.' }, { qui: 'style:lame|equipe:1|capitaine', texte: 'On va voir ce qui est le plus fort : ma chance, ou sa malédiction. Je lance le sabre en l\'air, et je tends le bras.' }, { qui: 'tashigi', texte: 'Qu\'est-ce que vous... NON ! NE FAITES PAS ÇA ! ELLE COUPE VRAIMENT !' }] },
+      { fond: 'logue_boutique', vue: [0.4, 0.5, 1.5, 0.4, 0.56, 1.7], enchaine: true, duree: 3400, musique: 'sabres', secousse: 2300, sons: [[100, 'vent'], [900, 'lame'], [1700, 'lame'], [2280, 'coup']], effets: [{ type: 'sabre', x: 0.34, y: 0.62, x2: 0.45, y2: 0.8, arc: 0.5, tours: 4, de: 100, ms: 2200 }, { type: 'impact', x: 0.45, y: 0.84, de: 2280, ms: 600, t: 1 }], acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.58, y: 0.86, t: 1, sens: -1, tremble: true }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1, tremble: true }] },
+      { fond: 'logue_boutique', vue: [0.5, 0.6, 1.4], enchaine: true, musique: 'espoir', acteurs: [{ qui: 'style:lame|equipe:1|capitaine', x: 0.38, y: 0.86, t: 1.05 }, { qui: 'tashigi', x: 0.57, y: 0.8, t: 1, sens: -1, pose: 'ko' }, { qui: 'ipponmatsu', x: 0.72, y: 0.86, t: 1, sens: -1, tremble: true }],
+        dit: ['La lame tourne en l\'air, passe autour du bras sans le toucher, et se plante dans le plancher jusqu\'à la garde.', { qui: 'style:lame|equipe:1|capitaine', texte: 'Je la prends.' }, { qui: 'ipponmatsu', texte: 'Attendez... Ne bougez pas ! Je reviens tout de suite !' }, { qui: 'ipponmatsu', texte: 'Voici Yubashiri, la plus belle lame de ma boutique. Prenez-la, je vous l\'offre. Je n\'avais pas vu un tel courage depuis longtemps.' }, { choeur: 'logue_kitetsu', combien: 2 }] }] },
+    logue_smoker: { titre: 'Le capitaine Smoker', ile: 'lanterne', plans: [
+      { fond: 'logue_place', vue: [0.46, 0.62, 1.3, 0.52, 0.62, 1.5], duree: 2600, musique: 'complot', sons: [[1300, 'plouf']], secousse: 1300, acteurs: [{ qui: 'smoker', x: 0.6, y: 0.87, t: 1.12, sens: -1 }, { qui: 'lili', x: 0.1, y: 0.88, t: 1, va: { x: 0.53, ms: 1300, pose: 'course' } }] },
+      { fond: 'logue_place', vue: [0.55, 0.64, 1.6, 0.56, 0.64, 1.8], enchaine: true, acteurs: [{ qui: 'smoker', x: 0.6, y: 0.86, t: 1.12, sens: -1 }, { qui: 'lili', x: 0.51, y: 0.82, t: 1, tremble: true }],
+        dit: ['La glace s\'écrase sur le pantalon du capitaine Smoker. Toute la place retient son souffle. La petite n\'ose même pas pleurer.', 'Smoker regarde son pantalon. Il regarde la petite. Puis il s\'accroupit devant elle.', { qui: 'smoker', texte: 'Désolé, petite. Mon pantalon a mangé ta glace.' }, { qui: 'smoker', texte: 'Tiens. Va t\'en acheter une autre. Avec cinq boules, cette fois.' }] },
+      { fond: 'logue_place', vue: [0.45, 0.62, 1.4, 0.45, 0.62, 1.6], enchaine: true, musique: 'enigme', acteurs: [{ qui: 'capitaine', x: 0.32, y: 0.88, t: 1.04 }, { qui: 'smoker', x: 0.6, y: 0.86, t: 1.12, sens: -1 }, { qui: 'soldat1', x: 0.98, y: 0.86, t: 1, sens: -1, va: { x: 0.74, de: 3000, ms: 1200, pose: 'course' } }],
+        dit: [{ qui: 'smoker', texte: 'Et toi. Tu regardes cet échafaud depuis ce matin. Ceux qui le regardent comme ça finissent tous pirates.' }, { qui: 'soldat1', texte: 'Capitaine ! Des individus louches arrivent au port ! L\'un d\'eux a un gros nez rouge ! On ferme les portes ?' }, { qui: 'smoker', texte: 'Laisse-les entrer. Tout le monde peut entrer à Loguetown. Depuis que je suis là, aucun pirate n\'en est ressorti.' }, 'Il s\'en va dans un nuage de fumée. Lui aussi a mangé un fruit du démon.', { choeur: 'logue_smoker', combien: 2 }] }] },
+    logue_echafaud: { titre: 'Le même sourire', ile: 'lanterne', plans: [
+      { fond: 'logue_orage', vue: [0.5, 0.6, 1, 0.5, 0.42, 1.5], glisse: 7000, musique: 'enigme', son: 'vent', acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }], attend: 1800, dit: ['Tu montes sur l\'échafaud. De là-haut, on voit toute la ville, puis la mer. Et au bout, très loin, Grand Line.', 'C\'est donc ça que Roger regardait, juste avant de mourir.', { qui: 'capitaine', texte: 'LE ROI DES PIRATES, ÇA VA ÊTRE MOI !' }, 'Toute la place s\'est retournée.'] },
+      { fond: 'logue_orage', vue: [0.5, 0.7, 1.5, 0.52, 0.7, 1.7], musique: 'abordage', acteurs: [{ qui: 'alvida_lisse', x: 0.54, y: 0.88, t: 1.06, sens: -1 }, { qui: 'badaud', x: 0.36, y: 0.88, t: 1 }, { qui: 'passante', x: 0.7, y: 0.87, t: 1, sens: -1 }],
+        dit: [{ qui: 'alvida_lisse', texte: 'Tu ne me reconnais pas ? C\'est vexant. Tu es la première personne qui ait osé me frapper.' }, { qui: 'badaud', texte: 'Qu\'elle est belle ! Mais qui est-ce ?' }, { qui: 'alvida_lisse', texte: 'Alvida ! J\'ai mangé un fruit du démon, et maintenant, tout glisse sur ma peau. Même les coups. Je te cherchais, et je ne suis pas venue seule.' }] },
+      ...execution('buggy', ['!chef:buggy']), ...execution('alvida_lisse', ['chef:buggy']),
+      { fond: 'logue_orage', vue: [0.5, 0.72, 1.35, 0.56, 0.72, 1.45], musique: 'course', son: 'pas', foule: 9, acteurs: [{ qui: 'equipe:2', x: -0.06, y: 0.8, t: 1, va: { x: 0.3, ms: 1500, pose: 'course' } }, { qui: 'equipe:1', x: 0.02, y: 0.82, t: 1.04, va: { x: 0.4, ms: 1500, pose: 'course' } }, { qui: 'clown1', x: 0.56, y: 0.81, t: 1, sens: -1 }, { qui: 'clown2', x: 0.65, y: 0.8, t: 1, sens: -1 }, { qui: 'clown1', x: 0.74, y: 0.82, t: 1, sens: -1 }],
+        dit: ['Buggy t\'a bloqué la tête sur l\'échafaud. Au bout de la place, ton équipage arrive en courant. Mais il est trop loin.', { choeur: 'logue_echafaud', combien: 2 }] },
+      { fond: 'logue_orage', vue: [0.5, 0.42, 2.2, 0.5, 0.42, 2.7], glisse: 7000, musique: 'gardien', ambiance: ['pluie'], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }], attend: 1200, dit: ['Buggy lève son sabre. La première goutte de pluie tombe sur ta joue.', 'Ton équipage n\'arrivera pas à temps. Tu le sais. Eux aussi.', { qui: 'capitaine', texte: 'Désolé, vous tous. Je crois que je vais mourir.' }, 'Et {capitaine} sourit.'] },
+      { fond: 'logue_echafaud', vue: [0.5, 0.42, 2.7], duree: 1700, musique: 'enigme', ambiance: ['souvenir', 'pluie'], acteurs: [{ qui: 'roger', x: 0.5, y: 0.475, t: 0.66 }] },
+      { fond: 'logue_place', vue: [0.6, 0.6, 2, 0.6, 0.6, 2.3], teinte: ['#0c1220', 0.45], ambiance: ['pluie'], acteurs: [{ qui: 'smoker', x: 0.6, y: 0.87, t: 1.12, sens: -1 }], dit: [{ qui: 'smoker', texte: 'Ce sourire... C\'est celui de Roger. Au même endroit. Juste avant de mourir.' }] },
+      { fond: 'logue_orage', vue: [0.5, 0.45, 1.3], duree: 2600, secousse: 700, sons: [[300, 'lame'], [620, 'orage'], [700, 'tir'], [1300, 'seisme']], ambiance: ['pluie'], effets: [{ type: 'foudre', x: 0.52, y: 0.36, de: 600, ms: 900, t: 2 }, { type: 'flash', de: 600, ms: 900 }, { type: 'explosion', x: 0.52, y: 0.4, de: 700, ms: 1200, t: 2 }, { type: 'flash', de: 1500, ms: 1100 }], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.475, t: 0.66 }] },
+      { fond: 'logue_brise', vue: [0.5, 0.56, 1.1, 0.5, 0.64, 1.4], glisse: 5000, ambiance: ['pluie', 'braises'], musique: 'epopee', effets: [{ type: 'fumee', x: 0.5, y: 0.6, ms: 3600, t: 3 }], acteurs: [{ qui: 'capitaine', x: 0.5, y: 0.86, t: 1.06, apparait: 1500 }], attend: 2600,
+        dit: ['Un éclair tombe du ciel, droit sur la lame de Buggy.', 'L\'échafaud s\'écroule. Et dans la fumée, tu te relèves, sans une égratignure.', { qui: 'capitaine', texte: 'Ah ah ! Je suis en vie. C\'est toujours ça de gagné !' }, { choeur: 'logue_foudre', combien: 2 }, { qui: 'smoker', texte: 'FERMEZ LE PORT ! J\'ai vu Roger sourire comme ça, et le monde entier a changé ! Cette personne ne doit JAMAIS prendre la mer !' }] }] },
+    logue_dragon: { titre: 'L\'inconnu dans la tempête', ile: 'lanterne', quand: 'lanterne:victoire', film: [{ si: ['chef:luffy'], nom: 'dragon', morceaux: [[0.3, 54.4]] }, { nom: 'dragon', morceaux: [[17.7, 27.9], [30.7, 39.6], [42.9, 54.4]] }], plans: [ // l'extrait montre Luffy : en entier seulement si c'est lui le capitaine
+      { fond: 'logue_quai', vue: [0.48, 0.64, 1.4, 0.48, 0.64, 1.6], musique: 'gardien', ambiance: ['pluie'], effets: [{ type: 'fumee', x: 0.42, y: 0.78, ms: 5200, t: 2 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.79, t: 1.04, pose: 'ko' }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: -1, pose: 'attaque' }], attend: 900,
+        dit: ['Tes coups traversent la fumée. Les siens, non. Smoker te plaque au sol.', { qui: 'smoker', texte: 'Trente millions... C\'est fini. Tu ne verras jamais Grand Line.' }] },
+      { filme: true, fond: 'logue_quai', vue: [0.5, 0.62, 1.5, 0.54, 0.62, 1.7], enchaine: true, musique: 'enigme', ambiance: ['pluie'], son: 'orage', acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.79, t: 1.04, pose: 'ko' }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: 1 }, { qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1, apparait: 700 }], attend: 1600,
+        dit: ['Une main retient le bras de Smoker. Il n\'y avait personne derrière lui, une seconde plus tôt.', { qui: 'smoker', texte: '... TOI ? Dragon ! Le criminel le plus recherché du monde ! Qu\'est-ce que tu fais ICI ?' }, { qui: 'dragon', texte: 'Tu lui barres la route. Et moi, je veux voir jusqu\'où ira ce sourire.' }] },
+      { fond: 'logue_quai', vue: [0.5, 0.6, 1.2], enchaine: true, duree: 3200, musique: 'abordage', ambiance: ['pluie', 'petales'], secousse: 500, sons: [[200, 'vent'], [700, 'seisme'], [1500, 'vent']], effets: [{ type: 'flash', de: 420, ms: 500 }, { type: 'onde', x: 0.66, y: 0.74, de: 420, ms: 1200, t: 3, aplat: 0.42 }, { type: 'onde', x: 0.66, y: 0.74, de: 900, ms: 1400, t: 4, aplat: 0.42 }, { type: 'fumee', x: 0.4, y: 0.7, de: 500, ms: 2400, t: 3 }], acteurs: [{ qui: 'capitaine', x: 0.36, y: 0.86, t: 1.04, va: { x: 0.05, y: 0.7, de: 520, ms: 1500, pose: 'touche' } }, { qui: 'smoker', x: 0.5, y: 0.86, t: 1.12, sens: 1, va: { x: -0.3, y: 0.5, de: 450, ms: 1100, pose: 'touche' } }, { qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1 }] },
+      { fond: 'logue_quai', vue: [0.62, 0.6, 1.7, 0.64, 0.6, 2], enchaine: true, musique: 'cap', ambiance: ['pluie'], acteurs: [{ qui: 'dragon', x: 0.66, y: 0.86, t: 1.12, sens: -1 }], dit: ['Un vent énorme se lève d\'un coup. Il emporte les tonneaux, les tuiles et les soldats. Le port est ouvert.', { qui: 'dragon', texte: 'Va, pirate. Le monde attend quelqu\'un depuis très longtemps. Ce sera peut-être toi.' }] },
+      { fond: 'logue_depart', vue: [0.3, 0.66, 1.3, 0.62, 0.62, 1.3], glisse: 5200, musique: 'abordage', ambiance: ['pluie'], son: 'pas', acteurs: [{ qui: 'equipe:2', x: -0.02, y: 0.84, t: 1, va: { x: 0.5, ms: 4200, pose: 'course', lineaire: true } }, { qui: 'equipe:1', x: 0.05, y: 0.86, t: 1, va: { x: 0.57, ms: 4200, pose: 'course', lineaire: true } }, { qui: 'capitaine', x: 0.13, y: 0.85, t: 1.04, va: { x: 0.64, ms: 4200, pose: 'course', lineaire: true } }], attend: 1800, dit: [{ choeur: 'logue_dragon', combien: 3 }, 'L\'inconnu a disparu avec le vent. Pourquoi l\'homme le plus recherché du monde t\'a-t-il aidé ? Et qui le monde attend-il ?'] },
+      { fond: 'logue_quai', vue: [0.42, 0.62, 1.5, 0.42, 0.62, 1.7], musique: 'complot', ambiance: ['pluie'], acteurs: [{ qui: 'smoker', x: 0.4, y: 0.86, t: 1.12 }, { qui: 'tashigi', x: 0.54, y: 0.87, t: 1, sens: -1 }],
+        dit: [{ qui: 'smoker', texte: 'Tashigi, prépare un navire. On part sur Grand Line.' }, { qui: 'tashigi', texte: 'Mais, capitaine ! Vos ordres sont de garder cette ville !' }, { qui: 'smoker', texte: 'Roger, puis cet éclair, puis Dragon. Ce n\'est pas du hasard. Je veux savoir qui on vient de laisser partir.' }] }] },
+    logue_promesses: { titre: 'La promesse du tonneau', ile: 'lanterne', plans: [
+      { fond: 'tempete', vue: [0.5, 0.52, 1, 0.56, 0.52, 1.15], musique: 'abordage', ambiance: ['pluie'], sons: [[400, 'orage']], effets: [{ type: 'foudre', x: 0.16, y: 0.5, de: 400, ms: 600, t: 1.2 }, { type: 'lueur', x: 0.94, y: 0.5, de: 1400, ms: 60000 }], barques: [{ navire: 'sien', x: 0.4, y: 0.82, t: 1.1, monte: ['prince', 'nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.5, ms: 14000 } }], attend: 1600,
+        dit: ['Les vagues sont hautes comme des maisons. Loin devant, une petite lumière s\'allume et s\'éteint.', { si: NAMI_EST_LA, qui: 'nami', texte: 'C\'est le phare guide ! Il montre l\'entrée de Grand Line ! ... On y va VRAIMENT ? Dans une tempête pareille ?' }, { qui: 'prince', texte: 'Avant d\'entrer sur Grand Line, chacun doit dire pourquoi il y va. Quelqu\'un a un tonneau ?' }] },
+      { fond: 'merry_pont', teinte: ['#0a1626', 0.42], vue: [0.5, 0.62, 1.2, 0.5, 0.64, 1.4], glisse: 9000, musique: 'titre', ambiance: ['pluie'], son: 'coup', acteurs: [{ qui: 'equipe:3', x: 0.2, y: 0.85, t: 1 }, { qui: 'equipe:2', x: 0.29, y: 0.88, t: 1.02 }, { qui: 'equipe:1', x: 0.38, y: 0.87, t: 1.04 }, { qui: 'nami', x: 0.62, y: 0.87, t: 1.02, sens: -1, si: NAMI_EST_LA }, { qui: 'prince', x: 0.72, y: 0.88, t: 1.04, sens: -1 }],
+        dit: ['Le tonneau roule au milieu du pont. Un par un, ils posent le pied dessus, et ils disent leur rêve.', { choeur: 'reves', combien: 5 }] },
+      { fond: 'merry_pont', teinte: ['#0a1626', 0.42], vue: [0.44, 0.62, 1.7, 0.44, 0.62, 2.1], enchaine: true, glisse: 6000, musique: 'titre', ambiance: ['pluie'], acteurs: [{ qui: 'equipe:1', x: 0.3, y: 0.87, t: 1.04 }, { qui: 'capitaine', x: 0.41, y: 0.86, t: 1.08 }, { qui: 'prince', x: 0.66, y: 0.88, t: 1.04, sens: -1 }], attend: 700, dit: ['Il ne reste que toi. Tout le monde te regarde.', { qui: 'capitaine', texte: 'Moi ? Je veux savoir ce que Roger a trouvé au bout du monde. Et pour ça... LE ROI DES PIRATES, CE SERA MOI !' }] },
+      { fond: 'tempete', vue: [0.5, 0.52, 1.1, 0.62, 0.5, 1.4], enchaine: true, duree: 4600, musique: 'victoire', secousse: 300, sons: [[200, 'canon'], [900, 'orage']], carton: ['VERS GRAND LINE !', 'Fin de la saga East Blue'], effets: [{ type: 'lueur', x: 0.9, y: 0.48, ms: 60000 }, { type: 'foudre', x: 0.2, y: 0.5, de: 900, ms: 600, t: 1.2 }], barques: [{ navire: 'sien', x: 0.42, y: 0.82, t: 1.1, monte: ['prince', 'nami', 'equipe:2', 'equipe:1', 'capitaine'], va: { x: 0.66, ms: 6000 } }] },
+      { fond: 'aube', vue: [0.5, 0.56, 1.3, 0.5, 0.58, 1.6], glisse: 7000, musique: 'mer', si: ['!avec:shanks'], barques: [{ x: 0.5, y: 0.8, t: 0.95, monte: ['shanks'] }], dit: ['Très loin de là, un pirate aux cheveux roux regarde ton avis de recherche. Il éclate de rire, et il réveille tout son équipage.', { qui: 'shanks', texte: 'Debout, vous autres ! On fête quelque chose ! ... Enfin. Tu arrives.' }] },
+      { fond: 'noir', duree: 3200, carton: ['À suivre', 'La montagne à l\'envers'], son: 'vent' }] },
+  };
+
+  return { ROLES, SCENES };
+})();
+if (typeof module !== 'undefined') module.exports = SAGA_EAST_BLUE;
 

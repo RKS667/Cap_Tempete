@@ -1,5 +1,5 @@
 // Zone ecrite a la main, rendu classique : terrasses, falaises, mer, pieces et lumieres, dessinees rangee par rangee, du fond vers l'avant. Meme interface que ILE2D.
-var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE) {
+var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE) {
   'use strict';
 
   const L = 1280, H = 720, FINESSE = 1.5, { CL, CH, UN } = BATI2D, N = X.N, MARCHE = RELIEF3D.MARCHE, HORIZON = 0.54, TAILLE = 0.62, PIED = 6; // TAILLE : des personnages, a l'echelle des maisons ; PIED : pixels sous le centre de la case
@@ -101,7 +101,8 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
   const cleObjet = (V, o, e) => { const etat = e.ouvert ? 'ouvert' : e.allume ? 'allume' : e.angle ? 'tourne' : '', cle = BATI2D.cleDe(V.amb, o, etat); return etat && !BATI2D.vue(cle) ? BATI2D.cleDe(V.amb, o) : cle; };
   function peindreActeur(V, a, t, calme) {
     const h = V.R.sousPieds(a.x, a.y), x = versX(V, a.x), y = versY(V, a.y, h) + PIED, { c } = V, stature = STATURES.de(a.id), taille = a.echelle || stature; if (!a.sansOmbre) { c.fillStyle = 'rgba(12,14,34,.3)'; c.beginPath(); c.ellipse(x - (a.couche ? a.sens * 30 * taille : 0), y, 21 * taille, 7 * taille, 0, 0, 7); c.fill(); }
-    const saut = (a.anim === 'course' && a.pas !== undefined && !calme ? -Math.abs(Math.sin(a.pas * Math.PI)) * 3 : 0) - ((a.leve || 0) + (a.couche ? 0.16 * taille : 0)) * UN; c.save(); c.translate(x, y); if (V.penche) c.rotate(-V.penche); RENDU.dessinerPerso(c, a.id, { x: 0, y: 0, dy: saut, sens: a.sens, anim: a.anim, prog: 0, alpha: 1, flash: 0, decalage: a.decalage, couche: a.couche }, t, TAILLE * taille / stature); c.restore();
+    const saut = (a.anim === 'course' && a.pas !== undefined && !calme ? -Math.abs(Math.sin(a.pas * Math.PI)) * 3 : 0) - ((a.leve || 0) + (a.couche ? 0.16 * taille : 0)) * UN; c.save(); c.translate(x, y); if (V.penche) c.rotate(-V.penche); const z = TAILLE * taille / stature, flamme = a.aura ? { x: 0, y: saut, haut: RENDU.hauteur(a.id) * z, un: RENDU.hauteur('luffy') * z, n: AURA_OMBRE.image(t, a.decalage, calme), teinte: a.aura } : null; if (flamme) { AURA_OMBRE.dessiner(c, { ...flamme, y: 0, rang: 2 }); AURA_OMBRE.dessiner(c, { ...flamme, rang: 0 }); }
+    RENDU.dessinerPerso(c, a.id, { x: 0, y: 0, dy: saut, sens: a.sens, anim: a.anim, prog: 0, alpha: 1, flash: 0, decalage: a.decalage, couche: a.couche }, t, z); if (flamme) AURA_OMBRE.dessiner(c, { ...flamme, rang: 1 }); c.restore();
   }
   /** Range tout ce qui se dresse sur le sol dans la rangee ou il se tient. */
   function ranger(V, s, t) {
@@ -136,13 +137,14 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
 
   // --- vue -----------------------------------------------------------------------------------------
   const borner = (v, bas, haut) => (bas > haut ? (bas + haut) / 2 : Math.max(bas, Math.min(haut, v)));
-  function cadrer(V, heros, dt, calme) {
-    const { l, h } = V.lue, q = calme ? heros : V.viser(heros.x, heros.y, dt), but = V.dedans ? { x: borner(q.x, 7.9, l - 8.9), y: borner(q.y, 4.4, h - 5.6) } : { x: borner(q.x, 8.4 - DEBORD, l - 9.4 + DEBORD), y: borner(q.y - V.R.sousPieds(heros.x, heros.y) * UN / CH, 2.5, h - 4.5) }, suivi = V.vue.pret && !calme ? 1 - Math.exp(-dt / SUITE_CAMERA) : 1; V.vue.x += (but.x - V.vue.x) * suivi; V.vue.y += (but.y - V.vue.y) * suivi; V.vue.pret = true;
+  /** vise : ce qu'on regarde, d'ordinaire le capitaine. */
+  function cadrer(V, heros, vise, dt, calme) {
+    const { l, h } = V.lue, q = calme ? vise : V.viser(vise.x, vise.y, dt), but = V.dedans ? { x: borner(q.x, 7.9, l - 8.9), y: borner(q.y, 4.4, h - 5.6) } : { x: borner(q.x, 8.4 - DEBORD, l - 9.4 + DEBORD), y: borner(q.y - V.R.sousPieds(heros.x, heros.y) * UN / CH, 2.5, h - 4.5) }, suivi = V.vue.pret && !calme ? 1 - Math.exp(-dt / SUITE_CAMERA) : 1; V.vue.x += (but.x - V.vue.x) * suivi; V.vue.y += (but.y - V.vue.y) * suivi; V.vue.pret = true;
   }
   function creer(ile, objets, graine) {
     const V = preparer(ile, objets, graine), { c, toile } = V;
     function dessiner(t, dt, s) {
-      const tt = s.calme ? 0 : t; V.penche = CAMERA.pencher(V.penche, s.penche || 0, dt, s.calme || !V.vue.pret); cadrer(V, s.heros, dt, s.calme); c.setTransform(FINESSE, 0, 0, FINESSE, 0, 0); if (V.penche) { c.translate(L / 2, H / 2); c.rotate(V.penche); c.translate(-L / 2, -H / 2); } c.imageSmoothingEnabled = false; const choses = ranger(V, s, tt);
+      const tt = s.calme ? 0 : t; V.penche = CAMERA.pencher(V.penche, s.penche || 0, dt, s.calme || !V.vue.pret); cadrer(V, s.heros, s.vise || s.heros, dt, s.calme); c.setTransform(FINESSE, 0, 0, FINESSE, 0, 0); if (V.penche) { c.translate(L / 2, H / 2); c.rotate(V.penche); c.translate(-L / 2, -H / 2); } c.imageSmoothingEnabled = false; const choses = ranger(V, s, tt);
       if (V.dedans) { peindrePiece(V); [...choses.keys()].sort((u, v) => u - v).forEach((y) => { c.imageSmoothingEnabled = true; choses.get(y).forEach(([, f]) => f()); }); }
       else { peindreEau(V, tt); V.rangees.forEach((r) => { const y = versY(V, r.y); if (y > -CH * 4 && y < H + CH * 9) { c.imageSmoothingEnabled = false; peindreRangee(V, r); } c.imageSmoothingEnabled = true; (choses.get(r.y) || []).forEach(([, f]) => f()); }); }
       embrumer(V, s, tt); eclairer(V, s, tt); c.setTransform(FINESSE, 0, 0, FINESSE, 0, 0); s.marques.forEach((m) => { const p = ecranDe(m.x, m.y, m.haut || 1.75); RENDU.texte(c, m.texte, p.x, p.y, m.taille, m.couleur); });
@@ -153,4 +155,4 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, liberer: () => {} };
   }
   return { creer };
-})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE);
+})(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE);

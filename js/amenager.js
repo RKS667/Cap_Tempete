@@ -27,7 +27,7 @@ var AMENAGER = (function (GARNITURES, OBSTACLES) {
 
   /** Un lieu fini. cle : 'ile/lieu'. */
   function finir(cle, z) {
-    const ferme = FERMES[cle], plus = garnitures(cle), [ile, zone] = cle.split('/'), barrage = OBSTACLES.de(ile, zone, z.interieur); // barrage : de quoi sont faits les obstacles quand on s'y bat
+    const ferme = FERMES[cle], net = (z.net || []).map(([x, y, l, p]) => ({ x, y, l, p })).flatMap(casesDe), plus = garnitures(cle).filter((m) => !casesDe(m).some((c) => net.includes(c))), [ile, zone] = cle.split('/'), barrage = OBSTACLES.de(ile, zone, z.interieur); // barrage : de quoi sont faits les obstacles quand on s'y bat
     const batir = (lieu) => { const pris = new Set([...(lieu.choses || []), ...(lieu.meubles || []), ...(lieu.batiments || [])].flatMap(casesDe)); return { ...lieu, barrage, plan: ferme ? fermer(lieu.plan, pris, ferme.jusque) : lieu.plan, meubles: [...(lieu.meubles || []), ...plus] }; };
     return { ...batir(z), ...(z.eclaircie ? { eclaircie: { ...z.eclaircie, lieu: batir(z.eclaircie.lieu) } } : {}) };
   }

@@ -1,5 +1,5 @@
 // Renom de l'equipage et navire : la progression longue de la campagne. Fonctions pures.
-var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
+var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX, EMPLETTES) {
   'use strict';
 
   // Chaque rang ouvre quelque chose de concret.
@@ -44,7 +44,10 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
     // tons : les couleurs des gouttes que le navire laisse derriere lui sur la carte, l'une apres l'autre
     sillage: { ecume: { nom: 'Écume', tons: ['#f4fff8'], planches: 0 }, s_braise: { nom: 'Braise', tons: ['#ffd35a', '#ff9a3c', '#f0562e'], planches: 40 }, s_petales: { nom: 'Pétales', tons: ['#ffd9e6', '#ff9fc0', '#f3719f'], planches: 40 }, s_abysse: { nom: 'Abysse', tons: ['#9fe8ff', '#5a8cff', '#7a4be0'], planches: 60 },
       s_foudre: { nom: 'Foudre', tons: ['#fff6b0', '#ffe14a', '#b48cff'], rang: 'commandant' }, s_or: { nom: 'Or', tons: ['#fff3b8', '#ffd95e', '#d9962a'], rang: 'empereur' }, s_arc: { nom: 'Arc-en-ciel', tons: ['#ff6b5e', '#ffb23e', '#ffe75a', '#6fdc7a', '#5ab8ff', '#b07bff'], rang: 'roi' },
-      s_aurore: { nom: 'Aurore', tons: ['#c8fff0', '#5af0c0', '#4aa8ff'], voyage: 3 }, s_lave: { nom: 'Lave', tons: ['#fff0a0', '#ff7a2e', '#8a1c1c'], voyage: 6 }, s_etoiles: { nom: 'Voie lactée', tons: ['#ffffff', '#cfd8ff', '#8f7bff', '#ffd0f0'], voyage: 10 } },
+      s_aurore: { nom: 'Aurore', tons: ['#c8fff0', '#5af0c0', '#4aa8ff'], voyage: 3 }, s_lave: { nom: 'Lave', tons: ['#fff0a0', '#ff7a2e', '#8a1c1c'], voyage: 6 }, s_etoiles: { nom: 'Voie lactée', tons: ['#ffffff', '#cfd8ff', '#8f7bff', '#ffd0f0'], voyage: 10 },
+      s_vent: { nom: 'Rafale', tons: ['#f4fff8', '#a8f4d8', '#4cc49c'], ville: 'lanterne', texte: 'Une rafale verte qui pousse ton navire, toujours dans le bon sens.' }, s_dune: { nom: 'Dunes', tons: ['#fff4c8', '#f0c868', '#c08c38'], ville: 'sablier', texte: 'Du sable fin d\'Alabasta. En pleine mer, oui.' }, s_canal: { nom: 'Eau des canaux', tons: ['#f0fcff', '#7cd0f8', '#2c7cc8'], ville: 'serre', texte: 'L\'eau claire de Water Seven, en tonneau. Elle ne se mélange pas.' },
+      s_bulles: { nom: 'Chapelet de bulles', tons: ['#ffffff', '#b8f4f0', '#8cc8f0', '#ffd0e8'], ville: 'ambrelune', texte: 'Un vernisseur de Sabaody en a trop mis sous la coque.' }, s_corail: { nom: 'Corail', tons: ['#fff0e8', '#ff9c84', '#e8547c'], ville: 'miroirs', texte: 'De la poudre de corail, offerte par la mer d\'en bas.' }, s_confettis: { nom: 'Confettis', tons: ['#ffd034', '#e83c2c', '#4c9c4c', '#f8f0dc'], ville: 'marche', texte: 'Ceux des arènes de Dressrosa, les soirs de victoire.' },
+      s_sucre: { nom: 'Sucre glace', tons: ['#fff8fc', '#ff9cc4', '#8cd4f8', '#fff0a0'], ville: 'fonderie', texte: 'Les poissons te suivent. Ils ont pris l\'habitude.' }, s_sakura: { nom: 'Mille cerisiers', tons: ['#fff4f8', '#ffc4dc', '#f084ac', '#c84c80'], ville: 'quilles', texte: 'Tout un printemps de Wano, semé derrière toi.' }, s_rune: { nom: 'Feu de géant', tons: ['#fff0b0', '#ffb040', '#e06c1c', '#6c2c1c'], ville: 'col', texte: 'La braise des grands feux d\'Elbaf. L\'eau ne l\'éteint pas.' } },
   };
   // Emblemes de voile : grilles de 9 cases sur 9, dessinees pour le jeu.
   const EMBLEMES = {
@@ -113,10 +116,10 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
   /** Le meilleur rang tenu a la fin d'une saison du classe, voir classe.js. -1 : aucun. */
   const souvenir = (p) => (p.classe && Array.isArray(p.classe.souvenirs) ? p.classe.souvenirs : []).reduce((m, s) => (s && Number.isInteger(s.rang) ? Math.max(m, s.rang) : m), -1);
   /** Vrai si le joueur a deja ce choix : gratuit, paye, pris a un amiral, ou gagne au classe. */
-  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; if (o.drapeau) return DRAPEAUX.eus(p).includes(cle); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
+  function acquis(p, genre, cle) { const o = LIVREES[genre][cle]; if (o.ville) return ((p.livree || {}).prises || []).includes(cle); if (o.rang) return souvenir(p) >= RANGS_CLASSE.indexOf(o.rang); if (o.voyage) return ((p.logpose || {}).gagnes || 0) >= o.voyage; if (o.drapeau) return DRAPEAUX.eus(p).includes(cle); return o.amiral ? Boolean(p.abordages && p.abordages.amiraux.includes(o.amiral)) : !o.planches || ((p.livree || {}).prises || []).includes(cle); }
   /** Choisit une couleur, un embleme ou un sillage. Le premier choix se paie, les suivants sont libres. */
   function peindre(p, genre, cle) {
-    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || o.drapeau || (p.planches || 0) < o.planches)) return p;
+    const o = LIVREES[genre][cle], prises = (p.livree || {}).prises || [], neuf = !acquis(p, genre, cle); if (neuf && (o.amiral || o.rang || o.voyage || o.drapeau || o.ville || (p.planches || 0) < o.planches)) return p;
     return { ...p, planches: (p.planches || 0) - (neuf ? o.planches : 0), livree: { ...livree(p), prises: neuf ? [...prises, cle] : prises, [genre]: cle } };
   }
   const livreeValide = (l) => l === undefined || (!!l && Object.hasOwn(LIVREES.couleur, l.couleur) && Object.hasOwn(LIVREES.embleme, l.embleme) && (l.sillage === undefined || Object.hasOwn(LIVREES.sillage, l.sillage)) && Array.isArray(l.prises));
@@ -127,7 +130,7 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
 
   /** Bonus de combat donnes par le navire : ce qu'il est, ses salles, ceux qui les tiennent, ses pieces. */
   const faveurs = (p) => FLOTTE.joindre(p, BORD.joindre(p, { ...R.FAVEURS, pv: 1 + valeur(p, 'coque'), atk: 1 + valeur(p, 'forge'), bordee: valeur(p, 'canons'), elan: valeur(p, 'cuisine'), vit: valeur(p, 'vigie'), regen: valeur(p, 'infirmerie') }));
-  const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet); // les pieces, et le navire lui-meme
+  const somme = (p, effet) => BORD.somme(p, effet) + FLOTTE.somme(p, effet) + EMPLETTES.somme(p, effet); // les pieces, le navire lui-meme, et ce qu'on a offert au bord en ville
   const attrait = (p) => valeur(p, 'proue') + somme(p, 'attrait'); // part de Legendes en plus a la taverne
   const partEcus = (p) => 1 + valeur(p, 'cale') + somme(p, 'ecus'), partXp = (p) => 1 + valeur(p, 'cartes') + somme(p, 'xp');
   const partReserve = (p) => valeur(p, 'hamacs') || AMELIORATIONS.hamacs.socle;
@@ -137,5 +140,5 @@ var NAVIRE = (function (D, R, BORD, SAGA, FLOTTE, DRAPEAUX) {
   const valide = (n) => n === undefined || (!!n && typeof n === 'object' && Object.entries(n).every(([k, v]) => Object.hasOwn(NEUF, k) && Number.isInteger(v) && v >= 0 && v <= niveaux(k)));
 
   return { RANGS, GREEMENTS, niveaux, AMELIORATIONS, NEUF, niveauDe, vaut, valeur, entiere, emplacements, avantPlace, total, renom, rang, rangDe, etape, offre, ameliorer, EMBLEMES, LIVREES, livree, teinte, couleurs, acquis, peindre, livreeValide, possibles, disponible, faveurs, partEcus, partXp, partReserve, attrait, remise, boisDeCoffre, valide, bordValide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof DRAPEAUX !== 'undefined' ? DRAPEAUX : require('./drapeaux.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'));
 if (typeof module !== 'undefined') module.exports = NAVIRE;

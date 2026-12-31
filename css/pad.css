@@ -5,8 +5,8 @@ html.au-pad:not(.pad-souris), .au-pad:not(.pad-souris) * { cursor: none !importa
 html[data-animations="calmes"].au-pad :focus { animation: none !important; }
 
 /* --- les boutons : un rond noir et son signe, comme sur la manette --- */
-.pad-legende kbd, .au-pad :is(.hud, .invite) kbd { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; font: 700 15px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: #f4ecdc; background: radial-gradient(circle at 50% 30%, #4a4550, #1d1a22 72%); box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: none; }
-.au-pad :is(.hud, .invite) kbd { font-size: 0; } .au-pad :is(.hud, .invite) kbd::before { font-size: 15px; }
+.pad-legende kbd, .au-pad :is(.hud, .invite) kbd, .au-pad .enigme kbd { box-sizing: border-box; display: inline-grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 13px; font: 700 15px/1 "Segoe UI Symbol", "Segoe UI", sans-serif; color: #f4ecdc; background: radial-gradient(circle at 50% 30%, #4a4550, #1d1a22 72%); box-shadow: 0 0 0 2px #0c0a10, inset 0 1px 0 rgba(255, 255, 255, .25); text-shadow: none; }
+.au-pad :is(.hud, .invite) kbd, .au-pad .enigme kbd { font-size: 0; } .au-pad :is(.hud, .invite) kbd::before, .au-pad .enigme kbd::before { font-size: 15px; }
 .au-pad .hud [data-action]:not([data-action="attaque"], [data-action="garde"], [data-action="bousculer"], :has(+ [data-action="garde"])) kbd { display: none; } /* L1 sur la premiere attaque, R1 sur la derniere */
 [data-pad="ps"] :is(.pad-croix, .invite kbd, .retour kbd, .pad-rond, .pad-carre, .pad-triangle, [data-action="garde"] kbd, [data-action="bousculer"] kbd) { width: 25px; padding: 0; border-radius: 50%; }
 [data-pad="ps"] :is(.pad-croix, .invite kbd) { color: #8fbcf2; } [data-pad="ps"] :is(.pad-rond, .retour kbd) { color: #ff7d78; } [data-pad="ps"] :is(.pad-carre, [data-action="garde"] kbd) { color: #f0a3d2; } [data-pad="ps"] :is(.pad-triangle, [data-action="bousculer"] kbd) { color: #5fe3bd; }
@@ -29,3 +29,4 @@ html[data-animations="calmes"].au-pad :focus { animation: none !important; }
 dialog > .pad-legende { position: fixed; }
 .reglages:has([data-champ="commandes"]) { padding: 24px 44px 20px; } .reglages:has([data-champ="commandes"])[open] { gap: 9px; } .reglages:has([data-champ="commandes"]) .reglage { min-height: 46px; padding: 3px 0; } .reglages:has([data-champ="commandes"]) section + section:not(.a-droite) { padding-top: 9px; } /* un theme de plus : la fenetre tient toujours sans defiler */
 [data-pad].au-pad .hud-conseil button::before { content: '✕ '; } [data-pad="xbox"].au-pad .hud-conseil button::before { content: 'A '; }
+[data-pad="ps"].au-pad .enigme button:first-child kbd::before { content: 'L1'; } [data-pad="ps"].au-pad .enigme button:last-child kbd::before { content: 'R1'; } [data-pad="xbox"].au-pad .enigme button:first-child kbd::before { content: 'LB'; } [data-pad="xbox"].au-pad .enigme button:last-child kbd::before { content: 'RB'; }

@@ -1,6 +1,6 @@
 // Dons permanents d'un combattant : ses talents, voir talents.js, et les marques des champions ennemis.
 // Une cle designe un don : « luffy:2b » pour un talent, « c_vif » pour une marque.
-var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR) {
+var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, HAKI_EVEILLE, CAUCHEMAR, EMPLETTES) {
   'use strict';
 
   const PALIERS = [5, 10, 17, 27, 40, 55, 70], ANCIENS_PALIERS = [5, 10, 16, 23, 30], VERSION = 2, // ANCIENS_PALIERS : ceux d'avant, quand l'histoire finissait au niveau 43 ; voir garder
@@ -71,7 +71,7 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
   const pouvoir = (cle) => { const x = POUVOIRS.lire(cle); return x && { nom: x.nom, texte: x.texte, effet: {} }; };
   const FRUITS = Object.fromEntries(FRUITIER.CLES.map((cle) => { const { nom, effet } = FRUITIER.lire(cle); return [FRUITIER.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les fruits du demon manges en cours de route
   const ARTS = Object.fromEntries(ROKUSHIKI.CLES.map((cle) => { const { nom, effet } = ROKUSHIKI.lire(cle); return [ROKUSHIKI.don(cle), { nom, effet, texte: raconter(effet) }]; })); // les ameliorations d'Enies Lobby, le temps d'un essai
-  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR].flatMap((M) => M.CLES.map((cle) => { const { nom, effet } = M.lire(cle); return [M.don(cle), { nom, effet, texte: raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour
+  const BIENFAITS = Object.fromEntries([HAKI_EVEILLE, CAUCHEMAR, EMPLETTES].flatMap((M) => M.CLES.map((cle) => { const { nom, effet = {}, genre } = M.lire(cle); return [M.don(cle), { nom, effet: genre === 'equipage' ? {} : effet, texte: M.dire ? M.dire(cle, raconter) : raconter(effet) }]; }))), estBienfait = (cle) => Object.hasOwn(BIENFAITS, cle); // ce que les donjons des iles laissent a quelqu'un : un Haki eveille pour toujours, un cauchemar pour un jour ; et ce qu'on achete en ville, pour quelques combats
   const lire = (cle) => FICHES[cle] || MARQUES[cle] || FAUVES[cle] || FORMES[cle] || FRUITS[cle] || ARTS[cle] || BIENFAITS[cle] || pouvoir(cle), estTalent = (cle) => Object.hasOwn(FICHES, cle), effets = (cles) => (cles || []).map(lire).filter(Boolean);
 
   /** Additionne les effets d'une liste de cles. */
@@ -92,13 +92,15 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
     ...t, ...['portee', 'pousse', 'cout', 'vol', 'prime', 'attire', 'perce'].reduce((o, k) => ({ ...o, ...plus(t, a, k) }), {}), ...fois(t, a, 'puissance'), ...(a.etat ? { aussi: [...(t.aussi || []), a.etat] } : {}),
     ...joindre(t, a, 'siens', a.siens), ...joindre(t, a, 'si', { nom: a.nom, si: a.si, facteur: a.facteur }), ...(a.gratuite ? { gratuite: true } : {}), ...(a.efface ? { efface: true, ...(t.soin ? { purge: true } : {}) } : {}), ...(a.rend ? (t.soin ? { soin: t.soin + a.rend } : { rend: (t.rend || 0) + a.rend }) : {}),
   });
+  /** Les attaques apprises en ville, parmi ces dons : la cle du don est aussi celle de l'attaque. */
+  const lecons = (cles) => (cles || []).filter((c) => EMPLETTES.lecon(c));
   /** Attaques de `id` changees par ces dons : { cle: technique }. null si rien ne change, pour ne rien copier. Une attaque simple qui soigne ne pousse pas et ne pose rien : elle touche les siens. */
   function armer(id, cles) {
-    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee;
-    const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return null;
+    const liste = effets(cles), somme = reunir(cles), arts = [0, 1].map((i) => liste.filter((t) => t.effet['art' + (i + 1)]).map((t) => ({ ...t.effet['art' + (i + 1)], nom: t.nom }))), simple = somme.pose.length || somme.poussee, apprises = Object.fromEntries(lecons(cles).map((c) => [c, EMPLETTES.lecon(c)]));
+    const base = D.ATTAQUES[id], soigne = base.forme === 'soin'; if (!simple && somme.soins === 1 && !arts.flat().length && !(soigne && somme.portee)) return Object.keys(apprises).length ? apprises : null;
     const gagnees = (cles || []).filter((c) => c.startsWith(`${id}@`)).map((c) => EVOLUTIONS.attaqueDe({ id, forme: c.slice(id.length + 1) })).filter(Boolean);
     const siennes = [...D.PERSOS[id].techniques, ...gagnees].map((cle, i) => { const t = (arts[i] || []).reduce(forger, D.TECHNIQUES[cle]); return [cle, t.soin && somme.soins !== 1 ? { ...t, soin: t.soin * somme.soins } : t]; });
-    return { ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple || base.secours ? { attaque: { ...base, ...(base.secours ? { soin: base.soin * somme.soins } : {}), ...(simple ? { aussi: somme.pose } : {}), ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
+    return { ...apprises, ...Object.fromEntries(siennes), ...(soigne ? { attaque: { ...base, soin: base.soin * somme.soins, portee: base.portee + somme.portee } } : simple || base.secours ? { attaque: { ...base, ...(base.secours ? { soin: base.soin * somme.soins } : {}), ...(simple ? { aussi: somme.pose } : {}), ...(somme.poussee ? { pousse: somme.poussee } : {}) } } : {}) };
   }
 
   // --- l'arbre d'un membre ----------------------------------------------------------------------
@@ -112,8 +114,10 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
   /** Nombre de talents que l'on peut encore choisir. */
   const aChoisir = (id, niveau, choix, eveil) => arbre(id, niveau, choix, eveil).filter((p) => p.ouvert && !p.pris && !p.eveille).length;
   /** Cles des talents qui comptent au combat, de son pouvoir unique, de ses evolutions, de la forme portee, du fruit qu'il a mange, de ses Hakis eveilles et de son cauchemar, tant qu'il dure. */
-  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m)];
-  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar }) => [...[POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade }))].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ haki, cauchemar })];
+  const bienfaits = (m) => [...HAKI_EVEILLE.de(m).map(HAKI_EVEILLE.don), ...CAUCHEMAR.dons(m), ...EMPLETTES.dons(m, Boolean(passifDe(m)))];
+  /** Son passif a lui, ou null : la plupart des Recrues, Veterans et Elites n'en ont pas, et peuvent en acheter un pour un jour. */
+  function passifDe({ id, grade }) { return id ? POUVOIRS.cleDe(id, EVOLUTIONS.sacre({ id, grade })) : null; }
+  const actifs = ({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar, emplettes }) => [...[passifDe({ id, grade })].filter(Boolean), ...arbre(id, niveau, choix, eveil).filter((p) => p.ouvert).flatMap((p) => (p.eveille ? p.choix : [p.pris].filter(Boolean))).map((c) => `${id}:${c}`), ...EVOLUTIONS.dons({ id, stade, forme }), ...(fruit ? [FRUITIER.don(fruit)] : []), ...bienfaits({ id, grade, haki, cauchemar, emplettes })];
   const choixValide = (l) => Array.isArray(l) && l.every((c) => typeof c === 'string' && /^[1-7][ab]$/.test(c)) && new Set(l.map((c) => c[0])).size === l.length;
 
   // Talents d'avant la version 9 : un arbre par style. On garde le palier et le cote que le joueur avait choisis.
@@ -121,6 +125,6 @@ var DONS = (function (D, B, TALENTS, EVOLUTIONS, POUVOIRS, FRUITIER, ROKUSHIKI, 
     + 'r_visee r_froid r_allonge r_baume r_malin r_leger r_ombre r_faille r_genie r_ruse').split(' ');
   const traduire = (cles) => [...new Set((cles || []).map((c) => ANCIENS.indexOf(c)).filter((i) => i >= 0).map((i) => (1 + Math.floor(i % 10 / 2)) + COTES[i % 2]))];
 
-  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
+  return { NEUTRE, PALIERS, VERSION, garder, EFFETS, MARQUES, AU_HASARD, FAUVES, lire, estTalent, reunir, regles, lecons, passifDe, armer, arbre, aChoisir, actifs, bienfaits, estBienfait, choixValide, traduire };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof TALENTS !== 'undefined' ? TALENTS : require('./talents.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ROKUSHIKI !== 'undefined' ? ROKUSHIKI : require('./rokushiki.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'));
 if (typeof module !== 'undefined') module.exports = DONS;

@@ -61,6 +61,8 @@ var ILOT = (function (DESSIN, CACHETTES) {
     sorties.forEach(({ x, y, l, h, sens }) => { const [dx, dy] = ENTRER[sens]; for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) g[y + j][x + i] = choisir(g[y + j + dy][x + i + dx]); }); return g.map((l) => l.join(''));
   }
   /** Une enigme de lumiere : ni arbre ni buisson, semes au hasard, entre deux miroirs alignes. Sans quoi le rayon s'arrete dessus, et l'histoire avec lui. */
+  /** Sous le plateau d'une enigme, ni arbre ni buisson non plus. net : des rectangles [x, y, l, h]. */
+  const nettoyer = (plan, net = []) => (net.length ? plan.map((ligne, y) => [...ligne].map((c, x) => ('Tm'.includes(c) && net.some(([a, b, l, h]) => x >= a && x < a + l && y >= b && y < b + h) ? (['.', '"', ';', '_'].includes(ligne[x - 1]) ? ligne[x - 1] : '.') : c)).join('')) : plan);
   function degager(plan, epreuve, choses) {
     if (!epreuve || epreuve.genre !== 'miroirs') return plan;
     const [sx, sy] = epreuve.source, points = [{ x: sx, y: sy }, ...choses.filter((o) => o.jeu === 'miroir' || o.cle === epreuve.but)], g = plan.map((l) => [...l]), nu = (x, y) => (['.', '"', ':', '_'].includes((g[y] || [])[x - 1]) ? g[y][x - 1] : '.');
@@ -100,8 +102,8 @@ var ILOT = (function (DESSIN, CACHETTES) {
   /** L'ile entiere. bourg : ses autres lieux, ou rien. */
   function creer(d, bourg = null) {
     const b = bourg || {}, gens = { ...d.gens, ...b.gens }, batiments = relier([...(d.batiments || []), ...(b.batiments || [])], b.lieux || {}), meubles = [...(d.meubles || []), ...(b.meubles || [])], choses = [...communs(d), ...habitantsDe(gens, ZONE), ...(d.choses || []), ...cheminsDe(b.chemins || [], ZONE).entrees, ...(b.choses || [])];
-    const traits = [...d.traits, ...(b.traits || [])], { plan: seme, relief } = asseoir(DESSIN.tracer({ ...d, traits, choses: [...choses.filter((o) => !o.plat || o.jeu === 'borne'), ...batiments.map((x) => ({ ...x, p: x.p + 1 }))], meubles }), batiments), plan = degager(seme, d.epreuve, choses);
-    const zone = { cle: d.id, planche: d.id, nom: d.nom, sous: d.sous, biome: d.biome, semis: d.semis, teintes: d.teintes, texte: d.texte, plan, relief, legende: {}, choses: CACHETTES.mettreEnScene(choses, d, traits), meubles: [...meubles, ...CACHETTES.batir(traits, d.semis, choses)], batiments, passages: [], accueil: 'arrivee', cadre: d.cadre, fete: b.fete, ...(b.embleme ? { embleme: b.embleme } : {}), ...(d.sansFumee ? { sansFumee: true } : {}) };
+    const traits = [...d.traits, ...(b.traits || [])], { plan: seme, relief } = asseoir(DESSIN.tracer({ ...d, traits, choses: [...choses.filter((o) => !o.plat || o.jeu === 'borne'), ...batiments.map((x) => ({ ...x, p: x.p + 1 }))], meubles }), batiments), plan = nettoyer(degager(seme, d.epreuve, choses), d.net);
+    const zone = { cle: d.id, planche: d.id, nom: d.nom, sous: d.sous, biome: d.biome, semis: d.semis, teintes: d.teintes, texte: d.texte, plan, relief, legende: {}, choses: CACHETTES.mettreEnScene(choses, d, traits), meubles: [...meubles, ...CACHETTES.batir(traits, d.semis, choses)], batiments, passages: [], accueil: 'arrivee', cadre: d.cadre, fete: b.fete, ...(d.net ? { net: d.net } : {}), ...(b.embleme ? { embleme: b.embleme } : {}), ...(d.sansFumee ? { sansFumee: true } : {}) };
     return {
       redessinee: true, bourg: Boolean(bourg), debut: ZONE, zones: { [ZONE]: eclaircir(zone, b.eclaircie), ...lieuxDe(d, b) }, gens: { ...gens, ...reprises(b, gens, b.scenes || {}) }, objets: { ...d.objets, ...b.objets }, mot: d.mot, acquis: b.acquis || [], ...(b.sansOmbre ? { sansOmbre: b.sansOmbre } : {}), epreuve: { si: [], puis: [], ...d.epreuve },
       scenes: { arrivee: [{ si: ['!' + ARRIVE], dit: d.arrivee, puis: [{ fait: ARRIVE }] }], [d.hote.cle]: scenesHote(d, b.hote), ...dabord(d.scenes, b.dabord), ...b.scenes }, quetes: [...quetesDe(d, b.histoire), ...(d.quetes || []), ...(b.quetes || []).map((q) => ({ genre: 'secondaire', si: [], tournee: false, ...q }))],
