@@ -26,6 +26,8 @@ var CROISEES3D = (function (T, X, K, B) {
         const q = ((x + y * 0.8 + k * 9) % 13) / 13, reflet = q < 0.2 ? 0.34 : q > 0.32 && q < 0.4 ? 0.22 : 0; return [trame(JOUR, 0.5 - v * 0.4 + (k - 0.5) * 0.16 + reflet * (1 - v * 0.55), x, y), false];
       };
     },
+    /** Des losanges de verre bleu, sertis de plomb. */
+    losanges: ({ l, h, allumee, lueur, tons }) => (x, y) => ((x + y) % 5 === 0 || (x - y + 500) % 5 === 0 ? [allumee ? tons[0] : '#25405e', false] : allumee ? [trame(lueur, 0.9 - Math.hypot((x + 0.5) / l - 0.5, (y + 0.5) / h - 0.55) * 0.7, x, y), true] : [trame(['#2f5c92', '#4a86c0', '#78b4e0', '#b4dcf4'], 0.86 - (y / h) * 0.6, x, y), false]),
     papier: ({ l, h, allumee, lueur, tons }) => (x, y) => (x % 6 === 5 || y % 7 === 6 ? [tons[0], false] : allumee ? [trame(lueur, 0.8 - Math.abs((y + 0.5) / h - 0.55) * 0.4, x, y), true] : [trame(PAPIER, 0.86 - (y / h) * 0.4, x, y), false]),
     /** Une verriere d'atelier : de petits carreaux, dont quelques-uns sont casses. */
     atelier({ l, allumee, lueur, tons, graine }) { const d = X.des(graine + 23), n = Math.ceil(l / 6), par = Array.from({ length: n * 24 }, () => d()); return (x, y) => { if (x % 6 === 5 || y % 6 === 5) return [tons[0], false]; const k = par[(Math.floor(y / 6) % 24) * n + Math.floor(x / 6)], casse = k < 0.12 && (x % 6) + (y % 6) > 3; if (casse) return [TROU[0], false]; return allumee ? [trame(lueur, 0.5 + (k - 0.4) * 0.5 + (y % 6 < 2 ? 0.14 : 0), x, y), true] : [trame(JOUR, 0.24 + k * 0.4 + ((x + y) % 6 < 2 ? 0.2 : 0), x, y), false]; }; },
@@ -42,7 +44,7 @@ var CROISEES3D = (function (T, X, K, B) {
   }
   /**
    * Une fenetre de l cases sur h, posee sur un mur : (x, y) est le milieu de son bas, z la face du mur.
-   * forme : droite, arche, ogive ou ronde ; cadre : voir CADRES ; sorte : vitre, papier, atelier ou vide ; allumee : sans rien dire, elle suit l'heure du lieu ; lueur : voir LUEURS ; appui : false pour ne pas avoir de relief.
+   * forme : droite, arche, ogive ou ronde ; cadre : voir CADRES ; sorte : vitre, losanges, papier, atelier ou vide ; allumee : sans rien dire, elle suit l'heure du lieu ; lueur : voir LUEURS ; appui : false pour ne pas avoir de relief.
    */
   function croisee(l, h, x, y, z, { forme = 'droite', cadre = 'pierre', sorte = 'vitre', allumee = B.allumees(), lueur = 'chaude', graine = 0, appui = true, rideau = l >= PETITE * 1.4 } = {}) {
     const petite = l < PETITE, bord = petite ? 1 : 2, L = Math.round(l * PX) + bord * 2, H = Math.round(h * PX) + bord * 2, o = { forme, cadre, sorte, allumee: allumee && sorte !== 'vide', lueur, graine: graine % 3, rideau }, nom = ['croisee', L, H, ...Object.values(o)].join('_');

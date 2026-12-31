@@ -4,7 +4,7 @@
 
   const CLE_OPTIONS = 'localgameop.options.v1';
   const EN_LIGNE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol); // en ligne, personne ne recoit les notes : la touche N se tait
-  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.7, volBruits: 1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
+  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.1, volBruits: 0.1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
   const scene = document.getElementById('scene');
   let options = lireOptions(), hdPossible = false, reveillerManette = () => {};
 

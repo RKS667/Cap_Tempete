@@ -2491,9 +2491,10 @@ kbd { display: inline-grid; place-items: center; min-width: 24px; padding: 2px 6
 [data-animations="vives"] .lieu-dit { animation: lieu-dit 2.6s ease-in-out both; }
 @keyframes lieu-dit { 0% { opacity: 0; transform: translate(-50%, -14px); } 14%, 80% { opacity: 1; transform: translateX(-50%); } 100% { opacity: 0; } }
 
-.fleche-quete { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+/* le lisere blanc et l'ombre sont sur la boite : sur la fleche elle-meme, sa decoupe les couperait */
+.fleche-quete { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 3px 2px rgba(6, 20, 26, .75)); }
 .fleche-quete[hidden] { display: none; }
-.fleche-quete::before { content: ''; position: absolute; left: -13px; top: -10px; width: 26px; height: 22px; background: var(--laiton); clip-path: polygon(0 0, 50% 34%, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 rgba(6, 20, 26, .6)); }
+.fleche-quete::before { content: ''; position: absolute; left: -24px; top: -29px; width: 48px; height: 41px; background: linear-gradient(#ffd766, #f0a92c); clip-path: polygon(0 0, 50% 34%, 100% 0, 50% 100%); }
 [data-animations="vives"] .fleche-quete::before { animation: fleche-quete .7s ease-in-out infinite alternate; }
 @keyframes fleche-quete { to { transform: translateY(7px); } }
 

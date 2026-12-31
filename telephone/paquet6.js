@@ -5166,7 +5166,7 @@ var PIECES2D = (function () {
     ancres: ['....222.... ....2.2.... ....222.... ...11111... .....1..... .....1..... 1....1....1 11...1...11 .11..1..11. ..1111111.. ....111....', FER],
     carillon: ['.....2..... ....121.... ...12111... ...12114... ..1211411.. ..1211141.. ..1211411.. .121111111. .111111111. ....333.... .....3.....', OR],
     tonneaux: ['...11111... ..1211111.. .333333333. .112111111. .112111111. .112114111. .112111111. .112111111. .333333333. ..1211111.. ...11111...', BOIS],
-    baratie: ['.....2..... ....121.... ..1111111.. .122111111. .333333333. 31111111113 3.1221111.3 ..1111114.. ...111144.. ....444.... ..4444444..', ['#e6eef0', '#ffffff', '#e0a02c', '#a9bcc4']],
+    baratie: ['.3...4...3. 33..444..33 33..212..33 .4.22222.4. .411111114. .412121214. 22222222222 11111311111 12121312121 44444344444 .444444444.', ['#84c2a0', '#ffffff', '#e0a02c', '#a04a34']],
     lanterne: ['...22222... ..2111112.. .333333333. .111111111. .114141411. .111444111. .114141411. .111111111. .333333333. ..1111111.. ...11111...', ['#a9713f', '#dcae70', '#56636b', '#c2352a']],
     salines: ['........... ....2222... ...211112.. ..21111112. .3333333333 .2111111141 .2111111141 .2111111141 .2111111441 ..44444444. ...........', ['#e6eef0', '#ffffff', '#b98a4e', '#a9bcc4']],
     semaphore: ['...11111... ..1113111.. .131111131. .111131111. .113111131. ..1111111.. .....2..... .....2..... ...44444... ...44444... ....444....', ['#3f8f56', '#8a5a2e', '#ff9d3a', '#a54d10']],
@@ -10871,7 +10871,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 06:24' };
+var EDITION = { version: '2026-12-31 07:23' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -11242,7 +11242,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
 
   const CLE_OPTIONS = 'localgameop.options.v1';
   const EN_LIGNE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol); // en ligne, personne ne recoit les notes : la touche N se tait
-  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.7, volBruits: 1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
+  const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.1, volBruits: 0.1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
   const scene = document.getElementById('scene');
   let options = lireOptions(), hdPossible = false, reveillerManette = () => {};
 

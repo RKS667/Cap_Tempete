@@ -507,6 +507,8 @@ var GENS_LEGENDES = {
   // --- une bete, qui ne se recrute pas : le gardien de Punk Hazard
   dragonfeu: { n: "Dragon n° 13", r: 3, role: "colosse", k: "#c8402c", f: "colosse", w: "craintLame", a: ["Morsure", "lame"], t: [["Souffle de feu", "feu", "ligne:brule"], ["Coup d'ailes", "souffle", "tour:ralenti"]], s: ["Écailles de Vegapunk", { def: 1.12, epines: 0.1 }],
     camp: "Punk Hazard", alias: "Le gardien de Punk Hazard", p: "Un vrai dragon, fabriqué par Vegapunk pour garder l'île. Des écailles que rien n'entame, et un ventre tout mou.", v: "GRAAAOH ! (Il fait chaud, d'un coup. Très chaud.)", m: ["forge", "Il garde la forge allumée. Personne n'ose lui demander d'arrêter."] },
+  momonosuke: { n: "Kozuki Momonosuke", r: 3, role: "garde", k: "#ff9fc4", f: "volonte", w: "craintFeu", a: ["Sabre de bois du shogun", "lame"], t: [["Nuages de flammes", "souffle", "cri:bouclier"], ["Morsure du dragon rose", "choc", "gros:saigne"]], s: ["Avoir peur, et rester debout", { subit: ["superieur", 0.85], pv: 1.04 }],
+    camp: "Famille Kozuki, shogun de Wano", alias: "Le dragon rose", fruit: "Fruit artificiel de Vegapunk, modèle dragon", p: "Fils d'Oden. Huit ans dans sa tête, vingt-huit dans le miroir. Il se change en un dragon rose grand comme une île, et il a le vertige.", v: "Je suis Kozuki Momonosuke, shogun de Wano ! ... On est obligés de monter si haut ?", m: ["vigie", "Il surveille l'horizon assis par terre. Debout, c'est déjà trop haut."], d: { bond: "Un petit nuage, un pas dessus, et les yeux bien fermés." } },
 };
 if (typeof module !== 'undefined') module.exports = GENS_LEGENDES;
 
@@ -541,7 +543,7 @@ var GENS_LIENS = {
     { nom: 'Famille de Kuma', membres: ['kuma', 'ginny', 'bonney'], regen: 0.03, allie: true },
     { nom: 'Amiraux', membres: ['sengoku', 'zephyr', 'akainu', 'aokiji', 'kizaru', 'fujitora'], inflige: 1.06, titre: true, allie: true },
     { nom: 'Évadés d\'Impel Down', membres: ['luffy', 'jinbe', 'ivankov', 'inazuma', 'crocodile', 'buggy', 'mr1', 'mr2', 'mr3'], subit: 0.94, titre: true, allie: true },
-    { nom: 'Raid d\'Onigashima', membres: ['luffy', 'law', 'kid', 'killer', 'kinemon', 'yamato', 'marco', 'izo', 'carrot', 'wanda'], inflige: 1.06, titre: true, allie: true },
+    { nom: 'Raid d\'Onigashima', membres: ['luffy', 'law', 'kid', 'killer', 'kinemon', 'yamato', 'marco', 'izo', 'carrot', 'wanda', 'momonosuke'], inflige: 1.06, titre: true, allie: true },
     { nom: 'Équipage du Chat noir', membres: ['kuro', 'django'], inflige: 1.1 },
     { nom: 'Armada de Krieg', membres: ['krieg', 'gin', 'pearl'], subit: 0.92 },
     { nom: 'Le Baratie', membres: ['zeff', 'prince'], regen: 0.03 },
@@ -574,8 +576,8 @@ var GENS_LIENS = {
     { nom: 'Bloc C du Colisée', membres: ['chinjao', 'blue_gilly', 'cavendish', 'bartolomeo', 'rebecca', 'kyros', 'diamante', 'burgess'], inflige: 1.06, titre: true },
     { nom: 'Duché de Mokomo', membres: ['wanda', 'carrot', 'pedro', 'bepo', 'pekoms'], subit: 0.92 },
     { nom: 'Gens de Totto Land', membres: ['pekoms', 'tamago', 'smoothie', 'big_mom'], inflige: 1.06 },
-    { nom: 'Oden et ses fourreaux', membres: ['oden', 'kinemon', 'izo'], inflige: 1.1 },
-    { nom: 'Wano', membres: ['kinemon', 'yamato', 'izo', 'ryuma', 'oden'], inflige: 1.08 },
+    { nom: 'Oden et ses fourreaux', membres: ['oden', 'kinemon', 'izo', 'momonosuke'], inflige: 1.1 },
+    { nom: 'Wano', membres: ['kinemon', 'yamato', 'izo', 'ryuma', 'oden', 'momonosuke'], inflige: 1.08 },
     { nom: 'La carte au trésor', membres: ['john', 'buggy'], inflige: 1.08 },
     { nom: 'Le rire de Nika', membres: ['joyboy', 'luffy'], inflige: 1.1 },
     { nom: 'La promesse de l\'arche', membres: ['joyboy', 'shirahoshi'], regen: 0.03 },
@@ -599,12 +601,12 @@ var GENS_LIENS = {
     ['nami', 'arlong'], ['genzo', 'arlong'], ['bellmere', 'arlong'], ['usopp', 'kuro'], ['zoro', 'morgan'], ['coby', 'morgan'], ['zoro', 'cabaji'], ['prince', 'krieg'], ['vivi', 'crocodile'], ['koza', 'crocodile'], ['pell', 'crocodile'], ['robin', 'spandam'], ['robin', 'aokiji'], ['franky', 'spandam'], ['iceburg', 'lucci'], ['paulie', 'lucci'],
     ['chopper', 'wapol'], ['wyper', 'eneru'], ['brook', 'moria'], ['luffy', 'moria'], ['law', 'doflamingo'], ['corazon', 'doflamingo'], ['corazon', 'vergo'], ['kyros', 'diamante'], ['rebecca', 'diamante'], ['violet', 'doflamingo'], ['luffy', 'doflamingo'], ['smoker', 'vergo'],
     ['ace', 'teach'], ['luffy', 'teach'], ['marco', 'teach'], ['thatch', 'teach'], ['barbe_blanche', 'teach'], ['shanks', 'teach'], ['magellan', 'shiryu'], ['moria', 'devon'], ['hancock', 'devon'], ['jinbe', 'hody'], ['shirahoshi', 'hody'], ['jinbe', 'big_mom'], ['kid', 'shanks'], ['kid', 'kaido'], ['kid', 'apoo'], ['kid', 'hawkins'],
-    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['oden', 'kaido'], ['john', 'shiki'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'], ['joyboy', 'imu'],
+    ['moria', 'kaido'], ['yamato', 'kaido'], ['kinemon', 'kaido'], ['izo', 'kaido'], ['oden', 'kaido'], ['momonosuke', 'kaido'], ['john', 'shiki'], ['prince', 'judge'], ['prince', 'niji'], ['reiju', 'judge'], ['pedro', 'big_mom'], ['bege', 'big_mom'], ['kuma', 'saturn'], ['bonney', 'saturn'], ['ginny', 'saturn'], ['vegapunk', 'saturn'], ['dragon', 'imu'], ['joyboy', 'imu'],
     ['roger', 'xebec'], ['garp', 'xebec'], ['roger', 'shiki'], ['luffy', 'lucci'], ['zephyr', 'akainu'], ['aokiji', 'akainu'], ['saul', 'akainu'], ['drake', 'whos_who'], ['chinjao', 'garp'], ['aokiji', 'saul'], ['shanks', 'shamrock'], ['shakuyaku', 'sommers'], ['shakuyaku', 'garling'], ['harald', 'imu'], ['caesar', 'law'], ['carrot', 'jack'], ['wanda', 'jack'],
   ],
   proches: [
     ['imu', 'shamrock'], ['imu', 'gunko'], ['imu', 'garling'], ['imu', 'saturn'], ['imu', 'ju_peter'], ['imu', 'warcury'], ['imu', 'nusjuro'], ['imu', 'sommers'], ['imu', 'killingham'],
-    ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
+    ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['momonosuke', 'luffy'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
     ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'], ['joyboy', 'roger'], ['joyboy', 'robin'], ['joyboy', 'kuma'],
   ],
 };
@@ -746,6 +748,7 @@ var GENS_ARBRES2 = {
   hancock: "Regarder de si haut=>pleine14 / Salome=<contact15 / Flèches d'esclave=1i28 / Pluie de cœurs=1r1 1f12 / Perfume Femur=pose:brise / Coup de talon=atk8 / Cœurs de pierre=2m28 / Mellow lointain=2r1 2m11 / Tout est permis, je suis belle=atk8 pv7",
   crocus: "Cinquante ans de phare=pv10 / Nageur du cap des Jumeaux=nage vit2 / Ordonnance courte=1r1 1y5 / Harpon barbelé=2:saigne / Il fait attendre sa réponse=dep:esquive / Trois ans derrière Roger=>superieur16 / Dose pour baleine=1y12 / Corde plus longue=2r1 2p8 / Médecin du Roi des pirates=guer18 soi3",
   shakuyaku: "Cape des Kujas=def10 / Semer Garp=mvt / Pivoine à longue tige=1r1 1i11 / Épines sous la fleur=1a30 / Trois ivrognes à la porte=>entoure14 / Tous les journaux du matin=>superieur16 / Une file de trois mois=2p12 2m11 / Lettre à Rayleigh=2>rapide / Enchaînée, et toujours debout=sur30 atk5",
+  momonosuke: "Huit ans, un corps de vingt-huit=pv9 / Monter dans le ciel, les yeux fermés=mvt / Nuages sous toute une île=1r1 1x / Un nuage d'avance=1g / Fils d'Oden=>superieur15 / Neuf fourreaux derrière lui=>entoure14 / Mordre Kaido=2i28 / Ne plus lâcher=2v35 / Ouvrir Wano, un jour=sur30 atk5",
   marguerite: "Champignon Gomu Gomu=reg3 / Pas de Kuja=mvt / Flèche plus lourde=1d40 / Corde de serpent=1r1 1i11 / Guerrière d'Amazon Lily=>loin14 / Curieuse des hommes=dep:esquive / Volée de flèches=2f15 / Flèche venimeuse=2:affaibli / Statue un jour, plus jamais=im:sonne,ralenti",
   dadan: "Cigarette au coin=im:sonne / Chemise à carreaux=<contact12 / Hachette de montagne=1h35 / Battoir cloué=1:brise / Bandits du mont Corvo=>entoure14 / Trois gamins à nourrir=sko20 / On t'entend du village=2r1 2x / Allez, au boulot=2:rapide / Elle a cogné Garp=>superieur24",
 };
@@ -1190,6 +1193,7 @@ var GENS_SOMMETS2 = {
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",
   joyboy: "Le trésor de Laugh Tale=elan3 atk13 | Emet se souvient=1p34 def14 / L'homme le plus haï du monde=sur54 pv13 atk9 | L'aube qu'il avait promise=2p35 aura12 vit8",
+  momonosuke: "La voix de Zunesha=2p21 aura9 | Leçons de sabre avec Yamato=atk10 vit6 / L'amiral reparti bredouille=>superieur19 def11 atk7 | Le journal de son père=sur35 aura8 pv8",
 };
 if (typeof module !== 'undefined') module.exports = GENS_SOMMETS2;
 
@@ -1417,7 +1421,7 @@ var EVO_CHAINES = {
   katakuri: ['mochi|Le commandant sucré', 'soi|Sans écharpe|technique|Yanagi Mochi|choc|deluge|savon', 'serieux|Combat sérieux|brutal|Estoc de Mogura|lame|marteau|haki', 'homme|Un combat d\'homme|affrontement|Mochi Ginchaku|choc|balaye|haki'],
   bullet: ['soi|L\'héritier du démon', 'colosse|Le monstre d\'acier|geant|Ultimate Faust|choc|marteau|fer'],
   king: ['soi|L\'incendie', 'alber|Alber|feu|Omori Karyudon|feu|deluge:brule|lave'],
-  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace'],
+  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace', 'wano|Une foi que rien n\'ébranle|gardien|Shinsoku Hakujaku|foudre|ruee|foudre'],
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
@@ -1496,6 +1500,7 @@ var EVO_APOGEES = {
   doc_q: 'Cavalier de la mort|malaise|Antidote de la dernière heure|souffle|ronde:purge|poison',
   crocus: 'Le médecin de l\'Oro Jackson|soin|Tournée générale du bord|souffle|grandevague|petale',
   shakuyaku: 'Impératrice des Kujas|meneur|Averse de pivoines|choc|deluge:affaibli|petale',
+  momonosuke: 'Le shogun de Wano|meneur|Bolo Breath de Momo|feu|rayon:brule|feu',
   marguerite: 'Guerrière d\'Amazon Lily|brise|Flèche des Kujas|tir|rayon:brise|haki',
   dadan: 'Reine du mont Corvo|abri|Colère de Dadan|choc|ruee|bois',
   hody: 'Roi des pilules|soif|O Yabusame|souffle|deluge:saigne|eau',
@@ -1596,6 +1601,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     fournaise: { sol: true }, // Kaido en dragon : ses anneaux ne touchent pas le sol. Bruler a chaque coup le menait au-dessus de Luffy
     affrontement: { depart: ['esquive'], inflige: si('grand', 1.2) }, // Katakuri a trouve quelqu'un a sa hauteur
     bras: { eclat: 0.5, depart: ['elan'], inflige: si('contact', 1.3) }, // Rayleigh et Gaban : deux contre un des qu'ils sont au contact, et quand l'un frappe, l'autre touche a cote
+    gardien: { depart: ['elan', 'bouclier'], abrite: 0.9 }, // Yamato devant Wano : l'elan de la forme d'avant, et de quoi prendre les coups des autres
     serment: { pose: ['brise'], inflige: si('fruit', 1.2), depart: ['bouclier'] }, // Zephyr : son dernier combat, aux poings, contre ceux qui ont mange un fruit
   };
 
@@ -1623,7 +1629,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
     john: { version: 4 }, harald: { version: 5 }, kizaru: { version: 6, ajout: [0.15, 0.1] }, zephyr: { version: 6 },
     rayleigh: { version: 6, ancien: 3, etale: true, ajout: 0.3 }, gaban: { version: 6, ancien: 3, etale: true, ajout: 0.3 },
-    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true },
+    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true }, yamato: { version: 7, ajout: 0.1 },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1, figees = (id) => (allongee(id) && ALLONGEES[id].figees) || ancienne(id);
   /** Ce que valent les n premieres evolutions ajoutees a cette chaine. */
   const ajoute = (id, n) => { const a = ALLONGEES[id].ajout ?? AJOUT; return Array.isArray(a) ? a.slice(0, n).reduce((t, x) => t + x, 0) : a * n; };
@@ -1776,7 +1782,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 6;
+  const VERSION = 7;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -4846,7 +4852,7 @@ var CHOEUR = (function (D, paquets, voixPropres) {
       nusjuro blueno mr1 kuro calgara marine_sabreur arbalete bullet diamante pica corazon adio jack kuroobi smoothie saturn kizaru gunko dragon magellan hina fisher_tiger imu akainu ju_peter warcury`,
     ruse: `nami buggy cabaji gaimon django gin pearl spandam absalom perona hogback hannyabal caribou bege lafitte devon shakuyaku john doc_q trebol sugar baby5 buffalo machvise gladius violet tesoro baccarat cracker brulee pudding queen whos_who stussy killingham sommers indigo
       iceburg lulu kaku kalifa mr3 mr5 miss_valentine wapol caesar monet pirate_tireur revo_tireur moria dellinger amande domino sadie doflamingo shiki black_maria`,
-    coeur: `prince sabo chopper jinbe vivi coby helmeppo bellmere genzo zeff tashigi koza pell kureha saul olvia ain doll curiel rakuyo whitey_bay marguerite hancock shirahoshi rebecca wanda koala ginny hongo shanks garp harald marine_recrue revolutionnaire sentomaru hatchan marco barbe_blanche vegapunk`,
+    coeur: `momonosuke prince sabo chopper jinbe vivi coby helmeppo bellmere genzo zeff tashigi koza pell kureha saul olvia ain doll curiel rakuyo whitey_bay marguerite hancock shirahoshi rebecca wanda koala ginny hongo shanks garp harald marine_recrue revolutionnaire sentomaru hatchan marco barbe_blanche vegapunk`,
     croc: `morgan big_mom kaido loki alvida krieg arlong eneru teach burgess hody xebec judge`,
   };
   const DE = Object.fromEntries(Object.entries(HUMEURS).flatMap(([h, l]) => l.trim().split(/\s+/).map((id) => [id, h])));
@@ -4867,8 +4873,8 @@ var CHOEUR = (function (D, paquets, voixPropres) {
     ...['treille', 'gueule', 'bastion'].map((ile) => ({ id: 'tous', ile, depuis: null, jusqua: 'bastion:depart' })),
     { id: 'ace', ile: 'treille', depuis: 'journal_lu', jusqua: 'jamais' }, { id: 'barbe_blanche', ile: 'bastion', depuis: 'pere_salue', jusqua: 'jamais' },
     ...['law', 'smoker', 'tashigi'].map((id) => ({ id, ile: 'golfe', depuis: null, jusqua: 'depart' })),
-    { id: 'prince', ile: 'plateau', depuis: 'invitation', jusqua: 'fonderie:depart' }, { id: 'kinemon', ile: 'plateau', depuis: null, jusqua: 'depart' },
-    { id: 'jinbe', ile: 'fonderie', depuis: 'depart', jusqua: 'quilles:flotte' }, ...['kinemon', 'law', 'kid'].map((id) => ({ id, ile: 'quilles', depuis: null, jusqua: 'depart' })), ...['kinemon', 'law', 'kid', 'king', 'queen', 'big_mom'].map((id) => ({ id, ile: 'forge', depuis: null, jusqua: 'depart' })), ...['bonney', 'kuma', 'kizaru', 'lucci', 'kaku', 'sentomaru', 'dorry', 'broggy'].map((id) => ({ id, ile: 'balise', depuis: null, jusqua: 'depart' })), ...['dorry', 'broggy', 'hajrudin'].map((id) => ({ id, ile: 'col', depuis: null, jusqua: 'depart' })), { id: 'tous', ile: 'col', depuis: null, jusqua: 'evade', vue: 'elb_arrivee' }, { id: 'tous', ile: 'forge', depuis: 'silence', jusqua: 'tambours', vue: 'oni_silence' }, { id: 'tous', ile: 'quilles', depuis: 'tombe', jusqua: 'udon_libre', vue: 'wano_kaido' },
+    { id: 'prince', ile: 'plateau', depuis: 'invitation', jusqua: 'fonderie:depart' }, { id: 'kinemon', ile: 'plateau', depuis: null, jusqua: 'depart' }, { id: 'momonosuke', ile: 'plateau', depuis: null, jusqua: 'depart' },
+    { id: 'jinbe', ile: 'fonderie', depuis: 'depart', jusqua: 'quilles:flotte' }, ...['kinemon', 'momonosuke', 'law', 'kid'].map((id) => ({ id, ile: 'quilles', depuis: null, jusqua: 'depart' })), ...['kinemon', 'momonosuke', 'law', 'kid', 'king', 'queen', 'big_mom'].map((id) => ({ id, ile: 'forge', depuis: null, jusqua: 'depart' })), ...['bonney', 'kuma', 'kizaru', 'lucci', 'kaku', 'sentomaru', 'dorry', 'broggy'].map((id) => ({ id, ile: 'balise', depuis: null, jusqua: 'depart' })), ...['dorry', 'broggy', 'hajrudin'].map((id) => ({ id, ile: 'col', depuis: null, jusqua: 'depart' })), { id: 'tous', ile: 'col', depuis: null, jusqua: 'evade', vue: 'elb_arrivee' }, { id: 'tous', ile: 'forge', depuis: 'silence', jusqua: 'tambours', vue: 'oni_silence' }, { id: 'tous', ile: 'quilles', depuis: 'tombe', jusqua: 'udon_libre', vue: 'wano_kaido' },
     ...['prince', 'jinbe', 'carrot', 'bege'].map((id) => ({ id, ile: 'fonderie', depuis: null, jusqua: 'depart' })), { id: 'pedro', ile: 'fonderie', depuis: null, jusqua: 'pedro' }, { id: 'pedro', ile: 'fonderie', depuis: 'pedro', jusqua: 'jamais' },
     { id: 'tous', ile: 'fonderie', depuis: 'serment', jusqua: 'repas', chef: 'prince', vue: 'cake_carrosse' }, { id: 'caesar', ile: 'fonderie', depuis: null, jusqua: 'depart', chef: 'bege' }]; // tous : le capitaine reste seul ; depuis null : des l'arrivee ; chef : seulement si c'est ce capitaine-la ; vue : pas avant que cette scene soit jouee
   /** La partie, avec seulement ceux qui sont vraiment aux cotes du capitaine. sans : d'autres absents. Le capitaine, lui, est toujours la. ecartes : ceux dont l'histoire montre deja le double ; ils ne parlent que de leur propre histoire. */
@@ -5510,6 +5516,11 @@ var HISTOIRE = (function (D, GENS) {
     ['oden', 'barbe_blanche', 'Oden s\'est accroché trois jours à son navire. Barbe Blanche en rit encore.'],
     ['oden', 'yamato', 'Yamato a son journal, son chignon et son nom. Oden demande qui est qui.'],
     ['oden', 'kinemon', 'Kinemon pleure déjà. Son seigneur lui demande de tenir sa garde.'],
+    ['momonosuke', 'oden', 'Momonosuke a la taille de son père, maintenant. Oden recule d\'un pas pour bien le regarder.'],
+    ['momonosuke', 'kaido', 'Momonosuke a mordu Kaido jusqu\'au sang. Kaido a gardé la marque. Momonosuke a gardé le goût.'],
+    ['momonosuke', 'yamato', 'Yamato lui a appris à tenir un sabre. Ce soir, l\'élève sait où regarder.'],
+    ['momonosuke', 'luffy', 'Luffy l\'appelait « petit ». Il doit lever la tête, maintenant. Il l\'appelle toujours « petit ».'],
+    ['momonosuke', 'vegapunk', 'Vegapunk disait que son fruit était raté. Le raté est rose, et il cache le soleil.'],
     ['john', 'xebec', 'Rocks voulait le monde. John voulait ce qu\'il y avait dedans.'],
     ['john', 'shiki', 'À God Valley, John et Shiki se sont battus pour l\'or. Personne n\'a eu l\'or.'],
     ['john', 'shakuyaku', 'John a promis à Shakuyaku tous les trésors d\'une île. Elle attend toujours.'],
@@ -5627,7 +5638,7 @@ var PUISSANCE = (function () {
     // elites, du plus faible au plus fort selon le manga
     hawkins: 0.85, bonney: 1.24, uta: 0.79, vergo: 1.02, dragonfeu: 1, tesoro: 0.75, fisher_tiger: 1.09, pica: 1.23, chinjao: 1.09, judge: 1.01, saul: 1.03, cavendish: 1.18,
     crocodile: 1.07, lucci: 1.05, drake: 1.08, magellan: 1.38, moria: 1.45, oars: 1.03, kyros: 1.14, cracker: 1.19, smoothie: 0.95, burgess: 1.06, devon: 0.96, lucky_roux: 1.01, yasopp: 1.1, jozu: 1.31, vista: 1.11, killingham: 1.03, sommers: 1.03,
-    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
+    prince: 1.45, jinbe: 1.18, sabo: 1, eneru: 1.42, kid: 1.25, law: 1.26, ryuma: 1.3, shiryu: 1.45, shakuyaku: 1.2, crocus: 1.1, momonosuke: 1.12, hancock: 0.79, queen: 1.14, jack: 1.15, dorry: 1.19, broggy: 1.45,
     zoro: 1.1, ace: 1.27, marco: 0.82,
     luffy: 1.13,
     // legendes, du plus faible au plus fort selon le manga
@@ -7560,6 +7571,7 @@ var RECRUES = (function (D) {
 
   // zone, ou : sa place. niveau : celui qu'il a au moins, en duel comme a bord. duel : sa marque de champion (voir dons.js) ; sans elle, il suffit de lui parler.
   // dit : ce qu'il propose. apres : ses mots une fois battu. ou_est : ou le trouver. attend : ce qu'il faut de plus que la fin de l'histoire, dit en clair ; si : la meme chose, en conditions.
+  // tenue : l'image qu'il a a ce moment de son histoire, si ce n'est pas celle de ses debuts.
   // remplace : l'habitant de l'ile qu'il est deja, et qui lui cede la place.
   // Les Legendes et les Souverains ne montent plus a bord en parlant : on les croise, on les defie, ils laissent quelque chose et restent chez eux. Seule la taverne les amene.
   // Mihawk fait exception : c'est dans l'histoire. rencontre : la meme chose pour quelqu'un qui n'est plus de ce temps.
@@ -7878,8 +7890,11 @@ var RECRUES = (function (D) {
         apres: ['Ah, ça fait du bien. (Elle rit. Ses hommes n\'avaient pas entendu ça depuis longtemps.) Il est temps que je change d\'air.', 'Je ne deviens pas pirate. Je t\'escorte. De très près. Longtemps. Et si on m\'écrit, je suis en patrouille.'] },
     ],
     forge: [ // Onigashima : Yamato voulait voir la mer, et reste garder Wano, comme dans le manga. Les autres cuvent la fin de la fete, et ne sont pas de bonne humeur.
-      { id: 'yamato', zone: 'ile', ou: [30, 21], sens: 1, niveau: 28, ou_est: 'Yamato regarde la mer, près du rivage, avec un sac sur le dos.',
+      { id: 'yamato', tenue: 'yamato_wano', zone: 'ile', ou: [30, 21], sens: 1, niveau: 28, ou_est: 'Yamato regarde la mer, près du rivage, avec un sac sur le dos.',
         dit: [{ si: ['chef:yamato'], texte: 'Tiens. Tu as ma massue. Tu as mes cornes. (Un long silence.) Tu es parti plus tôt que moi, c\'est ça ? ... Alors c\'était possible. Tout ce temps, c\'était possible.' }, { si: ['chef:joyboy'], texte: 'C\'est écrit LÀ ! (Yamato feuillette le journal d\'Oden, très vite.) « Joy Boy reviendra. » Avec un dessin raté ! (Un regard pour toi, un regard pour le dessin.) ... Il est ressemblant !' }, { si: ['!chef:yamato', '!chef:joyboy'], texte: 'Oden, avant de partir, a fait tout le tour de Wano à pied. J\'ai voulu faire pareil. J\'ai couru. Deux fois. Il était encore tôt.' }, 'J\'avais fait mon sac : onze boules de riz. Il en reste six. Mais la porte du pays est ouverte. Il faut quelqu\'un devant. Ce sera moi. Va voir la mer pour deux, et dis-moi si elle pique les yeux.'] },
+      { id: 'momonosuke', zone: 'ile', ou: [25, 27], sens: -1, niveau: 28, duel: 'c_cuirasse', remplace: 'momo_quai', ou_est: 'Momonosuke s\'entraîne près des bateaux, avec son sabre de bois.',
+        dit: [{ si: ['chef:momonosuke'], texte: 'Encore MOI ! (Il se met dos à dos avec toi, pour mesurer.) Pareil. Au cheveu près. ... Et toi, tu es déjà en mer. Alors on a le DROIT !' }, { si: ['!chef:momonosuke'], texte: 'J\'ai promis d\'ouvrir les portes de Wano. Mais ouvrir sur QUOI ? Père a vu toute la mer. Moi, j\'ai vu l\'intérieur d\'un tonneau, et le dos d\'un éléphant.' }, 'Kin\'emon tient le château. Yamato tient la porte. J\'ai demandé au shogun la permission de partir. C\'est moi. J\'ai dit oui. Mais je veux la MÉRITER. En garde ! Et ne fais pas semblant de perdre !'],
+        apres: ['Aïe ! ... J\'ai tenu ! Tu as vu ? J\'ai fermé les yeux, mais j\'ai TENU ! (Il s\'essuie le nez dans sa manche rose.)', 'Je veux voir ce que Père a vu. Après, je rentre, et j\'ouvre les portes. ... Dis. Il y a une cabine en bas, sur ton navire ? Tout en BAS ?'] },
       { id: 'ulti', zone: 'fete', ou: [20, 14], sens: 1, niveau: 27, duel: 'c_enrage', ou_est: 'Ulti cherche quelqu\'un à frapper, dans la grande salle.',
         dit: [{ si: ['chef:ulti'], texte: 'QUOI ? Quelqu\'un avec MA tête ? (Elle se cogne le front contre le tien. Ça fait un bruit de cloche.) ... Elle est dure. Elle est VRAIMENT dure. Je t\'aime bien.' }, { si: ['chef:kaido'], texte: 'Monsieur KAIDO ? (Elle regarde le trou dans le plafond. Elle te regarde.) On vous a vu TOMBER ! Et vous êtes là, et vous n\'avez même pas BU ? ... Vous n\'êtes pas monsieur Kaido. Vous êtes MIEUX.' }, { si: ['!chef:ulti', '!chef:kaido'], texte: 'Qui a éteint la MUSIQUE ? Qui a cassé la SCÈNE ? Qui a fait tomber monsieur KAIDO ? (Elle te regarde.) Oh. C\'est TOI. Oh, je suis CONTENTE que ce soit toi.' }, 'Je dis que je suis la plus forte des Tobi Roppo. Quelqu\'un dit le contraire ? Quelqu\'un dit le CONTRAIRE ? Baisse la tête, qu\'on voie ça !'],
         apres: ['Aïe. AÏE. ... Tu as une plus grosse tête que moi. Personne n\'a une plus grosse tête que MOI. (Elle renifle.) Tu donnes à manger, au moins ?', 'Où que j\'aille, mon petit frère vient aussi. Il ne le sait pas encore. Il ne le sait jamais.'] },
@@ -8134,7 +8149,7 @@ var RECRUES = (function (D) {
     const l = LISTE[ile]; if (!l) return I; const rang = I.quetes.findIndex((q) => q.genre === 'principale') + 1;
     return {
       ...I, zones: Object.fromEntries(Object.entries(I.zones).map(([cle, z]) => [cle, garnir(z, cle, ile, l)])),
-      gens: { ...I.gens, ...Object.fromEntries(l.map((r) => [lui(r.id), { nom: nomDe(r.id), id: r.id }])) },
+      gens: { ...I.gens, ...Object.fromEntries(l.map((r) => [lui(r.id), { nom: nomDe(r.id), id: r.tenue || r.id }])) },
       scenes: { ...I.scenes, ...Object.fromEntries(l.flatMap((r) => [[lui(r.id), paroles(r)], [paquet(r.id), colis(r.id)]])) },
       quetes: [...I.quetes.slice(0, rang), ...(l.every((r) => r.attend || deRencontre(r)) ? [] : [quete(ile, l)]), ...I.quetes.slice(rang)], // tous attendent autre chose : la carte suffit a le dire
     };
@@ -8167,7 +8182,7 @@ var CHEZ_EUX = (function (RECRUES) {
   const AILLEURS = {
     luffy: 'sirop_merry', roger: 'logue_echafaud', barbe_blanche: 'guerre_moby', thatch: 'guerre_moby', bellmere: 'arlong_verger', hiriluk: 'drum_rose', shiryu: 'impel_six', bullet: 'impel_six', fisher_tiger: 'poisson_rue', corazon: 'dress_champ',
     olvia: 'cake_livre', dadan: 'sirop_foret', ginny: 'logue_orage', revo_tireur: 'logue_orage', belo_betty: 'logue_orage', morley: 'logue_orage', zephyr: 'guerre_baie', ain: 'guerre_baie', shiki: 'ciel_sommet', indigo: 'ciel_sommet', uta: 'oni_scene',
-    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', crocus: 'logue_orage', oden: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
+    tesoro: 'saba_salle', baccarat: 'saba_salle', foxy: 'sirop_plage', xebec: 'elb_rouge', shakuyaku: 'saba_bar', crocus: 'logue_orage', oden: 'wano_fete', momonosuke: 'wano_fete', john: 'bark_cimetiere', joyboy: 'zou_large',
   };
   const PORT = 'logue_quai'; // ceux qui n'ont pas d'ile a eux
 

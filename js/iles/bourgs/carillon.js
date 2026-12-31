@@ -33,7 +33,7 @@ var BOURG_CARILLON = (function (PLUME) {
     choses: [
       { cle: 'usopp_village', genre: 'pnj', x: 17, y: 11, sens: 1, si: ['guetteurs_battus', '!menteur', AVANT], gens: 'usopp' }, { cle: 'balai', genre: 'pnj', x: 19, y: 10, sens: -1, si: [['!complot', 'ile:carillon']], scene: 'lavandiere', gens: 'lavandiere' },
       chose('ardoise_mensonges', 'panneau', 20, 13, 'Lire l\'ardoise'), coffre('coffre_village', 30, 18), ...BOUTONS.dans('village'), ...HUILE.dans('village')],
-    meubles: [{ meuble: 'puits', x: 8, y: 17 }, { meuble: 'banc', x: 24, y: 14 }, { meuble: 'massif', x: 10, y: 9 }, { meuble: 'massif', x: 23, y: 8 }, { meuble: 'etendoir', x: 15, y: 19, l: 2 }, { meuble: 'tonneau', x: 9, y: 7 }, { meuble: 'lampadaire', x: 14, y: 12 }, { meuble: 'lampadaire', x: 21, y: 11 }],
+    meubles: [{ meuble: 'puits', x: 8, y: 17 }, { meuble: 'banc', x: 24, y: 14 }, { meuble: 'massif', x: 10, y: 9 }, { meuble: 'massif', x: 23, y: 8 }, { meuble: 'etendoir', x: 15, y: 19, l: 2 }, { meuble: 'tonneau', x: 9, y: 7 }, { meuble: 'lampadaire', x: 14, y: 11 }, { meuble: 'lampadaire', x: 21, y: 11 }],
   };
   const BUISSON = [[3, 14], [4, 14], [5, 14], [6, 14], [7, 14], [8, 14], [9, 14], [10, 14], [11, 14], [12, 14], [16, 14], [17, 14], [18, 14], [19, 14], [20, 14], [21, 14], [22, 14], [23, 14], [24, 14], [25, 14], [26, 14]];
   const jardin = {

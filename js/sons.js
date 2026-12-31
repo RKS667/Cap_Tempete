@@ -8,7 +8,7 @@ var SONS = (function (ORCHESTRE, BRUITAGES, RUMEURS) {
   const PLACE = { victoire: 1.1, defaite: 1, recrue: 0.8, colere: 0.7 }; // sons qui font taire un peu la musique, en s
 
   let ctx = null, sortie = null, sortieMusique = null, sortieAncienne = null, sortieRumeurs = null, alentour = null, lits = [], attente = 0, minuterie = null, air = null, voulu = null, ton = 1, ardeur = 0, geste = false; // ardeur : part de la seconde couche ; geste : le joueur a clique ou tape ; lits : ce que l'on entend du lieu (rumeurs.js), alentour : de quoi le faire entendre
-  let reglages = { muet: false, musique: 0.7, bruits: 1, ancienne: false };
+  let reglages = { muet: false, musique: 0.1, bruits: 0.1, ancienne: false }; // comme OPTIONS_BASE d'ecrans.js
   const orchestre = ORCHESTRE.creer(() => accorder());
 
   /** Arrondit les pics au lieu de les couper net. */

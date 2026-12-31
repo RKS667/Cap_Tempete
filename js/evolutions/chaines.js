@@ -81,7 +81,7 @@ var EVO_CHAINES = {
   katakuri: ['mochi|Le commandant sucré', 'soi|Sans écharpe|technique|Yanagi Mochi|choc|deluge|savon', 'serieux|Combat sérieux|brutal|Estoc de Mogura|lame|marteau|haki', 'homme|Un combat d\'homme|affrontement|Mochi Ginchaku|choc|balaye|haki'],
   bullet: ['soi|L\'héritier du démon', 'colosse|Le monstre d\'acier|geant|Ultimate Faust|choc|marteau|fer'],
   king: ['soi|L\'incendie', 'alber|Alber|feu|Omori Karyudon|feu|deluge:brule|lave'],
-  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace'],
+  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace', 'wano|Une foi que rien n\'ébranle|gardien|Shinsoku Hakujaku|foudre|ruee|foudre'],
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],

@@ -46,13 +46,13 @@ var BOURG_BARATIE = (function (PLUME) {
   // Les ailerons se deplient, et le galion coupe en deux sert de champ de bataille.
   const ailerons = {
     nom: 'Les ailerons de combat', sous: 'Le chef a tout prévu, sauf la vaisselle', taille: [38, 19], graine: 17,
-    traits: [['quai', 0, 8, 10, 5], ['quai', 2, 7, 6, 7], ['quai', 10, 10, 3, 2], ['quai', 13, 8, 9, 6], ['quai', 22, 10, 3, 2], ['quai', 25, 7, 10, 7], ['quai', 4, 14, 1, 2], ['quai', 2, 16, 5, 2], ['boite', 1, 14, 3, 2, '~'], ['boite', 5, 14, 4, 2, '~']],
+    traits: [['quai', 0, 8, 9, 5], ['quai', 0, 7, 8, 1], ['quai', 0, 13, 8, 1], ['quai', 9, 10, 4, 2], ['quai', 13, 9, 9, 4], ['quai', 14, 8, 7, 1], ['quai', 14, 13, 7, 1], ['quai', 22, 10, 3, 2], ['quai', 25, 7, 10, 7], ['quai', 4, 14, 1, 2], ['quai', 2, 16, 5, 2], ['boite', 1, 14, 3, 2, '~'], ['boite', 5, 14, 4, 2, '~']],
     poses: { G: [30, 10], B: [33, 8] }, plus: { G1: { si: [['gin_battu', 'ile:baratie']] } },
     choses: [
       adversaire('hommes', 6, 10, { troupe: ['pirate_recrue', 'hache', 'pirate_tireur'], gagne: ['hommes_battus'], sens: -1, si: ['duel_vu', '!hommes_battus', AVANT] }), { cle: 'homme_b', genre: 'pnj', x: 7, y: 9, sens: -1, si: ['duel_vu', '!hommes_battus', AVANT], scene: 'hommes', gens: 'homme' }, { cle: 'homme_c', genre: 'pnj', x: 7, y: 11, sens: -1, si: ['duel_vu', '!hommes_battus', AVANT], scene: 'hommes', gens: 'homme' },
       adversaire('gin_duel', 18, 11, { troupe: ['gin'], gagne: ['gin_battu'], sens: -1, si: ['duel_vu', '!gin_battu', AVANT] }), { cle: 'patty_aileron', genre: 'pnj', x: 3, y: 8, sens: 1, si: ['duel_vu', AVANT], gens: 'patty' }, { cle: 'sanji_aileron', genre: 'pnj', x: 14, y: 9, sens: 1, si: [PAS_LUI, 'gin_battu', AVANT], gens: 'sanji' },
       chose('galion', 'galion_krieg', 13, 4, 'Regarder le galion', { l: 12, p: 2, plat: true, fige: true, teinte: 1, acces: { dx: 4, dy: 4 } }), barre('filet_krieg', 'grille', 4, 14), coffre('coffre_epave', 3, 16, { sorte: 'quai' })],
-    meubles: [[11, 14, 0], [23, 14, 1], [27, 16, 0], [11, 7, 1]].map(([x, y, teinte]) => ({ meuble: 'epave', x, y, noye: true, ...(teinte ? { teinte } : {}) })),
+    meubles: [{ meuble: 'baratie', x: 0, y: 3, l: 12, p: 4, noye: true }, { meuble: 'ailerons_baratie', x: 0, y: 7, l: 4, plat: true, teinte: 1 }, { meuble: 'ailerons_baratie', x: 13, y: 8, l: 9, plat: true, teinte: 2 }, ...[[11, 14, 0], [23, 14, 1], [27, 16, 0], [11, 7, 1]].map(([x, y, teinte]) => ({ meuble: 'epave', x, y, noye: true, ...(teinte ? { teinte } : {}) }))],
   };
 
   const gens = {
@@ -152,10 +152,10 @@ var BOURG_BARATIE = (function (PLUME) {
   return {
     lieux: { salle, cuisine, cabine, ailerons }, gens, objets, scenes: { ...histoire, ...detours, ...CITRONS.scenes, ...MERS.scenes }, acquis: ['patty_vu', 'tablier', 'plats_pris', ...SERVIS, 'gin_nourri', 'rocher_su', 'lieutenant_battu', 'krieg_vu', 'duel_vu', 'hommes_battus', 'gin_battu'],
     fete: { si: ['ile:baratie'], genre: 'petales' },
-    batiments: [{ cle: 'restaurant', modele: 'baratie', x: 11, y: 5, l: 10, p: 3, porte: 5, dans: 'salle' }],
+    batiments: [{ cle: 'restaurant', modele: 'baratie', x: 10, y: 4, l: 12, p: 4, porte: 6, dans: 'salle' }],
     chemins: [
       { de: 'salle', a: 'cuisine', porte: { x: 8, y: 0, modele: 'porte_battante', invite: 'Entrer en cuisine' }, sortie: { x: 7, y: 8, sens: 'sud' } }, { de: 'salle', a: 'cabine', porte: { x: 15, y: 1, modele: 'escalier_tour', invite: 'Monter chez le chef' }, sortie: { x: 5, y: 7, sens: 'sud' } },
-      { de: 'ile', a: 'ailerons', porte: { x: 27, y: 12, modele: 'portique', sorte: 'fanions', invite: 'Passer sur les ailerons', serrure: ['duel_vu'], ferme: 'Un levier, une rambarde, et de l\'eau derrière. Une pancarte : « Ailerons de combat. À déplier en cas de clients DIFFICILES. »' }, sortie: { x: 0, y: 9, sens: 'ouest', l: 3 } }],
+      { de: 'ile', a: 'ailerons', porte: { x: 26, y: 12, modele: 'portique', sorte: 'fanions', invite: 'Passer sur les ailerons', serrure: ['duel_vu'], ferme: 'Un levier, une rambarde, et de l\'eau derrière. Une pancarte : « Ailerons de combat. À déplier en cas de clients DIFFICILES. »' }, sortie: { x: 0, y: 9, sens: 'ouest', l: 3 } }],
     choses: [
       adversaire('lieutenant', 16, 12, { troupe: ['marine_sabreur', 'marine_recrue', 'marine_recrue'], noms: ['Lieutenant vexé', 'Soldat du lieutenant', 'Soldat du lieutenant'], gagne: ['lieutenant_battu'], sens: -1, si: ['rocher_su', '!krieg_vu', AVANT] }), ...[[17, 11], [17, 13]].map(([x, y], i) => ({ cle: 'soldat_' + i, genre: 'pnj', x, y, sens: -1, si: ['rocher_su', '!lieutenant_battu', '!krieg_vu', AVANT], scene: 'lieutenant', gens: 'soldat' })),
       ...CITRONS.dans('ile'), ...MERS.dans('ile'), chose('affiche', 'panneau', 12, 9, 'Lire l\'affiche'),

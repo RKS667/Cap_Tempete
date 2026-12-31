@@ -1,35 +1,13 @@
 // Reperes des villes d'East Blue, troisieme serie (modeles originaux, d'apres les lieux du manga) : le Baratie.
-var REPERES_BOURGS11 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
+var REPERES_BOURGS11 = (function (T, X, K, B, LOGIS, A, DECOUPE3D, BARATIE3D) {
   'use strict';
 
-  const { bloc, groupe, couleur, lueur, bois, boisSombre } = K, { maille, rond, boule, poser, laiton, fer, corde } = B, { surface } = LOGIS, { tourner, en, tube } = A, { tableau } = MOBILIER;
+  const { bloc, groupe, couleur, lueur, boisSombre } = K, { rond, boule, poser, laiton } = B, { surface } = LOGIS, { tourner, en } = A;
   const penche = (o, x = 0, z = 0) => { o.rotation.x = x; o.rotation.z = z; return o; }, noir = () => couleur('#23242c'), ivoire = () => couleur('#f6eedc'), nappe = () => couleur('#f4f0e4');
   const { oeuf, decoupe } = DECOUPE3D;
   const planches = (cle, r) => surface('planche', r, cle);
 
-  // --- le Baratie -----------------------------------------------------------------------------
-  const ECAILLE = ['#1f5f6a', '#2f808a', '#48a2a4', '#7cc6bc'], ecaille = () => surface('tuiles', ECAILLE, 91), ventre = () => couleur('#f2dfb0'), nageoire = () => couleur('#e07a34');
-  /** La tete du poisson : le restaurant regarde l'est, la gueule ouverte. Cinq cases sur quatre. */
-  function tete_poisson() {
-    const p = ecaille(), v = ventre(), rouge = couleur('#a83a34'), dents = (y, s) => Array.from({ length: 6 }, (_, i) => { const a = -1 + i * 0.4; return penche(rond(s > 0 ? 0.02 : 0.12, s > 0 ? 0.12 : 0.02, 0.32, ivoire(), 1.55 + Math.cos(a) * 0.62, y, Math.sin(a) * 1.2, 6), 0, 0); });
-    const g = groupe(oeuf(1.6, p, [1.2, 1.05, 1.1], -0.5, 1.15, 0), penche(oeuf(1.3, p, [1.3, 0.62, 1.05], 0.95, 1.86, 0), 0, 0.2), penche(oeuf(1.25, v, [1.3, 0.5, 1.04], 0.85, 0.42, 0), 0, -0.14), oeuf(1, rouge, [1.05, 0.62, 1.05], 0.9, 1.14, 0), ...dents(1.34, -1), ...dents(0.74, 1),
-      ...[-1, 1].flatMap((z) => [boule(0.44, ivoire(), 0.35, 2.52, z * 0.82), boule(0.22, noir(), 0.62, 2.62, z * 1), boule(0.07, ivoire(), 0.72, 2.76, z * 1.08), poser(decoupe('ouie', [[0, 0], [-1, 0.5], [-1.15, 0], [-0.9, -0.55]], 0.14, nageoire()), -0.55, 1.1, z * 1.72, z * 0.3)]),
-      poser(decoupe('crete', [[-1.5, 0], [-1.2, 0.85], [-0.75, 0.6], [-0.4, 1.05], [0.05, 0.62], [0.5, 0.75], [0.7, 0]], 0.16, nageoire()), -0.4, 2.7, 0));
-    g.userData = { tourner: (t) => { g.position.y = Math.sin(t * 0.7) * 0.03; } }; return groupe(g);
-  }
-  /** Sa queue, a l'autre bout. Trois cases sur deux. */
-  const queue_poisson = () => { const n = nageoire(), q = groupe(poser(decoupe('queue', [[0.5, 0], [-0.5, 0.35], [-1.5, 1.7], [-1.1, 0.5], [-1.35, -0.2], [-0.4, -0.3]], 0.2, n), 0, 1.3, 0)); const g = groupe(oeuf(1, ecaille(), [1.6, 0.8, 0.9], 0.6, 0.9, 0), q); g.userData = { tourner: (t) => { q.rotation.y = Math.sin(t * 0.9) * 0.16; } }; return g; };
-  const hublot = (x, y, z, r = 0.24) => groupe(en(tourner(rond(r + 0.07, r + 0.07, 0.08, laiton(), 0, 0, 0, 14), Math.PI / 2), x, y, z - 0.02), en(tourner(rond(r, r, 0.1, lueur('#ffd792', 1.2), 0, 0, 0, 14), Math.PI / 2), x, y, z));
-  const store = (l, x, y, z) => groupe(...Array.from({ length: Math.round(l / 0.4) }, (_, i) => penche(bloc(0.4, 0.05, 0.86, couleur(i % 2 ? '#fdf6e4' : '#c8402f'), x - l / 2 + 0.2 + i * 0.4, y, z), 0.36)));
-  /** Le restaurant, sur le dos du poisson : deux etages, des stores, une enseigne, et un toit repare avec trois planches. */
-  function baratie({ l, p, porte }) {
-    const mur = planches(92, ['#a87444', '#c4905a', '#dcae78', '#f0cc9a']), haut = planches(93, ['#e4d4b0', '#efe2c4', '#f8f0da', '#fffaea']), toit = surface('tuiles', ['#7e2f26', '#a8463a', '#cc6852', '#ea9a7e'], 94), L = l - 0.3, P = p - 0.3, z = P / 2, x = porte - l / 2 + 0.5, f = boisSombre();
-    const fenetres = Array.from({ length: l }, (_, i) => i - l / 2 + 0.5).filter((a) => Math.abs(a - x) > 1.1), g = groupe(bloc(L, 0.26, P + 0.1, f), bloc(L, 2, P, mur, 0, 0.2), bloc(L + 0.3, 0.16, P + 0.4, f, 0, 2.16), ...fenetres.map((a) => hublot(a, 1.12, z + 0.02)), bloc(L * 0.72, 1.5, P * 0.78, haut, 0, 2.3), bloc(L * 0.72 + 0.4, 0.14, P * 0.78 + 0.4, f, 0, 3.78), ...[-0.3, -0.18, 0.18, 0.3].map((a) => hublot(a * L, 3, P * 0.39 + 0.02, 0.2)), store(L * 0.34, -L * 0.3, 1.98, z + 0.36), store(L * 0.34, L * 0.3, 1.98, z + 0.36));
-    const pan = (s) => { const q = bloc(L * 0.72 + 0.5, 0.14, P * 0.56, toit); q.rotation.x = s * 0.5; return poser(groupe(q), 0, 4.18, s * P * 0.21); };
-    g.add(pan(1), pan(-1), ...[-0.3, 0, 0.3].map((a, i) => { const q = penche(bloc(1.5, 0.08, 0.24, bois(), 0, 0, 0), 0.5, (i - 1) * 0.4); return poser(groupe(q), L * 0.2 + a * 0.4, 4.22 - i * 0.05, P * 0.24 + a * 0.3); }), bloc(0.5, 1.1, 0.5, surface('brique', ['#6e3a30', '#8c4c3e', '#aa6450', '#c8826a'], 95), -L * 0.28, 3.9, -0.2), bloc(0.62, 0.14, 0.62, f, -L * 0.28, 5, -0.2));
-    g.add(bloc(1.3, 1.6, 0.1, f, x, 0.2, z), ...[-0.29, 0.29].flatMap((a) => [bloc(0.54, 1.46, 0.08, couleur('#2f6a74'), x + a, 0.22, z + 0.05), en(tourner(rond(0.15, 0.15, 0.06, lueur('#ffd792', 1.1), 0, 0, 0, 12), Math.PI / 2), x + a, 1.26, z + 0.09)]), poser(tableau('enseignebaratie', 96, 24, (c) => { c.fillStyle = '#5a2a20'; c.fillRect(0, 0, 96, 24); c.fillStyle = '#8c4632'; c.fillRect(2, 2, 92, 20); c.fillStyle = '#ffe6a8'; c.font = 'bold 17px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BARATIE', 48, 13); }, 3.1, 0.78), x, 2.28, z + 0.32));
-    g.userData.fumee = [-L * 0.28, 5.2, -0.2]; return g;
-  }
+  // --- le Baratie : le navire lui-meme est dans js/hd/baratie3d.js ---------------------------
   /** Une table de la terrasse, nappe blanche. teinte 0 : huitres ; 1 : soupe ; 2 : thon ; 3 : gateau ; 4 : vide. */
   function table_dressee({ teinte = 0 }) {
     const n = nappe(), plat = [
@@ -75,5 +53,5 @@ var REPERES_BOURGS11 = (function (T, X, K, B, LOGIS, A, MOBILIER, DECOUPE3D) {
   /** La barque d'un seul homme : un cercueil, une croix pour mat, deux cierges verts. */
   const barque_cercueil = () => { const n = noir(), g = groupe(en(tourner(decoupe('cercueil', [[-1.5, -0.34], [-0.7, -0.62], [1.5, -0.3], [1.5, 0.3], [-0.7, 0.62], [-1.5, 0.34]], 0.42, n), -Math.PI / 2), 0, 0.21, 0), bloc(2.7, 0.04, 0.06, laiton(), 0, 0.42, 0.42), bloc(0.7, 0.95, 0.6, couleur('#5a2434'), -0.5, 0.42), bloc(0.86, 0.3, 0.7, couleur('#742e40'), -0.4, 0.42), bloc(0.14, 2.7, 0.14, n, -1.1, 0.4), bloc(0.14, 0.14, 1.3, n, -1.1, 2.2), bloc(1.1, 0.14, 0.14, n, -1.1, 2.2), ...[-0.4, 0.4].flatMap((z) => [rond(0.07, 0.07, 0.36, ivoire(), 1.1, 0.42, z * 0.5, 8), boule(0.09, lueur('#7af0a0', 2.4), 1.1, 0.86, z * 0.5)])); g.userData = { tourner: (t) => { g.position.y = Math.sin(t) * 0.03; } }; return groupe(g); };
 
-  return { porte_battante, bottes_rouges, tete_poisson, queue_poisson, baratie, table_dressee, passe_plat, citron, bocal_poisson, vivier, galion_krieg, epave, barque_cercueil };
-})(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, MOBILIER, DECOUPE3D);
+  return { ...BARATIE3D, porte_battante, bottes_rouges, table_dressee, passe_plat, citron, bocal_poisson, vivier, galion_krieg, epave, barque_cercueil };
+})(THREE, TEXTURES, KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D, BARATIE3D);

@@ -105,5 +105,6 @@ var GENS_SOMMETS2 = {
   oden: "La cicatrice de Kaido=>grand24 atk13 | Commandant chez Barbe Blanche=aura15 1p26 / Une heure dans l'huile=sur44 pv14 def14 | Ouvrir les frontières de Wano=2p36 atk12 vit8",
   john: "Le bracelet qui était une carte=ecl32 vit7 | Une main de métal=1p28 def11 / La mutinerie de trop=>entoure17 def13 pv10 | L'or de toute une île=2p30 atk11 vol11",
   joyboy: "Le trésor de Laugh Tale=elan3 atk13 | Emet se souvient=1p34 def14 / L'homme le plus haï du monde=sur54 pv13 atk9 | L'aube qu'il avait promise=2p35 aura12 vit8",
+  momonosuke: "La voix de Zunesha=2p21 aura9 | Leçons de sabre avec Yamato=atk10 vit6 / L'amiral reparti bredouille=>superieur19 def11 atk7 | Le journal de son père=sur35 aura8 pv8",
 };
 if (typeof module !== 'undefined') module.exports = GENS_SOMMETS2;

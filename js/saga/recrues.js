@@ -9,6 +9,7 @@ var RECRUES = (function (D) {
 
   // zone, ou : sa place. niveau : celui qu'il a au moins, en duel comme a bord. duel : sa marque de champion (voir dons.js) ; sans elle, il suffit de lui parler.
   // dit : ce qu'il propose. apres : ses mots une fois battu. ou_est : ou le trouver. attend : ce qu'il faut de plus que la fin de l'histoire, dit en clair ; si : la meme chose, en conditions.
+  // tenue : l'image qu'il a a ce moment de son histoire, si ce n'est pas celle de ses debuts.
   // remplace : l'habitant de l'ile qu'il est deja, et qui lui cede la place.
   // Les Legendes et les Souverains ne montent plus a bord en parlant : on les croise, on les defie, ils laissent quelque chose et restent chez eux. Seule la taverne les amene.
   // Mihawk fait exception : c'est dans l'histoire. rencontre : la meme chose pour quelqu'un qui n'est plus de ce temps.
@@ -327,8 +328,11 @@ var RECRUES = (function (D) {
         apres: ['Ah, ça fait du bien. (Elle rit. Ses hommes n\'avaient pas entendu ça depuis longtemps.) Il est temps que je change d\'air.', 'Je ne deviens pas pirate. Je t\'escorte. De très près. Longtemps. Et si on m\'écrit, je suis en patrouille.'] },
     ],
     forge: [ // Onigashima : Yamato voulait voir la mer, et reste garder Wano, comme dans le manga. Les autres cuvent la fin de la fete, et ne sont pas de bonne humeur.
-      { id: 'yamato', zone: 'ile', ou: [30, 21], sens: 1, niveau: 28, ou_est: 'Yamato regarde la mer, près du rivage, avec un sac sur le dos.',
+      { id: 'yamato', tenue: 'yamato_wano', zone: 'ile', ou: [30, 21], sens: 1, niveau: 28, ou_est: 'Yamato regarde la mer, près du rivage, avec un sac sur le dos.',
         dit: [{ si: ['chef:yamato'], texte: 'Tiens. Tu as ma massue. Tu as mes cornes. (Un long silence.) Tu es parti plus tôt que moi, c\'est ça ? ... Alors c\'était possible. Tout ce temps, c\'était possible.' }, { si: ['chef:joyboy'], texte: 'C\'est écrit LÀ ! (Yamato feuillette le journal d\'Oden, très vite.) « Joy Boy reviendra. » Avec un dessin raté ! (Un regard pour toi, un regard pour le dessin.) ... Il est ressemblant !' }, { si: ['!chef:yamato', '!chef:joyboy'], texte: 'Oden, avant de partir, a fait tout le tour de Wano à pied. J\'ai voulu faire pareil. J\'ai couru. Deux fois. Il était encore tôt.' }, 'J\'avais fait mon sac : onze boules de riz. Il en reste six. Mais la porte du pays est ouverte. Il faut quelqu\'un devant. Ce sera moi. Va voir la mer pour deux, et dis-moi si elle pique les yeux.'] },
+      { id: 'momonosuke', zone: 'ile', ou: [25, 27], sens: -1, niveau: 28, duel: 'c_cuirasse', remplace: 'momo_quai', ou_est: 'Momonosuke s\'entraîne près des bateaux, avec son sabre de bois.',
+        dit: [{ si: ['chef:momonosuke'], texte: 'Encore MOI ! (Il se met dos à dos avec toi, pour mesurer.) Pareil. Au cheveu près. ... Et toi, tu es déjà en mer. Alors on a le DROIT !' }, { si: ['!chef:momonosuke'], texte: 'J\'ai promis d\'ouvrir les portes de Wano. Mais ouvrir sur QUOI ? Père a vu toute la mer. Moi, j\'ai vu l\'intérieur d\'un tonneau, et le dos d\'un éléphant.' }, 'Kin\'emon tient le château. Yamato tient la porte. J\'ai demandé au shogun la permission de partir. C\'est moi. J\'ai dit oui. Mais je veux la MÉRITER. En garde ! Et ne fais pas semblant de perdre !'],
+        apres: ['Aïe ! ... J\'ai tenu ! Tu as vu ? J\'ai fermé les yeux, mais j\'ai TENU ! (Il s\'essuie le nez dans sa manche rose.)', 'Je veux voir ce que Père a vu. Après, je rentre, et j\'ouvre les portes. ... Dis. Il y a une cabine en bas, sur ton navire ? Tout en BAS ?'] },
       { id: 'ulti', zone: 'fete', ou: [20, 14], sens: 1, niveau: 27, duel: 'c_enrage', ou_est: 'Ulti cherche quelqu\'un à frapper, dans la grande salle.',
         dit: [{ si: ['chef:ulti'], texte: 'QUOI ? Quelqu\'un avec MA tête ? (Elle se cogne le front contre le tien. Ça fait un bruit de cloche.) ... Elle est dure. Elle est VRAIMENT dure. Je t\'aime bien.' }, { si: ['chef:kaido'], texte: 'Monsieur KAIDO ? (Elle regarde le trou dans le plafond. Elle te regarde.) On vous a vu TOMBER ! Et vous êtes là, et vous n\'avez même pas BU ? ... Vous n\'êtes pas monsieur Kaido. Vous êtes MIEUX.' }, { si: ['!chef:ulti', '!chef:kaido'], texte: 'Qui a éteint la MUSIQUE ? Qui a cassé la SCÈNE ? Qui a fait tomber monsieur KAIDO ? (Elle te regarde.) Oh. C\'est TOI. Oh, je suis CONTENTE que ce soit toi.' }, 'Je dis que je suis la plus forte des Tobi Roppo. Quelqu\'un dit le contraire ? Quelqu\'un dit le CONTRAIRE ? Baisse la tête, qu\'on voie ça !'],
         apres: ['Aïe. AÏE. ... Tu as une plus grosse tête que moi. Personne n\'a une plus grosse tête que MOI. (Elle renifle.) Tu donnes à manger, au moins ?', 'Où que j\'aille, mon petit frère vient aussi. Il ne le sait pas encore. Il ne le sait jamais.'] },
@@ -583,7 +587,7 @@ var RECRUES = (function (D) {
     const l = LISTE[ile]; if (!l) return I; const rang = I.quetes.findIndex((q) => q.genre === 'principale') + 1;
     return {
       ...I, zones: Object.fromEntries(Object.entries(I.zones).map(([cle, z]) => [cle, garnir(z, cle, ile, l)])),
-      gens: { ...I.gens, ...Object.fromEntries(l.map((r) => [lui(r.id), { nom: nomDe(r.id), id: r.id }])) },
+      gens: { ...I.gens, ...Object.fromEntries(l.map((r) => [lui(r.id), { nom: nomDe(r.id), id: r.tenue || r.id }])) },
       scenes: { ...I.scenes, ...Object.fromEntries(l.flatMap((r) => [[lui(r.id), paroles(r)], [paquet(r.id), colis(r.id)]])) },
       quetes: [...I.quetes.slice(0, rang), ...(l.every((r) => r.attend || deRencontre(r)) ? [] : [quete(ile, l)]), ...I.quetes.slice(rang)], // tous attendent autre chose : la carte suffit a le dire
     };

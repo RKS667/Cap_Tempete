@@ -27,7 +27,7 @@ var STATURES = (function (CORPS, CARRURES) {
   const COMME = {
     marine_recrue: 'prince', marine_sabreur: 'prince', pirate_recrue: 'prince', pirate_tireur: 'prince', hache: 'smoker', arbalete: 'prince',
     domino: 'hina', zephyr: 'akainu', ain: 'nami', doll: 'hina', thatch: 'marco', rakuyo: 'squard', curiel: 'squard', whitey_bay: 'hina', tesoro: 'aokiji', baccarat: 'robin', amande: 'brulee', ginny: 'nami',
-    gaban: 'marco', bullet: 'jinbe', shiki: 'roger', xebec: 'teach', john: 'beckman', joyboy: 'luffy', hongo: 'yasopp', gab_snake: 'beckman', bonk_monster: 'lucky_roux', vegapunk: 'nami', saturn: 'king', ju_peter: 'king', warcury: 'king', nusjuro: 'king',
+    momonosuke: 'kinemon', gaban: 'marco', bullet: 'jinbe', shiki: 'roger', xebec: 'teach', john: 'beckman', joyboy: 'luffy', hongo: 'yasopp', gab_snake: 'beckman', bonk_monster: 'lucky_roux', vegapunk: 'nami', saturn: 'king', ju_peter: 'king', warcury: 'king', nusjuro: 'king',
     garling: 'mihawk', shamrock: 'shanks', gunko: 'nami', killingham: 'king', sommers: 'smoker', imu: 'hancock', ripley: 'saul', indigo: 'usopp', saga: 'zoro', adio: 'smoker', loki: 'oars', harald: 'oars',
   };
   /** Une evolution qui change vraiment de taille, en centimetres. */
