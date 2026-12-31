@@ -29,9 +29,9 @@ var PUISSANCE = (function () {
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,
-    shanks: 1.33, garp: 1.2, kaido: 1.1, oden: 1.25, teach: 0.96, harald: 1.07,
+    shanks: 1.33, garp: 1.2, kaido: 1.1, oden: 1.19, teach: 0.96, harald: 1.07,
     barbe_blanche: 1.08, xebec: 1.03,
-    roger: 1.24, imu: 1.18, joyboy: 1.51,
+    roger: 1.24, imu: 1.18, joyboy: 1.208,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PUISSANCE;

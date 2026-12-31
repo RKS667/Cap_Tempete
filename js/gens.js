@@ -45,7 +45,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     aura: (e) => ['tour', 2, 0.85, 4, { etat: e }, `Écrase les ennemis à 2 cases${et(e)}.`],
     // Sans degats, sur les deux camps : les siens et lui y gagnent de l'attaque, les autres en perdent. Voir pactiser, regles.js.
     pacte: (e) => ['tour', 4, 0, 3, { etat: e, pacte: 0.05, mixte: true, rond: true }, `Sans dégâts, dans un cercle de 4 cases. Les alliés et lui : +5 % d'attaque. Les ennemis : −5 %, et ils sont affaiblis. Dure tout le combat et s'ajoute, jusqu'à 15 %.`],
-    aspire: (e) => ['tour', 2, 1.15, 5, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
+    aspire: (e) => ['tour', 2, 1.15, 4, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
     zone: (e) => (e === 'sonne' ? ['zone', 3, 0.95, 4, { etat: e }, 'Touche une croix de 5 cases et peut sonner.'] : ['zone', e ? 3 : 4, 1.05, 3, avec(e), `Touche une croix de 5 cases${et(e)}.`]),
     deluge: (e) => ['zone', 4, 1.35, 5, avec(e), `S'abat sur une croix de 5 cases${et(e)}.`],
     charge: () => ['charge', 4, 1.3, 2, { pousse: 1 }, 'Fonce en ligne droite et bouscule la cible.'],

@@ -16,10 +16,10 @@ button.wanted { cursor: pointer; transition: transform .14s ease-out; } button.w
 .wanted[data-cadre="roi"] { --bord: #ffce4a; --bord2: #8a5a10; --clou: #4fe0ff; }
 .wanted:is([data-cadre="commandant"], [data-cadre="empereur"], [data-cadre="roi"]) { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--bord) 70%, transparent)); }
 .avis-titre { font-size: 2.35em; line-height: 1; letter-spacing: .16em; margin-right: -.16em; }
-.avis-photo { --fond: #b9a27a; position: relative; display: grid; place-items: end center; width: 11.7em; height: 9.7em; margin-top: .3em; overflow: hidden; background: radial-gradient(ellipse 62% 78% at 50% 74%, color-mix(in srgb, var(--fond) 45%, #fff), color-mix(in srgb, var(--fond) 80%, #6a5a50) 60%, color-mix(in srgb, var(--fond) 46%, #2c1c18)); box-shadow: 0 0 0 .2em #3a2012; }
+.avis-photo { --fond: #b9a27a; position: relative; isolation: isolate; display: grid; place-items: end center; width: 11.7em; height: 9.7em; margin-top: .3em; overflow: hidden; background: radial-gradient(ellipse 62% 78% at 50% 74%, color-mix(in srgb, var(--fond) 45%, #fff), color-mix(in srgb, var(--fond) 80%, #6a5a50) 60%, color-mix(in srgb, var(--fond) 46%, #2c1c18)); box-shadow: 0 0 0 .2em #3a2012; }
 .avis-photo[data-rang="pirate"] { --fond: #7fa3c8; } .avis-photo[data-rang="supernova"] { --fond: #f0903e; } .avis-photo[data-rang="corsaire"] { --fond: #4aa8e0; } .avis-photo[data-rang="commandant"] { --fond: #9a7cf0; } .avis-photo[data-rang="empereur"] { --fond: #e8505a; } .avis-photo[data-rang="roi"] { --fond: #ffcc3a; }
 .avis-inconnu { align-self: center; font: 400 5em/1 var(--titre); color: rgba(58, 32, 18, .5); }
-.wanted .avis-rang { position: absolute; right: .15em; top: 10.1em; width: 4.2em; height: 4.2em; filter: drop-shadow(0 .2em 0 rgba(36, 19, 12, .55)); }
+.wanted .avis-rang { position: absolute; z-index: 5; right: .15em; top: 10.1em; width: 4.2em; height: 4.2em; filter: drop-shadow(0 .2em 0 rgba(36, 19, 12, .55)); }
 .avis-nom { max-width: 100%; margin-top: .42em; font-size: 1.62em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .avis-nom.long { font-size: 1.2em; margin-top: .7em; }
 .avis-surnom { max-width: 100%; margin-top: .3em; font: italic 700 .95em/1.1 var(--texte); white-space: nowrap; color: #6b2a16; }

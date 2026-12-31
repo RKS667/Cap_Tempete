@@ -1241,7 +1241,7 @@ var GENS = (function (paquets, arbres, LIENS, LEGENDES, SOMMETS) {
     aura: (e) => ['tour', 2, 0.85, 4, { etat: e }, `Écrase les ennemis à 2 cases${et(e)}.`],
     // Sans degats, sur les deux camps : les siens et lui y gagnent de l'attaque, les autres en perdent. Voir pactiser, regles.js.
     pacte: (e) => ['tour', 4, 0, 3, { etat: e, pacte: 0.05, mixte: true, rond: true }, `Sans dégâts, dans un cercle de 4 cases. Les alliés et lui : +5 % d'attaque. Les ennemis : −5 %, et ils sont affaiblis. Dure tout le combat et s'ajoute, jusqu'à 15 %.`],
-    aspire: (e) => ['tour', 2, 1.15, 5, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
+    aspire: (e) => ['tour', 2, 1.15, 4, { attire: 2, etat: e }, `Attire jusqu'à lui les ennemis à 2 cases${et(e)}.`],
     zone: (e) => (e === 'sonne' ? ['zone', 3, 0.95, 4, { etat: e }, 'Touche une croix de 5 cases et peut sonner.'] : ['zone', e ? 3 : 4, 1.05, 3, avec(e), `Touche une croix de 5 cases${et(e)}.`]),
     deluge: (e) => ['zone', 4, 1.35, 5, avec(e), `S'abat sur une croix de 5 cases${et(e)}.`],
     charge: () => ['charge', 4, 1.3, 2, { pousse: 1 }, 'Fonce en ligne droite et bouscule la cible.'],
@@ -1883,7 +1883,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
     law: [
       // secours : en frappant, rend `soin` aux n allies les plus blesses, ou qu'ils soient ; il peut aussi viser l'un d'eux, sans frapper
       { ...simple('Amputate', 'lame', 'Une coupe nette, et sa Room recoud les siens : 15 % des PV aux deux alliés les plus blessés, où qu\'ils soient. Il peut aussi viser un allié, sans frapper. Ne rapporte pas d\'élan.'), secours: 2, soin: 0.15, sansElan: true },
-      tech('Shambles', 'lame', 'permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'),
+      tech('Shambles', 'lame', 'permute', 4, 0.9, 2, { recoud: 0.07 }, 'Échange de place. Blesse un ennemi, ou rend 7 % de ses PV à un allié.'), // recoud : la part de ses PV que retrouve un allie dont il prend la place
       tech('Gamma Knife', 'lame', 'cible', 1, 1.6, 3, { etat: 'saigne' }, 'Atteint l\'intérieur : la plaie met du temps à se fermer.')],
     mihawk: [
       simple('Taille de Yoru', 'lame', 'Un seul geste, sans effort.'),
@@ -2197,10 +2197,10 @@ if (typeof module !== 'undefined') module.exports = BONUS;
 // sacre : celui-la ne vient qu'avec le rang de Souverain, voir EVOLUTIONS.sacre. Pour qui avait deja un pouvoir, il le remplace : « <id>_sacre », et plus dit en quelques mots ce qui change.
 // texte : ce que lit le joueur ; il doit dire exactement ce que fait le code a cote.
 // Chaque reaction est une fonction pure (e, u, x, O) => e : u porte le pouvoir, x dit ce qui vient d'arriver, O sont les outils de regles.js.
-//   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant).
-//   riposte : un adversaire (x.a) vient de finir une attaque qui a blesse les siens, de x.total en tout.
+//   manche : une manche commence. tour : son tour commence. annonce : un adversaire (x.par) prepare un coup. apres : il vient d'agir (x.cle, x.touches, x.ko, x.avant ; x.quart : son coup a fait passer un ennemi seul sous un quart de ses PV de plus).
+//   riposte : un adversaire (x.a) vient de finir une attaque (x.cle) qui a blesse les siens, de x.total en tout.
 //   touche : il vient d'etre frappe par x.a. allieTouche : un des siens, ou lui (x.c), vient d'etre frappe. allieFrappe : un autre des siens vient de blesser x.c.
-//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
+//   inflige, subit : ce qui multiplie ses degats contre x.c, ou ceux qu'il recoit. efface : ce qu'il laisse d'une technique ennemie contre l'un des siens, une fois par manche. plafond, partage, sauve, relance, tient, noeud : lus un par un dans regles.js.
 // compte : { nom, sur }, pour un pouvoir qui se charge coup apres coup dans u.memo.charge : le combat l'affiche. son : ce qu'on entend quand il agit, a la place du cristal.
 // u.memo : ce qu'il retient d'un moment a l'autre du combat. u.fleche : l'uid de celle qui a pose une fleche sur lui, voir gunko.
 var POUVOIRS = (function () {
@@ -2222,13 +2222,21 @@ var POUVOIRS = (function () {
   const uneFois = (e, u) => u.memo.manche !== e.manche;
   const galop = (u, O) => Boolean(u.memo.depart) && O.distance(u, u.memo.depart) >= 3;
 
+  // Un pouvoir doit servir dans tous les modes : pas de coups prepares en duel, et un seul ennemi contre les grands chefs. D'ou, pour certains, une seconde facon d'agir.
+  const SIMPLES = ['attaque', 'bousculer'], REGARD = { part: 0.5, prepares: 3 }; // le regard de Shanks : ce qu'il laisse d'une technique, et toutes les combien de manches il annule un coup prepare
+  const SEUL = { fil: 0.4, morsure: 0.3 }; // contre un ennemi seul : la part de sa force dont il se frappe lui-meme (Doflamingo), et la part du coup dont il est mordu a nouveau (Shamrock)
   const COLERE = { tous: 2, part: 0.3 }; // la foudre de Loki sacre : tous les combien de coups, et quelle part du dernier. A 0,4 il depasse Luffy sacre
   const RENVOI = 0.3; // ce que Gunko renvoie a un ennemi seul, en part du coup qu'il vient de lui porter
+  /** La sentence de Garling : quand un ennemi vient de tomber, ou qu'un ennemi seul vient de perdre un quart de ses PV. */
+  const condamner = (e, u, { ko, quart }, O) => (ko || quart ? adverses(e, u, O).reduce((s, c) => O.poser(O.poser(s, u, c.uid, 'affaibli'), u, c.uid, 'brise'), O.montrer(e, u)) : e);
+  const LECTURE = 1.4; // ce que Katakuri gagne sur un ennemi dont il a lu le coup
   const TEMPETE = 0.05; // la part de ses PV que la tempete de Dragon enleve a ceux qu'elle repousse
   const TOUS = {
     // --- legendes
-    katakuri: { nom: 'L\'avenir d\'avance', texte: 'Quand un ennemi prépare un coup, il devient Insaisissable. +40 % de dégâts sur un ennemi qui prépare un coup.',
-      annonce: (e, u, x, O) => O.montrer(O.poser(e, u, u.uid, 'esquive'), u), inflige: (e, u, { c }) => (c.annonce ? 1.4 : 1) },
+    katakuri: { nom: 'L\'avenir d\'avance', texte: 'Une manche sur deux, il lit une technique qui frappe les siens : il devient Insaisissable, et fait +40 % à cet ennemi au coup suivant. Il lit toujours un coup préparé.',
+      annonce: (e, u, x, O) => O.montrer(O.poser(e, u, u.uid, 'esquive'), u), inflige: (e, u, { c }) => (c.annonce || (u.memo.lus || []).includes(c.uid) ? LECTURE : 1),
+      riposte: (e, u, { a, cle }, O) => (SIMPLES.includes(cle) || e.manche < (u.memo.lit || 0) || !enVie(e, a.uid, O) ? e : O.poser(O.montrer(retenir(e, u, { lit: e.manche + 2, lus: [...new Set([...(u.memo.lus || []), a.uid])] }, O), u), u, u.uid, 'esquive')),
+      apres: (e, u, { touches }, O) => (touches.some((uid) => (u.memo.lus || []).includes(uid)) ? retenir(e, u, { lus: u.memo.lus.filter((uid) => !touches.includes(uid)) }, O) : e) },
     kuma: { nom: 'Coussinets', texte: 'Une fois par manche, il renvoie ce qui le touche : il récupère le tiers du coup et repousse de 2 cases celui qui l\'a donné.',
       touche: (e, u, { a, montant }, O) => (uneFois(e, u) ? O.pousser(O.soigner(O.montrer(retenir(e, u, { manche: e.manche }, O), u), u, u.uid, montant / 3), u, a.uid, 2) : e) },
     dragon: { nom: 'Vent de la révolution', texte: 'À chaque manche, le vent emporte un malus de chaque allié et repousse d\'une case l\'ennemi le plus proche.',
@@ -2251,8 +2259,9 @@ var POUVOIRS = (function () {
       manche: (e, u, x, O) => { const c = adverses(e, u, O).sort(parDistance(u, O))[0]; return O.poser(O.infliger(O.montrer(e, u), u, c.uid, O.estimer(e, u, c, 'attaque').montant * 0.5, true), u, c.uid, 'ralenti'); } },
     zephyr: { nom: 'Granit marin', texte: 'Ses coups Affaiblissent les mangeurs de fruit du démon, et brisent la défense des autres.',
       apres: (e, u, { touches }, O) => { const l = touches.filter((uid) => enVie(e, uid, O)); return l.length ? l.reduce((s, uid) => O.poser(s, u, uid, O.unite(s, uid).fruit ? 'affaibli' : 'brise'), O.montrer(e, u)) : e; } },
-    doflamingo: { nom: 'Marionnettes', texte: 'Après une technique, l\'ennemi touché frappe malgré lui le plus proche des siens, à 3 cases ou moins, à 80 % de sa force.',
-      apres: (e, u, { touches, cle }, O) => { if (cle === 'attaque') return e; const paires = touches.map((uid) => enVie(e, uid, O)).filter(Boolean).flatMap((c) => siens(e, c, O).filter((v) => O.distance(c, v) <= 3).sort(parDistance(c, O)).slice(0, 1).map((v) => [c, v])); if (!paires.length) return e; const [c, v] = paires[0]; return O.infliger(O.montrer(e, u), u, v.uid, O.estimer(e, c, v, 'attaque').montant * 0.8); } },
+    doflamingo: { nom: 'Marionnettes', texte: 'Après une technique, l\'ennemi touché frappe malgré lui le plus proche des siens, à 3 cases ou moins, à 80 % de sa force. Seul, il se frappe lui-même, à 40 %.',
+      apres: (e, u, { touches, cle }, O) => { if (cle === 'attaque') return e; const seul = touches.map((uid) => enVie(e, uid, O)).find((c) => c && !siens(e, c, O).length); if (seul) return O.infliger(O.montrer(e, u), u, seul.uid, O.estimer(e, seul, seul, 'attaque').montant * SEUL.fil);
+        const paires = touches.map((uid) => enVie(e, uid, O)).filter(Boolean).flatMap((c) => siens(e, c, O).filter((v) => O.distance(c, v) <= 3).sort(parDistance(c, O)).slice(0, 1).map((v) => [c, v])); if (!paires.length) return e; const [c, v] = paires[0]; return O.infliger(O.montrer(e, u), u, v.uid, O.estimer(e, c, v, 'attaque').montant * 0.8); } },
     vegapunk: { nom: 'Les six satellites', texte: 'À chaque manche, un satellite se branche sur l\'allié le plus blessé, lui compris : il récupère 5 % de ses PV et perd un malus.',
       manche: (e, u, x, O) => { const c = O.vivants(e, u.camp).filter((v) => v.pv < v.pvMax || O.malade(v)).sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]; return c ? O.soigner(O.oterMalus(O.montrer(e, u), c.uid), u, c.uid, assise(c) * 0.05) : e; } },
     gaban: { nom: 'Prendre en tenaille', texte: '+40 % de dégâts sur un ennemi qu\'un autre des tiens tient déjà au contact.',
@@ -2276,10 +2285,10 @@ var POUVOIRS = (function () {
     nusjuro: { nom: 'Le galop du squelette', texte: 'S\'il a parcouru 3 cases ou plus avant de frapper : +30 % de dégâts, et la cible est Ralentie.',
       tour: (e, u, x, O) => retenir(e, u, { depart: { x: u.x, y: u.y } }, O), inflige: (e, u, x, O) => (galop(u, O) ? 1.3 : 1),
       apres: (e, u, { touches }, O) => { const l = galop(u, O) ? touches.filter((uid) => enVie(e, uid, O)) : []; return l.length ? l.reduce((s, uid) => O.poser(s, u, uid, 'ralenti'), O.montrer(e, u)) : e; } },
-    garling: { nom: 'Sentence publique', texte: 'À chaque K.O. de sa main, tous les ennemis encore debout deviennent Affaiblis, défense brisée.',
-      apres: (e, u, { ko }, O) => (ko ? adverses(e, u, O).reduce((s, c) => O.poser(O.poser(s, u, c.uid, 'affaibli'), u, c.uid, 'brise'), O.montrer(e, u)) : e) },
-    shamrock: { nom: 'Trois têtes', texte: 'Chacune de ses attaques mord aussi les deux ennemis les plus proches, à 3 cases ou moins, pour 40 % des dégâts.',
-      apres: (e, u, { touches, montant }, O) => { if (!montant) return e; const l = adverses(e, u, O).filter((c) => !touches.includes(c.uid) && O.distance(u, c) <= 3).sort(parDistance(u, O)).slice(0, 2); return l.length ? l.reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.4), O.montrer(e, u)) : e; } },
+    garling: { nom: 'Sentence publique', texte: 'Dès que les siens ou lui mettent un ennemi K.O., tous les autres deviennent Affaiblis, défense brisée. Un ennemi seul le devient à chaque quart de ses PV perdu.',
+      apres: (e, u, x, O) => condamner(e, u, x, O), allieFrappe: (e, u, x, O) => condamner(e, u, x, O) },
+    shamrock: { nom: 'Trois têtes', texte: 'Chacune de ses attaques mord aussi les deux ennemis les plus proches, à 3 cases ou moins, pour 40 % des dégâts. Un ennemi seul est mordu à nouveau, pour 30 %.',
+      apres: (e, u, { touches, montant }, O) => { if (!montant) return e; const seul = enVie(e, touches[0], O); if (seul && !siens(e, seul, O).length) return O.infliger(O.montrer(e, u), u, seul.uid, montant * SEUL.morsure); const l = adverses(e, u, O).filter((c) => !touches.includes(c.uid) && O.distance(u, c) <= 3).sort(parDistance(u, O)).slice(0, 2); return l.length ? l.reduce((s, c) => O.infliger(s, u, c.uid, montant * 0.4), O.montrer(e, u)) : e; } },
 
     john: { nom: 'Tout l\'or vient à lui', texte: 'À chaque manche, il attire d\'une case les deux ennemis les plus proches et leur prend leurs bonus. Chacun qui finit à son contact : +6 % de dégâts, jusqu\'à +30 %.', compte: { nom: 'Butin', sur: 5 },
       manche: (e, u, x, O) => {
@@ -2298,12 +2307,13 @@ var POUVOIRS = (function () {
       apres: (e, u, { touches }, O) => {
         const c = touches.includes(u.memo.sur) ? u.memo.sur : touches[0]; if (!c) return e; const serie = c === u.memo.sur ? u.memo.serie + 1 : 1, vus = u.memo.vus || [], f = retenir(e, u, { sur: c, serie }, O);
         return serie >= 3 && !vus.includes(c) && enVie(f, c, O) ? O.poser(O.montrer(retenir(f, u, { vus: [...vus, c] }, O), u), u, c, 'sonne') : f; } },
-    shanks: { nom: 'Il efface l\'avenir', texte: 'Une fois toutes les 3 manches, il brise d\'un regard le coup que prépare un ennemi, qui devient Affaibli.',
-      annonce: (e, u, { par }, O) => (e.manche >= (u.memo.pret || 0) ? O.poser(O.maj(O.montrer(retenir(e, u, { pret: e.manche + 3 }, O), u), par, { annonce: null }), u, par, 'affaibli') : e) },
+    shanks: { nom: 'Il efface l\'avenir', texte: 'Une fois par manche, il brise une technique qui frappe les siens : moitié moins de dégâts, et l\'ennemi devient Affaibli. Toutes les 3 manches, il annule un coup préparé.', efface: REGARD.part,
+      annonce: (e, u, { par }, O) => (e.manche >= (u.memo.pret || 0) ? O.poser(O.maj(O.montrer(retenir(e, u, { pret: e.manche + REGARD.prepares }, O), u), par, { annonce: null }), u, par, 'affaibli') : e),
+      riposte: (e, u, { a, cle }, O) => (uneFois(e, u) && !SIMPLES.includes(cle) ? O.poser(O.montrer(retenir(e, u, { manche: e.manche }, O), u), u, a.uid, 'affaibli') : e) },
     barbe_blanche: { nom: 'On ne touche pas à ses fils', texte: 'Une fois par combat, un allié qui allait tomber reste debout avec 30 % de ses PV. Barbe Blanche y laisse 10 % des siens.', sauve: { part: 0.3, prix: 0.1 } },
     big_mom: { nom: 'Des années de vie', texte: 'Au début de son tour, elle aspire la vie de chaque ennemi qui a un malus : une demi-attaque simple, rendue en PV.',
       tour: (e, u, x, O) => { const l = adverses(e, u, O).filter((c) => O.malade(c)); return l.length ? l.reduce((s, c) => { const pris = O.estimer(e, u, c, 'attaque').montant * 0.5; return O.soigner(O.infliger(s, u, c.uid, pris, true), u, u.uid, pris); }, O.montrer(e, u)) : e; } },
-    roger: { nom: 'Son équipage d\'abord', texte: 'Une fois par manche, l\'un des siens, lui compris, qui met un ennemi K.O. rejoue aussitôt.', relance: true },
+    roger: { nom: 'Son équipage d\'abord', texte: 'Une fois par manche, l\'un des siens, lui compris, qui met un ennemi K.O. rejoue aussitôt. Contre un ennemi seul, chaque quart de ses PV perdu compte aussi.', relance: true },
     kaido: { nom: 'Forme hybride', texte: 'Une fois par combat, sous la moitié de ses PV : il en récupère 15 %, puis +20 % de dégâts et 15 % de dégâts reçus en moins jusqu\'au bout.',
       touche: (e, u, x, O) => (u.pv < u.pvMax * 0.5 && !u.memo.hybride ? O.soigner(O.montrer(retenir(e, u, { hybride: true }, O), u), u, u.uid, assise(u) * 0.15) : e), inflige: (e, u) => (u.memo.hybride ? 1.2 : 1), subit: (e, u) => (u.memo.hybride ? 0.85 : 1) },
     teach: { nom: 'Les ténèbres annulent tout', texte: 'Le premier ennemi touché à chaque manche perd ses bonus et ses techniques jusqu\'à la fin de son prochain tour. +25 % sur les mangeurs de fruit.',
@@ -2317,8 +2327,8 @@ var POUVOIRS = (function () {
     harald: { nom: 'Le bouclier d\'Elbaf', texte: 'Quand un allié à 2 cases ou moins de lui est frappé, il prend 40 % du coup à sa place, et n\'en sent que la moitié.', partage: { part: 0.4, sent: 0.5 } },
 
     // tient : le coup de trop le laisse a 1 PV, et rien ne l'abat jusqu'a la fin de la n-ieme manche apres celle-la ; une fois par combat, voir tenirBon dans regles.js
-    oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +35 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
-      inflige: (e, u, { c }) => (c.pv > u.pv ? 1.35 : 1) },
+    oden: { nom: 'Né pour bouillir', texte: 'Une fois par combat, le coup de trop le laisse à 1 PV, et rien ne l\'abat avant la fin de la manche suivante. +25 % de dégâts sur un ennemi qui a plus de PV que lui.', tient: 1,
+      inflige: (e, u, { c }) => (c.pv > u.pv ? 1.25 : 1) },
     joyboy: { nom: 'Tambours de la libération', texte: 'À chaque manche, +6 % de dégâts, jusqu\'à +30 %. Une fois par combat, lui ou un allié garde 1 PV au lieu de tomber : tous les ennemis sont Sonnés et perdent leurs bonus.', compte: { nom: 'Tambours', sur: 5 }, son: 'coeur', noeud: true,
       manche: (e, u, x, O) => ((u.memo.charge || 0) < 5 ? retenir(O.montrer(e, u), u, { charge: (u.memo.charge || 0) + 1 }, O) : e), inflige: (e, u) => 1 + 0.06 * (u.memo.charge || 0) },
 
@@ -2337,7 +2347,7 @@ var POUVOIRS = (function () {
   const CLE = 'pouvoir', cleDe = (id, sacre) => (celui(id, sacre) ? `${celui(id, sacre)}:${CLE}` : null), lire = (cle) => { const [id, mot] = String(cle).split(':'); return mot === CLE ? TOUS[id] || null : null; };
   /** Le pouvoir que donnent ces cles de dons : sa cle dans TOUS, ou null. */
   const parmi = (cles) => { const cle = (cles || []).find((c) => lire(c)); return cle ? cle.split(':')[0] : null; };
-  return { TOUS: Object.freeze(TOUS), assise, de, cleDe, lire, parmi };
+  return { TOUS: Object.freeze(TOUS), REGARD, uneFois, assise, de, cleDe, lire, parmi };
 })();
 if (typeof module !== 'undefined') module.exports = POUVOIRS;
 
@@ -4838,9 +4848,9 @@ var PUISSANCE = (function () {
     rayleigh: 1.09, dragon: 0.99, loki: 1,
     // souverains, du plus faible au plus fort selon le manga
     big_mom: 0.89,
-    shanks: 1.33, garp: 1.2, kaido: 1.1, oden: 1.25, teach: 0.96, harald: 1.07,
+    shanks: 1.33, garp: 1.2, kaido: 1.1, oden: 1.19, teach: 0.96, harald: 1.07,
     barbe_blanche: 1.08, xebec: 1.03,
-    roger: 1.24, imu: 1.18, joyboy: 1.51,
+    roger: 1.24, imu: 1.18, joyboy: 1.208,
   };
 })();
 if (typeof module !== 'undefined') module.exports = PUISSANCE;
@@ -5323,7 +5333,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
     if (!t.puissance) return { montant: 0, notes: [] };
     const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
-    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
+    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c, cle), ...raisonsMaitrise(a, cle)];
     const brut = a.atk * puissanceDe(e, a, t) * (70 / (70 + c.def));
     return { montant: plafonner(c, Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut)))), notes };
   }
@@ -5452,16 +5462,21 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: suite.etat, impacts: [...impacts, ...suite.impacts], barils: feu.barils, tirs: feu.tirs };
   }
 
+  /** Vrai si l'action vient de faire passer un ennemi, seul de son camp, sous les trois quarts, la moitie ou le quart de ses PV : contre lui, c'est ce qui remplace un K.O. */
+  function quartPerdu(avant, apres, camp) {
+    const l = vivants(avant, camp); if (l.length !== 1) return false; const c = unite(apres, l[0].uid), quarts = (u) => Math.ceil(4 * u.pv / u.pvMax); return vivant(c) && quarts(c) < quarts(l[0]);
+  }
+
   const SANS_ART = ['attaque', 'bousculer'], cible = (t) => Boolean(t.siens && t.siens.length);
   /** La fin d'une action de uid : les pouvoirs uniques repondent, puis les K.O. rapportent. avant : l'etat avant l'action. */
   function conclure(avant, e0, uid, cle, impacts, aSonTour) {
     const u = unite(avant, uid), autre = u.camp === 'joueur' ? 'ennemi' : 'joueur', debout = vivants(avant, autre).map((c) => c.uid), tombes = (e) => debout.filter((id) => !vivant(unite(e, id))).length;
     const touches = [...new Set(impacts.filter((i) => i.montant > 0 && debout.includes(i.uid) && !i.baril).map((i) => i.uid))], montant = Math.max(0, ...impacts.filter((i) => touches.includes(i.uid)).map((i) => i.montant));
-    const total = impacts.filter((i) => touches.includes(i.uid) && !i.baril).reduce((s, i) => s + (i.montant || 0), 0), rendu = total ? porteurs(e0, autre).reduce((s, v) => reagir(s, v.uid, 'riposte', { a: unite(s, uid), total }), e0) : e0;
-    let e = reagir(rendu, uid, 'apres', { cle, touches, montant, ko: tombes(e0), avant });
-    if (touches.length) e = porteurs(e, u.camp).filter((v) => v.uid !== uid).reduce((s, v) => reagir(s, v.uid, 'allieFrappe', { c: touches[0] }), e);
+    const total = impacts.filter((i) => touches.includes(i.uid) && !i.baril).reduce((s, i) => s + (i.montant || 0), 0), rendu = total ? porteurs(e0, autre).reduce((s, v) => reagir(s, v.uid, 'riposte', { a: unite(s, uid), total, cle }), e0) : e0;
+    let e = reagir(rendu, uid, 'apres', { cle, touches, montant, ko: tombes(e0), quart: quartPerdu(avant, e0, autre), avant });
+    if (touches.length) e = porteurs(e, u.camp).filter((v) => v.uid !== uid).reduce((s, v) => reagir(s, v.uid, 'allieFrappe', { c: touches[0], ko: tombes(e0), quart: quartPerdu(avant, e0, autre) }), e);
     const ko = tombes(e), t = technique(cle, u); if (ko && t.prime) e = gagnerElan(e, u.camp, t.prime);
-    const { touches: compte, ...net } = e, prime = recompenser(net, uid, ko, aSonTour); return { etat: verifierFin(prime.etat), impacts: prime.impacts };
+    const { touches: compte, ...net } = e, prime = recompenser(net, uid, ko, aSonTour, quartPerdu(avant, e, autre)); return { etat: verifierFin(prime.etat), impacts: prime.impacts };
   }
 
   /** Effet attendu d'une action, sans hasard : pour l'apercu et pour l'IA. */
@@ -5498,6 +5513,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
     if (t.pacte) return pactiser(e, a, c, t);
     if (t.secours && allie) return soigner(e, a, c, { soin: t.soin }, cle); // ce que ses talents posent est pour l'ennemi
+    if (t.recoud && allie && c.pv < c.pvMax) return soigner(e, a, c, { soin: t.recoud }, cle);
     if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
     if (allie) return { etat: e, impact: { uid: cid, allie, notes: [] } };
@@ -5527,10 +5543,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     }, { etat: e0, impacts: [] });
   }
 
-  /** Ce que rapportent `ko` K.O. a uid : elan, PV, assurance, et parfois un second tour. aSonTour : faux pour un coup annonce, qui precede deja son tour. */
-  function recompenser(e0, uid, ko, aSonTour) {
-    const u = unite(e0, uid); if (!ko) return { etat: e0, impacts: [] };
-    const soin = vivant(u) ? soinDe({ soin: u.dons.soinKo * ko }, u) : 0, peut = aSonTour && vivant(u) && e0.actif === uid, roi = peut && porteurs(e0, u.camp).find((v) => POUVOIRS.TOUS[v.pouvoir].relance && v.memo.manche !== e0.manche), rejoue = peut && (Boolean(roi) || (u.dons.enchaine && !u.enchaine));
+  /** Ce que rapportent `ko` K.O. a uid : elan, PV, assurance, et parfois un second tour. quart : voir quartPerdu, pour Roger. aSonTour : faux pour un coup annonce, qui precede deja son tour. */
+  function recompenser(e0, uid, ko, aSonTour, quart) {
+    const u = unite(e0, uid), peut = aSonTour && vivant(u) && e0.actif === uid, roi = peut && (ko || quart) && porteurs(e0, u.camp).find((v) => POUVOIRS.TOUS[v.pouvoir].relance && v.memo.manche !== e0.manche); if (!ko && !roi) return { etat: e0, impacts: [] };
+    const soin = vivant(u) ? soinDe({ soin: u.dons.soinKo * ko }, u) : 0, rejoue = peut && (Boolean(roi) || (u.dons.enchaine && !u.enchaine));
     const fete = roi ? montrer(maj(e0, roi.uid, { memo: { ...roi.memo, manche: e0.manche } }), roi) : e0;
     const e = maj(gagnerElan(fete, u.camp, gainKo(e0, u, ko)), uid, { trophees: u.trophees + ko, pv: u.pv + soin, ...(rejoue && !roi ? { enchaine: true } : {}) });
     return { etat: rejoue ? { ...e, file: [uid, ...e.file] } : e, impacts: [...(soin ? [{ uid, soin, allie: true, notes: [] }] : []), ...(rejoue ? [{ uid, enchaine: true, allie: true, notes: [] }] : [])] };
@@ -5698,9 +5714,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function reagir(e, uid, quand, x) {
     const u = tenu(e, uid), h = u && u.pouvoir && POUVOIRS.TOUS[u.pouvoir][quand]; return h && e.unites.some((v) => v.camp !== u.camp && vivant(v)) ? h(e, u, x, OUTILS) : e;
   }
-  function raisonsPouvoir(e, a, c) {
+  /** Celui qui, en face, brise en ce moment les techniques : une attaque simple lui echappe. Voir efface, pouvoirs.js. */
+  const effaceur = (e, a, c, cle) => (a.camp === c.camp || SANS_ART.includes(cle) ? null : porteurs(e, c.camp).find((v) => { const p = POUVOIRS.TOUS[v.pouvoir].efface; return p && POUVOIRS.uneFois(e, v); }));
+  function raisonsPouvoir(e, a, c, cle) {
     const lire = (u, sens, autre) => { const p = u.pouvoir && POUVOIRS.TOUS[u.pouvoir], f = p && p[sens] ? p[sens](e, u, { c: autre }, OUTILS) : 1; return f === 1 ? [] : [B.raison(p.nom, f)]; };
-    return a.pouvoir || c.pouvoir ? [...lire(a, 'inflige', c), ...lire(c, 'subit', a)] : [];
+    const roux = effaceur(e, a, c, cle), brise = roux ? [B.raison(POUVOIRS.TOUS[roux.pouvoir].nom, POUVOIRS.TOUS[roux.pouvoir].efface)] : [];
+    return a.pouvoir || c.pouvoir ? [...lire(a, 'inflige', c), ...lire(c, 'subit', a), ...brise] : brise;
   }
   /** Aucun coup ne prend plus qu'une part des PV de celui dont c'est le pouvoir. */
   const plafonner = (c, montant) => { const part = c.pouvoir && POUVOIRS.TOUS[c.pouvoir].plafond; return part ? Math.min(montant, Math.max(1, Math.round(c.pvMax * part))) : montant; };
@@ -5871,17 +5890,21 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     big_mom: { profil: 'roc', titre: 'L\'Impératrice que rien n\'entaille' },
     imu: { profil: 'roc', titre: 'Celui que le monde ne doit pas voir' },
     sommers: { profil: 'roc', titre: 'Les ronces des Chevaliers Divins' },
+    harald: { profil: 'roc', titre: 'Le roi guerrier d\'Elbaf' },
     garp: { profil: 'force', titre: 'Le héros de la Marine' },
     akainu: { profil: 'force', titre: 'La Justice absolue' },
     roger: { profil: 'force', titre: 'Le Roi des pirates' },
     teach: { profil: 'force', titre: 'L\'homme aux deux fruits' },
     loki: { profil: 'force', titre: 'Le Prince maudit d\'Elbaf' },
+    xebec: { profil: 'force', titre: 'Le capitaine des Rocks' },
+    oden: { profil: 'force', titre: 'Le daimyo de Kuri' },
     luffy: { profil: 'eclair', titre: 'Le Guerrier de la Libération', sacre: true },
     shanks: { profil: 'eclair', titre: 'Le Roux' },
     mihawk: { profil: 'eclair', titre: 'Le meilleur sabreur du monde' },
     dragon: { profil: 'eclair', titre: 'L\'homme le plus recherché du monde' },
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
     katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
+    joyboy: { profil: 'eclair', titre: 'Le premier pirate' },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */
@@ -6146,7 +6169,7 @@ var IA = (function (R, B, D, TRANSE) {
       if ((t.forme === 'soin' || t.secours) && c.camp === u.camp) return note + noterSoin(t, c);
       if (t.pacte) return note + noterPacte(u, c, t);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
-      if (c.camp === u.camp) return note + POIDS.allie;
+      if (c.camp === u.camp) return note + (t.recoud && c.pv < c.pvMax ? noterSoin({ soin: t.recoud }, c) : POIDS.allie);
       const { montant } = R.estimer({ ...e, touches: R.fouleDe(t, u, cibles) }, u, c, cle), ko = montant >= c.pv;
       const prime = e.but && e.but.uid === c.uid ? POIDS.chef : 1; // le chef a terre, le combat est gagne
       return note + Math.min(montant, c.pv) * prime + acharnement(e, u, c, montant) + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);

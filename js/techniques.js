@@ -84,7 +84,7 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
     law: [
       // secours : en frappant, rend `soin` aux n allies les plus blesses, ou qu'ils soient ; il peut aussi viser l'un d'eux, sans frapper
       { ...simple('Amputate', 'lame', 'Une coupe nette, et sa Room recoud les siens : 15 % des PV aux deux alliés les plus blessés, où qu\'ils soient. Il peut aussi viser un allié, sans frapper. Ne rapporte pas d\'élan.'), secours: 2, soin: 0.15, sansElan: true },
-      tech('Shambles', 'lame', 'permute', 4, 0.9, 2, {}, 'Échange de place. Blesse si c\'est un ennemi.'),
+      tech('Shambles', 'lame', 'permute', 4, 0.9, 2, { recoud: 0.07 }, 'Échange de place. Blesse un ennemi, ou rend 7 % de ses PV à un allié.'), // recoud : la part de ses PV que retrouve un allie dont il prend la place
       tech('Gamma Knife', 'lame', 'cible', 1, 1.6, 3, { etat: 'saigne' }, 'Atteint l\'intérieur : la plaie met du temps à se fermer.')],
     mihawk: [
       simple('Taille de Yoru', 'lame', 'Un seul geste, sans effort.'),

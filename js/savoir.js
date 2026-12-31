@@ -74,7 +74,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Garde', 'Elle finit ton tour. Tu prends 40\u00a0% de dégâts en moins jusqu\'au prochain, et tu gagnes 1 élan.', 'bouclier'],
         ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, ou devant un canon. Contre un mur, il se cogne : c\'est un petit bonus. Les colosses ne bougent pas.', 'botte'],
         ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.', 'menu'],
-        ['La Zone', 'Seize très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
+        ['La Zone', 'Tous les Souverains et quelques grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
       ] },
       { nom: 'Gagner et perdre', regles: [
         ['L\'objectif', 'Il est écrit en haut à gauche. Souvent, il faut battre tout le monde. La page « Le terrain » explique les autres.', 'drapeau'],

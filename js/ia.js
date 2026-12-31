@@ -60,7 +60,7 @@ var IA = (function (R, B, D, TRANSE) {
       if ((t.forme === 'soin' || t.secours) && c.camp === u.camp) return note + noterSoin(t, c);
       if (t.pacte) return note + noterPacte(u, c, t);
       if (t.forme === 'cri') return note + valeurEtat(c, t.etat);
-      if (c.camp === u.camp) return note + POIDS.allie;
+      if (c.camp === u.camp) return note + (t.recoud && c.pv < c.pvMax ? noterSoin({ soin: t.recoud }, c) : POIDS.allie);
       const { montant } = R.estimer({ ...e, touches: R.fouleDe(t, u, cibles) }, u, c, cle), ko = montant >= c.pv;
       const prime = e.but && e.but.uid === c.uid ? POIDS.chef : 1; // le chef a terre, le combat est gagne
       return note + Math.min(montant, c.pv) * prime + acharnement(e, u, c, montant) + (ko ? POIDS.ko : valeurEtat(c, t.etat)) + (t.pousse && !B.possede(c, 'inebranlable') ? POIDS.choc : 0);

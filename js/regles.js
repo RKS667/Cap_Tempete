@@ -371,7 +371,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const t = technique(cle, depart), a = t.forme === 'charge' ? { ...depart, ...arriveeCharge(depart, c.x, c.y) } : depart;
     if (!t.puissance) return { montant: 0, notes: [] };
     const contexte = { nature: t.nature, simple: cle === 'attaque', distance: distance(a, c), tombes: a.regles.length ? tombes(e, a.camp) : 0, voisins: voisins(e, a), proches: voisins(e, c), liensA: liens(e, a), liensC: liens(e, c) };
-    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c), ...raisonsMaitrise(a, cle)];
+    const notes = [...raisonsStyle(a, c), ...raisonsPlace(e, a, c), ...raisonsDefense(c), ...raisonsArt(e, a, c, cle, contexte), ...raisonsMontee(a), ...B.raisons(a, c, contexte), ...raisonsPouvoir(e, a, c, cle), ...raisonsMaitrise(a, cle)];
     const brut = a.atk * puissanceDe(e, a, t) * (70 / (70 + c.def));
     return { montant: plafonner(c, Math.max(1, Math.round(notes.reduce((v, n) => v * n.facteur, brut)))), notes };
   }
@@ -500,16 +500,21 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     return { etat: suite.etat, impacts: [...impacts, ...suite.impacts], barils: feu.barils, tirs: feu.tirs };
   }
 
+  /** Vrai si l'action vient de faire passer un ennemi, seul de son camp, sous les trois quarts, la moitie ou le quart de ses PV : contre lui, c'est ce qui remplace un K.O. */
+  function quartPerdu(avant, apres, camp) {
+    const l = vivants(avant, camp); if (l.length !== 1) return false; const c = unite(apres, l[0].uid), quarts = (u) => Math.ceil(4 * u.pv / u.pvMax); return vivant(c) && quarts(c) < quarts(l[0]);
+  }
+
   const SANS_ART = ['attaque', 'bousculer'], cible = (t) => Boolean(t.siens && t.siens.length);
   /** La fin d'une action de uid : les pouvoirs uniques repondent, puis les K.O. rapportent. avant : l'etat avant l'action. */
   function conclure(avant, e0, uid, cle, impacts, aSonTour) {
     const u = unite(avant, uid), autre = u.camp === 'joueur' ? 'ennemi' : 'joueur', debout = vivants(avant, autre).map((c) => c.uid), tombes = (e) => debout.filter((id) => !vivant(unite(e, id))).length;
     const touches = [...new Set(impacts.filter((i) => i.montant > 0 && debout.includes(i.uid) && !i.baril).map((i) => i.uid))], montant = Math.max(0, ...impacts.filter((i) => touches.includes(i.uid)).map((i) => i.montant));
-    const total = impacts.filter((i) => touches.includes(i.uid) && !i.baril).reduce((s, i) => s + (i.montant || 0), 0), rendu = total ? porteurs(e0, autre).reduce((s, v) => reagir(s, v.uid, 'riposte', { a: unite(s, uid), total }), e0) : e0;
-    let e = reagir(rendu, uid, 'apres', { cle, touches, montant, ko: tombes(e0), avant });
-    if (touches.length) e = porteurs(e, u.camp).filter((v) => v.uid !== uid).reduce((s, v) => reagir(s, v.uid, 'allieFrappe', { c: touches[0] }), e);
+    const total = impacts.filter((i) => touches.includes(i.uid) && !i.baril).reduce((s, i) => s + (i.montant || 0), 0), rendu = total ? porteurs(e0, autre).reduce((s, v) => reagir(s, v.uid, 'riposte', { a: unite(s, uid), total, cle }), e0) : e0;
+    let e = reagir(rendu, uid, 'apres', { cle, touches, montant, ko: tombes(e0), quart: quartPerdu(avant, e0, autre), avant });
+    if (touches.length) e = porteurs(e, u.camp).filter((v) => v.uid !== uid).reduce((s, v) => reagir(s, v.uid, 'allieFrappe', { c: touches[0], ko: tombes(e0), quart: quartPerdu(avant, e0, autre) }), e);
     const ko = tombes(e), t = technique(cle, u); if (ko && t.prime) e = gagnerElan(e, u.camp, t.prime);
-    const { touches: compte, ...net } = e, prime = recompenser(net, uid, ko, aSonTour); return { etat: verifierFin(prime.etat), impacts: prime.impacts };
+    const { touches: compte, ...net } = e, prime = recompenser(net, uid, ko, aSonTour, quartPerdu(avant, e, autre)); return { etat: verifierFin(prime.etat), impacts: prime.impacts };
   }
 
   /** Effet attendu d'une action, sans hasard : pour l'apercu et pour l'IA. */
@@ -546,6 +551,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     const a = unite(e, uid), c = unite(e, cid), t = technique(cle, a), allie = a.camp === c.camp;
     if (t.pacte) return pactiser(e, a, c, t);
     if (t.secours && allie) return soigner(e, a, c, { soin: t.soin }, cle); // ce que ses talents posent est pour l'ennemi
+    if (t.recoud && allie && c.pv < c.pvMax) return soigner(e, a, c, { soin: t.recoud }, cle);
     if (t.forme === 'soin' && allie) return soigner(e, a, c, t, cle);
     if (t.forme === 'cri') return crier(e, a, c, t);
     if (allie) return { etat: e, impact: { uid: cid, allie, notes: [] } };
@@ -575,10 +581,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     }, { etat: e0, impacts: [] });
   }
 
-  /** Ce que rapportent `ko` K.O. a uid : elan, PV, assurance, et parfois un second tour. aSonTour : faux pour un coup annonce, qui precede deja son tour. */
-  function recompenser(e0, uid, ko, aSonTour) {
-    const u = unite(e0, uid); if (!ko) return { etat: e0, impacts: [] };
-    const soin = vivant(u) ? soinDe({ soin: u.dons.soinKo * ko }, u) : 0, peut = aSonTour && vivant(u) && e0.actif === uid, roi = peut && porteurs(e0, u.camp).find((v) => POUVOIRS.TOUS[v.pouvoir].relance && v.memo.manche !== e0.manche), rejoue = peut && (Boolean(roi) || (u.dons.enchaine && !u.enchaine));
+  /** Ce que rapportent `ko` K.O. a uid : elan, PV, assurance, et parfois un second tour. quart : voir quartPerdu, pour Roger. aSonTour : faux pour un coup annonce, qui precede deja son tour. */
+  function recompenser(e0, uid, ko, aSonTour, quart) {
+    const u = unite(e0, uid), peut = aSonTour && vivant(u) && e0.actif === uid, roi = peut && (ko || quart) && porteurs(e0, u.camp).find((v) => POUVOIRS.TOUS[v.pouvoir].relance && v.memo.manche !== e0.manche); if (!ko && !roi) return { etat: e0, impacts: [] };
+    const soin = vivant(u) ? soinDe({ soin: u.dons.soinKo * ko }, u) : 0, rejoue = peut && (Boolean(roi) || (u.dons.enchaine && !u.enchaine));
     const fete = roi ? montrer(maj(e0, roi.uid, { memo: { ...roi.memo, manche: e0.manche } }), roi) : e0;
     const e = maj(gagnerElan(fete, u.camp, gainKo(e0, u, ko)), uid, { trophees: u.trophees + ko, pv: u.pv + soin, ...(rejoue && !roi ? { enchaine: true } : {}) });
     return { etat: rejoue ? { ...e, file: [uid, ...e.file] } : e, impacts: [...(soin ? [{ uid, soin, allie: true, notes: [] }] : []), ...(rejoue ? [{ uid, enchaine: true, allie: true, notes: [] }] : [])] };
@@ -746,9 +752,12 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function reagir(e, uid, quand, x) {
     const u = tenu(e, uid), h = u && u.pouvoir && POUVOIRS.TOUS[u.pouvoir][quand]; return h && e.unites.some((v) => v.camp !== u.camp && vivant(v)) ? h(e, u, x, OUTILS) : e;
   }
-  function raisonsPouvoir(e, a, c) {
+  /** Celui qui, en face, brise en ce moment les techniques : une attaque simple lui echappe. Voir efface, pouvoirs.js. */
+  const effaceur = (e, a, c, cle) => (a.camp === c.camp || SANS_ART.includes(cle) ? null : porteurs(e, c.camp).find((v) => { const p = POUVOIRS.TOUS[v.pouvoir].efface; return p && POUVOIRS.uneFois(e, v); }));
+  function raisonsPouvoir(e, a, c, cle) {
     const lire = (u, sens, autre) => { const p = u.pouvoir && POUVOIRS.TOUS[u.pouvoir], f = p && p[sens] ? p[sens](e, u, { c: autre }, OUTILS) : 1; return f === 1 ? [] : [B.raison(p.nom, f)]; };
-    return a.pouvoir || c.pouvoir ? [...lire(a, 'inflige', c), ...lire(c, 'subit', a)] : [];
+    const roux = effaceur(e, a, c, cle), brise = roux ? [B.raison(POUVOIRS.TOUS[roux.pouvoir].nom, POUVOIRS.TOUS[roux.pouvoir].efface)] : [];
+    return a.pouvoir || c.pouvoir ? [...lire(a, 'inflige', c), ...lire(c, 'subit', a), ...brise] : brise;
   }
   /** Aucun coup ne prend plus qu'une part des PV de celui dont c'est le pouvoir. */
   const plafonner = (c, montant) => { const part = c.pouvoir && POUVOIRS.TOUS[c.pouvoir].plafond; return part ? Math.min(montant, Math.max(1, Math.round(c.pvMax * part))) : montant; };

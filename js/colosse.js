@@ -12,12 +12,12 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
     { id: 'barbe_blanche', ile: 'bastion', lieu: 'Marineford', texte: 'Il tient debout depuis toujours. La mer penche un peu quand il lève le bras.' },
     { id: 'harald', ile: 'col', lieu: 'Elbaf', texte: 'Le roi des géants ne se met pas en garde. Il a la politesse de prévenir.' },
     { id: 'garp', ile: 'bastion', lieu: 'Marineford', texte: 'Il a posé ses gâteaux secs. C\'est très mauvais signe.' },
-    { id: 'shanks', ile: 'col', lieu: 'Elbaf', texte: 'Il rit, il t\'offre à boire, et il te demande si tu es sûr de toi.' },
+    { id: 'shanks', ile: 'col', lieu: 'Elbaf', texte: 'Il rit, il t\'offre à boire, et il te demande si tu es sûr de toi.', tenue: 0.67 },
     { id: 'teach', ile: 'gueule', lieu: 'Impel Down', texte: 'Il rit aussi. Mais lui ne t\'offre rien.' },
     { id: 'roger', ile: 'lanterne', lieu: 'Loguetown', texte: 'La place où tout a fini. Ce soir, on dirait que tout recommence.' },
     { id: 'imu', ile: 'citadelle', lieu: 'Enies Lobby', texte: 'Personne n\'est assis sur ce trône. Tout le monde le sait. Baisse les yeux.' },
-    { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.' },
-    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.', doux: 0.96 }, // doux : quand on l'a remonte chez nous, le boss est reste le meme
+    { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.', tenue: 1.0504 },
+    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.', tenue: 1.2006 }, // tenue : quand son cran change chez nous (puissance.js), le boss reste le meme
   ];
   /** Les paliers : la part de ses PV qu'il faut lui prendre, et ce que cela paie, une fois par semaine. */
   const PALIERS = [
@@ -27,7 +27,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   /** Un nouveau personnage prend la place pendant sa semaine (nouveautes.js) ; sinon, chacun son tour. */
   const duJour = (ms) => { const neuf = NOUVEAUTES.duMoment(ms); return LISTE.find((x) => x.id === neuf) || LISTE[semaine(ms) % LISTE.length]; };
   /** Le monstre lui-meme : au niveau de tous, toutes ses evolutions, tous ses talents, et deux tours par manche (seul). */
-  const monstre = (ms) => { const { id, doux = 1 } = duJour(ms); return { ...X.monter(id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE * doux, masse: CORIACE, hargne: HARGNE * doux, carrure: TAILLE, seul: true }; };
+  const monstre = (ms) => { const { id, tenue = 1 } = duJour(ms); return { ...X.monter(id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE * tenue, masse: CORIACE, hargne: HARGNE * tenue, carrure: TAILLE, seul: true }; };
   let retenu = null; // ses PV ne changent pas de la semaine : on ne les calcule qu'une fois
   function pvMax(ms) { const n = semaine(ms); if (!retenu || retenu.n !== n) retenu = { n, pv: R.creerCombat({ joueurs: [X.monter('luffy', CLASSE.NIVEAU, 0, 0)], ennemis: [monstre(ms)], graine: 1, vigueur: { ...D.DIFFICULTES.houle } }).unites.find((u) => u.camp === 'ennemi').pvMax }; return retenu.pv; }
   /** Ce qu'en dit la partie, a la semaine d'aujourd'hui. */

@@ -1681,7 +1681,8 @@ var TRANSE_SCENE = (function (LUEURS) {
   const PLACES = {
     akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
     barbe_blanche: { x: 866, pied: 738 }, kaido: { x: 920, pied: 712 }, big_mom: { x: 925, pied: 710 }, imu: { x: 930, pied: 748 }, sommers: { x: 915, pied: 753 },
-    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 }
+    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 },
+    xebec: { x: 930, pied: 690 }, harald: { x: 930, pied: 712 }, oden: { x: 930, pied: 712 }, joyboy: { x: 930, pied: 712 } // tirees de leurs planches de combat, en attendant leurs vraies images
   };
   const borne = (v) => Math.max(0, Math.min(1, v)), freine = (p) => 1 - (1 - borne(p)) ** 3, hasard = (n) => { const x = Math.sin(n * 91.7 + 47.3) * 24634.6345; return x - Math.floor(x); };
 
@@ -2013,7 +2014,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
   const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
   /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Law. */
-  const vaAuxSiens = (u, t, x, y) => { const v = (t.secours || t.pacte) && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && (Boolean(t.pacte) || v.uid !== u.uid); };
+  const vaAuxSiens = (u, t, x, y) => { const v = (t.secours || t.pacte || t.recoud) && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && (Boolean(t.pacte) || v.uid !== u.uid); };
   /** « +5 % d'attaque » : ce qu'un pacte (Domi Reversi) donne ou prend. */
   const direPacte = (n) => `${n > 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)} % d'attaque`;
 
@@ -2060,7 +2061,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
     const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: R.fouleDe(coup, u, vises) }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.pacte ? direPacte(allie ? t.pacte : -t.pacte) : (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; const recoud = allie && t.recoud ? R.soinDe({ soin: t.recoud }, c) : 0; if (allie && t.forme === 'permute' && !recoud) return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.pacte ? direPacte(allie ? t.pacte : -t.pacte) : recoud ? '+' + recoud : (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 
@@ -5924,12 +5925,12 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
     { id: 'barbe_blanche', ile: 'bastion', lieu: 'Marineford', texte: 'Il tient debout depuis toujours. La mer penche un peu quand il lève le bras.' },
     { id: 'harald', ile: 'col', lieu: 'Elbaf', texte: 'Le roi des géants ne se met pas en garde. Il a la politesse de prévenir.' },
     { id: 'garp', ile: 'bastion', lieu: 'Marineford', texte: 'Il a posé ses gâteaux secs. C\'est très mauvais signe.' },
-    { id: 'shanks', ile: 'col', lieu: 'Elbaf', texte: 'Il rit, il t\'offre à boire, et il te demande si tu es sûr de toi.' },
+    { id: 'shanks', ile: 'col', lieu: 'Elbaf', texte: 'Il rit, il t\'offre à boire, et il te demande si tu es sûr de toi.', tenue: 0.67 },
     { id: 'teach', ile: 'gueule', lieu: 'Impel Down', texte: 'Il rit aussi. Mais lui ne t\'offre rien.' },
     { id: 'roger', ile: 'lanterne', lieu: 'Loguetown', texte: 'La place où tout a fini. Ce soir, on dirait que tout recommence.' },
     { id: 'imu', ile: 'citadelle', lieu: 'Enies Lobby', texte: 'Personne n\'est assis sur ce trône. Tout le monde le sait. Baisse les yeux.' },
-    { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.' },
-    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.', doux: 0.96 }, // doux : quand on l'a remonte chez nous, le boss est reste le meme
+    { id: 'oden', ile: 'quilles', lieu: 'Wano', texte: 'Il danse au milieu de la rue. Il te salue, il rit, puis il sort les deux sabres.', tenue: 1.0504 },
+    { id: 'joyboy', ile: 'balise', lieu: 'Egghead', texte: 'Il rit. Derrière lui, un géant de fer a relevé la tête. Ça bat, dans ta poitrine.', tenue: 1.2006 }, // tenue : quand son cran change chez nous (puissance.js), le boss reste le meme
   ];
   /** Les paliers : la part de ses PV qu'il faut lui prendre, et ce que cela paie, une fois par semaine. */
   const PALIERS = [
@@ -5939,7 +5940,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   /** Un nouveau personnage prend la place pendant sa semaine (nouveautes.js) ; sinon, chacun son tour. */
   const duJour = (ms) => { const neuf = NOUVEAUTES.duMoment(ms); return LISTE.find((x) => x.id === neuf) || LISTE[semaine(ms) % LISTE.length]; };
   /** Le monstre lui-meme : au niveau de tous, toutes ses evolutions, tous ses talents, et deux tours par manche (seul). */
-  const monstre = (ms) => { const { id, doux = 1 } = duJour(ms); return { ...X.monter(id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE * doux, masse: CORIACE, hargne: HARGNE * doux, carrure: TAILLE, seul: true }; };
+  const monstre = (ms) => { const { id, tenue = 1 } = duJour(ms); return { ...X.monter(id, CLASSE.NIVEAU, 1, 0), coriace: CORIACE * tenue, masse: CORIACE, hargne: HARGNE * tenue, carrure: TAILLE, seul: true }; };
   let retenu = null; // ses PV ne changent pas de la semaine : on ne les calcule qu'une fois
   function pvMax(ms) { const n = semaine(ms); if (!retenu || retenu.n !== n) retenu = { n, pv: R.creerCombat({ joueurs: [X.monter('luffy', CLASSE.NIVEAU, 0, 0)], ennemis: [monstre(ms)], graine: 1, vigueur: { ...D.DIFFICULTES.houle } }).unites.find((u) => u.camp === 'ennemi').pvMax }; return retenu.pv; }
   /** Ce qu'en dit la partie, a la semaine d'aujourd'hui. */
@@ -9401,7 +9402,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Garde', 'Elle finit ton tour. Tu prends 40\u00a0% de dégâts en moins jusqu\'au prochain, et tu gagnes 1 élan.', 'bouclier'],
         ['Bousculer', 'Pousse d\'une case un ennemi collé à toi : à l\'eau, ou devant un canon. Contre un mur, il se cogne : c\'est un petit bonus. Les colosses ne bougent pas.', 'botte'],
         ['Ordre de bord', 'Une aide de ton navire, une fois par combat, avec la touche 6. Elle ne finit pas ton tour. Choisis-la au Chantier.', 'menu'],
-        ['La Zone', 'Seize très grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
+        ['La Zone', 'Tous les Souverains et quelques grands noms en ont une. Seul debout de ton équipe, il peut y entrer une fois : il se soigne et devient bien plus fort.', 'divin'],
       ] },
       { nom: 'Gagner et perdre', regles: [
         ['L\'objectif', 'Il est écrit en haut à gauche. Souvent, il faut battre tout le monde. La page « Le terrain » explique les autres.', 'drapeau'],
@@ -10662,7 +10663,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 00:27' };
+var EDITION = { version: '2026-12-31 01:42' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

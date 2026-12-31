@@ -220,7 +220,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Vrai si son attaque simple blesse, et si elle soigne : celle de Vegapunk fait les deux. */
   const frappe = (u) => Boolean(R.technique('attaque', u).puissance), soigne = (u) => R.technique('attaque', u).forme === 'soin';
   /** Vrai si cette attaque, visee la, va a l'un des siens au lieu de frapper : celle de Law. */
-  const vaAuxSiens = (u, t, x, y) => { const v = (t.secours || t.pacte) && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && (Boolean(t.pacte) || v.uid !== u.uid); };
+  const vaAuxSiens = (u, t, x, y) => { const v = (t.secours || t.pacte || t.recoud) && R.uniteEn(S.e, x, y); return Boolean(v) && v.camp === u.camp && (Boolean(t.pacte) || v.uid !== u.uid); };
   /** « +5 % d'attaque » : ce qu'un pacte (Domi Reversi) donne ou prend. */
   const direPacte = (n) => `${n > 0 ? '+' : '−'}${Math.round(Math.abs(n) * 100)} % d'attaque`;
 
@@ -267,7 +267,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const prevu = R.prevoir(etat, u.uid, cle, visee.x, visee.y), suite = (uid) => prevu.impacts.find((i) => i.uid === uid && !i.baril); majMenaces(prevu.etat); prevoirReculs(etat, prevu, s); prevu.tirs.forEach((t) => t.zone.forEach((c) => s.zone.add(cleCase(c))));
     if (T.cle) R.casesTouchees(S.e, u, cle, visee.x, visee.y).forEach((c) => s.zone.add(cleCase(c)));
     const vises = R.ciblesTouchees(etat, depuis, cle, visee.x, visee.y), aCompter = { ...etat, touches: R.fouleDe(coup, u, vises) }; // certains talents frappent plus fort quand on touche plusieurs ennemis
-    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; if (c.camp === u.camp && t.forme === 'permute') return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.pacte ? direPacte(allie ? t.pacte : -t.pacte) : (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
+    vises.forEach((c) => { const allie = c.camp === u.camp, t = R.technique(cle, u), est = allie ? { montant: 0, notes: [] } : R.estimer(aCompter, depuis, c, cle), i = allie ? null : suite(c.uid), plus = i ? (i.choc || 0) + (i.bu || 0) : 0; const recoud = allie && t.recoud ? R.soinDe({ soin: t.recoud }, c) : 0; if (allie && t.forme === 'permute' && !recoud) return; S.apercu.push({ uid: c.uid, montant: est.montant + plus, notes: est.notes, bon: allie, libelle: t.pacte ? direPacte(allie ? t.pacte : -t.pacte) : recoud ? '+' + recoud : (t.forme === 'soin' || t.secours) && allie ? '+' + R.soinDe(t, c) : t.forme === 'cri' ? MEMENTO.direSuite(suite(c.uid)) : est.montant + plus ? '−' + (est.montant + plus) + suiteDuCoup(i) : 'recule' }); });
     prevoirSouffle(prevu.impacts.filter((i) => i.baril), s);
   }
 

@@ -12,17 +12,21 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     big_mom: { profil: 'roc', titre: 'L\'Impératrice que rien n\'entaille' },
     imu: { profil: 'roc', titre: 'Celui que le monde ne doit pas voir' },
     sommers: { profil: 'roc', titre: 'Les ronces des Chevaliers Divins' },
+    harald: { profil: 'roc', titre: 'Le roi guerrier d\'Elbaf' },
     garp: { profil: 'force', titre: 'Le héros de la Marine' },
     akainu: { profil: 'force', titre: 'La Justice absolue' },
     roger: { profil: 'force', titre: 'Le Roi des pirates' },
     teach: { profil: 'force', titre: 'L\'homme aux deux fruits' },
     loki: { profil: 'force', titre: 'Le Prince maudit d\'Elbaf' },
+    xebec: { profil: 'force', titre: 'Le capitaine des Rocks' },
+    oden: { profil: 'force', titre: 'Le daimyo de Kuri' },
     luffy: { profil: 'eclair', titre: 'Le Guerrier de la Libération', sacre: true },
     shanks: { profil: 'eclair', titre: 'Le Roux' },
     mihawk: { profil: 'eclair', titre: 'Le meilleur sabreur du monde' },
     dragon: { profil: 'eclair', titre: 'L\'homme le plus recherché du monde' },
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
     katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
+    joyboy: { profil: 'eclair', titre: 'Le premier pirate' },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */

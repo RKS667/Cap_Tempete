@@ -9,7 +9,8 @@ var TRANSE_SCENE = (function (LUEURS) {
   const PLACES = {
     akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
     barbe_blanche: { x: 866, pied: 738 }, kaido: { x: 920, pied: 712 }, big_mom: { x: 925, pied: 710 }, imu: { x: 930, pied: 748 }, sommers: { x: 915, pied: 753 },
-    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 }
+    luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 },
+    xebec: { x: 930, pied: 690 }, harald: { x: 930, pied: 712 }, oden: { x: 930, pied: 712 }, joyboy: { x: 930, pied: 712 } // tirees de leurs planches de combat, en attendant leurs vraies images
   };
   const borne = (v) => Math.max(0, Math.min(1, v)), freine = (p) => 1 - (1 - borne(p)) ** 3, hasard = (n) => { const x = Math.sin(n * 91.7 + 47.3) * 24634.6345; return x - Math.floor(x); };
 
