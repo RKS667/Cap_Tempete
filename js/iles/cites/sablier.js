@@ -32,7 +32,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
       ...[6, 11, 16, 21, 26, 31].flatMap((y, i) => [...rangee('bord_o' + i, i % 2 ? '4.3' : '4.2*', { sorte: S, autre: D, x: 1, y, tons: TONS, loin: true, decale: i }), ...rangee('bord_e' + i, i % 2 ? '4.2*' : '4.3', { sorte: S, autre: D, x: 67, y, tons: TONS, loin: true, decale: i + 3 })]),
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
     ],
-    choses: [chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
+    choses: [chose('plan_ville', 'panneau', 31, 41, 'Lire le plan de la ville'), chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
     meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
       ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|velum 18 23 7 3 1|velum 47 23 7 3 2|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
         'stand 8 24 3 2 4|stand 12 24 3 2 2|stand 18 24 3 2 0|stand 22 24 3 2 6|stand 47 24 3 2 9|stand 51 24 3 2 7|stand 57 24 3 2 4|stand 61 24 3 2 3',
@@ -68,9 +68,15 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    chemins: [{ cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }],
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    portes: {
+      erumalu: { x: 28, y: 25, modele: 'portique', invite: 'Partir pour Erumalu', ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
+      yuba: { x: 43, y: 25, invite: 'Partir pour Yuba', ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
+      rainbase: { x: 24, y: 14, invite: 'Partir pour Rainbase', ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },
+      route_royale: { x: 47, y: 14, invite: 'Partir pour Alubarna', ferme: 'La route royale, vers Alubarna. Elle est vide. Quand une route est vide à ce point, c\'est que quelqu\'un attend au milieu.' },
+    },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },
+    pancartes: { plan_ville: 'SUR LE QUAI : à manger et des parfums. RUE DU BAZAR : à gauche Erumalu, à droite Yuba. EN HAUT DES MARCHES : à gauche Rainbase, à droite Alubarna, la capitale.', palais_parfums: 'Le palais des parfums. Trois coupoles d\'or, et l\'odeur de mille fleurs. On dit que le premier parfumeur l\'a construit pour retrouver celle qu\'il avait perdue.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_SABLIER;

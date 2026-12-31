@@ -1,4 +1,4 @@
-// Whole Cake, les boulevards de Sweet City : une ville batie comme un gateau a etages, la sucette geante, la tour aux boules et le gateau raye tout en haut.
+// Whole Cake, les boulevards de Chocolat Town, sur l'ile du Cacao, avant la foret : une ville batie comme un gateau a etages, la sucette geante, la tour aux boules et le gateau raye tout en haut.
 var CITE_FONDERIE = (function (CADASTRE, PLUME) {
   'use strict';
   const { rangee, garnir, commerces, rosace } = CADASTRE, { chose } = PLUME;
@@ -16,7 +16,7 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
   };
 
   const boulevards = {
-    nom: 'Les boulevards de Sweet City', sous: 'Trois étages, comme un gâteau. Les toits se mangent, les portes répondent', biome: 'port', taille: [72, 50], graine: 211, fond: '.', teintes: TEINTES,
+    nom: 'Chocolat Town, les boulevards', sous: 'Trois étages, comme un gâteau. Les toits se mangent, les portes répondent', biome: 'port', taille: [72, 50], graine: 211, fond: '.', teintes: TEINTES,
     traits: [
       ['haut', 2, 36, 12, 33, 16, 0], ['palier', 2, 0, 5, 10, 9], ['palier', 2, 62, 5, 10, 9], ['haut', 4, 36, 4, 29, 9, 0], ['palier', 4, 0, 0, 72, 5],
       ['palier', 3, 31, 13, 10, 1], ['palier', 2, 31, 15, 10, 13], ['marches', '/', 31, 13, 10], ['marches', '/', 31, 14, 10], ['palier', 1, 31, 28, 10, 1], ['palier', 0, 31, 29, 10, 3], ['marches', '/', 31, 28, 10], ['marches', '/', 31, 29, 10],
@@ -31,7 +31,7 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
       ...rangee('sud_o', '4.1 5.1@porte 4.1', { sorte: A, x: 5, y: 41, tons: TONS, decale: 1, portes: PORTES }), ...rangee('sud_e', '4.1 5.1 4.1', { sorte: B, x: 54, y: 41, tons: 3, decale: 2 }),
       ...rangee('loin_o', '4.2', { sorte: B, x: 1, y: 5, tons: 3, loin: true }), ...rangee('loin_e', '4.2', { sorte: A, x: 67, y: 5, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_o2', '4.2', { sorte: A, x: 1, y: 14, tons: TONS, loin: true, decale: 3 }), ...rangee('loin_e2', '4.2', { sorte: B, x: 67, y: 14, tons: 3, loin: true }),
     ],
-    choses: [chose('sucette_geante', 'sucette_geante', 11, 3, 'Regarder la sucette géante', { l: 8, p: 4, fige: true, acces: { dx: 4, dy: 4 } }), chose('tour_boules', 'tour_boules', 42, 3, 'Regarder la tour aux boules', { l: 5, p: 4, fige: true, acces: { dx: 2, dy: 5 } }), chose('gateau_raye', 'gateau_raye', 32, 2, 'Regarder le gâteau rayé', { l: 7, p: 6, fige: true, acces: { dx: 3, dy: 6 } })],
+    choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('sucette_geante', 'sucette_geante', 11, 3, 'Regarder la sucette géante', { l: 8, p: 4, fige: true, acces: { dx: 4, dy: 4 } }), chose('tour_boules', 'tour_boules', 42, 3, 'Regarder la tour aux boules', { l: 5, p: 4, fige: true, acces: { dx: 2, dy: 5 } }), chose('gateau_raye', 'gateau_raye', 32, 2, 'Regarder le gâteau rayé', { l: 7, p: 6, fige: true, acces: { dx: 3, dy: 6 } })],
     meubles: [{ meuble: 'pont_gaufre', x: 30, y: 31, l: 12, p: 2, creux: true }, { meuble: 'gateau_fruits', x: 22, y: 3, l: 6, p: 4 }, { meuble: 'maison_chapeau', x: 50, y: 4, l: 5, p: 3 },
       ...garnir(undefined, 'piece_montee 33 36 6 3 0|cornet_volant 20 2 1 1 1|cornet_volant 29 1 1 1 2|cornet_volant 41 1 1 1 3|cornet_volant 48 2 1 1 0|cornet_volant 57 4 1 1 2|cornet_volant 8 12 1 1 3|cornet_volant 63 12 1 1 1|cornet_volant 24 31 1 1 0|cornet_volant 47 31 1 1 2|cornet_volant 2 31 1 1 1|cornet_volant 69 31 1 1 3',
         'arbre_glace 29 11 1 1 0|arbre_glace 42 11 1 1 1|arbre_glace 30 21 1 1 2|arbre_glace 41 21 1 1 3|arbre_glace 30 25 1 1 1|arbre_glace 41 25 1 1 0|arbre_glace 14 22 1 1 3|arbre_glace 57 22 1 1 2|arbre_glace 22 23 1 1 0|arbre_glace 49 23 1 1 1|arbre_glace 4 27 1 1 2|arbre_glace 67 27 1 1 3|arbre_glace 10 47 1 1 1|arbre_glace 61 47 1 1 0|arbre_glace 21 47 1 1 2|arbre_glace 50 47 1 1 3|arbre_glace 9 24 1 1 0|arbre_glace 62 24 1 1 2|arbre_glace 20 7 1 1 3|arbre_glace 57 7 1 1 1|arbre_glace 40 7 1 1 0|arbre_glace 30 7 1 1 1|barbapapa 60 5 1 1 0|barbapapa 9 8 1 1 1|arbre_glace 26 42 1 1 0|arbre_glace 45 42 1 1 2',
@@ -63,9 +63,15 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { boulevards, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    chemins: [{ cle: 'grande_ville', de: 'ville', a: 'boulevards', porte: { x: 34, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Monter vers les boulevards' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }],
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'boulevards', porte: { x: 29, y: 27, modele: 'porte_cake', teinte: 3, invite: 'Entrer dans Chocolat Town' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    portes: {
+      foret: { x: 22, y: 42, ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
+      ville: { x: 50, y: 42, invite: 'Aller à Sweet City', ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
+      toit: { x: 46, y: 34, ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
+      miroir: { x: 25, y: 34, ferme: 'Un grand miroir, au coin de la rue. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
+    },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },
+    pancartes: { plan_ville: 'RUE DU BAS : à gauche la forêt, à droite la route de Sweet City. PLACE DE LA PIÈCE MONTÉE : à gauche le grand miroir, à droite le ballon du château. Ne pas manger ce plan.', sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_FONDERIE;

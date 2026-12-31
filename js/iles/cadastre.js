@@ -53,10 +53,18 @@ var CADASTRE = (function () {
   const lire = (id) => { if (!VILLES.includes(id)) return null; const nom = 'CITE_' + id.toUpperCase(), la = globalThis[nom]; if (la) return la; if (typeof require === 'undefined') throw new Error('Ville absente de la page : ' + id); return require(`./cites/${id}.js`); };
   /** Qui tient cette boutique : { nom, marchand, vend }. */
   function echoppe(adresse) { const [ville, genre] = adresse.split('/'), c = lire(ville); if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre]; }
-  /** Le bourg de l'ile, avec son grand quartier. */
+  /** La grande ville au centre de l'ile : on y entre des l'arrivee, et chaque autre lieu y a sa porte.
+   *  arrivee : le chemin de la premiere carte a la ville. premier : le chemin du bourg qui partait de la ; la ville prend sa porte, avec sa serrure, et il part desormais de la ville.
+   *  portes : { chemin du bourg: ce que sa porte a de particulier dans la ville }. Meme serrure et meme lieu ; en ressortant, on revient par ou l'on est entre (double, voir ESCALE.franchir). */
+  function centrer(chemins, { arrivee, premier, portes = {} }) {
+    const cleDe = (x) => x.cle || x.a, trouver = (cle) => { const x = chemins.find((q) => cleDe(q) === cle); if (!x) throw new Error('Chemin inconnu : ' + cle); return x; }, pris = premier ? trouver(premier) : null;
+    const versLaVille = pris ? { ...arrivee, porte: { ...pris.porte, ...arrivee.porte } } : arrivee;
+    return [...chemins.filter((x) => x !== pris), versLaVille, ...Object.entries(portes).map(([cle, porte]) => { const x = trouver(cle); return { ...x, de: arrivee.a, porte: { ...x.porte, ...porte }, ...(x === pris ? {} : { cle: 'ville_' + cle, double: cle }) }; })];
+  }
+  /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
     const c = lire(id); if (!c) return bourg; const b = bourg || {};
-    return { ...b, lieux: { ...b.lieux, ...c.lieux }, chemins: [...(b.chemins || []), ...(c.chemins || [])], gens: { ...b.gens, ...c.gens }, scenes: { ...b.scenes, ...c.scenes, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) } };
+    return { ...b, lieux: { ...b.lieux, ...c.lieux }, chemins: centrer(b.chemins || [], c), gens: { ...b.gens, ...c.gens }, scenes: { ...b.scenes, ...c.scenes, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) } };
   }
 
   return { VILLES, rangee, garnir, rosace, commerces, lire, echoppe, unir };

@@ -31,7 +31,7 @@ var CITE_QUILLES = (function (CADASTRE, PLUME) {
       ...rangee('sud_o', '5.2 4.1 5.1 4.2', { sorte: S, x: 4, y: 42, tons: TONS, decale: 4 }), ...rangee('sud_e', '4.2 5.1 4.1 5.2', { sorte: S, x: 49, y: 42, tons: TONS }),
       ...rangee('loin_o', '4.2', { sorte: S, x: 1, y: 2, tons: TONS, loin: true }), ...rangee('loin_e', '4.2', { sorte: S, x: 66, y: 2, tons: TONS, loin: true, decale: 2 }),
     ],
-    choses: [chose('chateau_fleurs', 'chateau_fleurs', 29, 1, 'Lever les yeux vers le château', { l: 14, p: 8, fige: true, acces: { dx: 7, dy: 8 } }), chose('pagode', 'pagode', 9, 4, 'Regarder la pagode', { l: 4, p: 4, fige: true, acces: { dx: 2, dy: 5 } })],
+    choses: [chose('plan_ville', 'panneau', 32, 46, 'Lire le plan de la ville'), chose('chateau_fleurs', 'chateau_fleurs', 29, 1, 'Lever les yeux vers le château', { l: 14, p: 8, fige: true, acces: { dx: 7, dy: 8 } }), chose('pagode', 'pagode', 9, 4, 'Regarder la pagode', { l: 4, p: 4, fige: true, acces: { dx: 2, dy: 5 } })],
     meubles: [{ meuble: 'pont_wa', x: 14, y: 5, l: 15, p: 3, creux: true }, { meuble: 'pont_wa', x: 43, y: 5, l: 15, p: 3, creux: true }, { meuble: 'cascade_wano', x: 58, y: 4, l: 8, p: 3 }, { meuble: 'parapets', x: 33, y: 25, l: 6, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true }, { meuble: 'parapets', x: 12, y: 25, l: 3, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true }, { meuble: 'parapets', x: 57, y: 25, l: 3, p: 4, sens: 'ns', taille: 1, sorte: 'wa', creux: true },
       ...garnir(undefined, 'cerisier_wano 6 9 1 1 0|cerisier_wano 13 10 1 1 1|cerisier_wano 58 10 1 1 0|cerisier_wano 65 9 1 1 1|cerisier_wano 25 15 1 1 0|cerisier_wano 29 15 1 1 1|cerisier_wano 42 15 1 1 0|cerisier_wano 46 15 1 1 1|cerisier_wano 27 21 1 1 0|cerisier_wano 44 21 1 1 1|cerisier_wano 4 24 1 1 0|cerisier_wano 20 24 1 1 1|cerisier_wano 51 24 1 1 0|cerisier_wano 67 24 1 1 1|cerisier_wano 29 32 1 1 0|cerisier_wano 42 32 1 1 1|cerisier_wano 29 40 1 1 1|cerisier_wano 42 40 1 1 0|cerisier_wano 26 47 1 1 0|cerisier_wano 45 47 1 1 1|cerisier_wano 5 47 1 1 0|cerisier_wano 66 47 1 1 1',
         'pin_wano 2 9 1 1 0|pin_wano 69 9 1 1 0|pin_wano 11 47 1 1 0|pin_wano 60 47 1 1 0|lanterne_rue 31 14|lanterne_rue 40 14|lanterne_rue 32 21|lanterne_rue 39 21|lanterne_rue 32 24|lanterne_rue 39 24|lanterne_rue 32 29|lanterne_rue 39 29|lanterne_rue 10 24|lanterne_rue 16 24|lanterne_rue 55 24|lanterne_rue 61 24|lanterne_rue 30 38|lanterne_rue 41 38|lanterne_rue 31 43|lanterne_rue 40 43|lanterne_rue 17 36|lanterne_rue 54 36',
@@ -60,9 +60,16 @@ var CITE_QUILLES = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    chemins: [{ cle: 'grande_ville', de: 'fleurs', a: 'ville', porte: { x: 30, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Aller vers les grands quais' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }],
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 26, modele: 'porte_wano', teinte: 1, invite: 'Remonter le fleuve vers les grands quais' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    portes: {
+      okobore: { x: 23, y: 43, invite: 'Aller au village d\'Okobore', ferme: 'Le chemin d\'Okobore, dans les bambous. Quelque chose te retient. Tout à l\'heure, sur la plage, quelqu\'un criait.' },
+      fleurs: { x: 46, y: 43, invite: 'Entrer dans la ville du Shogun', ferme: 'La ville du Shogun. Des gardes fouillent chaque charrette. « On rouvre pour la fête du feu ! » Les quais, eux, sont à tout le monde.' },
+      oden: { x: 26, y: 36, ferme: 'Le chemin des ruines du château d\'Oden. Un garde le barre. « Personne ne monte pendant la récolte ! » Il vient d\'Okobore, avec le convoi.' },
+      udon: { x: 45, y: 36, teinte: 1, ferme: 'La route des carrières d\'Udon. Des coups de pioche, très loin. « On y entre avec des chaînes », dit l\'écriteau. Rien ne presse.' },
+      tokage: { x: 42, y: 21, ferme: 'Le chemin du port de Tokage. Le ciel est noir, par là-bas. Tu as encore quelqu\'un à voir en ville, avant de partir en guerre.' },
+    },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { chateau_fleurs: 'Le château de la capitale des fleurs, posé sur un rocher d\'où tombent quatre cascades. Un pin géant s\'enroule au-dessus, comme un bras autour d\'une épaule.', pagode: 'Cinq toits, et une flèche dorée. Elle tremble à chaque séisme, et elle ne tombe jamais. On dit qu\'elle a pris l\'habitude.' },
+    pancartes: { plan_ville: 'AVANT LE PONT, rue du bas : à gauche Okobore, à droite la ville du Shogun. Rue du haut : à gauche les ruines d\'Oden, à droite Udon. APRÈS LE PONT, à droite : Tokage.', chateau_fleurs: 'Le château de la capitale des fleurs, posé sur un rocher d\'où tombent quatre cascades. Un pin géant s\'enroule au-dessus, comme un bras autour d\'une épaule.', pagode: 'Cinq toits, et une flèche dorée. Elle tremble à chaque séisme, et elle ne tombe jamais. On dit qu\'elle a pris l\'habitude.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_QUILLES;

@@ -4,8 +4,8 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   'use strict';
 
   const GENRES = ['table', 'atelier', 'parure'], SUIVRE = 0.5; // SUIVRE : la part de la prime la plus haute deja gagnee sous laquelle un prix ne descend pas, voir base
-  /** Les prix, en parts de cette base : { heures: part }, ou une fois pour toutes. */
-  const PART = { bonus: { 12: 0.35, 24: 0.6 }, equipage: { 12: 0.5, 24: 0.85 }, passif: { 24: 0.8 }, lecon: { 24: 0.8 }, aura: 2, sillage: 1 };
+  /** Les prix, en parts de cette base : { heures: part }, ou une fois pour toutes. Une revanche paie 0,4 de la prime : un bonus d'une demi-journee en coute donc entre deux et quatre. */
+  const PART = { bonus: { 12: 1.4, 24: 2.4 }, equipage: { 12: 2, 24: 3.4 }, passif: { 24: 3.2 }, lecon: { 24: 3.2 }, aura: 8, sillage: 4 };
   const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, arrondir = (n) => Math.max(5, Math.round(n / 5) * 5);
   /** La prime de l'ile, ou la moitie de la plus haute deja gagnee : un grand pirate ne se fournit pas pour trois sous dans la premiere ville venue. */
   const base = (p, ville) => Math.max(primeDe(ville), SUIVRE * Math.max(0, ...D.ILES.filter((i) => (p.gagnees || []).includes(i.id)).map((i) => i.prime || 0)));

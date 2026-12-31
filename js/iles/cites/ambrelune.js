@@ -32,7 +32,7 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
       ...rangee('rue_o', '4.2@chapelier 5.3:cle@hotel 4.2 4.1@confiseur', { sorte: S, x: 10, y: 18, tons: TONS, decale: 1, portes: PORTES }), ...rangee('rue_e', '4.1@horloger 4.2 5.3@disquaire 4.2', { sorte: S, x: 45, y: 18, tons: TONS, decale: 2, portes: PORTES }),
       ...rangee('ouest', '4.2@botaniste 6.2:goutte@resine 4.1@velos', { sorte: S, x: 5, y: 28, tons: TONS, portes: PORTES }), ...rangee('est', '4.1@pension 6.2:chope@trois_bulles 4.2@couple', { sorte: S, x: 53, y: 28, tons: TONS, decale: 3, portes: PORTES }),
     ],
-    choses: [chose('galerie_30', 'galerie_sabaody', 28, 4, 'Regarder la galerie', { l: 16, p: 4, fige: true, acces: { dx: 8, dy: 4 } }), chose('roue_ville', 'grande_roue', 55, 39, 'Regarder la grande roue', { l: 9, p: 3, fige: true, acces: { dx: 4, dy: 3 } })],
+    choses: [chose('plan_ville', 'panneau', 32, 43, 'Lire le plan de la ville'), chose('galerie_30', 'galerie_sabaody', 28, 4, 'Regarder la galerie', { l: 16, p: 4, fige: true, acces: { dx: 8, dy: 4 } }), chose('roue_ville', 'grande_roue', 55, 39, 'Regarder la grande roue', { l: 9, p: 3, fige: true, acces: { dx: 4, dy: 3 } })],
     meubles: [
       ...[[8, 1, 33], [57, 1, 31], [3, 15, 34], [62, 15, 35], [1, 23, 36], [64, 23, 38]].map(([x, y, teinte]) => ({ meuble: 'yarukiman', x, y, l: 7, p: 4, teinte })),
       pont(33, 25, 6, 4, 'ns'), pont(33, 36, 6, 3, 'ns'), pont(33, 46, 6, 3, 'ns'), pont(23, 30, 5, 3, 'eo'), pont(45, 30, 5, 3, 'eo'),
@@ -43,7 +43,7 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
         'stand 6 34 3 2 6|stand 14 34 3 2 3|terrasse 18 34 3 2 1|terrasse 6 38 3 2 2|terrasse 15 38 3 2 0|stand 51 34 3 2 0|terrasse 55 34 3 2 3|stand 61 34 3 2 5|terrasse 64 34 3 2 1|terrasse 51 38 3 2 0',
         'stand 28 40 3 2 2|stand 41 40 3 2 8|terrasse 27 44 3 2 1|terrasse 42 44 3 2 0|parterre 30 46 3 1 0|parterre 39 46 3 1 1|guirlande 30 18 12 1 1|guirlande 31 40 10 1 2|guirlande 31 29 10 1 0'),
       ...[[24, 13, 0], [47, 13, 1], [9, 16, 2], [62, 13, 0], [22, 25, 1], [49, 25, 2], [27, 31, 0], [44, 34, 1], [4, 36, 2], [22, 36, 0], [67, 37, 1], [13, 37, 2], [25, 42, 0], [46, 42, 1], [32, 20, 1], [39, 20, 2]].map(([x, y, teinte]) => ({ meuble: 'bulles_ville', x, y, teinte, plat: true })),
-      ...garnir(undefined, 'lampadaire 32 15|lampadaire 39 15|lampadaire 17 13|lampadaire 54 13|lampadaire 24 20|lampadaire 49 20|lampadaire 31 34|lampadaire 40 34|lampadaire 10 33|lampadaire 61 33|lampadaire 32 45|lampadaire 39 45|lampadaire 10 11|lampadaire 61 11', 'banc 33 12 2 1 0|banc 37 12 2 1 0|banc 8 40 2 1 0|banc 52 41 2 1 0|banc_glaces 16 40 2 1 0|navette_bulle 65 36 2 1 0',
+      ...garnir(undefined, 'lampadaire 32 15|lampadaire 39 15|lampadaire 17 13|lampadaire 54 13|lampadaire 24 20|lampadaire 49 20|lampadaire 31 34|lampadaire 40 34|lampadaire 10 33|lampadaire 61 33|lampadaire 32 45|lampadaire 39 45|lampadaire 10 11|lampadaire 61 11', 'banc 29 17 1 2 0|banc 42 17 1 2 1|banc 8 40 2 1 0|banc 52 41 2 1 0|banc_glaces 16 40 2 1 0|navette_bulle 65 36 2 1 0',
         'badauds 26 14 2 1 0 archipel|badauds 45 14 2 1 1 archipel|badauds 14 22 2 1 2 archipel|badauds 55 22 2 1 0 archipel|badauds 29 31 2 1 1 archipel|badauds 41 31 2 1 2 archipel|badauds 9 32 2 1 0 archipel|badauds 62 32 2 1 1 archipel|badauds 30 43 2 1 2 archipel|badauds 40 43 2 1 0 archipel|badauds 20 9 2 1 1 archipel|badauds 50 9 2 1 2 archipel')],
   };
 
@@ -69,9 +69,16 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    chemins: [{ cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } }],
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
+    portes: {
+      bosquet13: { x: 20, y: 29 },
+      parc: { x: 51, y: 29, ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
+      sans_loi: { x: 11, y: 12, ferme: 'Un pont de racines vers la zone sans loi. Le numéro du bosquet a été gratté. Avant d\'y aller, il te faudrait les conseils de quelqu\'un du coin.' },
+      racines: { x: 11, y: 34, ferme: 'Des racines à perte de vue, vers le bosquet 27. Sans carte, on s\'y perdrait trois jours.' },
+      parvis: { x: 61, y: 12, ferme: 'Le chemin du bosquet 1. Des gardes en costume. « Sur invitation. » Derrière eux, on entend des enchères.' },
+    },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
+    pancartes: { plan_ville: 'EN BAS : à gauche le bosquet 13, à droite la navette du parc. EN HAUT : à gauche la zone sans loi, à droite le bosquet 1. AU BOUT DE L\'ÎLOT DE GAUCHE : le bosquet 27.', galerie_30: 'La galerie du bosquet 30. Les vitrines brillent du matin au soir. À l\'entrée, un panneau : « Toutes les primes sont bienvenues. Les chèques, non. »', roue_ville: 'La roue tourne lentement. Tout en haut, un couple regarde la mer. Tout en bas, un marin regarde leur portefeuille.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_AMBRELUNE;

@@ -33,12 +33,12 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
       ...[7, 13, 19, 25].flatMap((y, i) => [...rangee('bord_o' + i, i % 2 ? '4.3' : '5.2', { sorte: i % 2 ? H : S, x: 1, y, loin: true, decale: i }), ...rangee('bord_e' + i, i % 2 ? '5.2' : '4.3', { sorte: i % 2 ? S : H, x: 66, y, loin: true, decale: i + 1 })]),
       ...[33, 37, 43].flatMap((y, i) => [...rangee('bas_o' + i, '4.2', { sorte: S, x: 1, y, loin: true, decale: i }), ...rangee('bas_e' + i, '4.2', { sorte: S, x: 66, y, loin: true, decale: i + 2 })]),
     ],
-    choses: [chose('mairie', 'mairie_logue', 29, 2, 'Regarder la mairie', { l: 14, p: 4, fige: true, acces: { dx: 7, dy: 4 } })],
+    choses: [chose('plan_ville', 'panneau', 32, 47, 'Lire le plan de la ville'), chose('mairie', 'mairie_logue', 29, 2, 'Regarder la mairie', { l: 14, p: 4, fige: true, acces: { dx: 7, dy: 4 } })],
     meubles: [{ meuble: 'arche_logue', x: 31, y: 43, l: 10, p: 1, creux: true }, { meuble: 'campanile_logue', x: 45, y: 2, l: 3, p: 3 }, { meuble: 'grande_fontaine', x: 22, y: 22, l: 3, p: 3, teinte: 0 }, { meuble: 'grande_fontaine', x: 47, y: 22, l: 3, p: 3, teinte: 0 },
       ...garnir('logue', 'stand 8 18 3 2 0|stand 12 18 3 2 1|stand 16 18 3 2 5|stand 8 25 3 2 2|stand 12 25 3 2 4|stand 16 25 3 2 7',
         'terrasse 53 18 3 2 0|terrasse 57 18 3 2 1|terrasse 61 18 3 2 2|kiosque 57 23 4 3 1|parterre 53 24 2 1 1|parterre 63 24 2 1 2|terrasse 53 28 3 2 3|terrasse 62 28 3 2 0',
         'arbre_bac 31 19 1 1 0|arbre_bac 40 19 1 1 1|arbre_bac 31 23 1 1 2|arbre_bac 40 23 1 1 0|arbre_bac 31 27 1 1 1|arbre_bac 40 27 1 1 2|guirlande 31 21 10 1 0|guirlande 31 29 10 1 2',
-        'parterre 21 19 5 1 0|parterre 46 19 5 1 2|parterre 21 28 5 1 1|parterre 46 28 5 1 0|banc 26 23 2 1 0|banc 44 23 2 1 0|banc 20 23 2 1 1|banc 51 23 2 1 1',
+        'parterre 21 19 5 1 0|parterre 46 19 5 1 2|parterre 21 28 5 1 1|parterre 46 28 5 1 0|banc 27 23 1 2 0|banc 44 23 1 2 1|banc 20 23 2 1 1|banc 51 23 2 1 1',
         'garde_corps 7 31 5 1|garde_corps 15 31 6 1|garde_corps 21 31 6 1|garde_corps 27 31 6 1|garde_corps 39 31 6 1|garde_corps 45 31 6 1|garde_corps 51 31 6 1|garde_corps 60 31 5 1',
         'garde_corps 7 39 6 1|garde_corps 13 39 6 1|garde_corps 19 39 6 1|garde_corps 25 39 6 1|garde_corps 41 39 6 1|garde_corps 47 39 6 1|garde_corps 53 39 6 1|garde_corps 59 39 6 1',
         'arbre_bac 31 38 1 1 0|arbre_bac 40 38 1 1 1|stand 18 34 3 2 3|terrasse 48 34 3 2 1|terrasse 8 34 3 2 2|stand 63 34 3 2 9|guirlande 20 36 10 1 1|guirlande 43 36 10 1 3',
@@ -70,9 +70,13 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    chemins: [{ cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }],
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    portes: {
+      place: { x: 27, y: 43, invite: 'Aller à la place de l\'échafaud' },
+      digue: { x: 44, y: 43, ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
+    },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },
+    pancartes: { plan_ville: 'À GAUCHE : la place de l\'échafaud. À DROITE : le vieux quai. TOUT DROIT : la mairie. Quelqu\'un a écrit dessous : « Et la mer, elle est où ? » Un autre a répondu : « Partout. »', mairie: 'La mairie de Loguetown. Le maire a fait graver, au-dessus de la porte : « Ici, tout a commencé. » Quelqu\'un a ajouté à la craie : « Et ici, on paie ses amendes. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_LANTERNE;

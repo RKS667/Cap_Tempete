@@ -140,7 +140,7 @@ var SAVOIR = (function (MEMENTO) {
         ['Rendre service', 'Sur chaque île, un habitant te demande quelque chose. Il te donne une pièce pour ton navire.', 'coeur'],
         ['Les énigmes', 'Le service demandé est une énigme à résoudre, sans chrono. Un panneau donne la règle, trois indices, et permet de recommencer. Rien ne t\'y oblige : l\'histoire continue sans.', 'cible'],
         ['Passages fermés', 'Poigne pousse les rochers, Lame coupe les ronces, Ruse ouvre les grilles. D\'autres ont Flair, Bond ou Flamme. Il suffit d\'avoir la bonne personne à bord.', 'verrou'],
-        ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Sweet City, la capitale des Fleurs et Elbaf ont une grande ville, derrière un portique. Trois boutiques t\'y attendent.', 'carte'],
+        ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Whole Cake, Wano et Elbaf ont une grande ville, dès l\'arrivée. Elle a trois boutiques, et une porte vers chaque lieu de l\'île.', 'carte'],
         ['Les boutiques', 'Tout se paie en berrys et dure 12 ou 24 heures : un bonus, une attaque de plus, ou une tournée pour tout le bord. Un passif se vend à qui n\'en a pas. Sans effet au Classé. Les prix montent avec ton aventure.', 'piece'],
         ['Auras et sillages', 'La troisième boutique vend aussi l\'aura de la ville, visible partout, même au Classé, et un sillage pour ton navire. C\'est pour le style, et c\'est à toi pour toujours.', 'etoile'],
         ['Le veille-cap', 'Une fois l\'île bien fouillée, il montre les trésors oubliés.', 'salle_vigie'],

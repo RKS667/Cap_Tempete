@@ -148,8 +148,16 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une page rechargee en plein combat ramene a l'abri. */
   const reprendre = (p) => (p.escale && p.escale.combat ? auBateau(p) : p);
   const engager = (p, cle) => ({ ...p, escale: { ...p.escale, combat: cle } });
+  // Un lieu peut avoir deux portes, la sienne et celle de la grande ville (cadastre.js), et une seule sortie. venues : { chemin: { zone, x, y } }, pour ceux ou l'on est entre par la ville.
+  const venuesDe = (p) => p.escale.venues || {};
+  /** Ou mene une porte ou une sortie : une sortie ramene par ou l'on est venu. */
+  const sortieDe = (p, o) => (o.genre === 'passage' && venuesDe(p)[o.chemin]) || o.vers;
+  function venuesApres(p, o) { const { [o.chemin]: _, ...reste } = venuesDe(p); return o.double ? { ...reste, [o.chemin]: { zone: zoneDe(p), x: o.x, y: o.y + 1 } } : reste; }
   /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
-  function franchir(p, o) { const { vers, note } = o; if (!present(p, o)) return p; const pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p; return { ...q, escale: { ...q.escale, zone: vers.zone, pos, entree: pos } }; }
+  function franchir(p, o) {
+    const { note } = o; if (!present(p, o)) return p; const vers = sortieDe(p, o), pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues, ...escale } = q.escale, suite = venuesApres(p, o);
+    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos, ...(Object.keys(suite).length ? { venues: suite } : {}) } };
+  }
 
   const estActif = (p) => (o) => actif(p, o), libre = (p, x, y) => PLANS.libre(ici(p), estActif(p), x, y), passe = (p, a, b) => PLANS.passe(ici(p), estActif(p), a, b);
   const chemin = (p, de, vers) => PLANS.chemin((x, y) => libre(p, x, y), de, vers), cheminVers = (p, de, vers) => PLANS.cheminVers(ici(p), estActif(p), de, vers);
@@ -163,8 +171,8 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const issues = (p, zone) => lire(p.escale.ile, zone).objets.filter((o) => o.vers && present(p, o) && !close(p, o));
   /** Porte ou passage a prendre, dans la zone ou l'on est, pour aller vers `but`. null si l'on y est deja. */
   function versZone(p, but) {
-    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: o.vers.zone }));
-    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).filter((o) => !vues.has(o.vers.zone)).map((o) => ({ premier: q.premier, zone: o.vers.zone }))); }
+    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: sortieDe(p, o).zone }));
+    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).map((o) => ({ premier: q.premier, zone: sortieDe(p, o).zone })).filter((x) => !vues.has(x.zone))); }
     return null;
   }
   /** Ce que montre la plume : une trouvaille d'ici, de preference a portee de pas, sinon la porte vers une zone ou il en reste. */

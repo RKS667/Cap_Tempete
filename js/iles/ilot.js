@@ -31,10 +31,10 @@ var ILOT = (function (DESSIN, CACHETTES) {
   // --- lieux du bourg -------------------------------------------------------------------
   const ENTRER = { sud: [0, -1], nord: [0, 1], est: [-1, 0], ouest: [1, 0] }; // ou l'on se trouve en arrivant par une sortie de ce cote
   const habitantsDe = (gens, zone) => Object.entries(gens).filter(([, g]) => g.ou && (g.zone || ZONE) === zone).map(([cle, { ou: [x, y], sens, si, plus }]) => ({ cle, genre: 'pnj', x, y, sens, ...(si ? { si } : {}), ...plus }));
-  /** Entrees et sorties d'un lieu par les chemins du bourg. */
+  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. */
   function cheminsDe(chemins, zone) {
-    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
-    const sorties = chemins.filter((c) => c.a === zone).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, sens, ...(si ? { si } : {}) }; });
+    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note, double }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, chemin: double || cle || a, ...(double ? { double: true } : {}), ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
+    const sorties = chemins.filter((c) => c.a === zone && !c.double).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, chemin: cle || a, sens, ...(si ? { si } : {}) }; });
     return { entrees, sorties };
   }
   const SEUIL = (l) => (l.sortie === undefined ? Math.floor(l.plan[0].length / 2) : l.sortie);

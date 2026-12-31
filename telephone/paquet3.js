@@ -2713,10 +2713,18 @@ var CADASTRE = (function () {
   const lire = (id) => { if (!VILLES.includes(id)) return null; const nom = 'CITE_' + id.toUpperCase(), la = globalThis[nom]; if (la) return la; if (typeof require === 'undefined') throw new Error('Ville absente de la page : ' + id); return require(`./cites/${id}.js`); };
   /** Qui tient cette boutique : { nom, marchand, vend }. */
   function echoppe(adresse) { const [ville, genre] = adresse.split('/'), c = lire(ville); if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre]; }
-  /** Le bourg de l'ile, avec son grand quartier. */
+  /** La grande ville au centre de l'ile : on y entre des l'arrivee, et chaque autre lieu y a sa porte.
+   *  arrivee : le chemin de la premiere carte a la ville. premier : le chemin du bourg qui partait de la ; la ville prend sa porte, avec sa serrure, et il part desormais de la ville.
+   *  portes : { chemin du bourg: ce que sa porte a de particulier dans la ville }. Meme serrure et meme lieu ; en ressortant, on revient par ou l'on est entre (double, voir ESCALE.franchir). */
+  function centrer(chemins, { arrivee, premier, portes = {} }) {
+    const cleDe = (x) => x.cle || x.a, trouver = (cle) => { const x = chemins.find((q) => cleDe(q) === cle); if (!x) throw new Error('Chemin inconnu : ' + cle); return x; }, pris = premier ? trouver(premier) : null;
+    const versLaVille = pris ? { ...arrivee, porte: { ...pris.porte, ...arrivee.porte } } : arrivee;
+    return [...chemins.filter((x) => x !== pris), versLaVille, ...Object.entries(portes).map(([cle, porte]) => { const x = trouver(cle); return { ...x, de: arrivee.a, porte: { ...x.porte, ...porte }, ...(x === pris ? {} : { cle: 'ville_' + cle, double: cle }) }; })];
+  }
+  /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
     const c = lire(id); if (!c) return bourg; const b = bourg || {};
-    return { ...b, lieux: { ...b.lieux, ...c.lieux }, chemins: [...(b.chemins || []), ...(c.chemins || [])], gens: { ...b.gens, ...c.gens }, scenes: { ...b.scenes, ...c.scenes, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) } };
+    return { ...b, lieux: { ...b.lieux, ...c.lieux }, chemins: centrer(b.chemins || [], c), gens: { ...b.gens, ...c.gens }, scenes: { ...b.scenes, ...c.scenes, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) } };
   }
 
   return { VILLES, rangee, garnir, rosace, commerces, lire, echoppe, unir };
@@ -2757,10 +2765,10 @@ var ILOT = (function (DESSIN, CACHETTES) {
   // --- lieux du bourg -------------------------------------------------------------------
   const ENTRER = { sud: [0, -1], nord: [0, 1], est: [-1, 0], ouest: [1, 0] }; // ou l'on se trouve en arrivant par une sortie de ce cote
   const habitantsDe = (gens, zone) => Object.entries(gens).filter(([, g]) => g.ou && (g.zone || ZONE) === zone).map(([cle, { ou: [x, y], sens, si, plus }]) => ({ cle, genre: 'pnj', x, y, sens, ...(si ? { si } : {}), ...plus }));
-  /** Entrees et sorties d'un lieu par les chemins du bourg. */
+  /** Entrees et sorties d'un lieu par les chemins du bourg. chemin : son nom, que portent la porte et la sortie ; double : une seconde porte vers un lieu qui a deja sa sortie. */
   function cheminsDe(chemins, zone) {
-    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
-    const sorties = chemins.filter((c) => c.a === zone).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, sens, ...(si ? { si } : {}) }; });
+    const entrees = chemins.filter((c) => c.de === zone).map(({ cle, a, porte, sortie: s, si, note, double }) => { const [dx, dy] = ENTRER[s.sens]; return { cle: 'entree_' + (cle || a), genre: 'porte', ...porte, vers: { zone: a, x: s.x + dx, y: s.y + dy }, chemin: double || cle || a, ...(double ? { double: true } : {}), ...(si ? { si } : {}), ...(note ? { note } : {}) }; });
+    const sorties = chemins.filter((c) => c.a === zone && !c.double).map(({ cle, de, a, porte, sortie: { x, y, sens, l = 1, si } }) => { const debout = sens === 'est' || sens === 'ouest'; return { cle: 'retour_' + (cle || a), x, y, l: debout ? 1 : l, h: debout ? l : 1, vers: { zone: de, x: porte.x, y: porte.y + 1 }, chemin: cle || a, sens, ...(si ? { si } : {}) }; });
     return { entrees, sorties };
   }
   const SEUIL = (l) => (l.sortie === undefined ? Math.floor(l.plan[0].length / 2) : l.sortie);
