@@ -71,7 +71,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
-    portes: {
+    rivage: 'Le port', portes: {
       place: { nom: 'L\'Échafaud', vue: 'echafaud', bord: ['ouest', 44, 0, { creuse: 2 }] },
       digue: { nom: 'Vieux quai', vue: 'mer', bord: ['est', 44, 0, { creuse: 2 }], ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
     },

@@ -148,15 +148,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une page rechargee en plein combat ramene a l'abri. */
   const reprendre = (p) => (p.escale && p.escale.combat ? auBateau(p) : p);
   const engager = (p, cle) => ({ ...p, escale: { ...p.escale, combat: cle } });
-  // Un lieu peut avoir deux portes, la sienne et celle de la grande ville (cadastre.js), et une seule sortie. venues : { chemin: { zone, x, y } }, pour ceux ou l'on est entre par la ville.
-  const venuesDe = (p) => p.escale.venues || {};
-  /** Ou mene une porte ou une sortie : une sortie ramene par ou l'on est venu. */
-  const sortieDe = (p, o) => (o.genre === 'passage' && venuesDe(p)[o.chemin]) || o.vers;
-  function venuesApres(p, o) { const { [o.chemin]: _, ...reste } = venuesDe(p); return o.double ? { ...reste, [o.chemin]: { zone: zoneDe(p), ...(o.devant || { x: o.x, y: o.y + 1 }) } } : reste; }
   /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
   function franchir(p, o) {
-    const { note } = o; if (!present(p, o) || close(p, o)) return p; const vers = sortieDe(p, o), pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues, ...escale } = q.escale, suite = venuesApres(p, o);
-    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos, ...(Object.keys(suite).length ? { venues: suite } : {}) } };
+    const { note, vers } = o; if (!present(p, o) || close(p, o)) return p; const pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues: _, ...escale } = q.escale; // venues : reste d'anciennes parties, du temps ou un lieu avait deux portes
+    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos } };
   }
 
   const estActif = (p) => (o) => actif(p, o), libre = (p, x, y) => PLANS.libre(ici(p), estActif(p), x, y), passe = (p, a, b) => PLANS.passe(ici(p), estActif(p), a, b);
@@ -168,11 +163,18 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const close = (p, o) => !o.vers || Boolean(o.serrure && !RECIT.vrai(p, p.escale.ile, o.serrure));
   /** Ce qu'on lit sur une porte close, ou rien si elle s'ouvre. ferme : un texte, ou une liste de { si, texte } dont le premier vrai l'emporte. */
   function motFerme(p, o) { if (!close(p, o)) return ''; const l = [].concat(o.ferme || []).map((x) => (typeof x === 'string' ? { texte: x } : x)), q = l.find((x) => RECIT.vrai(p, p.escale.ile, x.si)); return q ? q.texte : 'Fermé.'; }
+  /** Les portes du dehors, d'ici, pour leur banniere : { cle, nom, vue, mot, ferme, x, y, sens, haut }. Une rue de trois cases n'en fait qu'une, en son milieu. */
+  const HAUT_PORTE = { bord: 3.5, porte: 3.1, sortie: 1.5 }, VERS = { ouest: 'Vers l\'ouest de l\'île', est: 'Vers l\'est de l\'île' };
+  function annonces(p) {
+    const c = CONTREES.lire(p.escale.ile), ou = zoneDe(p); if (!c || seule(c) || c.zones[ou].interieur) return [];
+    const l = ici(p).objets.filter((o) => o.vers && o.vers.zone && o.vers.zone !== ou && !c.zones[o.vers.zone].interieur && visible(p, o)), cles = [...new Set(l.map((o) => o.chemin || o.cle))], milieu = (v) => (Math.min(...v) + Math.max(...v)) / 2;
+    return cles.map((cle) => { const g = l.filter((o) => (o.chemin || o.cle) === cle), [o] = g, z = c.zones[o.vers.zone], f = z.affiche || {}, auBord = Boolean(o.sens) && o.cle.startsWith('entree_'); return { cle, nom: f.nom || z.nom, vue: f.vue || null, mot: f.mot || (auBord && VERS[o.sens]) || '', ferme: close(p, o), x: milieu(g.map((q) => q.x)), y: milieu(g.map((q) => q.y)), sens: o.sens || 'nord', haut: HAUT_PORTE[auBord ? 'bord' : o.genre === 'porte' ? 'porte' : 'sortie'] }; });
+  }
   const issues = (p, zone) => lire(p.escale.ile, zone).objets.filter((o) => o.vers && present(p, o) && !close(p, o));
   /** Porte ou passage a prendre, dans la zone ou l'on est, pour aller vers `but`. null si l'on y est deja. */
   function versZone(p, but) {
-    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: sortieDe(p, o).zone }));
-    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).map((o) => ({ premier: q.premier, zone: sortieDe(p, o).zone })).filter((x) => !vues.has(x.zone))); }
+    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: o.vers.zone }));
+    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).map((o) => ({ premier: q.premier, zone: o.vers.zone })).filter((x) => !vues.has(x.zone))); }
     return null;
   }
   /** Ce que montre la plume : une trouvaille d'ici, de preference a portee de pas, sinon la porte vers une zone ou il en reste. */
@@ -400,6 +402,6 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
-  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, annonces, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;

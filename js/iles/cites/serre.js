@@ -39,7 +39,7 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
       ...[[33, 41, 6, 4, 'ns', 1], [12, 41, 3, 4, 'ns', 1], [57, 41, 3, 4, 'ns', 1], [20, 37, 4, 3, 'eo', 1], [48, 37, 4, 3, 'eo', 1], [20, 26, 4, 3, 'eo', 3], [48, 26, 4, 3, 'eo', 3]].map(([x, y, l, p, sens, taille]) => ({ meuble: 'parapets', x, y, l, p, sens, taille, sorte: 'eaux', creux: true })),
       ...[[5, 42, 1], [16, 43, 0], [26, 42, 2], [41, 43, 3], [52, 42, 0], [63, 43, 1], [20, 31, 3], [48, 32, 2], [20, 24, 1], [48, 24, 0]].map(([x, y, teinte]) => ({ meuble: 'yagara', x, y, l: 3, teinte })),
       ...garnir('eaux', 'stand 25 24 3 2 2|stand 29 24 3 2 1|stand 40 24 3 2 9|stand 44 24 3 2 7|kiosque 25 29 4 3 1|kiosque 43 29 4 3 0|terrasse 30 30 3 2 0|terrasse 39 30 3 2 2',
-        'stand 6 24 3 2 1|stand 10 24 3 2 0|terrasse 15 24 3 2 1|terrasse 6 30 3 2 3|stand 11 30 3 2 6|terrasse 15 30 3 2 0|terrasse 53 24 3 2 2|stand 58 24 3 2 3|stand 62 24 3 2 8|stand 53 30 3 2 5|terrasse 58 30 3 2 1|terrasse 62 30 3 2 3',
+        'stand 6 24 3 2 1|stand 10 24 3 2 0|terrasse 15 24 3 2 1|parterre 6 30 3 1 1|stand 11 30 3 2 6|terrasse 15 30 3 2 0|terrasse 53 24 3 2 2|stand 58 24 3 2 3|stand 62 24 3 2 8|stand 53 30 3 2 5|terrasse 58 30 3 2 1|terrasse 62 30 3 2 3',
         'garde_corps 5 33 5 1|garde_corps 10 33 5 1|garde_corps 15 33 5 1|garde_corps 24 33 4 1|garde_corps 28 33 5 1|garde_corps 39 33 5 1|garde_corps 44 33 4 1|garde_corps 52 33 5 1|garde_corps 57 33 5 1|garde_corps 62 33 5 1',
         'garde_corps 5 19 5 1|garde_corps 10 19 5 1|garde_corps 15 19 5 1|garde_corps 24 19 7 1|garde_corps 41 19 7 1|garde_corps 52 19 5 1|garde_corps 57 19 5 1|garde_corps 62 19 5 1',
         'arbre_bac 32 23 1 1 0|arbre_bac 39 23 1 1 1|arbre_bac 32 33 1 1 2|arbre_bac 39 33 1 1 0|arbre_bac 30 13 1 1 1|arbre_bac 41 13 1 1 2|arbre_bac 30 18 1 1 0|arbre_bac 41 18 1 1 1|parterre 27 11 3 1 0|parterre 42 11 3 1 1|parterre 14 18 5 1 2|parterre 53 18 5 1 0|terrasse 24 17 3 2 1|terrasse 45 17 3 2 2',
@@ -73,7 +73,7 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
-    portes: {
+    rivage: 'Le port', portes: {
       cap: { nom: 'Le cap', vue: 'mer', bord: ['ouest', 26, 2, { long: 5, creuse: 8 }] },
       dock: { nom: 'Chantier n°1', vue: 'grues', bord: ['est', 37, 0, { long: 5, creuse: 2 }] },
       ferraille: { nom: 'Chez Franky', vue: 'rouille', bord: ['est', 46, 0, { long: 5 }], ferme: 'Une ruelle qui sent la rouille. « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' },

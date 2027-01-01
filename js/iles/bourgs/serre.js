@@ -187,10 +187,10 @@ var BOURG_SERRE = (function (PLUME) {
     embleme: { genre: 'chose', modele: 'fontaine_ville', x: 17, y: 1, l: 9, p: 3 },
     batiments: [maison('bar', 27, 6, 5, 1, { type: 'chope', dans: 'bar_blueno' }), maison('maison_a', 10, 6, 4, 0, { type: 'poisson', ferme: 'Une maison étroite, avec une porte sur la rue et une autre sur le canal. Un Yagara attend devant la deuxième, avec un cartable dans la gueule.' }), maison('maison_b', 32, 6, 4, 2, { type: 'botte', ferme: [{ si: ['verite', '!depart'], texte: 'Fermé. Planches clouées, sacs de sable. Sur la porte, à la craie : « On est montés chez mémé. »' }, 'Un marchand de bottes. En vitrine, une seule paire, et cette note : « Le reste a flotté. »'] })],
     chemins: [
-      { de: 'ile', a: 'cap', porte: { x: 5, y: 13, modele: 'portique', invite: 'Aller au cap' }, sortie: { x: 37, y: 9, sens: 'est', h: 4 } },
-      { de: 'ile', a: 'dock', porte: { x: 38, y: 13, modele: 'portique', invite: 'Aller au chantier n°1' }, sortie: { x: 0, y: 13, sens: 'ouest', l: 3 } },
-      { de: 'ile', a: 'ferraille', porte: { x: 36, y: 24, modele: 'portique', invite: 'Descendre chez les Franky', serrure: [['verdict', APRES]], ferme: 'Une ruelle qui sent la rouille. Un écriteau : « FRANKY. On démonte TOUT. » Tu n\'as rien à démonter. Pas encore.' }, sortie: { x: 0, y: 12, sens: 'ouest', l: 3 } },
-      { de: 'ile', a: 'gare', porte: { x: 5, y: 20, modele: 'portique', invite: 'Aller à Blue Station' }, sortie: { x: 43, y: 9, sens: 'est', l: 3 } }],
+      { de: 'ville', a: 'cap', porte: { invite: 'Aller au cap' }, sortie: { x: 37, y: 9, sens: 'est', h: 4 } },
+      { de: 'ville', a: 'dock', porte: { invite: 'Aller au chantier n°1' }, sortie: { x: 0, y: 13, sens: 'ouest', l: 3 } },
+      { de: 'ville', a: 'ferraille', porte: { invite: 'Descendre chez les Franky', serrure: [['verdict', APRES]] }, sortie: { x: 0, y: 12, sens: 'ouest', l: 3 } },
+      { de: 'ville', a: 'gare', porte: { invite: 'Aller à Blue Station' }, sortie: { x: 43, y: 9, sens: 'est', l: 3 } }],
     choses: [
       { cle: 'iceburg_quai', genre: 'pnj', x: 24, y: 26, sens: -1, si: ['!verdict', AVANT, '!' + ICE], gens: 'iceburg' }, { cle: 'kalifa_maire', genre: 'pnj', x: 24, y: 26, sens: -1, si: ['!verdict', AVANT, ICE], gens: 'kalifa' }, { cle: 'kalifa', genre: 'pnj', x: 26, y: 26, sens: -1, si: ['!verdict', AVANT, '!chef:kalifa', '!' + ICE], gens: 'kalifa' }, { cle: 'masque_or', genre: 'pnj', x: 17, y: 9, sens: 1, gens: 'masque_or' },
       chose('masque_sol', 'masque_blanc', 23, 23, 'Ramasser le masque', { si: ['franky_battu', '!robin_vue', AVANT] }), chose('fontaine', 'fontaine_ville', 17, 1, 'Regarder la fontaine', { l: 9, p: 3, acces: { dx: 4, dy: 3 } }), ...WAGONS.dans('ile')],

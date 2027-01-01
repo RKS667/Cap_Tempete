@@ -41,6 +41,6 @@ var SILHOUETTES = (function (CONTREES, PLANS) {
   /** { l, h, cases, reperes, arbres, pavillon, couleurs, zone } de l'ile, ou null si elle n'a pas de plan ecrit. Calculee une seule fois. */
   function de(idIle) { if (!faites.has(idIle)) { const contree = CONTREES.lire(idIle); faites.set(idIle, contree ? creer(zoneDe(contree)) : null); } return faites.get(idIle); }
 
-  return { PAS, MAX_REPERES, reduire, de };
+  return { PAS, MAX_REPERES, reduire, de, solDe, couleursDe };
 })(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'));
 if (typeof module !== 'undefined') module.exports = SILHOUETTES;

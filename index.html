@@ -7,7 +7,7 @@
 <script src="gardien.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cap Tempête</title>
-<meta name="version-du-jeu" content="09eb8327722e">
+<meta name="version-du-jeu" content="60a2771c5703">
 <meta name="description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
 <meta property="og:title" content="Cap Tempête">
 <meta property="og:description" content="Un jeu de rôle tactique en HD-2D dans le monde de One Piece, à jouer dans le navigateur. Fait par un fan, pour des fans.">
@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="css/rire.css?v=16577c8358">
 <link rel="stylesheet" href="css/corrida.css?v=06cc3be44a">
 <link rel="stylesheet" href="css/series.css?v=642f62d88b">
-<link rel="stylesheet" href="css/marche.css?v=fb79c1d84b">
+<link rel="stylesheet" href="css/marche.css?v=470323a066">
 <link rel="stylesheet" href="css/theatre.css?v=6b66b445aa">
 <link rel="stylesheet" href="css/bilan.css?v=beeab12bf7">
 <link rel="stylesheet" href="css/modes.css?v=7a0318c757">
@@ -49,11 +49,12 @@
 <link rel="stylesheet" href="css/bandeau.css?v=801e9bbd0e">
 <link rel="stylesheet" href="css/aide.css?v=d2a0c42152">
 <link rel="stylesheet" href="css/jumelage.css?v=cb4650bf94">
+<link rel="stylesheet" href="css/carte_ville.css?v=331a06dd0d">
 <link rel="preload" as="script" href="js/temoin.js?v=2d5efd9f8c">
 <link rel="preload" as="script" href="assets/planches.js?v=5230164f8f">
 <link rel="preload" as="script" href="assets/pixels.js?v=19ca929f0f">
 <link rel="preload" as="script" href="assets/villageois.js?v=1e6faa2fb8">
-<link rel="preload" as="script" href="assets/decors2d.js?v=61d71e048f">
+<link rel="preload" as="script" href="assets/decors2d.js?v=17b055392b">
 <link rel="preload" as="script" href="assets/corps.js?v=107107b247">
 <link rel="preload" as="script" href="assets/carrures.js?v=7bf529668a">
 <link rel="preload" as="script" href="js/statures.js?v=25798c9960">
@@ -160,7 +161,7 @@
 <link rel="preload" as="script" href="js/paie.js?v=fc6cc55e33">
 <link rel="preload" as="script" href="js/classe.js?v=b3a19e00f9">
 <link rel="preload" as="script" href="js/marche.js?v=df4f34387e">
-<link rel="preload" as="script" href="js/plans.js?v=af4fb450a8">
+<link rel="preload" as="script" href="js/plans.js?v=12976cc90c">
 <link rel="preload" as="script" href="js/placettes.js?v=da7e5a2a76">
 <link rel="preload" as="script" href="js/dessin.js?v=66b76c6371">
 <link rel="preload" as="script" href="js/cachettes.js?v=17a5c5c4d8">
@@ -198,8 +199,8 @@
 <link rel="preload" as="script" href="js/iles/ancres_zones.js?v=c3f0bbcab4">
 <link rel="preload" as="script" href="js/iles/ancres.js?v=f67701bb3f">
 <link rel="preload" as="script" href="js/iles/casse_tetes.js?v=92824c34ce">
-<link rel="preload" as="script" href="js/iles/cadastre.js?v=0a7f238020">
-<link rel="preload" as="script" href="js/iles/ilot.js?v=78550469de">
+<link rel="preload" as="script" href="js/iles/cadastre.js?v=33f4de6644">
+<link rel="preload" as="script" href="js/iles/ilot.js?v=46b1828606">
 <link rel="preload" as="script" href="js/iles/ronde1.js?v=beb9d6a7c2">
 <link rel="preload" as="script" href="js/iles/ronde2.js?v=66b97b0a97">
 <link rel="preload" as="script" href="js/iles/ronde3.js?v=9679c56ed9">
@@ -226,42 +227,42 @@
 <link rel="preload" as="script" href="js/iles/bourgs/carillon.js?v=b3eea6e91c">
 <link rel="preload" as="script" href="js/iles/bourgs/baratie.js?v=354830082b">
 <link rel="preload" as="script" href="js/iles/bourgs/tonneaux.js?v=3c0bca6673">
-<link rel="preload" as="script" href="js/iles/bourgs/lanterne.js?v=8f1dcd0aa1">
+<link rel="preload" as="script" href="js/iles/bourgs/lanterne.js?v=5f869d1060">
 <link rel="preload" as="script" href="js/iles/bourgs/cratere.js?v=878c41528f">
 <link rel="preload" as="script" href="js/iles/bourgs/salines.js?v=a22a5a964e">
 <link rel="preload" as="script" href="js/iles/bourgs/semaphore.js?v=8b25598e22">
-<link rel="preload" as="script" href="js/iles/bourgs/ambrelune.js?v=b65b1c4d89">
+<link rel="preload" as="script" href="js/iles/bourgs/ambrelune.js?v=69845e37a3">
 <link rel="preload" as="script" href="js/iles/bourgs/treille.js?v=4d57324fc3">
 <link rel="preload" as="script" href="js/iles/bourgs/gueule.js?v=1b48b9da85">
-<link rel="preload" as="script" href="js/iles/bourgs/miroirs.js?v=ec0dad5b69">
+<link rel="preload" as="script" href="js/iles/bourgs/miroirs.js?v=2fd1422910">
 <link rel="preload" as="script" href="js/iles/bourgs/golfe.js?v=9becd2521d">
-<link rel="preload" as="script" href="js/iles/bourgs/marche.js?v=66b01a7e15">
+<link rel="preload" as="script" href="js/iles/bourgs/marche.js?v=8a191ffe83">
 <link rel="preload" as="script" href="js/iles/bourgs/plateau.js?v=274226ef08">
-<link rel="preload" as="script" href="js/iles/bourgs/fonderie.js?v=df4318260e">
-<link rel="preload" as="script" href="js/iles/bourgs/quilles.js?v=6be3218a22">
-<link rel="preload" as="script" href="js/iles/bourgs/sablier.js?v=3be738c482">
+<link rel="preload" as="script" href="js/iles/bourgs/fonderie.js?v=78f2e44549">
+<link rel="preload" as="script" href="js/iles/bourgs/quilles.js?v=5930a5a5f4">
+<link rel="preload" as="script" href="js/iles/bourgs/sablier.js?v=eb3e167dfd">
 <link rel="preload" as="script" href="js/iles/bourgs/voliere.js?v=e27c1e5c87">
 <link rel="preload" as="script" href="js/iles/bourgs/veilleurs.js?v=cd255664e1">
 <link rel="preload" as="script" href="js/iles/bourgs/coques.js?v=d8d6fe63bf">
 <link rel="preload" as="script" href="js/iles/bourgs/forge.js?v=c4ae988bbf">
 <link rel="preload" as="script" href="js/iles/bourgs/balise.js?v=7e48cea9aa">
-<link rel="preload" as="script" href="js/iles/bourgs/col.js?v=6f77a04cc3">
-<link rel="preload" as="script" href="js/iles/cites/lanterne.js?v=4b874f154f">
-<link rel="preload" as="script" href="js/iles/cites/sablier.js?v=4a73bd3258">
-<link rel="preload" as="script" href="js/iles/cites/serre.js?v=919be5f600">
-<link rel="preload" as="script" href="js/iles/cites/ambrelune.js?v=d414952b33">
-<link rel="preload" as="script" href="js/iles/cites/marche.js?v=d5c31451aa">
-<link rel="preload" as="script" href="js/iles/cites/miroirs.js?v=cffe6e7416">
-<link rel="preload" as="script" href="js/iles/cites/fonderie.js?v=2a1a9c0b96">
+<link rel="preload" as="script" href="js/iles/bourgs/col.js?v=e647912058">
+<link rel="preload" as="script" href="js/iles/cites/lanterne.js?v=e2884a4d5e">
+<link rel="preload" as="script" href="js/iles/cites/sablier.js?v=1f5cdbcd87">
+<link rel="preload" as="script" href="js/iles/cites/serre.js?v=fade540b82">
+<link rel="preload" as="script" href="js/iles/cites/ambrelune.js?v=e3c8f65899">
+<link rel="preload" as="script" href="js/iles/cites/marche.js?v=4b075ad32e">
+<link rel="preload" as="script" href="js/iles/cites/miroirs.js?v=3fab8fb7b9">
+<link rel="preload" as="script" href="js/iles/cites/fonderie.js?v=b81436f2b8">
 <link rel="preload" as="script" href="js/iles/cites/quilles.js?v=5e13f6a29b">
-<link rel="preload" as="script" href="js/iles/cites/col.js?v=b611cc698c">
+<link rel="preload" as="script" href="js/iles/cites/col.js?v=d02570e08f">
 <link rel="preload" as="script" href="js/iles/bourgs/marmites.js?v=c616161ce5">
 <link rel="preload" as="script" href="js/iles/bourgs/bastion.js?v=55d87d7ae6">
 <link rel="preload" as="script" href="js/iles/bourgs/brumes.js?v=dc7091bb48">
-<link rel="preload" as="script" href="js/iles/bourgs/serre.js?v=e6e9313190">
+<link rel="preload" as="script" href="js/iles/bourgs/serre.js?v=86ccea2363">
 <link rel="preload" as="script" href="js/iles/bourgs/citadelle.js?v=5ccf4e274f">
 <link rel="preload" as="script" href="js/obstacles.js?v=294b0c21cf">
-<link rel="preload" as="script" href="js/garnitures.js?v=b9b148e978">
+<link rel="preload" as="script" href="js/garnitures.js?v=6dbd7de084">
 <link rel="preload" as="script" href="js/amenager.js?v=e164215061">
 <link rel="preload" as="script" href="js/tenues.js?v=1a63a6a899">
 <link rel="preload" as="script" href="js/heures/nues.js?v=fdc6ce8416">
@@ -275,7 +276,7 @@
 <link rel="preload" as="script" href="js/contrees.js?v=3d707d4f3b">
 <link rel="preload" as="script" href="js/laugh_tale.js?v=a4e0ba276d">
 <link rel="preload" as="script" href="js/arene_corrida.js?v=9e16cb09f0">
-<link rel="preload" as="script" href="js/silhouettes.js?v=b1a7c4585d">
+<link rel="preload" as="script" href="js/silhouettes.js?v=ba8dc62be3">
 <link rel="preload" as="script" href="js/cap.js?v=af0136d5a8">
 <link rel="preload" as="script" href="js/hublot.js?v=65dcb06fa1">
 <link rel="preload" as="script" href="js/monstres.js?v=eb03b2d624">
@@ -388,7 +389,7 @@
 <link rel="preload" as="script" href="js/hd/monuments3d.js?v=8e487c4a55">
 <link rel="preload" as="script" href="js/hd/rues3d.js?v=7c8af539ae">
 <link rel="preload" as="script" href="js/hd/vues3d.js?v=589b38af47">
-<link rel="preload" as="script" href="js/hd/sorties3d.js?v=6b913b5657">
+<link rel="preload" as="script" href="js/hd/sorties3d.js?v=935a470a82">
 <link rel="preload" as="script" href="js/hd/trouvailles3d.js?v=59bf88045f">
 <link rel="preload" as="script" href="js/hd/reperes_villes1.js?v=3a6d1f4b41">
 <link rel="preload" as="script" href="js/hd/reperes_villes2.js?v=5618d58488">
@@ -428,7 +429,7 @@
 <link rel="preload" as="script" href="js/hd/voiles3d.js?v=903dde3b62">
 <link rel="preload" as="script" href="js/nuees.js?v=3d44d95a45">
 <link rel="preload" as="script" href="js/hd/nuees3d.js?v=0104b2ed57">
-<link rel="preload" as="script" href="js/hd/vuehd.js?v=4491fe3a5c">
+<link rel="preload" as="script" href="js/hd/vuehd.js?v=f9c40de696">
 <link rel="preload" as="script" href="js/fiches.js?v=e30d50a780">
 <link rel="preload" as="script" href="js/memento.js?v=b39e124060">
 <link rel="preload" as="script" href="js/emotes.js?v=dc0202d98b">
@@ -446,7 +447,7 @@
 <link rel="preload" as="script" href="js/sillage.js?v=46600eff4d">
 <link rel="preload" as="script" href="js/voyage.js?v=3d636c4696">
 <link rel="preload" as="script" href="js/trempes.js?v=9c37d2bb3a">
-<link rel="preload" as="script" href="js/escale.js?v=e5681dcfa2">
+<link rel="preload" as="script" href="js/escale.js?v=8c589ec43a">
 <link rel="preload" as="script" href="js/donjon.js?v=c7b23ace20">
 <link rel="preload" as="script" href="js/buts.js?v=6a306ac267">
 <link rel="preload" as="script" href="js/bati2d.js?v=80302715d9">
@@ -466,7 +467,9 @@
 <link rel="preload" as="script" href="js/arbitre.js?v=c73553e84b">
 <link rel="preload" as="script" href="js/ciels.js?v=514be423e2">
 <link rel="preload" as="script" href="js/flaneurs.js?v=bae8c81301">
-<link rel="preload" as="script" href="js/promenade.js?v=177e3dece5">
+<link rel="preload" as="script" href="js/banniere.js?v=bc265cf3de">
+<link rel="preload" as="script" href="js/carte_ville.js?v=8409f7b044">
+<link rel="preload" as="script" href="js/promenade.js?v=6ce8229a4c">
 <link rel="preload" as="script" href="js/pieces2d.js?v=daf96d474c">
 <link rel="preload" as="script" href="js/ile_complete.js?v=6dc33515e0">
 <link rel="preload" as="script" href="js/cartouche.js?v=59b39497f0">
@@ -526,8 +529,8 @@
 <link rel="preload" as="script" href="js/ordalies_ecran.js?v=32ea9a8e6b">
 <link rel="preload" as="script" href="js/donjons.js?v=2f8b403e51">
 <link rel="preload" as="script" href="js/rappel.js?v=328f052e73">
-<link rel="preload" as="script" href="js/campagne.js?v=cedd82297f">
-<link rel="preload" as="script" href="js/savoir.js?v=9be388909e">
+<link rel="preload" as="script" href="js/campagne.js?v=960a710d5a">
+<link rel="preload" as="script" href="js/savoir.js?v=04eaf0013a">
 <link rel="preload" as="script" href="js/aide.js?v=c23e9da14d">
 <link rel="preload" as="script" href="js/telegraphe.js?v=08dba1bebd">
 <link rel="preload" as="script" href="js/releve.js?v=0e211e9ff0">
@@ -543,7 +546,7 @@
 <link rel="preload" as="script" href="js/cliche.js?v=698ea72e98">
 <link rel="preload" as="script" href="js/notes.js?v=5b650d3d98">
 <link rel="preload" as="script" href="js/liaison.js?v=74a6a5ff83">
-<link rel="preload" as="script" href="js/edition.js?v=47e4fda1cc">
+<link rel="preload" as="script" href="js/edition.js?v=547f5ff353">
 <link rel="preload" as="script" href="js/nouveaute.js?v=bfd44570ae">
 <link rel="preload" as="script" href="js/bloc.js?v=601befe053">
 <link rel="preload" as="script" href="js/ecrans.js?v=4bf41d1112">
@@ -555,7 +558,7 @@
 <script src="assets/planches.js?v=5230164f8f"></script>
 <script src="assets/pixels.js?v=19ca929f0f"></script>
 <script src="assets/villageois.js?v=1e6faa2fb8"></script>
-<script src="assets/decors2d.js?v=61d71e048f"></script>
+<script src="assets/decors2d.js?v=17b055392b"></script>
 <script src="assets/corps.js?v=107107b247"></script>
 <script src="assets/carrures.js?v=7bf529668a"></script>
 <script src="js/statures.js?v=25798c9960"></script>
@@ -662,7 +665,7 @@
 <script src="js/paie.js?v=fc6cc55e33"></script>
 <script src="js/classe.js?v=b3a19e00f9"></script>
 <script src="js/marche.js?v=df4f34387e"></script>
-<script src="js/plans.js?v=af4fb450a8"></script>
+<script src="js/plans.js?v=12976cc90c"></script>
 <script src="js/placettes.js?v=da7e5a2a76"></script>
   <script src="js/dessin.js?v=66b76c6371"></script>
   <script src="js/cachettes.js?v=17a5c5c4d8"></script>
@@ -700,8 +703,8 @@
 <script src="js/iles/ancres_zones.js?v=c3f0bbcab4"></script>
 <script src="js/iles/ancres.js?v=f67701bb3f"></script>
 <script src="js/iles/casse_tetes.js?v=92824c34ce"></script>
-<script src="js/iles/cadastre.js?v=0a7f238020"></script>
-<script src="js/iles/ilot.js?v=78550469de"></script>
+<script src="js/iles/cadastre.js?v=33f4de6644"></script>
+<script src="js/iles/ilot.js?v=46b1828606"></script>
 <script src="js/iles/ronde1.js?v=beb9d6a7c2"></script>
 <script src="js/iles/ronde2.js?v=66b97b0a97"></script>
 <script src="js/iles/ronde3.js?v=9679c56ed9"></script>
@@ -728,42 +731,42 @@
 <script src="js/iles/bourgs/carillon.js?v=b3eea6e91c"></script>
 <script src="js/iles/bourgs/baratie.js?v=354830082b"></script>
 <script src="js/iles/bourgs/tonneaux.js?v=3c0bca6673"></script>
-<script src="js/iles/bourgs/lanterne.js?v=8f1dcd0aa1"></script>
+<script src="js/iles/bourgs/lanterne.js?v=5f869d1060"></script>
 <script src="js/iles/bourgs/cratere.js?v=878c41528f"></script>
 <script src="js/iles/bourgs/salines.js?v=a22a5a964e"></script>
 <script src="js/iles/bourgs/semaphore.js?v=8b25598e22"></script>
-<script src="js/iles/bourgs/ambrelune.js?v=b65b1c4d89"></script>
+<script src="js/iles/bourgs/ambrelune.js?v=69845e37a3"></script>
 <script src="js/iles/bourgs/treille.js?v=4d57324fc3"></script>
 <script src="js/iles/bourgs/gueule.js?v=1b48b9da85"></script>
-<script src="js/iles/bourgs/miroirs.js?v=ec0dad5b69"></script>
+<script src="js/iles/bourgs/miroirs.js?v=2fd1422910"></script>
 <script src="js/iles/bourgs/golfe.js?v=9becd2521d"></script>
-<script src="js/iles/bourgs/marche.js?v=66b01a7e15"></script>
+<script src="js/iles/bourgs/marche.js?v=8a191ffe83"></script>
 <script src="js/iles/bourgs/plateau.js?v=274226ef08"></script>
-<script src="js/iles/bourgs/fonderie.js?v=df4318260e"></script>
-<script src="js/iles/bourgs/quilles.js?v=6be3218a22"></script>
-<script src="js/iles/bourgs/sablier.js?v=3be738c482"></script>
+<script src="js/iles/bourgs/fonderie.js?v=78f2e44549"></script>
+<script src="js/iles/bourgs/quilles.js?v=5930a5a5f4"></script>
+<script src="js/iles/bourgs/sablier.js?v=eb3e167dfd"></script>
 <script src="js/iles/bourgs/voliere.js?v=e27c1e5c87"></script>
 <script src="js/iles/bourgs/veilleurs.js?v=cd255664e1"></script>
 <script src="js/iles/bourgs/coques.js?v=d8d6fe63bf"></script>
 <script src="js/iles/bourgs/forge.js?v=c4ae988bbf"></script>
 <script src="js/iles/bourgs/balise.js?v=7e48cea9aa"></script>
-<script src="js/iles/bourgs/col.js?v=6f77a04cc3"></script>
-<script src="js/iles/cites/lanterne.js?v=4b874f154f"></script>
-<script src="js/iles/cites/sablier.js?v=4a73bd3258"></script>
-<script src="js/iles/cites/serre.js?v=919be5f600"></script>
-<script src="js/iles/cites/ambrelune.js?v=d414952b33"></script>
-<script src="js/iles/cites/marche.js?v=d5c31451aa"></script>
-<script src="js/iles/cites/miroirs.js?v=cffe6e7416"></script>
-<script src="js/iles/cites/fonderie.js?v=2a1a9c0b96"></script>
+<script src="js/iles/bourgs/col.js?v=e647912058"></script>
+<script src="js/iles/cites/lanterne.js?v=e2884a4d5e"></script>
+<script src="js/iles/cites/sablier.js?v=1f5cdbcd87"></script>
+<script src="js/iles/cites/serre.js?v=fade540b82"></script>
+<script src="js/iles/cites/ambrelune.js?v=e3c8f65899"></script>
+<script src="js/iles/cites/marche.js?v=4b075ad32e"></script>
+<script src="js/iles/cites/miroirs.js?v=3fab8fb7b9"></script>
+<script src="js/iles/cites/fonderie.js?v=b81436f2b8"></script>
 <script src="js/iles/cites/quilles.js?v=5e13f6a29b"></script>
-<script src="js/iles/cites/col.js?v=b611cc698c"></script>
+<script src="js/iles/cites/col.js?v=d02570e08f"></script>
 <script src="js/iles/bourgs/marmites.js?v=c616161ce5"></script>
 <script src="js/iles/bourgs/bastion.js?v=55d87d7ae6"></script>
 <script src="js/iles/bourgs/brumes.js?v=dc7091bb48"></script>
-<script src="js/iles/bourgs/serre.js?v=e6e9313190"></script>
+<script src="js/iles/bourgs/serre.js?v=86ccea2363"></script>
 <script src="js/iles/bourgs/citadelle.js?v=5ccf4e274f"></script>
 <script src="js/obstacles.js?v=294b0c21cf"></script>
-<script src="js/garnitures.js?v=b9b148e978"></script>
+<script src="js/garnitures.js?v=6dbd7de084"></script>
 <script src="js/amenager.js?v=e164215061"></script>
 <script src="js/tenues.js?v=1a63a6a899"></script>
 <script src="js/heures/nues.js?v=fdc6ce8416"></script>
@@ -777,7 +780,7 @@
 <script src="js/contrees.js?v=3d707d4f3b"></script>
 <script src="js/laugh_tale.js?v=a4e0ba276d"></script>
 <script src="js/arene_corrida.js?v=9e16cb09f0"></script>
-<script src="js/silhouettes.js?v=b1a7c4585d"></script>
+<script src="js/silhouettes.js?v=ba8dc62be3"></script>
 <script src="js/cap.js?v=af0136d5a8"></script>
 <script src="js/hublot.js?v=65dcb06fa1"></script>
 <script src="js/monstres.js?v=eb03b2d624"></script>
@@ -890,7 +893,7 @@
 <script src="js/hd/monuments3d.js?v=8e487c4a55"></script>
 <script src="js/hd/rues3d.js?v=7c8af539ae"></script>
 <script src="js/hd/vues3d.js?v=589b38af47"></script>
-<script src="js/hd/sorties3d.js?v=6b913b5657"></script>
+<script src="js/hd/sorties3d.js?v=935a470a82"></script>
 <script src="js/hd/trouvailles3d.js?v=59bf88045f"></script>
 <script src="js/hd/reperes_villes1.js?v=3a6d1f4b41"></script>
 <script src="js/hd/reperes_villes2.js?v=5618d58488"></script>
@@ -930,7 +933,7 @@
 <script src="js/hd/voiles3d.js?v=903dde3b62"></script>
 <script src="js/nuees.js?v=3d44d95a45"></script>
 <script src="js/hd/nuees3d.js?v=0104b2ed57"></script>
-<script src="js/hd/vuehd.js?v=4491fe3a5c"></script>
+<script src="js/hd/vuehd.js?v=f9c40de696"></script>
 <script src="js/fiches.js?v=e30d50a780"></script>
 <script src="js/memento.js?v=b39e124060"></script>
 <script src="js/emotes.js?v=dc0202d98b"></script>
@@ -948,7 +951,7 @@
 <script src="js/sillage.js?v=46600eff4d"></script>
 <script src="js/voyage.js?v=3d636c4696"></script>
 <script src="js/trempes.js?v=9c37d2bb3a"></script>
-<script src="js/escale.js?v=e5681dcfa2"></script>
+<script src="js/escale.js?v=8c589ec43a"></script>
 <script src="js/donjon.js?v=c7b23ace20"></script>
 <script src="js/buts.js?v=6a306ac267"></script>
 <script src="js/bati2d.js?v=80302715d9"></script>
@@ -968,7 +971,9 @@
 <script src="js/arbitre.js?v=c73553e84b"></script>
 <script src="js/ciels.js?v=514be423e2"></script>
 <script src="js/flaneurs.js?v=bae8c81301"></script>
-<script src="js/promenade.js?v=177e3dece5"></script>
+<script src="js/banniere.js?v=bc265cf3de"></script>
+<script src="js/carte_ville.js?v=8409f7b044"></script>
+<script src="js/promenade.js?v=6ce8229a4c"></script>
 <script src="js/pieces2d.js?v=daf96d474c"></script>
 <script src="js/ile_complete.js?v=6dc33515e0"></script>
 <script src="js/cartouche.js?v=59b39497f0"></script>
@@ -1028,8 +1033,8 @@
 <script src="js/ordalies_ecran.js?v=32ea9a8e6b"></script>
 <script src="js/donjons.js?v=2f8b403e51"></script>
 <script src="js/rappel.js?v=328f052e73"></script>
-<script src="js/campagne.js?v=cedd82297f"></script>
-<script src="js/savoir.js?v=9be388909e"></script>
+<script src="js/campagne.js?v=960a710d5a"></script>
+<script src="js/savoir.js?v=04eaf0013a"></script>
 <script src="js/aide.js?v=c23e9da14d"></script>
 <script src="js/telegraphe.js?v=08dba1bebd"></script>
 <script src="js/releve.js?v=0e211e9ff0"></script>
@@ -1045,7 +1050,7 @@
 <script src="js/cliche.js?v=698ea72e98"></script>
 <script src="js/notes.js?v=5b650d3d98"></script>
 <script src="js/liaison.js?v=74a6a5ff83"></script>
-<script src="js/edition.js?v=47e4fda1cc"></script>
+<script src="js/edition.js?v=547f5ff353"></script>
 <script src="js/nouveaute.js?v=bfd44570ae"></script>
 <script src="js/bloc.js?v=601befe053"></script>
 <script src="js/ecrans.js?v=4bf41d1112"></script>

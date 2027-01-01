@@ -16,7 +16,7 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
   };
 
   const ville = {
-    nom: 'La ville haute de la Colline de Corail', sous: 'Dix mille mètres sous la mer, et il fait beau', biome: 'plage', taille: [72, 50], graine: 199, fond: '.', teintes: TEINTES,
+    nom: 'La ville des sirènes', sous: 'Dix mille mètres sous la mer, et il fait beau', biome: 'plage', taille: [72, 50], graine: 199, fond: '.', teintes: TEINTES,
     traits: [
       ['palier', 2, 1, 1, 70, 48], ['haut', 0, 36, 35, 25, 14, 0], ['palier', 0, 0, 38, 72, 12], ['palier', 4, 1, 1, 70, 12],
       ['palier', 3, 31, 13, 10, 1], ['marches', '/', 31, 13, 10], ['marches', '/', 31, 14, 10], ['palier', 1, 32, 21, 8, 1], ['palier', 2, 32, 15, 8, 6], ['palier', 0, 32, 22, 8, 3], ['marches', '/', 32, 21, 8], ['marches', '/', 32, 22, 8],
@@ -59,22 +59,22 @@ var CITE_MIROIRS = (function (CADASTRE, PLUME) {
     gamin: { nom: 'Fretin, neuf ans', id: 'v_mer_gamin', zone: 'ville', ou: [25, 36], sens: 1 }, garde: { nom: 'Garde de la fabrique', id: 'v_mer_garde', zone: 'ville', ou: [12, 10], sens: -1 },
   };
   const scenes = {
-    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Un humain ! Pardon. Ça fait drôle, encore. Bienvenue dans la ville haute de la Colline.', 'Le Goûter des Sirènes, à gauche au premier étage de la ville. Le Dojo, en face. La Nacre, tout en haut, avant la fabrique.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['Le Goûter à gauche, Le Dojo à droite. La Nacre, un étage plus haut. Et ne marche pas sur les queues.'] }],
+    guide: [{ si: ['!guide_vu'], signe: '!', dit: ['Un humain ! Pardon. Ça fait drôle, encore. Bienvenue dans la ville des sirènes.', 'Le Goûter des Sirènes, à gauche au premier étage de la ville. Le Dojo, en face. La Nacre, tout en haut, avant la fabrique.'], puis: [{ fait: 'guide_vu' }] }, { dit: ['Le Goûter à gauche, Le Dojo à droite. La Nacre, un étage plus haut. Et ne marche pas sur les queues.'] }],
     ancien: [{ dit: ['La lumière ? Elle descend par les racines d\'un arbre. Ses branches sont à la surface, à dix mille mètres au-dessus de toi.', 'Nous, on a la racine. Eux, ils ont le soleil. Une reine disait qu\'on pouvait partager.'] }], petite: [{ dit: ['Moi, à trente ans, ma queue se partagera en deux, et je pourrai marcher !', 'J\'ai déjà choisi mes chaussures. Il me reste vingt-quatre ans pour les user.'] }],
     gamin: [{ dit: ['C\'est vrai qu\'en haut, les poissons, vous les mettez dans des assiettes ?', '... Non, ne réponds pas. J\'ai école.'] }], garde: [{ dit: ['La fabrique livre dix tonnes de bonbons par mois à une impératrice de la mer. En échange, son drapeau nous protège.', 'Dix tonnes. Si un jour il en manque une... Personne n\'a jamais fini cette phrase.'] }],
   };
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Colline de Corail', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'corail',
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Ville des sirènes', invite: 'Monter à la ville des sirènes' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'corail',
     portes: {
-      corail: { nom: 'Café des sirènes', vue: 'coraux', bord: ['ouest', 18, 2] },
+      corail: { nom: 'Colline de Corail', vue: 'coraux', bord: ['ouest', 18, 2] },
       palais: { nom: 'Palais Ryugu', vue: 'ryugu', bord: ['est', 10, 4], ferme: 'Le chemin du palais Ryugu. Deux gardes, deux tridents. « Sur convocation seulement. » Camie parlait d\'un café, sur la Colline de Corail.' },
       foret: { nom: 'Forêt sous-marine', vue: 'abysses', bord: ['ouest', 10, 4], ferme: 'La Forêt sous-marine. Il y fait sombre. On n\'y va que pour voir quelqu\'un. Toi, tu n\'as encore personne à y accompagner.' },
       place: { nom: 'Place Gyoncorde', vue: 'gyoncorde', bord: ['est', 18, 2], ferme: 'La descente vers la place Gyoncorde. Elle est vide, aujourd\'hui. « Il ne se passe jamais rien, là-bas », dit un passant. « Pourvu que ça dure. »' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'AU BOUT DE LA RUE DU MILIEU : à gauche le Café des sirènes, à droite la place Gyoncorde. AU BOUT DE LA RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
+    pancartes: { plan_ville: 'AU BOUT DE LA RUE DU MILIEU : à gauche la Colline de Corail, à droite la place Gyoncorde. AU BOUT DE LA RUE DU HAUT : à gauche la Forêt sous-marine, à droite le palais Ryugu. Nagez à droite.', tour_conque: 'Un coquillage aussi haut qu\'un palais. Colle ton oreille : ailleurs, on y entend la mer. Ici, on entend des gens qui font la vaisselle.', fabrique: 'La fabrique de bonbons. Le tapis roulant ne s\'arrête jamais. Un tableau compte les tonnes du mois. Quelqu\'un le regarde souvent, en se rongeant les nageoires.' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_MIROIRS;

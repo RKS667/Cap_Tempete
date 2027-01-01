@@ -185,7 +185,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     cadrer(c, derive ? Math.sin(t * 0.23) * 0.1 : 0, CAMERA.secouer(u.choc.force, (t - u.choc.quand) * 1000));
   }
   function cadrer(c, r, dy) { const { x, y, z, d } = c.userData.suivi.pos; const { pente } = c.userData; c.position.set(x + r, y + dy + Math.sin(pente) * d, z + Math.cos(pente) * d); c.lookAt(x + r * 0.4, y + dy, z); if (c.userData.penche) c.rotateZ(c.userData.penche); c.updateMatrixWorld(); }
-  function surEcran(c, v) { const p = v.clone().project(c); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
+  /** Un point a l'ecran. Ce qui est dans le dos de la camera se projetterait a l'envers : on le ramene juste devant elle, et il sort de l'ecran du bon cote. */
+  function surEcran(c, v) { const q = v.clone().applyMatrix4(c.matrixWorldInverse), p = q.setZ(Math.min(q.z, -c.near)).applyMatrix4(c.projectionMatrix); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
 
   // --- personnages -----------------------------------------------------------
   const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura; uniform vec3 lueur; uniform float presence;\n';

@@ -55,32 +55,32 @@ var CADASTRE = (function () {
   function echoppe(adresse) { const [ville, genre] = adresse.split('/'), c = lire(ville); if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre]; }
   const cleDe = (chemin) => chemin.cle || chemin.a;
   // --- les sorties de la ville ----------------------------------------------------------------------------------------
-  // On quitte une ville par le bord de sa carte : une rue qui s'en va, avec un panneau au nom du lieu ; ou par un monument, quand c'est lui le lieu.
+  // On quitte une ville par le bord de sa carte : une rue qui s'en va, sous une porte dressee en travers ; ou par un monument, quand c'est lui le lieu. Le nom du lieu vient avec la banniere (js/banniere.js).
   const RUE = 3, LONG = 6, VUE = 8; // en cases : largeur d'une rue qui sort de la carte, longueur qu'on lui degage, et ce qu'une maison peut cacher derriere elle
   /** Une sortie lue. bord : [cote, y, niveau, { long, creuse, pont }] : le cote, la premiere rangee de la rue, la hauteur de son sol ; long : la longueur a degager ; creuse : combien de rangees du terrain d'a cote, plus haut, s'abaissent devant la rue pour ne pas la cacher ; pont : la rue passe sur l'eau, et s'arrete une case avant le bord. */
   function rueDe({ bord: [cote, y, niveau = 0, { long = LONG, creuse = 0, pont = false } = {}] }, [large]) { const ouest = cote === 'ouest', rive = pont ? 1 : 0, bout = ouest ? rive : large - 1 - rive, dedans = ouest ? 1 : -1; return { cote, y, niveau, long, creuse, bout, dedans, x: ouest ? 1 : large - 1 - long }; }
   /** La grande ville au centre de l'ile : la premiere carte n'a plus qu'une porte, celle de la ville, et chaque autre lieu a la sienne dans la ville.
    *  arrivee : le chemin de la premiere carte a la ville. premier : le chemin du bourg dont la ville prend la porte, avec sa serrure.
-   *  portes : { chemin du bourg: { nom, vue, invite, ferme, bord } }, ou `porte: { x, y, modele }` au lieu de `bord` quand on passe par un monument ou une arche. Meme serrure et meme lieu que le chemin du bourg.
-   *  Un chemin qui partait de la premiere carte part desormais de la ville. Un autre garde sa porte et gagne celle-ci : en ressortant, on revient par ou l'on est entre (double, voir ESCALE.franchir). */
+   *  rivage : le nom de la premiere carte, vue de la ville ; « La côte » sinon. portes : { chemin du bourg: { nom, vue, invite, ferme, bord } }, ou `porte: { x, y, modele }` au lieu de `bord` quand on passe par un monument ou une arche. Meme serrure et meme lieu que le chemin du bourg.
+   *  Un lieu n'a qu'une porte : un chemin cite ici part de la ville, d'ou qu'il soit parti avant. Les autres ne bougent pas : le toit du chateau s'ouvre dans le chateau. */
   function centrer(chemins, { arrivee, premier, portes = {}, lieux }) {
-    const trouver = (cle) => { const x = chemins.find((q) => cleDe(q) === cle); if (!x) throw new Error('Chemin inconnu : ' + cle); return x; }, auDebut = (x) => x.de === arrivee.de && Boolean(portes[cleDe(x)]);
+    const trouver = (cle) => { const x = chemins.find((q) => cleDe(q) === cle); if (!x) throw new Error('Chemin inconnu : ' + cle); return x; };
     const versLaVille = premier ? { ...arrivee, porte: { ...trouver(premier).porte, ...arrivee.porte } } : arrivee;
     const placer = (o) => { if (!o.bord) return o.porte; const r = rueDe(o, lieux[arrivee.a].taille); return { bord: r.cote, x: r.bout, y: r.y + 1, l: RUE }; };
     const deLaVille = Object.entries(portes).map(([cle, o]) => {
       const x = trouver(cle), { serrure } = x.porte;
-      return { ...x, de: arrivee.a, porte: { ...placer(o), invite: o.invite || x.porte.invite, ...(serrure ? { serrure, ferme: o.ferme || x.porte.ferme } : {}) }, ...(auDebut(x) ? {} : { cle: 'ville_' + cle, double: cle }) };
+      return { ...x, de: arrivee.a, porte: { ...placer(o), invite: o.invite || x.porte.invite, ...(serrure ? { serrure, ferme: o.ferme || x.porte.ferme } : {}) } };
     });
-    return [...chemins.filter((x) => !auDebut(x)), versLaVille, ...deLaVille];
+    return [...chemins.filter((x) => !portes[cleDe(x)]), versLaVille, ...deLaVille];
   }
   /** Vrai tant qu'une serrure n'est pas ouverte. Une serrure est une liste « l'un d'eux » : [[a, b]]. */
   const tantQue = (serrure) => { if (serrure.length !== 1) throw new Error('Serrure a plusieurs conditions : ' + serrure); return serrure.flat().map((f) => '!' + f); };
-  /** Ce qu'une rue qui sort ajoute a la ville : son sol, son panneau, la borne d'en face, et une barriere tant que la route est fermee. */
+  /** Ce qu'une rue qui sort ajoute a la ville : son sol, sa porte en travers (un pilier de chaque cote, un muret jusqu'au bord), et une barriere dessous tant que la route est fermee. */
   function ouvrirRue(ville, cle, o, sorte, porte) {
-    const r = rueDe(o, ville.taille), pres = r.bout + r.dedans, panneau = r.dedans > 0 ? r.bout : r.bout - 2, haut = RUE + 1 + r.creuse;
+    const r = rueDe(o, ville.taille), pres = r.bout + r.dedans, coin = Math.min(r.bout, pres), haut = RUE + 1 + r.creuse, [nord, sud] = [r.y - 1, r.y + RUE], poser = (meuble, x, y, plus) => ({ meuble, sorte, x, y, l: 1, p: 1, ...plus });
     return {
-      traits: [['boite', r.x, r.y, r.long, RUE, '_'], ['boite', panneau, r.y - 1, 3, 1, '_'], ['boite', r.bout, r.y + RUE, 1, 1, '_'], ['palier', r.niveau, r.x, r.y - 1, r.long, haut]],
-      meubles: [{ meuble: 'sortie_ville', sorte, sens: r.cote, x: panneau, y: r.y - 1, l: 3, p: 1, teinte: o.teinte || 0, ecriteau: o.nom, vue: o.vue }, { meuble: 'borne_ville', sorte, x: r.bout, y: r.y + RUE, l: 1, p: 1 }],
+      traits: [['boite', r.x, r.y, r.long, RUE, '_'], ['boite', coin, nord, 2, 1, '_'], ['boite', coin, sud, 2, 1, '_'], ['palier', r.niveau, r.x, r.y - 1, r.long, haut]],
+      meubles: [poser('sortie_fond', pres, nord), poser('sortie_ville', pres, sud, { sens: r.cote, teinte: o.teinte || 0 }), poser('sortie_mur', r.bout, nord), poser('sortie_mur', r.bout, sud)],
       choses: porte.serrure ? Array.from({ length: RUE }, (_, i) => ({ cle: `barrage_${cle}${i ? i + 1 : ''}`, genre: 'chose', modele: 'barriere_ville', ...(i === RUE - 1 ? { teinte: 1 } : {}), x: pres, y: r.y + i, si: tantQue(porte.serrure), invite: 'Regarder la barrière', scene: 'barrage_' + cle })) : [],
       scenes: porte.serrure ? { ['barrage_' + cle]: [].concat(porte.ferme).map((x) => (typeof x === 'string' ? { dit: [x] } : { si: x.si, dit: [x.texte] })) } : {},
       prend: ({ x, y, l, p }) => x < r.x + r.long && x + l > r.x && y <= r.y + RUE + VUE && y + p > r.y - 1,
@@ -88,14 +88,15 @@ var CADASTRE = (function () {
   }
   /** La ville, ses rues ouvertes jusqu'au bord. chemins : ceux de l'ile, deja centres : ils disent ce qui est ferme. Les maisons du fond qui barraient une rue s'en vont. */
   function ouvrirRues(ville, { portes, arrivee }, chemins) {
-    const sorte = (ville.batiments.find((b) => !b.loin) || {}).sorte, l = Object.entries(portes).filter(([, o]) => o.bord).map(([cle, o]) => ouvrirRue(ville, cle, o, sorte, chemins.find((c) => c.de === arrivee.a && (cleDe(c) === cle || c.double === cle)).porte));
+    const sorte = (ville.batiments.find((b) => !b.loin) || {}).sorte, l = Object.entries(portes).filter(([, o]) => o.bord).map(([cle, o]) => ouvrirRue(ville, cle, o, sorte, chemins.find((c) => c.de === arrivee.a && cleDe(c) === cle).porte));
     return { scenes: Object.assign({}, ...l.map((r) => r.scenes)), ville: { ...ville, traits: [...ville.traits, ...l.flatMap((r) => r.traits)], batiments: ville.batiments.filter((b) => !b.loin || !l.some((r) => r.prend(b))), meubles: [...ville.meubles, ...l.flatMap((r) => r.meubles)], choses: [...ville.choses, ...l.flatMap((r) => r.choses)] } };
   }
   const virees = () => { if (globalThis.VIREES) return globalThis.VIREES; if (typeof require === 'undefined') throw new Error('Promenades absentes de la page'); return require('./virees.js'); }; // ce qu'on y fait en se promenant
   /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
-    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins), lieux = { ...c.lieux, [c.arrivee.a]: { ...ville, choses: [...ville.choses, ...v.choses] } };
-    return { ...b, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens }, quetes: [...(b.quetes || []), ...v.quetes],
+    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins);
+    const desservis = Object.entries(c.portes).map(([cle, { nom, vue }]) => { const { a } = chemins.find((x) => cleDe(x) === cle); return [a, { ...b.lieux[a], affiche: { nom, vue } }]; }), lieux = { ...Object.fromEntries(desservis), ...c.lieux, [c.arrivee.a]: { ...ville, choses: [...ville.choses, ...v.choses], affiche: { nom: c.arrivee.porte.ecriteau }, carte: true } };
+    return { ...b, affiche: { nom: c.rivage || 'La côte', mot: 'Retour à ton navire' }, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens }, quetes: [...(b.quetes || []), ...v.quetes],
       scenes: V.devant({ ...b.scenes, ...c.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
   }
 

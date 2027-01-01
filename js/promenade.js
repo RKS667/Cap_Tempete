@@ -1,6 +1,6 @@
 // Marche libre sur une ile : deplacement, bandes en ronde, lieux a examiner, portes, dialogues. Sert a l'Aventure et a la campagne.
 // `jeu` relie la marche aux regles : voir creer(). Les calculs de trajet sont dans js/marche.js, la boite de dialogue dans js/parole.js.
-var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES) {
+var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES, BANNIERE) {
   'use strict';
 
   const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
@@ -17,14 +17,14 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   const completer = (jeu) => ({
     enPartance: () => false,
     passe: (a, b) => jeu.libre(b.x, b.y), cheminVers: (de, vers) => jeu.chemin(de, vers), touchable: (o) => o.genre !== 'bande' && jeu.visible(o) && !(o.genre === 'coffre' && jeu.ouvert(o)),
-    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], nuees: () => [], ...jeu,
+    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], nuees: () => [], annonces: () => [], ...jeu,
   });
 
   /**
    * ctx : outils des menus { el, afficher, moteur, animees }.
    * jeu : { ile(), graine(), lire(), libre(x, y), chemin(de, vers), ronde(o, ms), surprise(ronde, pos), pos(), poser(pos), garder(), chef(), suite(),
    *   actif(o), visible(o), ouvert(o), allume(o), ids(o), qui(o), proposer(cle), accomplir(cle, action), combattre(cle, deDos), entete(), bord(), menu },
-   *   et pour les iles a plusieurs zones : { passe(a, b), cheminVers(de, vers), touchable(o), visage(o), signe(o), guide(), acces(o), franchir(o), ferme(o), ecran(nom), accueil() },
+   *   et pour les iles a plusieurs zones : { passe(a, b), cheminVers(de, vers), touchable(o), visage(o), signe(o), guide(), acces(o), franchir(o), ferme(o), annonces(), ecran(nom), accueil() },
    *   et pour une ile qui a son epreuve : { epreuve(), reussirEpreuve(), aspect(o) }, et si c'est un casse-tete { enigme(), noterEnigme(e), nu(), faite() } : voir js/arbitre.js.
    * accomplir renvoie { texte, son, page, titre, note, sortie, pages, notes, suite } ; sortie : ecran a montrer a la place de l'ile.
    */
@@ -37,7 +37,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
     /** Habitants et etat des lieux : recalcules seulement quand la partie change. */
     function recenser() {
       const { objets } = jeu.lire(), etats = Object.fromEntries(objets.map((o) => { const a = jeu.aspect(o) || {}; return [o.cle, { visible: jeu.visible(o), ouvert: jeu.ouvert(o) || Boolean(a.ouvert), allume: jeu.allume(o) || Boolean(a.allume), angle: a.angle || 0, ...(o.jeu === 'caisse' ? { x: o.x, y: o.y } : {}) }]; })), presents = objets.filter((o) => jeu.actif(o)), de = (genre) => presents.filter((o) => o.genre === genre);
-      return { etats, bandes: [...de('bande'), ...de('gardien')].map((o) => ({ o, ids: jeu.ids(o), signe: jeu.signe(o) })), gens: [...de('rencontre').map((o) => ({ o, id: jeu.qui(o) })), ...de('pnj').map((o) => ({ o, ...jeu.visage(o), signe: jeu.signe(o), habitant: true }))].filter((g) => g.id), guide: jeu.guide(), penche: jeu.penche() * Math.PI / 180, sansOmbre: jeu.sansOmbre() };
+      return { etats, bandes: [...de('bande'), ...de('gardien')].map((o) => ({ o, ids: jeu.ids(o), signe: jeu.signe(o) })), gens: [...de('rencontre').map((o) => ({ o, id: jeu.qui(o) })), ...de('pnj').map((o) => ({ o, ...jeu.visage(o), signe: jeu.signe(o), habitant: true }))].filter((g) => g.id), guide: jeu.guide(), annonces: jeu.annonces(), penche: jeu.penche() * Math.PI / 180, sansOmbre: jeu.sansOmbre() };
     }
     const placeDe = (o) => (o.genre === 'bande' ? jeu.ronde(o, P.temps + o.x * 700) : { x: o.x, sens: P.ici.x < o.x ? -1 : 1 });
     const parle = (o, id) => P.boite.quiParle() === id && P.avec === o.cle;
@@ -62,6 +62,9 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       const o = P.recense.guide, cache = !o || P.boite.ouverte() || ecart(o, P.ici) < 1.8; P.fleche.hidden = cache; if (cache) return; const q = P.vue.ecranDe(o.x, o.y, o.genre === 'passage' ? 0.9 : 2.5), x = Math.max(70, Math.min(1210, q.x)), y = Math.max(120, Math.min(590, q.y)), dehors = Math.abs(x - q.x) + Math.abs(y - q.y) > 2;
       const angle = dehors ? Math.atan2(q.y - y, q.x - x) - Math.PI / 2 : 0; P.fleche.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${angle.toFixed(2)}rad)`;
     }
+
+    /** La banniere de la porte toute proche : ou elle mene. */
+    function annoncer() { const o = P.boite.ouverte() || P.bloque ? null : BANNIERE.choisir(P.recense.annonces, P.ici, P.banniere.cle()); P.banniere.montrer(o, o && P.vue.ecranDe(o.x, o.y, o.haut)); }
 
     // --- marche ---------------------------------------------------------------------
     /** A quelle distance du capitaine marche chacun de ceux qui le suivent : un geant prend plus de place, devant comme derriere lui. */
@@ -187,10 +190,10 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
     /** Panneau du nom de la zone, quelques secondes. */
     const enseigne = (ile) => el('div', { classe: 'lieu-dit', 'aria-hidden': 'true' }, el('b', {}, ile.nom), ile.sous ? el('span', {}, ile.sous) : null);
     function dresser(ile, vue, plaque) {
-      const tete = el('header', { classe: 'ile-tete' }), bord = el('div', { classe: 'ile-bord' }), invite = el('button', { classe: 'invite', hidden: true, clic: () => { const o = aPortee(); if (o) interagir(o.cle); } }), mot = el('p', { classe: 'ile-message', role: 'status', hidden: true }), fleche = el('div', { classe: 'fleche-quete', hidden: true, 'aria-hidden': 'true' }), voile = el('div', { classe: 'voile-noir ferme', 'aria-hidden': 'true' }), nom = enseigne(ile), ciel = CIELS.creer(el);
+      const tete = el('header', { classe: 'ile-tete' }), bord = el('div', { classe: 'ile-bord' }), invite = el('button', { classe: 'invite', hidden: true, clic: () => { const o = aPortee(); if (o) interagir(o.cle); } }), mot = el('p', { classe: 'ile-message', role: 'status', hidden: true }), fleche = el('div', { classe: 'fleche-quete', hidden: true, 'aria-hidden': 'true' }), voile = el('div', { classe: 'voile-noir ferme', 'aria-hidden': 'true' }), nom = enseigne(ile), ciel = CIELS.creer(el), banniere = BANNIERE.creer(el);
       vue.toile.tabIndex = 0; vue.toile.setAttribute('role', 'application'); vue.toile.setAttribute('aria-label', `${ile.nom}. Flèches pour marcher, Majuscule pour courir, E pour agir.`); setTimeout(() => nom.remove(), DUREE_PANNEAU);
-      const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu.map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
-      return { plaque, tete, bord, invite, message: mot, fleche, voile, ciel, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, fleche, tete, plaque, menu, bord, invite, mot, nom, voile) };
+      const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu().map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
+      return { plaque, tete, bord, invite, message: mot, fleche, voile, ciel, banniere, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, banniere.noeud, fleche, tete, plaque, menu, bord, invite, mot, nom, voile) };
     }
     /** Les passants marchent, les oiseaux s'envolent devant nous. */
     function animerRues(moi, dt) { moi.horloges = FLANEURS.avancer(moi.passants, moi.horloges, dt, moi.ici); if (!moi.nuees.length) return; const { etats, effrayees } = NUEES.avancer(moi.nuees, moi.envols, dt, moi.ici); moi.envols = etats; if (effrayees) SONS.jouer('envol'); }
@@ -202,7 +205,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); moi.passants = jeu.passants(moi.recense.gens.map((g) => g.id)); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
       const pas = (ms) => {
         if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; if (ctx.animees()) animerRues(moi, dt); suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici, dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
-        if (P !== moi) return; majInvite(); arbitre.afficher(moi.ici, moi.boite.ouverte() || moi.bloque); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
+        if (P !== moi) return; majInvite(); arbitre.afficher(moi.ici, moi.boite.ouverte() || moi.bloque); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); annoncer(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
       }; requestAnimationFrame(pas);
     }
     function fermer() { if (!P) return; P.arret.abort(); clearTimeout(P.minuterie); P.boite.fermer(); P.vue.liberer(); P = null; SONS.rumeur([]); }
@@ -216,4 +219,4 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   }
 
   return { creer, decors };
-})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES);
+})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES, BANNIERE);

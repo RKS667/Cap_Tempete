@@ -69,7 +69,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
-    portes: {
+    rivage: 'Le port', portes: {
       erumalu: { nom: 'Erumalu', vue: 'ruines', bord: ['ouest', 26, 2, { long: 5, creuse: 9 }], ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
       yuba: { nom: 'Yuba', vue: 'dunes', bord: ['est', 26, 2, { long: 5, creuse: 9 }], ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
       rainbase: { nom: 'Rainbase', vue: 'casino', bord: ['ouest', 15, 4, { long: 5, creuse: 2 }], ferme: 'La piste de Rainbase, la ville du casino. Le chamelier secoue la tête. « Par ici, personne n\'y va sans passer par Yuba. »' },

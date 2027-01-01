@@ -6,7 +6,7 @@ var SAVOIR = (function (MEMENTO) {
   /** [touche, ce qu'elle fait]. Sans clavier, cette liste ne s'affiche pas. */
   const touches = (notes) => [
     ['Espace', 'Frapper ou parer'], ['1', 'Attaque simple'], ['2 et 3', 'Techniques'], ['4', 'Garde'], ['5', 'Bousculer'], ['6', 'Ordre de bord'], ['7', 'Attaque de l\'évolution'], ['Z', 'Entrer dans la Zone'], ['A', 'Voir à travers les personnages'],
-    ['ZQSD', 'Marcher sur une île'], ['Maj', 'Courir'], ['E', 'Agir, ou les émotes en duel'], ['J', 'Journal de bord'], ['Échap', 'Annuler, revenir en jeu'], ['M', 'Couper le son'], ['F11', 'Plein écran'], ...(notes ? [['N', 'Poser une note']] : []),
+    ['ZQSD', 'Marcher sur une île'], ['Maj', 'Courir'], ['E', 'Agir, ou les émotes en duel'], ['J', 'Journal de bord'], ['C', 'Carte, en ville'], ['Échap', 'Annuler, revenir en jeu'], ['M', 'Couper le son'], ['F11', 'Plein écran'], ...(notes ? [['N', 'Poser une note']] : []),
   ];
 
   /** Les pages : [{ nom, ico, bref, parties: [{ nom, regles, touches? }], regles }]. annonces : les coups annonces sont actives. notes : le mode notes marche ici (pas en ligne). manette : ce navigateur sait en lire une. */

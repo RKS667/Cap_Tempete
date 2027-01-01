@@ -1,174 +1,3 @@
-// Les navires amarres dans les iles : le Bezan Black, les cuirasses de la Marine, un marchand, l'arche Maxim, le navire des geants, le Mammouth, le Queen Mama Chanter et la barque-corbeau.
-// Memes outils que la flotte du joueur (flotte3d.js, flotte_recettes.js). RADE3D.mouiller met n'importe quel navire a l'ancre. Globale RADE3D.
-var RADE3D = (function (T, X, K, B, F, PAVILLONS, DRAPEAUX3D, DECOUPE3D) {
-  'use strict';
-
-  const { ajouter, planche, peinte, tube, suivre, debout, chateau, sabords, lanterne, tendre, mix, V, CLAIR, BOIS } = F, { NOIR, OS, OR, OR_VIF, BLANC, ACIER, deux, cone, yeux, surFlancs, proue, feux } = F.charpente;
-  const { bloc, couleur, lueur } = K, groupe = (...l) => (l.length ? K.groupe(...l) : new T.Group()), { boule, rond } = B, { oeuf, decoupe } = DECOUPE3D, PI = Math.PI, repeter = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-  const CHANVRE = '#b09c78';
-
-  // --- ce que portent les voiles ----------------------------------------------------------------------------
-  /** Une forme pleine, pixel par pixel : pts, son contour. */
-  function remplir(c, pts, ton) {
-    c.fillStyle = ton; const ys = pts.map((p) => p[1]);
-    for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) { const xs = []; pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if ((a[1] <= y) !== (b[1] <= y)) xs.push(a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }); xs.sort((p, q) => p - q); for (let i = 0; i + 1 < xs.length; i += 2) c.fillRect(Math.round(xs[i]), y, Math.max(1, Math.round(xs[i + 1]) - Math.round(xs[i])), 1); }
-  }
-  const miroirs = (x, pts) => [-1, 1].map((s) => pts.map(([a, b]) => [x + s * a, b])), CRAIE = '#ece4d2', ENCRE = '#120f16';
-  /** Le Chat Noir : une tete de mort aux oreilles pointues. */
-  const chatNoir = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; miroirs(x, [[17 * z, y - 7 * z], [18 * z, y - 31 * z], [3 * z, y - 17 * z]]).forEach((p) => remplir(c, p, CRAIE)); miroirs(x, [[14.5 * z, y - 13 * z], [15.5 * z, y - 24 * z], [8 * z, y - 17 * z]]).forEach((p) => remplir(c, p, ENCRE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Les Cent Betes : une tete de mort et deux grandes cornes. */
-  const centBetes = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.6), z = h * 0.58 / 46; miroirs(x, [[10 * z, y - 14 * z], [22 * z, y - 18 * z], [28 * z, y - 30 * z], [25 * z, y - 42 * z], [35 * z, y - 28 * z], [31 * z, y - 12 * z], [17 * z, y - 4 * z]]).forEach((p) => remplir(c, p, CRAIE)); PAVILLONS.crane(c, x, y, z, ENCRE, CRAIE); };
-  /** Big Mom : une tete de mort aux levres rouges, sous un bicorne rose. */
-  const mama = (c, l, h) => { const x = Math.round(l / 2), y = Math.round(h * 0.56), z = h * 0.6 / 46; PAVILLONS.crane(c, x, y, z, '#5a1c3c', '#fff6ee'); remplir(c, [[x - 24 * z, y - 13 * z], [x - 20 * z, y - 25 * z], [x - 7 * z, y - 21 * z], [x, y - 32 * z], [x + 7 * z, y - 21 * z], [x + 20 * z, y - 25 * z], [x + 24 * z, y - 13 * z]], '#e0487c'); c.fillStyle = '#ffd35a'; c.fillRect(Math.round(x - 22 * z), Math.round(y - 14 * z), Math.round(44 * z), Math.max(1, Math.round(2 * z))); remplir(c, [[x - 11 * z, y + 13 * z], [x - 4 * z, y + 9 * z], [x, y + 11 * z], [x + 4 * z, y + 9 * z], [x + 11 * z, y + 13 * z], [x + 5 * z, y + 18 * z], [x - 5 * z, y + 18 * z]], '#d8283c'); };
-
-  // --- le Bezan Black ------------------------------------------------------------------------------------------
-  const SUIE = [['#15121b', '#282330', '#332d3b', '#423b4b'], ['#110f16', '#221e29', '#2c2733', '#3a3342']], NUIT = ['#1c1822', '#312b39', '#3c3546', '#4a4256'], PONT = ['#4a3830', '#64503f', '#745e4a', '#866e58'];
-  ajouter('bezan_black', { long: 7, pavillon: [0.1, 5.35], coque: { l: 6, w: 1.1, h: 1.5, avant: 0.5, arriere: 0.55, poupe: 0.88, nez: 0.48, rentre: 0.12, eau: 0.4, virures: 8, bois: SUIE, bandes: { 2: ['#5c3c10', '#8c6420', '#a87c2c', '#c49a44'], 7: OR_VIF }, lisse: OR_VIF, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.15, h: 4.25, r: 0.1, nid: 0.27, ton: SUIE[0], haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.88, h: 1.8, l: 2.6, tons: NUIT, signe: chatNoir }, { y: 2.8, h: 0.9, l: 2, tons: NUIT }] }, { x: -1.7, y: 1.7, h: 2.9, r: 0.075, ton: SUIE[0], voiles: [{ y: 0.76, h: 1.3, l: 1.5, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), poil = couleur('#2a2532'), clair = couleur('#443c4e'), or = couleur(OR), griffe = couleur(OS), X0 = p.x + 0.14, Y = p.y + 0.34, ch = chateau('bb', { l: 6 }, g, { de: 0, a: 0.3, h: 0.8, tons: ['#17141c', '#2c2734', '#38323f', '#48414f'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: OR_VIF, garde: OR, cadre: '#e2ac3c' }), dos = g.point(0, 1, 1);
-      corps.add(ch, sabords(g, [0.36, 0.48, 0.6], 0.62, { cadre: OR, volet: '#3a3442' }), feux(g, ch, [0.36, -0.36], 1.4, '#8a6420'), tendre('bb1', [0.1, 5.2, -0.1], [X0 - 0.2, Y + 0.6, 0], couleur(CHANVRE)), tendre('bb2', [0.1, 5.2, -0.1], [-1.7, 4.5, -0.1], couleur(CHANVRE)));
-      corps.add(tube('bbcou', suivre([[X0 - 0.9, Y - 0.78, 0], [X0 - 0.36, Y - 0.46, 0], [X0 - 0.02, Y, 0]]), (u) => mix(0.4, 0.3, u), poil, 14), oeuf(0.47, poil, [0.98, 0.92, 1.08], X0 + 0.1, Y + 0.14, 0), oeuf(0.2, clair, [1, 0.72, 1.4], X0 + 0.5, Y - 0.02, 0), oeuf(0.06, couleur('#d0707c'), [0.8, 0.7, 1.2], X0 + 0.7, Y + 0.08, 0));
-      corps.add(deux((s) => groupe(debout(cone(0.18, 0.44, poil, 6), X0 + 0.04, Y + 0.44, s * 0.28, [s * 0.3, 0, 0.1]), debout(cone(0.1, 0.28, couleur('#a84858'), 6), X0 + 0.12, Y + 0.48, s * 0.285, [s * 0.3, 0, 0.1]), oeuf(0.13, lueur('#f4d03c', 1.1), [0.5, 0.92, 0.9], X0 + 0.44, Y + 0.22, s * 0.21), oeuf(0.06, couleur(NOIR), [0.5, 1.7, 0.42], X0 + 0.49, Y + 0.22, s * 0.225), ...[0.14, 0, -0.14].map((a, i) => tendre(`bbmous${s}${i}`, [X0 + 0.52, Y - 0.02 + a * 0.2, s * 0.18], [X0 + 0.58, Y + 0.02 + a * 1.5, s * 0.78], couleur('#e4dccc'), 0.012)))));
-      corps.add(tube('bbcollier', (u) => V(X0 - 0.2 + Math.cos(u * 2 * PI) * 0.2, Y - 0.22 + Math.cos(u * 2 * PI) * -0.24, Math.sin(u * 2 * PI) * 0.37), 0.05, couleur('#a82c34'), 24), oeuf(0.13, or, [1, 1, 1], X0 + 0.08, Y - 0.5, 0), deux((s) => groupe(tube('bbpatte' + s, suivre([[X0 - 0.8, Y - 0.5, s * 0.5], [X0 - 0.3, Y - 0.44, s * 0.46], [X0 + 0.1, Y - 0.66, s * 0.38]]), 0.12, poil, 12), oeuf(0.16, clair, [1.1, 0.8, 1], X0 + 0.14, Y - 0.7, s * 0.37), ...[-1, 0, 1].map((k) => debout(cone(0.03, 0.14, griffe, 5), X0 + 0.27, Y - 0.72, s * 0.37 + k * 0.07, [0, 0, -2])))));
-      corps.add(tube('bbqueue', suivre([[dos.x + 0.1, dos.y - 0.3, 0], [dos.x - 0.42, dos.y + 0.2, 0], [dos.x - 0.5, dos.y + 1, 0], [dos.x - 0.16, dos.y + 1.66, 0], [dos.x - 0.44, dos.y + 2.1, 0]]), (u) => mix(0.13, 0.06, u), poil, 26));
-    } });
-
-  // --- un cuirasse de la Marine --------------------------------------------------------------------------------
-  const BLEU = ['#1c3a66', '#2c5890', '#3a6ca8', '#5084c0'], VOILE_M = ['#a4aeb8', '#d8dee2', '#e6eaea', '#f4f6f4'], MAT_M = ['#8d949c', '#b8c0c6', '#cad0d4', '#dde2e4'], CANON = '#3a4048', AFFUT = '#5a6878';
-  /** Une tourelle et ses trois canons, tournes vers la proue (sens 1) ou la poupe. */
-  const tourelle = (x, y, sens = 1, k = 1) => debout(groupe(rond(0.36, 0.42, 0.2, couleur(AFFUT), 0, 0, 0, 16), rond(0.3, 0.35, 0.3, couleur('#e8ecec'), 0, 0.2, 0, 16), rond(0.31, 0.31, 0.05, couleur('#2c5890'), 0, 0.36, 0, 16), oeuf(0.29, couleur('#c8d0d4'), [1, 0.42, 1], 0, 0.5, 0), ...[-0.17, 0, 0.17].map((z) => debout(rond(0.055, 0.07, 0.8, couleur(CANON), 0, 0, 0, 9), 0.16 * sens, 0.36, z, [0, 0, -sens * 1.4]))), x, y, 0);
-  ajouter('marine', { long: 6.8, pavillon: [0.1, 5.4], coque: { l: 6, w: 1.16, h: 1.55, avant: 0.4, arriere: 0.4, poupe: 0.9, nez: 0.44, rentre: 0.1, eau: 0.4, virures: 8, bois: ACIER, bandes: { 0: ['#3c4654', '#505c6c', '#5c697a', '#6a7888'], 4: BLEU, 6: BLANC, 7: BLANC }, lisse: BLANC, plancher: ['#8a6a48', '#a8845c', '#b8946c', '#c8a67e'] },
-    mats: [{ x: 0.1, y: 1.2, h: 4.25, r: 0.095, nid: 0.27, ton: MAT_M, haubans: [0.44, 0.52, 0.6], voiles: [{ y: 0.86, h: 1.8, l: 2.7, l2: 2.5, tons: VOILE_M, signe: DRAPEAUX3D.mouette }, { y: 2.78, h: 0.95, l: 2, tons: VOILE_M }] }, { x: -1.75, y: 1.9, h: 2.75, r: 0.07, ton: MAT_M, voiles: [{ y: 0.7, h: 1.2, l: 1.5, tons: VOILE_M }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mar', { l: 6 }, g, { de: 0, a: 0.32, h: 0.84, tons: ['#b8bec4', '#dde1e2', '#eef0ee', '#fafaf6'], vitres: [[0.16, 7], [0.39, 7], [0.62, 7], [0.85, 7]], toit: BLEU, garde: '#ffffff', cadre: '#34588e' }), y = g.point(0.7, 0.84, 1).y, fer = couleur('#2e343c');
-      corps.add(ch, sabords(g, [0.2, 0.32, 0.44, 0.56, 0.68], 0.42, { cadre: '#eef0ee', volet: '#34588e' }), tourelle(1.05, y - 0.02), tourelle(1.95, y + 0.02), feux(g, ch, [0.4, -0.4], 1.4, '#34588e'), tendre('mar1', [0.1, 5.2, -0.1], [p.x, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mar2', [0.1, 5.2, -0.1], [-1.75, 4.6, -0.1], couleur(CHANVRE)));
-      corps.add(debout(rond(0.05, 0.08, 1.1, planche(MAT_M, 12, 60), 0, 0, 0, 9), p.x - 0.24, p.y - 0.08, 0, [0, 0, -1.2]), oeuf(0.1, couleur(OR), [1, 1, 1], p.x + 0.8, p.y + 0.34, 0), deux((s) => { const q = g.point(0.86, 0.66, s, 0.08); return groupe(tube('marancre' + s, suivre([[q.x, q.y + 0.1, q.z], [q.x, q.y - 0.42, q.z + s * 0.03]]), 0.035, fer, 4), tube('marpattes' + s, (u) => V(q.x + Math.cos(PI + u * PI) * 0.24, q.y - 0.24 + Math.sin(PI + u * PI) * 0.2, q.z + s * 0.03), 0.035, fer, 12), bloc(0.26, 0.05, 0.05, fer, q.x, q.y - 0.02, q.z)); }));
-    } });
-
-  // --- le marchand de Dressrosa --------------------------------------------------------------------------------
-  const MIEL = [['#7c4c24', '#a66c38', '#bc8248', '#d09a5c'], ['#74441f', '#9c6232', '#b07840', '#c48e52']], PRUNE = ['#5c2850', '#80406c', '#945080', '#ac6898'];
-  ajouter('marchand', { long: 6.2, pavillon: [0.2, 4.9], drapeau: [0.7, 0.4], coque: { l: 5.2, w: 1.2, h: 1.4, avant: 0.5, arriere: 0.5, poupe: 0.92, nez: 0.42, rentre: 0.16, eau: 0.42, virures: 7, bois: MIEL, bandes: { 4: PRUNE, 6: ['#a87824', '#d4a03c', '#e8b850', '#f8d070'] }, plancher: CLAIR },
-    mats: [{ x: 0.2, y: 1.1, h: 3.8, r: 0.095, nid: 0.26, haubans: [0.46, 0.54, 0.62], voiles: [{ y: 0.84, h: 1.75, l: 2.7, l2: 2.4, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }, { y: 2.7, h: 0.7, l: 1.9, tons: ['#b8a078', '#ecdcb4', '#f6ead0', '#fff8e8'], raies: '#a05c8c' }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), ch = chateau('mch', { l: 5.2 }, g, { de: 0, a: 0.32, h: 0.72, tons: ['#b89468', '#e4cca0', '#f0dcb4', '#fcecc8'], vitres: [[0.24, 8], [0.7, 8]], toit: ['#8c3c28', '#b4543c', '#c8684c', '#dc8060'], garde: '#f0dcb4', cadre: '#a05c8c' }), y = g.point(0.6, 0.84, 1).y, caisse = (a, h, b, k, t) => debout(groupe(bloc(k, k, k, planche(t, 22, 22)), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, 0, 0), bloc(k + 0.03, 0.05, k + 0.03, planche(BOIS[0], 24, 4), 0, k - 0.05, 0)), a, h, b);
-      corps.add(ch, feux(g, ch, [0], 1.4, '#7a4a28'), caisse(1, y, 0.36, 0.48, CLAIR), caisse(1.02, y + 0.48, 0.32, 0.36, MIEL[1]), caisse(1.5, y, 0.16, 0.42, MIEL[0]), caisse(1.24, y, -0.34, 0.5, CLAIR), ...[[0.62, 0.5], [0.66, -0.46], [1.86, 0]].map(([a, b], i) => groupe(rond(0.17, 0.17, 0.42, planche(['#7a4a28', '#9a6236', '#ab7241', '#bd8450'], 40, 16), a, y, b, 12), ...[0.08, 0.3].map((h) => rond(0.18, 0.18, 0.04, couleur('#4a4648'), a, y + h, b, 12)))));
-      corps.add(debout(rond(0.04, 0.07, 1, planche(BOIS[0], 12, 60), 0, 0, 0, 8), p.x - 0.2, p.y - 0.06, 0, [0, 0, -1.1]), surFlancs(g, [[0.5, 0.62]], () => groupe(...repeter(10, (i) => debout(oeuf(0.1, couleur('#f0b030'), [0.5, 1.5, 0.3]), Math.cos(i * PI / 5) * 0.2, Math.sin(i * PI / 5) * 0.2, 0, [0, 0, i * PI / 5 - PI / 2])), debout(rond(0.13, 0.13, 0.08, couleur('#6c3c1c'), 0, 0, 0, 14), 0, 0, 0, [PI / 2, 0, 0]))), tendre('mch1', [0.2, 4.7, -0.1], [p.x + 0.4, p.y + 0.3, 0], couleur(CHANVRE)), tendre('mch2', [0.2, 4.7, -0.1], [-2.3, ch.userData.haut + 0.3, 0], couleur(CHANVRE)));
-    } });
-
-  // --- l'arche Maxim -------------------------------------------------------------------------------------------
-  const DORE = ['#8c5c14', '#c08c24', '#dcae3e', '#f6d674'], LAITON = [['#8c5c14', '#bc8820', '#d4a236', '#ecc258'], ['#80520f', '#b07e1c', '#c89630', '#e0b44c']], METAL = ['#2c2832', '#443e4c', '#5c5564', '#7c7484'];
-  /** Des plaques d'or rivetees. */
-  const plaques = (cle, l, h, tons = DORE) => peinte('plaques' + cle, l, h, (c) => {
-    const d = X.des(l + h); for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) { const k = d(); c.fillStyle = tons[k < 0.1 ? 1 : k > 0.95 ? 3 : 2]; c.fillRect(x, y, 1, 1); }
-    for (let y = 0; y < h; y += 14) { c.fillStyle = tons[0]; c.fillRect(0, y, l, 1); c.fillStyle = tons[3]; c.fillRect(0, y + 1, l, 1); for (let x = y / 14 % 2 * 12; x < l; x += 24) { c.fillStyle = tons[0]; c.fillRect(x, y, 1, 14); c.fillStyle = tons[3]; [[3, 4], [21, 4], [3, 11], [21, 11]].forEach(([a, b]) => c.fillRect((x + a) % l, y + b, 1, 1)); } }
-  });
-  /** Un tambour d'Eneru : une peau claire, trois virgules, un cercle d'or. */
-  const tambour = (x, y, z, r) => { const peau = peinte('tomoe', 34, 34, (c) => { c.fillStyle = '#efe8d8'; c.fillRect(0, 0, 34, 34); c.fillStyle = '#201c28'; for (let k = 0; k < 3; k++) { const a = k * PI * 2 / 3 + 0.4; PAVILLONS.disque(c, Math.round(17 + Math.cos(a) * 6.4), Math.round(17 + Math.sin(a) * 6.4), 4, 4, '#201c28'); for (let i = 0; i < 16; i++) { const b = a + i * 0.09, q = 7 + i * 0.36; c.fillStyle = '#201c28'; c.fillRect(Math.round(17 + Math.cos(b) * q) - 1, Math.round(17 + Math.sin(b) * q) - 1, i < 9 ? 3 : 2, i < 9 ? 3 : 2); } } }); return debout(groupe(debout(rond(r, r, 0.24, plaques('tambour', 60, 14), 0, 0, 0, 20), 0, 0, -0.12, [PI / 2, 0, 0]), ...[-1, 1].map((k) => { const m = new T.Mesh(K.geo('peautambour', () => new T.CircleGeometry(1, 20)), peau); m.scale.setScalar(r * 0.9); return debout(m, 0, 0, k * 0.126, [0, k > 0 ? 0 : PI, 0]); })), x, y, z); };
-  const PALES = [[-3.2, 1.72], [-3.2, -1.72], [1.5, 1.78], [1.5, -1.78]], HAUT_PALES = 3.3, IDOLE = [4.2, 3.02]; // IDOLE : le milieu du visage d'or, a la proue
-  /** Le visage d'or d'Eneru : le bonnet noue, les yeux mi-clos, les longs lobes, et ses quatre tambours derriere la nuque. */
-  function idole() {
-    const [x, y] = IDOLE, clair = LOGIS.surface('poli', ['#a87420', '#d8a436', '#f2c858', '#fff2b4'], 611), or = LOGIS.surface('poli', ['#7c4e10', '#a87420', '#c8942c', '#ecc458'], 612), trait = couleur('#6c420c'), bout = couleur('#ffe9a0');
-    const cercle = (a) => [x - 0.98, y + 0.16 + Math.sin(a) * 1.36, Math.cos(a) * 1.36], tete = groupe(rond(0.62, 1.04, 0.95, or, x - 0.12, y - 1.86, 0, 18), oeuf(0.95, or, [0.78, 0.42, 1.16], x - 0.12, y - 1.02, 0), rond(0.36, 0.44, 0.6, clair, x - 0.04, y - 1.24, 0, 14), oeuf(0.86, clair, [0.92, 1.06, 0.88], x, y, 0), oeuf(0.5, clair, [0.96, 0.8, 0.96], x + 0.22, y - 0.5, 0));
-    tete.add(oeuf(0.92, or, [0.97, 0.74, 0.96], x - 0.07, y + 0.4, 0), tube('idolebandeau', (u) => { const a = u * 2 * PI; return V(x - 0.03 + Math.cos(a) * 0.84, y + 0.33 + Math.cos(a) * 0.09, Math.sin(a) * 0.82); }, 0.085, or, 30), oeuf(0.17, or, [0.8, 1, 1.1], x - 0.94, y + 0.24, 0), oeuf(0.11, clair, [1.1, 1.9, 0.82], x + 0.82, y - 0.04, 0), oeuf(0.1, clair, [1.05, 0.8, 1.2], x + 0.9, y - 0.18, 0), tube('idolebouche', suivre([[x + 0.7, y - 0.36, -0.27], [x + 0.81, y - 0.45, 0], [x + 0.72, y - 0.33, 0.29]]), 0.032, trait, 12), oeuf(0.1, clair, [0.6, 0.42, 1.9], x + 0.76, y - 0.53, 0));
-    tete.add(deux((k) => groupe(tube('idolesourcil' + k, suivre([[x + 0.76, y + 0.2, k * 0.1], [x + 0.75, y + 0.29, k * 0.3], [x + 0.57, y + 0.21, k * 0.54]]), 0.04, trait, 10), oeuf(0.15, bout, [0.6, 0.56, 1.2], x + 0.7, y + 0.04, k * 0.31), oeuf(0.06, trait, [0.6, 0.8, 0.9], x + 0.775, y + 0.02, k * 0.29), oeuf(0.17, clair, [0.7, 0.42, 1.2], x + 0.69, y + 0.13, k * 0.31), oeuf(0.21, clair, [0.6, 1.2, 0.42], x - 0.06, y - 0.02, k * 0.8), tube('idolelobe' + k, suivre([[x - 0.06, y - 0.18, k * 0.83], [x - 0.02, y - 0.76, k * 0.9], [x + 0.1, y - 1.24, k * 0.86], [x + 0.22, y - 1.5, k * 0.78]]), (u) => mix(0.075, 0.11, u), clair, 14), oeuf(0.17, or, [1, 1, 1], x + 0.24, y - 1.64, k * 0.78))));
-    tete.add(tube('idolecercle', (u) => V(...cercle(PI * (-0.1 + u * 1.2))), 0.07, or, 30), ...[0.1, 0.37, 0.63, 0.9].map((k) => { const [a, b, c] = cercle(k * PI), t = tambour(0, 0, 0, 0.36); return debout(groupe(t), a, b, c, [0, PI / 2, 0]); })); return tete;
-  }
-  ajouter('maxim', { long: 9.4, pavillon: [0, 6.4], drapeau: [0.02, 0.02], pivots: [...PALES, [IDOLE[0], 0]], helices: PALES.length, tetes: 1, coque: { l: 8.4, w: 1.55, h: 2.1, avant: 0.2, arriere: 0.42, poupe: 0.94, nez: 0.4, rentre: 0.2, eau: 0, virures: 9, bois: LAITON, bandes: { 0: METAL, 3: DORE, 8: DORE }, lisse: DORE, plancher: ['#6c4a24', '#8c6434', '#a07844', '#b48c58'] },
-    garnir: ({ corps, g, tour }) => {
-      const p = proue(g), or = plaques('mur', 96, 42), dome = plaques('dome', 96, 28), fer = planche(METAL, 40, 20), y = g.point(0.5, 0.84, 1).y, eclair = lueur('#fff2a0', 1.5);
-      const tours = [[1.25, 1.35, 0.9], [0.95, 1.02, 0.8], [0.62, 0.7, 0.7]]; let h = y; tours.forEach(([a, b, k], i) => { corps.add(rond(a, b, k, or, 0, h, 0, 20), rond(a + 0.12, a + 0.12, 0.12, planche(DORE, 60, 6), 0, h + k - 0.06, 0, 20), ...repeter(8, (n) => { const w = n / 8 * 2 * PI + 0.2 + i * 0.2; return debout(groupe(bloc(0.22, 0.4, 0.06, couleur('#5c3c10')), bloc(0.15, 0.32, 0.08, lueur('#ffe08a', 1.1), 0, 0.03)), Math.sin(w) * (a + 0.03), h + 0.2, Math.cos(w) * (a + 0.03), [0, w, 0]); })); h += k; });
-      corps.add(oeuf(0.66, dome, [1, 0.7, 1], 0, h + 0.04, 0), debout(cone(0.16, 0.9, planche(DORE, 20, 30), 10), 0, h + 0.4, 0));
-      corps.add(rond(0.4, 0.52, 2.5, fer, -2.35, y, -0.5, 14), rond(0.5, 0.5, 0.14, planche(DORE, 40, 6), -2.35, y + 2.36, -0.5, 14), rond(0.32, 0.42, 1.9, fer, 2.3, y, -0.6, 14), rond(0.4, 0.4, 0.12, planche(DORE, 40, 6), 2.3, y + 1.8, -0.6, 14));
-      const orage = (x, h0, k) => { const q = AMAS3D.nuage([[0.62, 0, 0.34, 0], [0.5, -0.56, 0.5, 0.1], [0.54, 0.52, 0.62, -0.1], [0.46, -0.1, 0.98, 0.05], [0.34, 0.9, 0.36, 0.1]].map((b) => b.map((v) => v * k)), ['#16141f', '#282636', '#3c3a50', '#58566e', '#7c7a94']); q.position.set(x, h0, -0.5); return q; }; corps.add(orage(-2.35, y + 2.5, 1.15), orage(2.3, y + 1.95, 0.8));
-      const zig = [[0, 0], [0.16, -0.34], [0.05, -0.32], [0.2, -0.74], [-0.1, -0.28], [0.01, -0.3], [-0.12, 0]]; [[-2.9, y + 2.9, 0.35, 0.2], [-1.8, y + 3.2, 0.3, -0.3], [2.86, y + 2.3, 0.2, 0.1]].forEach(([a, b, z, r]) => corps.add(debout(decoupe('zigmaxim', zig, 0.05, eclair), a, b, z, [0, 0, r])));
-      PALES.forEach(([x, z], i) => { const c = Math.sign(z); corps.add(tendre('perche' + i, [x, 1.5, c * 1.36], [x, HAUT_PALES, z], planche(DORE, 60, 8), 0.075), tendre('jambe' + i, [x + 0.7, 1.7, c * 1.36], [x, HAUT_PALES - 0.6, z - c * 0.1], planche(DORE, 60, 6), 0.045)); tour.push(groupe(debout(oeuf(0.15, planche(DORE, 20, 20), [1, 0.8, 1], 0, 0, 0), x, HAUT_PALES, z), ...repeter(4, (k) => debout(decoupe('pale', [[0.1, -0.07], [0.92, -0.17], [0.99, 0], [0.92, 0.17], [0.1, 0.07]], 0.05, planche(k % 2 ? DORE : ['#7c4e1c', '#a4702c', '#bc863c', '#d49e54'], 40, 12)), x, HAUT_PALES, z, [PI / 2 - 0.16, 0, k * PI / 2 + i * 0.4])))); }); tour.push(idole());
-      corps.add(deux((s) => groupe(...[[-2.5, 0.72, 12], [-1.1, 0.5, 9], [0.3, 0.66, 12], [1.55, 0.46, 9]].map(([x, r, n], i) => { const u = (x + 4.2) / 8.4, q = g.point(u, 0.5, s, 0.06), w = ATELIER3D.rouage('maxim' + i, r, plaques('rouage', 60, 60, i % 2 ? DORE : ['#6c4410', '#9c6c1c', '#b8862c', '#d4a444']), { dents: n, e: 0.22 }); return debout(w, x, 0.92 + (i % 2) * 0.34, q.z, [0, s < 0 ? PI : 0, i * 0.3]); }), tambour(-3.3, 2.7, s * 1.24, 0.42), tambour(2.9, 2.66, s * 1.02, 0.38))));
-      corps.add(rond(1.06, 1.3, 0.5, plaques('socle', 90, 20), IDOLE[0] - 0.12, 0.8, 0, 18), rond(1.16, 1.16, 0.14, planche(DORE, 60, 6), IDOLE[0] - 0.12, 1.2, 0, 18));
-    } });
-
-  // --- le navire des geants, Dorry et Broggy -------------------------------------------------------------------
-  const CHENE = [['#4c3220', '#6c4a2e', '#805a3a', '#946c48'], ['#442c1c', '#604028', '#745032', '#886240']], BOUCLIERS = ['#b8402c', '#2c6488', '#d8a03c', '#3c7c54'];
-  ajouter('eirik', { long: 8, pavillon: [0, 5.95], drapeau: [0.8, 0.46], coque: { l: 7, w: 1.15, h: 1.05, avant: 1.05, arriere: 1.05, poupe: 0.06, nez: 0.7, rentre: 0, elan: 0.4, quille: 0.5, eau: 0.16, virures: 7, bois: CHENE, bandes: { 5: ['#7c5430', '#a47444', '#b88856', '#cc9c6a'] }, lisse: CLAIR, plancher: BOIS[1], pont: 0.62 },
-    mats: [{ x: 0, y: 0.5, h: 5.3, r: 0.13, ton: CHENE[0], ventre: 0.5, voiles: [{ y: 1.7, h: 2.7, l: 4.3, l2: 4, tons: ['#b8a078', '#ecdfc0', '#f6eed8', '#fffaec'], raies: '#c0402f', signe: true, haut: 0.5 }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), bois = planche(CHENE[0], 60, 14), or = couleur('#d8a848'), X0 = p.x, Y = p.y;
-      const cou = suivre([[X0 - 0.16, Y - 0.3, 0], [X0 + 0.2, Y + 0.3, 0], [X0 + 0.14, Y + 0.86, 0], [X0 + 0.34, Y + 1.26, 0]]); corps.add(tube('eircou', cou, (u) => mix(0.2, 0.15, u), bois, 20), ...repeter(6, (i) => { const c = cou(0.12 + i * 0.15); return debout(cone(0.07, 0.24, or, 5), c.x - 0.14, c.y + 0.02, 0, [0, 0, 1.1 - i * 0.06]); }));
-      corps.add(oeuf(0.24, bois, [1.2, 0.84, 0.86], X0 + 0.44, Y + 1.36, 0), oeuf(0.17, bois, [1.9, 0.6, 0.84], X0 + 0.78, Y + 1.3, 0), oeuf(0.13, bois, [1.9, 0.42, 0.8], X0 + 0.72, Y + 1.12, 0), yeux(X0 + 0.58, Y + 1.46, 0.14, 0.06, NOIR, '#fbe070'), deux((s) => groupe(tube('eircorne' + s, suivre([[X0 + 0.36, Y + 1.5, s * 0.1], [X0 + 0.16, Y + 1.74, s * 0.18], [X0 + 0.2, Y + 2, s * 0.2]]), (u) => mix(0.055, 0.015, u), couleur(OS), 10), oeuf(0.035, or, [1, 0.8, 1], X0 + 1.06, Y + 1.38, s * 0.07), ...[0.62, 0.78, 0.94].map((a) => debout(cone(0.024, 0.1, couleur(OS), 5), X0 + a, Y + 1.24, s * 0.09, [PI, 0, 0])))));
-      corps.add(tube('eirqueue', suivre([[q.x + 0.14, q.y - 0.3, 0], [q.x - 0.24, q.y + 0.3, 0], [q.x - 0.2, q.y + 0.9, 0], [q.x + 0.12, q.y + 1.16, 0], [q.x + 0.32, q.y + 0.92, 0], [q.x + 0.14, q.y + 0.72, 0], [q.x + 0.04, q.y + 0.88, 0]]), (u) => mix(0.18, 0.06, u), bois, 34));
-      corps.add(deux((s) => groupe(...repeter(9, (i) => { const c = g.point(0.2 + i * 0.075, 0.94, s, 0.09), t = BOUCLIERS[i % 4]; return groupe(debout(rond(0.29, 0.29, 0.06, planche(CHENE[1], 30, 30), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(rond(0.24, 0.24, 0.075, couleur(t), 0, 0, 0, 18), c.x, c.y - 0.06, c.z, [s * PI / 2, 0, 0]), debout(bloc(0.05, 0.02, 0.5, couleur('#f0e4c4')), c.x, c.y - 0.06, c.z + s * 0.08, [s * PI / 2, 0, 0]), oeuf(0.075, couleur('#c8ccd0'), [1, 1, 0.8], c.x, c.y - 0.06, c.z + s * 0.09)); }), ...repeter(5, (i) => { const c = g.point(0.28 + i * 0.11, 0.7, s, 0.04); return groupe(tendre(`eirrame${s}${i}`, [c.x, c.y, c.z - s * 0.3], [c.x - 0.36, c.y - 0.62, c.z + s * 1.15], planche(CLAIR, 40, 4), 0.026), debout(bloc(0.05, 0.36, 0.15, planche(CLAIR, 10, 16)), c.x - 0.4, c.y - 0.86, c.z + s * 1.2, [s * 0.9, 0, -0.2])); }))));
-      corps.add(tendre('eir1', [0, 5.6, -0.1], [X0 - 0.1, Y + 0.4, 0], couleur('#c8b080')), tendre('eir2', [0, 5.6, -0.1], [q.x + 0.1, q.y + 0.4, 0], couleur('#c8b080')));
-    } });
-
-  // --- le Mammouth, le navire de Jack --------------------------------------------------------------------------
-  const EBENE = [['#1d1618', '#33272a', '#403236', '#524246'], ['#181214', '#2b2023', '#382b2f', '#483a3e']], FER = ['#3c3c46', '#5a5c68', '#6e707c', '#888a96'];
-  ajouter('mammouth', { long: 8.6, pavillon: [0.1, 6.5], coque: { l: 7.2, w: 1.34, h: 1.9, avant: 0.42, arriere: 0.66, poupe: 0.92, nez: 0.42, rentre: 0.14, eau: 0.5, virures: 9, bois: EBENE, bandes: { 2: FER, 5: FER, 8: ['#6c1c1c', '#94302c', '#a83e38', '#bc504a'] }, lisse: FER, plancher: PONT },
-    mats: [{ x: 0.1, y: 1.5, h: 5, r: 0.12, nid: 0.3, ton: EBENE[0], haubans: [0.44, 0.51, 0.58], voiles: [{ y: 0.92, h: 2, l: 3, l2: 2.7, tons: NUIT, signe: centBetes }, { y: 3.1, h: 1.1, l: 2.2, tons: ['#4a1418', '#7a2428', '#8c3030', '#a04240'] }] }, { x: -2, y: 2.2, h: 3.7, r: 0.09, ton: EBENE[0], voiles: [{ y: 0.8, h: 1.45, l: 1.7, tons: NUIT }, { y: 2.38, h: 0.8, l: 1.3, tons: NUIT }] }, { x: 2.05, y: 1.8, h: 3.5, r: 0.085, ton: EBENE[0], voiles: [{ y: 0.86, h: 1.35, l: 1.6, tons: NUIT }, { y: 2.34, h: 0.75, l: 1.2, tons: NUIT }] }],
-    garnir: ({ corps, g }) => {
-      const p = proue(g), laine = LOGIS.surface('poil', ['#3a2418', '#5c3c28', '#80583c', '#a87c58'], 602), sombre = LOGIS.surface('poil', ['#28180f', '#42291b', '#5f3f2a', '#80583c'], 603), ivoire = couleur('#efe6cf'), fer = couleur('#5a5c68'), X0 = p.x + 0.16, Y = p.y + 0.02, ch = chateau('mam', { l: 7.2 }, g, { de: 0, a: 0.28, h: 0.92, tons: ['#1d1618', '#382b2f', '#46363b', '#584649'], vitres: [[0.18, 7], [0.5, 7], [0.82, 7]], toit: FER, garde: '#888a96', cadre: '#a83e38' });
-      corps.add(ch, sabords(g, [0.32, 0.42, 0.52, 0.62], 0.44, { cadre: '#6e707c', volet: '#94302c', r: 0.09 }), feux(g, ch, [0.42, -0.42], 1.6, '#3c3c46'), ...[-1, 1].flatMap((s) => repeter(8, (i) => { const q = g.point(0.32 + i * 0.066, 1, s, 0.02); return debout(cone(0.07, 0.34, fer, 6), q.x, q.y + 0.02, q.z, [s * 0.5, 0, 0]); })));
-      corps.add(oeuf(0.78, laine, [0.98, 1.05, 1], X0, Y + 0.2, 0), oeuf(0.5, sombre, [0.9, 0.8, 0.96], X0 - 0.04, Y + 0.86, 0), oeuf(0.44, laine, [1, 1.1, 0.86], X0 + 0.52, Y - 0.02, 0), tube('mamtrompe', suivre([[X0 + 0.6, Y - 0.02, 0], [X0 + 1.02, Y - 0.46, 0], [X0 + 1.08, Y - 1.06, 0], [X0 + 1.36, Y - 1.44, 0], [X0 + 1.72, Y - 1.3, 0]]), (u) => mix(0.3, 0.11, u), laine, 26));
-      corps.add(deux((s) => groupe(tube('mamdef' + s, suivre([[X0 + 0.4, Y - 0.3, s * 0.42], [X0 + 0.94, Y - 0.92, s * 0.62], [X0 + 1.66, Y - 0.98, s * 0.72], [X0 + 2.2, Y - 0.4, s * 0.66], [X0 + 2.26, Y + 0.26, s * 0.48]]), (u) => mix(0.17, 0.025, u), ivoire, 28), debout(rond(0.2, 0.2, 0.12, fer, 0, 0, 0, 12), X0 + 0.5, Y - 0.42, s * 0.45, [0, 0, -2.3]), oeuf(0.5, sombre, [0.62, 1.15, 0.24], X0 - 0.2, Y + 0.02, s * 0.86), oeuf(0.1, lueur('#ff5a3c', 1.25), [0.7, 0.8, 0.6], X0 + 0.66, Y + 0.34, s * 0.32), debout(bloc(0.24, 0.07, 0.16, sombre), X0 + 0.68, Y + 0.44, s * 0.32, [s * 0.3, 0, -0.3]))));
-      corps.add(tendre('mam1', [0.1, 6.3, -0.1], [X0, Y + 1.1, 0], couleur(CHANVRE)), tendre('mam2', [0.1, 6.3, -0.1], [-2, 5.7, -0.1], couleur(CHANVRE)));
-    } });
-
-  // --- le Queen Mama Chanter -----------------------------------------------------------------------------------
-  const BISCUIT = [['#a86c34', '#cc9050', '#dca464', '#eebc80'], ['#9c6430', '#c08448', '#d2985c', '#e4b078']], CREME = ['#d8c4b8', '#f4e8dc', '#fcf4ea', '#ffffff'], ROSE = ['#c86088', '#e88cac', '#f4a4c0', '#fcc4d8'], CHOCO = ['#3c2018', '#5c3626', '#70442f', '#885840'], VOILE_R = ['#d890ac', '#f8d4e0', '#fde6ee', '#fff6fa'];
-  /** Un tour de creme qui coule, le long d'un rond. */
-  const napper = (r, y, n, m, x = 0, z = 0) => repeter(n, (i) => { const a = i / n * 2 * PI, long = 0.9 + (i * 7 % 5) * 0.42; return oeuf(r * PI / n * 1.16, m, [1, long, 0.8], x + Math.cos(a) * r, y - r * PI / n * (long - 0.9) * 0.9, z + Math.sin(a) * r); });
-  const fraise = (x, y, z, k = 1) => groupe(oeuf(0.16 * k, LOGIS.surface('lisse', ['#8c1420', '#c02838', '#dc4450', '#f88088'], 604), [1, 1.2, 1], x, y + 0.14 * k, z), oeuf(0.12 * k, couleur('#5ca044'), [1.1, 0.3, 1.1], x, y + 0.32 * k, z));
-  ajouter('mama_chanter', { long: 9, pavillon: [0.2, 6.9], pivots: [[0.2, -0.1], [2, -0.1], [4.24, 0]], tetes: 1, coque: { l: 7.4, w: 1.42, h: 1.95, avant: 0.36, arriere: 0.5, poupe: 0.94, nez: 0.42, rentre: 0.12, eau: 0.5, virures: 8, bois: BISCUIT, bandes: { 0: CHOCO, 3: ROSE, 6: CREME, 7: CREME }, lisse: CREME, plancher: ['#c08c5c', '#dcb080', '#ecc494', '#f8d8ac'] },
-    mats: [{ x: 0.2, y: 1.6, h: 5.2, r: 0.13, nid: 0.32, ton: ROSE, haubans: [0.46, 0.53, 0.6], voiles: [{ y: 1, h: 2, l: 3.1, l2: 2.8, tons: VOILE_R, signe: mama }, { y: 3.2, h: 1.1, l: 2.3, tons: VOILE_R, raies: '#f08cb0' }] }, { x: 2, y: 1.7, h: 3.7, r: 0.09, ton: ROSE, voiles: [{ y: 0.96, h: 1.4, l: 1.7, tons: VOILE_R, raies: '#f08cb0' }, { y: 2.5, h: 0.8, l: 1.3, tons: VOILE_R }] }],
-    garnir: ({ corps, g, tour }) => {
-      const tete = groupe(), p = proue(g), blanc = LOGIS.surface('lisse', ['#d8c8c0', '#f0e4dc', '#fdf6f0', '#ffffff'], 605), rose = LOGIS.surface('lisse', ['#d06890', '#ec90b0', '#f8b0c8', '#ffd4e2'], 606), brun = LOGIS.surface('lisse', ['#3c2018', '#583024', '#784634', '#a06c50'], 607), X0 = p.x + 0.2, Y = p.y + 0.24, y = g.point(0.14, 0.84, 1).y;
-      corps.add(...[-1, 1].flatMap((s) => repeter(22, (i) => { const q = g.point(0.03 + i * 0.043, 0.99, s, 0.03); return oeuf(0.13, blanc, [1.05, 1.3 + (i * 5 % 3) * 0.5, 0.62], q.x, q.y - 0.1 - (i * 5 % 3) * 0.05, q.z); })), ...[-1, 1].flatMap((s) => [0.3, 0.42, 0.54, 0.66].map((u, i) => { const q = g.point(u, 0.5, s, 0.05); return groupe(debout(rond(0.2, 0.2, 0.08, brun, 0, 0, 0, 16), q.x, q.y, q.z, [s * PI / 2, 0, 0]), debout(rond(0.13, 0.13, 0.1, lueur('#ffe6a0', 1), 0, 0, 0, 14), q.x, q.y, q.z, [s * PI / 2, 0, 0])); })));
-      const x = -2.5, etages = [[1.12, 0.62, blanc, rose], [0.86, 0.56, brun, blanc], [0.58, 0.5, rose, blanc]]; let h = y; etages.forEach(([r, k, m, c], i) => { corps.add(rond(r, r, k, m, x, h, 0, 22), rond(r + 0.02, r + 0.02, 0.1, c, x, h + k - 0.06, 0, 22), ...napper(r + 0.01, h + k - 0.04, 30 - i * 6, c, x)); h += k; });
-      corps.add(...repeter(6, (i) => fraise(x + Math.cos(i * 1.047) * 0.72, h - 0.5, Math.sin(i * 1.047) * 0.72, 0.8)), ...repeter(5, (i) => { const a = i * 1.257 + 0.3, cx = x + Math.cos(a) * 0.36, cz = Math.sin(a) * 0.36; return groupe(rond(0.045, 0.045, 0.42, couleur(['#f0607c', '#64b4dc', '#f4c84c', '#84c468', '#b48cdc'][i]), cx, h, cz, 8), debout(FEUX3D.flamme(0.36, i), cx, h + 0.4, cz)); }), fraise(x, h, 0, 1.3));
-      tete.add(oeuf(0.82, blanc, [0.92, 1, 1.02], X0, Y + 0.16, 0), ...repeter(9, (i) => { const a = i / 9 * 2 * PI; return oeuf(0.34, rose, [1, 0.9, 1], X0 - 0.18 + Math.cos(a) * 0.46, Y + 0.72 + (i % 2) * 0.1, Math.sin(a) * 0.62); }), oeuf(0.46, rose, [1, 0.8, 1], X0 - 0.16, Y + 1.06, 0), oeuf(0.24, blanc, [1, 0.8, 1], X0 - 0.16, Y + 1.42, 0), fraise(X0 - 0.16, Y + 1.52, 0, 1.3));
-      tete.add(deux((s) => groupe(oeuf(0.22, couleur('#ffffff'), [0.5, 1.2, 0.9], X0 + 0.66, Y + 0.38, s * 0.3), oeuf(0.12, couleur('#4c2c54'), [0.5, 1.3, 0.8], X0 + 0.75, Y + 0.38, s * 0.29), oeuf(0.045, couleur('#ffffff'), [0.5, 1, 1], X0 + 0.81, Y + 0.45, s * 0.27), ...[0, 1, 2].map((k) => tendre(`mamacil${s}${k}`, [X0 + 0.7, Y + 0.58, s * (0.2 + k * 0.1)], [X0 + 0.76, Y + 0.78 - k * 0.03, s * (0.2 + k * 0.17)], couleur('#4c2c54'), 0.022)), oeuf(0.15, couleur('#f890b0'), [0.4, 0.7, 1], X0 + 0.68, Y + 0.02, s * 0.5), ...[0, 1, 2].map((k) => oeuf(0.24 - k * 0.03, rose, [1, 1, 1], X0 - 0.2 - k * 0.1, Y + 0.24 - k * 0.32, s * (0.82 + k * 0.06))))), oeuf(0.1, couleur('#f8a0b8'), [1, 0.9, 1], X0 + 0.84, Y + 0.18, 0));
-      tour.push(tete); tete.add(oeuf(0.26, couleur('#5a1020'), [0.5, 0.86, 1.1], X0 + 0.66, Y - 0.24, 0), oeuf(0.13, couleur('#f07088'), [0.7, 0.6, 1.2], X0 + 0.74, Y - 0.36, 0), tube('mamalevres', (u) => { const a = u * 2 * PI; return V(X0 + 0.76 - Math.abs(Math.sin(a)) * 0.05, Y - 0.24 + Math.sin(a) * 0.25 - (Math.sin(a) > 0.86 ? 0.05 : 0), Math.cos(a) * 0.32); }, 0.07, couleur('#e02848'), 30));
-      corps.add(tendre('qmc1', [0.2, 6.6, -0.1], [X0 - 0.2, Y + 1.3, 0], couleur(CHANVRE)), tendre('qmc2', [0.2, 6.6, -0.1], [x, h + 0.4, 0], couleur(CHANVRE)), debout(sucette(0.5, '#e85c84'), g.point(0.36, 1, 1).x, g.point(0.36, 1, 1).y, 0.9), debout(sucette(0.42, '#64b4dc'), g.point(0.72, 1, 1).x, g.point(0.72, 1, 1).y, 0.62));
-    } });
-
-  // --- la barque-corbeau, celle des epreuves -------------------------------------------------------------------
-  const JAIS = [['#15131a', '#26222c', '#322d39', '#423c4a'], ['#110f15', '#201d26', '#2b2731', '#3a3441']];
-  ajouter('corbeau', { long: 3.1, pavillon: [0, 1.6], drapeau: [0.02, 0.02], coque: { l: 2.5, w: 0.5, h: 0.56, avant: 0.42, arriere: 0.36, poupe: 0.5, nez: 0.5, rentre: 0, elan: 0.24, quille: 0.4, eau: 0.14, virures: 5, bois: JAIS, bandes: { 4: ['#8c6420', '#b8882c', '#d4a43c', '#ecc45c'] }, lisse: OR_VIF, plancher: PONT, pont: 0.5 },
-    garnir: ({ corps, g }) => {
-      const p = proue(g), q = g.point(0, 1, 1), jais = couleur('#24202a'), or = couleur('#d8a43c'), X0 = p.x, Y = p.y;
-      corps.add(tube('corbcou', suivre([[X0 - 0.2, Y - 0.2, 0], [X0 + 0.02, Y + 0.14, 0], [X0 + 0.02, Y + 0.46, 0], [X0 + 0.14, Y + 0.62, 0]]), (u) => mix(0.17, 0.14, u), jais, 16), oeuf(0.2, jais, [1.15, 0.92, 0.9], X0 + 0.18, Y + 0.7, 0), debout(cone(0.1, 0.42, or, 7), X0 + 0.32, Y + 0.7, 0, [0, 0, -1.75]), debout(cone(0.075, 0.3, couleur('#a87824'), 7), X0 + 0.32, Y + 0.63, 0, [0, 0, -1.95]), deux((s) => groupe(oeuf(0.055, couleur('#f4f0e4'), [1, 1, 0.5], X0 + 0.26, Y + 0.77, s * 0.15), oeuf(0.026, couleur(NOIR), [1, 1, 0.6], X0 + 0.28, Y + 0.77, s * 0.175))), ...[0, 1, 2].map((i) => debout(cone(0.045, 0.24, jais, 5), X0 + 0.06 - i * 0.07, Y + 0.82 - i * 0.05, 0, [0, 0, 0.7 + i * 0.3])));
-      corps.add(deux((s) => groupe(...repeter(5, (i) => { const c = g.point(0.74 - i * 0.1, 0.8, s, 0.05); return debout(decoupe('plume' + i, [[0, 0], [-0.16, 0.1], [-0.62 + i * 0.03, 0.05], [-0.7 + i * 0.03, -0.06], [-0.3, -0.12], [0, -0.09]], 0.03, couleur(i % 2 ? '#2e2935' : '#242029')), c.x + 0.1, c.y + 0.06 - i * 0.012, c.z, [s * 0.5, s * -0.16, 0.1]); }))), ...[-0.3, 0, 0.3].map((a) => debout(decoupe('plumequeue', [[0, -0.07], [-0.56, -0.12], [-0.66, 0], [-0.56, 0.12], [0, 0.07]], 0.03, jais), q.x + 0.1, q.y - 0.04, 0, [PI / 2, a, 0.5])));
-      corps.add(bloc(0.24, 0.05, 0.72, planche(PONT, 10, 30), -0.2, 0.42), bloc(0.24, 0.05, 0.62, planche(PONT, 10, 30), 0.42, 0.42), tendre('corbrame', [0.5, 0.5, -0.2], [-0.8, 0.62, 0.3], planche(CLAIR, 60, 4), 0.024));
-    } });
-  /** Une sucette geante : un baton, une spirale. */
-  function sucette(r, ton) {
-    const spirale = peinte('sucette' + ton, 40, 40, (c) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const a = Math.atan2(y - 19.5, x - 19.5), d = Math.hypot(x - 19.5, y - 19.5), k = ((a / PI + 1 + d * 0.13) % 1 + 1) % 1; c.fillStyle = k < 0.5 ? ton : k < 0.58 ? '#e8d8dc' : '#fff8f8'; c.fillRect(x, y, 1, 1); } }), face = (s) => { const m = new T.Mesh(K.geo('facesucette', () => new T.CircleGeometry(1, 22)), spirale); m.scale.setScalar(r); return debout(m, 0, 1.1 + r, s * 0.075, [0, s > 0 ? 0 : PI, 0]); };
-    return groupe(rond(0.04, 0.04, 1.2, couleur('#fff8f0'), 0, 0, 0, 8), debout(rond(r, r, 0.14, couleur('#fff8f8'), 0, 0, 0, 22), 0, 1.1 + r, -0.07, [PI / 2, 0, 0]), face(1), face(-1));
-  }
-
-  // --- a l'ancre -----------------------------------------------------------------------------------------------
-  const SOBRE = F.NEUTRE, ROSEE = { teinte: '#e0487c', embleme: 'aucun' }, MARINE_L = { teinte: '#2c5890', embleme: 'aucun' }, GEANTS = { teinte: '#a8342c', embleme: 'aucun' };
-  /** Le modele d'un lieu, et le navire qui s'y trouve : sa recette, sa longueur en cases, sa livree. */
-  const NAVIRES = { merry: ['merry', 6.4, SOBRE], navire_chat: ['bezan_black', 7.4, SOBRE], navire_buster: ['marine', 6.6, MARINE_L], navire_marchand: ['marchand', 6.6, { teinte: '#a05c8c', embleme: 'aucun' }], navire_jack: ['mammouth', 9.4, SOBRE], navire_mama: ['mama_chanter', 11, ROSEE], navire_elb: ['eirik', 8.4, GEANTS], baleine_blanche: ['moby_dick', 9.4, SOBRE], arche_maxim: ['maxim', 10.4, SOBRE], barque_corbeau: ['corbeau', 2.5, SOBRE], oro_rire: ['oro_jackson', 7.6, SOBRE] };
-  const regard = (cap) => { const e = -PI / 2 - cap; return Math.atan2(Math.sin(e), Math.cos(e)) * 0.64; }; // une figure de proue tourne la tete vers nous
-  const face = (cap) => Math.atan2(Math.cos(cap) * 0.3, 0.85 - 0.3 * Math.sin(cap)) - cap; // les voiles restent tournees vers nous, quel que soit le cap
-  /** Un navire, sa flottaison a la hauteur 0. cap : ou regarde sa proue, en radians, 0 pour la droite ; gite et assiette : sa pente s'il est pris ; fixe : plus rien ne bouge que son pavillon. */
-  function mouiller(modele, { cap = 0, gite = 0, assiette = 0, fixe = false, houle = 1, phase = 0, long = null } = {}) {
-    const [cle, l, livree] = NAVIRES[modele], { corps, vergues, flamme, l: taille } = F.miniature(cle, livree), k = (long || l) / taille, pose = new T.Group(), g = new T.Group(), { helices = 0, tetes = 0 } = F.RECETTES[cle], tours = vergues.slice(0, helices);
-    corps.scale.setScalar(k); corps.position.multiplyScalar(k); pose.add(corps); pose.rotation.set(gite, 0, assiette); g.add(pose); g.rotation.y = cap; vergues.slice(helices).forEach((v, i, l) => { v.rotation.y = i >= l.length - tetes ? regard(cap) : face(cap); });
-    pose.userData.tourner = (t) => { flamme.rotation.y = Math.sin(t * 2.6 + phase) * 0.3 - cap * 0.9; tours.forEach((v, i) => { v.rotation.y = t * (i % 2 ? -4 : 4); }); if (fixe) return; pose.position.y = Math.sin(t * 0.9 + phase) * 0.035 * houle; pose.rotation.set(gite + Math.sin(t * 0.7 + phase) * 0.022 * houle, 0, assiette + Math.sin(t * 0.55 + phase) * 0.012 * houle); };
-    pose.userData.tourner(0); return groupe(g);
-  }
-  /** Ce navire du plan est-il a flot : a-t-il plus d'eau que de quai sous lui ? R : le releve du lieu. */
-  const aFlot = (R, o) => !!NAVIRES[o.modele] && repeter((o.l || 1) * (o.p || 1), (i) => R.haut(o.x + i % (o.l || 1), o.y + Math.floor(i / (o.l || 1)))).filter((h) => h === null).length * 2 > (o.l || 1) * (o.p || 1);
-  /** Le tour de la coque sur l'eau, pour l'ecume : [x1, z1, x2, z2], en cases du plan. */
-  function flottaison(o, cap = 0) {
-    const [cle, l] = NAVIRES[o.modele], { coque: c, long } = F.RECETTES[cle], k = l / long, n = 18, X0 = o.x + ((o.l || 1) - 1) / 2, Y0 = o.y + ((o.p || 1) - 1) / 2, bout = (a) => { const u = Math.cos(a), x = u * c.l * k * 0.47, z = Math.sin(a) * c.w * k * 0.82 * (u > 0 ? Math.sqrt(1 - u * u * 0.4) : 1); return [X0 + x * Math.cos(cap) + z * Math.sin(cap), Y0 - x * Math.sin(cap) + z * Math.cos(cap)]; }, p = repeter(n + 1, (i) => bout(i / n * 2 * PI)); return repeter(n, (i) => [...p[i], ...p[i + 1]]);
-  }
-
-  return { NAVIRES, mouiller, aFlot, flottaison };
-})(THREE, TEXTURES, KIT, BATI, FLOTTE3D, PAVILLONS, DRAPEAUX3D, DECOUPE3D);
-
-;
 // Le ciel du large, peint en pixels : un couchant, des nuages en volume, et l'orage qui monte. Sert a l'ecran titre. Globale CIEL3D.
 var CIEL3D = (function (T, X) {
   'use strict';
@@ -1449,7 +1278,8 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     cadrer(c, derive ? Math.sin(t * 0.23) * 0.1 : 0, CAMERA.secouer(u.choc.force, (t - u.choc.quand) * 1000));
   }
   function cadrer(c, r, dy) { const { x, y, z, d } = c.userData.suivi.pos; const { pente } = c.userData; c.position.set(x + r, y + dy + Math.sin(pente) * d, z + Math.cos(pente) * d); c.lookAt(x + r * 0.4, y + dy, z); if (c.userData.penche) c.rotateZ(c.userData.penche); c.updateMatrixWorld(); }
-  function surEcran(c, v) { const p = v.clone().project(c); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
+  /** Un point a l'ecran. Ce qui est dans le dos de la camera se projetterait a l'envers : on le ramene juste devant elle, et il sort de l'ecran du bon cote. */
+  function surEcran(c, v) { const q = v.clone().applyMatrix4(c.matrixWorldInverse), p = q.setZ(Math.min(q.z, -c.near)).applyMatrix4(c.projectionMatrix); return { x: (p.x + 1) * L / 2, y: (1 - p.y) * H / 2 }; }
 
   // --- personnages -----------------------------------------------------------
   const PIXEL_AVANT = 'uniform vec2 texel; uniform vec2 jour; uniform vec3 bordure; uniform float fondu; uniform float eclat; uniform float vif; uniform float aura; uniform vec3 lueur; uniform float presence;\n';
@@ -3891,15 +3721,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Une page rechargee en plein combat ramene a l'abri. */
   const reprendre = (p) => (p.escale && p.escale.combat ? auBateau(p) : p);
   const engager = (p, cle) => ({ ...p, escale: { ...p.escale, combat: cle } });
-  // Un lieu peut avoir deux portes, la sienne et celle de la grande ville (cadastre.js), et une seule sortie. venues : { chemin: { zone, x, y } }, pour ceux ou l'on est entre par la ville.
-  const venuesDe = (p) => p.escale.venues || {};
-  /** Ou mene une porte ou une sortie : une sortie ramene par ou l'on est venu. */
-  const sortieDe = (p, o) => (o.genre === 'passage' && venuesDe(p)[o.chemin]) || o.vers;
-  function venuesApres(p, o) { const { [o.chemin]: _, ...reste } = venuesDe(p); return o.double ? { ...reste, [o.chemin]: { zone: zoneDe(p), ...(o.devant || { x: o.x, y: o.y + 1 }) } } : reste; }
   /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
   function franchir(p, o) {
-    const { note } = o; if (!present(p, o) || close(p, o)) return p; const vers = sortieDe(p, o), pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues, ...escale } = q.escale, suite = venuesApres(p, o);
-    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos, ...(Object.keys(suite).length ? { venues: suite } : {}) } };
+    const { note, vers } = o; if (!present(p, o) || close(p, o)) return p; const pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues: _, ...escale } = q.escale; // venues : reste d'anciennes parties, du temps ou un lieu avait deux portes
+    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos } };
   }
 
   const estActif = (p) => (o) => actif(p, o), libre = (p, x, y) => PLANS.libre(ici(p), estActif(p), x, y), passe = (p, a, b) => PLANS.passe(ici(p), estActif(p), a, b);
@@ -3911,11 +3736,18 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const close = (p, o) => !o.vers || Boolean(o.serrure && !RECIT.vrai(p, p.escale.ile, o.serrure));
   /** Ce qu'on lit sur une porte close, ou rien si elle s'ouvre. ferme : un texte, ou une liste de { si, texte } dont le premier vrai l'emporte. */
   function motFerme(p, o) { if (!close(p, o)) return ''; const l = [].concat(o.ferme || []).map((x) => (typeof x === 'string' ? { texte: x } : x)), q = l.find((x) => RECIT.vrai(p, p.escale.ile, x.si)); return q ? q.texte : 'Fermé.'; }
+  /** Les portes du dehors, d'ici, pour leur banniere : { cle, nom, vue, mot, ferme, x, y, sens, haut }. Une rue de trois cases n'en fait qu'une, en son milieu. */
+  const HAUT_PORTE = { bord: 3.5, porte: 3.1, sortie: 1.5 }, VERS = { ouest: 'Vers l\'ouest de l\'île', est: 'Vers l\'est de l\'île' };
+  function annonces(p) {
+    const c = CONTREES.lire(p.escale.ile), ou = zoneDe(p); if (!c || seule(c) || c.zones[ou].interieur) return [];
+    const l = ici(p).objets.filter((o) => o.vers && o.vers.zone && o.vers.zone !== ou && !c.zones[o.vers.zone].interieur && visible(p, o)), cles = [...new Set(l.map((o) => o.chemin || o.cle))], milieu = (v) => (Math.min(...v) + Math.max(...v)) / 2;
+    return cles.map((cle) => { const g = l.filter((o) => (o.chemin || o.cle) === cle), [o] = g, z = c.zones[o.vers.zone], f = z.affiche || {}, auBord = Boolean(o.sens) && o.cle.startsWith('entree_'); return { cle, nom: f.nom || z.nom, vue: f.vue || null, mot: f.mot || (auBord && VERS[o.sens]) || '', ferme: close(p, o), x: milieu(g.map((q) => q.x)), y: milieu(g.map((q) => q.y)), sens: o.sens || 'nord', haut: HAUT_PORTE[auBord ? 'bord' : o.genre === 'porte' ? 'porte' : 'sortie'] }; });
+  }
   const issues = (p, zone) => lire(p.escale.ile, zone).objets.filter((o) => o.vers && present(p, o) && !close(p, o));
   /** Porte ou passage a prendre, dans la zone ou l'on est, pour aller vers `but`. null si l'on y est deja. */
   function versZone(p, but) {
-    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: sortieDe(p, o).zone }));
-    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).map((o) => ({ premier: q.premier, zone: sortieDe(p, o).zone })).filter((x) => !vues.has(x.zone))); }
+    const ou = zoneDe(p), vues = new Set([ou]); let file = issues(p, ou).map((o) => ({ premier: o, zone: o.vers.zone }));
+    while (file.length) { const x = file.find((q) => q.zone === but); if (x) return x.premier; file.forEach((q) => vues.add(q.zone)); file = file.flatMap((q) => issues(p, q.zone).map((o) => ({ premier: q.premier, zone: o.vers.zone })).filter((x) => !vues.has(x.zone))); }
     return null;
   }
   /** Ce que montre la plume : une trouvaille d'ici, de preference a portee de pas, sinon la porte vers une zone ou il en reste. */
@@ -4143,7 +3975,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
-  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
+  return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, annonces, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;
 
@@ -5652,9 +5484,120 @@ var FLANEURS = (function () {
 if (typeof module !== 'undefined') module.exports = FLANEURS;
 
 ;
+// La banniere d'une porte : quand on s'en approche, une toile se deroule au-dessus d'elle, avec le nom du lieu ou elle mene, son image et une fleche. Elle reste entiere a l'ecran, meme au bord de la carte. Globale BANNIERE.
+// porte : { cle, nom, vue, mot, ferme, x, y, sens, haut } (ESCALE.annonces).
+var BANNIERE = (function (VUES3D) {
+  'use strict';
+
+  const PRES = 7.5, QUITTE = 9, AVANCE = 1.2; // en cases : ou elle parait, ou elle s'en va, et de combien une autre porte doit etre plus proche pour prendre sa place
+  const ECRAN = { l: 1280, h: 720 }, BORDS = { x: 14, haut: 84, bas: 128 }, ENTETE = { l: 456, h: 124 }, PENDUE = 16, AIR = 8; // en pixels : ce qu'elle laisse libre, en haut pour le menu, en bas pour ce que l'on lit ; le cadre de l'en-tete, en haut a gauche ; sa distance a la porte, et a ce qui la gene
+  const PLACE = { x0: BORDS.x, x1: ECRAN.l - BORDS.x, hauts: [{ x0: 0, x1: ENTETE.l, y1: ENTETE.h }, { x0: ENTETE.l, x1: ECRAN.l, y1: BORDS.haut }] }; // ou elle a le droit d'etre : d'un bord a l'autre, et sous ce qui occupe le haut de l'ecran
+  const borner = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  /** La porte a annoncer : la plus proche, mais on ne change pas d'avis pour un pas. avant : la cle de celle que l'on montre. */
+  function choisir(portes, ici, avant = null) {
+    const l = portes.map((o) => ({ o, d: Math.hypot(o.x - ici.x, o.y - ici.y) })).sort((a, b) => a.d - b.d), tenue = l.find((q) => q.o.cle === avant && q.d < QUITTE), pres = l[0] && l[0].d < PRES ? l[0] : null;
+    return (tenue && !(pres && pres.d + AVANCE < tenue.d) ? tenue : pres || { o: null }).o;
+  }
+  /** Le coin haut gauche de la toile. q : la porte a l'ecran ; l, h : la taille de la toile. Une sortie vers le bas s'annonce dessous, pour ne pas cacher qui arrive. */
+  function placer({ sens }, q, l, h, { x0, x1, hauts } = PLACE) { const x = borner(q.x - l / 2, x0, x1 - l), y = sens === 'sud' ? q.y + PENDUE : q.y - h - PENDUE, haut = Math.max(0, ...hauts.filter((o) => o.x0 < x + l && o.x1 > x).map((o) => o.y1)); return { x, y: borner(y, haut, ECRAN.h - BORDS.bas - h) }; }
+  /** La place qu'il reste sur cet ecran : un telephone range le menu et l'equipage autrement, et l'encoche mange un bord. */
+  function mesurer(hud) {
+    const r = hud.getBoundingClientRect(), k = r.width / ECRAN.l; if (!k) return PLACE;
+    const [tete, menu, equipe] = ['.ile-tete', '.ile-menu', '.ile-bord'].map((q) => { const n = hud.querySelector(q), b = n && n.getBoundingClientRect(); return b && b.width ? { x0: (b.left - r.left) / k, x1: (b.right - r.left) / k, y0: (b.top - r.top) / k, y1: (b.bottom - r.top) / k + AIR } : null; }); if (!tete || !menu) return PLACE;
+    return { x0: tete.x0, x1: menu.x1, hauts: [tete, menu, ...(equipe && equipe.y0 < ECRAN.h / 2 ? [equipe] : [])] };
+  }
+
+  function creer(el) {
+    const noeud = el('div', { classe: 'banniere', hidden: true, role: 'status' }); let cle = null, signature = '', libre = PLACE;
+    function remplir(o) {
+      const image = o.vue ? el('canvas', { width: VUES3D.L, height: VUES3D.H, 'aria-hidden': 'true' }) : null; if (image) VUES3D.peindre(image.getContext('2d'), o.vue);
+      noeud.dataset.sens = o.sens; noeud.classList.toggle('fermee', o.ferme); noeud.replaceChildren(...[image, el('div', {}, el('b', {}, o.nom), o.ferme ? el('small', {}, 'Route fermée') : o.mot ? el('small', {}, o.mot) : null), el('i', { 'aria-hidden': 'true' })].filter(Boolean));
+      noeud.style.animation = 'none'; void noeud.offsetWidth; noeud.style.animation = ''; // elle se deroule a nouveau
+    }
+    /** o : la porte, ou rien. ou : elle a l'ecran, { x, y }. */
+    function montrer(o, ou) {
+      cle = o ? o.cle : null; if (!o) { noeud.hidden = true; signature = ''; return; }
+      const neuve = [o.cle, o.nom, o.ferme].join('|'); if (noeud.hidden || neuve !== signature) { noeud.hidden = false; signature = neuve; remplir(o); libre = mesurer(noeud.parentElement); }
+      const { x, y } = placer(o, ou, noeud.offsetWidth, noeud.offsetHeight, libre); noeud.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    }
+    return { noeud, montrer, cle: () => cle };
+  }
+  return { choisir, placer, creer, PRES, QUITTE, ECRAN, BORDS };
+})(typeof VUES3D !== 'undefined' ? VUES3D : null);
+if (typeof module !== 'undefined') module.exports = BANNIERE;
+
+;
+// La carte d'une ville, que l'on deplie en marchant : ses rues, ses toits, ses boutiques numerotees, ses monuments, ses sorties, ou l'on est et ou mene l'objectif. Globale CARTE_VILLE.
+// Elle se dessine d'apres le vrai plan : une maison ouverte de plus dans js/iles/cites/ y prend son numero toute seule.
+var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES) {
+  'use strict';
+
+  const COTE = 10, GRAND = 12; // points de toile par case ; et, en cases, a partir de quelle surface un decor est un monument
+  const TOITS = ['#8a4a34', '#b4684a', '#d08a64'], VERDURE = /arbre|palmier|oranger|cerisier|sapin|bambou|massif|parterre|corail|bosquet/, REGARDER = /^(Regarder|Lever les yeux vers) /;
+  const LETTRES_PENTE = ['/', '<', '>'], LETTRES_EAU = ['~'];
+  const nomDe = (invite) => { const mot = invite.replace(REGARDER, ''); return mot[0].toUpperCase() + mot.slice(1); };
+  const zoneDe = (p) => p.escale && (CONTREES.lire(p.escale.ile) || { zones: {} }).zones[p.escale.zone];
+
+  /** A-t-on une carte d'ici ? Seulement dans les grandes villes (carte: true, js/iles/cadastre.js). */
+  const ouverte = (p) => Boolean((zoneDe(p) || {}).carte);
+  /** Ce que la carte nomme : { nom, boutiques, monuments, sorties, moi, but }. boutiques et monuments : { cle, nom, x, y }, au milieu de ce qu'ils nomment ; but : { texte } et ou il est, { x, y } s'il est en ville, { par } la porte ou la sortie qui y mene ; null sans objectif. */
+  function lire(p) {
+    const c = CONTREES.lire(p.escale.ile), zone = zoneDe(p), { objets } = ESCALE.ici(p), monument = (o) => (o.l || 1) * (o.p || 1) >= GRAND && REGARDER.test(o.invite || '');
+    const boutiques = objets.filter((o) => o.genre === 'porte' && o.vers && (c.zones[o.vers.zone] || {}).interieur && ESCALE.visible(p, o)).map((o) => ({ cle: o.cle, nom: c.zones[o.vers.zone].nom, x: o.x + 0.5, y: o.y })).sort((a, b) => a.y - b.y || a.x - b.x);
+    const monuments = (zone.choses || []).filter(monument).map((o) => ({ nom: nomDe(o.invite), x: o.x + o.l / 2, y: o.y + o.p / 2 })), but = ESCALE.guide(p), q = RECIT.suivie(c, p, p.escale.ile);
+    return { nom: zone.nom, boutiques, monuments, sorties: ESCALE.annonces(p), moi: p.escale.pos, but: q ? { texte: q.texte, ...(!but ? {} : but.vers ? { par: but.chemin || but.cle } : { x: but.x + 0.5, y: but.y + 0.5 }) } : null };
+  }
+
+  // --- le dessin -----------------------------------------------------------------------------------------
+  /** La couleur, eclaircie (k > 1) ou assombrie. */
+  const teinter = (hexa, k) => { const n = parseInt(hexa.slice(1), 16); return `rgb(${[n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.min(255, Math.round(v * k))).join(',')})`; };
+  function sol(c, { plan, relief, l, h }, couleurs) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < l; x++) {
+      const signe = plan[y][x], haut = +relief[y][x] || 0, X = x * COTE, Y = y * COTE, eau = LETTRES_EAU.includes(signe), base = eau ? '#5aa4b4' : couleurs[SILHOUETTES.solDe([signe])];
+      c.fillStyle = teinter(base, (eau ? 1 : 0.84 + haut * 0.035) + ((x * 7 + y * 13) % 5 - 2) * 0.006); c.fillRect(X, Y, COTE, COTE);
+      if (LETTRES_PENTE.includes(signe)) { c.fillStyle = 'rgba(61,36,20,.2)'; for (let k = 2; k < COTE; k += 4) { if (signe === '/') c.fillRect(X, Y + k, COTE, 1.5); else c.fillRect(X + k, Y, 1.5, COTE); } continue; }
+      const dessous = y + 1 < h && !LETTRES_PENTE.includes(plan[y + 1][x]) ? +relief[y + 1][x] || 0 : haut; if (dessous < haut) { c.fillStyle = 'rgba(61,36,20,.42)'; c.fillRect(X, Y + COTE - 3, COTE, 3); } // le bord d'une terrasse
+    }
+  }
+  function verdure(c, meubles) { meubles.filter((m) => VERDURE.test(m.meuble)).forEach((m) => { const x = (m.x + (m.l || 1) / 2) * COTE, y = (m.y + 0.5) * COTE; c.fillStyle = '#4c7c3c'; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); c.fillStyle = '#7cac54'; c.beginPath(); c.arc(x - 1.4, y - 1.4, 2.8, 0, 7); c.fill(); }); }
+  /** Un toit vu de haut : deux pans, un faitage, une ombre. */
+  function toit(c, b, tons) {
+    const x = b.x * COTE + 1, y = b.y * COTE - 2, l = b.l * COTE - 2, h = (b.p || 2) * COTE; c.fillStyle = 'rgba(40,20,12,.3)'; c.fillRect(x + 3, y + 4, l, h);
+    c.fillStyle = '#3d2414'; c.fillRect(x - 1, y - 1, l + 2, h + 2); c.fillStyle = tons[2]; c.fillRect(x, y, l, h / 2); c.fillStyle = tons[1]; c.fillRect(x, y + h / 2, l, h / 2); c.fillStyle = tons[0]; c.fillRect(x, y + h / 2 - 1, l, 2);
+  }
+  function monument(c, o) {
+    const x = o.x * COTE, y = o.y * COTE, l = o.l * COTE, h = o.p * COTE; c.fillStyle = 'rgba(40,20,12,.32)'; c.fillRect(x + 4, y + 5, l, h);
+    [['#3d2414', 0], ['#e8b84c', 2], ['#fbe6a8', 5], ['#e0c07c', 9]].forEach(([ton, d]) => { c.fillStyle = ton; c.fillRect(x + d, y + d, l - 2 * d, h - 2 * d); });
+  }
+  function dessiner(c, zone) {
+    const lu = PLANS.lire(zone), tonsDe = (b) => { const { toits } = (STYLES || {})[b.sorte] || {}; return toits ? toits[(b.teinte || 0) % toits.length] : TOITS; };
+    sol(c, lu, SILHOUETTES.couleursDe(zone)); verdure(c, zone.meubles || []); (zone.choses || []).filter((o) => (o.l || 1) * (o.p || 1) >= GRAND && REGARDER.test(o.invite || '')).forEach((o) => monument(c, o));
+    [...(zone.batiments || [])].sort((a, b) => a.y - b.y).forEach((b) => toit(c, b, tonsDe(b)));
+  }
+
+  // --- la fenetre ---------------------------------------------------------------------------------------
+  const place = ({ x, y }, { l, h }) => `left:${(x / l * 100).toFixed(2)}%;top:${(y / h * 100).toFixed(2)}%`;
+  /** Ouvre la carte par-dessus la marche. fermer : appele une fois, quand on la replie. */
+  function ouvrir(el, p, fermer = () => {}) {
+    const zone = zoneDe(p), v = lire(p), taille = { l: zone.plan[0].length, h: zone.plan.length }, toile = el('canvas', { width: taille.l * COTE, height: taille.h * COTE, 'aria-hidden': 'true' }); dessiner(toile.getContext('2d'), zone);
+    const d = el('dialog', { classe: 'aide journal carte-ville', 'aria-label': `Carte : ${v.nom}` }), clore = () => { d.close(); d.remove(); fermer(); }, pose = (classe, o, ...dedans) => el('span', { classe, style: place(o, taille) }, ...dedans);
+    const par = v.but ? v.but.par : null, etoile = (o) => (par && o.cle === par ? el('i', { classe: 'cv-etoile' }) : null);
+    const sortie = (o) => { const q = pose(`cv-sortie${o.ferme ? ' fermee' : ''}`, { x: o.sens === 'ouest' ? 0 : o.sens === 'est' ? taille.l : o.x + 0.5, y: o.sens === 'sud' ? taille.h : o.y + 0.5 }, o.nom, etoile(o)); q.dataset.sens = o.sens; return q; };
+    const plan = el('div', { classe: 'cv-plan' }, toile, ...v.monuments.map((o) => pose('cv-monument', o, o.nom)), ...v.sorties.map(sortie), ...v.boutiques.map((o, i) => pose('cv-numero', o, String(i + 1), etoile(o))), v.but && v.but.x !== undefined ? pose('cv-but', v.but) : null, pose('cv-moi', { x: v.moi.x + 0.5, y: v.moi.y + 0.5 }, el('b', {}, 'Toi')));
+    const legende = el('div', { classe: 'cv-legende' }, el('h3', {}, 'Où entrer'), el('ol', {}, ...v.boutiques.map((o) => el('li', {}, o.nom))), el('h3', {}, 'Sorties'), el('ul', {}, ...v.sorties.map((o) => el('li', { classe: o.ferme ? 'fermee' : false }, el('b', {}, o.nom), el('small', {}, o.ferme ? 'Route fermée' : o.mot)))), v.but ? el('p', { classe: 'cv-objectif' }, el('b', {}, 'Objectif'), v.but.texte) : null);
+    d.append(el('header', {}, el('h2', {}, v.nom), el('span', {}), el('button', { classe: 'principal', clic: clore }, 'Fermer')), el('div', { classe: 'cv-corps' }, plan, legende));
+    d.addEventListener('cancel', (e) => { e.preventDefault(); clore(); }); d.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'c') { e.stopPropagation(); clore(); } });
+    document.getElementById('cadre').append(d); d.showModal(); d.querySelector('button').focus(); return d;
+  }
+  return { ouverte, lire, ouvrir, nomDe, COTE };
+})(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof SILHOUETTES !== 'undefined' ? SILHOUETTES : require('./silhouettes.js'), typeof STYLES_LOGIS !== 'undefined' ? STYLES_LOGIS : null);
+if (typeof module !== 'undefined') module.exports = CARTE_VILLE;
+
+;
 // Marche libre sur une ile : deplacement, bandes en ronde, lieux a examiner, portes, dialogues. Sert a l'Aventure et a la campagne.
 // `jeu` relie la marche aux regles : voir creer(). Les calculs de trajet sont dans js/marche.js, la boite de dialogue dans js/parole.js.
-var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES) {
+var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES, BANNIERE) {
   'use strict';
 
   const PAS = 5.2, COURSE = 8.4, SUITE = 3, CONTACT = 0.92, ALERTE = 3.6; // PAS, COURSE : cases par seconde ; SUITE : equipiers qui suivent, plus ou moins loin selon leur carrure
@@ -5671,14 +5614,14 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   const completer = (jeu) => ({
     enPartance: () => false,
     passe: (a, b) => jeu.libre(b.x, b.y), cheminVers: (de, vers) => jeu.chemin(de, vers), touchable: (o) => o.genre !== 'bande' && jeu.visible(o) && !(o.genre === 'coffre' && jeu.ouvert(o)),
-    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], nuees: () => [], ...jeu,
+    visage: () => null, aura: () => null, signe: () => '', guide: () => null, acces: () => null, franchir: () => {}, ferme: () => '', ecran: () => {}, accueil: () => null, epreuve: () => null, enigme: () => null, faite: () => null, nu: () => jeu.lire(), aspect: () => null, fete: () => null, penche: () => 0, air: () => { const i = jeu.ile(); return AIRS.pourIle(i.interieur || i.biome); }, duel: () => 'combat', rumeurs: () => [], pas: () => 'pas', passants: () => [], nuees: () => [], annonces: () => [], ...jeu,
   });
 
   /**
    * ctx : outils des menus { el, afficher, moteur, animees }.
    * jeu : { ile(), graine(), lire(), libre(x, y), chemin(de, vers), ronde(o, ms), surprise(ronde, pos), pos(), poser(pos), garder(), chef(), suite(),
    *   actif(o), visible(o), ouvert(o), allume(o), ids(o), qui(o), proposer(cle), accomplir(cle, action), combattre(cle, deDos), entete(), bord(), menu },
-   *   et pour les iles a plusieurs zones : { passe(a, b), cheminVers(de, vers), touchable(o), visage(o), signe(o), guide(), acces(o), franchir(o), ferme(o), ecran(nom), accueil() },
+   *   et pour les iles a plusieurs zones : { passe(a, b), cheminVers(de, vers), touchable(o), visage(o), signe(o), guide(), acces(o), franchir(o), ferme(o), annonces(), ecran(nom), accueil() },
    *   et pour une ile qui a son epreuve : { epreuve(), reussirEpreuve(), aspect(o) }, et si c'est un casse-tete { enigme(), noterEnigme(e), nu(), faite() } : voir js/arbitre.js.
    * accomplir renvoie { texte, son, page, titre, note, sortie, pages, notes, suite } ; sortie : ecran a montrer a la place de l'ile.
    */
@@ -5691,7 +5634,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
     /** Habitants et etat des lieux : recalcules seulement quand la partie change. */
     function recenser() {
       const { objets } = jeu.lire(), etats = Object.fromEntries(objets.map((o) => { const a = jeu.aspect(o) || {}; return [o.cle, { visible: jeu.visible(o), ouvert: jeu.ouvert(o) || Boolean(a.ouvert), allume: jeu.allume(o) || Boolean(a.allume), angle: a.angle || 0, ...(o.jeu === 'caisse' ? { x: o.x, y: o.y } : {}) }]; })), presents = objets.filter((o) => jeu.actif(o)), de = (genre) => presents.filter((o) => o.genre === genre);
-      return { etats, bandes: [...de('bande'), ...de('gardien')].map((o) => ({ o, ids: jeu.ids(o), signe: jeu.signe(o) })), gens: [...de('rencontre').map((o) => ({ o, id: jeu.qui(o) })), ...de('pnj').map((o) => ({ o, ...jeu.visage(o), signe: jeu.signe(o), habitant: true }))].filter((g) => g.id), guide: jeu.guide(), penche: jeu.penche() * Math.PI / 180, sansOmbre: jeu.sansOmbre() };
+      return { etats, bandes: [...de('bande'), ...de('gardien')].map((o) => ({ o, ids: jeu.ids(o), signe: jeu.signe(o) })), gens: [...de('rencontre').map((o) => ({ o, id: jeu.qui(o) })), ...de('pnj').map((o) => ({ o, ...jeu.visage(o), signe: jeu.signe(o), habitant: true }))].filter((g) => g.id), guide: jeu.guide(), annonces: jeu.annonces(), penche: jeu.penche() * Math.PI / 180, sansOmbre: jeu.sansOmbre() };
     }
     const placeDe = (o) => (o.genre === 'bande' ? jeu.ronde(o, P.temps + o.x * 700) : { x: o.x, sens: P.ici.x < o.x ? -1 : 1 });
     const parle = (o, id) => P.boite.quiParle() === id && P.avec === o.cle;
@@ -5716,6 +5659,9 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       const o = P.recense.guide, cache = !o || P.boite.ouverte() || ecart(o, P.ici) < 1.8; P.fleche.hidden = cache; if (cache) return; const q = P.vue.ecranDe(o.x, o.y, o.genre === 'passage' ? 0.9 : 2.5), x = Math.max(70, Math.min(1210, q.x)), y = Math.max(120, Math.min(590, q.y)), dehors = Math.abs(x - q.x) + Math.abs(y - q.y) > 2;
       const angle = dehors ? Math.atan2(q.y - y, q.x - x) - Math.PI / 2 : 0; P.fleche.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${angle.toFixed(2)}rad)`;
     }
+
+    /** La banniere de la porte toute proche : ou elle mene. */
+    function annoncer() { const o = P.boite.ouverte() || P.bloque ? null : BANNIERE.choisir(P.recense.annonces, P.ici, P.banniere.cle()); P.banniere.montrer(o, o && P.vue.ecranDe(o.x, o.y, o.haut)); }
 
     // --- marche ---------------------------------------------------------------------
     /** A quelle distance du capitaine marche chacun de ceux qui le suivent : un geant prend plus de place, devant comme derriere lui. */
@@ -5841,10 +5787,10 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
     /** Panneau du nom de la zone, quelques secondes. */
     const enseigne = (ile) => el('div', { classe: 'lieu-dit', 'aria-hidden': 'true' }, el('b', {}, ile.nom), ile.sous ? el('span', {}, ile.sous) : null);
     function dresser(ile, vue, plaque) {
-      const tete = el('header', { classe: 'ile-tete' }), bord = el('div', { classe: 'ile-bord' }), invite = el('button', { classe: 'invite', hidden: true, clic: () => { const o = aPortee(); if (o) interagir(o.cle); } }), mot = el('p', { classe: 'ile-message', role: 'status', hidden: true }), fleche = el('div', { classe: 'fleche-quete', hidden: true, 'aria-hidden': 'true' }), voile = el('div', { classe: 'voile-noir ferme', 'aria-hidden': 'true' }), nom = enseigne(ile), ciel = CIELS.creer(el);
+      const tete = el('header', { classe: 'ile-tete' }), bord = el('div', { classe: 'ile-bord' }), invite = el('button', { classe: 'invite', hidden: true, clic: () => { const o = aPortee(); if (o) interagir(o.cle); } }), mot = el('p', { classe: 'ile-message', role: 'status', hidden: true }), fleche = el('div', { classe: 'fleche-quete', hidden: true, 'aria-hidden': 'true' }), voile = el('div', { classe: 'voile-noir ferme', 'aria-hidden': 'true' }), nom = enseigne(ile), ciel = CIELS.creer(el), banniere = BANNIERE.creer(el);
       vue.toile.tabIndex = 0; vue.toile.setAttribute('role', 'application'); vue.toile.setAttribute('aria-label', `${ile.nom}. Flèches pour marcher, Majuscule pour courir, E pour agir.`); setTimeout(() => nom.remove(), DUREE_PANNEAU);
-      const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu.map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
-      return { plaque, tete, bord, invite, message: mot, fleche, voile, ciel, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, fleche, tete, plaque, menu, bord, invite, mot, nom, voile) };
+      const menu = el('nav', { classe: 'ile-menu' }, ...jeu.menu().map(([titre, clic, ico, touche]) => el('button', { clic, 'data-ico': ico || false, 'aria-label': titre, title: touche ? `${titre} (${touche})` : titre, 'aria-keyshortcuts': touche || false }, titre))); menu.addEventListener('mousedown', (ev) => ev.preventDefault()); // un clic au menu laisse le clavier a la marche
+      return { plaque, tete, bord, invite, message: mot, fleche, voile, ciel, banniere, hud: el('div', { classe: 'ile-hud', 'data-climat': ile.biome }, ciel.toile, banniere.noeud, fleche, tete, plaque, menu, bord, invite, mot, nom, voile) };
     }
     /** Les passants marchent, les oiseaux s'envolent devant nous. */
     function animerRues(moi, dt) { moi.horloges = FLANEURS.avancer(moi.passants, moi.horloges, dt, moi.ici); if (!moi.nuees.length) return; const { etats, effrayees } = NUEES.avancer(moi.nuees, moi.envols, dt, moi.ici); moi.envols = etats; if (effrayees) SONS.jouer('envol'); }
@@ -5856,7 +5802,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       ctx.afficher(...vue.noeuds, page.hud); SONS.rumeur(jeu.rumeurs()); actualiser(); moi.passants = jeu.passants(moi.recense.gens.map((g) => g.id)); brancher(arret.signal); vue.toile.focus({ preventScroll: true }); const hote = jeu.accueil(); if (!hote) message(annonce || (jeu.guide() ? '' : ile.texte)); let avant = performance.now(), images = 0;
       const pas = (ms) => {
         if (P !== moi) return; const dt = Math.max(0, Math.min(50, ms - avant)); avant = ms; moi.boite.tic(dt); if (!moi.boite.ouverte() && !moi.bloque && !document.querySelector('dialog[open]')) { moi.temps += dt; if (ctx.animees()) animerRues(moi, dt); suivreDoigt(); marcher(dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) { arbitre.tic(moi.ici, dt); if (P === moi && !moi.bloque && !moi.boite.ouverte()) guetter(); if (P === moi && !moi.bloque && !moi.boite.ouverte() && jeu.enPartance()) partir(); } } else moi.marche = false;
-        if (P !== moi) return; majInvite(); arbitre.afficher(moi.ici, moi.boite.ouverte() || moi.bloque); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
+        if (P !== moi) return; majInvite(); arbitre.afficher(moi.ici, moi.boite.ouverte() || moi.bloque); if (!moi.bloque || !moi.cliche) moi.cliche = photographier(); vue.dessiner(ms, dt, moi.cliche); moi.ciel.tic(ms, moi.cliche.calme); guider(); annoncer(); if (!vue.prete || vue.prete()) images += 1; if (images === 2) { images += 1; moi.voile.classList.remove('ferme'); if (hote) converser(jeu.proposer(hote.cle), hote, () => message(annonce)); } requestAnimationFrame(pas);
       }; requestAnimationFrame(pas);
     }
     function fermer() { if (!P) return; P.arret.abort(); clearTimeout(P.minuterie); P.boite.fermer(); P.vue.liberer(); P = null; SONS.rumeur([]); }
@@ -5870,7 +5816,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
   }
 
   return { creer, decors };
-})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES);
+})(DONNEES, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS, RECIT, STATURES, TEMOIN, FLANEURS, NUEES, BANNIERE);
 
 ;
 // Icones des pieces de navire : grilles de 11 cases sur 11, dessinees pour le jeu. 1 a 4 : les tons de l'icone. Le contour sombre est ajoute tout seul.
@@ -10004,8 +9950,11 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     function jaugeRenom() { const e = N.etape(N.renom(partie)); return el('button', { classe: 'jauge-renom', clic: ecranChantier, title: e.suivant ? `Prochain rang : ${e.suivant.nom}. ${e.suivant.gain}` : 'Dernier rang atteint.', 'aria-label': `${e.nom}, renom ${e.points}` }, el('b', {}, e.nom), el('span', { classe: 'xp' }, el('i', { style: `width:${Math.round(e.part * 100)}%` })), el('small', {}, !e.suivant ? String(e.points) : e.points >= 10000 ? `${Math.floor(e.part * 100)} %` : `${e.points}/${e.suivant.seuil}`)); }
     /** Bouton du journal de bord. La touche J le presse, la ou il est a l'ecran. */
     const boutonJournal = (classe) => el('button', { classe, 'data-ico': 'quetes', 'aria-label': 'Journal de bord', title: 'Quêtes, sac et pages (J)', 'aria-keyshortcuts': 'J', clic: () => ouvrirJournal() });
-    function ouvrirJournal(volet) { JOURNAL.ouvrir(el, partie, { rejouer: (cle) => jouerScene(cle).then(() => { if (marche.ouverte()) marche.air(); else SONS.musique(AIRS.pourMer(merVue)); }) }, () => { const b = scene.querySelector('canvas[role="application"], [data-ico="quetes"]'); if (b) b.focus({ preventScroll: true }); }, volet); } // sur une ile, le clavier revient a la marche
-    function auJournal(ev) { if (ev.key.toLowerCase() !== 'j' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector('dialog[open]') || scene.querySelector('.parole')) return; const b = scene.querySelector('[data-ico="quetes"]'); if (b) { ev.preventDefault(); b.click(); } }
+    const reprendreLaMarche = () => { const b = scene.querySelector('canvas[role="application"], [data-ico="quetes"]'); if (b) b.focus({ preventScroll: true }); }; // sur une ile, le clavier revient a la marche
+    function ouvrirCarteVille() { avancer(partie); CARTE_VILLE.ouvrir(el, partie, reprendreLaMarche); }
+    function ouvrirJournal(volet) { JOURNAL.ouvrir(el, partie, { rejouer: (cle) => jouerScene(cle).then(() => { if (marche.ouverte()) marche.air(); else SONS.musique(AIRS.pourMer(merVue)); }) }, reprendreLaMarche, volet); }
+    const RACCOURCIS = { j: '[data-ico="quetes"]', c: '.ile-menu [data-ico="carte"]' }; // une touche appuie sur le bouton, s'il est la
+    function auJournal(ev) { const bouton = RACCOURCIS[ev.key.toLowerCase()]; if (!bouton || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || document.querySelector('dialog[open]') || scene.querySelector('.parole')) return; const b = scene.querySelector(bouton); if (b) { ev.preventDefault(); b.click(); } }
     window.addEventListener('keydown', auJournal);
     /** Echap, dans un ecran du bord : d'abord renoncer a un echange, sinon revenir en jeu, comme le premier onglet (l'ile, ou la carte en mer). */
     function auRetour(ev) {
@@ -10140,11 +10089,11 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const marche = PROMENADE.creer(ctx, {
       ile: sol, graine: () => 101 + D.ILES.indexOf(icon()) * 13 + E.zonesDe(partie.escale.ile).indexOf(partie.escale.zone) * 7, lire: () => E.ici(partie), libre: (x, y) => E.libre(partie, x, y), passe: (a, b) => E.passe(partie, a, b), chemin: (de, vers) => E.chemin(partie, de, vers), cheminVers: (de, vers) => E.cheminVers(partie, de, vers), ronde: (o, ms) => E.ronde(partie, o, ms), surprise: E.surprise,
       pos: () => partie.escale.pos, poser: (pos) => { partie = E.deplacer(partie, pos); }, garder: () => avancer(partie), chef: () => P.imageDe(partie, partie.equipe[0]), suite: () => CHOEUR.autour(partie).equipe.slice(1).map((id) => P.imageDe(partie, id)), aura: (n) => EXPLOITS.aura(partie, n ? CHOEUR.autour(partie).equipe[n] : partie.equipe[0]),
-      actif: (o) => E.actif(partie, o), visible: (o) => E.visible(partie, o), ouvert: (o) => E.ouvert(partie, o), allume: (o) => E.allume(partie, o), ids: (o) => E.silhouettes(partie, o).map(EVOLUTIONS.image), qui: (o) => E.recrue(partie, o), touchable: (o) => E.touchable(partie, o), visage: (o) => E.visageDe(partie, o), signe: (o) => E.signeDe(partie, o), guide: () => E.guide(partie), acces: E.acces, ferme: (o) => E.motFerme(partie, o),
+      actif: (o) => E.actif(partie, o), visible: (o) => E.visible(partie, o), ouvert: (o) => E.ouvert(partie, o), allume: (o) => E.allume(partie, o), ids: (o) => E.silhouettes(partie, o).map(EVOLUTIONS.image), qui: (o) => E.recrue(partie, o), touchable: (o) => E.touchable(partie, o), visage: (o) => E.visageDe(partie, o), signe: (o) => E.signeDe(partie, o), guide: () => E.guide(partie), acces: E.acces, ferme: (o) => E.motFerme(partie, o), annonces: () => E.annonces(partie),
       epreuve: () => E.epreuve(partie), reussirEpreuve, enigme: () => E.etatEnigme(partie), noterEnigme: (e) => { partie = E.jouerEnigme(partie, e); }, faite: () => E.enigmeFaite(partie), nu: () => E.nu(partie), aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), passants: (presents) => { const { ile, zone } = partie.escale; return FLANEURS.tracer(ile, zone || 'ile', E.ici(partie), presents, { ronde: VIREES.ronde(ile, zone), nuees: VIREES.nuees(ile, zone) }); }, nuees: () => { const { ile, zone } = partie.escale; return NUEES.poser(ile, VIREES.nuees(ile, zone)); }, penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance || aFeter.length), demanderCap,
       franchir: (o) => { avancer(E.franchir(partie, o)); suivreIle(); }, accueil: () => E.accueil(partie), jouer: jouerScene, accueillir: accueillirABord, decouvrir: (cle) => ouvrirFruit(cle, true), acheter: (adresse) => ouvrirBoutique(adresse), ecran: (nom) => quitterVers({ chantier: ecranChantier, taverne: ecranTaverne, donjon: descente.ouvrir }[nom]), partir: () => { if (!enPartance) reprendreLaMer(); },
       proposer: (c) => E.proposer(partie, c), accomplir, combattre: (c, deDos) => combattreEscale(c, deDos), entete: () => entete(), bord: () => bord(),
-      menu: [['Équipage', () => quitterVers(ecranEquipage), 'equipage'], ['Chantier', () => quitterVers(ecranChantier), 'chantier'], ['Quêtes', () => ouvrirJournal(), 'quetes', 'J'], ['Aide', () => ctx.ouvrirAide(), 'aide'], ['Menu', () => quitterVers(ctx.quitter), 'menu']],
+      menu: () => [...(CARTE_VILLE.ouverte(partie) ? [['Carte de la ville', () => ouvrirCarteVille(), 'carte', 'C']] : []), ['Équipage', () => quitterVers(ecranEquipage), 'equipage'], ['Chantier', () => quitterVers(ecranChantier), 'chantier'], ['Quêtes', () => ouvrirJournal(), 'quetes', 'J'], ['Aide', () => ctx.ouvrirAide(), 'aide'], ['Menu', () => quitterVers(ctx.quitter), 'menu']],
     });
     function reprendreLaMer() { const i = partie.escale.ile; avancer(E.quitter(partie)); marche.fermer(); ileChoisie = partie.gagnees.includes(i) ? null : i; merVue = P.ile(i).mer; ecranCarte(); }
     /** Une seule fois, quand l'histoire d'Impel Down est finie : son donjon s'ouvre. */
@@ -10387,7 +10336,7 @@ var SAVOIR = (function (MEMENTO) {
   /** [touche, ce qu'elle fait]. Sans clavier, cette liste ne s'affiche pas. */
   const touches = (notes) => [
     ['Espace', 'Frapper ou parer'], ['1', 'Attaque simple'], ['2 et 3', 'Techniques'], ['4', 'Garde'], ['5', 'Bousculer'], ['6', 'Ordre de bord'], ['7', 'Attaque de l\'évolution'], ['Z', 'Entrer dans la Zone'], ['A', 'Voir à travers les personnages'],
-    ['ZQSD', 'Marcher sur une île'], ['Maj', 'Courir'], ['E', 'Agir, ou les émotes en duel'], ['J', 'Journal de bord'], ['Échap', 'Annuler, revenir en jeu'], ['M', 'Couper le son'], ['F11', 'Plein écran'], ...(notes ? [['N', 'Poser une note']] : []),
+    ['ZQSD', 'Marcher sur une île'], ['Maj', 'Courir'], ['E', 'Agir, ou les émotes en duel'], ['J', 'Journal de bord'], ['C', 'Carte, en ville'], ['Échap', 'Annuler, revenir en jeu'], ['M', 'Couper le son'], ['F11', 'Plein écran'], ...(notes ? [['N', 'Poser une note']] : []),
   ];
 
   /** Les pages : [{ nom, ico, bref, parties: [{ nom, regles, touches? }], regles }]. annonces : les coups annonces sont actives. notes : le mode notes marche ici (pas en ligne). manette : ce navigateur sait en lire une. */
@@ -11721,7 +11670,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2026-12-31 19:44' };
+var EDITION = { version: '2027-01-01 17:46' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

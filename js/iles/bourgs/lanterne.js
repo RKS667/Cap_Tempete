@@ -9,7 +9,7 @@ var BOURG_LANTERNE = (function (PLUME) {
   const maison = (cle, x, y, l, teinte, plus) => ({ cle, modele: 'logis', sorte: 'logue', teinte, x, y, l, p: 2, porte: Math.floor(l / 2), ...plus });
   const place = {
     nom: 'La place de l\'échafaud', sous: 'Personne ne marche au milieu', taille: [36, 23], graine: 41, fete: { si: ['echafaud_vu'], genre: 'pluie_douce' },
-    traits: [['boite', 3, 3, 30, 16], ['boite', 3, 3, 30, 1, '^'], ['boite', 14, 19, 8, 4], ['boite', 32, 10, 4, 4], ['pre', 6, 16, 2.4, 1.6], ['pre', 28, 16.5, 2.4, 1.4], ['sentier', 17, 22, 17, 13], ['sentier', 5, 8, 31, 8], ['sentier', 6, 14, 30, 14], ['sentier', 8, 8, 8, 14], ['sentier', 27, 8, 27, 14], ['sentier', 27, 11, 35, 11]],
+    traits: [['boite', 3, 3, 30, 16], ['boite', 3, 3, 30, 1, '^'], ['boite', 14, 19, 8, 4], ['pre', 6, 16, 2.4, 1.6], ['pre', 28, 16.5, 2.4, 1.4], ['sentier', 17, 22, 17, 13], ['sentier', 5, 8, 31, 8], ['sentier', 6, 14, 30, 14], ['sentier', 8, 8, 8, 14], ['sentier', 27, 8, 27, 14]],
     batiments: [
       maison('hotel', 5, 5, 5, 0, { taille: 2, type: 'etoile', ferme: 'Hôtel du Dernier Matin. « Chambres avec vue sur l\'échafaud. Supplément. » Il n\'y a plus une chambre de libre depuis vingt-deux ans.' }), maison('souvenirs', 12, 5, 3, 1, { type: 'boulet', ferme: 'Des petits échafauds en bois, des petits Roger en plâtre. Ils ont tous l\'air très tristes. Quelqu\'un s\'est trompé quelque part.' }),
       maison('caserne', 20, 5, 6, 2, { taille: 2, type: 'ancre', ferme: 'La caserne. À travers la porte : « Le capitaine a dit PAS UN. Pas UN pirate. Jamais. Alors tu recomptes. » Une pause. « Zéro, chef. » « Voilà. »' }), maison('notaire', 28, 5, 4, 0, { type: 'plume', ferme: '« Testaments, tous les jours, sans rendez-vous. Remise pour les marins en partance pour Grand Line. »' }),
@@ -134,13 +134,13 @@ var BOURG_LANTERNE = (function (PLUME) {
     lieux: { place, digue, armurerie, pub }, gens, objets, scenes: { ...histoire, ...detours }, acquis: ['place_vue', 'sabre_essaye', 'smoker_vu', 'echafaud_vu', 'cirque_battu', 'tashigi_battue'],
     fete: { si: [APRES], genre: 'pluie_douce' }, embleme: { genre: 'chose', modele: 'echafaud', x: 17, y: 5, l: 5, p: 3 },
     chemins: [
-      { de: 'ile', a: 'place', porte: { x: 7, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Monter à la place' }, sortie: { x: 16, y: 22, sens: 'sud', l: 3 } },
-      { de: 'place', a: 'digue', porte: { x: 33, y: 11, modele: 'portique', sorte: 'lanternes', invite: 'Courir au vieux quai', serrure: ['cirque_battu'], ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir ici, et tu le sais.' }, sortie: { x: 0, y: 9, sens: 'ouest', l: 3 } }],
+      { de: 'ville', a: 'place', porte: { invite: 'Monter à la place' }, sortie: { x: 16, y: 22, sens: 'sud', l: 3 } },
+      { de: 'ville', a: 'digue', porte: { invite: 'Courir au vieux quai', serrure: ['cirque_battu'] }, sortie: { x: 0, y: 9, sens: 'ouest', l: 3 } }],
     choses: [chose('avis', 'mur_avis', 22, 11, 'Lire les avis', { l: 2 })],
     histoire: {
       nom: 'La ville du début et de la fin', bilan: 'Un éclair, un inconnu dans le vent, et cinq rêves sur un tonneau. Grand Line est droit devant.', etapes: [
         { fin: ['place_vue'], texte: 'Va voir l\'échafaud où Roger est mort, en ville. C\'est au bout de la rue, à gauche.', ou: 'echafaud' }, { fin: ['sabre_essaye'], texte: 'L\'échafaud est gardé. En attendant, va à l\'armurerie d\'Ipponmatsu, au port, en haut des marches.', ou: 'ipponmatsu' }, { fin: ['smoker_vu'], texte: 'Remonte sur la place. Le capitaine Smoker te surveille : va le voir.', ou: 'smoker' },
-        { fin: ['echafaud_vu'], texte: 'Plus personne ne garde l\'échafaud. Monte voir ce que Roger a vu.', ou: 'echafaud' }, { fin: ['cirque_battu'], texte: 'Buggy et Alvida barrent la place. Bats-les.', ou: 'cirque' }, { fin: ['tashigi_battue'], texte: 'Smoker veut t\'empêcher de partir. Cours au vieux quai, à l\'est de la place.', ou: 'tashigi_quai' },
+        { fin: ['echafaud_vu'], texte: 'Plus personne ne garde l\'échafaud. Monte voir ce que Roger a vu.', ou: 'echafaud' }, { fin: ['cirque_battu'], texte: 'Buggy et Alvida barrent la place. Bats-les.', ou: 'cirque' }, { fin: ['tashigi_battue'], texte: 'Smoker veut t\'empêcher de partir. Cours au vieux quai : en ville, au bout de la rue, à droite.', ou: 'tashigi_quai' },
         { fin: [APRES], texte: 'Smoker est en fumée : tes coups le traversent. Tiens bon jusqu\'au bout.', ou: 'G1' }, { fin: ['depart'], texte: 'Le port est ouvert. Saute à bord du Merry, au bout du quai !', ou: 'merry' }],
     },
     quetes: [

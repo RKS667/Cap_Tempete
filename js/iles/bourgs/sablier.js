@@ -31,7 +31,7 @@ var BOURG_SABLIER = (function (PLUME) {
 
   const erumalu = desert({
     nom: 'Erumalu', sous: 'On l\'appelait la ville verte', taille: [38, 27], graine: 23,
-    traits: [['clairiere', 19, 13, 17, 11, 0.3], ['boite', 16, 23, 6, 4, ':'], ['boite', 17, 0, 5, 4, ':'], ['boite', 12, 8, 14, 9, '_'], ['eau', 6, 20, 5.6, 4, 0.2], ['sentier', 18, 25, 18, 2], ['sentier', 9, 13, 32, 13], ['enclos', 28, 16, 5, 5, 30], ['rocaille', 19, 13, 16, 10, 0.07]],
+    traits: [['clairiere', 19, 13, 17, 11, 0.3], ['boite', 16, 23, 6, 4, ':'], ['boite', 12, 8, 14, 9, '_'], ['eau', 6, 20, 5.6, 4, 0.2], ['sentier', 18, 25, 18, 9], ['sentier', 9, 13, 32, 13], ['enclos', 28, 16, 5, 5, 30], ['rocaille', 19, 13, 16, 10, 0.07]],
     batiments: [maison('ruine_a', 12, 5, 4, 0, { ruine: true, ferme: 'La porte s\'ouvre sur du sable. Il est monté jusqu\'à la troisième marche, puis il s\'est assis à table.' }), maison('ruine_b', 24, 5, 4, 1, { ferme: 'Sur le mur, des traits au crayon : la taille des enfants, année après année. Ça s\'arrête il y a trois ans.' })],
     choses: [
       chose('fontaine', 'fontaine_seche', 18, 11, 'S\'approcher de la fontaine', { l: 2, p: 2 }), { cle: 'vivi_fontaine', genre: 'pnj', x: 21, y: 13, sens: -1, si: ['!poudre_sue', '!' + VIVI_BARRE, AVANT], gens: 'vivi' },
@@ -42,14 +42,14 @@ var BOURG_SABLIER = (function (PLUME) {
   const yuba = desert({
     nom: 'Yuba', sous: 'Une oasis, il y a encore trois ans', taille: [34, 24], graine: 37,
     eclaircie: { ...PLUIE, traits: [['eau', 17, 12, 2.6, 1.7, 0.1]] },
-    traits: [['clairiere', 17, 12.5, 15, 9.6, 0.3], ['boite', 14, 20, 5, 4, ':'], ['boite', 14, 0, 5, 4, ':'], ['sentier', 16, 22, 16, 15], ['sentier', 16, 15, 8, 14, 8, 7], ['sentier', 16, 15, 25, 14, 25, 7], ['sentier', 8, 7, 16, 6, 16, 1], ['bois', 17, 12, 13, 8, 0.05], ['rocaille', 17, 12, 14, 9, 0.05]],
+    traits: [['clairiere', 17, 12.5, 15, 9.6, 0.3], ['boite', 14, 20, 5, 4, ':'], ['sentier', 16, 22, 16, 15], ['sentier', 16, 15, 8, 14, 8, 7], ['sentier', 16, 15, 25, 14, 25, 7], ['sentier', 8, 7, 16, 6, 25, 7], ['bois', 17, 12, 13, 8, 0.05], ['rocaille', 17, 12, 14, 9, 0.05]],
     batiments: [maison('auberge_toto', 6, 4, 5, 1, { type: 'goutte', ferme: 'L\'auberge de Toto. Quatorze lits faits au carré, et du sable sur chaque oreiller. Il les refait tous les matins.' }), maison('chez_personne', 22, 4, 5, 0, { ferme: 'Vide. Une fourchette, une chaise, et un mot : « Partis à Katorea. Toto, ne reste pas seul. »' })],
     choses: [...PUITS.dans('yuba'), chose('feu_aube', 'foyer_nuit', 12, 12, 'S\'asseoir près du feu', { si: [PUITS.faits[0], PUITS.faits[1], PUITS.faits[2], '!dispute', AVANT] }), chose('source_yuba', 'gourde_toto', 19, 14, 'Boire une gorgée', { si: [KOZA_BARRE, 'gourde_prise', '!gourde_rendue'] }), coffre('coffre_yuba', 29, 13)],
     meubles: [{ meuble: 'arbre_sec', x: 5, y: 11 }, { meuble: 'arbre_sec', x: 28, y: 10, teinte: 1 }, { meuble: 'jarre', x: 11, y: 7 }, { meuble: 'trou_yuba', x: 6, y: 17 }, { meuble: 'trou_yuba', x: 27, y: 17 }, { meuble: 'banc', x: 13, y: 7 }],
   });
   const rainbase = desert({
     nom: 'Rainbase', sous: 'La ville des rêves. L\'entrée est gratuite, la sortie non', taille: [40, 29], graine: 41,
-    traits: [['clairiere', 20, 14, 18, 12, 0.3], ['boite', 17, 25, 5, 4, ':'], ['eau', 20, 9.4, 13, 7, 0.08], ['boite', 13, 3, 14, 9, '_'], ['boite', 18, 12, 4, 6, '_'], ['boite', 10, 18, 20, 4, '_'], ['sentier', 19, 27, 19, 22], ['sentier', 10, 20, 4, 18], ['sentier', 30, 20, 34, 20], ['bois', 20, 21, 15, 5, 0.06]],
+    traits: [['clairiere', 20, 14, 18, 12, 0.3], ['boite', 17, 25, 5, 4, ':'], ['eau', 20, 9.4, 13, 7, 0.08], ['boite', 13, 3, 14, 9, '_'], ['boite', 18, 12, 4, 6, '_'], ['boite', 10, 18, 20, 4, '_'], ['sentier', 19, 27, 19, 22], ['sentier', 10, 20, 4, 18], ['bois', 20, 21, 15, 5, 0.06]],
     batiments: [{ cle: 'rain_dinners', modele: 'rain_dinners', x: 15, y: 4, l: 9, p: 4, porte: 4, dans: 'casino' }, maison('hotel', 11, 22, 5, 1, { type: 'goutte', ferme: 'L\'hôtel du Mirage. « Chambres avec vue sur l\'eau. Supplément pour l\'eau. »' }), maison('prets', 25, 22, 5, 0, { type: 'etoile', ferme: 'Un prêteur. En vitrine : onze alliances, une jambe de bois, et une couronne en carton marquée « presque ».' })],
     choses: [
       { cle: 'bananawani', genre: 'pnj', x: 14, y: 9, sens: 1, gens: 'bananawani', echelle: 1.1 }, adversaire('croco_seul', 33, 17, { troupe: ['crocodile'], noms: ['Sir Crocodile'], but: 'tenir:3', ensuite: 'alabasta_defaite', gagne: ['croco_tenu'], sens: -1, si: ['cage_ouverte', '!croco_tenu', AVANT] }),
@@ -221,10 +221,10 @@ var BOURG_SABLIER = (function (PLUME) {
     fete: { si: [APRES], genre: 'pluie_douce' }, eclaircie: PLUIE, embleme: { genre: 'chose', modele: 'palais_alubarna', x: 14, y: 1, l: 12, p: 3 },
     batiments: [maison('gargote', 23, 6, 5, 0, { type: 'chope', dans: 'gargote' }), maison('chez_datte', 8, 3, 4, 1, { ferme: 'Une jarre devant la porte, vide, avec un petit bateau en papier au fond. Il attend.' })],
     chemins: [
-      { de: 'ile', a: 'erumalu', porte: { x: 32, y: 10, modele: 'felouque', invite: 'Remonter la Sandora', serrure: [['marines_battus', APRES]], ferme: 'Une barque à voile, prête à remonter le fleuve. Mais on ne quitte pas un port sans avoir mangé, ni avec la Marine aux trousses.' }, sortie: { x: 16, y: 26, sens: 'sud', l: 5 } },
-      { de: 'erumalu', a: 'yuba', porte: { x: 19, y: 2, modele: 'portique', invite: 'Marcher vers Yuba', serrure: [['billions_battus', APRES]], ferme: 'Le désert commence ici. Une journée de marche, sans une goutte. Pas avant d\'avoir compris ce qui s\'est passé dans cette ville.' }, sortie: { x: 14, y: 23, sens: 'sud', l: 5 } },
-      { de: 'yuba', a: 'rainbase', porte: { x: 16, y: 2, modele: 'portique', invite: 'Marcher vers Rainbase', serrure: [['dispute', APRES]], ferme: 'Rainbase est au nord. C\'est là qu\'il habite. Le vieux Toto a encore trois trous à finir, et il fait déjà nuit.' }, sortie: { x: 17, y: 28, sens: 'sud', l: 5 } },
-      { cle: 'route_royale', de: 'rainbase', a: 'alubarna', porte: { x: 34, y: 19, modele: 'portique', invite: 'Prendre la route royale', serrure: [['pell_vole', APRES]], ferme: 'La route royale file vers Alubarna. Il y a quelqu\'un en travers. Il fume un cigare.' }, sortie: { x: 17, y: 30, sens: 'sud', l: 7 } },
+      { de: 'ville', a: 'erumalu', porte: { invite: 'Remonter la Sandora', serrure: [['marines_battus', APRES]] }, sortie: { x: 16, y: 26, sens: 'sud', l: 5 } },
+      { de: 'ville', a: 'yuba', porte: { invite: 'Marcher vers Yuba', serrure: [['billions_battus', APRES]] }, sortie: { x: 14, y: 23, sens: 'sud', l: 5 } },
+      { de: 'ville', a: 'rainbase', porte: { invite: 'Marcher vers Rainbase', serrure: [['dispute', APRES]] }, sortie: { x: 17, y: 28, sens: 'sud', l: 5 } },
+      { cle: 'route_royale', de: 'ville', a: 'alubarna', porte: { invite: 'Prendre la route royale', serrure: [['pell_vole', APRES]] }, sortie: { x: 17, y: 30, sens: 'sud', l: 7 } },
       { de: 'casino', a: 'cage', si: ['piege'], porte: { x: 7, y: 6, modele: 'trappe', invite: 'Descendre par la trappe' }, sortie: { x: 7, y: 9, sens: 'sud', si: [['cage_ouverte', '!piege']] } },
       { de: 'alubarna', a: 'tombeau', porte: { x: 30, y: 9, modele: 'entree_tombeau', invite: 'Descendre au tombeau', serrure: [['bombe_loin', APRES]], ferme: 'Un escalier descend sous le palais. Du sable coule dessus, tout seul, à l\'envers des marches. Il y a plus urgent : la bombe.' }, sortie: { x: 13, y: 23, sens: 'sud', l: 5 } },
       { cle: 'canards_express', de: 'alubarna', a: 'ile', porte: { x: 38, y: 15, modele: 'relais_canards', invite: 'Monter sur un canard', serrure: [APRES], ferme: 'Le relais des canards. Il est vide. Une affichette : « Tous en mission. Couac. »' }, sortie: { x: 0, y: 11, sens: 'ouest', l: 3 } }],

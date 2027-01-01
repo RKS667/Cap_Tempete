@@ -36,9 +36,9 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
       ...garnir(undefined, 'champ_tournesols 50 4 7 3 0|champ_tournesols 58 4 5 3 1|champ_tournesols 50 8 9 2 2|champ_tournesols 60 8 9 2 3|champ_tournesols 18 4 4 4 1', 'oranger 28 13|oranger 43 13|oranger 28 22|oranger 43 22|oranger 25 17|oranger 46 17|oranger 30 40|oranger 41 40|oranger 30 45|oranger 41 45|oranger 12 41|oranger 59 41|oranger 18 24|oranger 53 24',
         'pot_dress 27 25 1 1 0|pot_dress 31 25 1 1 1|pot_dress 40 25 1 1 2|pot_dress 44 25 1 1 3|pot_dress 5 17 1 1 1|pot_dress 16 17 1 1 0|pot_dress 55 17 1 1 2|pot_dress 68 17 1 1 3|pot_dress 31 30 1 1 3|pot_dress 41 30 1 1 1|pot_dress 6 39 1 1 0|pot_dress 65 39 1 1 2', 'carriole_fleurs 22 42 2 1 0|carriole_fleurs 47 43 2 1 0|carriole_fleurs 33 15 2 1 0'),
       ...garnir('soleil', 'garde_corps 2 25 5 1|garde_corps 7 25 5 1|garde_corps 12 25 5 1|garde_corps 32 25 4 1|garde_corps 36 25 4 1|garde_corps 55 25 5 1|garde_corps 60 25 5 1|garde_corps 65 25 4 1',
-        'stand 4 21 3 2 0|terrasse 8 21 3 2 0|stand 12 21 3 2 7|kiosque 24 20 4 3 1|kiosque 44 20 4 3 0|terrasse 56 21 3 2 2|stand 60 21 3 2 5|terrasse 64 21 3 2 1|parterre 30 22 5 1 0|parterre 37 22 5 1 1',
+        'parterre 4 22 3 1 0|terrasse 8 21 3 2 0|stand 12 21 3 2 7|kiosque 24 20 4 3 1|kiosque 44 20 4 3 0|terrasse 56 21 3 2 2|stand 60 21 3 2 5|terrasse 64 21 3 2 1|parterre 30 22 5 1 0|parterre 37 22 5 1 1',
         'stand 4 33 3 2 1|terrasse 8 33 3 2 1|stand 12 33 3 2 6|terrasse 27 33 3 2 0|stand 31 33 3 2 7|stand 38 33 3 2 0|terrasse 42 33 3 2 3|stand 56 33 3 2 9|terrasse 60 33 3 2 0|stand 64 33 3 2 2',
-        'stand 4 44 3 2 4|terrasse 8 42 3 2 2|stand 14 42 3 2 0|terrasse 18 44 3 2 0|terrasse 51 44 3 2 1|stand 55 42 3 2 7|terrasse 61 42 3 2 3|stand 65 44 3 2 5|parterre 5 47 5 1 1|parterre 12 47 5 1 0|parterre 55 47 5 1 2|parterre 62 47 5 1 1|guirlande 31 39 10 1 0|guirlande 30 13 12 1 2|guirlande 17 24 8 1 1|guirlande 47 24 8 1 0'),
+        'parterre 4 44 3 1 2|terrasse 8 42 3 2 2|stand 14 42 3 2 0|terrasse 18 44 3 2 0|terrasse 51 44 3 2 1|stand 55 42 3 2 7|terrasse 61 42 3 2 3|parterre 65 44 3 1 0|parterre 5 47 5 1 1|parterre 12 47 5 1 0|parterre 55 47 5 1 2|parterre 62 47 5 1 1|guirlande 31 39 10 1 0|guirlande 30 13 12 1 2|guirlande 17 24 8 1 1|guirlande 47 24 8 1 0'),
       ...garnir(undefined, 'lampadaire 27 18|lampadaire 44 18|lampadaire 8 17|lampadaire 61 17|lampadaire 17 24|lampadaire 24 24|lampadaire 46 25|lampadaire 55 24|lampadaire 9 30|lampadaire 35 30|lampadaire 62 30|lampadaire 29 42|lampadaire 42 42|lampadaire 12 39|lampadaire 59 39|lampadaire 32 47|lampadaire 39 47', 'banc 31 16 2 1 0|banc 39 16 2 1 0|banc 30 42 1 2 0|banc 41 42 1 2 1|tonneau 15 30 1 1 1|caisses 58 30|tonneau 26 30 1 1 0|caisses 45 30',
         'badauds 24 16 2 1 0 dressrosa|badauds 39 14 2 1 1 dressrosa|badauds 10 19 2 1 2 dressrosa|badauds 58 19 2 1 0 dressrosa|badauds 34 20 2 1 2 dressrosa|badauds 8 31 2 1 1 dressrosa|badauds 33 31 2 1 0 dressrosa|badauds 63 31 2 1 2 dressrosa|badauds 27 40 2 1 1 dressrosa|badauds 44 40 2 1 0 dressrosa|badauds 9 45 2 1 2 dressrosa|badauds 60 45 2 1 1 dressrosa')],
   };
@@ -66,10 +66,10 @@ var CITE_MARCHE = (function (CADASTRE, PLUME) {
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
     arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Dressrosa', invite: 'Entrer dans Dressrosa' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } }, premier: 'acacia',
-    portes: {
+    rivage: 'Les quais', portes: {
       acacia: { nom: 'Acacia', vue: 'ville', bord: ['ouest', 40, 0] },
       corrida: { nom: 'Corrida', porte: { x: 36, y: 11 }, invite: 'Entrer dans le Colisée', ferme: 'La porte des gladiateurs. « SEULEMENT CEUX QUI SONT INSCRITS. » L\'homme au micro qui inscrit les gens crie à Acacia. On l\'entend d\'ici.' },
-      port: { nom: 'Le port', vue: 'port', bord: ['est', 40, 0], ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
+      port: { nom: 'Port souterrain', vue: 'port', bord: ['est', 40, 0], ferme: 'Une grille, et un escalier qui descend. Elle vibre. Tout en bas, des grues et des chaînes. Fermée de l\'intérieur : il faudrait quelqu\'un de tout petit.' },
       plateau: { nom: 'Palais du roi', vue: 'palais', bord: ['ouest', 18, 2], ferme: 'La montée du palais. Deux gardes, deux lances. « Le roi ne reçoit pas. » Leurs mains sont en bois. Ils n\'ont pas l\'air de le savoir.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },

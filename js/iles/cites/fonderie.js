@@ -22,7 +22,7 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
       ['palier', 3, 31, 13, 10, 1], ['palier', 2, 31, 15, 10, 13], ['marches', '/', 31, 13, 10], ['marches', '/', 31, 14, 10], ['palier', 1, 31, 28, 10, 1], ['palier', 0, 31, 29, 10, 3], ['marches', '/', 31, 28, 10], ['marches', '/', 31, 29, 10],
       ['pre', 20, 3, 3, 3], ['pre', 40, 2, 3, 2], ['pre', 57, 4, 4, 3], ['pre', 30, 3, 2, 3], ['pre', 8, 24, 5, 2], ['pre', 63, 24, 5, 2], ['pre', 28, 47, 4, 2], ['pre', 43, 47, 4, 2], ['pre', 7, 46, 6, 3], ['pre', 64, 46, 6, 3], ['fleurs', 8, 46, 4, 2], ['fleurs', 63, 46, 4, 2], ['pre', 3, 24, 2, 3], ['pre', 68, 24, 2, 3], ['pre', 26, 24, 3, 2], ['pre', 45, 24, 3, 2],
       ['forme', '_', 29, 34, 42, 34, 46, 38, 42, 43, 29, 43, 25, 38], ['boite', 31, 9, 10, 4, '_'],
-      ['sentier', 35, 48, 35, 43], ['sentier', 36, 48, 36, 43], ['sentier', 35, 34, 35, 9], ['sentier', 36, 34, 36, 9], ['sentier', 15, 9, 57, 9], ['sentier', 20, 9, 20, 2], ['sentier', 48, 9, 48, 2], ['sentier', 9, 19, 63, 19], ['sentier', 3, 36, 26, 36], ['sentier', 45, 36, 68, 36], ['sentier', 4, 44, 30, 44], ['sentier', 41, 44, 67, 44], ['sentier', 30, 44, 41, 44],
+      ['sentier', 35, 48, 35, 43], ['sentier', 36, 48, 36, 43], ['sentier', 35, 34, 35, 9], ['sentier', 36, 34, 36, 9], ['sentier', 15, 9, 57, 9], ['sentier', 20, 9, 20, 2], ['sentier', 9, 19, 63, 19], ['sentier', 3, 36, 26, 36], ['sentier', 45, 36, 68, 36], ['sentier', 4, 44, 30, 44], ['sentier', 41, 44, 67, 44], ['sentier', 30, 44, 41, 44],
       rosace(36, 10, 2.2),
     ],
     batiments: [
@@ -67,11 +67,10 @@ var CITE_FONDERIE = (function (CADASTRE, PLUME) {
     portes: {
       foret: { nom: 'La forêt', vue: 'bonbons', bord: ['ouest', 43, 0], ferme: 'Une arche de sucre d\'orge. Derrière, des arbres roses qui chuchotent. Sans carte, on n\'en sortirait pas. Quelqu\'un, devant le café de la côte, a l\'air de connaître.' },
       ville: { nom: 'Sweet City', vue: 'gateau', bord: ['est', 43, 0], ferme: 'La route de Sweet City et du château. Une porte à visage la garde. « Mot de passe ? » Un carrosse, lui, passerait sans rien dire.' },
-      toit: { nom: 'Toit du château', porte: { x: 48, y: 1, modele: 'porte_cake', ecriteau: 'Toit du château' }, ferme: 'Un ballon de sucre livre les desserts sur le toit du château. « Vous n\'êtes pas un gâteau », dit l\'arche. Elle a raison.', invite: 'Monter au toit du château' },
       miroir: { nom: 'Monde des miroirs', porte: { x: 20, y: 1, modele: 'porte_cake', teinte: 2, ecriteau: 'Monde des miroirs' }, invite: 'Passer dans le miroir', ferme: 'Un grand miroir, au bout de l\'allée. Tu t\'y vois. Derrière toi, dans la glace, il y a quelqu\'un. Tu te retournes : personne.' },
     },
     gens: { ...gens, ...boutiques.gens }, scenes: { ...scenes, ...boutiques.scenes },
-    pancartes: { plan_ville: 'AU BOUT DE CETTE RUE : à gauche la forêt, à droite Sweet City. TOUT EN HAUT : à gauche le grand miroir, à droite l\'arche du toit du château. Ne pas manger ce plan.', sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },
+    pancartes: { plan_ville: 'AU BOUT DE CETTE RUE : à gauche la forêt, à droite Sweet City. TOUT EN HAUT, à gauche : le grand miroir. Ne pas manger ce plan.', sucette_geante: 'Une sucette de sept mètres, qui tourne sans bruit. Elle a été commencée il y a vingt ans, et personne n\'en est venu à bout.', tour_boules: 'Fraise, violette, fraise, et un visage qui te sourit. La troisième boule te demande de ne pas la fixer comme ça.', gateau_raye: 'Un gâteau de cinq étages au citron et au miel. Une pancarte : « Habité. Ne mangez pas les murs porteurs. »' },
   };
 })(typeof CADASTRE !== 'undefined' ? CADASTRE : require('../cadastre.js'), typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
 if (typeof module !== 'undefined') module.exports = CITE_FONDERIE;
