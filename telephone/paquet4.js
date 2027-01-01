@@ -1,211 +1,3 @@
-// Zou : la chaussee et la ville de Mokomo, la foret de la Baleine, le front de Zunesha. L'infirmerie de Miyagi et le coeur de l'arbre-baleine.
-// Wanda, Carrot, Pedro, le duc Chien Tempete, le maitre Chat Vipere, Miyagi, Tristan, Raizo, Kin'emon, Momonosuke, Shachi et Jack viennent du manga ; les paroles, Pompon, Noisette et les petites quetes sont de nous.
-var BOURG_PLATEAU = (function (PLUME) {
-  'use strict';
-  const { oui, chose, coffre, barre, adversaire, semer } = PLUME;
-
-  // Ceux qui jouent un role ici peuvent aussi tenir la barre : quelqu'un parle alors a leur place, et l'histoire le dit.
-  const AVANT = '!ile:plateau', APRES = 'ile:plateau', LAW = 'chef:law', BEPO = 'chef:bepo', CAR = 'chef:carrot', WAN = 'chef:wanda', PED = 'chef:pedro', JACK = 'chef:jack', KINE = 'chef:kinemon', SANJI = 'chef:prince';
-  const maison = (cle, x, y, l, teinte, plus) => ({ cle, modele: 'logis', sorte: 'plateau', teinte, x, y, l, p: 2, porte: Math.floor(l / 2), ...plus });
-  const decor = (cle, modele, x, y, l, p, plus) => ({ cle, genre: 'chose', fige: true, decor: true, modele, x, y, l, p, invite: '', ...plus });
-
-  // --- la lumiere : un matin de brouillard, une nuit de fete, puis le grand soleil --------------------------------------------------
-  const VERTS = { nu: ['terre', ['#7c6448', '#9c805c', '#bca078', '#e0c8a0']], herbe: ['herbe', ['#2c6438', '#448844', '#6cac54', '#a0d06c', '#dcf0a4']], terre: ['terre', ['#8c6c48', '#ac8a60', '#ccac80', '#ecd4ac']], dalle: ['planche', ['#7c5c3c', '#9c7850', '#bc986c', '#dcc094']], crete: ['roche', ['#5c5864', '#767284', '#92909c', '#b8b4c0']] };
-  const NUEES = { eau: ['#a4bcc8', '#bcd0d8', '#d8e6ea', '#ffffff'], bord: '#ffffff', loin: '#ccdce4' };
-  const BRUINE = { ...NUEES, soleil: ['#f0e8dc', 2.5, [-4, 9, 3]], ciel: ['#c4d4e0', '#6c6c64', 1.65], voute: ['#7ca4c4', '#a8c4d8', '#d4e0e8', '#f4f0e8'], brume: ['#ccd8dc', 24, 54], air: ['#e8f0f4', 'poussiere', 50] };
-  const JOUR = { ...NUEES, soleil: ['#ffecc0', 3.1, [-4, 9, 3]], ciel: ['#b0dcf4', '#7c8c54', 1.6], voute: ['#3c8cd4', '#70b8ec', '#b8e4f8', '#fff8e0'], brume: ['#e0ecec', 32, 68], air: ['#c8f0a0', 'poussiere', 40] };
-  const NUIT = { eau: ['#2c3c5c', '#405478', '#6078a0', '#c0d0e8'], bord: '#d0dcf0', loin: '#4c5c84', soleil: ['#b8c8f8', 1.8, [-5, 8, 3]], ciel: ['#7c8cc4', '#4c4450', 1.6], voute: ['#141c40', '#28386c', '#4c5c98', '#8c8cb8'], brume: ['#54648c', 24, 54], air: ['#ffd880', 'braise', 40], ferme: true };
-  const SOUS_BOIS = { ...NUIT, soleil: ['#ccdcf0', 2, [-4, 9, 3]], ciel: ['#84a8b0', '#3c4c3c', 1.6], voute: ['#1c3448', '#34586c', '#5c8890', '#a0c0b8'], brume: ['#50747c', 20, 48], air: ['#d8f880', 'poussiere', 90], ferme: false };
-  const HAUTEUR = { eau: ['#1c5c94', '#3080b4', '#6cb8d4', '#f0ffff'], bord: '#ffffff', loin: '#a8c8dc', soleil: ['#ffe0a8', 3, [-6, 7, 3]], ciel: ['#b4d4f0', '#7c7884', 1.6], voute: ['#2c70bc', '#64a4dc', '#b0d8f0', '#ffecc4'], brume: ['#d0e0ec', 32, 70], air: ['#ffffff', 'poussiere', 60] };
-  const PEAU = { nu: ['roche', ['#6c6874', '#848090', '#9c98a8', '#c0bcc8']], herbe: ['herbe', ['#3c6c40', '#54904c', '#7cb45c', '#b0d87c', '#e0f0a8']], terre: ['roche', ['#747080', '#8c8898', '#a8a4b0', '#ccc8d0']], dalle: ['roche', ['#5c5864', '#747080', '#8c8898', '#b0acb8']], crete: ['roche', ['#5c5864', '#767284', '#92909c', '#b8b4c0']] };
-
-  // --- ce qui tombe du ciel, deux fois par jour ---------------------------------------------------------------------------------------
-  const POISSONS = semer('poisson', { modele: 'poisson_pluie', plat: true, invite: 'Attraper le poisson', titre: 'Un poisson tombé du ciel', son: 'plouf' }, [
-    { zone: 'mokomo', x: 11, y: 17, si: ['friture'], plus: { teinte: 0 }, dit: 'Il fait des bonds dans une flaque. Il t\'échappe trois fois. À la quatrième, il te saute dans les bras tout seul. Il en avait assez, lui aussi.' },
-    { zone: 'mokomo', x: 34, y: 14, si: ['friture'], plus: { teinte: 1 }, dit: 'Il est tombé dans le chapeau d\'un épouvantail. De loin, on dirait que l\'épouvantail réfléchit.' },
-    { zone: 'baleine', x: 10, y: 21, si: ['friture'], plus: { teinte: 2 }, dit: 'Il pend à une branche, par la queue, l\'air vexé. Un écureuil a essayé de le manger. L\'écureuil a l\'air vexé aussi.' },
-  ]);
-
-  // --- les lieux -----------------------------------------------------------------------------------------------------------------------
-  const mokomo = {
-    nom: 'Mokomo, la ville des minks', sous: 'Des toits crevés, un clocher debout, et personne dans les rues', biome: 'jungle', semis: 'zou', taille: [46, 40], graine: 92, teintes: { ...BRUINE, sols: VERTS }, eclaircie: { si: ['cloche'], teintes: JOUR }, fete: { si: [APRES], genre: 'petales' },
-    traits: [['terre', 23, 13.8, 21.4, 12.6, 0.1], ['boite', 14, 11, 18, 8, '_'], ['boite', 20, 18, 6, 22, '_'], ['enclos', 35, 16, 6, 5, 38], ['fleurs', 8, 19, 4, 3], ['fleurs', 30, 21, 3, 2], ['pre', 10, 14, 4, 2], ['bois', 13, 22, 4, 1.6, 0.16], ['bois', 34, 4, 5, 1.4, 0.2]],
-    epreuve: { fait: 'averse_passee', si: ['corde'], genre: 'souffles', nom: 'L\'averse de Zunesha', but: 'auvent', bravo: 'Tu plonges sous la feuille. Derrière toi, un lac entier s\'écrase sur la chaussée. Puis plus rien. Des gouttes, et une centaine de poissons très surpris. Il a pris son bain. Il fait ça deux fois par jour.', puis: [{ paie: 1 }, { gain: { ecus: 270, xp: 250 } }] },
-    batiments: [
-      maison('soins_ext', 5, 6, 6, 0, { type: 'goutte', dans: 'infirmerie', si: ['garde_calmee'], ferme: 'Une grande cabane. Dedans, on entend respirer. Beaucoup. Très mal. Une voix dit tout bas : « N\'ouvre à personne, Tristan. À PERSONNE. »' }),
-      maison('cuisine_ext', 33, 6, 5, 1, { type: 'chope', ferme: [{ si: ['gueris'], texte: 'La cuisine du village. Ça chante, là-dedans. Ça chante faux, à dix, et ça sent le gratin. On te met dehors à coups de louche : « C\'est une SURPRISE ! »' }, 'La cuisine du village. Le toit a un trou en forme de défense. Les marmites sont froides.'] })],
-    choses: [
-      decor('portail_ext', 'portail_mokomo', 18, 2, 10, 2), ...[[12, 6, 0], [39, 8, 1], [7, 12, 1], [32, 12, 0]].map(([x, y, teinte], i) => decor('ruine_' + i, 'ruine_zou', x, y, 4, 2, { teinte })), chose('clocher', 'clocher_zou', 28, 7, 'Regarder le clocher', { fige: false, l: 4, p: 3 }), { cle: 'auvent', genre: 'chose', modele: 'auvent_zou', x: 21, y: 20, l: 3, p: 2, jeu: true, invite: 'Attendre sous la feuille' },
-      chose('borne_jour', 'borne_zou', 26, 12, 'Lire la borne', { fige: true }), chose('mur_jack', 'panneau', 18, 9, 'Lire ce qui est écrit au charbon'), decor('bassin_ext', 'bassin_zou', 15, 16, 3, 2, { decor: false, invite: 'Regarder le bassin' }),
-      adversaire('garde_mokomo', 23, 17, { troupe: ['wanda', 'carrot'], noms: ['Wanda', 'Carrot'], gagne: ['garde_calmee'], sens: -1, si: ['averse_passee', '!' + CAR, '!' + WAN] }), adversaire('garde_autre', 24, 17, { troupe: ['pedro', 'arbalete'], noms: ['Pedro', 'Une archère mink'], gagne: ['garde_calmee'], sens: -1, si: ['averse_passee', [CAR, WAN]] }),
-      { cle: 'wanda_place', genre: 'pnj', x: 24, y: 14, sens: -1, si: ['garde_calmee', '!depart'], gens: 'wanda_place' }, { cle: 'carrot_place', genre: 'pnj', x: 20, y: 15, sens: 1, si: ['garde_calmee', '!depart'], gens: 'carrot_place' }, { cle: 'pompon', genre: 'pnj', x: 12, y: 11, sens: 1, si: ['gueris'], gens: 'pompon' }, { cle: 'noisette', genre: 'pnj', x: 35, y: 10, sens: -1, si: ['garde_calmee'], gens: 'noisette' },
-      { cle: 'sicilion', genre: 'pnj', x: 38, y: 12, sens: -1, si: ['gueris', ['!invitation', 'cloche']], gens: 'sicilion' }, { cle: 'table_fete', genre: 'chose', fige: true, modele: 'table_zou', x: 21, y: 12, l: 4, p: 2, invite: 'S\'asseoir à table', si: ['chat_vu', '!cloche'] }, ...[[16, 11], [27, 15]].map(([x, y], i) => decor('lampions_' + i, 'lampions_zou', x, y, 4, 1, { si: ['chat_vu', '!cloche'] })),
-      { cle: 'duc_place', genre: 'pnj', x: 18, y: 13, sens: 1, si: ['cloche'], gens: 'duc_place' }, { cle: 'chat_place', genre: 'pnj', x: 22, y: 12, sens: -1, si: ['cloche'], gens: 'chat_place' }, { cle: 'kinemon_place', genre: 'pnj', x: 29, y: 16, sens: -1, si: ['cloche', '!depart'], gens: 'kinemon_place' },
-      ...POISSONS.dans('mokomo'), coffre('coffre_mokomo', 37, 18), barre('grille_mokomo', 'grille', 38, 20)],
-    meubles: [{ meuble: 'caisses', x: 14, y: 19 }, { meuble: 'caisses', teinte: 1, x: 31, y: 17 }],
-  };
-  const baleine = {
-    nom: 'La forêt de la Baleine', sous: 'Un arbre qui sourit, et des gens qui ne disent pas tout', biome: 'jungle', semis: 'zou', taille: [46, 30], graine: 93, teintes: { ...SOUS_BOIS, sols: VERTS }, eclaircie: { si: ['cloche'], teintes: { ...JOUR, brume: ['#c8e0b8', 26, 58] } },
-    traits: [['terre', 23, 15, 21.4, 13.6, 0.12], ['boite', 20, 19, 6, 11, '.'], ['sentier', 23, 28, 23, 9], ['sentier', 23, 17, 12, 15], ['sentier', 23, 17, 34, 15], ['enclos', 35, 18, 6, 5, 38], ['fleurs', 14, 21, 4, 2.4], ['fleurs', 30, 21, 4, 2], ['bois', 8, 9, 5, 3, 0.3], ['bois', 36, 8, 6, 3, 0.3], ['bois', 9, 19, 3, 2, 0.2], ['pre', 28, 12, 4, 2]],
-    batiments: [{ cle: 'arbre_ext', modele: 'arbre_baleine', x: 19, y: 4, l: 8, p: 3, porte: 4, dans: 'coeur', si: [['espions_battus', 'pierre']], ferme: [{ si: ['cloche'], texte: 'La petite porte est fermée. Des voix chuchotent, derrière toi. Ce ne sont pas des minks.' }, { si: ['garde_calmee', '!chat_vu'], texte: 'L\'arbre a un grand sourire, et une petite porte. Un mink qui balayait se met devant, les bras écartés. « Il n\'y a RIEN là-dedans ! Surtout pas quelqu\'un ! » Il a parlé très vite.' }, 'L\'arbre a un grand sourire, et une petite porte. Elle est fermée de l\'intérieur. On dirait que l\'arbre retient sa respiration.'] }],
-    choses: [
-      adversaire('espions', 23, 11, { troupe: ['hache:cent_betes', 'pirate_tireur:cent_betes'], noms: ['Espion de Jack', 'Tireur de Jack'], gagne: ['espions_battus'], sens: -1, si: ['cloche', '!pierre'] }), { cle: 'espion_b', genre: 'pnj', x: 24, y: 12, sens: -1, si: ['cloche', '!espions_battus', '!pierre'], scene: 'espions' },
-      adversaire('trainards', 33, 14, { troupe: ['hache:cent_betes', 'pirate_tireur:cent_betes', 'pirate_recrue:cent_betes'], noms: ['Traînard de Jack', 'Tireur de Jack', 'Pillard de Jack'], gagne: ['remede_pris'], sens: -1, si: ['miyagi_vu'] }), decor('butin', 'caisse_remede', 35, 13, 1, 1, { si: ['!remede_pris'] }), decor('banniere_bois', 'banniere_betes', 31, 11, 2, 1, { fige: false, si: ['!remede_pris'] }),
-      { cle: 'chat_camp', genre: 'pnj', x: 12, y: 13, sens: 1, si: ['gueris', '!cloche'], gens: 'chat_camp' }, { cle: 'pedro_camp', genre: 'pnj', x: 15, y: 14, sens: -1, si: ['garde_calmee', '!cloche'], gens: 'pedro_camp' }, { cle: 'balayeur', genre: 'pnj', x: 27, y: 9, sens: -1, si: ['garde_calmee'], gens: 'balayeur' }, decor('lampions_camp', 'lampions_zou', 9, 11, 4, 1, { teinte: 1 }), decor('bassin_bois', 'bassin_zou', 29, 17, 3, 2, { decor: false, invite: 'Regarder l\'eau' }),
-      ...POISSONS.dans('baleine'), coffre('coffre_baleine', 37, 20), barre('ronces_baleine', 'ronces', 38, 22)],
-    meubles: [{ meuble: 'caisses', x: 8, y: 14 }],
-  };
-  const tete = {
-    nom: 'Le front de Zunesha', sous: 'Deux oreilles comme des falaises, et la mer, très loin en bas', biome: 'plage', semis: 'zou', taille: [44, 30], graine: 94, poses: { G: [22, 9], B: [27, 8] }, plus: { G1: { si: [['voix', APRES]] } }, teintes: { ...HAUTEUR, sols: PEAU }, eclaircie: { si: [APRES], teintes: { ...HAUTEUR, soleil: ['#ffecc8', 3.2, [-4, 9, 3]], brume: ['#e4f0f4', 38, 76] } }, fete: { si: [APRES], genre: 'petales' },
-    traits: [['terre', 22, 13, 15, 10.6, 0.08], ['boite', 19, 18, 6, 12, '.'], ['pre', 15, 17, 4, 2], ['pre', 30, 15, 3, 2], ['fleurs', 28, 19, 3, 1.4], ['rocaille', 22, 12, 12, 7, 0.02], ['bois', 13, 9, 2, 1.4, 0.14]],
-    choses: [
-      decor('oreille_g', 'oreille_zou', 0, 12, 8, 2, { fige: false }), decor('oreille_d', 'oreille_zou', 36, 12, 8, 2, { fige: false, teinte: 1 }), decor('jack_a', 'navire_jack', 2, 2, 9, 2, { fige: false, si: ['voix', AVANT] }), decor('jack_b', 'navire_jack', 33, 1, 9, 2, { fige: false, teinte: 1, si: ['voix', AVANT] }),
-      { cle: 'momo_tete', genre: 'pnj', x: 20, y: 15, sens: 1, si: ['pierre', AVANT], gens: 'momo_tete' }, { cle: 'momo_apres', scene: 'momo_tete', genre: 'pnj', x: 24, y: 14, sens: -1, si: [APRES, '!depart'], gens: 'momo_tete' }, chose('oeil_zou', 'borne_zou', 28, 13, 'Lire la borne', { fige: true, scene: 'oeil_zou' }), coffre('coffre_tete', 12, 14)],
-  };
-  // --- les pieces --------------------------------------------------------------------------------------------------------------------------
-  const infirmerie = {
-    nom: 'L\'infirmerie de Miyagi', sous: 'Trente lits, et pas un ronflement', biome: 'jungle', interieur: 'maison', tapis: [{ x: 6, y: 5, l: 4, p: 3, teinte: 1 }],
-    tons: { plancher: ['#8c6c48', '#ac8a5c', '#ccac7c', '#ecd4a4'], tapis: ['#3c6c4c', '#5c9464', '#88b884', '#c4e0ac'], murs: { haut: '#e8dcc0', clair: '#f8f0d8', bas: ['#5c7c5c', '#7ca078', '#a0c094', '#d0e4c0'] } },
-    plan: ['................', '................', '.b..............', '................', '................', '................', '................', '................', '................', '................', 'p..............1', '................'], legende: { b: ['bocaux_zou', 3, 1, {}], 1: { genre: 'coffre', cle: 'coffre_soins' } },
-    choses: [
-      decor('lit_a', 'lit_zou', 13, 2, 2, 3, { teinte: 0 }), decor('lit_b', 'lit_zou', 13, 6, 2, 3, { teinte: 1 }), decor('lit_c', 'lit_zou', 1, 5, 2, 3, { teinte: 3 }), decor('chaudron_soins', 'chaudron_zou', 6, 2, 2, 2, { fige: false, decor: false, invite: 'Sentir le chaudron' }),
-      { cle: 'miyagi', genre: 'pnj', x: 9, y: 4, sens: -1, gens: 'miyagi' }, { cle: 'tristan', genre: 'pnj', x: 5, y: 7, sens: 1, gens: 'tristan' }, { cle: 'duc_lit', genre: 'pnj', x: 11, y: 4, sens: -1, si: ['!cloche'], gens: 'duc_lit' }],
-    meubles: [{ meuble: 'caisses', x: 11, y: 1 }],
-  };
-  const coeur = {
-    nom: 'Le cœur de l\'arbre', sous: 'Le secret le mieux gardé du monde, et le plus mal chuchoté', biome: 'jungle', interieur: 'maison', tapis: [{ x: 5, y: 6, l: 6, p: 3, teinte: 0 }],
-    tons: { plancher: ['#5c4430', '#7c5c40', '#9c7854', '#c4a078'], tapis: ['#7c2430', '#a43c40', '#c8605c', '#ec9c88'], murs: { haut: '#8c6c4c', clair: '#ac8c64', bas: ['#4c3828', '#68503a', '#846a50', '#a88c6c'] } },
-    plan: ['................', '................', '................', '................', '................', '................', '................', '................', '................', '................', 'p..............1', '................'], legende: { 1: { genre: 'coffre', cle: 'coffre_coeur' } },
-    choses: [
-      chose('pierre_rouge', 'pierre_rouge', 6, 2, 'Regarder la pierre rouge', { fige: true, l: 4, p: 3 }), decor('chaine_a', 'chaines_zou', 4, 4, 2, 1), decor('chaine_b', 'chaines_zou', 10, 4, 2, 1, { teinte: 1 }), { cle: 'raizo', genre: 'pnj', x: 7, y: 6, sens: 1, si: ['!depart'], gens: 'raizo' }, chose('baquet', 'baquet_zou', 12, 7, 'Regarder le baquet', { fige: true, l: 2, p: 2 })],
-    meubles: [{ meuble: 'caisses', teinte: 1, x: 2, y: 7 }],
-  };
-
-  // --- les gens ------------------------------------------------------------------------------------------------------------------------------
-  const DUC = { nom: 'Le duc Chien Tempête', id: 'v_zou_inuarashi' }, CHAT = { nom: 'Le maître Chat Vipère', id: 'v_zou_nekomamushi' }, GARDE = { nom: 'Un garde de Mokomo', id: 'v_zou_garde' }, MOMO = { nom: 'Momonosuke', id: 'b_momo' };
-  const gens = {
-    shachi: { nom: 'Shachi, du navire de Law', id: 'v_shachi', masque: { si: [LAW], nom: 'Shachi, de ton équipage', id: 'v_shachi' } }, garde_mokomo: { nom: 'Quelqu\'un dans l\'arbre', id: 'wanda' }, garde_autre: { nom: 'Quelqu\'un dans l\'arbre', id: 'pedro', masque: { si: [PED], nom: 'Un garde de Mokomo', id: 'v_zou_garde' } },
-    wanda_place: { nom: 'Wanda', id: 'wanda', masque: { si: [WAN], ...GARDE } }, carrot_place: { nom: 'Carrot', id: 'carrot', masque: { si: [CAR], nom: 'Un garde de Mokomo', id: 'v_zou_gorille' } }, pompon: { nom: 'Pompon', id: 'v_zou_petit' }, noisette: { nom: 'Noisette, cuisinière', id: 'v_zou_dame' }, sicilion: { nom: 'Le lion de garde', id: 'v_zou_lion' },
-    duc_place: DUC, duc_lit: { nom: 'Le duc Chien Tempête', id: 'v_zou_inuarashi_lit' }, chat_place: CHAT, chat_camp: CHAT, pedro_camp: { nom: 'Pedro', id: 'pedro', masque: { si: [PED], ...GARDE } }, pedro_quai: { nom: 'Pedro', id: 'pedro', masque: { si: [PED], ...GARDE } }, espions: { nom: 'Un homme de Jack', id: 'hache_cent_betes' }, espion_b: { nom: 'Un homme de Jack', id: 'pirate_tireur_cent_betes' }, trainards: { nom: 'Des traînards de Jack', id: 'hache_cent_betes' }, balayeur: { nom: 'Un balayeur très nerveux', id: 'v_zou_gorille' },
-    kinemon_place: { nom: 'Kin\'emon', id: 'kinemon', masque: { si: [KINE], nom: 'Kanjuro', id: 'v_zou_kanjuro' } }, momo_tete: MOMO, miyagi: { nom: 'Miyagi, le médecin', id: 'v_zou_miyagi' }, tristan: { nom: 'Tristan, infirmière', id: 'v_zou_tristan' }, raizo: { nom: 'Raizo de la Brume', id: 'v_zou_raizo' },
-  };
-
-  // --- paroles ----------------------------------------------------------------------------------------------------------------------------------
-  // Les deux moities de la photo : chaque roi garde la sienne, et chacun jure que non.
-  const MOITIE_CHIEN = oui('« Vous avez une vieille photo ? »', { si: ['photo_cherchee', '!moitie_chien'], dit: ['Quelle photo ? ... Celle-ci ? Contre mon cœur ? Je ne la garde pas. Je l\'ai juste... oubliée là. Depuis vingt ans. Prenez-la. Vite.'], puis: [{ fait: 'moitie_chien' }, { son: 'affiche' }] });
-  const MOITIE_CHAT = oui('« Tu as une vieille photo ? »', { si: ['photo_cherchee', '!moitie_chat'], dit: ['Moi ? Une photo de CE CHIEN ? Sous mon oreiller ? Jamais ! ... C\'est pour écraser les moustiques. Prends-la. Et fais attention au cadre.'], puis: [{ fait: 'moitie_chat' }, { son: 'affiche' }] });
-  const chercher = (nom, dit) => oui(nom, { si: ['!photo_cherchee'], dit: [dit], puis: [{ fait: 'photo_cherchee' }] });
-  const histoire = {
-    // --- la patte ------------------------------------------------------------------------------------------------------------------------------
-    shachi: [{ signe: '!', dit: [
-      { si: ['!' + LAW, '!' + BEPO], texte: 'Hé ! Par ici ! Je suis Shachi, du sous-marin de Law. On vous attendait. L\'île est là-haut. Non, plus haut. PLUS haut.' }, { si: [LAW], texte: 'CAPITAINE ! ... Pardon. Je me calme. On vous attendait. C\'est chez Bepo, là-haut. Regardez en l\'air. Plus haut. PLUS haut.' }, { si: [BEPO], texte: 'Bepo ! Te voilà ! ... Écoute. C\'est chez toi, là-haut. Alors c\'est à moi de te le dire, avant que tu montes. Il n\'y a plus de musique.' },
-      'C\'est une île sur le dos d\'un éléphant. Il s\'appelle Zunesha. Là-haut vivent les minks, un peuple à fourrure. Mais quelqu\'un est passé avant nous. Leur ville est détruite, et l\'air sent encore le gaz.', 'Une chose. Là-haut, ne dis pas le mot « ninja ». Je l\'ai dit une fois. Ils étaient à moitié morts, dans leurs lits, et ils se sont TOUS levés pour me répondre : « Il n\'y a pas de ninja, ici. »'],
-      choix: [oui('Monter dans la nacelle', { puis: [{ fait: 'corde' }, { son: 'montee' }] })] }],
-    pedro_quai: [{ signe: '!', dit: [
-      { si: ['chef:big_mom'], texte: 'J\'ai demandé au duc la permission de partir avec vous. Il y a cinq ans, je suis entré chez une femme qui a votre visage, Big Mom. J\'y ai laissé un œil. Je sais que vous n\'êtes pas elle.' }, { si: ['!' + PED, '!chef:big_mom'], texte: 'J\'ai demandé au duc la permission de partir avec vous. Il y a cinq ans, je suis entré chez Big Mom. J\'y ai laissé un œil. Je connais le chemin.' }, { si: [PED], texte: 'Frère Pedro. Le duc dit que vous n\'avez pas demandé la permission de partir. Il dit aussi : « permission accordée ». Vous êtes déjà entré chez Big Mom. Vous y avez laissé un œil. Revenez entier, cette fois.' },
-      { si: [CAR], texte: 'Et tout le village est au bord de la nacelle, pour te voir partir. Wanda pleure dans la fourrure de quelqu\'un. Elle ne sait pas de qui.' }, { si: ['!' + CAR], texte: 'Et je signale que votre tonneau de carottes a deux oreilles. Il est monté à bord tout seul, ce matin. Je n\'ai rien vu.' }, 'La mer est calme. Zunesha s\'est arrêté pour vous. Il ne s\'arrête jamais. On y va ?'], choix: [oui('Lever l\'ancre', { puis: [{ fait: 'depart' }, { scene: 'zou_chemins' }, { pieces: 'equipe' }] })] }],
-    // --- la ville -------------------------------------------------------------------------------------------------------------------------------
-    garde_mokomo: [{ signe: '!', dit: [{ si: ['!' + JACK, '!' + BEPO, '!' + PED], texte: 'ENCORE ! Vous n\'avez pas assez pris ? Il ne reste RIEN à casser ! Partez, ou on mord !' }, { si: [JACK], texte: 'TOI ! Tu oses revenir ! Cinq jours ! CINQ JOURS, et du gaz ! ... Tu as son visage. Tu vas payer pour lui !' }, { si: [[BEPO, PED]], texte: 'Encore un déguisement ! Vous avez pris notre ville, et maintenant vous prenez NOS visages !' }], choix: [oui('« Je ne suis pas avec eux ! »', { dit: ['« C\'est ce que Jack disait aussi ! » L\'épée part. Il va falloir se défendre.'], puis: [{ combat: 'garde_mokomo' }] })] }],
-    garde_autre: [{ signe: '!', dit: [{ recit: 'Deux ombres tombent d\'un arbre, sans un bruit. « Reculez. Cette ville n\'a plus rien à voler. »' }, { si: [[CAR, WAN]], recit: 'Tu cries ton nom. Il s\'arrête. Il renifle. L\'air est plein de gaz : il ne sent plus rien d\'autre. « Ils ont déjà pris le visage de nos amis, dit-il. Prouve que c\'est toi. Comme on le prouve ici : bats-toi. »' }], choix: [oui('Le prouver', { puis: [{ combat: 'garde_autre' }] })] }],
-    wanda_place: [
-      { si: [APRES], dit: [{ si: ['!' + WAN], texte: 'Vous n\'étiez pas obligés de rester. Vous n\'étiez même pas obligés de monter. ... Garchu. Ça veut dire bonjour. Ça veut dire merci, aussi. Ça veut dire presque tout.' }, { si: [WAN], texte: 'Capitaine Wanda ! La ville demande si vous reviendrez. J\'ai dit oui. J\'ai bien fait ?' }] },
-      { si: ['cloche'], dit: ['Je vous ai menti : le ninja est là. Je vous demande pardon. Et je recommencerais. ... Allez voir Raizo, dans l\'arbre-baleine. Il ne tient plus en place. Enfin, si : il est attaché.'] },
-      { si: ['invitation'], dit: ['Le jour se lève. On répare, et on recommence. ... Tiens. Le lion de garde a grimpé au clocher. Il regarde vers le grand portail. Quelqu\'un arrive.'] },
-      { si: ['chat_vu'], dit: ['Ce soir, on mange tous ensemble ! Enfin, le duc jusqu\'à six heures, et Maître Chat après. Ils sont fâchés, alors ils ne se croisent jamais. On a l\'habitude, on met deux couverts. Asseyez-vous !'] },
-      { si: ['gueris'], dit: ['Ils se réveillent ! TOUS ! ... Maître Chat veut vous remercier. C\'est notre chef de la nuit. Il est dans la forêt de la Baleine. Surtout, ne lui parlez pas du duc.'] },
-      { signe: '!', dit: ['Vous ne sentez pas le gaz. Vous sentez la mer. ... Pardonnez-nous. Nous n\'avons pas dormi depuis longtemps. Tout le monde est empoisonné. Le médecin est dans la grande cabane, à l\'ouest. S\'il vous plaît.', { choeur: 'zou_ruines', combien: 1 }] }],
-    carrot_place: [
-      { si: ['cloche'], dit: [{ si: ['!' + CAR], texte: 'C\'est comment, la mer ? De près ? Ça mouille beaucoup ? ... Moi, je ne l\'ai vue que d\'en haut. Toute ma vie. ... Il est grand comment, votre tonneau de carottes ?' }, { si: [CAR], texte: 'Il paraît que tu as vu la mer de PRÈS. Raconte ! ... Reste un peu. Tu nous manquais. Je ne dis pas ça parce que c\'est toi qui faisais mes tours de garde.' }] },
-      { si: ['gueris'], dit: [{ si: ['!' + CAR], texte: 'GARCHU ! Vous les avez guéris ! Vous mangez des carottes ? Tout le monde mange des carottes ! Tiens ! Tiens encore !' }, { si: [CAR], texte: 'GARCHU ! Tu les as guéris, petite sœur ! Il y a des carottes pour toi. Toutes les carottes. On a voté.' }] },
-      { dit: ['On a cru que vous étiez avec eux. Pardon. Tu as mal ? J\'ai mordu, un peu. ... Tu vois le grand clocher ? On ne le sonne que pour un ennemi. Ou pour un ami qu\'on attend depuis très longtemps.'] }],
-    pompon: [
-      { si: ['photo_rendue', '!cloche'], dit: ['Je l\'ai recollée avec du miel. Elle est collante, et elle sent bon. Le duc est venu la voir à midi. Maître Chat est venu à minuit. Ils ont tous les deux demandé si l\'AUTRE était venu.'] },
-      { si: ['photo_rendue'], dit: ['Je l\'ai recollée avec du miel. Maintenant, elle est collante, et elle sent bon. Ils sont venus la voir tous les deux. EN MÊME TEMPS ! Ils ont fait semblant de se rencontrer par hasard.'] },
-      { si: ['moitie_chien', 'moitie_chat'], signe: '?', dit: ['Tu as les DEUX ? Regarde ! Un petit chien, un petit chat. Et entre eux, un grand monsieur qui rit. C\'est mémé qui l\'a dit : c\'était leur maître, Oden, du pays de Wano. Kaido l\'a tué.', 'Ils se tenaient par le cou. Regarde ! Alors ils peuvent recommencer. C\'est comme le vélo.'], choix: [oui('« C\'est exactement comme le vélo. »', { dit: ['C\'est quoi, un vélo ?'], puis: [{ fait: 'photo_rendue' }, { son: 'soin' }, { paie: 3 }, { gain: { ecus: 320, xp: 300 } }] })] },
-      { si: ['photo_cherchee'], dit: ['Le duc en a une moitié, et maître Chat l\'autre. C\'est mémé qui l\'a dit. Demande gentiment ! Ils vont dire non. Ils disent non, et puis ils pleurent.'] },
-      { signe: '?', dit: [{ si: ['cloche'], texte: 'Ils sont dehors TOUS LES DEUX ! Mais ils se tiennent très loin, et ils ne savent pas quoi se dire. Il faudrait leur montrer la photo !' }, 'Tu sais pourquoi le duc et Maître Chat se sont fâchés ? Moi non plus. Mémé dit qu\'avant, ils étaient tout le temps ensemble. Il y avait une photo. Ils l\'ont déchirée en deux.'], choix: [chercher('« Je vais la retrouver. »', 'C\'est VRAI ? (Ses oreilles se dressent d\'un coup.) Alors il faut les deux moitiés. Une seule, ça ne sert à rien. C\'est comme une seule botte.'), chercher('« C\'est leurs affaires. »', 'Oui. Mais c\'est NOUS qui mettons deux fois la table. (Il te tend un pot de miel, pour coller.) S\'il te plaît ?')] }],
-    noisette: [
-      { si: ['poissons_rendus'], dit: ['Gratin de sardines du ciel. Ma recette. Le secret, c\'est de les choisir pas trop étonnées.'] },
-      { si: POISSONS.faits, signe: '?', dit: ['Trois ! Et bien vivants ! Ils sont tombés de quarante mètres, et ils sont de MAUVAISE HUMEUR. Je les comprends.'], choix: [oui('Donner les poissons', { dit: ['Tenez. Une part de gratin, une carotte, et mes économies. On ne sait pas remercier autrement, ici. On nourrit.'], puis: [{ fait: 'poissons_rendus' }, { son: 'soin' }, { paie: 2 }, { gain: { ecus: 280, xp: 260 } }] })] },
-      { si: ['friture'], dit: ['Un près des flaques, à l\'ouest. Un à l\'est, je crois : j\'ai entendu « plaf ». Et il y en a souvent un dans la forêt de la Baleine.'] },
-      { signe: '?', dit: ['Deux fois par jour, l\'éléphant prend son bain. Il s\'arrose le dos, et sur son dos, il y a nous. Toute l\'eau de la ville vient de là. Et le poisson aussi !', { si: ['!gueris'], texte: 'Mais j\'ai trente malades, et personne pour ramasser la pêche. Avec trois beaux poissons, je ferais de la soupe pour tout le monde.' }, { si: ['gueris'], texte: 'Mais j\'ai trente malades qui viennent de guérir, et ils ont très, très faim. Avec trois beaux poissons, je ferais un gratin pour tout le monde.' }], choix: [oui('« Je m\'en occupe. »', { puis: [{ fait: 'friture' }, { son: 'recrue' }] }), oui('« Il pleut des POISSONS ? »', { dit: ['Et des crabes, le jeudi. Prenez un chapeau. Et ce panier, puisque vous y allez.'], puis: [{ fait: 'friture' }, { son: 'recrue' }] })] }],
-    sicilion: [{ si: ['cloche'], dit: ['C\'est moi qui ai sonné la cloche. J\'ai vu deux samouraïs, avec l\'emblème des Kozuki sur le dos. J\'avais les mains qui tremblaient. Vingt ans qu\'on les attendait.'] }, { dit: ['Je garde la porte. J\'étais couché, hier. Vous m\'avez soigné, alors je garde. ... Vous n\'auriez pas vu un sam... Un sac. Un sac. J\'ai perdu un sac.'] }],
-    duc_place: [
-      { si: [APRES], dit: ['Zunesha a commis une faute, il y a très longtemps. Sa punition, c\'est de marcher, et d\'obéir. Il ne se bat que si on le lui ordonne. Hier, un enfant l\'a fait. Pourquoi lui ? Personne ne le sait.'], choix: [MOITIE_CHIEN] },
-      { dit: ['Maître Chat et moi étions fâchés depuis vingt ans. Et ce matin, nous nous sommes agenouillés au même moment. Au même endroit. C\'est très gênant.', 'Notre ami Raizo est dans l\'arbre-baleine, au cœur de la forêt. Allez le voir. Il garde une pierre rouge. Vous avez le droit de la lire. Personne ne l\'a jamais eu.'], choix: [MOITIE_CHIEN] }],
-    chat_place: [
-      { si: [APRES], dit: [{ si: ['!chef:marco', '!chef:kaido'], texte: 'Je pars chercher un ami. Marco, il s\'appelle. Il était dans l\'équipage de Barbe Blanche. S\'il vient avec nous à Wano, Kaido va mal dormir !' }, { si: ['chef:marco'], texte: 'J\'allais partir te chercher, MARCO ! Au bout du monde ! Et tu étais là, à manger mon gratin ! Tu viens à Wano avec nous, hein ? Dis que tu viens !' }, { si: ['chef:kaido'], texte: 'Je pars chercher un ami. Marco, il s\'appelle. Il nous aidera, à Wano, contre l\'AUTRE Kaido. Celui qui ne finit pas son gratin.' }, 'Tu diras au chien que je lui ai laissé des lasagnes ? Ne dis pas que c\'est moi.'], choix: [MOITIE_CHAT] },
-      { dit: ['Le JOUR ! Regarde ça ! C\'est jaune ! C\'est partout ! J\'avais oublié ! ... Va voir l\'arbre. Le NINJA y est. NINJA ! NINJA ! Ah, ça fait du bien de le dire !'], choix: [MOITIE_CHAT] }],
-    kinemon_place: [
-      { si: [APRES], dit: [{ si: ['!' + KINE], texte: 'Il a crié un ordre à une montagne. À HUIT ans. Et la montagne a obéi. Son père aurait... Excusez-moi. J\'ai quelque chose dans l\'œil.' }, { si: [KINE], texte: 'Frère Kin\'emon ! Il a commandé Zunesha ! NOTRE Momo ! Je l\'ai peint, regarde ! ... Non, ce n\'est pas une patate. C\'est lui.' }] },
-      { dit: [{ si: ['!' + KINE], texte: 'Ils ont perdu leur ville pour NOUS. Et ils ne nous ont rien reproché. Ils ont demandé si nous avions faim. ... Je ne sais pas comment on rend une chose pareille.' }, { si: [KINE], texte: 'J\'ai voulu les aider à reconstruire. J\'ai peint douze maisons, et mes peintures deviennent vraies. Elles sont tombées au premier coup de vent. Mais ils ont applaudi, frère Kin\'emon ! Ils ont APPLAUDI !' }, 'Notre ami Raizo est dans l\'arbre-baleine. Allez le voir. Vous avez plus que gagné le droit d\'entrer.'] }],
-    clocher: [{ si: ['cloche'], dit: ['La cloche d\'or vibre encore un peu. Elle n\'avait pas sonné depuis vingt ans.'] }, { si: ['invitation'], signe: '!', dit: ['La cloche SONNE ! Le lion de garde est pendu à la corde. « Des samouraïs ! hurle-t-il. Deux samouraïs, au portail ! » Et dans les rues, tout le monde se met à courir.'], choix: [oui('Courir au portail', { puis: [{ fait: 'cloche' }, { scene: 'zou_raizo' }, { paie: 1 }, { gain: { ecus: 420, xp: 460 } }] })] }, { dit: ['Une cloche d\'or, plus grande qu\'une maison. Un écriteau : « Ne pas sonner. Sauf si... » La fin est effacée.'] }],
-    table_fete: [{ si: ['invitation'], dit: ['Il reste du gratin, une guitare, et une assiette pleine, à laquelle personne n\'a touché. Le jour se lève.'] }, { signe: '!', dit: ['Des lasagnes hautes comme un tabouret, une montagne de carottes, et trois cents minks qui te regardent, la fourchette en l\'air. Ils attendent que tu commences.'], choix: [oui('Commencer', { puis: [{ fait: 'invitation' }, { scene: 'zou_lettre' }, { gain: { ecus: 240, xp: 260 } }] })] }],
-    borne_jour: [{ dit: ['« De six heures du matin à six heures du soir, l\'île obéit au duc. » C\'est signé d\'une patte. « De six heures du soir à six heures du matin, à MOI ! » C\'est signé d\'un coup de griffe.', { si: ['cloche'], texte: 'Quelqu\'un a rayé les deux lignes, et écrit en dessous : « Venez quand vous voulez. »' }] }],
-    mur_jack: [{ dit: [{ si: ['!cloche'], texte: '« OÙ EST RAIZO ? » C\'est écrit au charbon, sur tous les murs de la ville. En dessous, mille fois, de mille écritures : « Il n\'y a pas de ninja, ici. »' }, { si: ['cloche'], texte: '« OÙ EST RAIZO ? » En dessous, mille fois : « Il n\'y a pas de ninja, ici. » Et tout en bas, à la craie, tout frais, avec un petit dessin de ninja : « SI ! »' }] }],
-    bassin_ext: [{ dit: ['De l\'eau de mer, qui passe sur du sable, puis sur du charbon. En haut, elle est salée. En bas, on peut la boire. Une sardine attend son tour.'] }],
-    // --- la foret -------------------------------------------------------------------------------------------------------------------------------
-    trainards: [{ signe: '!', dit: ['Hé ! Jack nous a dit d\'attendre ici, et de garder les caisses ! Il va revenir ! Il a un éléphant à finir ! ... C\'est qui, ça ? T\'as pas de poils, toi !', { si: [JACK], texte: 'P-patron ? Mais vous êtes parti par la mer ! Vous... Vous êtes moins large. C\'est pas Jack, les gars ! C\'est un FAUX ! Attrapez-le !' }], choix: [oui('« Rendez cette caisse. »', { dit: ['La verte ? Y a que de l\'herbe dedans ! On allait la fumer ! VIENS LA CHERCHER !'], puis: [{ combat: 'trainards' }] })] }],
-    espions: [{ signe: '!', dit: ['Tu as entendu la cloche ? Ils ont crié « RAIZO » ! Le ninja est ICI ! Dans cet arbre !', { qui: 'espions', texte: 'Cinq jours qu\'on les tape pour le savoir ! Vite, à la barque ! Jack va nous couvrir d\'or !' }, { si: [JACK], texte: 'Oh, patron ! On l\'a trouvé, votre ninja ! ... Pourquoi vous faites cette tête ?' }], choix: [oui('Leur couper la route', { puis: [{ combat: 'espions' }] })] }],
-    chat_camp: [
-      { si: ['invitation'], dit: ['Il fait JOUR ! Je devrais dormir ! ... J\'ai trop mangé. J\'ai dansé avec une marmite. C\'était une très belle marmite. ... Ça s\'agite, du côté du clocher. Va voir.'], choix: [MOITIE_CHAT] },
-      { si: ['chat_vu'], dit: ['Va manger ! En ville ! Je viendrai après six heures ! ... Il y sera pas, le chien, hein ? Tu lui diras que je m\'en fiche. Dis-le-lui deux fois.'], choix: [MOITIE_CHAT] },
-      { signe: '!', dit: ['Miaaa-ha-ha ! C\'est TOI qui as sauvé mon peuple ? Viens là que je te renifle ! Je suis Maître Chat, le chef de la nuit !', { si: ['!' + JACK], texte: 'Mon bras ? C\'est Jack qui l\'a coupé. Je vais aller lui demander de me le rendre.' }, { si: [JACK], texte: 'Tu as la tête de Jack, qui m\'a coupé le bras. Mais pas l\'odeur. L\'autre sentait la caisse mouillée. Toi, tu sens... le poisson ! J\'aime le poisson ! T\'es quelqu\'un de bien !' }, 'Il voulait un ninja. On n\'a PAS de ninja. T\'en vois un, toi, de ninja ? Il n\'est pas dans l\'arbre ! ... Personne n\'a parlé d\'arbre. Oublie l\'arbre. T\'aimes les lasagnes ?', { choeur: 'zou_ninja', combien: 1 }], choix: [oui('« J\'aime beaucoup les lasagnes. »', { dit: ['ALORS ON EST AMIS ! Ce soir, banquet ! En ville ! Dis à Wanda de sortir les grandes tables. Et les lampions ! Ça fait trop longtemps qu\'on mange dans le noir.'], puis: [{ fait: 'chat_vu' }, { son: 'recrue' }] }), oui('« Quel arbre ? »', { dit: ['AUCUN ! (Tout le camp a répondu en même temps. Un silence.) ... Ce soir, banquet ! En ville ! Va t\'asseoir ! Mange ! Et ne parle plus d\'arbre !'], puis: [{ fait: 'chat_vu' }, { son: 'recrue' }] })] }],
-    pedro_camp: [
-      { si: ['gueris'], dit: [{ si: ['!' + PED], texte: 'Merci pour eux. ... Il y a cinq ans, j\'ai perdu cinquante ans de ma vie, chez Big Mom. Elle prend des années de vie, comme on prend de l\'argent. Le temps qui me reste, je le donne à mes amis.' }, { si: [PED], texte: 'Frère Pedro. Vous étiez parti en mer sans rien dire à personne. On a dit au petit Pompon que vous étiez au travail. C\'était vrai, au fond.' }] },
-      { si: ['remede_pris'], dit: ['Vous avez repris la caisse ! Courez. Miyagi vous attend, avec trente malades. Moi, je surveille les bois. Et non, je ne surveille rien d\'autre. Pas un arbre en particulier.'] },
-      { dit: ['Des hommes de Jack sont restés ici. Ils campent de l\'autre côté du sentier, à l\'est. Ils ont pris notre remède. ... Et non. Il n\'y a pas de ninja ici. Je préfère le dire avant.'] }],
-    balayeur: [{ si: ['cloche'], dit: ['Il y a un NINJA dans l\'arbre ! Un NINJA ! Je peux le dire ! J\'ai failli exploser ! Ma femme croyait que j\'étais malade !'] }, { dit: ['Belle journée ! Il n\'y a rien dans l\'arbre ! Pourquoi il y aurait quelque chose ? Dans un arbre ? Ha ha ! ... Ha.'] }],
-    bassin_bois: [{ dit: ['L\'eau est noire et calme. Un arbre qui sourit s\'y regarde. Quand le vent passe, on dirait qu\'il va plonger.'] }],
-    // --- le front --------------------------------------------------------------------------------------------------------------------------------
-    momo_tete: [
-      { si: [APRES], dit: ['J\'ai eu peur. J\'ai encore peur. Mais il m\'a demandé quoi faire, et personne d\'autre ne répondait. ... Je suis Momonosuke Kozuki ! ... Tu peux me porter ? J\'ai les jambes molles.'] },
-      { si: ['voix'], dit: ['L\'éléphant a mal. Il répète : « Dites-moi quoi faire. » ... Bats Jack ! Moi, je vais essayer de parler plus fort que ma peur.', 'Tu vois les deux bornes de pierre ? C\'est ma famille qui les a taillées. Elles aident Zunesha à tenir debout. Jack veut les casser. Protège-les !'] },
-      { signe: '!', dit: [{ si: ['chef:momonosuke'], texte: 'Tu as mon nom, et le visage de Père. (Il attrape ta manche.) ... Quand on est grand comme toi, est-ce qu\'on a encore peur ? Non. Ne me réponds pas.' }, 'Toi aussi, tu l\'entends ? Cette voix ? Personne d\'autre ne l\'entend. Ils croient que j\'ai de la fièvre.', { recit: 'Tu l\'entends. Tu l\'as toujours entendue, depuis l\'enfance : la voix de toutes les choses. C\'est la première fois que tu n\'es pas la seule personne à l\'entendre.', si: ['chef:roger'] }, { recit: 'Tu l\'entends. Tu la reconnais tout de suite. La dernière fois que vous avez parlé, elle riait.', si: ['chef:joyboy'] }], choix: [oui('Écouter', { puis: [{ fait: 'voix' }, { scene: 'zou_voix' }] })] }],
-    oeil_zou: [{ dit: ['« Ici commence la tête. Ne pas courir. Ne pas faire de feu. Ne pas chatouiller. » Et, plus bas : « Il éternue une fois par siècle. On a noté la date. »'] }],
-    // --- l'infirmerie --------------------------------------------------------------------------------------------------------------------------
-    miyagi: [
-      { si: ['gueris'], dit: ['Trente lits, vingt-huit vides ! Les deux derniers jouent aux cartes. ... En quarante ans, je n\'avais jamais vu ma salle d\'attente danser.'] },
-      { si: ['remede_pris'], signe: '!', dit: ['La caisse verte ! Vous l\'avez ! Tristan, les bols ! TOUS les bols ! Le duc d\'abord ! ... Non ? Il dit : les petits d\'abord. Évidemment.'], choix: [oui('Porter les bols', { puis: [{ fait: 'gueris' }, { son: 'soin' }, { scene: 'zou_jack' }, { paie: 1 }, { gain: { ecus: 380, xp: 420 } }] })] },
-      { si: ['miyagi_vu'], dit: ['La caisse a une croix verte. Les hommes de Jack sont dans la forêt de la Baleine, par la porte de racines, à l\'est de la ville. Chaque heure compte.'] },
-      { signe: '!', dit: ['Je suis Miyagi, le médecin. Je n\'ai pas dormi depuis des jours. Un gaz est entré dans leurs poumons, et il n\'en ressort pas. Je connais le remède. Il pousse ici même.', 'J\'en avais une caisse pleine. Les hommes de Jack l\'ont emportée. Pas pour s\'en servir. Pour que MOI, je ne m\'en serve pas. J\'ai trente malades, et plus rien à leur donner.', { choeur: 'zou_soins', combien: 1 }], choix: [oui('« Où sont-ils ? »', { dit: ['Dans la forêt de la Baleine, à l\'est. La caisse a une croix verte. ... Voilà un bol. Il est vide. Rapportez-moi de quoi le remplir.'], puis: [{ fait: 'miyagi_vu' }] })] }],
-    tristan: [{ si: ['gueris'], dit: ['Ils ont TOUS fini leur bol ! Et le duc a demandé une glace ! ... Vous voulez une glace ? J\'ai pistache, et noisette. Ne me jugez pas.'] }, { dit: ['Je compte leurs respirations. Si j\'arrête de compter, j\'ai peur qu\'ils arrêtent aussi. Quatre cent douze. Quatre cent treize...'] }],
-    duc_lit: [
-      { si: ['gueris'], dit: ['Je règne le jour. Un autre règne la nuit. Nous ne nous parlons pas. ... Il va bien ? Je demande pour l\'administration.', 'Et tout le monde vous le dit, alors je vous le redis : il n\'y a jamais eu de ninja, ici. Je suis duc. Je ne mens pas. (Il regarde le plafond en le disant.)'], choix: [MOITIE_CHIEN] },
-      { dit: [{ recit: 'Un très grand chien, couvert de bandages. C\'est le duc, le chef de l\'île. Même endormi, il répète la même phrase, sans fin : « Il n\'y a pas de ninja, ici. Il n\'y a pas de ninja, ici. »' }] }],
-    chaudron_soins: [{ dit: [{ si: ['!gueris'], texte: 'Le chaudron bout, mais il n\'y a que de l\'eau dedans. Miyagi le remue quand même. Il dit que ça rassure les malades.' }, { si: ['gueris'], texte: 'Il reste un fond de remède. Ça sent la menthe et la terre.' }] }],
-    // --- le coeur ------------------------------------------------------------------------------------------------------------------------------
-    raizo: [
-      { si: ['pierre'], dit: ['C\'est décidé ! Tous ensemble, contre Kaido ! ... Au fait, je suis toujours attaché. J\'avais demandé qu\'on m\'attache, pour ne pas aller me rendre à Jack. Quelqu\'un a la clef ?', { si: [AVANT], texte: 'Le jeune maître Momonosuke est parti tout seul, vers la tête de l\'éléphant, à l\'ouest de la ville. Il disait qu\'il entendait une voix. Allez le voir, je vous prie. Moi, je suis attaché.' }] },
-      { signe: '!', dit: ['Raizo, c\'est MOI ! J\'ENTENDAIS TOUT ! Cinq jours ! Ils disaient : « Il n\'y a pas de ninja, ici » ! Et moi, je criais que j\'étais LÀ ! Ils ont chanté, pour me couvrir !', 'Je leur dois mille fois la vie. ... Vous ne voulez pas que je fasse un truc de ninja ? D\'habitude, on me demande.', { choeur: 'zou_technique', combien: 1 }], choix: [oui('« UN TRUC DE NINJA ! »', { dit: ['Non. ... Bon. D\'accord. Un petit. (Un nuage, un « pof », et des feuilles qui tournent.) Voilà. Regardez derrière moi, maintenant. C\'est bien plus important.'], puis: [{ fait: 'pierre' }, { scene: 'zou_pierre' }, { gain: { ecus: 300, xp: 320 } }] }), oui('« Reposez-vous. »', { dit: ['Vous... vous êtes quelqu\'un de bien. Personne ne m\'avait jamais dit ça. ... Regardez derrière moi. On garde ça depuis huit cents ans.'], puis: [{ fait: 'pierre' }, { scene: 'zou_pierre' }, { gain: { ecus: 300, xp: 320 } }] })] }],
-    pierre_rouge: [{ si: ['pierre'], dit: ['Il y a quatre pierres rouges dans le monde. Ensemble, elles montrent le chemin de la dernière île. Voici la première. Big Mom en a une autre. Kaido aussi. Et la quatrième a disparu.'] }, { dit: ['Un bloc de pierre rouge, plus haut que toi, couvert de signes. Devant, un petit homme enchaîné tousse très fort, pour attirer ton attention.'] }],
-    baquet: [{ dit: ['Un baquet plein de mousse, avec un canard. Un écriteau : « Bain de notre invité. Eau changée deux fois par jour. » Drôle de prison.'] }],
-  };
-
-  return {
-    lieux: { mokomo, baleine, tete, infirmerie, coeur }, gens, scenes: { ...POISSONS.scenes, ...histoire },
-    acquis: ['corde', 'averse_passee', 'garde_calmee', 'miyagi_vu', 'remede_pris', 'gueris', 'chat_vu', 'invitation', 'cloche', 'espions_battus', 'pierre', 'voix'],
-    fete: { si: [APRES], genre: 'petales' }, embleme: { genre: 'chose', modele: 'patte_zou', x: 20, y: 5, l: 6, p: 3 },
-    chemins: [
-      { de: 'ile', a: 'mokomo', porte: { x: 23, y: 9, modele: 'porte_zou', invite: 'Monter dans la nacelle', serrure: [['corde', APRES]], ferme: 'Un grand panier, au bout d\'une corde qui se perd dans le ciel. Il est coincé. Quelqu\'un, au ponton, te fait de grands signes : il a l\'air de savoir comment ça marche.' }, sortie: { x: 20, y: 39, sens: 'sud', l: 5 } },
-      { de: 'mokomo', a: 'baleine', porte: { x: 41, y: 12, modele: 'porte_zou', teinte: 2, invite: 'Entrer dans la forêt de la Baleine', serrure: [['miyagi_vu', APRES]], ferme: 'Une porte de racines. Deux gardes, un œil ouvert pour deux. « Le médecin d\'abord », dit l\'un. Il montre la grande cabane, à l\'ouest. « S\'il vous plaît », dit l\'autre.' }, sortie: { x: 20, y: 29, sens: 'sud', l: 5 } },
-      { de: 'mokomo', a: 'tete', porte: { x: 4, y: 16, modele: 'porte_zou', teinte: 1, invite: 'Marcher vers la tête', serrure: [['pierre', APRES]], ferme: 'Une barrière de rondins, avec deux gros yeux peints. Derrière, un long chemin gris qui monte et qui respire. Un garde secoue la tête : « La tête, c\'est sacré. Demandez à quelqu\'un de l\'arbre. »' }, sortie: { x: 19, y: 29, sens: 'sud', l: 5 } }],
-    choses: [{ cle: 'shachi', genre: 'pnj', x: 25, y: 22, sens: -1, si: ['!corde'], gens: 'shachi' }, { cle: 'pedro_quai', genre: 'pnj', x: 25, y: 24, sens: -1, si: [APRES, '!depart'], gens: 'pedro_quai' }],
-    histoire: {
-      nom: 'Le secret de Mokomo', bilan: 'Tout un peuple a menti pour sauver un ami. Il cachait aussi une pierre rouge. Il en faut quatre pour trouver la dernière île, celle du trésor de Roger.', etapes: [
-        { fin: ['corde'], texte: 'Au pied de la patte, quelqu\'un te fait de grands signes.', ou: 'shachi' }, { fin: ['averse_passee'], texte: 'L\'éléphant va s\'arroser le dos ! Remonte la chaussée, et mets-toi à l\'abri sous la grande feuille.', ou: 'auvent' }, { fin: ['garde_calmee'], texte: 'Quelque chose bouge dans les arbres de Mokomo, la ville des minks.', ou: [['!chef:carrot', 'garde_autre'], ['!chef:wanda', 'garde_autre'], ['garde_calmee', 'garde_mokomo']] },
-        { fin: ['miyagi_vu'], texte: 'Les minks sont malades. Leur médecin est dans la grande cabane, à l\'ouest de Mokomo.', ou: 'miyagi' }, { fin: ['remede_pris'], texte: 'Reprends la caisse du remède aux hommes de Jack, dans la forêt de la Baleine.', ou: 'trainards' }, { fin: ['gueris'], texte: 'Rapporte la caisse au médecin. Vite.', ou: 'miyagi' }, { fin: ['chat_vu'], texte: 'Maître Chat, le chef de la nuit, veut te voir dans la forêt de la Baleine.', ou: 'chat_camp' },
-        { fin: ['invitation'], texte: 'Ce soir, on fait la fête sur la place de Mokomo. Tout le monde t\'attend.', ou: 'table_fete' }, { fin: ['cloche'], texte: 'La cloche de Mokomo sonne. Elle ne sonne jamais. Va voir.', ou: 'clocher' }, { fin: [['espions_battus', 'pierre']], texte: 'Deux hommes de Jack se cachaient encore. Ils ont entendu le nom de Raizo. Rattrape-les devant l\'arbre-baleine.', ou: 'espions' }, { fin: ['pierre'], texte: 'Va voir Raizo, le ninja, au cœur de l\'arbre-baleine.', ou: 'raizo' }, { fin: ['voix'], texte: 'Momonosuke entend une voix. Il est parti seul vers la tête de l\'éléphant.', ou: 'momo_tete' },
-        { fin: [APRES], texte: 'Jack est revenu tuer l\'éléphant. Arrête-le.', ou: 'G1' }, { fin: ['depart'], texte: 'Pars chercher Sanji. Au ponton, quelqu\'un veut venir avec toi.', ou: 'pedro_quai' }],
-    },
-    quetes: [
-      { cle: 'photo', nom: 'Les deux moitiés', si: ['photo_cherchee'], etapes: [{ fin: ['moitie_chien', 'moitie_chat'], texte: 'Une moitié chez le duc, l\'autre chez Maître Chat. Demande à chacun.', ou: [[['moitie_chien', 'cloche', 'ile:plateau'], 'duc_lit'], ['moitie_chien', 'duc_place'], [['moitie_chat', 'cloche', 'ile:plateau'], 'chat_camp'], ['moitie_chat', 'chat_place']] }, { fin: ['photo_rendue'], texte: 'Rapporte les deux moitiés à Pompon, à Mokomo.', ou: 'pompon' }], bilan: 'La photo est recollée, avec du miel. Le duc et Maître Chat se reparlent.' },
-      { cle: 'poissons', nom: 'Il pleut des sardines', si: ['friture'], etapes: [{ fin: POISSONS.faits, texte: 'Trois poissons tombés du ciel : deux à Mokomo, un dans la forêt. {n} sur 3.', ou: [[POISSONS.faits[0], 'poisson_1'], [POISSONS.faits[1], 'poisson_2'], [POISSONS.faits[2], 'poisson_3']] }, { fin: ['poissons_rendus'], texte: 'Rapporte la pêche à Noisette, à Mokomo.', ou: 'noisette' }], bilan: 'Une bonne soupe pour trente malades.' }],
-  };
-})(typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
-if (typeof module !== 'undefined') module.exports = BOURG_PLATEAU;
-
-;
 // Whole Cake : la foret de la Seduction, Sweet City et son chateau, le toit de la noce, le monde des miroirs. La chambre de Big Mom et la cuisine du cafe.
 // Pudding, Cracker, Sanji, Reiju, Jinbe, Bege, Chiffon, Mont-d'Or, Perospero, Brulee, Pedro, Smoothie, Amande, Tamago, Katakuri et Big Mom viennent du manga ; les paroles, Biscotte, Petit-Beurre et les petites quetes sont de nous.
 var BOURG_FONDERIE = (function (PLUME, PRIME) {
@@ -2164,7 +1956,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Loguetown', x: 30, y: 4, modele: 'porte_logue', invite: 'Entrer dans la grande ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     rivage: 'Le port', portes: {
       place: { nom: 'L\'Échafaud', vue: 'echafaud', bord: ['ouest', 44, 0, { creuse: 2 }] },
       digue: { nom: 'Vieux quai', vue: 'mer', bord: ['est', 44, 0, { creuse: 2 }], ferme: 'La route du vieux quai, là où le Merry est caché. Pas encore. Il te reste quelque chose à voir à l\'échafaud, et tu le sais.' },
@@ -2211,7 +2003,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
     ],
     choses: [chose('plan_ville', 'panneau', 31, 41, 'Lire le plan de la ville'), chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
-    meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
+    meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 43, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 40, y: 47, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
       ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|guirlande 17 23 8 1 1|guirlande 47 23 8 1 0|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
         'stand 8 24 3 2 4|stand 12 24 3 2 2|stand 18 24 3 2 0|stand 22 24 3 2 6|stand 47 24 3 2 9|stand 51 24 3 2 7|stand 57 24 3 2 4|stand 61 24 3 2 3',
         'stand 8 30 3 2 5|stand 12 30 3 2 0|stand 18 30 3 2 2|stand 22 30 3 2 4|stand 47 30 3 2 6|stand 51 30 3 2 0|stand 57 30 3 2 8|stand 61 30 3 2 2',
@@ -2246,7 +2038,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 33, y: 10, modele: 'passeur', cap: 'est', par: 'En bateau', invite: 'Prendre le bateau pour la ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     rivage: 'Le port', portes: {
       erumalu: { nom: 'Erumalu', vue: 'ruines', bord: ['ouest', 26, 2, { long: 5, creuse: 9 }], ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
       yuba: { nom: 'Yuba', vue: 'dunes', bord: ['est', 26, 2, { long: 5, creuse: 9 }], ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },
@@ -2334,7 +2126,7 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'porte_eaux', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     rivage: 'Le port', portes: {
       cap: { nom: 'Le cap', vue: 'mer', bord: ['ouest', 26, 2, { long: 5, creuse: 8 }] },
       dock: { nom: 'Chantier n°1', vue: 'grues', bord: ['est', 37, 0, { long: 5, creuse: 2 }] },
@@ -2419,7 +2211,7 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 21, y: 4, modele: 'porte_bulles', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
     portes: {
       bosquet13: { nom: 'Bosquet 13', vue: 'mangrove', bord: ['ouest', 30, 0, { pont: true }] },
       parc: { nom: 'Sabaody Park', vue: 'roue', bord: ['est', 30, 0, { pont: true }], ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },
@@ -7235,7 +7027,7 @@ var FOUDRES = (function () {
 if (typeof module !== 'undefined') module.exports = FOUDRES;
 
 ;
-// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a sa signature (un tourbillon, une fontaine, une bulle geante, un tournesol...), ce qui vole, et son sol.
+// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui.
 // Memes mesures que l'aura d'Ombre (aura_ombre.js), qui les range en planches et les montre dans les deux rendus. Tout boucle : l'image 0 suit la derniere. Rien ici ne change un combat.
 var AURAS_VILLES = (function () {
   'use strict';
@@ -7262,13 +7054,13 @@ var AURAS_VILLES = (function () {
   function rubans(q, l, phase, devant, epais = 5) {
     l.forEach(([haut, rayon, depart, sens = 1, monte = 9]) => { for (let k = 130; k >= 0; k--) { const s = k / 130, t = TOUR * (phase + depart) * sens - s * 4.4 * sens; if ((Math.sin(t) > 0) !== devant) continue; const e = Math.max(1, Math.round(epais * (1 - s) ** 0.8 * Math.min(1, s * 14 + 0.3))), x = q.CX + Math.cos(t) * rayon, y = q.PIEDS - haut + Math.sin(t) * rayon * 0.25 - s * monte; for (let j = 0; j < e; j++) if (s < 0.7 || tramer(Math.round(x), j, (1 - s) * 3)) q.point(x, y + j - e / 2, j === 0 ? 1 : j < e - 1 ? 2 : 3); } });
   }
-  /** Ce qui vole : une helice qui se referme en une boucle. a : { grilles, n, chute, orbite, droit, rayon }. */
+  /** Ce qui vole : une helice qui se referme en une boucle. Devant son visage, ce n'est plus qu'un point. a : { grilles, n, chute, orbite, droit, rayon }. */
   function voler(q, a, phase, devant) {
     const groupes = Math.max(1, Math.round(a.n / VIES));
     for (let k = 0; k < groupes; k++) for (let v = 0; v < VIES; v++) {
       const age = ((v + phase) / VIES + hasard(k, 4)) % 1, t = TOUR * (age + hasard(k, 1)), h = a.orbite ? 18 + 74 * (k + 0.5) / groupes + Math.sin(TOUR * age * 2 + k) * 5 : (a.chute ? 1 - age : age) * 106, rayon = (a.rayon || 30) + 14 * hasard(k, 2);
       if ((Math.sin(t) > 0) !== devant) continue; const bout = a.orbite ? 1 : Math.min(1, age * 9, (1 - age) * 9); if (bout < 0.3) continue;
-      const g = a.grilles[k % a.grilles.length], face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; q.tampon(bout < 0.7 ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6);
+      const g = a.grilles[k % a.grilles.length], face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; const visage = devant && h > 52 && Math.abs(Math.cos(t) * rayon) < 20; q.tampon(bout < 0.7 || visage ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6);
     }
   }
 
@@ -7277,36 +7069,20 @@ var AURAS_VILLES = (function () {
   const TROMBE = [[4, 22, 0], [34, 31, 0.5], [84, 38, 0.2]];
   /** Un tourbillon de sable, bas, plus large en haut. Devant lui, seulement a ses pieds. */
   function colonne(q, phase, devant) {
-    for (let h = 0; h < (devant ? 16 : 54); h++) { const r = 24 + h * 0.2; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 17 : 56)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
+    for (let h = 0; h < (devant ? 14 : 34); h++) { const r = 24 + h * 0.2; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 15 : 36)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
   }
   /** Des jets d'eau en couronne, a mi-corps, qui retombent. */
   function fontaine(q, phase, devant) {
     for (let k = 0; k < 7; k++) { const t = TOUR * (k + 0.5) / 7; if ((Math.sin(t) > 0) !== devant) continue; const haut = devant ? 20 : 48 + 8 * Math.sin(k * 2.4); for (let i = 0; i <= 70; i++) { const s = i / 70, plein = (s * 3 - phase * 2 + k * 0.37 + 8) % 1; if (plein > 0.72) continue; const x = q.CX + Math.cos(t) * (15 + 34 * s), y = q.PIEDS - 4 * haut * s * (1 - s) * (1.1 - s * 0.3) + Math.sin(t) * 9, e = 2; for (let j = 0; j < e; j++) q.point(x + j, y, j === 0 ? 1 : plein > 0.5 ? 3 : 2, 215); } }
   }
-  /** Une bulle geante, qui respire. Derriere : sa buee ; devant : son bord et ses reflets. */
-  function grandeBulle(q, phase, devant) {
-    const onde = Math.sin(TOUR * phase), rx = 41 + onde, ry = 50 - onde; for (let dy = -57; dy <= 57; dy++) for (let dx = -49; dx <= 49; dx++) { const d = Math.hypot(dx / rx, dy / ry), t = Math.atan2(dy, dx), x = q.CX + dx, y = q.PIEDS - 46 + dy; if (d > 1) continue; if (!devant) { if (tramer(x, y, 0.3 * d ** 8)) q.point(x, y, 2, 110); continue; } if (d > 0.965) q.point(x, y, Math.sin(3 * t + TOUR * phase) > 0.3 ? 3 : 1, 150); else if (d > 0.86 && d < 0.92 && (Math.abs(t + 2.3) < 0.42 || Math.abs(t + 1.62) < 0.08 || Math.abs(t - 0.75) < 0.22)) q.point(x, y, 1, 200); }
-  }
   /** De l'eau qui tourne, basse, ou nagent les poissons. */
   function remous(q, phase, devant) { rubans(q, [[8, 44, 0, 1, 3], [15, 40, 0.5, 1, 3]], phase, devant, 2); }
-  /** Une couronne de petales de tournesol, qui tourne derriere lui : le coeur reste vide. */
-  function tournesol(q, phase, devant) { if (!devant) q.disque(51, (dx, dy, d, t) => { const p = Math.abs(((t / TOUR * 16 + phase) % 1 + 1) % 1 - 0.5) * 2, r = 46 - 8 * p ** 2; return d < 38 || d > r ? null : [d > r - 2 || p > 0.86 ? 3 : d > 42 ? 1 : 2, 165]; }); }
-  /** Un ruban de sucre d'orge qui fait le tour derriere lui, et un peu de barbe a papa a ses pieds. */
+  /** Un peu de barbe a papa a ses pieds. */
   function confiserie(q, phase, devant) {
-    if (!devant) q.disque(44, (dx, dy, d, t) => { if (d > 44 || d < 40.8) return null; const s = spirale(d, t, phase, 12, 26); return [s < 0.34 ? 1 : s < 0.67 ? 2 : 5, 165]; });
     for (let k = 0; k < 6; k++) { const t = TOUR * k / 6 + 0.2; if ((Math.sin(t) > 0) !== devant) continue; const r = 3.5 + 1.5 * hasard(k, 8) + Math.sin(TOUR * phase + k) * 0.6, cx = q.CX + Math.cos(t) * 34, cy = q.PIEDS - 4 + Math.sin(t) * 8; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y * 1.15); if (d <= r) q.point(cx + x, cy + y, d > r - 1.4 ? 2 : y < -r * 0.25 && x < r * 0.3 ? 4 : 1, 215); } }
   }
-  const BRANCHE = Array.from({ length: 60 }, (_, k) => { const s = k / 59, t = 2.75 + s * 2.25; return [Math.cos(t) * 45, Math.sin(t) * 50 + 4 * Math.sin(s * 9), Math.max(2, Math.round(4 * (1 - s)))]; });
-  /** Une branche en fleurs, fine, qui fait le tour derriere lui et se balance. Discrete : en combat, on doit voir ses voisins et les cases. */
-  function branche(q, phase, devant) {
-    if (devant) return; const vent = Math.sin(TOUR * phase), place = ([dx, dy], k) => [q.CX + dx + vent * 2.4 * k / 59, q.PIEDS - MILIEU + dy + vent * 1.4 * k / 59];
-    BRANCHE.forEach((b, k) => { const [x, y] = place(b, k); for (let i = 0; i < b[2]; i++) for (let j = 0; j < 2; j++) q.point(x + i, y + j, i === 0 ? 5 : 4); }); BRANCHE.forEach((b, k) => { if (k < 14 || k % 5) return; const [x, y] = place(b, k); q.tampon(CERISE, x, y - 3); if (k % 2) q.tampon(CERISE, x + 4, y + 3); else q.tampon(PETITE_FLEUR, x - 5, y + 4); });
-  }
-  /** Un fin cercle de lettres, derriere lui. */
-  function cercle(q, phase, devant) {
-    if (devant) return; q.disque(47, (dx, dy, d) => (Math.abs(d - 45.5) < 0.9 ? [2, 150] : null));
-    for (let k = 0; k < 6; k++) { const t = TOUR * (k + phase * 2) / 6; q.tampon(RUNES[k % RUNES.length], q.CX + Math.cos(t) * 38, q.PIEDS - MILIEU + Math.sin(t) * 38); }
-  }
+  /** Rien de plus que ce qui vole : aucune grande forme derriere lui, en combat elle cachait les voisins (demande du joueur). */
+  const rien = () => {};
 
   // --- les sols, vus de dessus : un trait fin, et la case se voit au travers. (d, t, phase) : [couleur, opacite] ou rien --------------------------------------------------------
   const TRAIT = 190, VOILE = 46, bord = (d, r, e, c, f) => (d > r ? null : d > r - e ? [c, TRAIT] : f());
@@ -7324,15 +7100,15 @@ var AURAS_VILLES = (function () {
 
   /** tons : les couleurs, dans l'ordre des dessins ; signe : la signature ; vol : ce qui vole ; bat : entre quelles couleurs bat son contour, en 3D. */
   const LISTE = {
-    '#5fe0b4': { cle: 'vent', tons: ['#f4fff8', '#a0f4d4', '#40b894', '#2c8450', '#74c868'], signe: (q, p, d) => rubans(q, TROMBE, p, d, 3), vol: { grilles: [FEUILLE, PETITE, FEUILLE], n: 9, rayon: 28 }, bat: ['#4cc49c', '#c8fce8'] },
-    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: (q, p, d) => { colonne(q, p, d); rubans(q, [[10, 42, 0]], p, d, 3); }, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 12, rayon: 28 }, bat: ['#c08c38', '#f8dc90'] },
-    '#58b8f0': { cle: 'embruns', tons: ['#ffffff', '#98dcfc', '#3c90dc'], signe: fontaine, vol: { grilles: [GOUTTE, PERLE], n: 6, chute: true, rayon: 28 }, bat: ['#3c94dc', '#c4ecff'] },
-    '#c4f0e8': { cle: 'bulles', tons: ['#ffffff', '#b4f0f0', '#f4b8e4'], signe: grandeBulle, vol: { grilles: [BULLE, PETITE, PETITE], n: 9, droit: true, rayon: 28 }, bat: ['#8cc8f0', '#e4fffc'] },
-    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], eau: ['#f0ffff', '#8cdcf4', '#4ca8dc'], signe: remous, vol: { grilles: [POISSON, TETARD, POISSON], n: 9, orbite: true, rayon: 28 }, bat: ['#54a8d8', '#ffb8a0'] },
-    '#ffd034': { cle: 'tournesols', tons: ['#fff08c', '#ffc81c', '#e08c14', '#6c3c1c', '#94582c'], signe: tournesol, vol: { grilles: [PETALE, FLEUR, PETALE], n: 6, chute: true, rayon: 28 }, bat: ['#e89c14', '#fff0a0'] },
-    '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 6, chute: true, rayon: 28 }, bat: ['#ff8cbc', '#fff4f8'] },
-    '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: branche, vol: { grilles: [PETIT_PETALE, PETALE, PETIT_PETALE], n: 9, chute: true, rayon: 30 }, bat: ['#e8749c', '#ffe4ee'] },
-    '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: cercle, vol: { grilles: [...RUNES, GRAIN], n: 6, droit: true, rayon: 28 }, bat: ['#e06c1c', '#ffe08c'] },
+    '#5fe0b4': { cle: 'vent', tons: ['#f4fff8', '#a0f4d4', '#40b894', '#2c8450', '#74c868'], signe: (q, p, d) => rubans(q, TROMBE, p, d, 3), vol: { grilles: [FEUILLE, FEUILLE, PETITE], n: 12, rayon: 32 }, bat: ['#4cc49c', '#c8fce8'] },
+    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: (q, p, d) => { colonne(q, p, d); rubans(q, [[10, 42, 0]], p, d, 3); }, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 24, rayon: 34 }, bat: ['#c08c38', '#f8dc90'] },
+    '#58b8f0': { cle: 'embruns', tons: ['#ffffff', '#98dcfc', '#3c90dc'], signe: fontaine, vol: { grilles: [GOUTTE, PERLE], n: 12, chute: true, rayon: 34 }, bat: ['#3c94dc', '#c4ecff'] },
+    '#c4f0e8': { cle: 'bulles', tons: ['#ffffff', '#b4f0f0', '#f4b8e4'], signe: rien, vol: { grilles: [BULLE, PETITE, BULLE, PETITE], n: 15, droit: true, rayon: 34 }, bat: ['#8cc8f0', '#e4fffc'] },
+    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], eau: ['#f0ffff', '#8cdcf4', '#4ca8dc'], signe: remous, vol: { grilles: [POISSON, TETARD, POISSON], n: 15, orbite: true, rayon: 32 }, bat: ['#54a8d8', '#ffb8a0'] },
+    '#ffd034': { cle: 'tournesols', tons: ['#fff08c', '#ffc81c', '#e08c14', '#6c3c1c', '#94582c'], signe: rien, vol: { grilles: [FLEUR, PETALE, PETALE], n: 15, chute: true, rayon: 34 }, bat: ['#e89c14', '#fff0a0'] },
+    '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 12, chute: true, rayon: 34 }, bat: ['#ff8cbc', '#fff4f8'] },
+    '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: rien, vol: { grilles: [CERISE, PETALE, PETIT_PETALE, PETITE_FLEUR, PETALE], n: 15, chute: true, rayon: 32 }, bat: ['#e8749c', '#ffe4ee'] },
+    '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: rien, vol: { grilles: [...RUNES, GRAIN], n: 15, droit: true, rayon: 34 }, bat: ['#e06c1c', '#ffe08c'] },
   };
 
   /** Peint une image de la planche. rang : 0 derriere lui, 1 devant, 2 au sol. o : les mesures de l'aura d'Ombre. */

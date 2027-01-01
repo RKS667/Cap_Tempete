@@ -163,12 +163,12 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const close = (p, o) => !o.vers || Boolean(o.serrure && !RECIT.vrai(p, p.escale.ile, o.serrure));
   /** Ce qu'on lit sur une porte close, ou rien si elle s'ouvre. ferme : un texte, ou une liste de { si, texte } dont le premier vrai l'emporte. */
   function motFerme(p, o) { if (!close(p, o)) return ''; const l = [].concat(o.ferme || []).map((x) => (typeof x === 'string' ? { texte: x } : x)), q = l.find((x) => RECIT.vrai(p, p.escale.ile, x.si)); return q ? q.texte : 'Fermé.'; }
-  /** Les portes du dehors, d'ici, pour leur banniere : { cle, nom, vue, mot, ferme, x, y, sens, haut }. Une rue de trois cases n'en fait qu'une, en son milieu. */
+  /** Les portes du dehors, d'ici, pour leur banniere : { cle, nom, vue, mot, ferme, x, y, sens, haut }. Une rue de trois cases n'en fait qu'une, en son milieu. Une porte peut dire par ou elle part (cap) et comment (par) : un bateau. */
   const HAUT_PORTE = { bord: 3.5, porte: 3.1, sortie: 1.5 }, VERS = { ouest: 'Vers l\'ouest de l\'île', est: 'Vers l\'est de l\'île' };
   function annonces(p) {
     const c = CONTREES.lire(p.escale.ile), ou = zoneDe(p); if (!c || seule(c) || c.zones[ou].interieur) return [];
     const l = ici(p).objets.filter((o) => o.vers && o.vers.zone && o.vers.zone !== ou && !c.zones[o.vers.zone].interieur && visible(p, o)), cles = [...new Set(l.map((o) => o.chemin || o.cle))], milieu = (v) => (Math.min(...v) + Math.max(...v)) / 2;
-    return cles.map((cle) => { const g = l.filter((o) => (o.chemin || o.cle) === cle), [o] = g, z = c.zones[o.vers.zone], f = z.affiche || {}, auBord = Boolean(o.sens) && o.cle.startsWith('entree_'); return { cle, nom: f.nom || z.nom, vue: f.vue || null, mot: f.mot || (auBord && VERS[o.sens]) || '', ferme: close(p, o), x: milieu(g.map((q) => q.x)), y: milieu(g.map((q) => q.y)), sens: o.sens || 'nord', haut: HAUT_PORTE[auBord ? 'bord' : o.genre === 'porte' ? 'porte' : 'sortie'] }; });
+    return cles.map((cle) => { const g = l.filter((o) => (o.chemin || o.cle) === cle), [o] = g, z = c.zones[o.vers.zone], f = z.affiche || {}, auBord = Boolean(o.sens) && o.cle.startsWith('entree_'); return { cle, nom: f.nom || z.nom, vue: f.vue || null, mot: f.mot || o.par || (auBord && VERS[o.sens]) || '', ferme: close(p, o), x: milieu(g.map((q) => q.x)), y: milieu(g.map((q) => q.y)), sens: o.sens || o.cap || 'nord', haut: HAUT_PORTE[auBord ? 'bord' : o.genre === 'porte' ? 'porte' : 'sortie'] }; });
   }
   const issues = (p, zone) => lire(p.escale.ile, zone).objets.filter((o) => o.vers && present(p, o) && !close(p, o));
   /** Porte ou passage a prendre, dans la zone ou l'on est, pour aller vers `but`. null si l'on y est deja. */

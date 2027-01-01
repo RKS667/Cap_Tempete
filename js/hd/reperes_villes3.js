@@ -10,6 +10,11 @@ var REPERES_VILLES3 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
   const ronde = (n, r, f, de = -Math.PI, a = Math.PI) => serie(n, (i) => { const u = n === 1 ? 0 : de + (a - de) * i / (a - de >= TOUR - 0.01 ? n : n - 1), g = groupe(f(i)); g.position.set(Math.sin(u) * r, 0, Math.cos(u) * r); g.rotation.y = u; return g; });
 
   // --- Water Seven ----------------------------------------------------------------------------------------------------
+  /** La porte de la ville haute, au pied de la fontaine : deux colonnes qui debordent, et un linteau de pierre bleue. */
+  function porte_eaux() {
+    const colonne = (s) => groupe(rond(0.4, 0.46, 0.16, ombre(), 0, 0, 0, 18), rond(0.2, 0.25, 2, pale(), 0, 0.16, 0, 16), rond(0.25, 0.25, 0.12, bleu(), 0, 1.1, 0, 16), rond(0.46, 0.24, 0.3, pale(), 0, 2.1, 0, 20), poser(EAUX3D.bassin(0.42), 0, 2.42, 0), ...[-0.5, 0.1, 0.7].map((z) => EAUX3D.filet([s * 0.4, 2.4, z * 0.3], [s * 0.72, 0.1, z * 0.5], 0.14, 0.045)), rond(0.56, 0.56, 0.05, ombre(), s * 0.6, 0, 0.05, 18), poser(EAUX3D.bassin(0.5), s * 0.6, 0.07, 0.05));
+    return groupe(poser(colonne(-1), -1.3, 0, 0), poser(colonne(1), 1.3, 0, 0), bloc(2.3, 0.3, 0.44, pale(), 0, 2.06), bloc(2.5, 0.1, 0.54, ombre(), 0, 2.36), ...ligne(5, 1.9, (x) => bloc(0.2, 0.2, 0.05, bleu(), x, 2.11, 0.23)));
+  }
   /** Une vasque : son pied, sa coupe, son collier de panneaux, et l'eau qui en deborde. y : son bord ; bas : ou l'eau retombe, et a quel rayon. */
   function vasque(r, y, pied, [rb, yb], n) {
     return groupe(tour('piedvasque' + r, [[pied * 1.5, 0], [pied, 0.24], [pied * 0.62, 0.8], [pied * 0.7, 1.3], [r * 0.6, 1.75], [r * 0.96, 2.1]], ombre(), 24).translateY(y - 2.5), rond(r, r * 0.98, 0.46, pale(), 0, y - 0.42, 0, 28), rond(r * 1.05, r * 1.05, 0.1, ombre(), 0, y - 0.02, 0, 28), poser(EAUX3D.bassin(r * 0.98), 0, y + 0.09, 0), ...ronde(10, r * 1.0, () => bloc(r * 0.34, 0.28, 0.05, bleu(), 0, y - 0.35, 0)),
@@ -52,6 +57,12 @@ var REPERES_VILLES3 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
     return groupe(bloc(15.4, 3, 2.8, m), bloc(15.6, 0.24, 3, p), bloc(15.7, 0.2, 3.1, p, 0, 3), poser(M.balustrade(15.4, p, 0.5), 0, 3.2, 1.4), ...[-6.5, -4.6, 4.6, 6.5].map((x, i) => vitrine(x, i)), poser(corpsDe({ sorte: 'ambrelune_ville', l: 6.4, p: 3.2, taille: 3, ton: 0, porte: 3 }), 0, 0, 0.1), bloc(6.8, 0.22, 3.5, p, 0, hauteurDe(3), 0.1), tourelle(-7.4, 0.86, 4, 1), tourelle(7.4, 0.86, 4, 3), tourelle(-3.4, 0.8, 5.2, 2), tourelle(3.4, 0.8, 5.2, 2), rond(1.5, 1.6, 0.8, m, 0, hauteurDe(3) + 0.2, 0, 22), ...ronde(5, 1.56, () => bloc(0.28, 0.46, 0.05, couleur('#4c5c8c'), 0, hauteurDe(3) + 0.38, 0), -1.1, 1.1), poser(bulbe('30', 1.6, 2.9, 0, 1), 0, hauteurDe(3) + 1, 0),
       poser(M.ecriteau('galerie30', 1.5, 1.3, (c) => { c.fillStyle = '#a8741c'; c.fillRect(0, 0, 60, 52); c.fillStyle = '#fff8e4'; c.fillRect(3, 3, 54, 46); c.fillStyle = '#c03c68'; c.font = 'bold 40px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('30', 30, 28); }), 0, 2.05, 1.82), bulle(0.5, -5.6, 4.6, 0.8), bulle(0.36, 5.4, 5.2, 0.9), bulle(0.28, 1.9, 7.4, 0.8), bulle(0.42, -2.1, 8.4, 0.6));
   }
+  /** La porte du quartier des boutiques, au bout du sentier : deux racines de mangrove qui se croisent, de la mousse, et des bulles qui montent. */
+  function porte_bulles() {
+    const racine = surface('planche', ['#4c3a2c', '#745a42', '#9c7c5c', '#c8a884'], 672), mousse = couleur('#5c9a5c'), jambe = (s) => tube('portebulle' + s, [[s * 1.5, -0.3, 0.2], [s * 1.34, 0.7, 0.08], [s * 1.12, 1.6, 0], [s * 0.5, 2.5, -0.04 * s], [-s * 0.4, 2.86, -0.1 * s], [-s * 0.9, 2.7, -0.1 * s]], [0.3, 0.24, 0.2, 0.17, 0.12, 0.05], racine, 9), pied = (s) => tube('piedbulle' + s, [[s * 1.3, 0.9, 0.1], [s * 1.66, 0.5, 0.3], [s * 1.94, -0.2, 0.44]], [0.13, 0.12, 0.09], racine, 7);
+    const montent = serie(6, (i) => bulle(0.13 + (i % 3) * 0.06, 0, 0, 0)), g = groupe(jambe(-1), jambe(1), pied(-1), pied(1), ...[[-1.28, 1.16], [1.2, 1.44], [0.66, 2.48], [-0.5, 2.62]].map(([x, y]) => poser(boule(0.15, mousse), x, y, 0.12)), bulle(0.3, -1.1, 2.7, 0.2), bulle(0.22, 1.3, 2.5, 0.24), bulle(0.16, 0.1, 3.14, 0.1), ...montent);
+    return M.vivre(g, (t) => montent.forEach((b, i) => { const u = (t * 0.12 + i * 0.29) % 1; b.position.set((i % 2 ? 1 : -1) * (1.2 + (i % 3) * 0.2) + Math.sin(t + i * 2) * 0.1, u * 3.6, 0.3); b.scale.setScalar(Math.min(1, u * 8) * (u > 0.92 ? (1 - u) / 0.08 : 1) + 0.001); }));
+  }
   /** Le Yarukiman, la mangrove geante : un tronc raye grand comme une tour, des racines en arches, une cime. teinte : son numero. Sept cases sur quatre. */
   function yarukiman({ teinte = 30 } = {}) {
     const ecorce = surface('rayures', ['#5c4634', '#a88c68', '#caa980', '#e8d4b0'], 671), racine = surface('planche', ['#4c3a2c', '#745a42', '#9c7c5c', '#c8a884'], 672), g = teinte % 7, h = 8.4;
@@ -64,5 +75,5 @@ var REPERES_VILLES3 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
     return M.vivre(g, (t) => { l.forEach((b, i) => { const u = (t * 0.09 + i * 0.27 + teinte * 0.13) % 1; b.position.set(Math.sin(t * 0.8 + i * 2 + teinte) * 0.24 + (i - 1.5) * 0.3, u * 6.4, Math.cos(i * 3 + teinte) * 0.3); b.scale.setScalar(Math.min(1, u * 8) * (u > 0.94 ? (1 - u) / 0.06 : 1) + 0.001); }); });
   }
 
-  return { fontaine_geante, chute_serre, porte_quai, yagara, galerie_sabaody, yarukiman, bulles_ville };
+  return { porte_eaux, porte_bulles, fontaine_geante, chute_serre, porte_quai, yagara, galerie_sabaody, yarukiman, bulles_ville };
 })(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, RUES3D, DECOUPE3D);

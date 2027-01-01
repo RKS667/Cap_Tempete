@@ -33,7 +33,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
       ...rangee('port_o', '4.2*', { sorte: S, autre: D, x: 1, y: 36, tons: TONS, loin: true, decale: 2 }), ...rangee('port_e', '4.2*', { sorte: S, autre: D, x: 67, y: 36, tons: TONS, loin: true, decale: 4 }),
     ],
     choses: [chose('plan_ville', 'panneau', 31, 41, 'Lire le plan de la ville'), chose('palais_parfums', 'palais_nanohana', 27, 4, 'Regarder le palais des parfums', { l: 18, p: 4, fige: true, acces: { dx: 9, dy: 4 } })],
-    meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
+    meubles: [{ meuble: 'minaret_nanohana', x: 23, y: 5, l: 2, p: 2, teinte: 0 }, { meuble: 'minaret_nanohana', x: 47, y: 5, l: 2, p: 2, teinte: 1 }, { meuble: 'boutre', x: 7, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 16, y: 44, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 26, y: 43, l: 5, p: 2, teinte: 2 }, { meuble: 'boutre', x: 41, y: 43, l: 5, p: 2, teinte: 0 }, { meuble: 'boutre', x: 40, y: 47, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 50, y: 43, l: 5, p: 2, teinte: 1 }, { meuble: 'boutre', x: 60, y: 44, l: 5, p: 2, teinte: 2 },
       ...garnir('sable', 'bassin_rue 33 25 6 4 0|velum 8 23 7 3 0|guirlande 17 23 8 1 1|guirlande 47 23 8 1 0|velum 57 23 7 3 3|velum 8 29 7 3 2|velum 18 29 7 3 3|velum 47 29 7 3 0|velum 57 29 7 3 1',
         'stand 8 24 3 2 4|stand 12 24 3 2 2|stand 18 24 3 2 0|stand 22 24 3 2 6|stand 47 24 3 2 9|stand 51 24 3 2 7|stand 57 24 3 2 4|stand 61 24 3 2 3',
         'stand 8 30 3 2 5|stand 12 30 3 2 0|stand 18 30 3 2 2|stand 22 30 3 2 4|stand 47 30 3 2 6|stand 51 30 3 2 0|stand 57 30 3 2 8|stand 61 30 3 2 2',
@@ -68,7 +68,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 17, y: 6, modele: 'portique', sorte: 'fanions', invite: 'Entrer dans le grand bazar' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Nanohana', x: 33, y: 10, modele: 'passeur', cap: 'est', par: 'En bateau', invite: 'Prendre le bateau pour la ville' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     rivage: 'Le port', portes: {
       erumalu: { nom: 'Erumalu', vue: 'ruines', bord: ['ouest', 26, 2, { long: 5, creuse: 9 }], ferme: 'Les caravanes d\'Erumalu. « On ne part pas le ventre vide, ni avec la Marine derrière soi. » Le chamelier ne discute pas.' },
       yuba: { nom: 'Yuba', vue: 'dunes', bord: ['est', 26, 2, { long: 5, creuse: 9 }], ferme: 'La piste de Yuba. Une journée de désert. « Va d\'abord voir ce qui est arrivé à Erumalu, dit le chamelier. Tu comprendras pourquoi on a soif. »' },

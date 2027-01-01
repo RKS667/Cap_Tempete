@@ -69,7 +69,7 @@ var CITE_AMBRELUNE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 25, y: 7, modele: 'portique', sorte: 'fanions', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Sabaody', x: 21, y: 4, modele: 'porte_bulles', invite: 'Aller au quartier des boutiques' }, sortie: { x: 33, y: 48, sens: 'sud', l: 6 } },
     portes: {
       bosquet13: { nom: 'Bosquet 13', vue: 'mangrove', bord: ['ouest', 30, 0, { pont: true }] },
       parc: { nom: 'Sabaody Park', vue: 'roue', bord: ['est', 30, 0, { pont: true }], ferme: 'L\'arrêt de la navette du parc. « Prochain départ : bientôt. » Fais d\'abord un tour au bosquet 13, au bar de Shakky.' },

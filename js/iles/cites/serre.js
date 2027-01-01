@@ -72,7 +72,7 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
 
   return {
     lieux: { ville, ...boutiques.lieux }, echoppes: boutiques.echoppes,
-    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'portique', sorte: 'fanions', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
+    arrivee: { cle: 'grande_ville', de: 'ile', a: 'ville', porte: { ecriteau: 'Water Seven', x: 22, y: 5, modele: 'porte_eaux', invite: 'Monter à la ville haute' }, sortie: { x: 33, y: 49, sens: 'sud', l: 6 } },
     rivage: 'Le port', portes: {
       cap: { nom: 'Le cap', vue: 'mer', bord: ['ouest', 26, 2, { long: 5, creuse: 8 }] },
       dock: { nom: 'Chantier n°1', vue: 'grues', bord: ['est', 37, 0, { long: 5, creuse: 2 }] },

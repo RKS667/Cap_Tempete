@@ -33,6 +33,12 @@ var REPERES_VILLES2 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
     const voile = B.maille('voileboutre', () => { const n = 8, pos = [], uv = [], idx = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const u = i / n, v = j / n, x = -1.7 + 3.6 * u, haut = 1.1 + 3 * u, bas = 0.9 + 0.2 * u, y = haut + (bas - haut) * v; pos.push(x - v * u * 0.5, y, 0.14 + Math.sin(v * Math.PI) * Math.sin(u * Math.PI) * 0.42); uv.push(u * 3, v * 3 * u); } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); } return B.enveloppe(pos, null, uv, idx); }, toile);
     return M.vivre(groupe(g, voile), () => {});
   }
+  const QUAI = 0.44; // de combien le dessus d'un quai depasse de l'eau
+  /** Le bateau qui mene a la ville, au bout d'un quai tourne vers l'est : un boutre, sa passerelle, et son nom sur un panneau, au fond pour ne cacher personne. On le pose sur la derniere case du quai. */
+  function passeur({ teinte = 1 } = {}) {
+    const bois = surface('planche', ['#4a2c1a', '#6e4428', '#94603a', '#bc8858'], 634), clair = surface('planche', ['#7a5030', '#a07044', '#c49460', '#e4bc8c'], 635);
+    return groupe(poser(boutre({ teinte }), 3, -QUAI, 0.1), tourner(poser(groupe(bloc(1.5, 0.06, 0.74, clair), ...[-0.45, 0, 0.45].map((x) => bloc(0.07, 0.03, 0.74, bois, x, 0.06))), 1, 0.02, 0.1), 0, 0, -0.06), ...[-1.1, 1.1].map((x) => bloc(0.14, 2.2, 0.14, bois, x, 0, -1.3)), bloc(2.5, 0.1, 0.16, bois, 0, 2.2, -1.3), ...[-0.34, 0.6].map((z) => rond(0.09, 0.11, 0.42, bois, 0.42, 0, z, 8)));
+  }
 
   // --- Nanohana -------------------------------------------------------------------------------------------------------
   const mosaique = (k) => surface('carreaux', [['#1c7068', '#2c9484', '#e8b8c0', '#fbf0dc'], ['#a84c6c', '#cc7890', '#78b8a4', '#fbf0dc']][k % 2], 638 + k % 2), dore = (g) => surface('tuiles', ['#a0681c', '#cc942c', '#f0c04c', '#fff0a4'], 640 + g), vert = () => surface('tuiles', ['#1c6c58', '#2c9478', '#58bc9c', '#a8ecd0'], 642);
@@ -59,5 +65,5 @@ var REPERES_VILLES2 = (function (T, K, B, LOGIS, A, M, R, DECOUPE3D) {
     return groupe(nappe, ...[-1, 1].flatMap((a) => [-1, 1].map((b) => groupe(rond(0.06, 0.08, h + 0.3, m, a * (l / 2 - 0.2), 0, b * (p / 2 - 0.2), 8), boule(0.1, or(), a * (l / 2 - 0.2), h + 0.36, b * (p / 2 - 0.2))))));
   }
 
-  return { parapets, palmier_bac, bassin_rue, boutre, palais_nanohana, minaret_nanohana, velum };
+  return { parapets, palmier_bac, bassin_rue, boutre, passeur, palais_nanohana, minaret_nanohana, velum };
 })(THREE, KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D, RUES3D, DECOUPE3D);

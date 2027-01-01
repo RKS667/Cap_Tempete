@@ -1,4 +1,4 @@
-// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a sa signature (un tourbillon, une fontaine, une bulle geante, un tournesol...), ce qui vole, et son sol.
+// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui.
 // Memes mesures que l'aura d'Ombre (aura_ombre.js), qui les range en planches et les montre dans les deux rendus. Tout boucle : l'image 0 suit la derniere. Rien ici ne change un combat.
 var AURAS_VILLES = (function () {
   'use strict';
@@ -25,13 +25,13 @@ var AURAS_VILLES = (function () {
   function rubans(q, l, phase, devant, epais = 5) {
     l.forEach(([haut, rayon, depart, sens = 1, monte = 9]) => { for (let k = 130; k >= 0; k--) { const s = k / 130, t = TOUR * (phase + depart) * sens - s * 4.4 * sens; if ((Math.sin(t) > 0) !== devant) continue; const e = Math.max(1, Math.round(epais * (1 - s) ** 0.8 * Math.min(1, s * 14 + 0.3))), x = q.CX + Math.cos(t) * rayon, y = q.PIEDS - haut + Math.sin(t) * rayon * 0.25 - s * monte; for (let j = 0; j < e; j++) if (s < 0.7 || tramer(Math.round(x), j, (1 - s) * 3)) q.point(x, y + j - e / 2, j === 0 ? 1 : j < e - 1 ? 2 : 3); } });
   }
-  /** Ce qui vole : une helice qui se referme en une boucle. a : { grilles, n, chute, orbite, droit, rayon }. */
+  /** Ce qui vole : une helice qui se referme en une boucle. Devant son visage, ce n'est plus qu'un point. a : { grilles, n, chute, orbite, droit, rayon }. */
   function voler(q, a, phase, devant) {
     const groupes = Math.max(1, Math.round(a.n / VIES));
     for (let k = 0; k < groupes; k++) for (let v = 0; v < VIES; v++) {
       const age = ((v + phase) / VIES + hasard(k, 4)) % 1, t = TOUR * (age + hasard(k, 1)), h = a.orbite ? 18 + 74 * (k + 0.5) / groupes + Math.sin(TOUR * age * 2 + k) * 5 : (a.chute ? 1 - age : age) * 106, rayon = (a.rayon || 30) + 14 * hasard(k, 2);
       if ((Math.sin(t) > 0) !== devant) continue; const bout = a.orbite ? 1 : Math.min(1, age * 9, (1 - age) * 9); if (bout < 0.3) continue;
-      const g = a.grilles[k % a.grilles.length], face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; q.tampon(bout < 0.7 ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6);
+      const g = a.grilles[k % a.grilles.length], face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; const visage = devant && h > 52 && Math.abs(Math.cos(t) * rayon) < 20; q.tampon(bout < 0.7 || visage ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6);
     }
   }
 
@@ -40,36 +40,20 @@ var AURAS_VILLES = (function () {
   const TROMBE = [[4, 22, 0], [34, 31, 0.5], [84, 38, 0.2]];
   /** Un tourbillon de sable, bas, plus large en haut. Devant lui, seulement a ses pieds. */
   function colonne(q, phase, devant) {
-    for (let h = 0; h < (devant ? 16 : 54); h++) { const r = 24 + h * 0.2; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 17 : 56)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
+    for (let h = 0; h < (devant ? 14 : 34); h++) { const r = 24 + h * 0.2; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 15 : 36)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
   }
   /** Des jets d'eau en couronne, a mi-corps, qui retombent. */
   function fontaine(q, phase, devant) {
     for (let k = 0; k < 7; k++) { const t = TOUR * (k + 0.5) / 7; if ((Math.sin(t) > 0) !== devant) continue; const haut = devant ? 20 : 48 + 8 * Math.sin(k * 2.4); for (let i = 0; i <= 70; i++) { const s = i / 70, plein = (s * 3 - phase * 2 + k * 0.37 + 8) % 1; if (plein > 0.72) continue; const x = q.CX + Math.cos(t) * (15 + 34 * s), y = q.PIEDS - 4 * haut * s * (1 - s) * (1.1 - s * 0.3) + Math.sin(t) * 9, e = 2; for (let j = 0; j < e; j++) q.point(x + j, y, j === 0 ? 1 : plein > 0.5 ? 3 : 2, 215); } }
   }
-  /** Une bulle geante, qui respire. Derriere : sa buee ; devant : son bord et ses reflets. */
-  function grandeBulle(q, phase, devant) {
-    const onde = Math.sin(TOUR * phase), rx = 41 + onde, ry = 50 - onde; for (let dy = -57; dy <= 57; dy++) for (let dx = -49; dx <= 49; dx++) { const d = Math.hypot(dx / rx, dy / ry), t = Math.atan2(dy, dx), x = q.CX + dx, y = q.PIEDS - 46 + dy; if (d > 1) continue; if (!devant) { if (tramer(x, y, 0.3 * d ** 8)) q.point(x, y, 2, 110); continue; } if (d > 0.965) q.point(x, y, Math.sin(3 * t + TOUR * phase) > 0.3 ? 3 : 1, 150); else if (d > 0.86 && d < 0.92 && (Math.abs(t + 2.3) < 0.42 || Math.abs(t + 1.62) < 0.08 || Math.abs(t - 0.75) < 0.22)) q.point(x, y, 1, 200); }
-  }
   /** De l'eau qui tourne, basse, ou nagent les poissons. */
   function remous(q, phase, devant) { rubans(q, [[8, 44, 0, 1, 3], [15, 40, 0.5, 1, 3]], phase, devant, 2); }
-  /** Une couronne de petales de tournesol, qui tourne derriere lui : le coeur reste vide. */
-  function tournesol(q, phase, devant) { if (!devant) q.disque(51, (dx, dy, d, t) => { const p = Math.abs(((t / TOUR * 16 + phase) % 1 + 1) % 1 - 0.5) * 2, r = 46 - 8 * p ** 2; return d < 38 || d > r ? null : [d > r - 2 || p > 0.86 ? 3 : d > 42 ? 1 : 2, 165]; }); }
-  /** Un ruban de sucre d'orge qui fait le tour derriere lui, et un peu de barbe a papa a ses pieds. */
+  /** Un peu de barbe a papa a ses pieds. */
   function confiserie(q, phase, devant) {
-    if (!devant) q.disque(44, (dx, dy, d, t) => { if (d > 44 || d < 40.8) return null; const s = spirale(d, t, phase, 12, 26); return [s < 0.34 ? 1 : s < 0.67 ? 2 : 5, 165]; });
     for (let k = 0; k < 6; k++) { const t = TOUR * k / 6 + 0.2; if ((Math.sin(t) > 0) !== devant) continue; const r = 3.5 + 1.5 * hasard(k, 8) + Math.sin(TOUR * phase + k) * 0.6, cx = q.CX + Math.cos(t) * 34, cy = q.PIEDS - 4 + Math.sin(t) * 8; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y * 1.15); if (d <= r) q.point(cx + x, cy + y, d > r - 1.4 ? 2 : y < -r * 0.25 && x < r * 0.3 ? 4 : 1, 215); } }
   }
-  const BRANCHE = Array.from({ length: 60 }, (_, k) => { const s = k / 59, t = 2.75 + s * 2.25; return [Math.cos(t) * 45, Math.sin(t) * 50 + 4 * Math.sin(s * 9), Math.max(2, Math.round(4 * (1 - s)))]; });
-  /** Une branche en fleurs, fine, qui fait le tour derriere lui et se balance. Discrete : en combat, on doit voir ses voisins et les cases. */
-  function branche(q, phase, devant) {
-    if (devant) return; const vent = Math.sin(TOUR * phase), place = ([dx, dy], k) => [q.CX + dx + vent * 2.4 * k / 59, q.PIEDS - MILIEU + dy + vent * 1.4 * k / 59];
-    BRANCHE.forEach((b, k) => { const [x, y] = place(b, k); for (let i = 0; i < b[2]; i++) for (let j = 0; j < 2; j++) q.point(x + i, y + j, i === 0 ? 5 : 4); }); BRANCHE.forEach((b, k) => { if (k < 14 || k % 5) return; const [x, y] = place(b, k); q.tampon(CERISE, x, y - 3); if (k % 2) q.tampon(CERISE, x + 4, y + 3); else q.tampon(PETITE_FLEUR, x - 5, y + 4); });
-  }
-  /** Un fin cercle de lettres, derriere lui. */
-  function cercle(q, phase, devant) {
-    if (devant) return; q.disque(47, (dx, dy, d) => (Math.abs(d - 45.5) < 0.9 ? [2, 150] : null));
-    for (let k = 0; k < 6; k++) { const t = TOUR * (k + phase * 2) / 6; q.tampon(RUNES[k % RUNES.length], q.CX + Math.cos(t) * 38, q.PIEDS - MILIEU + Math.sin(t) * 38); }
-  }
+  /** Rien de plus que ce qui vole : aucune grande forme derriere lui, en combat elle cachait les voisins (demande du joueur). */
+  const rien = () => {};
 
   // --- les sols, vus de dessus : un trait fin, et la case se voit au travers. (d, t, phase) : [couleur, opacite] ou rien --------------------------------------------------------
   const TRAIT = 190, VOILE = 46, bord = (d, r, e, c, f) => (d > r ? null : d > r - e ? [c, TRAIT] : f());
@@ -87,15 +71,15 @@ var AURAS_VILLES = (function () {
 
   /** tons : les couleurs, dans l'ordre des dessins ; signe : la signature ; vol : ce qui vole ; bat : entre quelles couleurs bat son contour, en 3D. */
   const LISTE = {
-    '#5fe0b4': { cle: 'vent', tons: ['#f4fff8', '#a0f4d4', '#40b894', '#2c8450', '#74c868'], signe: (q, p, d) => rubans(q, TROMBE, p, d, 3), vol: { grilles: [FEUILLE, PETITE, FEUILLE], n: 9, rayon: 28 }, bat: ['#4cc49c', '#c8fce8'] },
-    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: (q, p, d) => { colonne(q, p, d); rubans(q, [[10, 42, 0]], p, d, 3); }, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 12, rayon: 28 }, bat: ['#c08c38', '#f8dc90'] },
-    '#58b8f0': { cle: 'embruns', tons: ['#ffffff', '#98dcfc', '#3c90dc'], signe: fontaine, vol: { grilles: [GOUTTE, PERLE], n: 6, chute: true, rayon: 28 }, bat: ['#3c94dc', '#c4ecff'] },
-    '#c4f0e8': { cle: 'bulles', tons: ['#ffffff', '#b4f0f0', '#f4b8e4'], signe: grandeBulle, vol: { grilles: [BULLE, PETITE, PETITE], n: 9, droit: true, rayon: 28 }, bat: ['#8cc8f0', '#e4fffc'] },
-    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], eau: ['#f0ffff', '#8cdcf4', '#4ca8dc'], signe: remous, vol: { grilles: [POISSON, TETARD, POISSON], n: 9, orbite: true, rayon: 28 }, bat: ['#54a8d8', '#ffb8a0'] },
-    '#ffd034': { cle: 'tournesols', tons: ['#fff08c', '#ffc81c', '#e08c14', '#6c3c1c', '#94582c'], signe: tournesol, vol: { grilles: [PETALE, FLEUR, PETALE], n: 6, chute: true, rayon: 28 }, bat: ['#e89c14', '#fff0a0'] },
-    '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 6, chute: true, rayon: 28 }, bat: ['#ff8cbc', '#fff4f8'] },
-    '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: branche, vol: { grilles: [PETIT_PETALE, PETALE, PETIT_PETALE], n: 9, chute: true, rayon: 30 }, bat: ['#e8749c', '#ffe4ee'] },
-    '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: cercle, vol: { grilles: [...RUNES, GRAIN], n: 6, droit: true, rayon: 28 }, bat: ['#e06c1c', '#ffe08c'] },
+    '#5fe0b4': { cle: 'vent', tons: ['#f4fff8', '#a0f4d4', '#40b894', '#2c8450', '#74c868'], signe: (q, p, d) => rubans(q, TROMBE, p, d, 3), vol: { grilles: [FEUILLE, FEUILLE, PETITE], n: 12, rayon: 32 }, bat: ['#4cc49c', '#c8fce8'] },
+    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: (q, p, d) => { colonne(q, p, d); rubans(q, [[10, 42, 0]], p, d, 3); }, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 24, rayon: 34 }, bat: ['#c08c38', '#f8dc90'] },
+    '#58b8f0': { cle: 'embruns', tons: ['#ffffff', '#98dcfc', '#3c90dc'], signe: fontaine, vol: { grilles: [GOUTTE, PERLE], n: 12, chute: true, rayon: 34 }, bat: ['#3c94dc', '#c4ecff'] },
+    '#c4f0e8': { cle: 'bulles', tons: ['#ffffff', '#b4f0f0', '#f4b8e4'], signe: rien, vol: { grilles: [BULLE, PETITE, BULLE, PETITE], n: 15, droit: true, rayon: 34 }, bat: ['#8cc8f0', '#e4fffc'] },
+    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], eau: ['#f0ffff', '#8cdcf4', '#4ca8dc'], signe: remous, vol: { grilles: [POISSON, TETARD, POISSON], n: 15, orbite: true, rayon: 32 }, bat: ['#54a8d8', '#ffb8a0'] },
+    '#ffd034': { cle: 'tournesols', tons: ['#fff08c', '#ffc81c', '#e08c14', '#6c3c1c', '#94582c'], signe: rien, vol: { grilles: [FLEUR, PETALE, PETALE], n: 15, chute: true, rayon: 34 }, bat: ['#e89c14', '#fff0a0'] },
+    '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 12, chute: true, rayon: 34 }, bat: ['#ff8cbc', '#fff4f8'] },
+    '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: rien, vol: { grilles: [CERISE, PETALE, PETIT_PETALE, PETITE_FLEUR, PETALE], n: 15, chute: true, rayon: 32 }, bat: ['#e8749c', '#ffe4ee'] },
+    '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: rien, vol: { grilles: [...RUNES, GRAIN], n: 15, droit: true, rayon: 34 }, bat: ['#e06c1c', '#ffe08c'] },
   };
 
   /** Peint une image de la planche. rang : 0 derriere lui, 1 devant, 2 au sol. o : les mesures de l'aura d'Ombre. */

@@ -14,6 +14,13 @@ var REPERES_VILLES1 = (function (K, B, LOGIS, A, M) {
       poser(M.mot('LOGUETOWN', 3.3, 0.9), 0, 4.66, 0.42), bloc(3.44, 0.08, 0.3, laiton(), 0, 4.6, 0.34), bloc(3.44, 0.08, 0.3, laiton(), 0, 5.54, 0.34), rond(0.01, 0.12, 0.5, laiton(), 0, 5.5, 0, 6));
   }
 
+  /** La porte de la ville, sur la premiere carte : deux piles de pierre, un passage voute sous le rempart, et l'arche de fer a boules de laiton qu'on retrouve en ville. */
+  function porte_logue() {
+    const pile = (s) => groupe(bloc(0.62, 0.22, 0.7, pierre()), bloc(0.5, 2, 0.56, blanche(), 0, 0.22), bloc(0.64, 0.14, 0.7, pierre(), 0, 2.22), boule(0.15, laiton(), 0, 2.5, 0), bloc(0.05, 0.05, 0.3, fer(), s * 0.14, 1.74, 0.38), bloc(0.14, 0.2, 0.14, lueur('#ffc46b', 1.7), s * 0.14, 1.52, 0.5));
+    const arc = (r, y) => serie(9, (i) => { const a = Math.PI * (1 - i / 8); return [Math.cos(a) * r, y + Math.sin(a) * 0.62, 0]; });
+    return groupe(poser(pile(1), -1.24, 0, 0), poser(pile(-1), 1.24, 0, 0), bloc(2, 2.3, 0.1, couleur('#3a3038'), 0, 0, -0.3), ...[0, 1, 2].map((i) => bloc(1.8, 0.14, 0.2, pierre(), 0, i * 0.14, -0.06 - i * 0.07)), tube('portelogueb', arc(1.2, 2.2), 0.05, fer(), 6), tube('portelogueh', arc(1.28, 2.44), 0.06, fer(), 6), ...[-0.72, -0.36, 0, 0.36, 0.72].map((x) => poser(boule(0.07, laiton()), x, 2.34 + Math.sqrt(1 - (x / 1.28) ** 2) * 0.62, 0.02)));
+  }
+
   /** La mairie : trois etages d'arcades, un fronton, et un dome de tuiles aux huit aretes blanches sur son tambour. Quatorze cases sur quatre. */
   function mairie_logue() {
     const h = hauteurDe(3), aile = (s) => { const g = corpsDe({ sorte: 'logue_haut', l: 4.4, p: 2.6, taille: 3, ton: 1 }); return groupe(poser(g, s * 4.7, 0, -0.3), bloc(4.7, 0.16, 2.9, pierre(), s * 4.7, h, -0.3), poser(M.balustrade(4.6, blanche(), 0.36), s * 4.7, h + 0.16, 1.02), poser(M.arcades(4.4, 1.5, 4, pierre()), s * 4.7, 0, 1.26), bloc(4.5, 0.1, 0.6, pierre(), s * 4.7, 1.5, 1.2)); };
@@ -32,5 +39,5 @@ var REPERES_VILLES1 = (function (K, B, LOGIS, A, M) {
       bloc(1.7, 0.18, 1.7, pierre(), 0, fut + 2.4), ...face(() => poser(LOGIS.arcature(1.5, 1.7, blanche(), { e: 0.1, plein: 0.26 }), 0, fut + 0.7, 0.7)), tour('flechelogue', [[1.02, 0], [0.5, 1.1], [0.16, 2.3], [0.02, 2.8]], ardoise(), 4).translateY(fut + 2.56).rotateY(Math.PI / 4), rond(0.02, 0.05, 0.7, laiton(), 0, fut + 5.2, 0, 6), boule(0.12, laiton(), 0, fut + 5.4, 0));
   }
 
-  return { arche_logue, mairie_logue, campanile_logue };
+  return { porte_logue, arche_logue, mairie_logue, campanile_logue };
 })(KIT, BATI, LOGIS, ATELIER3D, MONUMENTS3D);
