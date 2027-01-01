@@ -1,6 +1,6 @@
 // La carte d'une ville, que l'on deplie en marchant : ses rues, ses toits, ses boutiques numerotees, ses monuments, ses sorties, ou l'on est et ou mene l'objectif. Globale CARTE_VILLE.
 // Elle se dessine d'apres le vrai plan : une maison ouverte de plus dans js/iles/cites/ y prend son numero toute seule.
-var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES) {
+var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES, VIE) {
   'use strict';
 
   const COTE = 10, GRAND = 12; // points de toile par case ; et, en cases, a partir de quelle surface un decor est un monument
@@ -11,12 +11,12 @@ var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES
 
   /** A-t-on une carte d'ici ? Seulement dans les grandes villes (carte: true, js/iles/cadastre.js). */
   const ouverte = (p) => Boolean((zoneDe(p) || {}).carte);
-  /** Ce que la carte nomme : { nom, boutiques, monuments, sorties, moi, but }. boutiques et monuments : { cle, nom, x, y }, au milieu de ce qu'ils nomment ; but : { texte } et ou il est, { x, y } s'il est en ville, { par } la porte ou la sortie qui y mene ; null sans objectif. */
+  /** Ce que la carte nomme : { nom, boutiques, monuments, sorties, moi, but, vie }. vie : ce qui s'y passe en ce moment (VIE.enCe). boutiques et monuments : { cle, nom, x, y }, au milieu de ce qu'ils nomment ; but : { texte } et ou il est, { x, y } s'il est en ville, { par } la porte ou la sortie qui y mene ; null sans objectif. */
   function lire(p) {
     const c = CONTREES.lire(p.escale.ile), zone = zoneDe(p), { objets } = ESCALE.ici(p), monument = (o) => (o.l || 1) * (o.p || 1) >= GRAND && REGARDER.test(o.invite || '');
     const boutiques = objets.filter((o) => o.genre === 'porte' && o.vers && (c.zones[o.vers.zone] || {}).interieur && ESCALE.visible(p, o)).map((o) => ({ cle: o.cle, nom: c.zones[o.vers.zone].nom, x: o.x + 0.5, y: o.y })).sort((a, b) => a.y - b.y || a.x - b.x);
     const monuments = (zone.choses || []).filter(monument).map((o) => ({ nom: nomDe(o.invite), x: o.x + o.l / 2, y: o.y + o.p / 2 })), but = ESCALE.guide(p), q = RECIT.suivie(c, p, p.escale.ile);
-    return { nom: zone.nom, boutiques, monuments, sorties: ESCALE.annonces(p), moi: p.escale.pos, but: q ? { texte: q.texte, ...(!but ? {} : but.vers ? { par: but.chemin || but.cle } : { x: but.x + 0.5, y: but.y + 0.5 }) } : null };
+    return { nom: zone.nom, boutiques, monuments, sorties: ESCALE.annonces(p), moi: p.escale.pos, but: q ? { texte: q.texte, ...(!but ? {} : but.vers ? { par: but.chemin || but.cle } : { x: but.x + 0.5, y: but.y + 0.5 }) } : null, vie: VIE.enCe(p) };
   }
 
   // --- le dessin -----------------------------------------------------------------------------------------
@@ -54,12 +54,12 @@ var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES
     const d = el('dialog', { classe: 'aide journal carte-ville', 'aria-label': `Carte : ${v.nom}` }), clore = () => { d.close(); d.remove(); fermer(); }, pose = (classe, o, ...dedans) => el('span', { classe, style: place(o, taille) }, ...dedans);
     const par = v.but ? v.but.par : null, etoile = (o) => (par && o.cle === par ? el('i', { classe: 'cv-etoile' }) : null);
     const sortie = (o) => { const q = pose(`cv-sortie${o.ferme ? ' fermee' : ''}`, { x: o.sens === 'ouest' ? 0 : o.sens === 'est' ? taille.l : o.x + 0.5, y: o.sens === 'sud' ? taille.h : o.y + 0.5 }, o.nom, etoile(o)); q.dataset.sens = o.sens; return q; };
-    const plan = el('div', { classe: 'cv-plan' }, toile, ...v.monuments.map((o) => pose('cv-monument', o, o.nom)), ...v.sorties.map(sortie), ...v.boutiques.map((o, i) => pose('cv-numero', o, String(i + 1), etoile(o))), v.but && v.but.x !== undefined ? pose('cv-but', v.but) : null, pose('cv-moi', { x: v.moi.x + 0.5, y: v.moi.y + 0.5 }, el('b', {}, 'Toi')));
-    const legende = el('div', { classe: 'cv-legende' }, el('h3', {}, 'Où entrer'), el('ol', {}, ...v.boutiques.map((o) => el('li', {}, o.nom))), el('h3', {}, 'Sorties'), el('ul', {}, ...v.sorties.map((o) => el('li', { classe: o.ferme ? 'fermee' : false }, el('b', {}, o.nom), el('small', {}, o.ferme ? 'Route fermée' : o.mot)))), v.but ? el('p', { classe: 'cv-objectif' }, el('b', {}, 'Objectif'), v.but.texte) : null);
+    const plan = el('div', { classe: 'cv-plan' }, toile, ...v.monuments.map((o) => pose('cv-monument', o, o.nom)), ...(v.vie ? v.vie.lieux : []).map((o) => pose('cv-vie', o, o.nom)), ...v.sorties.map(sortie), ...v.boutiques.map((o, i) => pose('cv-numero', o, String(i + 1), etoile(o))), v.but && v.but.x !== undefined ? pose('cv-but', v.but) : null, pose('cv-moi', { x: v.moi.x + 0.5, y: v.moi.y + 0.5 }, el('b', {}, 'Toi')));
+    const legende = el('div', { classe: 'cv-legende' }, el('h3', {}, 'Où entrer'), el('ol', {}, ...v.boutiques.map((o) => el('li', {}, o.nom))), el('h3', {}, 'Sorties'), el('ul', {}, ...v.sorties.map((o) => el('li', { classe: o.ferme ? 'fermee' : false }, el('b', {}, o.nom), el('small', {}, o.ferme ? 'Route fermée' : o.mot)))), v.but ? el('p', { classe: 'cv-objectif' }, el('b', {}, 'Objectif'), v.but.texte) : null, v.vie ? el('p', { classe: 'cv-roule' }, v.vie.change ? `La ville change dans ${v.vie.change}.` : 'Du nouveau dès que tu reviendras en ville.', v.vie.secrets ? el('span', {}, `Secrets trouvés : ${v.vie.secrets.trouves} sur ${v.vie.secrets.total}`) : null) : null);
     d.append(el('header', {}, el('h2', {}, v.nom), el('span', {}), el('button', { classe: 'principal', clic: clore }, 'Fermer')), el('div', { classe: 'cv-corps' }, plan, legende));
     d.addEventListener('cancel', (e) => { e.preventDefault(); clore(); }); d.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'c') { e.stopPropagation(); clore(); } });
     document.getElementById('cadre').append(d); d.showModal(); d.querySelector('button').focus(); return d;
   }
   return { ouverte, lire, ouvrir, nomDe, COTE };
-})(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof SILHOUETTES !== 'undefined' ? SILHOUETTES : require('./silhouettes.js'), typeof STYLES_LOGIS !== 'undefined' ? STYLES_LOGIS : null);
+})(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof SILHOUETTES !== 'undefined' ? SILHOUETTES : require('./silhouettes.js'), typeof STYLES_LOGIS !== 'undefined' ? STYLES_LOGIS : null, typeof VIE !== 'undefined' ? VIE : require('./iles/vie.js'));
 if (typeof module !== 'undefined') module.exports = CARTE_VILLE;

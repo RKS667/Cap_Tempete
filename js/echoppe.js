@@ -11,7 +11,9 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
     bonus: 'Un seul bonus à la fois par personne. Sans effet au Classé.', passif: 'Pour qui n\'a pas de passif à lui. Sans effet au Classé.',
     lecon: 'Une attaque de plus dans tous ses combats, sauf au Classé. Une leçon à la fois.', equipage: 'Tout le bord en profite, où que tu sois. Une seule tournée à la fois.',
   };
-  const ACCUEIL = { table: 'Un plat pour une personne, ou de quoi régaler tout le bord. Douze heures, ou un jour entier.', atelier: 'De quoi mieux frapper ou mieux encaisser, et une attaque à apprendre pour un jour.', parure: 'Un passif pour un jour, à qui n\'en a pas. L\'aura et le sillage, eux, sont à toi pour toujours.' };
+  const ACCUEIL = { table: 'Un plat pour une personne, ou de quoi régaler tout le bord. Douze heures, ou un jour entier.', atelier: 'De quoi mieux frapper ou mieux encaisser, et une attaque à apprendre pour un jour.', parure: 'Un passif pour un jour, à qui n\'en a pas. L\'aura et le sillage, eux, sont à toi pour toujours.', passage: 'Ces caisses viennent d\'autres îles, au prix de là-bas. Le marchand ne reste jamais longtemps.' };
+  /** D'ou vient un arrivage, en deux mots : la place manque sur une carte. */
+  const PORTS = { lanterne: 'de Loguetown', sablier: 'de Nanohana', serre: 'de Water Seven', ambrelune: 'de Sabaody', marche: 'de Dressrosa', miroirs: 'de Ryugu', fonderie: 'de Whole Cake', quilles: 'de Wano', col: 'd\'Elbaf' };
 
   /**
    * @param {string} adresse « lanterne/table »
@@ -26,7 +28,9 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
       const cher = (n) => (lire().ecus < n ? ' cher' : ''), prixDe = (a) => (a.eue ? el('small', { classe: 'eue' }, 'Déjà à toi') : a.offres ? el('small', { classe: `etal-prix${cher(a.prix)}` }, `${a.offres[1] ? 'Dès' : `${a.offres[0].heures} h :`} ${berrys(a.prix)} berrys`) : el('small', { classe: `etal-prix${cher(a.prix)}` }, `${berrys(a.prix)} berrys`));
       const dureeDe = (a) => (BOUTIQUES.offreDe(a, heures) ? heures : a.offres.at(-1).heures);
 
-      const carte = (a) => el('button', { classe: `etal-carte${choisi === a.cle ? ' choisie' : ''}`, 'aria-pressed': String(choisi === a.cle), 'data-article': a.cle, clic: () => { choisi = a.cle; mot = null; montrer(`[data-article="${a.cle}"]`); } }, icone(a), el('span', {}, el('b', {}, a.nom), el('span', { classe: 'etal-effet' }, a.effet), prixDe(a)));
+      const carte = (a) => el('button', { classe: `etal-carte${choisi === a.cle ? ' choisie' : ''}`, 'aria-pressed': String(choisi === a.cle), 'data-article': a.cle, clic: () => { choisi = a.cle; mot = null; montrer(`[data-article="${a.cle}"]`); } }, icone(a), el('span', {}, el('b', {}, a.nom), el('span', { classe: 'etal-effet' }, a.effet), el('span', { classe: 'etal-bas' }, prixDe(a), a.venu ? el('small', { classe: 'etal-venu' }, `Venu ${PORTS[a.venu]}`) : null)));
+      /** Ce qui reste a l'etalage, et pour combien de temps. Chez le marchand de passage, c'est lui qui s'en va. */
+      const roule = () => { const t = BOUTIQUES.change(lire(), adresse), part = genre === BOUTIQUES.PASSAGE; return el('span', { classe: 'etal-tour' }, t ? `${part ? 'Il repart' : 'Du nouveau'} dans ${t}` : part ? 'Il remballe déjà' : 'Du nouveau à ta prochaine visite'); };
       /** Pour combien de temps : un bouton par duree, avec son prix. */
       const durees = (a) => el('div', { classe: 'etal-durees', role: 'group', 'aria-label': 'Pour combien de temps' }, ...a.offres.map((o) => el('button', { 'data-heures': String(o.heures), classe: dureeDe(a) === o.heures ? 'choisie' : '', 'aria-pressed': String(dureeDe(a) === o.heures), clic: () => { heures = o.heures; jouer('clic'); montrer(`[data-heures="${o.heures}"]`); } }, el('b', {}, `${o.heures} h`), el('small', { classe: `etal-prix${cher(o.prix)}` }, `${berrys(o.prix)} berrys`))));
       const manque = (a) => BOUTIQUES.offreDe(a, dureeDe(a)).prix - lire().ecus;
@@ -51,10 +55,10 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
         return [a.eue ? el('h3', {}, 'Qui la porte ?') : null, a.eue ? el('ul', { classe: 'etal-gens' }, ...l.map((m) => { const mise = EXPLOITS.tenue(p, m.id).couleur === a.cle; return el('li', {}, el('button', { 'data-pour': m.id, 'aria-pressed': String(mise), classe: mise ? 'choisie' : '', clic: () => { changer(BOUTIQUES.parer(lire(), a.cle, m.id)); jouer('clic'); montrer(`[data-pour="${m.id}"]`); } }, vignette(EVOLUTIONS.image(m), 58, 56), el('b', {}, nomDe(m.id)), el('small', {}, mise ? 'La porte' : `niv. ${m.niveau}`))); })) : el('div', { classe: 'etal-essai' }, portrait(chef, 170, 180, a.teinte)), acheter];
       }
       function montrer(viser) {
-        const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse), a = choisi && article();
-        d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
+        const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse); if (!l.some((x) => x.cle === choisi)) choisi = null; const a = choisi && article();
+        d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), roule(), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
           el('div', { classe: 'etal-marchand' }, el('p', { classe: 'etal-bulle', role: 'status' }, mot || (a ? a.texte : vend)), vignette(marchand.id, 250, 280), el('b', {}, marchand.nom)),
-          el('div', { classe: 'etal-rayon' }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
+          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
         const suite = d.querySelector('.etal-gens'); if (suite) suite.scrollTop = defile; const but = [...d.querySelectorAll(viser)].find((b) => !b.disabled) || d.querySelector('.etal-carte.choisie, .etal-carte'); if (but) but.focus({ preventScroll: true });
       }
       d.addEventListener('close', () => { d.remove(); fini(); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); montrer('.etal-carte'); jouer('porte');

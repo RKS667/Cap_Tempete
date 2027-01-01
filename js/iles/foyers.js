@@ -42,12 +42,14 @@ var FOYERS = (function (PLUME, VILLES) {
     const l = Object.entries(lire(id)).map(([cle, m], i) => [cle, monter(cle, m, couleurs[i % couleurs.length], i)]), tous = (quoi) => Object.assign({}, ...l.map(([, x]) => x[quoi]));
     return { lieux: Object.fromEntries(l.map(([cle, x]) => [pieceDe(cle), x.lieu])), gens: tous('gens'), scenes: tous('scenes'), quetes: l.flatMap(([, x]) => x.quetes) };
   }
+  /** Les faits qui disent que l'on est passe dans chacune des maisons. */
+  const fin = (id) => Object.entries(lire(id)).map(([cle, m]) => fait(cle, m.jeu ? 'paye' : 'vu'));
   /** Les maisons de la ville, portes ouvertes : une enseigne au mur, et l'on entre. */
   function ouvrir(id, batiments) {
     const maisons = lire(id), absentes = Object.keys(maisons).filter((cle) => !batiments.some((b) => b.cle === cle)); if (absentes.length) throw new Error(`Maisons absentes de ${id} : ${absentes}`);
     return batiments.map((b) => { const m = maisons[b.cle]; if (!m) return b; const { ferme, muette, ...reste } = b; return { ...reste, type: b.type || m.enseigne, dans: pieceDe(b.cle) }; });
   }
 
-  return { VILLES, FONDS, lire, ajouter, ouvrir, hoteDe, pieceDe, fait };
+  return { VILLES, FONDS, lire, ajouter, fin, ouvrir, hoteDe, pieceDe, fait };
 })(typeof PLUME !== 'undefined' ? PLUME : require('./plume.js'), typeof FOYERS_VILLES !== 'undefined' ? FOYERS_VILLES : require('./foyers_villes.js'));
 if (typeof module !== 'undefined') module.exports = FOYERS;

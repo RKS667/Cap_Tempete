@@ -3745,7 +3745,7 @@ if (typeof module !== 'undefined') module.exports = TREMPES;
 // Debarquer a pied sur une ile de la campagne : fouille, bandes, recrue, veillee, puis le gardien, qui est le combat de l'ile. Fonctions pures.
 // p : la partie. p.escale : { ile, zone, pos, entree, battus, entrain, combat } pendant une visite. p.lieux[ile] : ce qui y est fait pour de bon.
 // Une ile ecrite a la main (js/contrees.js) a une ou plusieurs zones et une histoire. p.escale.zone reste vide quand il n'y en a qu'une.
-var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES, ENIGMES) {
+var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES, N, EPREUVES, VOIX, EVOLUTIONS, RECRUES_SAGA, RIVAUX, SAGA, FRUITIER, DANGER, TREMPES, ETOILES, PHASES, ENIGMES, ROULEMENT) {
   'use strict';
 
   const ELAN_SURPRISE = 2, ELAN_VEILLEE = 1, PART_BANDE = 0.45, RANG_BOIS = 7;
@@ -3881,7 +3881,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
 
   function debarquer(p, idIle) {
     const c = CONTREES.lire(idIle), { depart } = lire(idIle), gagnee = p.gagnees.includes(idIle), escale = { ile: idIle, pos: depart, battus: [], entrain: false, combat: null, revanche: gagnee, ...(c ? { ...(seule(c) ? {} : { zone: c.debut }), entree: depart } : {}) };
-    return { ...(c && gagnee && !RECIT.faitsDe(p, idIle).length ? RECIT.noter(p, idIle, c.acquis) : p), escale };
+    return { ...(c && gagnee && !RECIT.faitsDe(p, idIle).length ? RECIT.noter(p, idIle, c.acquis) : p), escale: ROULEMENT.figer(escale) };
   }
   const quitter = (p) => ({ ...p, escale: null });
   const deplacer = (p, pos) => ({ ...p, escale: { ...p.escale, pos } });
@@ -3895,7 +3895,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   /** Passe dans une autre zone. vers : { zone, x, y }. note : faits du recit appris en chemin. Une porte que l'histoire n'a pas encore posee ne mene nulle part : on tomberait dans un lieu trop tot, sans moyen d'en ressortir. */
   function franchir(p, o) {
     const { note, vers } = o; if (!present(p, o) || close(p, o)) return p; const pos = { x: vers.x, y: vers.y }, q = note ? RECIT.noter(p, p.escale.ile, note) : p, { venues: _, ...escale } = q.escale; // venues : reste d'anciennes parties, du temps ou un lieu avait deux portes
-    return { ...q, escale: { ...escale, zone: vers.zone, pos, entree: pos } };
+    const dehors = (z) => !(CONTREES.lire(escale.ile).zones[z] || {}).interieur, rue = dehors(zoneDe(p)) && dehors(vers.zone), la = { ...escale, zone: vers.zone, pos, entree: pos }; return { ...q, escale: rue ? ROULEMENT.figer(la) : la }; // d'une rue a l'autre, la ville a pu changer
   }
 
   const estActif = (p) => (o) => actif(p, o), libre = (p, x, y) => PLANS.libre(ici(p), estActif(p), x, y), passe = (p, a, b) => PLANS.passe(ici(p), estActif(p), a, b);
@@ -4106,9 +4106,10 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
 
   /** Victoire contre une bande ou une recrue. Le gardien passe par PARTIE.victoire. Renvoie { p, bilan }. */
   const vaincre = (p, cle, issue) => { const r = battre(p, cle, issue), vieux = `${p.escale.ile}/${cle}`; return { ...r, p: degager((r.p.revanches || {})[vieux] ? { ...r.p, revanches: { ...r.p.revanches, [vieux]: 0 } } : r.p) }; }; // battus, ils reviendront frais
+  // o.prime : ce que vaut une tete mise a prix, en combats payes au tarif d'une revanche.
   function battre(p0, cle, { etat }) {
     const o = objetDe(p0, cle), ennemis = adversaires(p0, o), i = P.ile(p0.escale.ile), duel = o.genre === 'rencontre', p = duel ? noter(p0, cle) : ecarter(p0, cle);
-    const venus = duel ? [{ id: ennemis[0].id, niveau: ennemis[0].niveau }] : [], { partie, bilan } = P.escarmouche(p, ennemis, { venus, etat, ecus: 10 + i.niveau * 4, planches: 1, part: PART_BANDE }), apres = o.gagne ? RECIT.noter(partie, p0.escale.ile, o.gagne) : partie, attente = o.ensuite ? { attente: [...new Set([...(apres.attente || []), o.ensuite])] } : {}; return { p: { ...apres, ...attente, escale: { ...apres.escale, combat: null } }, bilan }; // o.ensuite : la scene que l'histoire joue juste apres ce combat
+    const venus = duel ? [{ id: ennemis[0].id, niveau: ennemis[0].niveau }] : [], { partie, bilan } = P.escarmouche(p, ennemis, { venus, etat, ecus: o.prime ? Math.round(P.paieAu(ennemis[0].niveau) * o.prime) : 10 + i.niveau * 4, planches: 1, part: PART_BANDE }), apres = o.gagne ? RECIT.noter(partie, p0.escale.ile, o.gagne) : partie, attente = o.ensuite ? { attente: [...new Set([...(apres.attente || []), o.ensuite])] } : {}; return { p: { ...apres, ...attente, escale: { ...apres.escale, combat: null } }, bilan }; // o.ensuite : la scene que l'histoire joue juste apres ce combat
   }
   /** Le gardien est battu : l'ile est gagnee, on peut continuer a la fouiller. Defie de loin, il laisse derriere lui ce qu'il gardait. Sur une ile deja a nous, le suivant prend sa place tout de suite : on peut les affronter autant qu'on veut sans repartir en mer. */
   function conquerir(p) {
@@ -4147,7 +4148,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
 
   return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, annonces, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('./roulement.js'));
 if (typeof module !== 'undefined') module.exports = ESCALE;
 
 ;
@@ -5701,7 +5702,7 @@ if (typeof module !== 'undefined') module.exports = BANNIERE;
 ;
 // La carte d'une ville, que l'on deplie en marchant : ses rues, ses toits, ses boutiques numerotees, ses monuments, ses sorties, ou l'on est et ou mene l'objectif. Globale CARTE_VILLE.
 // Elle se dessine d'apres le vrai plan : une maison ouverte de plus dans js/iles/cites/ y prend son numero toute seule.
-var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES) {
+var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES, VIE) {
   'use strict';
 
   const COTE = 10, GRAND = 12; // points de toile par case ; et, en cases, a partir de quelle surface un decor est un monument
@@ -5712,12 +5713,12 @@ var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES
 
   /** A-t-on une carte d'ici ? Seulement dans les grandes villes (carte: true, js/iles/cadastre.js). */
   const ouverte = (p) => Boolean((zoneDe(p) || {}).carte);
-  /** Ce que la carte nomme : { nom, boutiques, monuments, sorties, moi, but }. boutiques et monuments : { cle, nom, x, y }, au milieu de ce qu'ils nomment ; but : { texte } et ou il est, { x, y } s'il est en ville, { par } la porte ou la sortie qui y mene ; null sans objectif. */
+  /** Ce que la carte nomme : { nom, boutiques, monuments, sorties, moi, but, vie }. vie : ce qui s'y passe en ce moment (VIE.enCe). boutiques et monuments : { cle, nom, x, y }, au milieu de ce qu'ils nomment ; but : { texte } et ou il est, { x, y } s'il est en ville, { par } la porte ou la sortie qui y mene ; null sans objectif. */
   function lire(p) {
     const c = CONTREES.lire(p.escale.ile), zone = zoneDe(p), { objets } = ESCALE.ici(p), monument = (o) => (o.l || 1) * (o.p || 1) >= GRAND && REGARDER.test(o.invite || '');
     const boutiques = objets.filter((o) => o.genre === 'porte' && o.vers && (c.zones[o.vers.zone] || {}).interieur && ESCALE.visible(p, o)).map((o) => ({ cle: o.cle, nom: c.zones[o.vers.zone].nom, x: o.x + 0.5, y: o.y })).sort((a, b) => a.y - b.y || a.x - b.x);
     const monuments = (zone.choses || []).filter(monument).map((o) => ({ nom: nomDe(o.invite), x: o.x + o.l / 2, y: o.y + o.p / 2 })), but = ESCALE.guide(p), q = RECIT.suivie(c, p, p.escale.ile);
-    return { nom: zone.nom, boutiques, monuments, sorties: ESCALE.annonces(p), moi: p.escale.pos, but: q ? { texte: q.texte, ...(!but ? {} : but.vers ? { par: but.chemin || but.cle } : { x: but.x + 0.5, y: but.y + 0.5 }) } : null };
+    return { nom: zone.nom, boutiques, monuments, sorties: ESCALE.annonces(p), moi: p.escale.pos, but: q ? { texte: q.texte, ...(!but ? {} : but.vers ? { par: but.chemin || but.cle } : { x: but.x + 0.5, y: but.y + 0.5 }) } : null, vie: VIE.enCe(p) };
   }
 
   // --- le dessin -----------------------------------------------------------------------------------------
@@ -5755,14 +5756,14 @@ var CARTE_VILLE = (function (CONTREES, PLANS, ESCALE, RECIT, SILHOUETTES, STYLES
     const d = el('dialog', { classe: 'aide journal carte-ville', 'aria-label': `Carte : ${v.nom}` }), clore = () => { d.close(); d.remove(); fermer(); }, pose = (classe, o, ...dedans) => el('span', { classe, style: place(o, taille) }, ...dedans);
     const par = v.but ? v.but.par : null, etoile = (o) => (par && o.cle === par ? el('i', { classe: 'cv-etoile' }) : null);
     const sortie = (o) => { const q = pose(`cv-sortie${o.ferme ? ' fermee' : ''}`, { x: o.sens === 'ouest' ? 0 : o.sens === 'est' ? taille.l : o.x + 0.5, y: o.sens === 'sud' ? taille.h : o.y + 0.5 }, o.nom, etoile(o)); q.dataset.sens = o.sens; return q; };
-    const plan = el('div', { classe: 'cv-plan' }, toile, ...v.monuments.map((o) => pose('cv-monument', o, o.nom)), ...v.sorties.map(sortie), ...v.boutiques.map((o, i) => pose('cv-numero', o, String(i + 1), etoile(o))), v.but && v.but.x !== undefined ? pose('cv-but', v.but) : null, pose('cv-moi', { x: v.moi.x + 0.5, y: v.moi.y + 0.5 }, el('b', {}, 'Toi')));
-    const legende = el('div', { classe: 'cv-legende' }, el('h3', {}, 'Où entrer'), el('ol', {}, ...v.boutiques.map((o) => el('li', {}, o.nom))), el('h3', {}, 'Sorties'), el('ul', {}, ...v.sorties.map((o) => el('li', { classe: o.ferme ? 'fermee' : false }, el('b', {}, o.nom), el('small', {}, o.ferme ? 'Route fermée' : o.mot)))), v.but ? el('p', { classe: 'cv-objectif' }, el('b', {}, 'Objectif'), v.but.texte) : null);
+    const plan = el('div', { classe: 'cv-plan' }, toile, ...v.monuments.map((o) => pose('cv-monument', o, o.nom)), ...(v.vie ? v.vie.lieux : []).map((o) => pose('cv-vie', o, o.nom)), ...v.sorties.map(sortie), ...v.boutiques.map((o, i) => pose('cv-numero', o, String(i + 1), etoile(o))), v.but && v.but.x !== undefined ? pose('cv-but', v.but) : null, pose('cv-moi', { x: v.moi.x + 0.5, y: v.moi.y + 0.5 }, el('b', {}, 'Toi')));
+    const legende = el('div', { classe: 'cv-legende' }, el('h3', {}, 'Où entrer'), el('ol', {}, ...v.boutiques.map((o) => el('li', {}, o.nom))), el('h3', {}, 'Sorties'), el('ul', {}, ...v.sorties.map((o) => el('li', { classe: o.ferme ? 'fermee' : false }, el('b', {}, o.nom), el('small', {}, o.ferme ? 'Route fermée' : o.mot)))), v.but ? el('p', { classe: 'cv-objectif' }, el('b', {}, 'Objectif'), v.but.texte) : null, v.vie ? el('p', { classe: 'cv-roule' }, v.vie.change ? `La ville change dans ${v.vie.change}.` : 'Du nouveau dès que tu reviendras en ville.', v.vie.secrets ? el('span', {}, `Secrets trouvés : ${v.vie.secrets.trouves} sur ${v.vie.secrets.total}`) : null) : null);
     d.append(el('header', {}, el('h2', {}, v.nom), el('span', {}), el('button', { classe: 'principal', clic: clore }, 'Fermer')), el('div', { classe: 'cv-corps' }, plan, legende));
     d.addEventListener('cancel', (e) => { e.preventDefault(); clore(); }); d.addEventListener('keydown', (e) => { if (e.key.toLowerCase() === 'c') { e.stopPropagation(); clore(); } });
     document.getElementById('cadre').append(d); d.showModal(); d.querySelector('button').focus(); return d;
   }
   return { ouverte, lire, ouvrir, nomDe, COTE };
-})(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof SILHOUETTES !== 'undefined' ? SILHOUETTES : require('./silhouettes.js'), typeof STYLES_LOGIS !== 'undefined' ? STYLES_LOGIS : null);
+})(typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof SILHOUETTES !== 'undefined' ? SILHOUETTES : require('./silhouettes.js'), typeof STYLES_LOGIS !== 'undefined' ? STYLES_LOGIS : null, typeof VIE !== 'undefined' ? VIE : require('./iles/vie.js'));
 if (typeof module !== 'undefined') module.exports = CARTE_VILLE;
 
 ;
@@ -6251,11 +6252,12 @@ if (typeof module !== 'undefined') module.exports = FESTIN;
 
 ;
 // Les boutiques des neuf grandes villes. Table et atelier vendent des bonus, une attaque et de quoi regaler tout le bord, pour douze ou vingt-quatre heures (emplettes.js) ; parure vend un passif d'un jour, une aura (auras_villes.js) et un sillage pour le navire (navire.js). Tout se paie en berrys. Fonctions pures.
+// L'etalage roule (js/roulement.js) : a chaque tour, deux bonus sur trois, une tournee, une lecon et un passif sur deux, plus un arrivage d'une autre ile deja ouverte, un quart plus cher. L'aura et le sillage de la ville, eux, restent. « lanterne/passage » : les caisses du marchand de la grand-place, quand il est la (js/iles/vie.js) ; quatre articles d'ailleurs, sans supplement.
 // Une boutique a une adresse : « lanterne/table ». p.auras : les auras achetees ; tout l'equipage peut les porter.
-var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
+var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS, ROULEMENT) {
   'use strict';
 
-  const GENRES = ['table', 'atelier', 'parure'], MENEURS = 4;
+  const GENRES = ['table', 'atelier', 'parure'], PASSAGE = 'passage', MENEURS = 4, SUPPLEMENT = 1.25; // SUPPLEMENT : le prix d'un article venu d'une autre ile
   /** Ce que coute un article qui dure, en combats a gagner : { heures: combats }. Une tournee coute moins : celles qui rapportent des berrys doivent pouvoir se rembourser, en vingt a trente combats pour douze heures. */
   const COMBATS = { bonus: { 12: 10, 24: 17 }, equipage: { 12: 6, 24: 10 }, passif: { 24: 25 }, lecon: { 24: 25 } };
   /** Une parure, qui reste pour toujours, a un prix fixe : tant de fois la prime de l'ile. */
@@ -6263,23 +6265,38 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   const primeDe = (ville) => D.ILES.find((i) => i.id === ville).prime, pasDe = (n) => (n < 500 ? 5 : n < 5000 ? 10 : 100), arrondir = (n) => Math.max(5, Math.round(n / pasDe(n)) * pasDe(n));
   /** Ce que rapporte un combat au niveau du joueur, celui de ses quatre plus forts, meme restes a bord : on ne paie pas moins cher en venant avec des debutants. */
   const paieDe = (p) => { const l = p.equipage.map((m) => m.niveau).sort((a, b) => b - a).slice(0, MENEURS); return P.paieAu(l.reduce((s, n) => s + n, 0) / l.length); };
-  const lire = (adresse) => { const [ville, genre] = String(adresse).split('/'); if (!GENRES.includes(genre) || !D.ILES.some((i) => i.id === ville)) throw new Error('Boutique inconnue : ' + adresse); return { ville, genre }; };
+  const lire = (adresse) => { const [ville, genre] = String(adresse).split('/'); if (![...GENRES, PASSAGE].includes(genre) || !D.ILES.some((i) => i.id === ville)) throw new Error('Boutique inconnue : ' + adresse); return { ville, genre }; };
   const auraDe = (ville) => Object.keys(EXPLOITS.COULEURS).find((c) => EXPLOITS.COULEURS[c].ville === ville), sillageDe = (ville) => Object.keys(N.LIVREES.sillage).find((s) => N.LIVREES.sillage[s].ville === ville);
 
-  /** Un article qui dure : offres, [{ heures, prix }]. */
-  function emplette(p, cle) {
-    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(COMBATS[genre]).map(([h, combats]) => ({ heures: Number(h), prix: arrondir(paieDe(p) * combats) }));
-    return { sorte: genre, cle, nom, texte, icone, effet: DONS.lire(EMPLETTES.don(cle)).texte, offres, prix: offres[0].prix, eue: false };
+  /** Un article qui dure : offres, [{ heures, prix }]. venu : l'ile d'ou il arrive, ou null s'il est d'ici. */
+  function emplette(p, cle, venu = null, fois = 1) {
+    const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(COMBATS[genre]).map(([h, combats]) => ({ heures: Number(h), prix: arrondir(paieDe(p) * combats * fois) }));
+    return { sorte: genre, cle, nom, texte, icone, effet: DONS.lire(EMPLETTES.don(cle)).texte, offres, prix: offres[0].prix, eue: false, venu };
   }
   function parures(p, ville) {
     const a = auraDe(ville), s = sillageDe(ville), aura = EXPLOITS.COULEURS[a], sillage = N.LIVREES.sillage[s];
     return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PARURE.aura), eue: aurasDe(p).includes(a) },
       { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PARURE.sillage), eue: N.acquis(p, 'sillage', s) }];
   }
-  /** Ce qu'on y vend, trois articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres }. eue : une parure deja a lui. */
+  const reserve = (ville, rayon, sorte) => EMPLETTES.CLES.filter((c) => { const l = EMPLETTES.LISTE[c]; return l.ville === ville && (!rayon || l.rayon === rayon) && l.genre === sorte; });
+  /** Ceux de cette sorte qui sont en vente a ce tour. */
+  const sortis = (p, ville, rayon, sorte) => { const l = reserve(ville, rayon, sorte); return l.length ? ROULEMENT.sortis(p, ville, sorte).sort((a, b) => a - b).map((i) => l[i]) : []; };
+  /** Les autres grandes villes ou il peut deja aller : c'est de la que viennent les arrivages. */
+  const ailleurs = (p, ville) => ROULEMENT.VILLES.filter((v) => v !== ville && (p.ouvertes || []).includes(v));
+  /** Tout ce que les autres villes vendent de ces sortes, une ville apres l'autre, pour que deux arrivages de suite ne viennent pas du meme port. */
+  function horizon(p, ville, rayon, sortes) { const par = ailleurs(p, ville).map((v) => sortes.flatMap((s) => reserve(v, rayon, s))); return Array.from({ length: Math.max(0, ...par.map((l) => l.length)) }, (_, i) => par.map((l) => l[i]).filter(Boolean)).flat(); }
+  const SORTES = { table: ['bonus', 'equipage'], atelier: ['bonus', 'lecon'], parure: ['passif'] }, villeDe = (cle) => EMPLETTES.LISTE[cle].ville, auRang = (l, n) => l[((n % l.length) + l.length) % l.length];
+  /** L'arrivage de ce tour, ou rien tant qu'aucune autre grande ville n'est ouverte. */
+  const arrivage = (p, ville, genre) => { const l = horizon(p, ville, genre, SORTES[genre]); return l.length ? [auRang(l, ROULEMENT.tourDe(p, ville))].map((c) => emplette(p, c, villeDe(c), SUPPLEMENT)) : []; };
+  /** Les caisses du marchand de passage : un article de chaque sorte, venu d'ailleurs, ou sorti de la reserve d'ici quand on ne connait pas d'autre ville. Il ne vient qu'un tour sur cinq : c'est ce passage-la qui compte. */
+  function caisses(p, ville) {
+    const passage = Math.floor(ROULEMENT.tourDe(p, ville) / ROULEMENT.LOTS.place[0]);
+    return EMPLETTES.SORTES.map((sorte, k) => { const loin = horizon(p, ville, null, [sorte]), dehors = loin.length ? [] : GENRES.flatMap((g) => sortis(p, ville, g, sorte)), l = loin.length ? loin : reserve(ville, null, sorte).filter((c) => !dehors.includes(c)), c = auRang(l, passage + k); return emplette(p, c, loin.length ? villeDe(c) : null); });
+  }
+  /** Ce qu'on y vend en ce moment, trois ou quatre articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres, venu }. eue : une parure deja a lui. */
   function rayon(p, adresse) {
-    const { ville, genre } = lire(adresse), l = EMPLETTES.CLES.filter((c) => EMPLETTES.LISTE[c].ville === ville && EMPLETTES.LISTE[c].rayon === genre).map((c) => emplette(p, c));
-    return genre === 'parure' ? [...l, ...parures(p, ville)] : l;
+    const { ville, genre } = lire(adresse); if (genre === PASSAGE) return caisses(p, ville);
+    return [...SORTES[genre].flatMap((s) => sortis(p, ville, genre, s)).map((c) => emplette(p, c)), ...(genre === 'parure' ? parures(p, ville) : []), ...arrivage(p, ville, genre)];
   }
   const aurasDe = (p) => (Array.isArray(p.auras) ? p.auras : []);
   const article = (p, adresse, cle) => { const a = rayon(p, adresse).find((x) => x.cle === cle); if (!a) throw new Error(`Rien de tel dans ${adresse} : ${cle}`); return a; };
@@ -6304,8 +6321,11 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS) {
   /** Porte l'aura, ou l'enleve s'il l'a deja. */
   const parer = (p, cle, id) => EXPLOITS.porter(p, id, { couleur: EXPLOITS.tenue(p, id).couleur === cle ? null : cle });
 
-  return { GENRES, COMBATS, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'));
+  /** Quand l'etalage change : « 2 h 10 ». Vide si c'est deja fait, et qu'il suffit de revenir en ville. */
+  const change = (p, adresse, ms = Date.now()) => { const { ville } = lire(adresse); return ROULEMENT.tour(ville, ms) === ROULEMENT.tourDe(p, ville, ms) ? ROULEMENT.dire(ROULEMENT.reste(ville, ms)) : ''; };
+
+  return { GENRES, PASSAGE, SUPPLEMENT, COMBATS, change, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('./roulement.js'));
 if (typeof module !== 'undefined') module.exports = BOUTIQUES;
 
 ;
@@ -6322,7 +6342,9 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
     bonus: 'Un seul bonus à la fois par personne. Sans effet au Classé.', passif: 'Pour qui n\'a pas de passif à lui. Sans effet au Classé.',
     lecon: 'Une attaque de plus dans tous ses combats, sauf au Classé. Une leçon à la fois.', equipage: 'Tout le bord en profite, où que tu sois. Une seule tournée à la fois.',
   };
-  const ACCUEIL = { table: 'Un plat pour une personne, ou de quoi régaler tout le bord. Douze heures, ou un jour entier.', atelier: 'De quoi mieux frapper ou mieux encaisser, et une attaque à apprendre pour un jour.', parure: 'Un passif pour un jour, à qui n\'en a pas. L\'aura et le sillage, eux, sont à toi pour toujours.' };
+  const ACCUEIL = { table: 'Un plat pour une personne, ou de quoi régaler tout le bord. Douze heures, ou un jour entier.', atelier: 'De quoi mieux frapper ou mieux encaisser, et une attaque à apprendre pour un jour.', parure: 'Un passif pour un jour, à qui n\'en a pas. L\'aura et le sillage, eux, sont à toi pour toujours.', passage: 'Ces caisses viennent d\'autres îles, au prix de là-bas. Le marchand ne reste jamais longtemps.' };
+  /** D'ou vient un arrivage, en deux mots : la place manque sur une carte. */
+  const PORTS = { lanterne: 'de Loguetown', sablier: 'de Nanohana', serre: 'de Water Seven', ambrelune: 'de Sabaody', marche: 'de Dressrosa', miroirs: 'de Ryugu', fonderie: 'de Whole Cake', quilles: 'de Wano', col: 'd\'Elbaf' };
 
   /**
    * @param {string} adresse « lanterne/table »
@@ -6337,7 +6359,9 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
       const cher = (n) => (lire().ecus < n ? ' cher' : ''), prixDe = (a) => (a.eue ? el('small', { classe: 'eue' }, 'Déjà à toi') : a.offres ? el('small', { classe: `etal-prix${cher(a.prix)}` }, `${a.offres[1] ? 'Dès' : `${a.offres[0].heures} h :`} ${berrys(a.prix)} berrys`) : el('small', { classe: `etal-prix${cher(a.prix)}` }, `${berrys(a.prix)} berrys`));
       const dureeDe = (a) => (BOUTIQUES.offreDe(a, heures) ? heures : a.offres.at(-1).heures);
 
-      const carte = (a) => el('button', { classe: `etal-carte${choisi === a.cle ? ' choisie' : ''}`, 'aria-pressed': String(choisi === a.cle), 'data-article': a.cle, clic: () => { choisi = a.cle; mot = null; montrer(`[data-article="${a.cle}"]`); } }, icone(a), el('span', {}, el('b', {}, a.nom), el('span', { classe: 'etal-effet' }, a.effet), prixDe(a)));
+      const carte = (a) => el('button', { classe: `etal-carte${choisi === a.cle ? ' choisie' : ''}`, 'aria-pressed': String(choisi === a.cle), 'data-article': a.cle, clic: () => { choisi = a.cle; mot = null; montrer(`[data-article="${a.cle}"]`); } }, icone(a), el('span', {}, el('b', {}, a.nom), el('span', { classe: 'etal-effet' }, a.effet), el('span', { classe: 'etal-bas' }, prixDe(a), a.venu ? el('small', { classe: 'etal-venu' }, `Venu ${PORTS[a.venu]}`) : null)));
+      /** Ce qui reste a l'etalage, et pour combien de temps. Chez le marchand de passage, c'est lui qui s'en va. */
+      const roule = () => { const t = BOUTIQUES.change(lire(), adresse), part = genre === BOUTIQUES.PASSAGE; return el('span', { classe: 'etal-tour' }, t ? `${part ? 'Il repart' : 'Du nouveau'} dans ${t}` : part ? 'Il remballe déjà' : 'Du nouveau à ta prochaine visite'); };
       /** Pour combien de temps : un bouton par duree, avec son prix. */
       const durees = (a) => el('div', { classe: 'etal-durees', role: 'group', 'aria-label': 'Pour combien de temps' }, ...a.offres.map((o) => el('button', { 'data-heures': String(o.heures), classe: dureeDe(a) === o.heures ? 'choisie' : '', 'aria-pressed': String(dureeDe(a) === o.heures), clic: () => { heures = o.heures; jouer('clic'); montrer(`[data-heures="${o.heures}"]`); } }, el('b', {}, `${o.heures} h`), el('small', { classe: `etal-prix${cher(o.prix)}` }, `${berrys(o.prix)} berrys`))));
       const manque = (a) => BOUTIQUES.offreDe(a, dureeDe(a)).prix - lire().ecus;
@@ -6362,10 +6386,10 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
         return [a.eue ? el('h3', {}, 'Qui la porte ?') : null, a.eue ? el('ul', { classe: 'etal-gens' }, ...l.map((m) => { const mise = EXPLOITS.tenue(p, m.id).couleur === a.cle; return el('li', {}, el('button', { 'data-pour': m.id, 'aria-pressed': String(mise), classe: mise ? 'choisie' : '', clic: () => { changer(BOUTIQUES.parer(lire(), a.cle, m.id)); jouer('clic'); montrer(`[data-pour="${m.id}"]`); } }, vignette(EVOLUTIONS.image(m), 58, 56), el('b', {}, nomDe(m.id)), el('small', {}, mise ? 'La porte' : `niv. ${m.niveau}`))); })) : el('div', { classe: 'etal-essai' }, portrait(chef, 170, 180, a.teinte)), acheter];
       }
       function montrer(viser) {
-        const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse), a = choisi && article();
-        d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
+        const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse); if (!l.some((x) => x.cle === choisi)) choisi = null; const a = choisi && article();
+        d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), roule(), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
           el('div', { classe: 'etal-marchand' }, el('p', { classe: 'etal-bulle', role: 'status' }, mot || (a ? a.texte : vend)), vignette(marchand.id, 250, 280), el('b', {}, marchand.nom)),
-          el('div', { classe: 'etal-rayon' }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
+          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
         const suite = d.querySelector('.etal-gens'); if (suite) suite.scrollTop = defile; const but = [...d.querySelectorAll(viser)].find((b) => !b.disabled) || d.querySelector('.etal-carte.choisie, .etal-carte'); if (but) but.focus({ preventScroll: true });
       }
       d.addEventListener('close', () => { d.remove(); fini(); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); montrer('.etal-carte'); jouer('porte');
@@ -10643,6 +10667,8 @@ var SAVOIR = (function (MEMENTO) {
         ['Passages fermés', 'Poigne pousse les rochers, Lame coupe les ronces, Ruse ouvre les grilles. D\'autres ont Flair, Bond ou Flamme. Il suffit d\'avoir la bonne personne à bord.', 'verrou'],
         ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Whole Cake, Wano et Elbaf ont une grande ville, dès l\'arrivée. Les routes de l\'île en partent, au bout des rues : un panneau dit où chacune mène.', 'carte'],
         ['Se balader en ville', 'Cinq choses égarées à retrouver, un service à rendre, deux coffres, et un duel de rue à refaire à chaque visite. Rien n\'est obligatoire, tout est payé.', 'cible'],
+        ['La ville change', 'Toutes les trois heures, la grand-place, les gens de passage, les coups de main et les étalages changent. Ce qui part revient plus tard. La carte de la ville dit quand.', 'carte'],
+        ['Le tableau des primes', 'Un par grande ville : trois avis, trois indices. Les criminels se cachent dans les rues. Arrête-les, puis repasse au tableau. Chaque ville a aussi une grande affaire à démêler, une seule fois.', 'epee'],
         ['Les boutiques', 'Trois par grande ville. Tout se paie en berrys et dure 12 ou 24 heures : un bonus, une attaque de plus, ou une tournée pour tout le bord. Un passif se vend à qui n\'en a pas. Sans effet au Classé. Les prix montent avec ton niveau.', 'piece'],
         ['Auras et sillages', 'La troisième boutique vend aussi l\'aura de la ville, visible partout, même au Classé, et un sillage pour ton navire. C\'est pour le style, et c\'est à toi pour toujours.', 'etoile'],
         ['Le veille-cap', 'Une fois l\'île bien fouillée, il montre les trésors oubliés.', 'salle_vigie'],
@@ -11841,7 +11867,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 18:40' };
+var EDITION = { version: '2027-01-01 19:44' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

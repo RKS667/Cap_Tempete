@@ -142,6 +142,8 @@ var SAVOIR = (function (MEMENTO) {
         ['Passages fermés', 'Poigne pousse les rochers, Lame coupe les ronces, Ruse ouvre les grilles. D\'autres ont Flair, Bond ou Flamme. Il suffit d\'avoir la bonne personne à bord.', 'verrou'],
         ['Les grandes villes', 'Loguetown, Nanohana, Water Seven, Sabaody, l\'île des hommes-poissons, Dressrosa, Whole Cake, Wano et Elbaf ont une grande ville, dès l\'arrivée. Les routes de l\'île en partent, au bout des rues : un panneau dit où chacune mène.', 'carte'],
         ['Se balader en ville', 'Cinq choses égarées à retrouver, un service à rendre, deux coffres, et un duel de rue à refaire à chaque visite. Rien n\'est obligatoire, tout est payé.', 'cible'],
+        ['La ville change', 'Toutes les trois heures, la grand-place, les gens de passage, les coups de main et les étalages changent. Ce qui part revient plus tard. La carte de la ville dit quand.', 'carte'],
+        ['Le tableau des primes', 'Un par grande ville : trois avis, trois indices. Les criminels se cachent dans les rues. Arrête-les, puis repasse au tableau. Chaque ville a aussi une grande affaire à démêler, une seule fois.', 'epee'],
         ['Les boutiques', 'Trois par grande ville. Tout se paie en berrys et dure 12 ou 24 heures : un bonus, une attaque de plus, ou une tournée pour tout le bord. Un passif se vend à qui n\'en a pas. Sans effet au Classé. Les prix montent avec ton niveau.', 'piece'],
         ['Auras et sillages', 'La troisième boutique vend aussi l\'aura de la ville, visible partout, même au Classé, et un sillage pour ton navire. C\'est pour le style, et c\'est à toi pour toujours.', 'etoile'],
         ['Le veille-cap', 'Une fois l\'île bien fouillée, il montre les trésors oubliés.', 'salle_vigie'],

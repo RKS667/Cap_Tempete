@@ -52,7 +52,10 @@ var CADASTRE = (function () {
 
   const lire = (id) => { if (!VILLES.includes(id)) return null; const nom = 'CITE_' + id.toUpperCase(), la = globalThis[nom]; if (la) return la; if (typeof require === 'undefined') throw new Error('Ville absente de la page : ' + id); return require(`./cites/${id}.js`); };
   /** Qui tient cette boutique : { nom, marchand, vend }. */
-  function echoppe(adresse) { const [ville, genre] = adresse.split('/'), c = lire(ville); if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre]; }
+  function echoppe(adresse) {
+    const [ville, genre] = adresse.split('/'), c = lire(ville); if (c && genre === 'passage') { const [nom, id, vend] = vies().lire(ville).place.marche; return { nom: 'Les caisses de passage', marchand: { nom, id }, vend }; }
+    if (!c || !c.echoppes[genre]) throw new Error('Personne ne tient ' + adresse); return c.echoppes[genre];
+  }
   const cleDe = (chemin) => chemin.cle || chemin.a;
   // --- les sorties de la ville ----------------------------------------------------------------------------------------
   // On quitte une ville par le bord de sa carte : une rue qui s'en va, sous une porte dressee en travers ; ou par un monument, quand c'est lui le lieu. Le nom du lieu vient avec la banniere (js/banniere.js).
@@ -92,13 +95,14 @@ var CADASTRE = (function () {
     return { scenes: Object.assign({}, ...l.map((r) => r.scenes)), ville: { ...ville, traits: [...ville.traits, ...l.flatMap((r) => r.traits)], batiments: ville.batiments.filter((b) => !b.loin || !l.some((r) => r.prend(b))), meubles: [...ville.meubles, ...l.flatMap((r) => r.meubles)], choses: [...ville.choses, ...l.flatMap((r) => r.choses)] } };
   }
   const foyers = () => { if (globalThis.FOYERS) return globalThis.FOYERS; if (typeof require === 'undefined') throw new Error('Maisons absentes de la page'); return require('./foyers.js'); }; // celles ou l'on entre
+  const vies = () => { if (globalThis.VIE) return globalThis.VIE; if (typeof require === 'undefined') throw new Error('Vie des villes absente de la page'); return require('./vie.js'); }; // ce qui y roule, a tour de role
   const virees = () => { if (globalThis.VIREES) return globalThis.VIREES; if (typeof require === 'undefined') throw new Error('Promenades absentes de la page'); return require('./virees.js'); }; // ce qu'on y fait en se promenant
   /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
-    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), F = foyers(), f = F.ajouter(id, Object.values(c.lieux).filter((l) => l.interieur)), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins);
-    const desservis = Object.entries(c.portes).map(([cle, { nom, vue }]) => { const { a } = chemins.find((x) => cleDe(x) === cle); return [a, { ...b.lieux[a], affiche: { nom, vue } }]; }), lieux = { ...Object.fromEntries(desservis), ...c.lieux, ...f.lieux, [c.arrivee.a]: { ...ville, batiments: F.ouvrir(id, ville.batiments), choses: [...ville.choses, ...v.choses], affiche: { nom: c.arrivee.porte.ecriteau }, carte: true } };
-    return { ...b, affiche: { nom: c.rivage || 'La côte', mot: 'Retour à ton navire' }, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens, ...f.gens }, quetes: [...(b.quetes || []), ...v.quetes, ...f.quetes],
-      scenes: V.devant({ ...b.scenes, ...c.scenes, ...f.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
+    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), F = foyers(), f = F.ajouter(id, Object.values(c.lieux).filter((l) => l.interieur)), vie = vies().monter(id, [...v.fin, ...F.fin(id)]), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins);
+    const desservis = Object.entries(c.portes).map(([cle, { nom, vue }]) => { const { a } = chemins.find((x) => cleDe(x) === cle); return [a, { ...b.lieux[a], affiche: { nom, vue } }]; }), lieux = { ...Object.fromEntries(desservis), ...c.lieux, ...f.lieux, [c.arrivee.a]: { ...ville, batiments: F.ouvrir(id, ville.batiments), choses: [...ville.choses, ...v.choses, ...vie.choses], fete: [].concat(ville.fete || [], vie.fete), affiche: { nom: c.arrivee.porte.ecriteau }, carte: true } };
+    return { ...b, affiche: { nom: c.rivage || 'La côte', mot: 'Retour à ton navire' }, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens, ...f.gens, ...vie.gens }, quetes: [...(b.quetes || []), ...v.quetes, ...f.quetes, ...vie.quetes],
+      scenes: V.devant(V.devant(V.devant({ ...b.scenes, ...c.scenes, ...f.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, vie.scenes), v.scenes), vie.avant) };
   }
 
   return { VILLES, rangee, garnir, rosace, commerces, lire, echoppe, unir };

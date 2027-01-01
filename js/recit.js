@@ -1,6 +1,6 @@
 // Moteur des recits d'ile : conditions, dialogues, choix, effets et quetes. Fonctions pures ; toutes les paroles sont dans les donnees de l'ile.
 // p.recits[ile] : faits deja arrives. p.sac : objets de quete. Une ile : { gens, objets, scenes, quetes } (voir js/iles/).
-var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
+var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE, ROULEMENT) {
   'use strict';
 
   const faitsDe = (p, ile) => (p.recits || {})[ile] || [], sacDe = (p) => p.sac || [];
@@ -17,13 +17,14 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
     chef: (p, x) => p.equipe[0] === x, prime: (p, x) => PRIME.de(p) >= Number(x), sac: (p, x) => sacDe(p).includes(x), avec: (p, x) => P.possede(p, x), equipe: (p, x) => p.equipe.includes(x), don: (p, x) => Boolean(APTITUDES.porteur(p, x)),
     battu: (p, x) => Boolean(p.escale) && p.escale.battus.includes(x), // « battu:duelliste » : vaincu pendant cette visite
     ile: (p, x) => p.gagnees.includes(x), niveau: (p, x) => P.niveauMoyen(p) >= Number(x), nombre: (p, x) => p.equipe.length >= Number(x), // combien ils sont sur l'ile, capitaine compris
+    sorti: (p, x, ile) => ROULEMENT.sorti(p, ile, x), tour: (p, x, ile) => ROULEMENT.faits(p, ile).includes(x), // « sorti:prime/3 » : dehors en ce moment ; « tour:prime_3_pris » : fait pendant ce tour, voir roulement.js
     recit: (p, x) => { const [ile, fait] = x.split('/'); return faitsDe(p, ile).includes(fait); }, // « recit:fonderie/pedro » : un fait vecu sur une autre ile
   };
   function vraie(p, ile, condition) {
     if (Array.isArray(condition)) return condition.some((c) => vraie(p, ile, c));
     const non = condition[0] === '!', corps = non ? condition.slice(1) : condition, [genre, valeur] = corps.split(':');
     if (valeur !== undefined && !Object.hasOwn(TESTS, genre)) throw new Error('Condition inconnue : ' + condition);
-    return (valeur === undefined ? faitsDe(p, ile).includes(corps) : TESTS[genre](p, valeur)) !== non;
+    return (valeur === undefined ? faitsDe(p, ile).includes(corps) : TESTS[genre](p, valeur, ile)) !== non;
   }
   const vrai = (p, ile, si = []) => si.every((c) => vraie(p, ile, c));
 
@@ -51,11 +52,14 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   }
 
   // --- effets -------------------------------------------------------------------------
-  const noter = (p, ile, faits) => ({ ...p, recits: { ...p.recits, [ile]: [...new Set([...faitsDe(p, ile), ...faits])] } });
+  const DU_TOUR = 'tour:', duTour = (f) => f.startsWith(DU_TOUR);
+  /** Note des faits, pour toujours ; « tour:xxx », pour ce tour de la ville seulement. */
+  function noter(p, ile, faits) { const q = ROULEMENT.noter(p, ile, faits.filter(duTour).map((f) => f.slice(DU_TOUR.length))), l = faits.filter((f) => !duTour(f)); return l.length ? { ...q, recits: { ...q.recits, [ile]: [...new Set([...faitsDe(q, ile), ...l])] } } : q; }
   const dire = ({ ecus, planches, xp }) => [ecus && `+${ecus} berrys`, planches && `+${planches} planche${planches > 1 ? 's' : ''}`, xp && `+${xp} XP`].filter(Boolean).join(', ');
   const direPieces = (n) => `+${n} pièces d'évolution`;
   /** Ce que vaut une quete, en parts, au niveau de l'ile : assez pour se sentir payer, sans vider l'interet des coffres. */
   function salaire(ile, parts) { const n = P.ile(ile).niveau, rond = (x) => Math.round(x / 5) * 5; return { ecus: rond(P.auPrix(parts * (10 + 3 * n), n)), xp: rond(parts * (12 + 4 * n)), ...(parts > 2 ? { planches: 1 + Math.floor(n / 10) } : {}) }; }
+  const MENEURS = 4, niveauDesForts = (p) => { const l = p.equipage.map((m) => m.niveau).sort((a, b) => b - a).slice(0, MENEURS); return l.reduce((s, n) => s + n, 0) / l.length; }; // ses plus forts, meme restes a bord
   /** Ce qui suit un dialogue. Une scene ou l'accueil d'une recrue laisse la place a ce qui vient derriere : un combat, un lieu, ou une autre scene. */
   const apres = (b, s) => ({ ...b, suite: b.suite && (b.suite.scene || b.suite.embarque) ? { ...b.suite, puis: apres({ suite: b.suite.puis }, s).suite } : s });
   /** Le lieu ou mene une suite, meme s'il faut d'abord jouer une scene. Rien si l'on reste sur place. */
@@ -67,6 +71,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
     rend: (b, x) => ({ ...b, p: { ...b.p, sac: sacDe(b.p).filter((o) => o !== x) } }),
     gain: (b, x) => { const r = P.trouver(b.p, x); return { ...b, p: r.partie, payes: [...b.payes, ...r.payes], montees: [...b.montees, ...r.montees], notes: [...b.notes, dire(x)], son: 'cristal' }; },
     paie: (b, x, contexte) => EFFETS.gain(b, salaire(contexte.ile, x), contexte),
+    solde: (b, x, contexte) => EFFETS.gain(b, { ecus: Math.round(P.paieAu(niveauDesForts(b.p)) * x / 5) * 5 }, contexte), // en combats : ce que paient les villes suit le joueur, pas l'ile
     recrue: (b, x, { effet }) => { const { p, neuf, eveil, pieces } = P.accueillir(b.p, x, Math.max(effet.niveau || 1, P.niveauMoyen(b.p) - 1)); return neuf ? apres({ ...b, p, recrues: [...b.recrues, x], notes: [...b.notes, `${nomDe(x)} rejoint l'équipage`], son: 'recrue' }, { embarque: x }) : { ...b, p, notes: [...b.notes, `${nomDe(x)} est déjà à bord : ${eveil ? `éveil ${eveil} sur ${P.EVEIL_MAX}, ` : ''}${direPieces(pieces)}`], son: 'recrue' }; },
     pieces: (b, x) => { const n = (x === 'equipe' ? b.p.equipe : [x]).reduce((s, id) => s + P.CADEAUX[D.PERSOS[id].rarete], 0); return { ...b, p: P.gagnerPieces(b.p, n), notes: [...b.notes, direPieces(n)], son: 'cristal' }; }, // selon sa rarete ; « equipe » : de chacun de l'equipe
     lieu: (b, x, { I, ile }) => ({ ...b, p: noterLieu(I, b.p, ile, x) }),
@@ -74,6 +79,7 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
     ouvre: (b, x) => ({ ...b, p: { ...b.p, ouvertes: [...new Set([...b.p.ouvertes, x])] } }),
     prime: (b, x) => (x > PRIME.de(b.p) ? { ...b, p: PRIME.relever(b.p, x), notes: [...b.notes, `Prime : ${PRIME.ecrire(x)} berrys`] } : b),
     navire: (b, x) => ({ ...b, p: FLOTTE.prendre(b.p, x), notes: [...b.notes, `Ton nouveau navire : ${FLOTTE.NAVIRES[x].nom}`], son: 'recrue' }), // celui que l'histoire donne : tout l'equipage monte a bord
+    entrain: (b) => (b.p.escale && !b.p.escale.entrain ? { ...b, p: { ...b.p, escale: { ...b.p.escale, entrain: true } }, notes: [...b.notes, '+1 élan aux combats de cette escale'], son: 'soin' } : b), // un bol de soupe vaut un feu de camp
     son: (b, x) => ({ ...b, son: x }), combat: (b, x) => apres(b, { combat: x }), ecran: (b, x) => apres(b, { ecran: x }), boutique: (b, x) => apres(b, { boutique: x }), partir: (b) => apres(b, { partir: true }), // l'histoire emporte le capitaine : retour a la carte
     aller: (b, x) => apres(b, { aller: x }), scene: (b, x) => apres({ ...b, p: { ...b.p, attente: [...new Set([...(b.p.attente || []), x])] } }, { scene: x }), // en attente jusqu'a ce qu'elle soit jouee : fermer le jeu ne la perd pas
   };
@@ -110,5 +116,5 @@ var RECIT = (function (D, P, APTITUDES, BORD, CHOEUR, PRIME, FLOTTE) {
   const suivie = (I, p, ile) => { const l = quetes(I, p, ile).filter((q) => q.etat === 'en cours'); return l.find((q) => q.genre === 'principale') || l[0] || null; };
 
   return { destination, vrai, salaire, faitsDe, noter, lieuxDe, noterLieu, visage, scene, conclure, appliquer, quetes, suivie, solder, avantGardien, contee };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof CHOEUR !== 'undefined' ? CHOEUR : require('./choeur.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof BORD !== 'undefined' ? BORD : require('./bord.js'), typeof CHOEUR !== 'undefined' ? CHOEUR : require('./choeur.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof FLOTTE !== 'undefined' ? FLOTTE : require('./flotte.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('./roulement.js'));
 if (typeof module !== 'undefined') module.exports = RECIT;

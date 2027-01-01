@@ -187,10 +187,10 @@ var VIREES = (function (PLUME) {
   /** Met des scenes devant celles qui existent deja. */
   const devant = (scenes, ajouts) => ({ ...scenes, ...Object.fromEntries(Object.entries(ajouts).map(([cle, l]) => [cle, [...l, ...(scenes[cle] || [])]])) });
 
-  /** Tout ce qui s'ajoute a la ville d'une ile : { zone, choses, gens, scenes, quetes }, ou null. scenes : a mettre devant celles des memes habitants (devant). */
+  /** Tout ce qui s'ajoute a la ville d'une ile : { zone, choses, gens, scenes, quetes, fin }, ou null. fin : les faits qui disent que tout y est fait. scenes : a mettre devant celles des memes habitants (devant). */
   function lire(id) {
     const v = VILLES[id]; if (!v) return null; const { zone, artiste: { nom, id: image, ou, sens, dit } } = v, e = chercher(v.egares, zone), c = courir(id, v.course), d = defier(v.duel, zone);
-    return { zone, choses: [...e.choses, ...v.coffres.map(([x, y], i) => coffre(`coffre_ville_${i + 1}`, x, y, { hors: true }))], gens: { ...d.gens, artiste_rue: { nom, id: image, zone, ou, sens } }, scenes: devant(devant({ ...d.scenes, artiste_rue: [{ dit }] }, e.scenes), c.scenes), quetes: [e.quete, c.quete, d.quete] };
+    return { zone, choses: [...e.choses, ...v.coffres.map(([x, y], i) => coffre(`coffre_ville_${i + 1}`, x, y, { hors: true }))], gens: { ...d.gens, artiste_rue: { nom, id: image, zone, ou, sens } }, scenes: devant(devant({ ...d.scenes, artiste_rue: [{ dit }] }, e.scenes), c.scenes), quetes: [e.quete, c.quete, d.quete], fin: ['egare_fini', 'course_finie', 'duel_paye'] };
   }
   const ici = (id, zone) => (VILLES[id] && VILLES[id].zone === zone ? VILLES[id] : null);
   /** Les enfants qui courent ici : { par: [images], coins }, ou null. */

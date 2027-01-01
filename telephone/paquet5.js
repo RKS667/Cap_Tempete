@@ -1,3 +1,363 @@
+// Sol peint des zones ecrites a la main : une seule image, ou l'herbe, le sable et les chemins se rejoignent par des bords irreguliers. Sert aux deux rendus.
+var SOLS = (function (X, TERRAINS, DETAILS_SOL, MOSAIQUES, RIVES) {
+  'use strict';
+
+  const N = X.N, MARGE = { x: 9, haut: 10, bas: 5 }, FLOU = 7, MASQUE = 127; // MARGE : cases peintes au-dela du plan ; FLOU : ampleur des bords irreguliers, en pixels
+  const SIGNES = '~.,":;_=^#/<>*', MATIERES = { '*': 'glace', '"': 'herbe', ';': 'herbe', ':': 'terre', _: 'dalle', '/': 'dalle', '<': 'dalle', '>': 'dalle', '=': 'eau', '~': 'eau', '^': 'crete', '#': 'dalle' };
+  const NOMS = ['eau', 'nu', 'herbe', 'terre', 'dalle', 'crete', 'glace'], rang = Object.fromEntries(NOMS.map((n, i) => [n, i])), DROITS = Uint8Array.from(NOMS, (n) => (['eau', 'dalle', 'crete'].includes(n) ? 1 : 0)); // DROITS : matieres aux bords nets, sauf un dallage de glacage ou de roche brute
+  const VOISINES = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]];
+
+  // --- ce qu'il y a sous chaque case -------------------------------------------------
+  const COTES = [[1, 0], [-1, 0], [0, 1], [0, -1]], BARQUES = (o) => o.genre === 'bateau' || o.meuble === 'barque';
+  /** Une barque flotte si l'eau la touche ; sinon elle est tiree au sec, et le sol passe dessous. */
+  const aFlot = (plan, o) => COTES.some(([dx, dy]) => (plan[o.y + dy] || '')[dx > 0 ? o.x + (o.l || 1) - 1 + dx : o.x + dx] === '~');
+  /** Pose sur l'eau, sans banc de sable dessous. */
+  const flotte = (o, plan) => o.flotte === true || (BARQUES(o) && aFlot(plan, o)) || o.modele === 'chaine' || o.type === 'gouffre';
+  const connues = new WeakMap();
+  const PERCHES = 'Tm', BATI = '%', JAMAIS_DESSOUS = '#='; // PERCHES : ce qui pousse volontiers sur une falaise ; BATI : un mur de cachette, pose a meme le sol, jamais sur un muret ni sur un ponton
+  /** Un signe de sol par case : sous un objet ou un batiment, celui qui domine autour. Jamais la falaise, qui avalerait l'objet, sauf pour une porte taillee dedans ou un arbre. Un objet `noye` laisse l'eau telle quelle : il attend la maree basse. */
+  function signes(lue) {
+    if (connues.has(lue)) return connues.get(lue);
+    const { plan, l, h, objets, meubles } = lue, dessus = new Map([...objets.filter((o) => o.lettre !== 'passage' && o.lettre !== 'porte'), ...meubles].map((o) => [o.x + ',' + o.y, o])), sol = (x, y) => { const c = (plan[y] || '')[x]; return c && SIGNES.includes(c) && !dessus.has(x + ',' + y) ? c : null; };
+    const portes = new Set(objets.filter((o) => o.genre === 'porte').map((o) => o.x + ',' + o.y)), enRoche = (x, y) => portes.has(x + ',' + y) || PERCHES.includes((plan[y] || '')[x] || ' ');
+    const vote = (x, y, o) => {
+      if (o && (flotte(o, plan) || (o.noye && (plan[y] || '')[x] === '~'))) return '~'; const voix = {}, roche = enRoche(x, y), bati = (plan[y] || '')[x] === BATI;
+      VOISINES.forEach(([dx, dy, poids]) => { const c = sol(x + dx, y + dy); if (c && c !== '~' && (c !== '^' || roche) && !(bati && JAMAIS_DESSOUS.includes(c))) { const k = '/<>'.includes(c) ? '_' : c === ',' ? '.' : c === ';' ? '"' : c; voix[k] = (voix[k] || 0) + poids; } }); const [mieux] = Object.entries(voix).sort((a, b) => b[1] - a[1]); return mieux ? mieux[0] : '.';
+    };
+    const g = Array.from({ length: h }, (_, y) => Array.from({ length: l }, (_, x) => sol(x, y) || vote(x, y, dessus.get(x + ',' + y)))); g.rive = lue.origine ? RIVES.tracer({ ...lue.origine, graine: l * 3 + h }) : null; connues.set(lue, g); return g; // g.rive : la terre d'en face, hors du plan des pieds
+  }
+  const borner = (v, n) => Math.max(0, Math.min(n - 1, v));
+  /** Le signe d'une case, meme au-dela du plan : le bord se prolonge. */
+  const signeEn = (g, x, y) => { const loin = g.rive && g.rive.signe(x, y); if (loin) return loin; const c = g[borner(y, g.length)][borner(x, g[0].length)]; return (x < 0 || y < 0 || x >= g[0].length || y >= g.length) && c === '=' ? '~' : c; };
+
+  // --- matieres ------------------------------------------------------------------------
+  const { G, ecart } = TERRAINS, TUILE = G / N, REPLI = G - 1; // TUILE : cases d'un motif ; REPLI : le motif recommence
+  const BOIS = new Set(['planche', 'parquet']);
+  const NATURELS = new Set(['sable', 'terre', 'herbe', 'neige', 'roche']); // les matieres que le pied et le vent melangent
+  /** a.sols : { nu: [motif, couleurs], herbe, terre, dalle, crete, glace }. Une matiere oubliee prend celle du sol nu. Renvoie, par matiere, son motif, ses couleurs et ses pixels. Une a la fois : un motif est long a tracer. */
+  function* tuilesDe(a) { const l = []; for (const nom of NOMS) { yield; const s = a.sols[nom] || (nom === 'eau' ? null : a.sols.nu); l.push(s ? { motif: s[0], rampe: s[1], px: TERRAINS.motif(s[0], s[1]) } : null); } return l; }
+
+  const teinter = (p, f) => 0xff000000 | (Math.min(255, ((p >> 16) & 255) * f) << 16) | (Math.min(255, ((p >> 8) & 255) * f) << 8) | Math.min(255, (p & 255) * f);
+  /** Decalages lisses qui tordent les bords : deux tables de 128 x 128. */
+  const torsion = (() => { const f = [X.bruit(501, 14), X.bruit(502, 14), X.bruit(503, 34)], t = [new Int8Array(16384), new Int8Array(16384)]; for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const u = x / 128, v = y / 128, fin = (f[2](u, v) - 0.5) * 5; t[0][y * 128 + x] = Math.round((f[0](u, v) - 0.5) * 2 * FLOU + fin); t[1][y * 128 + x] = Math.round((f[1](u, v) - 0.5) * 2 * FLOU + fin); } return t; })();
+  /** Un hasard entre 0 et 1, toujours le meme au meme endroit. */
+  const hasard = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+
+  const MOUILLE = 0.74;
+  /** Image du sol de toute la zone, marges comprises, une rangee de cases a la fois. greve : peindre aussi le sable noye, tout autour de la plage. */
+  function* peindreParRangs(lue, a, { greve = false } = {}) {
+    const g = signes(lue), cl = lue.l + MARGE.x * 2, ch = lue.h + MARGE.haut + MARGE.bas, L = cl * N, H = ch * N, toile = X.creerToile(L, H), c = toile.getContext('2d'), im = c.createImageData(L, H), sortie = new Uint32Array(im.data.buffer), tuiles = yield* tuilesDe(a), nu = tuiles[rang.nu];
+    const mats = new Uint8Array(cl * ch); for (let y = 0; y < ch; y++) for (let x = 0; x < cl; x++) mats[y * cl + x] = rang[MATIERES[signeEn(g, x - MARGE.x, y - MARGE.haut)] || 'nu'];
+    const matEn = (cx, cy) => mats[borner(cy, ch) * cl + borner(cx, cl)], pure = (cx, cy) => { const m = matEn(cx, cy); return VOISINES.every(([dx, dy]) => matEn(cx + dx, cy + dy) === m); }, V = { sortie, L, tuiles, matEn, pavees: PAVES.creer(tuiles, matEn), roche: a.cote && !a.dedans && !a.fonte ? enPixel(X.rvb(a.cote[Math.max(0, a.cote.length - 2)])) : 0 };
+    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) {
+      const m = matEn(cx, cy), x0 = cx * N, y0 = cy * N, tuile = tuiles[m], ox = (cx % TUILE) * N, oy = (cy % TUILE) * N;
+      if (m === rang.eau) { if (greve && VOISINES.some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.nu)) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) sortie[(y0 + y) * L + x0 + x] = teinter(nu.px[(oy + y) * G + ox + x], MOUILLE); continue; }
+      if (!tuile) continue;
+      if (pure(cx, cy)) { for (let y = 0; y < N; y++) sortie.set(tuile.px.subarray((oy + y) * G + ox, (oy + y) * G + ox + N), (y0 + y) * L + x0); continue; }
+      peindreBord(V, cx, cy);
+    } }
+    if (!a.dedans && a.mousse !== false && a.sols.herbe && a.sols.herbe[0] === 'herbe') yield* moussir(V, a.sols.herbe[1], cl, ch, semence(lue));
+    (a.mosaiques || []).forEach((q) => MOSAIQUES.poser({ bois: BOIS.has((tuiles[matEn(q.x + MARGE.x, q.y + MARGE.haut)] || nu).motif), sortie, L, H, N, dx: MARGE.x, dy: MARGE.haut, rvb: X.rvb, ouvert: (cx, cy) => { const m = matEn(cx, cy); return m === rang.dalle || (m === rang.nu && !NATURELS.has(nu.motif)); } }, q));
+    yield; c.putImageData(im, 0, 0); yield; const libres = relever(lue, tuiles, matEn, pure, cl); yield; DETAILS_SOL.peindre(c, libres, a); return toile;
+  }
+  /** Le meme, d'un trait. */
+  const peindre = (...x) => X.finir(peindreParRangs(...x));
+  /** Les cases ou poser un detail : d'une seule matiere, et sur le plan ou tout pres. */
+  function relever(lue, tuiles, matEn, pure, cl) {
+    const l = [], loin = DETAILS_SOL.LOIN + 1, mer = (cx, cy) => { for (let r = 1; r < loin; r++) for (let i = -r; i <= r; i++) if ([[i, -r], [i, r], [-r, i], [r, i]].some(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.eau)) return r; return loin; };
+    for (let cy = MARGE.haut - 3; cy < MARGE.haut + lue.h + 2; cy++) for (let cx = MARGE.x - 4; cx < MARGE.x + lue.l + 4; cx++) { const m = matEn(cx, cy); if (m === rang.eau || !tuiles[m] || !pure(cx, cy)) continue; l.push({ x: cx * N, y: cy * N, motif: tuiles[m].motif, rampe: tuiles[m].rampe, cle: cy * cl + cx, get mer() { return mer(cx, cy); } }); } return l;
+  }
+
+  // --- les paves : poses un a un --------------------------------------------------------------------------------------
+  /** Un pave appartient en entier a une matiere. Au bord d'un sol naturel, il en manque, et d'autres ont roule plus loin. */
+  const PAVES = {
+    creer(tuiles, matEn) {
+      const droits = tuiles.map((t, k) => Boolean(DROITS[k]) && !(k === rang.dalle && t && NATURELS.has(t.motif))), pave = tuiles.map((t) => Boolean(t && t.motif === 'dalle')), latte = tuiles.map((t) => Boolean(t && t.motif === 'planche')), naturel = tuiles.map((t) => Boolean(t && NATURELS.has(t.motif))), P = TERRAINS.paves(), connus = new Map(), D = N;
+      /** A quelle distance du point (x, y), en pixels, commence la premiere case qui remplit `si` ? */
+      const loinDe = (x, y, si) => { const cx = Math.floor(x / D), cy = Math.floor(y / D); let mieux = 99; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!si(matEn(cx + i, cy + j))) continue; const dx = Math.max((cx + i) * D - x, 0, x - (cx + i + 1) * D), dy = Math.max((cy + j) * D - y, 0, y - (cy + j + 1) * D); mieux = Math.min(mieux, Math.hypot(dx, dy)); } return mieux; };
+      /** La matiere du pave dont le milieu est en (x, y), ou -1 s'il n'y a pas de pave la. */
+      function decider(x, y) {
+        const m = matEn(Math.floor(x / D), Math.floor(y / D)), sort = hasard(Math.round(x), Math.round(y)); if (droits[m] && !pave[m]) return -1;
+        if (!pave[m]) { const pres = loinDe(x, y, (q) => pave[q]); return pres < 9 && sort < (pres < 5 ? 0.4 : 0.14) ? matEnPave(x, y) : -1; }
+        const loin = loinDe(x, y, (q) => naturel[q] && !droits[q]); if (loin < 15 && sort < (loin < 5 ? 0.6 : loin < 10 ? 0.26 : 0.07)) return -1;
+        const i = ((Math.floor(y) & MASQUE) << 7) | (Math.floor(x) & MASQUE), q = matEn(Math.floor((x + torsion[0][i]) / D), Math.floor((y + torsion[1][i]) / D)); return pave[q] && !droits[m] ? q : m; // deux pavages qui se touchent s'engrenent
+      }
+      function matEnPave(x, y) { const cx = Math.floor(x / D), cy = Math.floor(y / D), v = VOISINES.find(([dx, dy]) => pave[matEn(cx + dx, cy + dy)]); return v ? matEn(cx + v[0], cy + v[1]) : -1; }
+      return {
+        pave, naturel, latte, droits,
+        /** La matiere du pave qui couvre le pixel (x, y) de l'image, ou -1. */
+        en(x, y) { const u = x & REPLI, v = y & REPLI, p = P.liste[P.id[v * G + u]], px = x - ecart(u, p.x), py = y - ecart(v, p.y), cle = Math.round(px) * 16384 + Math.round(py); let m = connus.get(cle); if (m === undefined) { m = decider(px, py); connus.set(cle, m); } return m; },
+      };
+    },
+  };
+
+  const LATTE = 8, BOUT = 5, MANQUE = { long: 44, part: 0.16 }; // LATTE : hauteur d'une planche, en pixels ; BOUT : ce que l'une depasse, ou manque, au bord d'un ponton ; MANQUE : au premier rang, une planche a pu partir
+  /** Au bord d'un sol naturel, les planches ont des bouts inegaux : la matiere qu'on voit au pixel (x, y), ou -1 si rien ne change. */
+  function bouter({ matEn, pavees: { latte, naturel } }, x, y) {
+    const cy = Math.floor(y / N), ex = Math.round(x / N), rang = Math.floor(y / LATTE), g = matEn(ex - 1, cy), d = matEn(ex, cy); if (latte[g] !== latte[d] && (latte[g] ? naturel[d] : naturel[g])) { const bord = ex * N + Math.round((hasard(rang, ex) - 0.5) * 2 * BOUT); if (Math.abs(x - ex * N) <= BOUT) return x < bord ? g : d; }
+    const m = matEn(Math.floor(x / N), cy); if (!latte[m]) return -1; const voisin = y % N < LATTE ? matEn(Math.floor(x / N), cy - 1) : y % N >= N - LATTE ? matEn(Math.floor(x / N), cy + 1) : m;
+    return naturel[voisin] && hasard(Math.floor((x + rang * 17) / MANQUE.long), rang) < MANQUE.part ? voisin : -1;
+  }
+
+  const T2 = N + 6, GEL = 1.6; // T2 : une case, et trois pixels de plus tout autour ; GEL : une plaque de glace a des bords plus tordus que l'herbe
+  /** Le coin d'une plaque de glace est rond. (x, y) : le pixel, compte dans l'image, qui tombe sur une case gelee ; renvoie ce qu'on y voit. */
+  function geler(matEn, droits, x, y) {
+    const cx = Math.floor(x / N), cy = Math.floor(y / N), g = rang.glace, u = x - cx * N + 0.5, v = y - cy * N + 0.5;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const a = matEn(cx + sx, cy), b = matEn(cx, cy + sy); if (a === g || b === g || droits[a] || droits[b]) continue; if (Math.hypot(sx > 0 ? u : N - u, sy > 0 ? v : N - v) > N) return a; } return g;
+  }
+  /** Matiere de chaque pixel d'une case et de ses abords : celle de sa case, ou de la voisine si le bord tordu passe par la. */
+  function matieresAutour(V, cx, cy) {
+    const { matEn, pavees } = V;
+    const neuf = new Uint8Array(9), local = new Uint8Array(T2 * T2); for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) neuf[j * 3 + i] = matEn(cx + i - 1, cy + j - 1);
+    const { pave, naturel, latte, droits } = pavees, avec = neuf.some((m) => pave[m]), boise = neuf.some((m) => latte[m]), dessous = neuf.find((m) => naturel[m] && !droits[m]), tord = neuf.includes(rang.glace) ? GEL : 1; // dessous : ce qui se voit la ou un pave manque
+    for (let y = 0; y < T2; y++) for (let x = 0; x < T2; x++) {
+      const px = x - 3 + N, py = y - 3 + N, m = neuf[Math.floor(py / N) * 3 + Math.floor(px / N)], X0 = cx * N + x - 3, Y0 = cy * N + y - 3, bout = boise ? bouter(V, X0, Y0) : -1; if (bout >= 0) { local[y * T2 + x] = bout; continue; } if (droits[m] && !pave[m]) { local[y * T2 + x] = m; continue; } // px, py : comptes depuis la case du coin
+      const i = ((Y0 & MASQUE) << 7) | (X0 & MASQUE), tx = Math.round(torsion[0][i] * tord), ty = Math.round(torsion[1][i] * tord); let q = neuf[Math.floor((py + ty) / N) * 3 + Math.floor((px + tx) / N)]; if (q === rang.glace) q = geler(matEn, droits, X0 + tx, Y0 + ty);
+      if (avec) { const k = pavees.en(X0, Y0); if (k >= 0) { local[y * T2 + x] = k; continue; } }
+      const naturelle = droits[q] || pave[q] ? m : q; local[y * T2 + x] = pave[naturelle] && dessous !== undefined ? dessous : naturelle;
+    }
+    return local;
+  }
+  /** Case ou plusieurs matieres se touchent : l'herbe deborde et fait de l'ombre, les paves ont une epaisseur, le sable est mouille pres de l'eau. */
+  function peindreBord(V, cx, cy) {
+    const { sortie, L, tuiles, matEn, pavees: { pave, latte, droits } } = V, coulee = droits[rang.dalle] ? -1 : rang.dalle, local = matieresAutour(V, cx, cy), x0 = cx * N, y0 = cy * N, ox = (cx % TUILE) * N, oy = (cy % TUILE) * N, nu = tuiles[rang.nu];
+    const T = tuiles[rang.dalle], taillee = matEn(cx, cy) === rang.dalle && T && TAILLES.has(T.motif), voisins = taillee ? VOISINES.filter(([dx, dy]) => matEn(cx + dx, cy + dy) !== rang.dalle) : null, rebord = taillee ? enPixel(X.rvb(T.rampe[Math.max(0, T.rampe.length - 2)])) : 0;
+    const C = tuiles[rang.crete], rocheuse = V.roche && matEn(cx, cy) === rang.crete && C && NUES.has(C.motif), vides = rocheuse ? VOISINES.filter(([dx, dy]) => matEn(cx + dx, cy + dy) !== rang.crete) : null;
+    const en = (x, y) => local[(y + 3) * T2 + x + 3], eau = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => matEn(cx + dx, cy + dy) === rang.eau);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const m = en(x, y); let p = (tuiles[m] || nu).px[(oy + y) * G + ox + x];
+      if (m === rang.herbe) { if (en(x, y + 1) !== m) p = teinter(p, 0.5); else if (en(x, y + 3) !== m || en(x - 1, y) !== m || en(x + 1, y) !== m) p = teinter(p, (x * 5 + y) % 3 ? 0.78 : 1.22); }
+      else if (m === coulee) { if (en(x, y + 1) !== m) p = teinter(p, 0.7); else if (en(x, y + 3) !== m || en(x + 1, y) !== m) p = teinter(p, 0.86); else if (en(x, y - 1) !== m || en(x - 1, y) !== m) p = teinter(p, 1.1); }
+      else if (coulee > 0 && (en(x, y - 1) === coulee || en(x, y - 2) === coulee || en(x - 1, y - 2) === coulee)) p = teinter(p, 0.58);
+      else if (m !== rang.crete && (en(x, y - 1) === rang.herbe || en(x, y - 3) === rang.herbe)) p = teinter(p, 0.74);
+      else if (pave[m]) { if (!pave[en(x, y + 1)]) p = teinter(p, 0.5); else if (!pave[en(x + 1, y)]) p = teinter(p, 0.66); else if (!pave[en(x, y - 1)] || !pave[en(x - 1, y)]) p = teinter(p, 1.16); }
+      else if (pave[en(x, y - 1)] || pave[en(x - 1, y)] || pave[en(x - 1, y - 2)]) p = teinter(p, 0.76);
+      else if (m === rang.glace) { if (en(x, y - 1) !== m) p = teinter(p, 0.62); else if (en(x, y - 3) !== m || en(x - 1, y) !== m) p = teinter(p, 0.8); else if (en(x, y + 1) !== m || en(x + 1, y) !== m) p = teinter(p, 1.16); }
+      else if (en(x, y + 1) === rang.glace || en(x - 1, y) === rang.glace) p = teinter(p, 0.86); else if (en(x, y - 1) === rang.glace) p = teinter(p, 1.12);
+      else if (latte[m]) { if (!latte[en(x, y + 1)] || !latte[en(x + 1, y)] || !latte[en(x - 1, y)]) p = teinter(p, 0.5); else if (!latte[en(x, y - 1)]) p = teinter(p, 1.2); }
+      else if (latte[en(x, y - 1)] || latte[en(x, y - 2)] || latte[en(x - 1, y - 1)] || latte[en(x, y - 3)]) p = teinter(p, 0.62);
+      else if (m === rang.dalle && (en(x, y + 1) !== m || en(x, y - 1) !== m || en(x + 1, y) !== m || en(x - 1, y) !== m)) p = teinter(p, 0.55);
+      else if (m === rang.dalle && (en(x, y + 3) !== m || en(x, y - 3) !== m || en(x + 3, y) !== m || en(x - 3, y) !== m)) p = teinter(p, 1.14);
+      if (taillee && m === rang.dalle) { const k = border(voisins, x, y, cx, cy); if (k) p = k === 1 ? teinter(rebord, 0.42) : teinter(rebord, k); }
+      if (rocheuse && m === rang.crete) { const k = affleurer(vides, x, y, x0 + x, y0 + y); if (k) p = k === 1 ? teinter(p, 0.62) : teinter(V.roche, k); }
+      if (m === rang.nu && eau.some(Boolean)) { const d = Math.min(eau[0] ? N - 1 - x : 99, eau[1] ? x : 99, eau[2] ? N - 1 - y : 99, eau[3] ? y : 99) + torsion[0][(((y0 + y) & MASQUE) << 7) | ((x0 + x) & MASQUE)] * 0.5; if (d < 10) p = teinter(p, d < 4 ? 0.72 : 0.86); }
+      sortie[(y0 + y) * L + x0 + x] = p;
+    }
+  }
+
+  // --- la levre d'une falaise ------------------------------------------------------------------------------------------------
+  const LEVRE = { large: 5, vague: 0.45 }, NUES = new Set(['sable', 'terre', 'roche']); // en pixels : au bord du vide, la terre s'arrete et la roche affleure ; vague : ce que la largeur suit des bords tordus ; NUES : ce qui ne deborde pas de la falaise, a la difference de l'herbe et de la neige
+  /** Le pixel (x, y) est-il sur la levre ? 0 : non ; 1 : l'ombre au pied de la terre ; sinon, la clarte de la roche. voisins : ou la falaise s'arrete. */
+  function affleurer(voisins, x, y, X0, Y0) {
+    let d = 99; voisins.forEach(([dx, dy]) => { const a = dx > 0 ? N - 1 - x : dx < 0 ? x : -1, b = dy > 0 ? N - 1 - y : dy < 0 ? y : -1; d = Math.min(d, Math.max(a, b)); }); const large = LEVRE.large + torsion[1][((Y0 & MASQUE) << 7) | (X0 & MASQUE)] * LEVRE.vague;
+    if (d > large) return 0; if (d > large - 1) return 1; return (d < 1 ? 1.22 : 1) * (0.86 + hasard(Math.floor(X0 / 5), Math.floor(Y0 / 4)) * 0.26) * (hasard(X0, Y0) < 0.14 ? 0.86 : 1);
+  }
+
+  // --- la bordure d'une place ----------------------------------------------------------------------------------------------
+  const TAILLES = new Set(['appareil', 'eventail', 'brique', 'damier', 'ecaille', 'gaufre', 'hexagone', 'zellige', 'plots', 'carreau']), BORDURE = { large: 7, long: 18 }; // une rangee de longues pierres, tout autour : large et long, en pixels
+  const enPixel = ([r, v, b]) => 0xff000000 | (b << 16) | (v << 8) | r;
+  /** Le pixel (x, y) de la case est-il dans la bordure ? 0 : non ; 1 : un joint ; sinon, la clarte de la pierre. */
+  function border(voisins, x, y, cx, cy) {
+    let d = 99, le = 0; voisins.forEach(([dx, dy]) => { const a = dx > 0 ? N - 1 - x : dx < 0 ? x : -1, b = dy > 0 ? N - 1 - y : dy < 0 ? y : -1, e = Math.max(a, b); if (e < d) { d = e; le = b > a ? cx * N + x : cy * N + y; } }); if (d >= BORDURE.large) return 0;
+    if (d === 0 || d === BORDURE.large - 1 || le % BORDURE.long === 0) return 1; return (d === 1 ? 1.16 : 1) * (0.9 + hasard(Math.floor(le / BORDURE.long), cx * 7 + cy) * 0.16) * (hasard(x + cx * N, y + cy * N) < 0.12 ? 0.92 : 1);
+  }
+
+  // --- la mousse entre les paves ---------------------------------------------------------------------------------------------
+  const MOUSSE = { joint: 0.1, seuil: 0.72, large: 3.1, fin: 0.72, terne: ['#46443c', 0.55] }; // joint : jusqu'ou elle deborde du joint ; seuil : plus haut, elle est plus rare ; large, fin : cases d'une nappe, et de ce qui la dechiquete ; terne : la couleur qui l'eteint, et sa part
+  const nappes = X.bruit(601, 16), un = (v) => ((v % 1) + 1) % 1, nappe = (x, y) => nappes(un(x / N / MOUSSE.large / 16), un(y / N / MOUSSE.large / 16)) * 0.62 + nappes(un(x / N / MOUSSE.fin / 16 + 0.37), un(y / N / MOUSSE.fin / 16 + 0.71)) * 0.38;
+  /** Chaque lieu a ses nappes a lui : un decalage, en pixels, tire de son plan. */
+  const semence = (lue) => { let h = lue.l * 31 + lue.h; for (const ligne of lue.plan) for (let i = 0; i < ligne.length; i += 3) h = (h * 33 + ligne.charCodeAt(i)) % 65521; return h; };
+  function* moussir({ sortie, L, tuiles, matEn, pavees }, herbe, cl, ch, graine) {
+    const DX = graine % 997, DY = graine % 613;
+    if (!pavees.pave.some(Boolean)) return; const P = TERRAINS.paves(), sourd = X.rvb(MOUSSE.terne[0]), verts = [herbe[0], herbe[1], herbe[Math.min(2, herbe.length - 1)]].map((h) => { const [r, v, b] = X.rvb(h).map((n, i) => Math.round(n * (1 - MOUSSE.terne[1]) + sourd[i] * MOUSSE.terne[1])); return 0xff000000 | (b << 16) | (v << 8) | r; });
+    const garnir = (cx, cy) => {
+      if (!pavees.pave[matEn(cx, cy)] || !tuiles[matEn(cx, cy)]) return; const x0 = cx * N, y0 = cy * N; if (nappe(x0 + N / 2 + DX, y0 + N / 2 + DY) < MOUSSE.seuil - 0.26) return;
+      for (let y = y0; y < y0 + N; y++) for (let x = x0; x < x0 + N; x++) { const k = (y & REPLI) * G + (x & REPLI), b = P.bord[k]; if (b > MOUSSE.joint) continue; const f = nappe(x + DX, y + DY) + (hasard(x, y) - 0.5) * 0.2; if (f > MOUSSE.seuil + b * 0.5 && pavees.en(x, y) >= 0) sortie[y * L + x] = verts[b < 0.05 ? 0 : hasard(y, x) < 0.75 ? 1 : 2]; }
+    };
+    for (let cy = 0; cy < ch; cy++) { yield; for (let cx = 0; cx < cl; cx++) garnir(cx, cy); }
+  }
+
+  return { MARGE, MATIERES, signes, signeEn, peindre, peindreParRangs };
+})(TEXTURES, TERRAINS, DETAILS_SOL, MOSAIQUES, RIVES);
+
+;
+// Le village des naufrages (modeles originaux) : maisons coiffees de coques retournees, hublots, grandes ancres, ponton et marche.
+// Chaque modele a son pied en (0, 0, 0), au centre de la place qu'il occupe, et regarde vers +z.
+var BATI = (function (T, X, K) {
+  'use strict';
+
+  const { bloc, groupe, couleur, lueur, panneau, bois, boisSombre } = K, PX = 32; // PX : pixels de facade par case
+
+  // --- briques -----------------------------------------------------------------------
+  const maille = (cle, faire, m) => { const q = new T.Mesh(K.geo(cle, faire), m); q.castShadow = q.receiveShadow = true; return q; };
+  /** Met une piece a sa place. ry : son tour, si on le donne ; sinon elle garde celui qu'elle a. */
+  const poser = (o, x, y, z, ry) => { o.position.set(x, y, z); if (ry !== undefined) o.rotation.y = ry; return o; };
+  /** Combien de facettes pour un rond de rayon r : plus il est grand, plus on les verrait. */
+  const facettes = (r) => (r > 3 ? 48 : r > 1.6 ? 34 : r > 0.8 ? 22 : r > 0.3 ? 14 : 9);
+  const rond = (r1, r2, h, m, x = 0, y = 0, z = 0, n = Math.max(10, facettes(Math.max(r1, r2)))) => poser(maille(`cy${r1},${r2},${h},${n}`, () => { const c = new T.CylinderGeometry(r1, r2, h, n); c.translate(0, h / 2, 0); return c; }, m), x, y, z);
+  const RONDE = 0.09; // en cases : une lumiere plus petite n'est qu'un point
+  const boule = (r, m, x = 0, y = 0, z = 0) => poser(maille('bo' + r, () => new T.SphereGeometry(r, facettes(r), Math.round(facettes(r) * 0.72)), r >= RONDE && m && m.userData.lueur ? K.globe(...m.userData.lueur) : m), x, y, z);
+  /** Tube le long de points [x, y, z] ; r : rayon, ou un rayon par point. La courbe ne doit pas filer droit vers z. */
+  function boyau(points, r, cotes = 6) {
+    const pos = [], nor = [], uv = [], idx = [], n = points.length, z = new T.Vector3(0, 0, 1);
+    points.forEach((p, i) => {
+      const a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)], t = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = z.clone().cross(t).normalize(), w = t.clone().cross(u), ray = Array.isArray(r) ? r[i] : r;
+      for (let k = 0; k <= cotes; k++) { const q = k / cotes * 2 * Math.PI, d = u.clone().multiplyScalar(Math.cos(q)).addScaledVector(w, Math.sin(q)); pos.push(p[0] + d.x * ray, p[1] + d.y * ray, p[2] + d.z * ray); nor.push(d.x, d.y, d.z); uv.push(i * 0.3, k / cotes); }
+    });
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < cotes; k++) { const a = i * (cotes + 1) + k, b = a + cotes + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    return enveloppe(pos, nor, uv, idx);
+  }
+  function enveloppe(pos, nor, uv, idx) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); if (nor) g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); if (!nor) g.computeVertexNormals(); return g; }
+  const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0]; });
+
+  // --- matieres ------------------------------------------------------------------------
+  const CLAIRE = ['#6f675f', '#958a7b', '#b8ab95', '#d6c9ae'], pierre = () => K.matiere('pierreclaire', () => X.MOTIFS.roche(CLAIRE, 27), K.parer('moellon', CLAIRE)), fer = () => couleur('#3a3640'), laiton = () => couleur('#c98f3a'), corde = () => couleur('#b79a63');
+  const rouille = () => K.matiere('rouille', () => X.MOTIFS.roche(['#46281f', '#6b3c2a', '#8e5538', '#b57a4e'], 9)), toile = (c) => couleur(c);
+  const COQUES = [['#6e2a26', '#96392d', '#c8553d', '#e58460'], ['#1f3f58', '#2c5f7c', '#418aa6', '#72b6c8'], ['#4b5a2b', '#6c7c37', '#97a64d', '#c0cb74'], ['#451c30', '#69283f', '#96404f', '#c06a64']], LISTONS = ['#8a7350', '#b99c6c', '#e2cb98', '#f6e9c4'];
+  const CREPIS = [['#b08a63', '#cda97c', '#e6c99b', '#f5e3bd'], ['#93a2a6', '#b1bfbf', '#cfd9d4', '#e9efe6'], ['#b59a72', '#d0b88c', '#e8d5ab', '#f6eacb'], ['#a5806a', '#c39d80', '#dfbe9c', '#f1dabb']];
+
+  // --- toit : une coque retournee ---------------------------------------------------------
+  const RANGS_COQUE = 10;
+  function toileCoque(k) { const t = X.creerToile(PX, 16 * RANGS_COQUE), c = t.getContext('2d'); for (let i = 0; i < RANGS_COQUE; i++) c.drawImage(X.bordage(i === 1 || i === RANGS_COQUE - 2 ? LISTONS : COQUES[k], 11 + i), 0, i * 16); return t; }
+  /** Demi-coque posee sur les murs : l, p : place au sol ; h : hauteur de la quille. Les deux bouts s'affinent en proue. */
+  function formeCoque(l, p, h) {
+    const nu = 18, nv = 12, pos = [], uv = [], idx = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu * 2 - 1, q = j / nv * Math.PI, w = p / 2 * (1 - 0.5 * Math.abs(u) ** 3.4), haut = h * (1 - 0.62 * Math.abs(u) ** 5); pos.push(u * l / 2, Math.sin(q) ** 0.8 * haut, Math.cos(q) * w); uv.push(u * l / 2, j / nv); }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * (nv + 1) + j, b = a + nv + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    return enveloppe(pos, null, uv, idx);
+  }
+  function coque(l, p, h, k) {
+    const q = maille(`coque${l},${p},${h}`, () => formeCoque(l, p, h), K.materiau('coque' + k, () => new T.MeshLambertMaterial({ map: X.texture('coque' + k, () => toileCoque(k)), side: T.DoubleSide }))), quille = bloc(l * 0.84, 0.13, 0.13, boisSombre(), 0, h - 0.05), safran = bloc(0.42, 0.34, 0.07, boisSombre(), l * 0.36, h - 0.04);
+    return groupe(q, quille, safran);
+  }
+
+  // --- le jour et la nuit : une vitre allumee, ou le ciel dedans -------------------------------------------
+  const GRAND_JOUR = 0.38, PLEIN_SOLEIL = { force: 3.2, haut: 28 }; // clarte du haut du ciel a partir de laquelle on eteint ; et, quand on connait l'heure du lieu, la force du soleil et sa hauteur au-dessus de l'horizon
+  /** Fait-il grand jour dans ce lieu ? a : son ambiance. */
+  const grandJour = (a) => { const astre = a.horizon && a.horizon.astre, [r, v, b] = X.rvb(a.voute[0]); if (a.dedans || a.ferme) return false; if (astre) return !astre.lune && a.soleil[1] >= PLEIN_SOLEIL.force && astre.y >= PLEIN_SOLEIL.haut; return (0.2126 * r + 0.7152 * v + 0.0722 * b) / 255 > GRAND_JOUR; };
+  const VITRES = { allumee: ['#ffcf7c', '#fff0c4', '#7a5028'], eteinte: ['#86b0c0', '#dff0f4', '#5c4636'] }; // le verre, son reflet, ses barreaux
+  let allumees = true;
+  /** A dire avant de batir des maisons : leurs fenetres sont-elles allumees ? */
+  const eclairer = (oui) => { allumees = oui; };
+  const vitre = () => (allumees ? VITRES.allumee : VITRES.eteinte);
+  /** La matiere d'une facade : la nuit, ses fenetres brillent. image(lueur) : la peinture, ou seulement ce qui brille. */
+  const matiereFacade = (cle, image) => { const nom = cle + (allumees ? '' : 'jour'); return K.materiau(nom, () => new T.MeshLambertMaterial({ map: X.texture(nom, () => image(false)), ...(allumees ? { emissiveMap: X.texture(nom + 'L', () => image(true)), emissive: '#ffb35a', emissiveIntensity: 0.9 } : {}) })); };
+
+  // --- murs -------------------------------------------------------------------------------
+  function hublot(c, x, y, r, lueurSeule) { const disque = (rr, t) => { c.fillStyle = t; for (let yy = -rr; yy <= rr; yy++) { const w = Math.round(Math.sqrt(rr * rr - yy * yy)); c.fillRect(x - w, y + yy, w * 2, 1); } }; if (!lueurSeule) { disque(r + 3, '#6b4a22'); disque(r + 2, '#c98f3a'); } disque(r, lueurSeule ? '#ffc766' : vitre()[0]); if (!lueurSeule) { c.fillStyle = vitre()[1]; c.fillRect(x - r + 3, y - r + 3, 3, 4); c.fillStyle = '#8a5f2a'; c.fillRect(x - 1, y - r, 2, r * 2); c.fillRect(x - r, y - 1, r * 2, 2); } }
+  function porteEn(c, x, bas, clair) { c.fillStyle = '#3a2620'; c.beginPath(); c.arc(x, bas - 32, 13, Math.PI, 0); c.lineTo(x + 13, bas); c.lineTo(x - 13, bas); c.fill(); c.fillStyle = clair; c.beginPath(); c.arc(x, bas - 32, 10, Math.PI, 0); c.lineTo(x + 10, bas); c.lineTo(x - 10, bas); c.fill(); c.fillStyle = 'rgba(40,20,18,.45)'; [-5, 0, 5].forEach((d) => c.fillRect(x + d, bas - 41, 1, 41)); c.fillStyle = '#e0b050'; c.fillRect(x + 5, bas - 20, 3, 3); c.fillStyle = vitre()[0]; c.fillRect(x - 4, bas - 36, 8, 6); }
+  /** Facade peinte : crepi, soubassement de pierre, poutres, hublots de part et d'autre de la porte. seulLueur : ce qui brille la nuit. */
+  function facade({ l, h, k, porte, teintePorte = '#8a5a34' }, seulLueur) {
+    const L = Math.round(l * PX), H = Math.round(h * PX), b = X.bruit(k + 60, 7), t = X.peindre(L, H, CREPIS[k], (u, v) => 0.62 + (b(u * l / 3 % 1, v) - 0.5) * 0.55 - v * 0.24), c = t.getContext('2d'); if (seulLueur) { c.fillStyle = '#000'; c.fillRect(0, 0, L, H); }
+    const poutre = (x, y, w, hh) => { if (seulLueur) return; c.fillStyle = '#3f2a24'; c.fillRect(x, y, w, hh); c.fillStyle = '#6d4c3a'; c.fillRect(x, y, w > hh ? w : 1, w > hh ? 1 : hh); }; poutre(0, 0, L, 5); poutre(0, 0, 4, H); poutre(L - 4, 0, 4, H);
+    if (!seulLueur) { c.drawImage(X.MOTIFS.roche(['#4d4640', '#6f675f', '#958a7b', '#b8ab95'], 27), 0, 0, 32, 9, 0, H - 9, 32, 9); for (let x = 32; x < L; x += 32) c.drawImage(t, 0, H - 9, 32, 9, x, H - 9, 32, 9); }
+    const px = porte === undefined ? -99 : Math.round((porte + 0.5) * PX - 1.6), n = Math.round(l); for (let i = 0; i < n; i++) { const x = Math.round((i + 0.5) * PX - 1.6); if (Math.abs(x - px) < 20 || x < 14 || x > L - 14) continue; hublot(c, x, Math.round(H * 0.46), 8, seulLueur); }
+    if (porte !== undefined && !seulLueur) { porteEn(c, px, H, teintePorte); } return t;
+  }
+  function murs(o) {
+    const cle = [o.l, o.h, o.k, o.porte, o.teintePorte].join('_'), front = matiereFacade('facade' + cle, (lueurSeule) => facade(o, lueurSeule)), cote = K.matiere('crepi' + o.k, () => { const b = X.bruit(o.k + 60, 7); return X.peindre(PX, PX, CREPIS[o.k], (u, v) => 0.5 + (b(u, v) - 0.5) * 0.5); });
+    const f = maille(`face${o.l},${o.h}`, () => { const q = new T.PlaneGeometry(o.l, o.h); q.translate(0, o.h / 2, 0); return q; }, front); f.position.z = o.p / 2 + 0.006; f.castShadow = false; return groupe(bloc(o.l, o.h, o.p, cote), f);
+  }
+  function cheminee(x, y, z) { const conduit = new T.Group(); conduit.userData.fumee = [x, y + 1.25, z]; const b = K.matiere('brique', () => X.flanc(['#3c2a2c', '#5e3f3d', '#7d5750', '#9d7468'], 4, null, true)); return groupe(bloc(0.36, 1.15, 0.36, b, x, y, z), bloc(0.46, 0.1, 0.46, couleur('#5e3f3d'), x, y + 1.1, z), conduit); }
+  /** Seuil de pierre, auvent et petite lanterne au-dessus d'une porte. */
+  function seuil(x, z, k) { const a = bloc(1.02, 0.07, 0.52, K.matiere('auvent' + k, () => X.bordage(COQUES[k], 5)), x, 1.62, z + 0.2); a.rotation.x = 0.32; return groupe(bloc(0.92, 0.09, 0.34, pierre(), x, 0, z + 0.14), a, bloc(0.06, 0.05, 0.3, fer(), x + 0.62, 1.5, z + 0.12), bloc(0.15, 0.2, 0.15, lueur('#ffc46b', 1.6), x + 0.62, 1.28, z + 0.24)); }
+  const bacFleuri = (x, z) => groupe(bloc(0.62, 0.15, 0.2, bois(), x, 0.42, z + 0.1), ...[-0.2, 0, 0.2].map((d, i) => boule(0.09, couleur(['#e8604c', '#f4c04a', '#e88ab0'][i]), x + d, 0.64, z + 0.12)));
+
+  // --- batiments ----------------------------------------------------------------------------
+  /** o : { l, p, porte, teinte }. Le pied du modele est au centre de sa place. */
+  function maison({ l, p, porte, teinte = 0 }) {
+    const L = l - 0.14, P = p - 0.3, h = 1.72, z = P / 2, x = porte - l / 2 + 0.5, toit = coque(l + 0.7, p + 0.75, 1.42, teinte); toit.position.y = h - 0.16; const cote = x > 0 ? -1 : 1;
+    const g = groupe(murs({ l: L, h, p: P, k: teinte % 3, porte, teintePorte: ['#4f8a8a', '#d08a3c', '#a8503c'][teinte % 3] }), toit, seuil(x, z, teinte), cheminee(cote * l * 0.24, h + 0.55, -0.35), bacFleuri(x + cote * 1.05, z)); if (teinte === 1) g.add(girouette(-l * 0.26, h + 1.15)); return g;
+  }
+  const girouette = (x, y) => groupe(bloc(0.05, 0.95, 0.05, fer(), x, y), bloc(0.5, 0.05, 0.05, laiton(), x + 0.05, y + 0.72), rond(0, 0.09, 0.16, laiton(), x, y + 0.95, 0, 5), bloc(0.16, 0.14, 0.03, laiton(), x - 0.2, y + 0.68));
+  function taverne({ l, p, porte }) {
+    const L = l - 0.1, P = p - 0.3, h = 1.95, z = P / 2, x = porte - l / 2 + 0.5, toit = coque(l + 0.9, p + 0.8, 1.7, 3); toit.position.y = h - 0.18;
+    const lucarne = groupe(bloc(0.92, 0.72, 0.6, K.matiere('crepi0', () => X.peindre(PX, PX, CREPIS[0], () => 0.5))), rond(0.24, 0.24, 0.05, laiton(), 0, 0, 0)); const oeil = lucarne.children[1]; oeil.rotation.x = Math.PI / 2; oeil.position.set(0, 0.36, 0.3); const vitre = rond(0.18, 0.18, 0.05, lueur('#ffc766', 1.3)); vitre.rotation.x = Math.PI / 2; vitre.position.set(0, 0.36, 0.33); const casquette = bloc(1.1, 0.08, 0.85, boisSombre(), 0, 0.72, 0.06); lucarne.add(vitre, casquette); lucarne.position.set(-1.05, h + 0.42, 0.95);
+    const enseigne = groupe(bloc(0.08, 0.08, 0.7, boisSombre(), 0, 0.72, 0), bloc(0.06, 0.62, 0.62, bois(), 0, 0.06, 0.04)), petite = ancre(0.24, laiton()); petite.rotation.y = Math.PI / 2; petite.position.set(0.05, 0.1, 0.04); enseigne.add(petite); enseigne.position.set(x + 0.95, 1.25, z + 0.38);
+    return groupe(murs({ l: L, h, p: P, k: 3, porte, teintePorte: '#a8503c' }), toit, lucarne, seuil(x, z, 3), cheminee(1.45, h + 0.7, -0.4), enseigne, poser(K.tonneau(), -1.75, 0, z + 0.36), bacFleuri(1.65, z));
+  }
+  /** Hangar du charpentier : une grande coque sur quatre poteaux, une membrure en chantier dessous. */
+  function atelier({ l, p }) {
+    const toit = coque(l + 0.6, p + 0.5, 1.2, 1), b = bois(), s = boisSombre(), c = [-1, 1]; toit.position.y = 1.9;
+    const cotes = [-0.9, -0.45, 0, 0.45, 0.9].map((x) => { const q = maille('membrure', () => boyau(arc(0, 0.62, 0.52, 185, 355, 9).map(([a, y]) => [a, y, 0]), 0.055, 5), b); q.rotation.y = Math.PI / 2; q.position.x = x; return q; });
+    return groupe(toit, ...c.flatMap((x) => c.map((z) => bloc(0.18, 1.95, 0.18, s, x * (l / 2 - 0.25), 0, z * (p / 2 - 0.25)))), bloc(l - 0.4, 1.6, 0.1, b, 0, 0, -p / 2 + 0.2), poser(groupe(bloc(2.2, 0.09, 0.12, s, 0, 0.1), ...cotes), -0.35, 0.05, -0.15), bloc(0.95, 0.1, 0.5, b, 1.35, 0.68, 0.75), bloc(0.1, 0.68, 0.4, s, 0.98, 0, 0.75), bloc(0.1, 0.68, 0.4, s, 1.72, 0, 0.75), bloc(0.3, 0.07, 0.1, couleur('#7f8a96'), 1.3, 0.78, 0.72), bloc(1.1, 0.1, 0.24, b, -1.3, 0, 1), bloc(1, 0.1, 0.24, b, -1.25, 0.1, 1.02));
+  }
+  /** Poste de garde : pierre, creneaux, tourelle et banniere a chevrons. */
+  function poste({ l, p }) {
+    const gris = ['#4c5260', '#697081', '#8a92a1', '#b0b6bf'], m = K.matiere('fortin', () => X.flanc(gris, 8, null, true), K.parer('blocs', gris)), g = groupe(bloc(l - 0.1, 1.9, p - 0.1, m)), n = Math.round(l * 1.6); for (let i = 0; i < n; i++) g.add(bloc(0.34, 0.3, 0.3, m, -l / 2 + 0.3 + i * (l - 0.6) / (n - 1), 1.9, p / 2 - 0.22));
+    [-1.35, 1.35].forEach((x) => g.add(banniere(x, 1.7, p / 2 - 0.02))); g.add(bloc(0.8, 1.25, 0.08, boisSombre(), 0, 0, p / 2 - 0.04), bloc(0.94, 0.12, 0.14, pierre(), 0, 1.25, p / 2 - 0.02), bloc(1.3, 1.2, 1.2, m, l / 2 - 0.85, 1.9, -0.1), bloc(0.5, 0.4, 0.06, lueur('#ffc766', 1.2), l / 2 - 0.85, 2.35, 0.52)); const toit = rond(0, 1.02, 0.75, K.matiere('auvent1', () => X.bordage(COQUES[1], 5)), l / 2 - 0.85, 3.1, -0.1, 4); toit.rotation.y = Math.PI / 4; g.add(toit); return g;
+  }
+  function banniere(x, y, z) { const b = DRAPEAUX3D.peint('banniere', 22, 44, (c) => { c.fillStyle = '#2b4a86'; c.fillRect(1, 0, 20, 34); c.beginPath(); c.moveTo(1, 34); c.lineTo(11, 43); c.lineTo(21, 34); c.fill(); c.strokeStyle = '#e8ecf4'; c.lineWidth = 3; [10, 18].forEach((q) => { c.beginPath(); c.moveTo(5, q); c.lineTo(11, q + 6); c.lineTo(17, q); c.stroke(); }); c.fillStyle = '#c9a24a'; c.fillRect(0, 0, 22, 2); }, { tenue: 'haut' }); b.position.set(x, y + 0.27, z + 0.1); return b; }
+
+  // --- ancres et cordages ----------------------------------------------------------------------
+  /** Ancre debout, pied au sol. k : taille (1 : une case de large). */
+  function ancre(k, m) {
+    const q = groupe(maille('ancrebras', () => boyau(arc(0, 0.72, 0.62, 188, 352, 14), Array.from({ length: 15 }, (_, i) => 0.075 + 0.035 * Math.sin(i / 14 * Math.PI)), 7), m), bloc(0.15, 1.55, 0.15, m, 0, 0.12), bloc(0.86, 0.12, 0.14, m, 0, 1.32), maille('ancreanneau', () => boyau(arc(0, 1.82, 0.16, 0, 360, 12), 0.04, 5), m));
+    [-1, 1].forEach((s) => { const f = maille('ancrepatte', () => new T.ConeGeometry(0.2, 0.42, 4), m); f.position.set(s * 0.62, 0.74, 0); f.rotation.z = s * -0.24; f.scale.z = 0.5; q.add(f); }); q.scale.setScalar(k); return q;
+  }
+  function ancreGeante() { const a = ancre(1.75, rouille()); a.rotation.z = 0.16; a.position.y = -0.1; return groupe(rond(0.62, 0.74, 0.3, pierre(), 0, 0, 0, 12), rond(0.5, 0.56, 0.14, pierre(), 0, 0.3, 0, 12), poser(a, 0.1, 0.18, 0), bloc(0.5, 0.28, 0.05, laiton(), 0, 0.08, 0.66)); }
+  const ancreRouillee = (o) => { const a = ancre(0.72, rouille()); a.rotation.z = o.x % 2 ? 0.55 : -0.42; a.rotation.y = (o.y % 3 - 1) * 0.4; a.position.set(0, -0.12, 0); return groupe(a); };
+  function petiteAncre() { const a = ancre(0.46, laiton()); a.rotation.z = 0.7; a.position.set(0.12, -0.06, 0); return groupe(a, K.rocher(['#b98a52', '#d2a566', '#e4c080', '#f1d69b'], 1, 0.34)); }
+  /** Chaine tendue en travers de la crique, portee par des tonneaux. l : longueur en cases. */
+  function chaine() {
+    const l = 34, n = 170, pts = Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [(u - 0.5) * l, 0.34 - Math.abs(Math.sin(u * 5 * Math.PI)) * 0.3, 0]; }), g = groupe(ATELIER3D.chaine(pts, rouille(), 0.3));
+    for (let i = 0; i <= 5; i++) { const t = K.tonneau(); t.scale.setScalar(1.35); t.position.set((i / 5 - 0.5) * l, -0.22, 0); g.add(t); } return g;
+  }
+  function treuil() { const b = bois(), s = boisSombre(), t = rond(0.28, 0.28, 0.72, s); t.rotation.z = Math.PI / 2; t.position.set(0.36, 0.55, 0); const c = rond(0.33, 0.33, 0.42, rouille()); c.rotation.z = Math.PI / 2; c.position.set(0.21, 0.55, 0); return groupe(bloc(1, 0.12, 0.66, b), bloc(0.14, 0.8, 0.5, b, -0.42), bloc(0.14, 0.8, 0.5, b, 0.42), t, c, bloc(0.05, 0.62, 0.07, fer(), 0.56, 0.26), bloc(0.2, 0.06, 0.06, fer(), 0.66, 0.82)); }
+
+  // --- rue ----------------------------------------------------------------------------------------
+  function panneauBois() { const b = bois(), s = boisSombre(), f1 = bloc(0.78, 0.22, 0.06, b, 0.12, 0.86, 0.06), f2 = bloc(0.7, 0.2, 0.06, b, -0.1, 0.58, 0.06); f1.rotation.y = -0.1; f2.rotation.y = 0.16; return groupe(bloc(0.1, 1.24, 0.1, s), f1, f2, bloc(0.2, 0.04, 0.02, s, 0.14, 0.95, 0.1), bloc(0.3, 0.04, 0.02, s, -0.08, 0.66, 0.1)); }
+  function lampadaire() { return K.lanterne(1.62); }
+  /** Barriere, le long de x, ou de z si `debout`. */
+  function barriere({ debout }) { const b = bois(), g = groupe(bloc(0.1, 0.62, 0.1, b, -0.5), bloc(0.1, 0.62, 0.1, b, 0), bloc(1.04, 0.07, 0.06, b, 0, 0.42, 0), bloc(1.04, 0.07, 0.06, b, 0, 0.2, 0)); if (debout) g.rotation.y = Math.PI / 2; return g; }
+  function etendoir() { const drap = DRAPEAUX3D.peint('draps', 78, 34, (c) => { [['#e8604c', 2, 18, 26], ['#f3ead2', 23, 24, 31], ['#4f9aa8', 50, 14, 22], ['#f4c04a', 67, 10, 17]].forEach(([t, x, l, h]) => { c.fillStyle = t; c.fillRect(x, 1, l, h); c.fillStyle = 'rgba(40,20,40,.28)'; for (let k = 3; k < l; k += 6) c.fillRect(x + k, 4, 2, h - 6); c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x, 1, l, 2); }); }, { k: 0.76, tenue: 'haut' }); drap.position.y = 1.36; return groupe(bloc(0.09, 1.42, 0.09, boisSombre(), -0.98), bloc(0.09, 1.42, 0.09, boisSombre(), 0.98), bloc(1.96, 0.03, 0.03, corde(), 0, 1.34), drap); }
+  function filets() { const f = panneau('filet', 38, 34, (c) => { c.strokeStyle = '#c9b27a'; c.lineWidth = 1.4; for (let k = -34; k < 40; k += 6) { c.beginPath(); c.moveTo(k, 1); c.lineTo(k + 34, 33); c.moveTo(k + 34, 1); c.lineTo(k, 33); c.stroke(); } c.fillStyle = '#e8604c'; [4, 16, 28].forEach((x) => c.fillRect(x, 0, 5, 4)); }); f.position.set(0, 0.24, 0.07); return groupe(bloc(0.08, 1.12, 0.08, bois(), -0.44), bloc(0.08, 1.12, 0.08, bois(), 0.44), bloc(1, 0.07, 0.07, bois(), 0, 1.04), f); }
+  /** Un banc, dossier au nord. Plus profond que large (p > l), il borde une place : on y regarde l'est, ou l'ouest avec la teinte 1. */
+  function banc({ l = 1, p = 1, teinte = 0 } = {}) {
+    const cote = p > l, long = cote ? 1.5 : 0.94, pied = long / 2 - 0.09, g = groupe(bloc(long, 0.08, 0.32, bois(), 0, 0.3), bloc(long, 0.2, 0.06, bois(), 0, 0.48, -0.14), bloc(0.08, 0.5, 0.3, boisSombre(), -pied), bloc(0.08, 0.5, 0.3, boisSombre(), pied));
+    if (!cote) return g; g.rotation.y = teinte ? -Math.PI / 2 : Math.PI / 2; return groupe(g);
+  }
+  const puits = () => { const t = rond(0, 0.62, 0.42, K.matiere('auvent0', () => X.bordage(COQUES[0], 5)), 0, 1.28, 0, 4); t.rotation.y = Math.PI / 4; return groupe(rond(0.42, 0.46, 0.5, pierre(), 0, 0, 0, 12), rond(0.32, 0.32, 0.02, couleur('#17323f'), 0, 0.5, 0, 12), bloc(0.09, 0.9, 0.09, bois(), -0.38, 0.45), bloc(0.09, 0.9, 0.09, bois(), 0.38, 0.45), t, bloc(0.78, 0.07, 0.07, boisSombre(), 0, 1.1), rond(0.11, 0.09, 0.18, bois(), 0, 0.62, 0, 8)); };
+  function massif(o) { const d = X.des(o.x * 7 + o.y), g = groupe(bloc(0.9, 0.16, 0.7, pierre()), bloc(0.78, 0.18, 0.58, couleur('#5b3f2c'))); for (let i = 0; i < 3; i++) { const f = panneau('fleurs' + (o.x + i) % 3, 30, 22, (c) => bouquet(c, (o.x + i) % 3)); f.position.set((i - 1) * 0.24, 0.16, (d() - 0.5) * 0.3); g.add(f); } return g; }
+  const FLEURS = [['#e8604c', '#ffb09a'], ['#f4c04a', '#fff0b0'], ['#c98ae0', '#f0d0ff']];
+  function bouquet(c, k) { const d = X.des(k * 9 + 4); for (let i = 0; i < 12; i++) { const x = 3 + d() * 24, h = 6 + d() * 11; c.fillStyle = i % 2 ? '#3f7440' : '#649a4a'; c.fillRect(x, 22 - h, 1, h); if (i % 2) { c.fillStyle = FLEURS[k][0]; c.fillRect(x - 1, 20 - h, 3, 3); c.fillStyle = FLEURS[k][1]; c.fillRect(x, 20 - h, 1, 1); } } }
+  function casiers() { const cage = (cle) => panneau(cle, 30, 20, (c) => { c.fillStyle = '#6f4722'; c.fillRect(0, 0, 30, 20); c.clearRect(3, 3, 24, 14); c.strokeStyle = '#b98a4c'; c.lineWidth = 1.5; for (let k = 3; k < 28; k += 5) { c.beginPath(); c.moveTo(k, 2); c.lineTo(k, 18); c.stroke(); } c.beginPath(); c.moveTo(2, 10); c.lineTo(28, 10); c.stroke(); }); const b = (x, y, z, r) => { const f = cage('casier'), q = groupe(poser(f, 0, 0, 0.21), bloc(0.72, 0.05, 0.42, bois(), 0, 0.44), bloc(0.72, 0.04, 0.42, boisSombre())); return poser(q, x, y, z, r); }; return groupe(b(-0.08, 0, 0, 0.1), b(0.06, 0.49, 0, -0.14)); }
+  /** Etal du marche : auvent raye, fruits en tas. */
+  function etal() {
+    const b = bois(), t = panneau('auventraye', 88, 26, (c) => { for (let x = 0; x < 88; x++) { c.fillStyle = Math.floor(x / 11) % 2 ? '#f3ead2' : '#e8604c'; c.fillRect(x, 0, 1, 20 + Math.round(Math.abs(Math.sin(x / 11 * Math.PI)) * 5)); } c.fillStyle = 'rgba(60,20,30,.3)'; c.fillRect(0, 0, 88, 2); }); t.rotation.x = -0.95; t.position.set(0, 1.5, 0.62);
+    const fruits = [['#f08a2e', -0.62], ['#e8c23c', -0.18], ['#c8402e', 0.26], ['#7fae44', 0.68]].flatMap(([c, x]) => [[-0.1, 0], [0.1, 0], [0, 0.12], [0, -0.1]].map(([dx, dz], i) => boule(0.085, couleur(c), x + dx, 0.72 + (i === 3 ? 0.1 : 0), 0.12 + dz)));
+    return groupe(bloc(1.9, 0.62, 0.62, b, 0, 0, 0.05), bloc(1.98, 0.06, 0.72, boisSombre(), 0, 0.6, 0.05), bloc(0.08, 1.55, 0.08, boisSombre(), -0.92, 0, -0.2), bloc(0.08, 1.55, 0.08, boisSombre(), 0.92, 0, -0.2), t, ...fruits);
+  }
+  const galets = (o) => groupe(...[[-0.2, 0.05, 0.3], [0.16, -0.12, 0.22], [0.08, 0.2, 0.16]].map(([x, z, k], i) => { const r = K.rocher(['#8d8478', '#aba190', '#c9bfa9', '#e6dcc4'], o.x + i, k); r.position.set(x, 0, z); return r; }));
+  function tableCartes() { const c = bloc(0.8, 0.02, 0.5, couleur('#f1e5c9'), 0, 0.62); c.rotation.y = 0.1; return groupe(bloc(0.96, 0.07, 0.64, bois(), 0, 0.55), ...[[-0.4, -0.24], [0.4, -0.24], [-0.4, 0.24], [0.4, 0.24]].map(([x, z]) => bloc(0.08, 0.55, 0.08, boisSombre(), x, 0, z)), c, bloc(0.08, 0.1, 0.08, laiton(), 0.24, 0.64, 0.1), bloc(0.3, 0.02, 0.02, couleur('#c8483a'), -0.1, 0.642, 0)); }
+
+  // --- choses a examiner -----------------------------------------------------------------------------
+  const lianes = () => { const f = panneau('lianes', 46, 48, (c) => { const d = X.des(29); for (let k = 0; k < 13; k++) { let x = 3 + d() * 40; const long = 30 + d() * 17; for (let y = 0; y < long; y++) { x += Math.sin(y * 0.3 + k) * 0.3; c.fillStyle = ['#1f4a33', '#2f6338', '#4a8443'][k % 3]; c.fillRect(x, y, 2, 1); if ((y + k * 3) % 5 === 0) { c.fillStyle = ['#4a8443', '#649a4a', '#94bf5c'][(y + k) % 3]; c.fillRect(x + (y % 2 ? -3 : 1), y, 4, 3); } } } }, 1.06); f.position.set(0, -0.06, 0.08); return groupe(f); };
+  function barrage() { const g = groupe(bloc(0.2, 0.96, 0.16, couleur('#e8ecf4'), 0, 0, -0.42), bloc(0.2, 0.96, 0.16, couleur('#e8ecf4'), 0, 0, 0.42)); [0, 1, 2, 3, 4].forEach((i) => g.add(bloc(0.1, 0.16, 0.2, couleur(i % 2 ? '#e8ecf4' : '#2b4a86'), 0, 0.56, -0.4 + i * 0.2), bloc(0.08, 0.1, 0.2, couleur(i % 2 ? '#2b4a86' : '#e8ecf4'), 0, 0.26, -0.4 + i * 0.2))); return g; }
+  const DEVANT = 0.46; // de la case de falaise jusqu'a sa paroi
+  /** Entree de grotte, collee a la paroi d'une falaise : arche de pierres, fond noir, une lampe. */
+  function grotte() { const r = ['#5b5048', '#7a6d60', '#9a8b79', '#bcae98'], fond = maille('fondgrotte', () => { const s = new T.CircleGeometry(0.5, 14, 0, Math.PI); s.translate(0, 0.72, 0); return s; }, lueur('#0b0a12', 1)); fond.castShadow = false; fond.position.z = 0.05; const bas = bloc(1, 0.74, 0.02, lueur('#0b0a12', 1), 0, 0, 0.04); bas.castShadow = false; const pierres = [[-0.66, 0, 0.5], [-0.64, 0.45, 0.42], [-0.48, 0.9, 0.42], [-0.16, 1.14, 0.44], [0.2, 1.14, 0.42], [0.5, 0.88, 0.44], [0.66, 0.42, 0.42], [0.68, 0, 0.5]].map(([x, y, k], i) => { const q = K.rocher(r, i, k * 1.25); q.position.set(x, y - 0.04, 0.1); return q; }); const g = groupe(fond, bas, ...pierres, poser(K.lanterne(1.15), 1.02, 0, 0.3)); g.position.z = DEVANT; return groupe(g); }
+  function rocheAimant() { const s = ['#1d2238', '#2c3554', '#41507a', '#6478a6'], roc = K.rocher(s, 2, 2.1), veine = lueur('#7fd8ff', 1.7), g = groupe(roc); roc.position.y = 0.1; [[-0.62, 0.5, 0.55, 0.5], [0.66, 0.62, 0.45, -0.7], [0.12, 1.2, 0.5, 2.6], [-0.36, 0.2, 0.86, 1.2], [0.46, 0.12, 0.8, -1.9]].forEach(([x, y, z, r], i) => { const a = ancre(i === 2 ? 0.5 : 0.4, rouille()); a.position.set(x, y, z); a.rotation.set(0.2, 0, r); g.add(a); }); [[-0.2, 0.8, 0.78], [0.3, 0.62, 0.84], [0.02, 0.36, 0.96], [-0.5, 1.02, 0.5]].forEach(([x, y, z], i) => { const q = bloc(0.07, 0.26 - i * 0.03, 0.05, veine, x, y, z); q.rotation.z = i % 2 ? 0.6 : -0.5; q.castShadow = false; g.add(q); }); g.userData.lampe = [0, 1, 1, '#7fd8ff', 7]; return g; }
+  const flamme = (k, depart) => FEUX3D.flamme(k, depart);
+  function brasero() { const f = flamme(1.15), g = groupe(...[0, 2.1, 4.2].map((a) => { const p = bloc(0.07, 0.72, 0.07, fer(), Math.cos(a) * 0.2, 0, Math.sin(a) * 0.2); return p; }), rond(0.34, 0.18, 0.24, fer(), 0, 0.62, 0, 8), rond(0.29, 0.29, 0.04, couleur('#2a1a16'), 0, 0.84, 0, 8), f); f.position.y = 0.82; f.visible = false; g.userData = { flamme: f, allumer: (oui) => { f.visible = Boolean(oui); }, lampe: [0, 1.1, 0.3, '#ff9a40', 9], selon: true }; return g; }
+  function portePierre() { const m = K.matiere('dallegravee', () => { const t = X.MOTIFS.roche(['#3a4058', '#555d78', '#767f98', '#9aa2b6'], 33), c = t.getContext('2d'); c.fillStyle = '#ffd98a'; [[7, 0], [25, 0]].forEach(([x]) => { [[0, 6, 1], [-1, 5, 3], [-2, 3, 5], [-1, 1, 3], [0, -1, 1]].forEach(([dx, dy, w]) => c.fillRect(x + dx, 20 - dy - 6, w, 2)); }); c.fillStyle = '#e0a060'; for (let i = 0; i < 14; i++) c.fillRect(16 + Math.round(Math.sin(i / 14 * 2) * 2), 24 - i, i > 4 ? 3 : 1, 1); return t; }); return groupe(bloc(1.02, 1.34, 0.42, m), bloc(1.1, 0.16, 0.5, pierre(), 0, 1.3)); }
+  function autel() { const p = panneau('plumecuivre', 18, 26, (c) => { for (let i = 0; i < 22; i++) { const l = Math.sin(i / 22 * Math.PI) * 5 + 1, x = 9 + Math.sin(i / 22 * 2) * 2; c.fillStyle = i % 4 === 3 ? '#a85f2c' : '#e08a44'; c.fillRect(x - l, 24 - i, l, 1); c.fillStyle = i % 4 === 3 ? '#c97a3a' : '#ffbe78'; c.fillRect(x, 24 - i, l * 0.8, 1); } c.fillStyle = '#7a4422'; c.fillRect(8, 2, 1, 24); }); p.material = K.materiau('plumelum', () => new T.MeshBasicMaterial({ map: p.material.map, alphaTest: 0.5, color: new T.Color('#ffffff').multiplyScalar(1.35) })); p.position.set(0, 0.78, 0.05); const g = groupe(bloc(0.9, 0.5, 0.6, pierre()), bloc(0.7, 0.2, 0.46, pierre(), 0, 0.5), bloc(0.5, 0.03, 0.34, couleur('#e9d9ea'), 0, 0.7, 0.04), p); g.userData = { flotteur: p, allumer: (oui) => { p.visible = Boolean(oui); }, lampe: [0, 1.2, 0.5, '#ffce8a', 8], selon: true }; return g; }
+  function longueVue() { const t = rond(0.07, 0.1, 0.72, laiton()); t.rotation.z = -1.32; t.position.set(-0.3, 0.86, 0); return groupe(...[0, 2.1, 4.2].map((a) => { const p = bloc(0.05, 0.86, 0.05, bois(), Math.cos(a) * 0.14, 0, Math.sin(a) * 0.14); p.rotation.z = Math.cos(a) * -0.16; p.rotation.x = Math.sin(a) * 0.16; return p; }), t); }
+  function gouffre({ sens } = {}) { const b = bois(), s = boisSombre(), poteaux = [[-0.4, -0.52], [0.4, -0.52], [-0.4, 0.52], [0.4, 0.52]].map(([x, z]) => bloc(0.1, 0.62, 0.1, s, x, -0.05, z)), lattes = groupe(...[-0.42, -0.21, 0, 0.21, 0.42].map((z) => bloc(0.84, 0.06, 0.18, b, 0, -0.04, z)), bloc(0.03, 0.03, 1.04, corde(), -0.4, 0.46), bloc(0.03, 0.03, 1.04, corde(), 0.4, 0.46)), pend = groupe(bloc(0.03, 0.5, 0.03, corde(), -0.4, -0.05, -0.5), bloc(0.3, 0.05, 0.16, b, -0.24, -0.3, -0.42)); lattes.visible = false; const g = groupe(...poteaux, lattes, pend); g.userData = { ouvrir: (oui) => { lattes.visible = Boolean(oui); pend.visible = !oui; } }; if (sens === 'est') g.children.forEach((q) => { const { x, z } = q.position; q.position.set(z, q.position.y, -x); q.rotation.y += Math.PI / 2; }); return g; }
+
+  // --- sous terre ---------------------------------------------------------------------------------------
+  const cristaux = (o) => { const g = K.cristal(o.x + o.y); g.userData.lampe = [0, 0.7, 0.3, '#8fdcff', 3.4]; return g; };
+  const lampeMine = () => { const g = K.lanterne(1.3); return g; };
+  const rochers = (o) => groupe(poser(K.rocher(['#262b40', '#39405c', '#525b7c', '#7681a3'], o.x, 0.95), -0.1, 0, 0), poser(K.rocher(['#262b40', '#39405c', '#525b7c', '#7681a3'], o.x + 1, 0.5), 0.38, 0, 0.22));
+
+  const MODELES = {
+    maison, taverne, atelier, poste, tonneau: () => K.tonneau(), caisses: (o) => K.pileCaisses(o.x), lampadaire, ancre_rouillee: ancreRouillee, barriere, etendoir, filets, banc, puits, massif, casiers, barque: (o) => K.barque(o.x * 3 + o.y), etal, galets, canon: () => { const c = K.canon(); c.rotation.y = -Math.PI / 2; c.scale.setScalar(1.25); return groupe(c); }, table_cartes: tableCartes, cristaux, lampe_mine: lampeMine, rochers,
+    ancre_geante: ancreGeante, petite_ancre: petiteAncre, chaine, panneau: panneauBois, lianes, barrage, grotte, roche_aimant: rocheAimant, brasero, porte_pierre: portePierre, autel, treuil, longue_vue: longueVue, gouffre,
+  };
+  return { MODELES, coque, maille, poser, rond, boule, boyau, arc, ancre, flamme, pierre, fer, laiton, rouille, corde, toile, bouquet, COQUES, CREPIS, enveloppe, grandJour, eclairer, allumees: () => allumees, vitre, matiereFacade };
+})(THREE, TEXTURES, KIT);
+
+;
 // Les fenetres des grands batiments : un cadre taille, des carreaux qui prennent le ciel le jour et la lumiere des lampes la nuit, un appui en relief. Globale CROISEES3D.
 var CROISEES3D = (function (T, X, K, B) {
   'use strict';
