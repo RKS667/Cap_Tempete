@@ -110,9 +110,9 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
     return GESTES.composer(t.geste || cle, t.nature, { lanceur, cible: pied(x.cible), fin, cases, touches: [lanceur, pied(x.cible)], sens: 1, couleur, echelle: ECHELLE_EFFETS, loin: x.cible.x - x.lanceur.x > 1 });
   }
 
-  /** dessous : seulement les marques au sol, qui s'effacent avant la fin de la boucle ; sinon tout le reste. */
+  /** dessous : seulement ce qui passe sous les personnages, et s'efface avant la fin de la boucle ; sinon tout le reste. */
   function dessinerEffets(c, a, ms, dessous) {
-    a.mise.effets.filter((f) => (f.type === 'trace') === dessous).forEach((f) => { const debut = a.temps.depart + f.retard, p = (ms - debut) / Math.min(f.duree, a.temps.fin - debut); if (p < 0 || p >= 1) return; c.save(); RENDU.EFFETS[f.type](c, f, p); c.restore(); });
+    a.mise.effets.filter((f) => RENDU.sousLesPersos(f) === dessous).forEach((f) => { const debut = a.temps.depart + f.retard, p = (ms - debut) / Math.min(f.duree, a.temps.fin - debut); if (p < 0 || p >= 1) return; c.save(); RENDU.EFFETS[f.type](c, f, p); c.restore(); });
   }
 
   /** Degats et etats au-dessus des tetes, ecrits a taille lisible quel que soit le cadrage. */

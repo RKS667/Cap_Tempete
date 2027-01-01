@@ -1,226 +1,3 @@
-// Punk Hazard : le lac gele, la cour du laboratoire, la salle des biscuits, le salon du Maitre, les couloirs pleins de gaz et la salle des cuves.
-// Law, Smoker, Tashigi, le G-5, Barbe Brune, Kin'emon, Momonosuke, Mocha, Sind, Biyo, Caesar, Monet et Vergo viennent du manga ; les paroles et les petites quetes sont de nous.
-var BOURG_GOLFE = (function (PLUME) {
-  'use strict';
-  const { oui, chose, coffre, barre, adversaire, semer } = PLUME;
-
-  // Ceux qui se battent ici peuvent aussi tenir la barre : quelqu'un parle alors a leur place, et l'histoire le dit.
-  const AVANT = '!ile:golfe', APRES = 'ile:golfe', LAW = 'chef:law', SMOKER = 'chef:smoker', TASHIGI = 'chef:tashigi', CAESAR = 'chef:caesar', VERGO = 'chef:vergo', KINE = 'chef:kinemon', MONET = 'chef:monet';
-  const G5 = [SMOKER, TASHIGI], CIVIL = G5.map((c) => '!' + c), LAC_OUVERT = [['!cage_ouverte', APRES]];
-  const decor = (cle, modele, x, y, l, p, plus) => ({ cle, genre: 'chose', fige: true, decor: true, modele, x, y, l, p, invite: '', ...plus });
-  const nuages = (nom, l, si) => l.map(([x, y], i) => ({ cle: `${nom}_${i}`, genre: 'chose', modele: 'nuage_gaz', teinte: i, x, y, decor: true, plat: true, sansOmbre: true, invite: '', si }));
-
-  // --- la lumiere : la moitie de l'ile gele, l'autre moitie se voit au loin ---------------------------------------------
-  const NEIGE = { glace: ['glace', ['#7cb4d0', '#a0d0e4', '#c8e8f4', '#ecfaff', '#ffffff']], nu: ['neige', ['#98b0c4', '#bcd0dc', '#dce8ee', '#f8fcff']], herbe: ['neige', ['#8ca8bc', '#b0c8d8', '#d4e4ec', '#f4fafc']], terre: ['neige', ['#a4b8c8', '#c4d4de', '#e0eaee', '#fcfeff']], dalle: ['dalle', ['#747c88', '#9098a2', '#b0b8c0', '#d8dee2']], crete: ['roche', ['#4c5868', '#687686', '#8c9aa8', '#bcc8d2']] };
-  const FER = { nu: ['dalle', ['#54565e', '#6e727a', '#8c9096', '#b4b8ba']], herbe: ['dalle', ['#54565e', '#6e727a', '#8c9096', '#b4b8ba']], terre: ['dalle', ['#605c66', '#7c7882', '#9c98a0', '#c4c0c4']], dalle: ['dalle', ['#4c4e58', '#686c76', '#888c94', '#b0b4b8']], crete: ['dalle', ['#34303c', '#4a4654', '#666270', '#8c8896']] };
-  const EAU = { eau: ['#1c4c6c', '#3478a0', '#7cb8d0', '#f0fcff'], bord: '#ffffff', loin: '#8ca8bc', ferme: true };
-  const FROID = { ...EAU, soleil: ['#e4ecf8', 2.3, [-5, 9, 3]], ciel: ['#c4d8ec', '#6c7c94', 1.6], voute: ['#54708c', '#84a0b8', '#b8ccd8', '#ece4dc'], brume: ['#c4d4e0', 24, 56], air: ['#ffffff', 'neige', 90] };
-  const GAZ = { ...EAU, soleil: ['#d8b8ec', 1.9, [-5, 9, 3]], ciel: ['#b898cc', '#54406c', 1.5], voute: ['#3c2c54', '#6c5088', '#a484b8', '#d8c0dc'], brume: ['#b498cc', 16, 42], air: ['#e8d0fc', 'neige', 60], loin: '#80689c' };
-  const FETE = { ...EAU, soleil: ['#ffd4d8', 2.2, [-5, 7, 3]], ciel: ['#e8d4e8', '#80788c', 1.6], voute: ['#4c5c8c', '#8c84a8', '#e0a890', '#ffe0b0'], brume: ['#e4d4cc', 26, 60], air: ['#ffffff', 'neige', 50] };
-  const TUBES = { eau: ['#1c1a28', '#2c283c', '#443c58', '#7c6c94'], bord: '#7c6c94', loin: '#24202e', ferme: true, sols: { ...FER, crete: ['tole', ['#2a2834', '#363442', '#444252', '#565466']] }, cloison: { haut: '#5e5c70', clair: '#76748a', bas: ['#2a2836', '#424054', '#5c5a70', '#8482a0'], peau: 'metal' } };
-  const COULOIR = { ...TUBES, soleil: ['#e0c8f0', 1.9, [-4, 9, 4]], ciel: ['#b8a0d0', '#443854', 1.5], voute: ['#1c1828', '#2c2638', '#443a54', '#6c5c80'], brume: ['#8c74a4', 18, 44], air: ['#d8b8f4', 'poussiere', 60] };
-  const PROPRE = { ...TUBES, soleil: ['#ffe8c8', 2.4, [-4, 9, 4]], ciel: ['#c8d0dc', '#4c4c5c', 1.6], voute: ['#24242e', '#383a46', '#545866', '#808490'], brume: ['#98a0ac', 24, 56], air: ['#ffffff', 'poussiere', 30] };
-
-  // --- ce qu'on retrouve --------------------------------------------------------------------------------------------------
-  const DESSINS = semer('dessin', { modele: 'dessin_enfant', plat: true, invite: 'Ramasser le dessin', titre: 'Un dessin d\'enfant', son: 'affiche' }, [
-    { zone: 'cachot', x: 13, y: 9, si: ['liste_dessins'], plus: { teinte: 1 }, dit: 'Trois enfants géants se tiennent la main. Ils sont plus grands que la maison. Quelqu\'un a posé une tasse de café dessus.' },
-    { zone: 'couloirs', x: 7, y: 13, si: ['liste_dessins'], plus: { teinte: 2 }, dit: 'Un bateau, la mer, et une dame sur le quai. La dame a de très grands bras. Au dos : « Maman, elle est encore là, elle attend. »' },
-    { zone: 'prod', x: 9, y: 20, si: ['liste_dessins'], plus: { teinte: 3 }, dit: 'Un monsieur avec des cornes et un grand sourire. « LE GENTIL MAÎTRE. » Quelqu\'un a repassé sur le mot « gentil », beaucoup de fois.' },
-  ]);
-  const COEURS = semer('coeur', { modele: 'coeur_cube', invite: 'Prendre le cube', titre: 'Un cœur dans un cube', son: 'cristal' }, [
-    { zone: 'cachot', x: 2, y: 8, si: ['liste_coeurs'], plus: { teinte: 0 }, dit: 'Un cœur dans un cube, qui servait de presse-papier. Il bat très vite. Son propriétaire doit être en train de courir.' },
-    { zone: 'couloirs', x: 23, y: 16, si: ['liste_coeurs'], plus: { teinte: 1 }, dit: 'Un cœur dans un cube, rangé entre deux boîtes de vis. Étiquette : « Marine, taille moyenne. » Il bat tout doucement. Il dort.' },
-    { zone: 'prod', x: 34, y: 20, si: ['liste_coeurs'], plus: { teinte: 2 }, dit: 'Un cœur dans un cube, et celui-là saute dans tous les sens. Quelque part dehors, quelqu\'un doit se demander pourquoi il a si chaud.' },
-  ]);
-
-  // --- les lieux ----------------------------------------------------------------------------------------------------------
-  const GLACONS = [[21, 10], [23, 10], [16, 11], [18, 13], [23, 9], [19, 12], [19, 7], [20, 10], [13, 7], [13, 12], [15, 12], [22, 13], [21, 14], [18, 10], [20, 11]];
-  const lac = {
-    nom: 'Le lac gelé', sous: 'Côté nord : ça gèle. À trente pas du feu', biome: 'neige', semis: 'grele', taille: [44, 28], graine: 61, teintes: { ...FROID, sols: NEIGE }, eclaircie: { si: ['rendus'], teintes: FETE }, fete: { si: ['depart'], genre: 'neige' },
-    traits: [['terre', 22, 14, 20, 12.4, 0.14], ['mont', 22, 2, 18, 2], ['glace', 12, 7, 12, 8], ['boite', 20, 17, 5, 11, '_'], ['sentier', 22, 18, 35, 12], ['sentier', 35, 12, 38, 6], ['enclos', 5, 16, 6, 5, 8], ['pre', 34, 21, 5, 3], ['bois', 15, 22, 4, 2, 0.2], ['bois', 32, 22, 5, 2, 0.2]],
-    epreuve: { fait: 'manteaux', si: ['jambes_vues'], genre: 'glace', nom: 'Des manteaux au milieu du lac', but: 'caisse_lac', bravo: 'Tu arrives sur la caisse à plat ventre. Dedans : des manteaux, des bonnets, des moufles. Tout sent le mouton mouillé. Tu n\'as jamais rien senti d\'aussi bon.', puis: [{ paie: 1 }, { gain: { ecus: 230, xp: 210 } }] },
-    choses: [
-      { cle: 'caisse_lac', genre: 'chose', modele: 'caisse_manteaux', x: 19, y: 10, jeu: true, invite: 'Attraper les manteaux' }, ...GLACONS.map(([x, y], i) => ({ cle: 'glacon' + i, genre: 'chose', fige: true, decor: true, modele: i % 4 ? 'bloc_glace' : 'pic_glace', teinte: i, x, y, invite: '' })),
-      { cle: 'centaure', genre: 'pnj', x: 25, y: 20, sens: -1, gens: 'centaure' }, { cle: 'jambes_lac', genre: 'pnj', x: 30, y: 17, sens: 1, si: ['jambes_vues', '!jambes_suivies'], gens: 'jambes_lac' }, { cle: 'barbe_brune', genre: 'pnj', x: 33, y: 9, sens: -1, si: ['patrouille_battue'], gens: 'barbe_brune' },
-      adversaire('patrouille', 35, 11, { troupe: ['hache:gaz', 'pirate_tireur:gaz', 'hache:gaz'], noms: ['Homme en jaune', 'Tireur masqué', 'Homme en jaune'], gagne: ['patrouille_battue'], sens: -1, si: ['manteaux', '!patrouille_battue'] }),
-      coffre('coffre_lac', 7, 18), barre('rocher_lac', 'rocher', 8, 20), decor('pic_froid', 'pic_punk', 8, 1, 8, 2, { teinte: 1 }), decor('pic_froid_b', 'pic_punk', 25, 1, 8, 2, { teinte: 1 })],
-    meubles: [{ meuble: 'pic_glace', x: 27, y: 9 }, { meuble: 'pic_glace', x: 9, y: 9, teinte: 1 }, { meuble: 'congere_drum', x: 28, y: 21, teinte: 2 }, { meuble: 'congere_drum', x: 17, y: 18 }, { meuble: 'panneau_danger', x: 18, y: 21 }],
-  };
-  const cour = {
-    nom: 'La cour du laboratoire', sous: 'PH-006. Quelqu\'un a effacé « désaffecté »', biome: 'neige', semis: 'grele', taille: [44, 28], graine: 62, teintes: { ...FROID, sols: NEIGE }, eclaircie: { si: ['cage_ouverte', AVANT], teintes: GAZ }, fete: { si: ['rendus'], genre: 'neige' },
-    traits: [['terre', 22, 14, 20, 12.4, 0.12], ['mont', 22, 1.6, 19, 1.8], ['boite', 3, 8, 38, 6, '_'], ['boite', 20, 12, 5, 16, '_'], ['boite', 38, 10, 4, 5, '_'], ['enclos', 32, 17, 6, 5, 35], ['pre', 9, 20, 5, 3], ['bois', 9, 23, 4, 1.6, 0.2]],
-    batiments: [
-      { cle: 'labo_ext', modele: 'labo_punk', x: 14, y: 4, l: 16, p: 4, porte: 8, dans: 'biscuits', si: ['echange'], ferme: 'La grande porte du laboratoire. Deux hommes se battent juste devant. Pour entrer, il faudrait passer entre une épée et une matraque.' },
-      { cle: 'aile_ext', modele: 'aile_punk', x: 4, y: 5, l: 6, p: 3, porte: 3, dans: 'cachot', si: ['alliance'], ferme: 'Une petite porte rouge. « SALON DU MAÎTRE. Frapper, essuyer ses pieds, admirer. » C\'est fermé. Il vaudrait mieux ne pas y aller sans plan.' }],
-    choses: [
-      { cle: 'law_cour', genre: 'pnj', x: 21, y: 11, sens: 1, si: ['!echange'], gens: 'law_cour' }, { cle: 'smoker_cour', genre: 'pnj', x: 25, y: 12, sens: -1, si: ['!echange'], gens: 'smoker_cour' }, { cle: 'smoker_corps', genre: 'pnj', x: 27, y: 12, sens: -1, si: ['echange', '!rendus'], gens: 'smoker_corps' }, { cle: 'tashigi_corps', genre: 'pnj', x: 29, y: 13, sens: -1, si: ['echange', '!rendus'], gens: 'tashigi_corps' },
-      { cle: 'g5_cour', genre: 'pnj', x: 31, y: 11, sens: -1, si: ['echange'], gens: 'g5_cour' }, { cle: 'jambes_cour', genre: 'pnj', x: 11, y: 14, sens: 1, si: ['jambes_suivies', '!jambes_rendues'], gens: 'jambes_cour' }, { cle: 'samourai', genre: 'pnj', x: 8, y: 14, sens: 1, gens: 'samourai' }, { cle: 'tas_samourai', genre: 'chose', fige: true, decor: true, modele: 'congere_drum', x: 8, y: 15, invite: '', si: ['!jambes_rendues'] },
-      { cle: 'momo', genre: 'pnj', x: 6, y: 13, sens: 1, si: [APRES, '!avec:kinemon'], gens: 'momo' }, { cle: 'law_fete', genre: 'pnj', x: 26, y: 16, sens: -1, si: [APRES, '!depart'], gens: 'law_fete' }, { cle: 'smoker_fete', genre: 'pnj', x: 28, y: 14, sens: -1, si: ['rendus'], gens: 'smoker_fete' },
-      { cle: 'biyo_cour', scene: 'biyo', genre: 'pnj', x: 14, y: 17, sens: 1, si: [APRES, ['!depart', '!dessins_payes']], gens: 'biyo' }, { cle: 'mocha_cour', genre: 'pnj', x: 16, y: 19, sens: 1, si: [APRES, '!depart'], gens: 'mocha_cour' }, { cle: 'sind_cour', genre: 'pnj', x: 30, y: 17, sens: -1, si: [APRES, '!depart'], gens: 'sind_cour' },
-      chose('marmite', 'marmite_g5', 19, 16, 'Sentir la marmite', { si: [APRES], fige: true }), { cle: 'trait', genre: 'chose', modele: 'trait_neige', x: 18, y: 19, l: 8, p: 1, plat: true, decor: true, sansOmbre: true, si: [APRES], invite: '' }, { cle: 'wagon', genre: 'chose', fige: true, modele: 'wagon_r66', x: 32, y: 14, l: 5, p: 2, si: [APRES], invite: 'Regarder le wagon' },
-      ...nuages('gaz_cour', [[17, 24], [21, 25], [24, 24], [28, 24], [13, 23], [32, 24]], ['cage_ouverte', AVANT]), { cle: 'statue_cour', genre: 'chose', modele: 'statue_gaz', x: 18, y: 22, si: ['cage_ouverte', AVANT], invite: 'Regarder la statue' },
-      coffre('coffre_cour', 34, 19), barre('grille_cour', 'grille', 35, 21)],
-    meubles: [{ meuble: 'fut_geant', x: 12, y: 9 }, { meuble: 'tas_ferraille', x: 32, y: 9 }, { meuble: 'panneau_danger', x: 18, y: 14 }, { meuble: 'congere_drum', x: 37, y: 15, teinte: 1 }, { meuble: 'pic_glace', x: 5, y: 18 }],
-  };
-  const couloirs = {
-    nom: 'Les couloirs', sous: 'Porte 1, porte 2, porte 3. Le gaz ne sait pas lire, il les prend toutes', biome: 'ruines', semis: 'usine', taille: [46, 26], graine: 63, teintes: COULOIR, eclaircie: { si: ['gaz_passe'], teintes: PROPRE },
-    traits: [['boite', 1, 4, 44, 21, '^'], ['boite', 3, 9, 40, 5, '_'], ['boite', 3, 7, 7, 8, '_'], ['boite', 5, 14, 5, 12, '_'], ['boite', 21, 14, 4, 4, '_'], ['boite', 30, 7, 13, 8, '_'], ['boite', 34, 5, 5, 3, '_']],
-    epreuve: { fait: 'gaz_passe', si: ['cage_ouverte', AVANT], genre: 'souffles', nom: 'Le gaz entre par les portes', but: 'vanne', bravo: 'Tu tournes la roue. Une fois, deux fois. Au bout du couloir, les portes claquent, l\'une après l\'autre. Le gaz reste derrière. Il gratte.', puis: [{ paie: 1 }, { gain: { ecus: 250, xp: 230 } }] },
-    choses: [
-      { cle: 'vanne', genre: 'chose', modele: 'vanne_gaz', x: 32, y: 10, jeu: true, invite: 'Tourner la vanne' }, { cle: 'g5_couloir', genre: 'pnj', x: 5, y: 11, sens: 1, gens: 'g5_couloir' }, ...DESSINS.dans('couloirs'), ...COEURS.dans('couloirs'), coffre('coffre_couloirs', 41, 13), chose('statue_couloir', 'statue_gaz', 21, 15, 'Regarder la statue', { teinte: 1 }),
-      ...[4, 11, 15, 19, 23, 27].map((x, i) => decor('mur_' + i, 'mur_labo', x, i ? 8 : 6, 4, 1, { teinte: i })), decor('mur_e', 'mur_labo', 30, 6, 4, 1, { teinte: 1 }), decor('mur_f', 'mur_labo', 39, 6, 4, 1)],
-    meubles: [{ meuble: 'tuyaux_sad', x: 37, y: 13 }, { meuble: 'classeurs', x: 41, y: 8 }, { meuble: 'panneau_danger', x: 10, y: 14 }],
-  };
-  const prod = {
-    nom: 'La salle des cuves', sous: 'SAD. Trois lettres roses, et beaucoup de gardes', biome: 'ruines', semis: 'usine', taille: [46, 28], graine: 64, poses: { G: [23, 9], B: [30, 8] }, plus: { G1: { si: [['coeur_rendu', APRES]] } }, teintes: { ...TUBES, soleil: ['#ffc8f0', 2.2, [-4, 9, 4]], ciel: ['#d0a0d0', '#4c3858', 1.55], voute: ['#241828', '#3c2840', '#5c3c60', '#8c5c8c'], brume: ['#a070a4', 22, 52], air: ['#ffb8f4', 'poussiere', 60] }, eclaircie: { si: [APRES], teintes: PROPRE },
-    traits: [['boite', 2, 3, 42, 24, '^'], ['boite', 5, 6, 36, 16, '_'], ['boite', 21, 21, 5, 7, '_']],
-    choses: [
-      ...[[6, 6], [10, 6], [14, 6], [32, 6], [36, 6], [6, 11], [36, 11], [6, 16], [36, 16]].map(([x, y], i) => decor('cuve_' + i, 'cuve_sad', x, y, 2, 2, { teinte: i })), { cle: 'law_cuves', genre: 'pnj', x: 26, y: 20, sens: -1, si: ['!vergo_battu'], gens: 'law_cuves' }, { cle: 'law_lame', genre: 'pnj', x: 26, y: 17, sens: -1, si: ['vergo_battu', '!coeur_rendu'], gens: 'law_lame' },
-      adversaire('vergo_salle', 23, 16, { troupe: ['vergo', 'hache:gaz', 'pirate_tireur:gaz'], noms: ['Vergo', 'Homme en jaune', 'Tireur masqué'], gagne: ['vergo_battu'], sens: 1, si: ['gaz_passe', '!vergo_battu'] }), ...DESSINS.dans('prod'), ...COEURS.dans('prod'), coffre('coffre_prod', 39, 20), decor('tuyau_a', 'tuyaux_sad', 17, 6, 4, 1), decor('tuyau_b', 'tuyaux_sad', 26, 6, 4, 1, { teinte: 2 })],
-    meubles: [{ meuble: 'creuset', x: 12, y: 13 }, { meuble: 'fioles_punk', x: 32, y: 19 }, { meuble: 'classeurs', x: 8, y: 19 }],
-  };
-  // --- les pieces -------------------------------------------------------------------------------------------------------------
-  const biscuits = {
-    nom: 'La salle des biscuits', sous: 'Des jouets, des lits, des bonbons. Et des enfants grands comme des maisons', biome: 'ruines', interieur: 'maison', tapis: [{ x: 5, y: 5, l: 6, p: 4, teinte: 0 }],
-    tons: { plancher: ['#a07c5c', '#c09c74', '#dcbc94', '#f4dcb8'], tapis: ['#4c7cb0', '#6c9ccc', '#94bce0', '#c8e0f4'], murs: { haut: '#f4d8a8', clair: '#fce8c4', bas: ['#c87c7c', '#dc9c94', '#ecbcac', '#f8d8c8'] } },
-    plan: ['E..W..W..W...E..', '................', '.l...l...l......', '................', '................', '................', '................', '..............b.', '................', '................', 'p..............1', '................'], legende: { l: ['lit_biscuit', 3, 2, {}], b: ['bol_bonbons', 1, 1, {}], 1: { genre: 'coffre', cle: 'coffre_biscuits' } },
-    choses: [
-      { cle: 'mocha', genre: 'pnj', x: 8, y: 5, sens: -1, si: [AVANT], gens: 'mocha' }, { cle: 'sind', genre: 'pnj', x: 4, y: 6, sens: 1, si: [AVANT], gens: 'sind' }, { cle: 'biyo', genre: 'pnj', x: 11, y: 6, sens: -1, si: [AVANT], gens: 'biyo' }, { cle: 'law_ombre', genre: 'pnj', x: 13, y: 4, sens: -1, si: ['enfants_vus', '!alliance'], gens: 'law_ombre' }, chose('bol', 'panneau', 13, 8, 'Lire l\'affichette')],
-    meubles: [{ meuble: 'jouet_geant', x: 2, y: 8 }, { meuble: 'jouet_geant', x: 5, y: 10, teinte: 1 }, { meuble: 'jouet_geant', x: 14, y: 5, teinte: 2 }, { meuble: 'peluche', x: 1, y: 6 }],
-  };
-  const cachot = {
-    nom: 'Le salon du Maître', sous: 'Un canapé, un écran, une cage. Dans cet ordre', biome: 'ruines', interieur: 'maison', tapis: [{ x: 5, y: 5, l: 6, p: 3, teinte: 1 }],
-    tons: { plancher: ['#4c4854', '#666270', '#84808c', '#acaab0'], tapis: ['#4c2c6c', '#6c448c', '#9068b0', '#bc9cd4'], murs: { haut: '#8c8898', clair: '#a8a4b4', bas: ['#3c3648', '#544c64', '#706884', '#988fac'] } },
-    plan: ['.......W.....E..', '................', '.c........s.....', '................', '................', '................', '................', '................', '................', '................', 'p..............1', '................'], legende: { c: ['cage_labo', 4, 2, { teinte: 1 }], s: ['ecran_punk', 3, 1, {}], 1: { genre: 'coffre', cle: 'coffre_cachot' } },
-    choses: [
-      { cle: 'caesar_salon', genre: 'pnj', x: 8, y: 4, sens: -1, si: ['!cage_ouverte'], gens: 'caesar_salon' }, { cle: 'monet_bureau', genre: 'pnj', x: 13, y: 5, sens: -1, si: ['!cage_ouverte', '!' + MONET], gens: 'monet_bureau' }, { cle: 'law_salon', genre: 'pnj', x: 7, y: 7, sens: 1, si: ['cage_ouverte', '!gaz_passe', AVANT], gens: 'law_salon' }, chose('registre', 'pupitre', 14, 7, 'Lire le registre'), ...DESSINS.dans('cachot'), ...COEURS.dans('cachot')],
-    meubles: [{ meuble: 'canape_punk', x: 6, y: 3 }, { meuble: 'fioles_punk', x: 13, y: 3 }, { meuble: 'fioles_punk', x: 1, y: 5, teinte: 2 }],
-  };
-
-  const medecin = { nom: 'Trafalgar Law', id: 'law', masque: { si: [LAW], nom: 'Penguin, ton second', id: 'v_penguin' } }, matelot = { nom: 'Une recrue du G-5', id: 'v_g5_transi' };
-  const gens = {
-    jambes: { nom: 'Des jambes', id: 'b_jambes' }, jambes_lac: { nom: 'Des jambes', id: 'b_jambes' }, jambes_cour: { nom: 'Des jambes', id: 'b_jambes' }, dragon: { nom: 'Dragon n° 13', id: 'dragonfeu' }, dragon_reveil: { nom: 'Dragon n° 13', id: 'dragonfeu' }, centaure: { nom: 'Un centaure enrhumé', id: 'v_centaure' }, barbe_brune: { nom: 'Barbe Brune', id: 'v_barbe_brune' }, patrouille: { nom: 'Un homme en jaune', id: 'v_homme_gaz' },
-    law_cour: medecin, law_ombre: medecin, law_salon: medecin, law_cuves: medecin, law_lame: medecin, law_fete: medecin, law_quai: medecin,
-    smoker_cour: { nom: 'Le vice-amiral Smoker', id: 'smoker', masque: { si: [G5], nom: 'Un colosse du G-5', id: 'v_g5' } }, smoker_corps: { nom: 'Smoker, mais dedans c\'est Tashigi', id: 'smoker', masque: { si: [G5], nom: 'Un colosse, mais dedans c\'est la recrue', id: 'v_g5' } }, tashigi_corps: { nom: 'Tashigi, mais dedans c\'est Smoker', id: 'tashigi', masque: { si: [G5], nom: 'Une recrue, mais dedans c\'est le colosse', id: 'v_g5_transi' } }, smoker_fete: { nom: 'Le vice-amiral Smoker', id: 'smoker', masque: { si: [G5], nom: 'Un colosse du G-5', id: 'v_g5' } },
-    g5_cour: matelot, g5_couloir: { nom: 'Un matelot du G-5', id: 'v_g5' }, samourai: { nom: 'Kin\'emon', id: 'kinemon', masque: { si: [KINE], nom: 'Un samouraï qui te ressemble', id: 'v_samourai' } }, momo: { nom: 'Momonosuke', id: 'b_momo' },
-    mocha: { nom: 'Mocha', id: 'v_mocha' }, mocha_cour: { nom: 'Mocha', id: 'v_mocha' }, sind: { nom: 'Sind', id: 'v_sind' }, sind_cour: { nom: 'Sind', id: 'v_sind' }, biyo: { nom: 'Biyo', id: 'v_biyo' }, caesar_salon: { nom: 'Caesar Clown', id: 'caesar' }, monet_bureau: { nom: 'Monet, la secrétaire', id: 'monet' }, vergo_salle: { nom: 'Vergo', id: 'vergo' },
-  };
-
-  // --- paroles --------------------------------------------------------------------------------------------------------------------
-  const histoire = {
-    dragon: [{ signe: '!', dit: [{ recit: 'Un dragon. Un vrai. Rouge, avec des ailes grandes comme des voiles. Il bloque le passage vers le nord. Sur sa tête, entre les cornes, deux jambes GIGOTENT.' }, { recit: 'Il baisse les yeux sur toi. Une lueur monte dans sa gorge. L\'air se met à trembler.' }], choix: [oui('Affronter le dragon', { puis: [{ combat: 'dragon' }] })] }],
-    dragon_reveil: [{ signe: '!', dit: [{ recit: 'Le dragon ouvre un œil. Puis l\'autre. Il n\'était pas mort : il DORMAIT. Et quelqu\'un vient de lui tirer sur la tête.' }, { recit: 'Il se lève. Il ne finit pas de se lever. Une lueur monte dans sa gorge.' }], choix: [oui('Affronter le dragon', { puis: [{ combat: 'dragon_reveil' }] })] }],
-    dragon_mort: [{ si: ['jambes_vues'], dit: ['Le dragon ne se relèvera pas. Il sent le rôti. Personne n\'ose le dire, mais tout le monde a faim.'] }, { dit: ['Le dragon est à terre, la langue dehors. Une pancarte pend à sa patte : « N° 13. PROPRIÉTÉ DU GOUVERNEMENT ». Quelqu\'un l\'a donc fabriqué. Sur sa tête, les jambes gigotent toujours.'] }],
-    jambes: [{ signe: '!', dit: [{ recit: 'Une paire de jambes en sandales, plantée sur la tête du dragon. Pas de ventre. Pas de tête. Et elles donnent des coups de pied, bien vivantes.' }, { recit: 'Tu connais ces sandales. Tu baisses les yeux. Non : les tiennes sont là. Tu recomptes tes jambes. Deux. Tu recomptes encore.', si: [KINE] }, { choeur: 'punk_jambes', combien: 1 }], choix: [
-      oui('Tirer', { dit: ['POP. Elles tombent, elles se relèvent, elles s\'inclinent. Très poliment. Puis elles courent vers le nord, là où il neige, et ouvrent la barrière à coups de pied.'], puis: [{ fait: 'jambes_vues' }, { son: 'refus' }] }),
-      oui('Leur dire bonjour', { dit: ['Elles s\'arrêtent. Elles font une révérence. Puis elles se dégagent d\'un coup, défoncent la barrière du nord, et disparaissent dans la neige.'], puis: [{ fait: 'jambes_vues' }, { son: 'refus' }] })] }],
-    jambes_lac: [{ signe: '!', dit: [{ recit: 'Les jambes sautent d\'un pied sur l\'autre, au bord du lac. Elles ont froid. Dès qu\'elles te sentent approcher, elles se mettent au garde-à-vous.' }], choix: [oui('Les suivre des yeux', { dit: ['Elles montrent le nord-est, du bout de l\'orteil. Puis elles filent tout droit sur la glace. On dirait qu\'elles cherchent le reste de quelqu\'un.'], puis: [{ fait: 'jambes_suivies' }] })] }],
-    jambes_cour: [{ dit: [{ recit: 'Les jambes tournent en rond devant un tas de neige. Le tas de neige les appelle. Mais elles n\'ont pas d\'oreilles. C\'est toute la difficulté.' }] }],
-    samourai: [
-      { si: ['depart', 'jambes_rendues'], dit: [{ si: ['!' + KINE], texte: 'Nous cherchons un ami. On le retient à Dressrosa, dans l\'usine de Doflamingo. Le petit et moi, nous vous suivrons. De loin. Un samouraï ne demande pas de place à bord. Il attend qu\'on la lui propose.' }, { si: [KINE], texte: 'Vous et moi, nous cherchons le même ami, seigneur. On le retient à Dressrosa, dans l\'usine de Doflamingo. J\'y serai avant vous. Ou après. J\'ai deux jambes, maintenant : tout est possible.' }] },
-      { si: ['jambes_rendues'], dit: ['Vous m\'avez rendu mes JAMBES. Un samouraï n\'oublie jamais une dette. Nous venons du pays de Wano. Nous nous cachons, l\'enfant et moi. N\'en parlez à personne. ... Je viens de vous le dire ? Oubliez.'] },
-      { si: ['jambes_suivies'], signe: '?', dit: ['Halte ! Je suis un samouraï du pays de Wano ! Je me tiens debout dans la neige, fier et droit ! ... Bon. Je n\'ai plus de jambes. Ne regardez pas.', { si: [LAW], texte: 'Et VOUS ! Le bonnet tacheté ! C\'est VOUS qui m\'avez coupé en trois ! Je me vengerai ! ... Après. Ma tête, je l\'ai retrouvée. Mes jambes, je les SENS. Elles ont froid aux orteils. Où ? OÙ ?' }, { si: ['!' + LAW], texte: 'Un médecin au bonnet tacheté m\'a coupé en trois, sans me tuer. Ma tête, je l\'ai retrouvée. Mes jambes, je les SENS. Elles ont froid aux orteils. Elles sont tout près. Où ? OÙ ?' }], choix: [
-        oui('« Derrière vous. »', { dit: ['Elles sautent sur lui. Clac. Il se lève, il tombe, il se relève. « MES JAMBES ! » Il essaie de les embrasser. C\'est difficile. Il y arrive.'], puis: [{ fait: 'jambes_rendues' }, { son: 'soin' }, { paie: 3 }, { gain: { ecus: 240, xp: 220 } }] }),
-        oui('Porter les jambes jusqu\'à lui', { dit: ['Clac. À l\'envers. Il marche vers toi en s\'éloignant. On recommence. Clac. « Un samouraï ne remercie pas », dit-il en pleurant. « Il s\'INCLINE. »'], puis: [{ fait: 'jambes_rendues' }, { son: 'soin' }, { paie: 3 }, { gain: { ecus: 240, xp: 220 } }] })] },
-      { dit: ['Passez votre chemin ! Un samouraï n\'a besoin de personne ! Même coupé en deux ! ... Si vous croisez une paire de jambes, soyez aimables avec elles.'] }],
-    momo: [{ si: ['depart'], dit: [{ recit: 'Le petit dragon rose dort dans la neige, roulé en boule. Dans son sommeil, il donne des ordres, comme un prince. Il a l\'habitude, on dirait.' }] }, { dit: [{ si: ['chef:momonosuke'], texte: '(Le petit dragon lève la tête. Il la lève encore.) Tu as MON nom ? Et tu es GRAND comme ça ? ... Moi aussi, je veux.' }, 'Je ne suis PAS un petit dragon ! Je suis Momonosuke, un garçon ! J\'avais très faim, il y avait un fruit du démon dans une vitrine, je l\'ai mangé. Voilà. ... Il reste de la soupe ?'] }],
-    centaure: [
-      { si: [APRES], dit: ['Le Maître m\'avait donné des pattes toutes neuves. J\'étais si content. ... Et puis il nous a lancé le gaz dessus. Il ne connaissait même pas mon nom.'] },
-      { si: ['manteaux'], dit: ['Tu as pris les manteaux ? Bah. On en a d\'autres. Le laboratoire est au nord-est. Mais il y a une patrouille. Eux, ils ne sont pas enrhumés. Ils ont des masques.'] },
-      { dit: ['A... A... ATCHOUM. Pardon. Tu vas geler, en chemise. Il y a une caisse de manteaux, au milieu du lac. Mais ça glisse. Lance-toi tout droit : on ne s\'arrête que contre un glaçon.'] }],
-    patrouille: [{ signe: '!', dit: ['Des intrus ! Et ils ont pris NOS manteaux ! Le Maître a dit : personne ne sort, personne n\'entre. Et si quelqu\'un entre, il ne ressort pas.'], choix: [oui('« Non. »', { puis: [{ combat: 'patrouille' }] }), oui('Leur rendre un bonnet', { dit: [{ recit: 'Il prend le bonnet. Il le met par-dessus son masque. « Merci. ATTAQUEZ-LES. »' }], puis: [{ combat: 'patrouille' }] })] }],
-    barbe_brune: [
-      { si: [APRES], dit: ['Il nous a lancé le gaz dessus. À NOUS. Pour l\'essayer. ... Le G-5 m\'arrête, il paraît. Ils m\'ont mis une couverture sur le dos. C\'est la première fois qu\'on m\'arrête si gentiment.'] },
-      { si: ['cage_ouverte'], dit: ['C\'est quoi, ce nuage violet ? Le Maître ne m\'en a pas parlé. Il me dit tout, pourtant. ... Il me dit tout, hein ?'] },
-      { dit: ['Je m\'appelle Barbe Brune. J\'étais capitaine, autrefois. J\'ai perdu mes jambes. Le Maître m\'a ramassé dans la neige, et il m\'en a donné d\'autres. Celles d\'un crocodile. C\'est un SAINT, cet homme.', { choeur: 'punk_barbe', combien: 1 }] }],
-
-    // --- la cour : deux hommes qui n'ont rien a faire la ---------------------------------------------------------------------------
-    law_cour: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: 'Tiens. Vous étiez à Sabaody. Je suis Trafalgar Law. J\'ai opéré l\'un des vôtres, après la guerre. ... Vous ne devriez pas être ici. (Un enfant de quatre mètres passe la tête par la porte.) Et eux non plus.' }, { si: [LAW], texte: 'Capitaine ! Enfin ! C\'est moi, Penguin ! On a suivi votre plan ! On s\'est installés chez le Maître, comme prévu. J\'ai dit que j\'étais vous. Il m\'a cru. La Marine, moins.' }], choix: [
-      oui('« Baissez-vous ! »', { puis: [{ fait: 'echange' }, { scene: 'punk_echange' }] }), oui('« Qui sont ces enfants ? »', { dit: [{ recit: 'Une matraque siffle au-dessus de son bonnet. Il ne se retourne même pas. « Pose-leur la question à l\'intérieur. Là, je suis occupé. »', si: ['!' + LAW] }, { si: [LAW], texte: 'J\'allais justement vous en PARLER ! Mais on nous tape dessus ! C\'est quand vous voulez, capitaine, votre truc avec les mains !' }], puis: [{ fait: 'echange' }, { scene: 'punk_echange' }] })] }],
-    smoker_cour: [{ dit: [{ si: [TASHIGI], texte: 'COLONELLE ! On vous cherchait PARTOUT ! Le vice-amiral a une rage de dents ! Alors j\'ai pris ses cigares, et je le remplace ! Celui-là a volé des ENFANTS, colonelle !' }, { si: CIVIL, texte: 'Recule, pirate. Je m\'occuperai de toi après. Un navire a disparu, avec des enfants à bord. On m\'a dit : « Naufrage. Aucun survivant. » Moi, je n\'y ai jamais cru.' }, { si: [SMOKER], texte: 'VICE-AMIRAL ! On vous cherchait PARTOUT ! Alors j\'ai mis vos cigares, et je vous remplace ! (Il a allumé les trois du mauvais côté.) Celui-là a volé des ENFANTS, chef !' }] }],
-    smoker_corps: [{ dit: [{ si: CIVIL, texte: 'C\'est moi. Tashigi. Dans le corps du vice-amiral. Ne RIEZ pas. J\'ai essayé de marcher, et j\'ai traversé un mur. Il fume tout seul, ce corps ! PARTOUT ! Comment fait-il ?' }, { si: [G5], texte: 'C\'est moi, chef. La recrue. Dans le corps du colosse. Je vois TOUT, d\'ici. Je vois par-dessus les gens. ... Je ne suis pas pressé de redescendre, chef.' }] }],
-    tashigi_corps: [{ dit: [{ si: CIVIL, texte: 'Quoi. Oui, c\'est moi, Smoker. Dans le corps de Tashigi. Un mot. Un SEUL mot, et je t\'arrête.' }, { si: [G5], texte: 'JE SUIS TOUT PETIT, CHEF ! Je suis dans le corps de la recrue ! QUI A MIS LE MONDE SI HAUT ? ... Et j\'ai FROID. Il a tout le temps froid, ce gamin ? Pourquoi il ne l\'a jamais dit ?' }] }],
-    smoker_fete: [{ si: ['depart'], dit: [{ si: [...CIVIL, '!chef:aokiji'], texte: 'Je n\'ai rien vu. Ni pirates, ni wagon, ni soupe. ... Quelqu\'un m\'a sauvé la peau, ce soir. Quelqu\'un qui fait du froid, et qui n\'est plus dans la Marine. Lui non plus, je ne l\'ai pas vu.' }, { si: ['chef:aokiji'], texte: 'Je n\'ai rien vu. Ni pirates, ni wagon, ni soupe. ... Il y a un mur de glace, dehors, haut comme un phare. Quelqu\'un m\'a sauvé la peau, ce soir. Je ne demande pas qui. ... Merci, Kuzan.' }, { si: [TASHIGI], texte: 'Je n\'ai rien vu, colonelle. Ni pirates, ni wagon, ni soupe. Le vice-amiral a gardé votre bureau. Il a mis une plante. Il l\'arrose avec ses cigares.' }, { si: [SMOKER], texte: 'Je n\'ai rien vu, chef. Ni pirates, ni wagon, ni soupe. Et vous, je vous ai vu partir avec eux, mais je n\'ai rien vu. On garde votre bureau. On a mis une plante.' }] },
-      { dit: [{ si: CIVIL, texte: 'Les enfants rentrent chez eux. La Marine les ramène. On leur a promis. Et quand ma colonelle promet, elle trébuche, mais elle y arrive. ... Demain, je te traque de nouveau. Pas ce soir.' }, { si: [G5], texte: 'Les enfants rentrent chez eux, chef. On les ramène, nous. On leur a promis. On a même fait des crêpes. C\'étaient les pires crêpes du monde. Ils en ont repris.' }] }],
-    g5_cour: [
-      { si: ['coeurs_payes'], dit: ['Chacun a repris son cœur. On a comparé. Le mien fait un petit bruit, à la fin. Le médecin du bord dit que ce n\'est pas grave. Il dit que c\'est de la gentillesse.'] },
-      { si: ['liste_coeurs', ...COEURS.faits], signe: '?', dit: ['Les trois ! ... Non, celui-là, c\'est celui de Marcel, il est tout poilu. ... AH. Voilà le mien. Oh. Ça fait du BIEN.', 'On s\'est cotisés. Les pires marins de toute la Marine ont fait une quête, pour toi. Si tu le répètes, on dira que c\'est faux.'], choix: [oui('Accepter', { puis: [{ fait: 'coeurs_payes' }, { paie: 3 }] })] },
-      { si: ['liste_coeurs'], dit: ['Il y en a trois. Les hommes en jaune les ont rangés chez eux : le salon du Maître, les couloirs, la salle du fond. Si tu entends « boum-boum » sans personne autour, c\'est ça.'] },
-      { signe: '?', dit: [{ si: ['!' + LAW], texte: 'Dis... L\'homme au bonnet, là. Il m\'a pris mon cœur. En VRAI. Regarde, j\'ai un trou carré dans la poitrine ! Ça ne fait pas mal. C\'est juste très VIDE.' }, { si: [LAW], texte: 'C\'est VOUS. Vous avez levé la main, tout à l\'heure, et mon cœur est parti ! Regardez, j\'ai un trou carré dans la poitrine ! Vous ne l\'avez pas fait EXPRÈS ? ... C\'est presque pire.' }, 'On est trois comme ça. Des hommes en jaune ont ramassé nos cœurs, avec un balai. Moi, j\'y tenais, au mien. Tu veux bien les chercher ?'], choix: [oui('Promettre de les chercher', { puis: [{ fait: 'liste_coeurs' }] })] }],
-    statue_cour: [{ titre: 'Un homme en jaune', dit: ['Un garde en jaune. Il courait vers la porte, la main tendue. Le gaz l\'a changé en statue. Il respire encore, tout doucement. Son masque ne servait à rien. Caesar le savait.'] }],
-    marmite: [{ titre: 'La marmite du G-5', dit: ['Mouton, dragon, patates, et une botte. Il paraît que la botte donne du goût. Des marins et des pirates trempent leur pain dedans, côte à côte.'] }],
-    wagon: [{ titre: 'Le wagon R-66', dit: ['Il a traversé toute l\'île, sous terre, avec tout le monde dedans et le gaz derrière. Il n\'a plus de freins. Il n\'en a jamais eu. On vient de le lire sur la notice.'] }],
-
-    // --- la salle des biscuits ----------------------------------------------------------------------------------------------------------
-    mocha: [
-      { si: ['enfants_vus'], dit: ['Je n\'en ai plus mangé. Pas un seul. Mais regarde mes mains, elles tremblent. J\'ai caché les autres bonbons. Si les petits en demandent, je dis qu\'il n\'y en a plus. C\'est moi la grande sœur, ici.'] },
-      { signe: '!', dit: ['Tu viens nous soigner ? Je m\'appelle Mocha. Je suis une petite fille. ... Oui, je sais, je suis plus grande que toi. Le Maître dit que c\'est la maladie. On prend nos bonbons tous les jours. On est très sages.'], choix: [
-        oui('« Et vos parents ? »', { puis: [{ fait: 'enfants_vus' }, { scene: 'punk_enfants' }] }), oui('« Montre-moi un bonbon. »', { puis: [{ fait: 'enfants_vus' }, { scene: 'punk_enfants' }] })] }],
-    sind: [{ si: ['enfants_vus'], dit: ['J\'ai envie d\'un bonbon. J\'ai PAS envie d\'un bonbon. J\'ai envie d\'un bonbon. ... Mocha dit que ça va passer. Tu crois que ça va passer ?'] }, { dit: ['On joue à cache-cache ! C\'est toujours moi qui perds. Il n\'y a plus rien, ici, qui soit assez grand pour me cacher.'] }],
-    biyo: [
-      { si: ['dessins_payes'], dit: ['Je les donnerai à maman. ... Tu crois qu\'elle va me reconnaître ? J\'ai pris un peu de place, depuis.'] },
-      { si: ['liste_dessins', ...DESSINS.faits], signe: '?', dit: ['Mes DESSINS ! Tous les trois ! Il y a une tache sur celui-là. Ce n\'est pas grave. On dirait un soleil.', 'Tiens. C\'est ma boîte à trésors. Il y a des pièces dedans, je les trouve sous le canapé du Maître. Moi, je n\'en ai pas besoin. Je voulais juste qu\'on les REGARDE.'], choix: [oui('Accepter', { puis: [{ fait: 'dessins_payes' }, { paie: 3 }] })] },
-      { si: ['liste_dessins'], dit: ['Il y en a trois. Un dans le salon du Maître. Un dans le grand couloir. Et un là où il travaille, avec les cuves roses. Il a dit qu\'il les AIMAIT.'] },
-      { si: ['enfants_vus'], signe: '?', dit: ['Dis... Tu te promènes partout, dans le laboratoire ? Nous, on n\'a pas le droit. J\'avais donné trois dessins au Maître. Il a dit : « Shurororo, je les garde précieusement. »', 'Je voudrais les reprendre. Il y en a un qui était pour maman.'], choix: [oui('« Je te les rapporte. »', { puis: [{ fait: 'liste_dessins' }] })] },
-      { dit: ['Regarde ! J\'ai dessiné un pirate ! Il est méchant, mais il a un beau chapeau. ... Oh. C\'est toi, le pirate ? Attends. Je vais lui enlever un peu de méchant.'] }],
-    bol: [{ si: [APRES], titre: 'Une affichette', dit: ['« Bonbons : autant que vous voulez ! » Quelqu\'un de très grand a tout barré, avec un très gros crayon. En dessous : « PLUS JAMAIS. »'] }, { titre: 'Une affichette', dit: ['« Un bonbon le matin, un bonbon le soir. NE PAS en donner aux adultes. Signé : le Maître, qui vous aime. » Et en tout petit : « Essai numéro 10. Noter les tremblements. »'] }],
-    law_ombre: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: 'Tu as vu. Bien. Moi aussi, quand j\'avais leur âge, j\'étais condamné, et quelqu\'un m\'a sauvé. ... J\'ai une proposition. Écoute avant de rire.' }, { si: [LAW], texte: 'Vous avez vu, capitaine. Vous m\'avez raconté, une fois : à leur âge, vous étiez condamné, et un homme vous a sauvé. ... On fait quoi ? Dites-le tout haut.' }], choix: [
-      oui('« Je t\'écoute. »', { si: ['!' + LAW], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] }), oui('« D\'accord. »', { si: ['!' + LAW], dit: ['Law n\'a encore rien dit. Il te regarde. Il vérifie que tu as bien compris qu\'il n\'a encore rien dit.'], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] }),
-      oui('Le dire tout haut', { si: [LAW], puis: [{ fait: 'alliance' }, { scene: 'punk_alliance' }, { gain: { ecus: 200, xp: 260 } }] })] }],
-
-    // --- le salon -----------------------------------------------------------------------------------------------------------------------------
-    monet_bureau: [{ dit: ['Vous êtes en avance. Le Maître adore qu\'on soit en avance. ... Moi, je prends des notes. Je les envoie à quelqu\'un d\'autre. Quelqu\'un qui sourit beaucoup. Mais ça, le Maître ne le sait pas.'] }],
-    caesar_salon: [{ signe: '!', dit: ['Shurororo ! De la VISITE ! Je suis Caesar Clown, le plus GRAND savant du monde ! Vous avez vu mes petits géants ? Ils sont BEAUX, hein ? Ils ne vivront que cinq ans, mais quels progrès !', { si: [CAESAR], texte: '... Shurororo. C\'est MOI. En moins brillant. Une copie ratée, sans doute. Tu iras dans la cage avec les autres.' }, { choeur: 'punk_caesar', combien: 1 }], choix: [
-      oui('Lui sauter dessus', { puis: [{ fait: 'cage_ouverte' }, { scene: 'punk_cage' }] }), oui('« Leurs parents les cherchent. »', { dit: ['J\'ai dit à leurs parents que les petits étaient MORTS. Un naufrage. J\'ai même pleuré. J\'ai été EXCELLENT. ... Pourquoi est-ce que vous me regardez comme ça ?'], puis: [{ fait: 'cage_ouverte' }, { scene: 'punk_cage' }] })] }],
-    law_salon: [{ dit: [{ si: ['!' + LAW], texte: 'Le gaz avance. Il y a une vanne, au bout des couloirs, à l\'est de la cour. Ferme-la. Moi, je vais dans la salle des cuves. L\'homme qui a mon cœur est là-bas. Je le connais trop bien.' }, { si: [LAW], texte: 'Le gaz avance, capitaine. Il y a une vanne, au bout des couloirs, à l\'est de la cour. Et l\'homme qui a votre cœur est juste derrière. ... Je passe devant. Ne courez pas trop vite.' }] }],
-    registre: [{ si: [APRES], titre: 'Le registre', dit: ['La dernière page est arrachée. Il reste une ligne, dans la marge : « Livraison pour Dressrosa. Le client s\'impatiente. Dire au jeune maître que tout va bien. »'] }, { titre: 'Un registre', dit: ['« Enfants arrivés : beaucoup. Enfants rendus : 0. » L\'encre est encore humide. L\'écriture est très jolie.'] }],
-
-    // --- les couloirs et les cuves ---------------------------------------------------------------------------------------------------------------
-    g5_couloir: [{ si: [APRES], dit: ['On a compté les gars. Il n\'en manque pas un. « Compte encore », m\'a dit le chef. J\'ai recompté. Pas un. Alors on s\'est tous assis par terre, sans rien dire.'] }, { si: ['gaz_passe'], dit: ['Tu as fermé la vanne ! On te croyait en STATUE ! ... Au fond, dans la salle des cuves, il y a le vice-amiral Vergo. NOTRE chef ! Il est venu nous aider ! Dis-lui qu\'on arrive !'] },
-      { si: ['cage_ouverte'], dit: ['N\'y va PAS ! Le gaz sort des grilles, par bouffées. Marcel a voulu passer. Regarde Marcel. Il est changé en statue. Attends que le gaz s\'arrête, et cours !'] }, { dit: ['Je garde ce couloir. Personne ne m\'a dit contre quoi.'] }],
-    statue_couloir: [{ si: [APRES], titre: 'Marcel, du G-5', dit: ['Le médecin a gratté le nez, pour qu\'il respire. Le reste viendra demain. Marcel a déjà pu dire son idée. Elle n\'était pas bonne.'] }, { titre: 'Marcel, du G-5', dit: ['Un marin changé en statue. Il est encore tiède. Quelqu\'un lui a mis une écharpe. Un papier est épinglé dessus : « ON REVIENT. NE BOUGE PAS. »'] }],
-    law_cuves: [{ dit: [{ si: ['!' + LAW, 'gaz_passe'], texte: 'C\'est lui. Vergo. Il a mon cœur dans la main. Il SERRE. ... Il a pris l\'uniforme de la Marine, mais il a toujours servi l\'homme au sourire. Et c\'est lui qui a frappé l\'homme qui m\'a sauvé.' }, { si: [LAW, 'gaz_passe'], texte: 'Capitaine ! Ne bougez pas ! C\'est Vergo. Il a votre cœur dans la main. Il SERRE. Il porte l\'uniforme de la Marine, mais il sert l\'homme au sourire. Depuis toujours.' }, { si: ['!gaz_passe'], recit: 'Des cuves roses bouillonnent. C\'est de là que viennent les bonbons. Et le gaz. Et le produit que Caesar vend à l\'homme au sourire.' }] }],
-    vergo_salle: [{ signe: '!', dit: [{ si: ['!' + VERGO], texte: 'Vice-amiral Vergo. Mes marins m\'adorent. C\'est moi qui signe les rapports : « Naufrage, aucun survivant. » Comme ça, personne ne cherche les enfants. C\'est moi aussi qui les livrais.' }, { si: [VERGO], texte: 'Je suis Vergo. ... Non. TU es Vergo. Je n\'ai pas de jumeau. Ah, si. J\'en avais oublié un. Peu importe. Un seul de nous livrait les enfants à Caesar. C\'est moi.' }, { choeur: 'punk_vergo', combien: 1 }], choix: [
-      oui('« Rends-lui son cœur. »', { si: ['!' + LAW], dit: ['Lequel ? Ah, celui-ci. ... C\'est MONSIEUR Vergo, pour Law. Depuis qu\'il est petit, il l\'oublie. Alors je serre un peu, et ça lui revient.'], puis: [{ combat: 'vergo_salle' }] }), oui('« Rends-moi mon cœur. »', { si: [LAW], dit: ['C\'est MONSIEUR Vergo. (Il serre. Tes genoux touchent le sol.) Tu l\'as toujours oublié. Même petit. Mais tu te relèves. C\'est nouveau, ça.'], puis: [{ combat: 'vergo_salle' }] }), oui('« Tu as quelque chose sur la joue. »', { dit: [{ recit: 'Un morceau de hamburger est collé sur sa joue. « Je sais », dit-il. Il ne savait pas. Puis sa peau devient noire, des pieds à la tête, comme son bambou.' }], puis: [{ combat: 'vergo_salle' }] })] }],
-
-    law_lame: [{ signe: '!', dit: [{ si: ['!' + LAW], texte: '... Mon cœur. Il bat encore. ... Tout ce que Caesar fabrique ici, je vais le détruire. Recule. Encore. Je ne suis pas sûr de savoir où ça va s\'arrêter.' }, { si: [LAW], texte: 'Votre cœur, capitaine. Il bat fort. Et votre épée. Tout ce que Caesar fabrique ici, vous pouvez le détruire. ... Allez-y. On recule. On recule encore.' }], choix: [oui('Reculer', { si: ['!' + LAW], puis: [{ fait: 'coeur_rendu' }, { scene: 'punk_vergo' }] }), oui('Tirer l\'épée', { si: [LAW], puis: [{ fait: 'coeur_rendu' }, { scene: 'punk_vergo' }] })] }],
-
-    // --- apres --------------------------------------------------------------------------------------------------------------------------------------
-    law_fete: [
-      { si: ['rendus'], dit: [{ si: ['!' + LAW], texte: 'Je ne mange pas de pain. Pourquoi est-ce que tout le monde me donne du PAIN ? ... Quand tu auras fini, rejoins-moi au quai, côté feu. J\'ai un appel à passer. Il ne va pas plaire.' }, { si: [LAW], texte: 'J\'ai prévenu tout le monde : pas de pain pour le capitaine. Il y en a trois devant vous. ... On se retrouve au quai, côté feu ? Il y a cet appel à passer. Celui que vous préparez depuis treize ans.' }] },
-      { signe: '!', dit: [{ si: ['!' + LAW], texte: 'Tout le monde est là ? Les enfants, les marins, ton équipage. Personne ne manque. ... Reste une chose. Il y a encore des gens dans le corps des autres. Rassemble-les, avant qu\'ils s\'habituent.' }, { si: [LAW], texte: 'Tout le monde est là, capitaine. Les enfants, les marins, votre équipage. ... Reste une chose. Il y a encore des gens dans le corps des autres. C\'est à vous de jouer.' }], choix: [oui('Rassembler tout le monde', { puis: [{ fait: 'rendus' }, { scene: 'punk_banquet' }, { paie: 1 }, { gain: { ecus: 480, xp: 700 } }] })] }],
-    mocha_cour: [{ dit: ['J\'ai jeté tous les bonbons. Toute seule. Les médecins de la Marine vont nous soigner, et je vais rapetisser. Pas trop, j\'espère. Je voudrais pouvoir porter les autres.'] }],
-    sind_cour: [{ dit: ['Je me suis caché derrière le wagon. Personne ne m\'a trouvé. J\'ai GAGNÉ ! ... On voyait un peu mes pieds. Ils ont fait semblant. Ils sont gentils, les méchants.'] }],
-    law_quai: [{ signe: '!', dit: [{ si: ['chef:doflamingo'], texte: 'Écoute bien. L\'homme qui commande à Caesar s\'est assis dans ton fauteuil, à Dressrosa. Il porte ton nom. Il vend des fruits à Kaido. Sans Caesar, plus de fruits. Tu veux l\'appeler ? Tu connais le numéro.' }, { si: ['chef:kaido'], texte: 'Écoute bien. L\'homme qui commande à Caesar vend des fruits à un Empereur qui porte ton nom. Sans Caesar, plus de fruits. Sans fruits, l\'autre Kaido se fâche. Et ce ne sera pas contre nous.' }, { si: ['!' + LAW, '!chef:doflamingo', '!chef:kaido'], texte: 'Écoute bien. L\'homme qui commande à Caesar est un roi. Il vend des fruits à Kaido. Sans Caesar, plus de fruits. Sans fruits, Kaido se fâche. Et ce ne sera pas contre nous.' }, { si: [LAW], texte: 'C\'est prêt, capitaine. Vous pouvez l\'appeler. Sans Caesar, il n\'a plus de fruits à vendre à Kaido. Il va vous parler doucement. Il fait toujours ça, avant.' }, { choeur: 'punk_depart', combien: 1 }], choix: [oui('Décrocher l\'escargophone', { puis: [{ fait: 'depart' }, { scene: 'punk_depart' }, { pieces: 'equipe' }] })] }],
-  };
-
-  const DRAGON = { genre: 'chose', fige: true, modele: 'dragonfeu', x: 27, y: 8, l: 8, p: 4 }, DUEL = { troupe: ['dragonfeu'], noms: ['Dragon n° 13'], gagne: ['dragon_battu'], invite: 'Approcher du dragon' }; // il garde la barriere qui mene a la neige. dragon_reveil : pour qui avait deja libere les jambes, quand on le croyait mort
-  return {
-    lieux: { lac, cour, couloirs, prod, biscuits, cachot }, gens, scenes: { ...DESSINS.scenes, ...COEURS.scenes, ...histoire }, objets: {},
-    acquis: ['dragon_battu', 'jambes_vues', 'manteaux', 'patrouille_battue', 'echange', 'enfants_vus', 'alliance', 'cage_ouverte', 'gaz_passe', 'vergo_battu', 'coeur_rendu'],
-    fete: { si: ['depart'], genre: 'neige' }, embleme: { genre: 'chose', modele: 'labo_punk', x: 15, y: 1, l: 16, p: 4 },
-    chemins: [
-      { de: 'ile', a: 'lac', porte: { x: 22, y: 6, modele: 'porte_punk', invite: 'Passer du feu à la neige', serrure: [['jambes_vues', APRES]], ferme: 'Une barrière de fer, soudée par la chaleur. De l\'autre côté, il neige. Il faudrait un sacré coup de pied pour l\'ouvrir. Près du dragon, quelque chose en donne justement.' }, sortie: { x: 20, y: 27, sens: 'sud', l: 5 } },
-      { de: 'lac', a: 'cour', porte: { x: 38, y: 6, modele: 'porte_punk', teinte: 1, invite: 'Monter au laboratoire', serrure: [['patrouille_battue', APRES]], ferme: 'Le chemin du laboratoire. Des hommes en jaune le gardent, masque sur le nez. Avant de leur parler, il faudrait des manteaux : tes dents claquent plus fort que ta voix.' }, sortie: { x: 20, y: 27, sens: 'sud', l: 5, si: LAC_OUVERT } },
-      { de: 'cour', a: 'couloirs', porte: { x: 40, y: 10, modele: 'porte_punk', teinte: 1, invite: 'Entrer dans les couloirs', serrure: [['cage_ouverte', APRES]], ferme: 'L\'entrée de service. Une porte d\'acier, et un voyant rouge. « OUVERTURE EN CAS D\'ALERTE SEULEMENT. » Tout est très calme, pour l\'instant.' }, sortie: { x: 5, y: 25, sens: 'sud', l: 5 } },
-      { de: 'couloirs', a: 'prod', porte: { x: 36, y: 5, modele: 'porte_punk', invite: 'Entrer dans la salle des cuves', serrure: [['gaz_passe', APRES]], ferme: 'La porte de la salle des cuves. Elle ne s\'ouvre pas tant que le gaz circule. C\'est la première bonne idée que tu vois dans ce laboratoire. La vanne est juste à côté.' }, sortie: { x: 21, y: 27, sens: 'sud', l: 5 } }],
-    choses: [{ ...DRAGON, ...DUEL, cle: 'dragon', si: ['!jambes_vues', '!dragon_battu'] }, { ...DRAGON, ...DUEL, cle: 'dragon_reveil', teinte: 2, si: ['jambes_vues', '!dragon_battu'] }, { ...DRAGON, cle: 'dragon_mort', teinte: 1, si: ['dragon_battu'], invite: 'Regarder le dragon' }, { cle: 'jambes', genre: 'pnj', x: 26, y: 12, sens: -1, leve: 0.95, si: ['dragon_battu', '!jambes_vues'], gens: 'jambes' }, { cle: 'law_quai', genre: 'pnj', x: 24, y: 24, sens: -1, si: ['rendus', '!depart'], gens: 'law_quai' }],
-    histoire: {
-      nom: 'Le feu, la glace et les bonbons', bilan: 'Les enfants sont sauvés, et Caesar est prisonnier. Son patron s\'appelle Doflamingo. Il est roi, corsaire, et il fabrique une armée pour Kaido.', etapes: [
-        { fin: [['dragon_battu', 'jambes_vues']], texte: 'Un dragon bloque la barrière du nord. Bats-le pour passer.', ou: 'dragon' }, { fin: ['jambes_vues'], texte: 'Quelque chose gigote, sur la tête du dragon. Va voir.', ou: 'jambes' }, { fin: ['manteaux'], texte: 'Au nord, il gèle. Prends la caisse de manteaux, au milieu du lac.', ou: 'caisse_lac' }, { fin: ['patrouille_battue'], texte: 'Des gardes en jaune barrent le chemin du laboratoire, au nord-est du lac.', ou: 'patrouille' },
-        { fin: ['echange'], texte: 'Deux hommes se battent, devant la grande porte du laboratoire.', ou: 'law_cour' }, { fin: ['enfants_vus'], texte: 'On entend rire des enfants, derrière la grande porte. Va les voir.', ou: 'mocha' }, { fin: ['alliance'], texte: 'Quelqu\'un t\'attend, au fond de la salle des enfants.', ou: 'law_ombre' },
-        { fin: ['cage_ouverte'], texte: 'Caesar est derrière la petite porte rouge, à l\'ouest de la cour.', ou: 'caesar_salon' }, { fin: ['gaz_passe'], texte: 'Le gaz entre dans les couloirs, à l\'est de la cour. Ferme la vanne.', ou: 'vanne' }, { fin: ['vergo_battu'], texte: 'Vergo a volé un cœur. Il est dans la salle des cuves, au bout des couloirs.', ou: 'vergo_salle' }, { fin: ['coeur_rendu'], texte: 'Vergo est battu. Retourne voir Law, dans la salle des cuves.', ou: 'law_lame' },
-        { fin: [APRES], texte: 'Caesar est au fond de la salle, derrière ses cuves.', ou: 'G1' }, { fin: ['rendus'], texte: 'Tout le monde est sauvé. Rejoins le feu, dans la cour du laboratoire.', ou: 'law_fete' }, { fin: ['depart'], texte: 'Law t\'attend au quai, côté feu, avec un escargophone.', ou: 'law_quai' }],
-    },
-    quetes: [
-      { cle: 'jambes', nom: 'Des jambes sans personne', si: ['jambes_vues'], etapes: [{ fin: ['jambes_suivies'], texte: 'Les jambes ont filé vers le lac gelé. Suis-les.', ou: 'jambes_lac' }, { fin: ['jambes_rendues'], texte: 'Leur propriétaire est dans un tas de neige, dans la cour du laboratoire.', ou: 'samourai' }], bilan: 'Un samouraï du pays de Wano a retrouvé ses jambes.' },
-      { cle: 'dessins', nom: 'Trois dessins pour maman', si: ['liste_dessins'], etapes: [{ fin: DESSINS.faits, texte: 'Les dessins de Biyo : le salon, les couloirs, la salle des cuves. {n} sur 3.', ou: DESSINS.faits.map((f, i) => [f, 'dessin_' + (i + 1)]) }, { fin: ['dessins_payes'], texte: 'Rapporte ses dessins à Biyo.', ou: [[APRES, 'biyo'], ['dessins_payes', 'biyo_cour']] }], bilan: 'Biyo a retrouvé ses dessins. Il les donnera à sa maman.' },
-      { cle: 'coeurs', nom: 'Boum-boum', si: ['liste_coeurs'], etapes: [{ fin: COEURS.faits, texte: 'Trois cœurs dans des cubes : le salon, les couloirs, la salle des cuves. {n} sur 3.', ou: COEURS.faits.map((f, i) => [f, 'coeur_' + (i + 1)]) }, { fin: ['coeurs_payes'], texte: 'Rapporte les cœurs à la recrue du G-5, dans la cour.', ou: 'g5_cour' }], bilan: 'Trois marins ont retrouvé leur cœur.' }],
-  };
-})(typeof PLUME !== 'undefined' ? PLUME : require('../plume.js'));
-if (typeof module !== 'undefined') module.exports = BOURG_GOLFE;
-
-;
 // Dressrosa : les rues d'Acacia, le Colisee Corrida, le port sous la ville et le plateau du roi. Le cafe, le vestiaire et le terrier des Tontatta.
 // Law, Rebecca, Kyros, Sabo, Koala, Leo, Wicca, Riku, Violet, Fujitora, Bartolomeo, Cavendish, Gatz, Sugar, Trebol, Diamante et Doflamingo viennent du manga ; les paroles et les petites quetes sont de nous.
 var BOURG_MARCHE = (function (PLUME) {
@@ -7117,6 +6894,683 @@ var DECORS = (function (R, N) {
 })(REGLES, NAVIRE);
 
 ;
+// Les figures des attaques : poings, crocs, betes. Chacune est peinte une seule fois, en nuances de gris, dans un carre de 100 sur 100 ; les deux rendus la teintent ensuite.
+// f remplit, l trace un trait, o pose un rond, v creuse, t repete en tournant, m dessine aussi en miroir. Le ton va de 0 (sombre) a 1 (coeur clair). Ce qui vise regarde a droite.
+var EMBLEMES_CORPS = (function () {
+  'use strict';
+
+  /** Une tete de felin vue de face ; chacun y ajoute ses oreilles, ses taches, sa criniere. */
+  const felin = ({ f, l, o, v, m }, ton = 0.5) => {
+    o(50, 54, 29, ton, 27); f('M30 62 Q50 92 70 62 Q60 56 50 60 Q40 56 30 62Z', ton + 0.22);
+    m(() => { v('M24 46 L43 54 Q32 60 24 46Z'); l('M22 42 L43 51', 3, 1); f('M38 70 L43 86 L46 70Z', 1); }); f('M44 60 L56 60 L50 67Z', 1); l('M50 67 L50 72 M36 72 Q50 78 64 72', 2, 0.95);
+  };
+  const chien = ({ f, l, v }, x, y, k, ton = 0.5) => { // une gueule ouverte, de profil
+    const q = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${x + a * k} ${y + b * k}`);
+    f(q('M0 60 Q0 30 20 22 L16 2 L34 16 Q50 16 60 28 L92 36 Q96 44 88 48 L62 46 L58 54 L82 62 Q84 70 74 72 L48 70 Q30 86 4 84Z'), ton); f(q('M66 46 L69 55 L73 46Z M78 47 L81 55 L84 47Z M64 62 L67 54 L71 63Z'), 1); v(q('M42 28 L54 32 L44 35Z')); l(q('M60 30 L90 38 M10 76 Q20 60 14 44 M20 80 Q32 64 26 48'), 2 * k, 0.95);
+  };
+  const serpent = ({ f, l, o, v }, x, y, k, a) => { // un cou qui se dresse, une gueule qui frappe
+    const q = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, b, c) => { const u = b * Math.cos(a) - c * Math.sin(a), w = b * Math.sin(a) + c * Math.cos(a); return `${x + u * k} ${y + w * k}`; });
+    l(q('M-56 26 Q-40 -26 -22 2 Q-10 20 0 0'), 11 * k, 0.45); l(q('M-54 24 Q-40 -22 -22 4 Q-10 20 0 2'), 3 * k, 0.8); f(q('M-10 -6 Q2 -20 18 -14 L40 -10 Q38 0 26 0 L16 2 L32 8 Q28 16 14 14 Q-4 14 -10 -6Z'), 0.62); f(q('M26 0 L28 8 L31 0Z M18 1 L20 9 L23 1Z'), 1); v(q('M10 -9 L20 -7 L11 -4Z'));
+  };
+  const oiseau = ({ f }, x, y, k, ton) => { const q = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => `${x + a * k} ${y + b * k}`); f(q('M30 2 Q20 -6 12 -2 Q2 -24 -26 -28 Q-10 -14 -8 0 L-30 4 L-18 8 L-28 14 Q-12 12 -6 8 Q-10 20 -22 30 Q6 24 14 6 Q22 8 30 2Z'), ton); };
+
+  return {
+    // --- le corps --------------------------------------------------------------
+    poing: ({ f, l }) => { f('M4 36 L24 32 L24 70 L4 66Z', 0.32); f('M20 38 Q20 27 32 26 L58 23 Q70 21 76 28 Q86 30 87 39 Q93 44 89 52 Q93 59 87 65 Q87 75 77 76 Q70 81 60 78 L32 75 Q20 73 20 62Z', 0.52); f('M40 50 Q52 41 66 46 Q75 52 68 60 Q58 67 42 64Z', 0.78); l('M60 27 Q78 30 86 39 M64 41 Q80 42 89 52 M68 56 Q80 58 87 65', 2.6, 1); },
+    gant: ({ f, l, o }) => { f('M2 30 L30 26 L30 76 L2 72Z', 0.3); l('M10 29 L10 73 M20 27 L20 75', 3, 0.7); f('M26 30 Q44 16 70 20 Q92 24 94 44 L94 58 Q92 78 70 80 Q44 84 26 72Z', 0.55); l('M56 20 L60 80 M72 20 L94 38 M74 40 L95 48 M74 56 L95 60', 3, 0.95); [38, 50].forEach((x) => [34, 50, 66].forEach((y) => o(x, y, 3, 0.95))); },
+    pied: ({ f, l }) => { f('M2 38 L44 34 Q56 32 62 42 L68 32 Q72 20 82 20 Q95 22 93 40 L87 64 Q84 73 73 70 L58 62 Q48 60 42 61 L2 62Z', 0.52); l('M91 26 Q96 44 86 67', 4.5, 1); l('M4 48 Q34 44 60 52', 2.4, 0.9); },
+    talon: ({ f, l }) => { f('M10 22 Q22 16 30 32 Q44 56 68 60 Q90 62 94 74 L62 76 Q42 72 32 58 L30 90 L24 90 L21 52 Q8 36 10 22Z', 0.62); l('M30 32 Q46 58 92 70', 2.6, 1); },
+    main: ({ f, l }) => { f('M32 52 Q30 86 50 90 Q72 88 71 54Z', 0.55); l('M38 56 L31 24 M48 52 L46 13 M58 52 L62 16 M67 56 L76 28', 10, 0.55); l('M37 76 L17 54', 10, 0.55); l('M38 54 L32 27 M48 50 L46 17 M58 50 L61.5 20 M67 54 L75 31', 2.4, 1); l('M38 66 Q52 58 68 64 M42 78 Q50 68 62 74', 2, 0.9); },
+    bouquet: ({ f, l, o, t }) => { t(6, () => { l('M50 46 L50 24', 8, 0.5); f('M42 26 Q50 18 58 26 L57 30 L43 30Z', 0.62); l('M43 24 L40 13 M48 22 L47 8 M53 22 L54 8 M57 24 L61 14', 4, 0.68); }); t(6, () => f('M50 50 Q40 36 50 28 Q60 36 50 50Z', 0.85), Math.PI / 6); o(50, 50, 8, 1); },
+    patte: ({ o }) => { o(50, 64, 25, 0.6, 20); o(50, 62, 16, 0.85, 11); [[20, 44], [39, 24], [61, 24], [80, 44]].forEach(([x, y]) => { o(x, y, 10, 0.6, 13); o(x, y - 2, 5, 0.95, 7); }); },
+    griffe: ({ f }) => [0, 20, 40, 60].forEach((x, i) => f(`M${14 + x} ${6 + i * 2} Q${44 + x * 0.8} 44 ${22 + x} ${96 - i * 3} Q${30 + x * 0.9} 50 ${6 + x} ${14 + i * 2}Z`, i % 2 ? 0.62 : 0.92)),
+    croc: ({ f }) => { f('M4 36 Q50 -8 96 36 L89 58 L81 38 L72 62 L62 36 L50 66 L38 36 L28 62 L19 38 L11 58Z', 0.72); f('M6 66 Q50 108 94 66 L87 46 L79 68 L70 48 L61 70 L50 46 L39 70 L30 48 L21 68 L13 46Z', 0.5); },
+    crane: ({ f, l, o, v, m }) => { f('M50 8 Q88 8 88 44 Q88 58 76 65 L73 86 Q50 95 27 86 L24 65 Q12 58 12 44 Q12 8 50 8Z', 0.66); m(() => { v('M22 44 Q32 32 44 46 Q40 60 28 57 Q22 52 22 44Z'); o(33, 49, 3.4, 1); }); v('M50 55 L44 67 L56 67Z'); l('M38 76 L38 88 M46 77 L46 91 M54 77 L54 91 M62 76 L62 88', 2.6, 0.15); l('M22 26 Q34 14 50 13', 3, 1); },
+    oeil: ({ f, l, o, v }) => { f('M3 50 Q50 4 97 50 Q50 96 3 50Z', 0.4); o(50, 50, 23, 0.72); o(50, 50, 15, 0.95); v('M50 32 Q57 50 50 68 Q43 50 50 32Z'); l('M3 50 Q50 4 97 50 Q50 96 3 50', 3.6, 1); l('M22 22 L16 10 M50 15 L50 2 M78 22 L84 10', 3, 0.9); },
+    levres: ({ f, l }) => { f('M6 48 Q28 20 42 30 Q50 37 58 30 Q72 20 94 48 Q70 43 50 50 Q30 43 6 48Z', 0.7); f('M9 52 Q32 50 50 55 Q68 50 91 52 Q72 84 50 84 Q28 84 9 52Z', 0.52); l('M30 68 Q50 78 70 66', 4, 1); l('M24 34 Q34 28 40 33', 2.6, 1); },
+    coeur: ({ f, l }) => { f('M50 92 Q4 60 7 34 Q9 11 29 11 Q44 11 50 29 Q56 11 71 11 Q91 11 93 34 Q96 60 50 92Z', 0.58); f('M50 78 Q20 54 21 36 Q23 24 33 24 Q45 26 50 42 Q56 26 67 24 Q77 24 79 36 Q80 54 50 78Z', 0.8); l('M17 34 Q18 20 31 19', 4, 1); },
+    ailes: ({ f, l, m }) => m(() => { f('M50 50 Q36 12 2 6 Q5 22 14 30 L5 33 Q12 45 22 48 L14 53 Q23 62 32 62 L28 69 Q42 74 50 64Z', 0.58); l('M48 50 Q34 22 8 11 M48 54 Q34 36 12 35 M48 58 Q36 52 20 53', 2.6, 1); }),
+    os: ({ l, o }) => { l('M22 22 L78 78 M78 22 L22 78', 9, 0.6); [[20, 14], [14, 20], [80, 14], [86, 20], [20, 86], [14, 80], [80, 86], [86, 80]].forEach(([x, y]) => o(x, y, 7.5, 0.72)); l('M26 24 L74 72 M74 24 L26 72', 2, 1); },
+
+    // --- les fauves ------------------------------------------------------------
+    tigre: (d) => { d.m(() => d.f('M22 40 L16 14 L40 28Z', 0.62)); felin(d); d.m(() => d.l('M50 26 L50 38 M42 28 L44 38 M18 54 L30 56 M19 62 L30 62 M23 70 L32 67', 3.2, 0.95)); },
+    lion: (d) => { d.t(15, () => d.f('M40 26 Q46 -6 62 4 Q54 14 60 26Z', 0.42)); d.t(15, () => d.l('M50 26 Q50 12 55 8', 2.4, 0.9), 0.2); felin(d, 0.56); },
+    leopard: (d) => { d.m(() => d.o(24, 30, 9, 0.6)); felin(d); [[40, 32], [60, 32], [50, 39], [26, 62], [74, 62], [30, 36], [70, 36], [50, 28]].forEach(([x, y]) => { d.o(x, y, 4, 0.95); d.o(x, y, 1.8, 0.2); }); },
+    chat: (d) => { d.m(() => { d.f('M22 44 L18 8 L44 28Z', 0.58); d.f('M25 34 L24 18 L36 28Z', 0.95); }); felin(d, 0.52); d.m(() => d.l('M34 66 L4 58 M34 69 L4 70 M35 72 L8 82', 1.8, 1)); },
+    loup: (d) => chien(d, 2, 6, 1),
+    cerbere: (d) => { chien(d, 30, -2, 0.62, 0.42); chien(d, 2, 22, 0.66, 0.5); chien(d, 30, 44, 0.66, 0.58); },
+    renard: ({ f, l, v, m }) => { m(() => { f('M50 92 Q26 74 16 50 L10 6 L38 28 L50 28Z', 0.52); f('M18 40 L17 18 L32 30Z', 0.95); f('M50 92 Q34 78 24 58 Q38 58 50 72Z', 0.85); v('M26 46 L42 54 Q32 58 26 46Z'); l('M25 42 L43 51', 2.4, 1); }); f('M45 84 L55 84 L50 93Z', 0.1); },
+    ours: (d) => { d.m(() => { d.o(24, 28, 13, 0.5); d.o(24, 28, 6, 0.9); }); d.o(50, 54, 34, 0.5, 32); d.o(50, 68, 17, 0.8, 13); d.m(() => { d.v('M30 46 L42 50 Q34 56 30 46Z'); d.f('M40 72 L43 84 L47 73Z', 1); }); d.f('M43 60 L57 60 L50 68Z', 0.1); },
+    lapin: ({ f, l, o, v, m }) => { m(() => { f('M46 44 Q24 24 28 2 Q46 6 50 42Z', 0.55); f('M43 36 Q32 22 32 9 Q42 14 46 36Z', 0.95); }); o(50, 62, 26, 0.55, 25); m(() => { v('M34 54 Q40 50 43 58 Q38 62 34 54Z'); l('M38 70 L14 64 M38 74 L15 76', 1.8, 1); }); f('M46 66 L54 66 L50 71Z', 1); f('M46 76 L54 76 L54 86 L46 86Z', 1); },
+    singe: (d) => { d.m(() => d.o(16, 50, 12, 0.45)); d.o(50, 48, 34, 0.45, 36); d.f('M50 30 Q30 22 26 44 Q28 58 38 60 Q30 84 50 86 Q70 84 62 60 Q72 58 74 44 Q70 22 50 30Z', 0.8); d.m(() => d.v('M32 42 L44 47 Q36 54 32 42Z')); d.l('M36 70 Q50 80 64 70', 3, 0.1); d.f('M40 70 L43 80 L46 72Z M60 70 L57 80 L54 72Z', 1); },
+    sanglier: ({ f, l, v }) => { f('M4 44 Q12 18 44 18 L50 6 L58 20 Q80 28 84 48 L98 54 L96 70 L82 70 Q70 86 46 84 Q10 84 4 44Z', 0.46); l('M10 34 L2 22 M20 26 L14 10 M32 20 L30 4', 4.5, 0.7); f('M74 68 Q86 62 84 42 Q92 60 82 74Z M64 74 Q74 68 72 52 Q80 66 72 78Z', 1); v('M60 36 L72 42 L62 45Z'); l('M92 58 L92 66', 3, 0.1); },
+    taureau: ({ f, l, o, v, m }) => { m(() => { f('M36 32 Q10 30 6 4 Q-2 40 34 46Z', 0.95); f('M30 44 L12 50 L30 54Z', 0.5); v('M30 46 L44 53 Q34 58 30 46Z'); }); f('M28 32 Q50 22 72 32 L68 66 Q66 92 50 92 Q34 92 32 66Z', 0.5); f('M36 72 Q50 66 64 72 Q64 90 50 90 Q36 90 36 72Z', 0.8); m(() => { v('M30 46 L44 53 Q34 58 30 46Z'); o(44, 80, 2.6, 0.1); }); l('M44 86 Q50 94 56 86', 3, 1); },
+    cerf: ({ f, l, v, m }) => { m(() => { l('M42 42 Q26 36 24 18 M30 32 L14 30 M25 24 L12 12 M26 20 L34 4', 5, 0.9); f('M40 48 L20 50 L38 58Z', 0.5); }); f('M36 44 Q50 36 64 44 L60 76 Q58 94 50 94 Q42 94 40 76Z', 0.55); m(() => v('M39 56 L46 60 Q41 64 39 56Z')); f('M44 84 Q50 80 56 84 L50 93Z', 1); },
+    cheval: ({ f, l, v }) => { f('M14 96 Q8 50 36 24 L34 6 L48 18 Q62 20 70 36 L94 62 Q96 74 84 76 L74 70 Q62 66 54 62 Q56 80 66 96Z', 0.52); l('M34 22 Q12 30 8 60 M30 32 Q16 46 14 74 M34 40 Q24 56 24 84', 5, 0.85); v('M56 36 L66 42 L57 45Z'); l('M86 68 L92 66', 2.4, 0.1); },
+    girafe: ({ f, l, o, v }) => { l('M10 98 Q20 60 46 34', 20, 0.52); f('M34 30 Q48 16 62 22 L94 38 Q98 50 86 52 L62 50 Q48 54 38 46Z', 0.58); l('M46 22 L44 6 M56 20 L56 4', 4, 0.8); o(44, 5, 4, 1); o(56, 4, 4, 1); [[20, 82, 6], [30, 64, 6], [18, 66, 4], [40, 46, 5], [34, 80, 4]].forEach(([x, y, r]) => o(x, y, r, 0.95)); v('M56 30 L66 34 L57 37Z'); },
+    elephant: ({ f, l, v }) => { f('M30 14 Q62 4 74 28 Q80 42 76 50 Q96 58 96 84 Q92 98 82 88 Q84 72 68 66 Q60 80 42 78 Q16 70 18 42 Q20 22 30 14Z', 0.52); f('M14 20 Q-2 44 12 72 Q34 70 44 44 Q40 18 14 20Z', 0.72); f('M64 62 Q78 66 90 56 Q82 78 62 72Z', 1); v('M60 30 L70 34 L61 38Z'); l('M82 62 L90 60 M86 72 L94 70', 2.4, 0.95); },
+    mammouth: ({ f, l, v, m }) => { f('M22 46 Q20 4 50 4 Q80 4 78 46 L70 66 L62 56 L60 92 Q50 100 40 92 L38 56 L30 66Z', 0.46); m(() => { f('M34 60 Q4 62 8 94 Q22 98 30 88 Q16 84 38 70Z', 1); f('M24 24 Q4 24 8 52 L24 54Z', 0.6); v('M32 36 L44 42 Q36 47 32 36Z'); }); l('M40 10 L36 24 M50 7 L50 24 M60 10 L64 24 M42 66 L58 66 M42 76 L58 76 M43 86 L57 86', 2.8, 0.85); },
+    mouton: ({ f, o, l, v, m }) => { [[26, 50, 15], [40, 34, 16], [60, 34, 16], [74, 50, 15], [64, 68, 15], [38, 68, 15], [50, 50, 20]].forEach(([x, y, r]) => o(x, y, r, 0.72)); [[30, 46, 7], [44, 30, 7], [66, 32, 7], [72, 54, 7]].forEach(([x, y, r]) => o(x, y, r, 1)); f('M38 48 Q50 40 62 48 Q62 74 50 76 Q38 74 38 48Z', 0.4); m(() => { l('M36 52 Q16 50 20 66 Q26 72 30 64', 5, 0.95); v('M42 56 L48 58 L43 61Z'); }); },
+
+    // --- la mer, le ciel et les legendes -----------------------------------------
+    requin: ({ f, l, v }) => { f('M2 44 L16 30 L22 46 Q36 34 48 32 L54 8 L68 33 Q90 38 99 56 L80 58 L72 66 L90 68 Q84 78 66 76 Q36 80 20 58 L8 74Z', 0.52); f('M78 58 L80 66 L84 58Z M70 60 L72 68 L77 60Z M86 57 L88 64 L92 57Z', 1); v('M76 44 L84 47 L77 49Z'); l('M50 46 L48 62 M56 46 L54 64 M62 46 L60 64', 2.4, 1); },
+    poisson: ({ f, l, o }) => { f('M4 30 L26 46 Q50 18 76 34 Q94 42 97 52 Q92 64 74 70 Q48 84 26 58 L4 76 L14 52Z', 0.55); l('M36 46 Q44 52 36 60 M48 40 Q58 52 48 64 M60 38 Q70 52 60 68', 2.6, 0.95); f('M44 32 L58 12 L66 32Z', 0.75); o(82, 48, 3.4, 0.1); },
+    baleine: ({ f, l, o }) => { f('M4 18 Q20 18 22 34 Q40 18 66 28 Q96 40 96 66 Q92 86 60 86 Q24 86 16 46 Q4 42 4 18Z', 0.5); f('M96 66 Q92 86 60 86 Q40 86 28 74 Q60 78 96 66Z', 0.85); l('M44 78 L48 84 M56 78 L60 86 M68 77 L72 85 M80 73 L84 80', 2, 0.35); o(78, 54, 3.4, 0.1); l('M62 24 Q60 8 50 6 M62 24 Q66 8 76 8', 4, 1); },
+    poulpe: ({ l, o, v, m }) => { m(() => { l('M42 54 Q10 50 6 76 Q6 88 18 84', 8, 0.5); l('M44 58 Q22 66 20 94', 8, 0.58); l('M46 60 Q40 76 44 96', 8, 0.5); l('M38 50 Q14 38 8 18 Q14 8 22 16', 7, 0.5); }); o(50, 34, 24, 0.58, 27); m(() => { v('M34 40 L46 46 Q38 52 34 40Z'); }); [[38, 22, 4], [54, 16, 5], [62, 28, 3]].forEach(([x, y, r]) => o(x, y, r, 0.95)); },
+    tentacules: ({ l, o }) => [[16, 30, 8], [36, 8, -10], [58, 16, 12], [80, 34, -8]].forEach(([x, y, b], i) => { l(`M${x} 100 Q${x + b * 2} 76 ${x - b} 54 Q${x - b * 1.6} 34 ${x + b} ${y} Q${x + b * 2.4} ${y - 8} ${x + b * 2} ${y + 10}`, 10, i % 2 ? 0.46 : 0.58); [88, 74, 60, 46].forEach((h) => o(x + b * (h > 66 ? 0.9 : -0.9), h, 2.6, 1)); }),
+    tortue: ({ f, l, o, t }) => { o(50, 50, 38, 0.48, 34); l('M50 26 L70 38 L70 62 L50 74 L30 62 L30 38Z M50 26 L50 16 M70 38 L82 30 M70 62 L82 70 M50 74 L50 84 M30 62 L18 70 M30 38 L18 30', 4, 0.95); f('M84 44 Q99 44 98 52 Q96 60 84 58Z', 0.7); f('M50 30 L66 40 L66 60 L50 70 L34 60 L34 40Z', 0.7); t(4, () => o(50, 8, 7, 0.55), Math.PI / 4); },
+    crocodile: ({ f, l, v }) => { f('M2 48 Q14 26 36 30 L40 20 L50 31 L96 36 Q99 44 92 47 L48 50 L44 56 L90 66 Q92 74 82 75 L40 74 Q12 76 2 48Z', 0.5); f('M54 50 L57 59 L61 49Z M66 49 L69 58 L73 48Z M78 48 L81 57 L85 47Z M58 61 L61 52 L66 63Z M72 64 L75 55 L80 66Z', 1); v('M38 36 L48 38 L40 42Z'); l('M8 40 L2 32 M18 33 L14 24 M28 30 L26 20', 4, 0.8); },
+    aigle: (d) => { oiseau(d, 54, 50, 1.55, 0.55); d.l('M60 46 Q42 18 20 12 M58 56 Q50 78 28 90 M14 56 L40 52', 2.6, 1); d.o(90, 50, 2.2, 0.1); },
+    corbeaux: (d) => { oiseau(d, 30, 30, 0.9, 0.5); oiseau(d, 66, 52, 1, 0.68); oiseau(d, 32, 78, 0.72, 0.9); },
+    phenix: ({ f, l, o, m }) => { m(() => { f('M50 52 Q38 30 20 26 Q8 18 2 2 Q-2 30 10 42 L2 44 Q12 58 26 58 L20 66 Q36 72 50 62Z', 0.55); l('M48 52 Q34 34 6 14 M48 56 Q34 46 10 46 M48 60 Q36 58 26 62', 2.6, 1); l('M48 70 Q36 82 38 97', 4, 0.8); }); f('M50 18 Q59 32 56 52 L58 78 L50 98 L42 78 L44 52 Q41 32 50 18Z', 0.72); o(50, 20, 6.5, 0.9); l('M50 14 L50 3 M46 15 L41 5 M54 15 L59 5', 2.6, 1); },
+    cygne: ({ f, l, o }) => { f('M4 44 Q16 44 26 58 Q40 44 58 58 Q78 66 66 82 Q50 92 26 86 Q6 76 4 44Z', 0.66); l('M62 68 Q86 58 72 40 Q60 22 76 14', 8, 0.72); f('M72 8 Q84 6 86 14 L97 20 L82 20Z', 0.95); l('M10 54 Q24 62 32 74 M22 60 Q36 62 46 76', 2.6, 1); o(78, 12, 1.6, 0.1); },
+    dragon: ({ f, l, v }) => { f('M2 64 Q8 38 28 31 L18 8 L42 26 L42 3 L58 26 Q72 27 79 35 L97 40 Q99 49 90 51 L70 51 L65 57 L90 62 Q94 69 85 73 L60 76 Q46 92 26 88 Q18 96 2 94 L12 80 L0 78Z', 0.5); f('M72 51 L75 60 L79 51Z M82 51 L85 59 L89 51Z M72 59 L75 50 L79 61Z', 1); v('M50 34 L64 39 L52 42Z'); l('M92 42 Q104 26 90 12 M84 73 Q92 84 84 94', 2.6, 0.95); l('M12 84 Q24 70 20 52 M24 86 Q38 72 32 52 M28 32 L20 12 M44 27 L43 8', 2.8, 0.9); },
+    dragonlong: ({ f, l, v }) => { l('M2 78 Q12 26 32 52 Q50 82 66 48', 15, 0.46); l('M4 76 Q13 32 32 56 Q50 84 64 52', 4, 0.85); l('M8 52 L0 46 M20 38 L16 27 M34 52 L40 42 M44 64 L42 75', 4, 0.8); f('M54 46 Q56 28 70 24 L64 8 L80 20 L84 6 L90 24 L99 34 Q98 42 88 42 L78 43 L94 52 Q88 62 72 59 Q58 60 54 46Z', 0.6); v('M76 29 L86 32 L77 35Z'); f('M82 42 L84 49 L88 42Z', 1); l('M92 34 Q102 44 96 56', 2, 1); },
+    hydre: (d) => { serpent(d, 62, 26, 0.9, -0.15); serpent(d, 66, 54, 1, 0.05); serpent(d, 58, 82, 0.8, 0.2); },
+    cobra: (d) => { d.f('M30 60 Q14 30 46 22 Q70 20 72 44 Q66 66 44 70Z', 0.42); serpent(d, 54, 46, 1.15, 0.05); d.l('M30 50 Q34 34 48 30', 2.6, 0.95); },
+    araignee: ({ l, o, m }) => { m(() => { l('M46 44 Q28 20 14 26 L4 50 M45 50 Q22 40 10 50 L2 74 M45 56 Q26 56 18 70 L14 92 M46 60 Q34 70 32 82 L34 98', 4.4, 0.6); o(45, 32, 2.2, 1); }); o(50, 40, 11, 0.6, 12); o(50, 66, 17, 0.5, 20); l('M50 52 L44 62 L56 70 L50 80', 3, 1); },
+    scorpion: ({ f, l, o, m }) => { o(50, 62, 14, 0.5, 18); m(() => { l('M40 56 L20 50 L14 62 M39 64 L18 66 L12 80 M41 74 L24 82 L20 96', 3.6, 0.6); l('M42 46 Q24 40 22 24', 5, 0.55); f('M22 26 Q8 20 12 4 L20 14 L26 2 Q34 16 22 26Z', 0.8); }); l('M50 80 Q92 84 86 46 Q80 24 60 30', 6.5, 0.6); f('M62 24 L46 30 L62 38Z', 1); },
+    papillon: ({ f, l, o, m }) => { m(() => { f('M48 50 Q34 6 8 8 Q-2 34 20 50 Q40 56 48 50Z', 0.52); f('M48 54 Q20 54 16 76 Q24 96 40 82 Q48 70 48 54Z', 0.7); l('M46 48 Q32 24 14 16 M46 50 Q28 40 12 34 M46 58 Q32 66 26 82', 2, 1); o(20, 24, 4, 0.95); l('M49 34 Q44 18 36 16', 2, 0.9); }); l('M50 34 L50 74', 5, 0.95); },
+    frelon: ({ f, l, o, m }) => { m(() => f('M48 40 Q20 4 4 20 Q6 42 46 50Z', 0.72)); f('M36 46 Q50 38 64 46 Q68 72 50 92 Q32 72 36 46Z', 0.5); l('M37 56 L63 56 M38 66 L62 66 M42 76 L58 76', 4.4, 1); f('M46 88 L54 88 L50 100Z', 1); o(50, 34, 11, 0.58); m(() => { o(44, 33, 3.6, 1); l('M46 25 Q42 14 34 12', 2.2, 0.9); }); },
+    chauvesouris: ({ f, l, v, m }) => { m(() => { f('M50 42 L44 30 L42 42 Q24 16 2 22 Q12 34 10 50 Q20 44 26 56 Q34 50 38 62 Q44 56 50 74Z', 0.5); l('M42 44 L8 25 M42 46 L12 46 M43 50 L27 54', 2.2, 0.95); v('M45 45 L49 47 L46 49Z'); }); },
+    dino: ({ f, l, v }) => { f('M2 92 Q4 50 26 34 Q34 14 62 16 L94 28 Q99 40 90 44 L58 42 L54 50 L86 60 Q88 70 76 70 L48 68 Q40 78 42 96Z', 0.5); f('M62 42 L65 53 L69 42Z M74 43 L77 53 L81 43Z M86 43 L88 51 L92 42Z M64 54 L67 44 L71 57Z M76 57 L79 48 L82 60Z', 1); v('M46 24 L58 28 L47 32Z'); l('M14 54 L4 48 M22 40 L12 32 M32 26 L24 16', 5, 0.85); },
+    cornu: ({ f, l, v }) => { f('M6 58 Q4 22 36 14 Q44 2 62 8 Q78 16 72 30 L96 48 Q98 60 88 64 L62 66 Q40 82 20 78Z', 0.52); f('M40 12 L36 -2 L48 8Z M54 8 L56 -4 L64 10Z M22 20 L10 8 L30 16Z M12 34 L-2 28 L10 46Z', 0.9); f('M36 14 Q44 2 62 8 Q78 16 72 30 Q52 32 36 14Z', 0.9); v('M58 36 L70 42 L59 45Z'); l('M78 56 L92 56', 2.6, 0.1); },
+    voile: ({ f, l }) => { f('M2 84 L20 50 L14 20 L30 34 L34 4 L48 26 L58 2 L66 28 L82 14 L80 42 L98 44 L84 62 L94 84Z', 0.48); l('M20 84 L22 50 M34 84 L36 20 M48 84 L48 28 M60 84 L60 16 M74 84 L76 30', 3, 0.95); },
+    kirin: ({ f, l, v }) => { f('M6 96 Q4 54 30 34 L26 18 L42 26 Q62 24 72 40 L94 58 Q96 70 84 72 L60 66 Q50 76 54 96Z', 0.52); f('M50 26 Q56 4 76 -2 Q66 14 64 30Z', 1); l('M30 34 Q8 40 4 66 M28 46 Q16 58 14 84 M70 62 Q84 84 74 94', 5, 0.85); v('M56 42 L68 47 L57 50Z'); },
+  };
+})();
+if (typeof module !== 'undefined') module.exports = EMBLEMES_CORPS;
+
+;
+// Les figures des attaques, suite : armes, elements, objets, symboles. Memes outils que emblemes_corps.js.
+var EMBLEMES_CHOSES = (function () {
+  'use strict';
+
+  const katana = ({ f, l, o }, dy = 0, ton = 0.72) => { f(`M26 ${54 + dy} Q64 ${52 + dy} 98 ${34 + dy} Q70 ${62 + dy} 27 ${62 + dy}Z`, ton); l(`M30 ${58 + dy} Q66 ${56 + dy} 92 ${40 + dy}`, 2, 1); o(25, 58 + dy, 3.4, 0.9, 8); l(`M21 ${59 + dy} L3 ${65 + dy}`, 6, 0.42); };
+
+  return {
+    // --- les armes -------------------------------------------------------------
+    epee: ({ f, l, o }) => { f('M30 42 L86 42 L99 50 L86 58 L30 58Z', 0.7); l('M32 50 L90 50', 2.6, 1); f('M23 24 L31 28 L31 72 L23 76Z', 0.9); f('M7 46 L24 46 L24 54 L7 54Z', 0.4); o(5, 50, 5, 0.85); },
+    katana: (d) => katana(d),
+    katanas: (d) => { katana(d, -26, 0.6); katana(d, 0, 0.8); katana(d, 26, 0.6); },
+    croises: ({ f, l, o }) => { [[1, 0], [-1, 100]].forEach(([s, x0]) => { const q = (a, b) => `${x0 + s * a} ${b}`; f(`M${q(28, 76)} L${q(88, 4)} L${q(94, 2)} L${q(94, 12)} L${q(36, 84)}Z`, s > 0 ? 0.62 : 0.78); l(`M${q(34, 78)} L${q(90, 9)}`, 2, 1); l(`M${q(20, 70)} L${q(40, 90)}`, 5, 0.95); l(`M${q(28, 82)} L${q(14, 96)}`, 6, 0.4); }); o(50, 50, 4, 1); },
+    dague: ({ f, l }) => { f('M34 44 L74 44 Q90 46 98 50 Q88 58 74 58 L34 58Z', 0.72); l('M36 51 L90 51', 2.2, 1); f('M28 34 L35 36 L35 66 L28 68Z', 0.95); f('M6 45 L28 46 L28 56 L6 57Z', 0.42); },
+    hache: ({ f, l }) => { l('M50 98 L50 6', 7, 0.4); f('M46 16 Q28 20 12 6 Q0 36 12 64 Q28 48 46 52Z', 0.62); f('M54 16 Q72 20 88 6 Q100 36 88 64 Q72 48 54 52Z', 0.62); l('M12 6 Q0 36 12 64 M88 6 Q100 36 88 64', 4, 1); l('M46 80 L54 76 M46 90 L54 86', 3, 0.9); },
+    marteau: ({ f, l }) => { l('M50 96 L50 40', 8, 0.42); f('M12 8 L84 8 L92 18 L92 38 L84 46 L12 46 L6 38 L6 16Z', 0.58); l('M22 9 L22 45 M76 9 L76 45 M10 14 L90 14', 3.4, 1); },
+    massue: ({ f, l, o }) => { f('M28 40 L90 26 Q99 34 99 50 Q99 66 90 74 L28 60Z', 0.48); l('M4 50 L28 50', 9, 0.36); [[40, 44], [40, 56], [54, 40], [54, 60], [68, 36], [68, 64], [84, 34], [84, 66], [61, 50], [77, 50], [92, 50]].forEach(([x, y]) => o(x, y, 3.8, 1)); },
+    lance: ({ f, l }) => { l('M2 50 L70 50', 6, 0.44); f('M66 50 L72 34 L99 50 L72 66Z', 0.78); l('M70 50 L94 50', 2.2, 1); l('M62 42 L50 30 M62 58 L50 70 M58 42 L44 36 M58 58 L44 64', 2.8, 0.9); },
+    trident: ({ f, l }) => { l('M2 50 L90 50', 6, 0.5); l('M58 22 Q50 50 58 78 M58 22 L90 22 M58 78 L90 78', 5.5, 0.66); f('M84 42 L99 50 L84 58Z M82 14 L97 22 L82 30Z M82 70 L97 78 L82 86Z', 1); },
+    fleche: ({ f, l }) => { l('M10 50 L80 50', 5, 0.62); f('M74 32 L99 50 L74 68 L80 50Z', 0.95); l('M4 36 L18 50 L4 64 M14 36 L28 50 L14 64', 4, 0.85); },
+    fleches: ({ f, l }) => [[18, 12], [38, 0], [62, 8], [82, -4]].forEach(([y, x]) => { l(`M${8 + x} ${y} L${76 + x} ${y}`, 3.4, 0.6); f(`M${72 + x} ${y - 9} L${92 + x} ${y} L${72 + x} ${y + 9}Z`, 1); l(`M${4 + x} ${y - 7} L${12 + x} ${y} L${4 + x} ${y + 7}`, 3, 0.85); }),
+    faux: ({ f, l }) => { l('M18 98 Q38 54 52 14', 6, 0.45); f('M46 14 Q86 4 98 48 Q82 26 50 32Z', 0.74); l('M52 15 Q84 10 96 44', 2.6, 1); },
+    kukri: ({ f, l }) => { f('M30 56 Q44 30 66 30 Q86 30 98 46 Q76 48 64 62 Q52 76 36 70Z', 0.66); l('M38 66 Q52 72 64 60 Q76 46 96 46', 2.8, 1); l('M30 62 L8 76', 9, 0.42); },
+    pistolet: ({ f, l }) => { f('M14 30 L86 30 L90 24 L96 24 L96 46 L44 48 Q40 56 32 56 L26 86 L8 84 Q14 60 10 44Z', 0.5); l('M20 37 L92 37', 3, 1); l('M36 56 Q48 66 52 50', 3.4, 0.85); f('M16 30 L10 18 L24 24Z', 0.9); },
+    canon: ({ f, l, o }) => { f('M14 30 Q6 44 14 60 L92 64 L98 60 L98 28 L92 24Z', 0.48); l('M34 29 L34 61 M66 27 L66 63 M90 25 L90 63', 4.4, 0.95); o(40, 76, 18, 0.4); o(40, 76, 11, 0.8); o(40, 76, 4, 0.2); l('M8 44 L0 42', 4, 1); },
+    obus: ({ f, l }) => { f('M20 34 L66 34 Q92 38 98 50 Q92 62 66 66 L20 66Z', 0.58); l('M66 35 Q72 50 66 65 M34 35 L34 65', 3.4, 1); f('M22 34 L4 16 L10 42 L10 58 L4 84 L22 66Z', 0.8); l('M30 42 L84 44', 3, 1); },
+    balle: ({ f, l }) => { f('M58 38 L76 38 Q94 42 98 50 Q94 58 76 62 L58 62Z', 0.9); l('M2 50 L54 50', 9, 0.5); l('M14 38 L50 42 M14 62 L50 58', 4, 0.36); l('M62 44 L86 46', 2.6, 1); },
+    bombe: ({ f, l, o, t }) => { o(46, 60, 32, 0.46); o(35, 48, 8, 0.95, 6); f('M62 30 L74 38 L80 30 L68 22Z', 0.7); l('M74 26 Q80 10 90 14', 3.4, 0.75); t(8, () => 0); l('M90 14 L98 6 M90 14 L99 18 M90 14 L84 3 M90 14 L94 24', 3, 1); },
+    boulet: ({ f, l, o }) => { o(66, 54, 25, 0.5); [[66, 18], [66, 90], [99, 54], [90, 30], [90, 78], [42, 30], [42, 78]].forEach(([x, y]) => f(`M${x} ${y} L${66 + (54 - y) * 0.16} ${54 + (x - 66) * 0.16} L${66 - (54 - y) * 0.16} ${54 - (x - 66) * 0.16}Z`, 0.95)); o(66, 54, 19, 0.62); o(58, 45, 6, 1, 4); [[34, 56], [22, 50], [10, 56]].forEach(([x, y]) => l(`M${x - 5} ${y} Q${x} ${y - 9} ${x + 5} ${y} Q${x} ${y + 9} ${x - 5} ${y}`, 3, 0.85)); },
+    ancre: ({ l, o }) => { l('M50 20 L50 90 M30 32 L70 32', 8, 0.55); l('M12 58 Q16 90 50 92 Q84 90 88 58', 8, 0.62); l('M12 56 L2 70 M12 56 L26 66 M88 56 L98 70 M88 56 L74 66', 6, 0.95); o(50, 12, 9, 0.9); o(50, 12, 4, 0.15); },
+    bouclier: ({ f, l, o }) => { f('M50 4 Q72 16 92 14 Q96 66 50 97 Q4 66 8 14 Q28 16 50 4Z', 0.46); f('M50 16 Q68 26 82 25 Q84 62 50 85 Q16 62 18 25 Q32 26 50 16Z', 0.68); l('M50 5 L50 96 M10 44 L90 44', 4, 1); o(50, 44, 10, 0.95); },
+    chaine: ({ l }) => [[10, 50], [30, 50], [50, 50], [70, 50], [90, 50]].forEach(([x, y], i) => (i % 2 ? l(`M${x - 13} ${y} L${x + 13} ${y}`, 6, 0.95) : l(`M${x - 8} ${y - 9} L${x + 8} ${y - 9} Q${x + 17} ${y} ${x + 8} ${y + 9} L${x - 8} ${y + 9} Q${x - 17} ${y} ${x - 8} ${y - 9}`, 5, 0.6))),
+    cage: ({ f, l }) => { f('M12 86 L88 86 L92 96 L8 96Z', 0.6); l('M14 86 L14 38 M28 86 L28 24 M42 86 L42 17 M58 86 L58 17 M72 86 L72 24 M86 86 L86 38', 4.4, 0.66); l('M12 40 Q16 12 50 12 Q84 12 88 40', 5, 0.95); l('M12 62 L88 62', 4, 0.95); l('M50 12 L50 2', 5, 1); },
+    noeud: ({ l }) => { l('M2 66 Q30 66 50 44 Q66 24 50 18 Q32 18 42 40 Q52 60 74 64 L98 64', 8, 0.5); l('M2 42 Q28 44 50 62 Q70 80 54 88 Q36 90 42 68 Q52 42 98 40', 8, 0.72); l('M4 64 Q30 64 48 45 M54 62 Q72 80 56 86', 2, 1); },
+    fouet: ({ l, o }) => { l('M2 84 Q20 20 46 46 Q66 70 74 40 Q80 16 98 12', 6, 0.55); l('M2 82 Q22 24 46 48 Q66 72 76 40', 2, 1); l('M2 90 L14 62', 9, 0.85); o(97, 12, 4, 1); l('M90 4 L82 0 M98 22 L99 32 M88 20 L80 26', 2.6, 1); },
+    couverts: ({ f, l }) => { l('M18 96 L62 34', 7, 0.5); l('M56 42 Q62 20 82 4 M62 40 Q72 26 90 10 M68 42 Q84 34 96 18', 4, 0.9); f('M82 96 L44 42 Q12 24 8 2 Q34 6 56 36 L90 90Z', 0.7); l('M10 4 Q24 26 46 42', 2.6, 1); },
+    poele: ({ f, l, o }) => { o(36, 50, 33, 0.42); o(36, 50, 25, 0.7); l('M68 50 L97 50', 9, 0.5); l('M22 36 Q32 28 44 32', 4, 1); f('M30 64 Q20 44 34 46 Q34 32 44 44 Q56 48 44 62 Q38 70 30 64Z', 0.95); },
+    ciseaux: ({ f, l, o }) => { f('M34 62 L92 6 L98 14 L44 72Z', 0.7); f('M34 38 L92 94 L98 86 L44 28Z', 0.7); l('M40 66 L94 10 M40 34 L94 90', 2.2, 1); [[20, 74], [20, 26]].forEach(([x, y]) => { o(x, y, 17, 0.55, 14); }); [[20, 74], [20, 26]].forEach(([x, y]) => o(x, y, 9, 0.12, 7)); o(44, 50, 4, 1); },
+
+    // --- les elements -------------------------------------------------------------
+    flamme: ({ f }) => { f('M50 98 Q12 96 14 62 Q16 44 30 32 Q28 46 38 48 Q34 22 56 2 Q54 20 66 34 Q72 42 72 30 Q90 50 86 68 Q82 96 50 98Z', 0.46); f('M50 96 Q24 92 28 66 Q32 56 40 52 Q40 62 46 62 Q44 42 56 28 Q58 46 68 56 Q78 92 50 96Z', 0.74); f('M50 94 Q36 88 40 74 Q50 64 52 54 Q66 74 60 86 Q56 94 50 94Z', 1); },
+    cristal: ({ f, l }) => { f('M36 98 L28 42 L46 4 L60 40 L58 98Z', 0.66); f('M46 4 L60 40 L58 98 L46 98Z', 0.9); f('M8 98 L4 64 L18 38 L30 66 L32 98Z', 0.5); f('M18 38 L30 66 L32 98 L20 98Z', 0.78); f('M62 98 L68 58 L84 28 L96 60 L92 98Z', 0.56); f('M84 28 L96 60 L92 98 L82 98Z', 0.85); l('M28 42 L46 48 L60 40 M4 64 L18 68 L30 66 M68 58 L82 64 L96 60', 2, 1); },
+    flocon: ({ l, o, t }) => { t(6, () => { l('M50 50 L50 4', 5, 0.7); l('M50 24 L38 12 M50 24 L62 12 M50 36 L40 27 M50 36 L60 27', 3.6, 1); }); o(50, 50, 7, 1); },
+    lotus: ({ f, l, m }) => { m(() => { f('M50 84 Q8 84 2 52 Q24 52 50 84Z', 0.44); f('M50 84 Q18 70 18 30 Q42 42 50 84Z', 0.6); l('M50 82 Q24 66 21 36 M50 83 Q22 78 7 56', 1.8, 1); }); f('M50 86 Q28 50 50 10 Q72 50 50 86Z', 0.82); l('M50 80 Q44 50 50 20', 2, 1); },
+    rose: ({ f, l, o, t }) => { t(6, () => f('M50 50 Q22 30 36 8 Q50 0 64 8 Q78 30 50 50Z', 0.44)); t(5, () => f('M50 50 Q30 34 40 20 Q50 14 60 20 Q70 34 50 50Z', 0.66), 0.5); o(50, 50, 15, 0.85); l('M50 50 Q58 44 50 40 Q38 42 42 54 Q52 64 62 52 Q64 34 46 32', 3, 0.3); t(6, () => l('M38 10 Q50 3 62 10', 2, 1)); },
+    sakura: ({ f, l, o, t }) => { t(5, () => { f('M50 50 Q26 34 36 10 L50 20 L64 10 Q74 34 50 50Z', 0.64); l('M50 46 L50 28', 2.2, 1); o(50, 27, 2.8, 1); }); o(50, 50, 6, 1); },
+    petales: ({ f }) => [[20, 20, 1], [66, 14, -1], [44, 44, 1], [82, 50, 1], [14, 66, -1], [60, 78, 1], [36, 88, -1], [90, 86, -1]].forEach(([x, y, s], i) => f(`M${x - 9} ${y + 6 * s} Q${x - 6} ${y - 9} ${x + 9} ${y - 7 * s} Q${x + 7} ${y + 9} ${x - 9} ${y + 6 * s}Z`, i % 3 ? 0.66 : 1)),
+    tournesol: ({ f, l, o, t }) => { t(14, () => f('M50 50 Q42 22 50 2 Q58 22 50 50Z', 0.72)); o(50, 50, 20, 0.35); l('M36 44 L56 64 M44 36 L64 56 M64 44 L44 64 M56 36 L36 56', 2.4, 0.9); },
+    feuille: ({ f, l }) => { f('M6 90 Q4 30 92 6 Q96 84 26 84Z', 0.55); l('M8 92 Q36 56 86 14 M34 62 L34 36 M50 46 L54 24 M44 54 L70 56 M60 38 L84 38', 3, 1); },
+    plante: ({ f, l, o }) => { l('M50 98 Q44 74 50 50', 7, 0.45); f('M14 30 Q16 4 50 6 Q84 4 86 30 L74 42 L66 30 L58 44 L50 30 L42 44 L34 30 L26 42Z', 0.7); f('M18 50 L28 40 L36 56 L44 42 L50 56 L56 42 L64 56 L72 40 L82 50 Q76 70 50 70 Q24 70 18 50Z', 0.52); [[32, 16], [50, 13], [68, 16]].forEach(([x, y]) => o(x, y, 4, 1)); f('M48 86 Q24 92 12 74 Q34 70 48 86Z M52 80 Q76 84 86 66 Q64 64 52 80Z', 0.6); },
+    ronce: ({ f, l }) => { l('M2 88 Q22 30 46 56 Q68 80 98 14', 7, 0.5); l('M2 52 Q30 84 56 40 Q72 12 98 60', 6, 0.66); f('M14 54 L6 40 L22 50Z M34 46 L36 28 L43 50Z M58 70 L64 88 L66 66Z M82 42 L98 42 L86 34Z M28 66 L22 82 L36 66Z M60 34 L52 20 L68 26Z M86 38 L90 24 L92 44Z', 1); },
+    soleil: ({ f, l, o, t }) => { t(12, () => f('M43 26 L50 0 L57 26Z', 0.7)); t(12, () => f('M46 24 L50 10 L54 24Z', 0.95), Math.PI / 12); o(50, 50, 27, 0.55); o(50, 50, 21, 0.9); l('M32 44 Q40 36 48 44', 2.4, 0.5); },
+    lune: ({ f, l, o }) => { f('M66 4 Q16 10 16 52 Q18 94 66 97 Q36 78 36 50 Q36 22 66 4Z', 0.72); l('M60 6 Q19 16 19 52 Q21 88 58 95', 3.4, 1); o(78, 28, 3, 1); o(88, 56, 2, 1); o(72, 74, 2.4, 1); },
+    zig: ({ f }) => { f('M62 0 L18 54 L44 56 L30 99 L84 36 L56 36 L74 2Z', 0.72); f('M60 8 L30 49 L52 51 L42 80 L72 41 L48 42Z', 1); },
+    nuage: ({ f, l, o }) => { o(28, 36, 20, 0.4); o(50, 26, 24, 0.48); o(74, 38, 20, 0.42); f('M10 40 L92 40 Q94 56 74 56 L24 56 Q8 54 10 40Z', 0.4); l('M30 26 Q44 8 62 16', 3.4, 0.85); f('M44 54 L30 76 L42 76 L34 99 L60 68 L48 68 L58 54Z M74 56 L66 70 L74 70 L68 84 L84 64 L76 64 L82 56Z', 1); },
+    goutte: ({ f, o }) => { f('M50 4 Q86 50 82 68 Q78 96 50 96 Q22 96 18 68 Q14 50 50 4Z', 0.54); f('M50 28 Q70 58 68 70 Q64 86 50 86 Q34 84 34 68 Q36 52 50 28Z', 0.76); o(38, 66, 5, 1, 9); },
+    meteore: ({ f, l, o }) => { f('M2 20 Q40 14 66 34 L40 78 Q24 50 2 60 L22 42Z', 0.42); f('M10 34 Q44 28 62 42 L46 70 Q30 50 14 50Z', 0.75); o(68, 56, 27, 0.5); [[60, 48, 6], [78, 60, 8], [62, 70, 5]].forEach(([x, y, r]) => { o(x, y, r, 0.95); o(x + 1, y + 1, r * 0.62, 0.25); }); l('M88 38 Q98 54 88 74', 4, 1); },
+    rocher: ({ f, l }) => { f('M8 72 L2 44 L22 16 L54 4 L86 20 L98 54 L82 88 L44 97 L16 90Z', 0.44); f('M22 16 L54 4 L62 30 L36 42Z', 0.82); f('M62 30 L86 20 L98 54 L70 58Z', 0.6); l('M36 42 L44 70 L70 58 M44 70 L36 94 M36 42 L4 46', 2.6, 0.95); },
+    volcan: ({ f, l, o }) => { f('M2 98 L34 46 L66 46 L98 98Z', 0.42); f('M34 46 L66 46 L74 60 L66 72 L58 58 L50 82 L44 60 L34 70 L26 60Z', 0.85); f('M40 44 Q28 26 36 6 Q44 18 50 2 Q58 18 66 8 Q72 28 60 44Z', 0.8); o(20, 22, 5, 1); o(82, 18, 6, 1); o(76, 36, 3.4, 0.9); l('M20 84 L30 70 M80 86 L72 74', 2.6, 0.9); },
+    deferle: ({ f, l, o }) => { f('M2 96 Q6 30 50 14 Q84 4 96 34 Q98 50 84 52 Q88 34 70 34 Q50 38 58 64 Q66 88 98 96Z', 0.48); l('M12 90 Q18 42 52 26 M26 92 Q30 54 54 40 M42 94 Q40 70 54 58', 3, 0.85); [[94, 42, 6], [84, 54, 5], [74, 24, 7], [88, 24, 7], [70, 42, 4], [62, 12, 5]].forEach(([x, y, r]) => o(x, y, r, 1)); },
+    champignon: ({ f, l, o }) => { f('M40 96 Q48 70 40 50 L62 50 Q54 70 64 96Z', 0.62); [[22, 36, 17], [40, 22, 19], [62, 20, 19], [80, 36, 17], [50, 42, 20]].forEach(([x, y, r]) => o(x, y, r, 0.5)); [[36, 24, 9], [60, 18, 10], [76, 36, 8], [48, 42, 9]].forEach(([x, y, r]) => o(x, y, r, 0.9)); l('M22 74 Q50 62 78 74', 5, 0.8); f('M10 98 Q50 82 90 98Z', 0.6); },
+    fissure: ({ l }) => { l('M50 50 L40 30 L46 18 L34 2 M50 50 L72 38 L78 22 L98 12 M50 50 L76 60 L84 78 L99 84 M50 50 L46 74 L58 86 L52 99 M50 50 L26 60 L16 52 L1 60 M50 50 L28 40 L14 20 L2 18', 4.4, 0.95); l('M40 30 L22 30 M72 38 L66 14 M76 60 L97 48 M46 74 L26 88 M26 60 L18 82 M58 86 L78 97 M28 40 L2 38 M46 18 L60 4', 2.6, 0.72); l('M40 30 L72 38 L76 60 L46 74 L26 60 L28 40Z', 2, 0.55); },
+    mouette: ({ f, l, o }) => { f('M52 56 Q40 30 4 26 Q18 40 24 52 L8 50 Q24 66 44 64 Q34 78 18 88 Q46 88 60 68 Q78 74 92 60 L100 58 L92 52 Q84 42 72 46 Q62 48 52 56Z', 0.72); f('M52 56 Q40 30 4 26 Q12 32 18 42 Q36 44 46 60Z', 0.95); f('M4 26 Q14 30 20 40 L10 34Z M18 88 Q28 84 34 78 L32 88Z', 0.25); o(84, 53, 2.6, 0.1); l('M92 56 L100 58', 4, 1); },
+    crochet: ({ f, l, o }) => { f('M4 38 L34 34 L34 66 L4 62Z', 0.42); o(34, 50, 9, 0.9, 17); l('M36 50 Q52 50 58 36 Q66 10 84 18 Q104 30 92 58 Q82 76 62 70', 11, 0.6); l('M38 48 Q54 48 60 34 Q68 14 82 21 Q96 30 88 54', 3.4, 1); f('M66 78 L50 66 L70 62Z', 0.95); l('M8 42 L30 39', 3, 0.9); },
+    chapeau: ({ f, l, o }) => { o(50, 68, 49, 0.5, 15); o(50, 65, 46, 0.78, 12); f('M20 64 Q18 18 50 16 Q82 18 80 64 Q50 76 20 64Z', 0.68); f('M19 50 Q50 64 81 50 L80 64 Q50 77 20 64Z', 0.24); l('M30 44 Q32 26 46 22 M10 66 Q50 84 90 66 M58 24 Q70 30 71 44', 2.8, 1); },
+    cactus: ({ f, l, t }) => { f('M38 98 L38 20 Q50 0 62 20 L62 98Z', 0.52); l('M40 66 Q16 68 17 42 M60 56 Q86 58 84 30', 15, 0.52); l('M50 14 L50 94 M44 22 L44 92 M17 46 Q18 62 36 62 M84 34 Q84 50 64 52', 2.2, 0.95); l('M34 30 L42 32 M66 28 L58 30 M34 46 L42 48 M66 44 L58 46 M34 82 L42 84 M66 74 L58 76 M8 40 L14 44 M92 30 L87 34', 2, 1); },
+    eventail: ({ f, l, o, t }) => { f('M50 92 L2 42 Q50 -14 98 42Z', 0.5); f('M50 92 L14 54 Q50 16 86 54Z', 0.72); l('M50 92 L2 42 M50 92 L18 24 M50 92 L38 14 M50 92 L62 14 M50 92 L82 24 M50 92 L98 42', 2.6, 1); l('M3 43 Q50 -12 97 43', 3.4, 1); o(50, 92, 5, 1); },
+    flamant: ({ f, l, o }) => { l('M56 56 Q88 52 78 30 Q72 12 88 12', 8, 0.68); f('M84 6 Q98 6 98 20 L90 30 L88 18 Q80 16 84 6Z', 0.9); f('M10 46 Q34 30 62 50 Q70 64 52 72 Q26 76 2 60 L18 56Z', 0.62); l('M16 50 Q36 42 54 56 M12 58 Q32 56 46 66', 3, 1); l('M42 70 L46 98 L56 98 M50 70 L70 84 L58 88', 3.4, 0.85); o(88, 12, 1.8, 0.1); },
+    tourbillon: ({ l, o, t }) => { t(4, () => l('M50 50 Q54 26 74 22 Q96 26 97 52', 7, 0.55)); t(4, () => l('M50 50 Q52 30 70 27 Q86 30 90 46', 2.6, 1)); o(50, 50, 8, 1); },
+  };
+})();
+if (typeof module !== 'undefined') module.exports = EMBLEMES_CHOSES;
+
+;
+// Les figures des attaques, fin : objets, nourriture, symboles. Memes outils que emblemes_corps.js.
+var EMBLEMES_SIGNES = (function () {
+  'use strict';
+
+  const cercle = (r, n = 40) => Array.from({ length: n + 1 }, (_, i) => `${i ? 'L' : 'M'}${(50 + Math.cos(i / n * Math.PI * 2) * r).toFixed(1)} ${(50 + Math.sin(i / n * Math.PI * 2) * r).toFixed(1)}`).join(' ');
+  const poly = (n, r, a0 = -Math.PI / 2, pas = 1) => Array.from({ length: n + 1 }, (_, i) => `${i ? 'L' : 'M'}${(50 + Math.cos(a0 + i * pas / n * Math.PI * 2) * r).toFixed(1)} ${(50 + Math.sin(a0 + i * pas / n * Math.PI * 2) * r).toFixed(1)}`).join(' ');
+  const dent = (n, r, R) => Array.from({ length: n * 4 }, (_, i) => { const a = (i + 0.5) / (n * 4) * Math.PI * 2, d = i % 4 < 2 ? R : r; return `${i ? 'L' : 'M'}${(50 + Math.cos(a) * d).toFixed(1)} ${(50 + Math.sin(a) * d).toFixed(1)}`; }).join(' ') + 'Z';
+  const carte = ({ f, l }, x, y, a, ton) => { const c = Math.cos(a), s = Math.sin(a), q = (u, v) => `${(x + u * c - v * s).toFixed(1)} ${(y + u * s + v * c).toFixed(1)}`; f(`M${q(-15, -23)} L${q(15, -23)} L${q(15, 23)} L${q(-15, 23)}Z`, ton); l(`M${q(-15, -23)} L${q(15, -23)} L${q(15, 23)} L${q(-15, 23)} L${q(-15, -23)}`, 2.4, 1); f(`M${q(0, -12)} L${q(8, 0)} L${q(0, 12)} L${q(-8, 0)}Z`, 1); };
+
+  return {
+    // --- les objets ------------------------------------------------------------
+    note: ({ f, l, o }) => { o(24, 80, 15, 0.62, 11); o(72, 70, 15, 0.62, 11); l('M36 80 L36 18 M84 70 L84 8', 6, 0.7); f('M33 16 L87 5 L87 24 L33 35Z', 0.95); },
+    clef: ({ l, o }) => { l('M46 96 Q30 98 32 84 M46 96 Q60 92 56 72 L46 20 Q46 2 56 4 Q68 18 48 40 Q24 56 28 70 Q36 84 54 80 Q72 74 66 58 Q56 46 46 56 Q40 66 50 70', 6, 0.66); l('M47 24 Q48 7 55 8 Q62 18 46 36', 2, 1); o(34, 84, 6, 1); },
+    disque: ({ l, o }) => { o(50, 50, 47, 0.34); [40, 33, 26].forEach((r) => l(cercle(r), 1.8, 0.7)); o(50, 50, 16, 0.85); o(50, 50, 4, 0.1); l('M20 30 Q30 14 48 10 M80 70 Q70 86 52 90', 4.4, 1); },
+    cymbale: ({ f, l, o }) => { o(32, 50, 12, 0.66, 42); o(68, 50, 12, 0.66, 42); o(32, 50, 5, 1, 14); o(68, 50, 5, 1, 14); l('M44 20 L50 4 L56 20 M44 80 L50 96 L56 80 M50 36 L50 64', 4, 1); l('M14 34 L2 28 M12 50 L0 50 M14 66 L2 72 M86 34 L98 28 M88 50 L100 50 M86 66 L98 72', 3.4, 0.85); },
+    cartes: (d) => { carte(d, 24, 56, -0.5, 0.42); carte(d, 50, 46, 0, 0.56); carte(d, 76, 56, 0.5, 0.42); },
+    de: ({ f, l, o }) => { f('M50 4 L92 26 L50 48 L8 26Z', 0.85); f('M8 26 L50 48 L50 97 L8 74Z', 0.46); f('M92 26 L50 48 L50 97 L92 74Z', 0.62); [[50, 26], [20, 48], [38, 78], [29, 63], [62, 62], [80, 52], [62, 82], [80, 72]].forEach(([x, y]) => o(x, y, 4, x === 50 ? 0.2 : 1)); l('M8 26 L50 48 L92 26 M50 48 L50 97', 2, 1); },
+    piece: ({ l, o, f }) => { o(50, 50, 46, 0.5); o(50, 50, 38, 0.72); l(cercle(42), 2, 1); l('M40 24 L40 76 M40 24 L56 24 Q68 26 66 38 Q64 48 54 48 L40 48 M54 48 Q72 50 70 62 Q68 76 54 76 L40 76 M30 42 L50 42', 5, 1); f('M18 30 Q26 16 40 11 L44 15 Q28 22 22 34Z', 1); },
+    diamant: ({ f, l }) => { f('M26 12 L74 12 L97 40 L50 96 L3 40Z', 0.52); f('M26 12 L50 12 L36 40 L3 40Z', 0.82); f('M36 40 L64 40 L50 96Z', 0.95); f('M74 12 L97 40 L64 40Z', 0.66); l('M3 40 L97 40 M26 12 L36 40 L50 12 L64 40 L74 12 M36 40 L50 96 L64 40', 2, 1); },
+    couronne: ({ f, l, o }) => { f('M8 82 L2 24 L28 50 L50 8 L72 50 L98 24 L92 82Z', 0.58); f('M8 76 L92 76 L90 94 L10 94Z', 0.85); [[2, 22], [50, 7], [98, 22]].forEach(([x, y]) => o(x, y, 6, 1)); [[28, 85], [50, 85], [72, 85]].forEach(([x, y]) => o(x, y, 4.4, 0.3)); l('M14 72 L8 36 L30 58 L50 20 L70 58 L92 36 L86 72', 2.4, 1); },
+    horloge: ({ l, o, t }) => { o(50, 50, 47, 0.4); o(50, 50, 39, 0.62); t(12, () => l('M50 13 L50 20', 3.4, 1)); l('M50 50 L50 22 M50 50 L70 62', 5, 1); o(50, 50, 5, 1); },
+    sablier: ({ f, l }) => { f('M16 4 L84 4 L84 13 L16 13Z M16 87 L84 87 L84 96 L16 96Z', 0.85); f('M22 14 L78 14 Q76 38 55 50 Q76 62 78 86 L22 86 Q24 62 45 50 Q24 38 22 14Z', 0.42); f('M30 28 L70 28 Q64 40 50 48 Q36 40 30 28Z M26 85 Q34 68 50 64 Q66 68 74 85Z', 0.95); l('M50 48 L50 66', 2.4, 1); },
+    livre: ({ f, l, m }) => { m(() => { f('M50 22 Q30 8 4 16 L4 82 Q30 74 50 90Z', 0.6); l('M14 30 Q30 26 42 34 M14 42 Q30 38 42 46 M14 54 Q30 50 42 58 M14 66 Q30 62 42 70', 2.8, 0.2); }); l('M50 22 L50 90 M4 16 Q30 8 50 22 Q70 8 96 16', 3, 1); },
+    page: ({ f, l }) => [[10, 8, -6], [46, 34, 8], [20, 62, 4]].forEach(([x, y, s], i) => { f(`M${x} ${y} L${x + 36} ${y + s} L${x + 32} ${y + 32 + s} L${x - 4} ${y + 30}Z`, i % 2 ? 0.9 : 0.66); l(`M${x + 6} ${y + 8 + s * 0.3} L${x + 28} ${y + 8 + s * 0.8} M${x + 4} ${y + 16 + s * 0.3} L${x + 27} ${y + 16 + s * 0.8} M${x + 3} ${y + 24 + s * 0.3} L${x + 18} ${y + 24 + s * 0.6}`, 2.2, 0.15); }),
+    plume: ({ f, l }) => { f('M8 96 Q12 34 90 4 Q94 50 54 70 L60 58 L40 78 L44 64 Q30 82 14 86Z', 0.62); l('M4 99 Q28 54 84 10', 3, 1); l('M36 54 L30 42 M50 40 L46 26 M44 62 L60 56 M60 44 L76 38', 2, 0.9); },
+    plumes: ({ f, l }) => [[18, 22, 0.5], [60, 12, -0.4], [40, 56, 0.2], [80, 62, 0.7], [14, 84, -0.3]].forEach(([x, y, a], i) => { const c = Math.cos(a), s = Math.sin(a), q = (u, v) => `${(x + u * c - v * s).toFixed(1)} ${(y + u * s + v * c).toFixed(1)}`; f(`M${q(-4, 17)} Q${q(-14, 0)} ${q(0, -18)} Q${q(13, 0)} ${q(-4, 17)}Z`, i % 2 ? 0.9 : 0.6); l(`M${q(-5, 20)} L${q(0, -13)}`, 1.8, 1); }),
+    medecin: ({ f, l }) => { f('M34 4 L66 4 L66 34 L96 34 L96 66 L66 66 L66 96 L34 96 L34 66 L4 66 L4 34 L34 34Z', 0.6); f('M42 14 L58 14 L58 42 L86 42 L86 58 L58 58 L58 86 L42 86 L42 58 L14 58 L14 42 L42 42Z', 0.9); l('M34 4 L66 4 M4 34 L34 34 M66 34 L96 34', 2.4, 1); },
+    seringue: ({ f, l }) => { f('M26 36 L72 36 L72 64 L26 64Z', 0.5); f('M40 40 L72 40 L72 60 L40 60Z', 0.88); l('M72 50 L99 50', 3.4, 1); l('M26 28 L26 72 M4 50 L26 50 M4 36 L4 64', 5, 0.8); l('M34 37 L34 45 M46 37 L46 45 M58 37 L58 45', 2, 0.2); },
+    potion: ({ f, l, o }) => { f('M38 4 L62 4 L62 12 L58 14 L58 36 L88 84 Q90 96 78 96 L22 96 Q10 96 12 84 L42 36 L42 14 L38 12Z', 0.44); f('M28 62 L72 62 L84 84 Q86 92 78 92 L22 92 Q14 92 16 84Z', 0.78); [[40, 76, 5], [58, 82, 4], [52, 68, 3], [50, 46, 3]].forEach(([x, y, r]) => o(x, y, r, 1)); l('M46 16 L46 38 L30 64', 2.4, 1); },
+    pomme: ({ f, l, o }) => { f('M50 30 Q30 14 14 34 Q4 62 30 90 Q42 98 50 90 Q58 98 70 90 Q96 62 86 34 Q70 14 50 30Z', 0.54); l('M50 30 Q48 14 58 4', 4, 0.9); f('M56 18 Q70 2 86 10 Q78 26 56 18Z', 0.9); o(28, 46, 6, 1, 11); l('M38 62 L44 68 M44 62 L38 68 M56 62 L62 68 M62 62 L56 68 M40 80 Q50 74 60 80', 3, 0.15); },
+    gateau: ({ f, l, o }) => { f('M6 92 L6 60 Q50 46 94 60 L94 92 Q50 99 6 92Z', 0.5); f('M22 54 L22 32 Q50 22 78 32 L78 54 Q50 46 22 54Z', 0.66); f('M6 60 Q50 46 94 60 L94 70 Q84 78 78 68 Q68 80 60 68 Q50 80 40 68 Q32 80 24 68 Q14 78 6 70Z', 1); f('M22 32 Q50 22 78 32 L78 38 Q68 46 62 37 Q50 46 40 37 Q32 46 22 38Z', 1); l('M50 24 L50 12 M34 26 L34 14 M66 26 L66 14', 4, 0.8); [[50, 7], [34, 9], [66, 9]].forEach(([x, y]) => o(x, y, 3, 1, 5)); },
+    bretzel: ({ l }) => { l('M50 62 Q24 92 12 62 Q4 24 30 18 Q50 18 50 44 Q50 18 70 18 Q96 24 88 62 Q76 92 50 62 M50 62 L30 92 M50 62 L70 92', 10, 0.52); l('M50 62 Q26 88 15 62 Q9 28 30 21 M70 21 Q92 28 85 62', 3, 1); },
+    bonbon: ({ f, l, o }) => { f('M28 50 L4 30 L10 50 L2 70Z M72 50 L96 30 L90 50 L98 70Z', 0.8); o(50, 50, 25, 0.55); l('M50 50 Q52 36 64 38 Q74 50 62 64 Q44 74 32 58 Q28 36 46 29', 5, 1); },
+    oeuf: ({ f, l, o }) => { f('M4 60 Q0 34 24 32 Q32 8 56 16 Q84 10 88 38 Q104 58 82 76 Q66 98 44 84 Q12 92 4 60Z', 0.9); o(50, 52, 20, 0.4); o(50, 52, 16, 0.6); o(43, 45, 5, 1, 4); l('M12 48 Q18 38 28 38', 3, 1); },
+    chope: ({ f, l, o }) => { f('M16 30 L70 30 L68 94 Q42 99 18 94Z', 0.5); l('M70 42 Q94 42 92 62 Q90 80 69 80', 8, 0.66); l('M28 44 L29 86 M43 44 L43 88 M58 44 L57 86', 4, 0.9); [[20, 24, 11], [36, 17, 13], [54, 18, 12], [68, 26, 10], [44, 28, 11]].forEach(([x, y, r]) => o(x, y, r, 1)); },
+    donut: ({ o, l }) => { o(50, 50, 46, 0.5); l('M22 30 Q50 6 78 30 Q94 52 76 76 Q50 94 26 76 Q8 54 22 30', 13, 0.74); o(50, 50, 15, 0.08); l('M24 30 L31 35 M50 12 L50 20 M76 30 L70 36 M86 54 L78 54 M70 76 L65 70 M44 86 L45 78 M20 66 L27 62', 4, 1); },
+    bougie: ({ f, l }) => { f('M28 96 L30 44 Q50 36 70 44 L72 96Z', 0.58); f('M30 44 Q50 36 70 44 L70 56 Q64 72 60 54 Q54 64 50 54 Q44 78 38 54 Q32 62 30 52Z', 0.95); l('M50 42 L50 32', 3, 0.3); f('M50 36 Q34 26 50 2 Q66 26 50 36Z', 1); },
+    miroir: ({ f, l, o }) => { o(50, 42, 34, 0.9, 40); o(50, 42, 27, 0.46, 33); l('M34 54 L58 16 M44 62 L70 24', 5, 0.95); l('M50 82 L50 98 M36 98 L64 98', 6, 0.8); l('M52 40 L60 56 L54 70 M60 56 L74 52', 1.8, 1); },
+    porte: ({ f, l, o }) => { f('M18 98 L18 24 Q50 -6 82 24 L82 98Z', 0.85); f('M27 98 L27 29 Q50 8 73 29 L73 98Z', 0.34); f('M27 98 L27 29 Q38 17 48 15 L48 98Z', 0.56); l('M33 40 L42 38 L42 60 L33 60Z M33 70 L42 70 L42 92 L33 92Z', 2, 1); o(53, 60, 4, 1); l('M60 28 L60 90 M67 32 L67 90', 1.6, 0.85); },
+    chateau: ({ f, l }) => { f('M4 98 L4 36 L12 36 L12 44 L20 44 L20 36 L30 36 L30 58 L36 58 L36 16 L43 16 L43 24 L50 24 L57 24 L57 16 L64 16 L64 58 L70 58 L70 36 L80 36 L80 44 L88 44 L88 36 L96 36 L96 98Z', 0.52); f('M40 98 L40 78 Q50 66 60 78 L60 98Z', 0.12); l('M50 16 L50 2 L64 6 L50 10 M4 62 L30 62 M70 62 L96 62 M36 44 L64 44', 2.8, 1); l('M16 74 L16 82 M84 74 L84 82 M50 32 L50 38', 5, 1); },
+    drapeau: ({ f, l, o }) => { l('M14 98 L14 4', 6, 0.5); o(14, 4, 5, 1); f('M17 10 Q40 0 58 12 Q78 22 97 10 L92 58 Q74 68 56 58 Q38 48 17 58Z', 0.62); l('M20 16 Q40 8 56 18 Q76 28 92 18 M20 50 Q40 42 56 52 Q74 60 88 54', 2.6, 1); f('M46 26 Q56 18 66 28 L64 40 L50 38Z', 1); },
+    cloche: ({ f, l, o }) => { f('M50 6 Q80 14 80 54 L90 78 L10 78 L20 54 Q20 14 50 6Z', 0.54); l('M14 70 L86 70 M24 44 L76 44', 4, 1); o(50, 86, 9, 0.9); l('M34 24 Q28 34 28 50', 4, 0.95); l('M4 30 Q-2 44 4 58 M96 30 Q102 44 96 58', 3.4, 0.9); },
+    fusee: ({ f, l, o }) => { f('M26 30 L62 30 Q90 36 98 50 Q90 64 62 70 L26 70Z', 0.56); o(62, 50, 8, 0.95); f('M36 30 L18 10 L16 34 L26 34Z M36 70 L18 90 L16 66 L26 66Z', 0.85); f('M24 38 Q4 42 0 50 Q4 58 24 62 L16 50Z', 1); l('M30 36 L70 37', 3, 1); },
+    helice: ({ f, o, t, l }) => { t(3, () => { f('M50 50 Q30 34 40 4 Q62 12 56 48Z', 0.62); l('M44 10 Q40 30 50 46', 2.6, 1); }); o(50, 50, 9, 0.95); l(cercle(48), 1.8, 0.5); },
+    parapluie: ({ f, l }) => { f('M4 50 Q8 8 50 6 Q92 8 96 50 Q84 40 73 50 Q62 40 50 50 Q38 40 27 50 Q16 40 4 50Z', 0.6); l('M50 6 Q30 20 27 50 M50 6 Q70 20 73 50 M50 2 L50 88 Q50 98 40 96 Q34 94 35 88', 3.4, 1); },
+    poids: ({ f, l, o }) => { l('M38 30 Q36 8 50 8 Q64 8 62 30', 7, 0.85); f('M26 28 L74 28 L96 96 L4 96Z', 0.48); f('M26 28 L74 28 L77 37 L23 37Z', 0.85); l('M30 56 L30 84 M26 60 L30 56 M40 56 L54 56 L54 84 L40 84Z M62 56 L62 84 M62 72 L74 58 M66 68 L74 84', 4, 1); },
+    peluche: ({ f, l, o, m }) => { m(() => { o(28, 18, 11, 0.5); o(28, 18, 5, 0.95); l('M36 62 L16 54', 12, 0.5); o(36, 92, 11, 0.5, 9); }); o(50, 34, 26, 0.56, 23); o(50, 72, 21, 0.56, 22); o(50, 74, 12, 0.9, 13); o(50, 42, 10, 0.95, 7); m(() => l('M36 26 L42 32 M42 26 L36 32', 2.6, 0.1)); o(50, 38, 3, 0.1); l('M44 45 Q50 50 56 45', 2, 0.1); },
+    poupee: ({ f, l, o, m }) => { m(() => { l('M50 42 L16 32 M50 74 L32 98', 9, 0.55); l('M20 28 L14 38 M34 90 L42 94', 2.6, 1); l('M14 30 L4 24 M14 33 L3 34 M31 97 L24 100', 2, 0.8); }); o(50, 20, 15, 0.64, 16); l('M50 36 L50 76', 15, 0.58); m(() => l('M41 15 L47 21 M47 15 L41 21', 2.4, 0.1)); l('M42 29 L58 29 M45 27 L45 31 M50 27 L50 31 M55 27 L55 31', 1.6, 0.1); l('M42 44 L58 44 M42 52 L58 52 M42 66 L58 66', 2.4, 1); l('M70 4 L54 40', 3, 1); },
+    robot: ({ f, l, o, m }) => { f('M18 22 L82 22 L88 34 L88 74 L74 88 L26 88 L12 74 L12 34Z', 0.5); f('M22 40 L78 40 L78 58 L22 58Z', 0.16); m(() => { o(36, 49, 6.5, 1); f('M12 40 L2 44 L2 66 L12 68Z', 0.72); }); l('M50 22 L50 8', 4, 0.7); o(50, 6, 5, 1); l('M34 70 L66 70 M40 66 L40 76 M50 66 L50 76 M60 66 L60 76', 2.8, 0.95); l('M20 28 L80 28', 2.6, 1); },
+
+    // --- les signes ------------------------------------------------------------
+    astre: ({ f, l }) => { f('M50 2 L62 36 L98 38 L70 60 L80 96 L50 75 L20 96 L30 60 L2 38 L38 36Z', 0.58); f('M50 2 L50 52 L38 36Z M98 38 L50 52 L62 36Z M80 96 L50 52 L70 60Z M20 96 L50 52 L50 75Z M2 38 L50 52 L30 60Z', 0.92); },
+    sceau: ({ l, o }) => { l(cercle(47), 3.4, 0.8); l(cercle(39), 2, 0.95); l(poly(5, 39, -Math.PI / 2, 2), 3, 1); o(50, 50, 9, 0.6); o(50, 50, 4, 1); },
+    heptagramme: ({ l, o, t }) => { l(cercle(47), 3, 0.7); l(poly(7, 46, -Math.PI / 2, 3), 2.8, 1); l(cercle(24), 2.4, 0.85); t(7, () => o(50, 4, 4, 1)); o(50, 50, 8, 0.95); },
+    runes: ({ l }) => { l(cercle(48), 2.6, 0.6); l('M22 24 L22 74 M22 26 L36 38 L22 50', 5, 1); l('M44 76 L44 24 L58 40 L58 24 M44 52 L58 62', 5, 0.85); l('M68 74 L68 26 L80 38 M68 44 L80 56 M68 74 L80 66', 5, 1); },
+    room: ({ l, o }) => { o(50, 50, 47, 0.22); l(cercle(47), 3.4, 1); l('M50 3 Q24 50 50 97 M50 3 Q76 50 50 97 M3 50 Q50 24 97 50 M3 50 Q50 76 97 50 M50 3 L50 97 M3 50 L97 50', 1.9, 0.75); },
+    enso: ({ l }) => { l('M72 14 Q30 -4 12 34 Q0 76 42 92 Q84 98 94 58 Q98 36 84 22', 10, 0.55); l('M68 15 Q32 2 16 36 Q6 72 42 88', 4, 1); l('M84 22 L78 10 M90 30 L96 18', 3, 0.9); },
+    toile: ({ l, t }) => { t(8, () => l('M50 50 L50 1', 2.4, 0.85)); [14, 26, 38, 48].forEach((r, i) => l(poly(8, r), 2.2, i % 2 ? 1 : 0.66)); },
+    barriere: ({ f, l }) => { const hex = (x, y, r, ton) => { const d = Array.from({ length: 7 }, (_, i) => `${i ? 'L' : 'M'}${(x + Math.cos(i * Math.PI / 3) * r).toFixed(1)} ${(y + Math.sin(i * Math.PI / 3) * r).toFixed(1)}`).join(' '); f(d + 'Z', ton); l(d, 2.4, 1); }; [[50, 50], [50, 20], [50, 80], [24, 35], [76, 35], [24, 65], [76, 65]].forEach(([x, y], i) => hex(x, y, 16.5, i % 2 ? 0.36 : 0.56)); },
+    atome: ({ l, o, t }) => { t(3, () => l('M4 50 Q10 30 50 30 Q90 30 96 50 Q90 70 50 70 Q10 70 4 50', 3.2, 0.8)); o(50, 50, 10, 1); t(3, () => o(6, 50, 5, 1)); },
+    cible: ({ l, o }) => { l(cercle(44), 4, 0.7); l(cercle(26), 3, 0.95); l('M50 0 L50 32 M50 68 L50 100 M0 50 L32 50 M68 50 L100 50', 3.6, 1); o(50, 50, 4.5, 1); },
+    fantome: ({ f, l, o, m, v }) => { f('M50 4 Q84 6 84 46 Q86 76 96 92 Q82 90 76 84 Q68 98 58 86 Q48 99 40 86 Q28 98 24 84 Q16 92 4 92 Q16 74 16 46 Q16 6 50 4Z', 0.62); m(() => { v('M28 38 Q36 30 42 40 Q40 52 32 50Z'); l('M18 56 Q4 58 4 46', 7, 0.62); }); v('M40 58 Q50 54 60 58 Q62 76 50 78 Q38 76 40 58Z'); l('M26 20 Q34 10 48 10', 3.4, 1); },
+    oni: ({ f, l, v, m }) => { m(() => { f('M34 30 Q12 24 14 0 Q28 14 44 22Z', 1); f('M12 44 Q2 54 10 66 L18 62Z', 0.5); }); f('M50 20 Q86 22 86 52 Q84 90 50 98 Q16 90 14 52 Q14 22 50 20Z', 0.48); m(() => { v('M24 46 L46 56 Q34 64 24 46Z'); l('M20 40 L46 51', 4.6, 0.95); f('M34 86 L36 66 L42 82Z', 1); l('M24 66 Q30 72 28 80', 2.4, 0.8); }); l('M34 76 Q50 68 66 76', 3.4, 0.1); f('M44 62 L56 62 L50 68Z M44 24 L50 42 L56 24Z', 0.95); },
+    bouddha: ({ f, l, o, m, t }) => { t(16, () => l('M50 10 L50 1', 3, 0.85)); l(cercle(41), 2.6, 0.8); o(50, 32, 14, 0.66, 16); o(50, 15, 6, 0.9); m(() => { o(35, 36, 3, 0.66, 7); l('M41 32 Q45 35 48 32', 2, 0.1); f('M50 50 Q26 50 22 74 L8 90 L50 94Z', 0.56); l('M30 62 Q36 76 50 76', 4, 0.95); }); o(50, 76, 6, 0.95); l('M14 90 Q50 80 86 90', 5, 0.9); o(50, 26, 1.8, 1); },
+    tombe: ({ f, l }) => { f('M18 92 L18 34 Q20 6 50 6 Q80 6 82 34 L82 92Z', 0.5); f('M8 90 L92 90 L96 99 L4 99Z', 0.75); l('M50 22 L50 70 M34 38 L66 38', 7, 1); l('M24 36 Q26 13 48 12', 3, 1); },
+    croix: ({ f, l }) => { f('M8 20 L20 8 L50 38 L80 8 L92 20 L62 50 L92 80 L80 92 L50 62 L20 92 L8 80 L38 50Z', 0.66); l('M15 15 L85 85 M85 15 L15 85', 4, 1); },
+    engrenage: ({ f, l, o }) => { f(dent(10, 36, 48), 0.54); o(50, 50, 27, 0.8); o(50, 50, 13, 0.12); l(cercle(33), 2.4, 1); },
+    aimant: ({ f, l }) => { l('M22 22 L22 52 Q24 82 50 82 Q76 82 78 52 L78 22', 17, 0.5); f('M13 8 L31 8 L31 26 L13 26Z M69 8 L87 8 L87 26 L69 26Z', 1); l('M40 20 Q50 8 60 20 M40 34 Q50 22 60 34', 3, 0.9); l('M8 4 L4 -2 M92 4 L96 -2', 3, 1); },
+    cle: ({ l, o }) => { l('M40 50 L96 50 M80 50 L80 66 M92 50 L92 64', 7, 0.66); o(22, 50, 20, 0.66); o(22, 50, 10, 0.12); l('M42 48 L94 48', 2.2, 1); },
+    roue: ({ l, o, t }) => { l(cercle(44), 8, 0.5); t(8, () => { l('M50 50 L50 8', 4.4, 0.72); o(50, 2, 4, 1); }); o(50, 50, 11, 0.95); l(cercle(38), 2, 1); },
+    torii: ({ f, l }) => { f('M0 8 Q50 20 100 8 L96 24 Q50 32 4 24Z', 0.8); l('M10 42 L90 42', 7, 0.66); l('M26 26 L20 99 M74 26 L80 99', 9, 0.6); l('M50 28 L50 42', 6, 0.95); l('M24 30 L19 94 M76 30 L81 94', 2, 1); },
+    coquille: ({ f, l, t, o }) => { f('M50 94 Q6 76 4 40 Q16 4 50 4 Q84 4 96 40 Q94 76 50 94Z', 0.52); l('M50 92 L50 8 M50 92 L28 12 M50 92 L72 12 M50 92 L10 30 M50 92 L90 30', 3.4, 0.95); f('M36 88 L64 88 L60 98 L40 98Z', 0.85); },
+    explosion: ({ f, t }) => { f('M50 0 L60 28 L86 8 L74 36 L100 42 L76 54 L94 80 L66 70 L62 100 L48 74 L24 94 L30 66 L0 64 L24 48 L6 20 L36 30Z', 0.5); f('M50 20 L57 38 L74 28 L66 44 L82 48 L66 56 L74 70 L58 64 L54 80 L46 64 L32 74 L36 58 L18 56 L34 46 L24 30 L42 38Z', 0.95); },
+    bulle: ({ l, o }) => { o(50, 50, 46, 0.3); l(cercle(46), 3.4, 0.9); l('M18 42 Q22 22 42 15', 5.5, 1); o(70, 74, 5, 0.9); l('M84 54 Q84 70 74 80', 2.6, 0.7); },
+    savon: ({ l, o }) => [[34, 40, 26], [72, 30, 17], [68, 68, 22], [28, 80, 13], [48, 12, 9], [90, 52, 7]].forEach(([x, y, r]) => { o(x, y, r, 0.34); l(Array.from({ length: 25 }, (_, i) => `${i ? 'L' : 'M'}${(x + Math.cos(i / 24 * 6.2832) * r).toFixed(1)} ${(y + Math.sin(i / 24 * 6.2832) * r).toFixed(1)}`).join(' '), 2.4, 0.9); o(x - r * 0.4, y - r * 0.42, r * 0.22, 1); }),
+    arbre: ({ f, l, o }) => { f('M40 99 Q46 70 40 52 L24 38 L30 34 L46 46 L48 28 L54 28 L54 46 L72 32 L77 37 L60 54 Q56 74 64 99Z', 0.46); [[24, 28, 17], [50, 16, 19], [76, 28, 17], [14, 46, 11], [86, 46, 11]].forEach(([x, y, r]) => o(x, y, r, 0.66)); [[20, 22, 6], [46, 10, 7], [74, 22, 6], [60, 24, 5]].forEach(([x, y, r]) => o(x, y, r, 1)); },
+    vis: ({ f, l }) => { f('M30 26 L72 34 L99 50 L72 66 L30 74Z', 0.52); l('M36 26 Q30 50 40 73 M50 29 Q44 50 54 70 M64 32 Q59 50 67 67 M78 38 Q74 50 80 62', 4, 1); f('M2 38 L30 34 L30 66 L2 62Z', 0.66); },
+    tonneau: ({ f, l, o }) => { f('M22 8 Q50 2 78 8 Q96 50 78 92 Q50 98 22 92 Q4 50 22 8Z', 0.5); l('M18 20 Q50 14 82 20 M12 40 Q50 34 88 40 M12 62 Q50 68 88 62 M18 80 Q50 86 82 80', 5, 0.95); l('M38 6 Q30 50 38 94 M62 6 Q70 50 62 94', 2.2, 0.75); },
+  };
+})();
+if (typeof module !== 'undefined') module.exports = EMBLEMES_SIGNES;
+
+;
+// Les emblemes des attaques (un poing, un loup, une lune...), prets pour les deux rendus : une image en gris (rouge : intensite, vert : halo, transparence : la forme), ou deja teintee.
+var EMBLEMES = (function (SOURCES) {
+  'use strict';
+
+  const PEINTRES = Object.assign({}, ...SOURCES), NOMS = Object.keys(PEINTRES);
+  const COTE = 128, MARGE = 14, ECHELLE = (COTE - 2 * MARGE) / 100; // la marge laisse de la place au halo
+  /** Ce qui se dresse, lame en haut, quand il ne vole pas : dessine couche, il regarde a droite. */
+  const COUCHES = new Set(['epee', 'katana', 'katanas', 'dague', 'massue', 'lance', 'trident', 'fleche', 'fleches', 'kukri', 'obus', 'balle', 'fusee', 'vis', 'seringue', 'pistolet']);
+
+  /** Les outils donnes aux peintres, sur un contexte deja mis a l'echelle 0 a 100. */
+  function outils(c) {
+    const gris = (ton) => { const v = Math.round(Math.max(0, Math.min(1, ton)) * 255); return `rgb(${v},${v},${v})`; };
+    const f = (d, ton) => { c.fillStyle = gris(ton); c.fill(new Path2D(d)); }, l = (d, large, ton) => { c.strokeStyle = gris(ton); c.lineWidth = large; c.stroke(new Path2D(d)); };
+    const o = (x, y, r, ton, ry = r) => { c.fillStyle = gris(ton); c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, 7); c.fill(); };
+    const v = (d) => { c.globalCompositeOperation = 'destination-out'; c.fill(new Path2D(d)); c.globalCompositeOperation = 'source-over'; };
+    const t = (n, fn, de = 0) => { for (let i = 0; i < n; i++) { c.save(); c.translate(50, 50); c.rotate(de + i / n * Math.PI * 2); c.translate(-50, -50); fn(i); c.restore(); } };
+    const m = (fn) => { fn(); c.save(); c.translate(100, 0); c.scale(-1, 1); fn(); c.restore(); };
+    return { f, l, o, v, t, m };
+  }
+
+  const toile = (cote) => { const e = document.createElement('canvas'); e.width = e.height = cote; return e; };
+  const images = new Map(), teintes = new Map();
+
+  /** L'image en gris d'un embleme, peinte a la premiere demande. Le bord prend la lumiere, le haut est plus clair que le bas. */
+  function grise(nom) {
+    if (images.has(nom)) return images.get(nom);
+    const e = toile(COTE), c = e.getContext('2d', { willReadFrequently: true }); c.lineCap = c.lineJoin = 'round'; c.setTransform(ECHELLE, 0, 0, ECHELLE, MARGE, MARGE); PEINTRES[nom](outils(c)); c.setTransform(1, 0, 0, 1, 0, 0);
+    const flou = [32, 12].map((n) => { const p = toile(n), q = p.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(e, 0, 0, n, n); const g = toile(COTE), h = g.getContext('2d', { willReadFrequently: true }); h.imageSmoothingQuality = 'high'; h.drawImage(p, 0, 0, COTE, COTE); return h.getImageData(0, 0, COTE, COTE).data; });
+    const d = c.getImageData(0, 0, COTE, COTE), s = d.data, plein = Uint8ClampedArray.from({ length: COTE * COTE }, (_, i) => s[i * 4 + 3]), en = (x, y) => (x < 0 || y < 0 || x >= COTE || y >= COTE ? 0 : plein[y * COTE + x]);
+    for (let y = 0; y < COTE; y++) for (let x = 0; x < COTE; x++) {
+      const i = (y * COTE + x) * 4, a = plein[y * COTE + x], dedans = Math.min(en(x - 2, y), en(x + 2, y), en(x, y - 2), en(x, y + 2)), haut = 255 - en(x - 1, y - 3), ton = a ? s[i] : 0, jour = 1.12 - 0.3 * y / COTE;
+      s[i] = a ? Math.min(255, ton * jour + (255 - dedans) * 0.34 + haut * 0.16) : 0; s[i + 1] = Math.min(255, flou[0][i + 3] * 0.6 + flou[1][i + 3] * 0.62); s[i + 2] = a; s[i + 3] = 255;
+    }
+    c.putImageData(d, 0, 0); images.set(nom, e); return e;
+  }
+
+  const lire = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  /** Le meme, teinte de c a c2, halo compris, pour le rendu classique. */
+  function teinter(nom, hex, hex2) {
+    const cle = `${nom}|${hex}|${hex2}`; if (teintes.has(cle)) return teintes.get(cle);
+    const e = toile(COTE), c = e.getContext('2d'), d = grise(nom).getContext('2d').getImageData(0, 0, COTE, COTE), s = d.data, a = lire(hex), b = lire(hex2);
+    for (let i = 0; i < s.length; i += 4) {
+      const ton = s[i] / 255, halo = s[i + 1] / 255, plein = s[i + 2] / 255, k = Math.max(0, Math.min(1, (ton - 0.5) / 0.42)), force = 0.45 + Math.min(1, ton * 1.5) * 0.62;
+      [0, 1, 2].forEach((n) => { s[i + n] = (a[n] + (b[n] - a[n]) * k) * (plein ? Math.min(1.1, force) : 1); }); s[i + 3] = 255 * Math.min(1, plein * 0.97 + (1 - plein) * halo * 0.62);
+    }
+    c.putImageData(d, 0, 0); teintes.set(cle, e); return e;
+  }
+
+  // --- le mouvement, commun aux deux rendus ------------------------------------------------------------
+  // pose(f) : ou se trouve l'embleme a l'instant f.p (0 a 1). x, y : ecart a son point, en rayons, y vers le haut ; t, ty : taille, et etirement en hauteur ; a : angle, dans le sens des aiguilles quand il regarde a droite ;
+  // alpha ; fonte : de 0 a 1, ce qui s'est deja defait ; vif : l'eclair blanc du debut ; z : devant (plus) ou derriere (moins).
+  const TOUR = Math.PI * 2, borne = (v) => Math.max(0, Math.min(1, v)), pente = (a, b, p) => { const q = borne((p - a) / (b - a)); return q * q * (3 - 2 * q); }, sort = (p) => 1 - (1 - borne(p)) ** 3;
+  /** Depasse un peu, puis se pose. */
+  const ressort = (p) => { const q = borne(p) - 1; return Math.max(0.05, 1 + 2.7 * q ** 3 + 1.7 * q ** 2); };
+  /** Hasard fixe de cet embleme, de -1 a 1. */
+  const sien = (f, k) => { const v = Math.sin((f.graine || 1) * 12.9898 + k * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+  const DEBOUT = -Math.PI / 2, CHUTE = 0.34, COUP = 0.32; // CHUTE, COUP : a quel moment de son geste il touche
+  const MOUVEMENTS = {
+    frappe: (p, f) => ({ t: p < 0.14 ? 1.8 - 5.7 * p : 1 + 0.16 * (p - 0.14), a: sien(f, 1) * 0.16, vif: 1 - p / 0.2, fonte: pente(0.45, 1, p), alpha: borne(p / 0.04) }),
+    surgit: (p) => { const ty = ressort(p / 0.28); return { y: ty * 0.94, ty, vif: 0.8 - p / 0.3, fonte: pente(0.58, 1, p) }; },
+    tombe: (p, f) => { const q = borne(p / CHUTE), pose = Math.max(0, p - CHUTE), ty = pose ? 1 - 0.3 * Math.exp(-pose * 16) * Math.cos(pose * 46) : 1.08; return { y: (1 - q * q) * 3.6 + ty * 0.92, x: (1 - q) * -0.8, ty, a: (1 - q) * sien(f, 2) * 0.5, vif: pose ? 0.9 - pose / 0.14 : 0, fonte: pente(0.58, 1, p), alpha: borne(p / 0.06) }; },
+    tourne: (p) => ({ t: ressort(p / 0.25) * (1 + 0.1 * p), a: 2.6 * sort(p) * Math.PI, vif: 0.7 - p / 0.3, fonte: pente(0.55, 1, p) }),
+    balance: (p) => { const q = p < COUP ? (p / COUP) ** 2 : 1, a = -1.7 + 2.5 * q + 0.3 * pente(COUP, 1, p); return { x: -0.9 + Math.sin(a) * 1.05, y: -0.3 + Math.cos(a) * 1.05, a, vif: p < COUP ? 0 : 0.8 - (p - COUP) / 0.16, fonte: pente(0.55, 1, p), alpha: borne(p / 0.08) }; },
+    flotte: (p, f) => ({ y: 0.5 + 0.9 * sort(p), x: Math.sin(p * 5 + sien(f, 3) * 3) * 0.14, t: ressort(p / 0.25), vif: 0.5 - p / 0.3, fonte: pente(0.62, 1, p) }),
+    gerbe: (p, f) => { const a = Math.PI * (0.5 + sien(f, 4) * 0.46), v = (0.55 + 0.45 * Math.abs(sien(f, 5))) * f.h / f.r, d = sort(p * 1.1); return { x: Math.cos(a) * v * d, y: Math.sin(a) * v * d - v * 0.95 * p * p, a: sien(f, 6) * p * 9, t: 0.6 + 0.5 * ressort(p / 0.2) - 0.35 * p, vif: 0.5 - p / 0.3, fonte: pente(0.68, 1, p) }; },
+    ronde: (p, f) => { const a = TOUR * ((f.rang || 0) / (f.nombre || 1) + 0.95 * sort(p)), R = f.h / f.r * (0.75 + 0.35 * sort(p / 0.5)); return { x: Math.cos(a) * R, y: Math.sin(a) * -0.3 * R + 0.2, z: Math.sin(a), t: ressort(p / 0.2) * (1 + 0.16 * Math.sin(a)), vif: 0.5 - p / 0.3, fonte: pente(0.66, 1, p) }; },
+    marque: (p) => ({ t: ressort(p / 0.22), a: 0.7 * p, vif: 0.8 - p / 0.2, fonte: pente(0.6, 1, p), alpha: 0.92 }),
+    // derriere le lanceur : pale, pour ne cacher personne ; pendant l'elan, il respire sans s'effacer
+    dresse: (p, f) => (f.boucle ? { y: 1, t: 1 + 0.015 * Math.sin(p * TOUR), alpha: 0.56 + 0.08 * Math.sin(p * TOUR) } : { y: 1 + 0.16 * sort(p), t: 0.98 + 0.12 * p, alpha: 0.62, vif: 0.25 - p, fonte: pente(0.5, 1, p) }),
+    file: (p, f) => ({ part: borne(p / 0.8) ** 1.5, t: (0.6 + 0.4 * borne(p / 0.3)) * (p > 0.8 ? 1 + (p - 0.8) * 1.5 : 1), a: f.echo ? 0 : Math.sin(p * 9) * 0.05, fonte: pente(0.8, 1, p), alpha: borne(p / 0.08) * (1 - 0.34 * (f.echo || 0)) }),
+    traverse: (p, f) => ({ part: p, t: 0.7 + 0.42 * sort(p / 0.5), vif: 0.5 - p / 0.25, fonte: pente(0.72, 1, p), alpha: borne(p / 0.06) * (1 - 0.34 * (f.echo || 0)) }),
+    revient: (p) => ({ part: sort(p), y: Math.sin(p * Math.PI) * 1.4, t: 1 - 0.5 * p, vif: 0.5 - p / 0.3, fonte: pente(0.82, 1, p) }),
+  };
+  const DU_SOL = new Set(['surgit', 'tombe', 'dresse', 'marque']), EN_ROUTE = new Set(['file', 'traverse', 'revient']);
+  function pose(f) {
+    const { x = 0, y = 0, z = 0, t = 1, ty = 1, a = 0, alpha = 1, fonte = 0, vif = 0, part = 0 } = MOUVEMENTS[f.mouv](f.p, f);
+    const droit = !COUCHES.has(f.embleme) || EN_ROUTE.has(f.mouv) || f.mouv === 'marque' ? 0 : f.mouv === 'tombe' ? -DEBOUT : DEBOUT;
+    return { x, y, z, t, ty: droit ? 1 : ty, a: a + droit, alpha: borne(alpha), fonte, vif: borne(vif), part };
+  }
+
+  // --- les peindre d'avance, un par image, pour qu'aucune attaque n'attende ---------------------------
+  const PLEIN = 260; let file = [];
+  /** liste : [[nom, c, c2], ...] ; enGris : pour le rendu HD, qui les teinte lui-meme. */
+  function amorcer(liste, enGris) { if (teintes.size > PLEIN) teintes.clear(); file = liste.map(([nom, c, c2]) => () => (enGris ? grise(nom) : teinter(nom, c, c2))); }
+  const avancer = () => { const suivant = file.shift(); if (suivant) suivant(); };
+
+  return { NOMS, PEINTRES, COUCHES, COTE, MARGE, DU_SOL, EN_ROUTE, CHUTE, COUP, MOUVEMENTS, outils, grise, teinter, pose, amorcer, avancer };
+})([typeof EMBLEMES_CORPS !== 'undefined' ? EMBLEMES_CORPS : require('./emblemes_corps.js'), typeof EMBLEMES_CHOSES !== 'undefined' ? EMBLEMES_CHOSES : require('./emblemes_choses.js'), typeof EMBLEMES_SIGNES !== 'undefined' ? EMBLEMES_SIGNES : require('./emblemes_signes.js')]);
+if (typeof module !== 'undefined') module.exports = EMBLEMES;
+
+;
+// Ce que chaque attaque a de propre a son auteur : ses figures, leurs gestes, ses couleurs. Une ligne par personnage : sa teinte, puis chaque attaque.
+// Une phrase = un embleme (emblemes.js) ou une forme, un geste, un nombre, une teinte apres « / » (palettes dans signatures.js) :
+// Les attaques d'un meme personnage sont separees par des points-virgules.
+//   >  file vers la cible     >> traverse la ligne     !  eclate sur la cible     !! sur chaque case    ^  sort du sol    ^^ sur chaque case
+//   |  tombe sur la cible     || sur chaque case       @  tourne sur la cible     @@ autour du lanceur  %  coup d'arme balance sur la cible
+//   #  marque sous la cible   ## sous le lanceur       =  se dresse derriere lui  <  revient vers lui   +  sur chacun des siens
+//   *  gerbe depuis la cible  ** depuis le lanceur     ~  ronde autour de lui     ~~ autour de la cible
+var SIGNATURES_ALLIES = `
+marine_recrue acier;1 pistolet! astre*3/blanc;2 bouclier+ drapeau=/azur;apogee balle||2/or cible#/azur
+marine_sabreur azur;1 katana> croix!/blanc;2 katana>>2 mouette>/blanc;apogee croises! ancre#/acier
+pirate_recrue or;1 poing! chope*3;2 chope> os!/blanc;apogee chope!! tonneau|/cuivre piece*9
+pirate_tireur cuivre;1 balle> cible!/rubis;2 balle||3 explosion!!/feu;apogee balle>3 cible#/rubis crane!/os
+hache acier;1 hache@@;2 hache% rocher*4/terre;apogee hache>> hache||2 deferle!/eau
+arbalete sang;1 fleche>;2 fleche>/venin crane!/venin goutte*4/venin;apogee fleche>4 cible#/rubis crane^/noir
+revolutionnaire terre;1 poing>>/braise rocher^^;2 poing!/braise volcan^/braise fissure#/feu;moine poing=/or poing>/or sceau#/or
+revo_tireur noir;1 corbeaux>3;2 corbeaux>> plumes^^;apogee corbeaux= corbeaux||2 plumes~6
+luffy or;1 poing>>6;2 main>2 explosion!/blanc;ballon bulle@@/peche balle<;gear2 poing>>9/rose nuage**4/blanc;gear3 gant|/peche os=/blanc fissure#/terre;retour poing>/feu flamme!/feu explosion!/braise;dieux elephant|3/sang poing||3/sang;gear4 singe=/sang gant!/sang explosion!/or;dressrosa singe=/noir gant>/sang couronne!/or fissure#/sang;python cobra>>2/sang poing!/noir;compagnons balle>>/sang tourbillon!/sang poing!/noir;promesse cobra>>/noir cobra!/sang couronne=/or;onigashima poing>/braise phenix!/feu zig*8/sang;eveil soleil=/aube gant@@/blanc nuage##/blanc;tambour soleil=/aube zig||3/jaune nuage!!/blanc;empereur gant|/noir soleil=/aube zig~8/sang fissure#/or;elbaf soleil=/aube poing>>12/blanc astre*10/aube
+zoro jade;1 katanas@@ tourbillon^;2 katanas= cisaille!! katana>>3;loups loup@@ katanas~3;lion lion>/or katana!/blanc;ashura oni=/nuit katanas~9/nuit cisaille!!/nuit;disciple torii^ katana>>2/blanc;retour katanas!/braise oni=/braise flamme*8/braise;onigashima dragonlong@@/noir katanas@@/nuit;sommet soleil=/braise katanas>>/noir enso!/blanc;elbaf dragon=/feu dragonlong||/feu flamme^^/feu
+nami foudre;1 nuage| zig!!/jaune;2 nuage+/blanc papillon+/peche;tempo helice>> tourbillon!/vent;retour nuage=/blanc zig||2/jaune coeur*4/rose;elbaf requin>>/azur zig!!/jaune deferle##/eau
+prince feu;1 mouton@/blanc pied!3;2 pied%/feu poele!/feu;retour pied!5/braise couverts!/acier;vinsmoke flamme=/braise pied>/braise crane!/feu;porteur poele|/feu flamme^^/azur couverts*6/blanc;elbaf taureau=/azur pied!6/azur flamme!/givre;ifrit taureau>/azur pied>/givre flamme*8/azur
+bellamy rose;1 pied>/blanc tourbillon!;2 poing! vis@;apogee loup= vis@ poing>/peche fissure#
+smoker blanc;1 cobra>>;2 nuage!! main!!;capitaine trident%/acier nuage#;chasseur poing>2 nuage=;g5 ronce@@ ronce^^
+crocodile sable;1 tourbillon@ crane!/os;2 griffe>> cactus^^/jade scorpion!/or;prison tourbillon# main^/os;halloween griffe>>2/or;pardon main=/or fissure##/terre crane^^/os;utopie crochet%/or crocodile=/or tourbillon! sablier^/sable
+sabo azur;1 griffe@@ fissure##/terre;2 dragon>>/feu griffe!!/braise;lucy griffe!/braise;mera poing>>/feu flamme^^/feu;poings dragon=/braise griffe!3/feu;coeur aigle=/feu phenix|/feu flamme!!/azur
+ace feu;1 poing>> flamme*10;2 soleil= flamme!!;feu flamme>>3;fils papillon||3/jaune explosion!!;soi croix>> croix!/braise;marineford flamme= phenix>;soleil soleil## flamme@@/braise
+law cyan;1 room@ room##;2 dague!/vert coeur!/vert;soi seringue>/acier;corsaire main!/jaune zig*6/jaune;wano epee>>/azur room=;coeur epee>/rubis coeur!/rubis room@
+marco azur;1 griffe>/or phenix!;2 phenix+ plumes*6;phenix phenix>;wano ailes= plumes+ flamme+/givre
+katakuri rubis;1 donut>> trident!/acier;2 donut= poing|4/noir;soi donut||2 trident||2/noir;serieux vis>/noir donut! oeil=;homme donut>>3/rose
+ivankov magenta;1 seringue+ levres+/rubis;2 coeur+ seringue@/menthe;newkama couronne+/or papillon+ coeur+/rose;reine oeil= levres>>/rubis explosion!;jardin papillon+2 rose##/rubis couronne=/or
+kuma blanc;1 patte>>3;2 ours=/rose patte## patte!!/rose;tyran patte>>7/rose explosion!;corsaire patte@ patte##/rose;enfer bulle@@/sang crane!/sang patte!/sang
+dragon vent;1 tourbillon>> plumes!!;2 nuage||/noir tourbillon^/vent;soi nuage=/noir zig||2/foudre dragonlong@@;apogee dragon=/jade dragonlong>>/jade tourbillon!
+mihawk jade;1 croix! plume@/noir;2 oeil=/or epee>> croix##/noir;soi epee%/noir;faucon aigle=/noir aigle>> cisaille!/noir;utopie epee|/noir croix=/vent croises!
+shanks pourpre;1 couronne=/or zig~8/noir fissure##;2 enso!/blanc epee>/blanc crane#/noir;jeune epee>/acier enso!;sauveur oeil=/rubis deferle##/eau rubans@@;soi griffe>> aigle!/or;chef oeil=/noir oeil!!/rubis;empereur aigle=/or epee>> zig*8/noir;elbaf aigle=/rubis enso!/rubis zig~6/noir epee|/or
+rayleigh argent;1 gant!/noir epee%;2 oeil+ enso##;second epee>>2;coating bulle~5/rose bulle!/rose epee!;soi lion=/or zig~7/noir fissure##/noir;duo croises= zig||2/noir enso!/or
+garp acier;1 boulet> loup!/blanc;2 poing=/nuit poing!/noir astre*10/jaune;soi boulet||4/noir;heros poing@@/nuit astre~10/jaune fissure##/nuit
+sengoku or;1 bouddha= main+;2 bouddha= main@@ soleil##;amiral bouclier+/blanc mouton+/blanc;bouddha bouddha= main| lotus#
+akainu lave;1 poing>> volcan!/noir;2 meteore||4 volcan=;amiral loup>> loup! crane#/noir;justice croc! poing>/noir volcan^;magma volcan!! goutte*9 meteore||2/braise
+barbe_blanche blanc;1 fissure>> bulle!;2 fissure@@ deferle=/eau rocher^^/terre;choc bulle=/givre fissure##2 bulle!!/blanc;avant faux>> lune!/jaune;soi fissure|| bulle|/givre fissure##/eau;grand faux%/jaune fissure! lune=/jaune;fin bulle@@/givre fissure!!/sang baleine=/eau
+big_mom magenta;1 fantome<4/blanc levres!/rubis;2 epee>>/or gateau=/peche fissure!/rose;godvalley levres= note~8/noir couronne##/or;soi soleil=/feu meteore||2/feu couronne!/or;olin nuage=/noir zig>>3/jaune fantome!!/rose
+roger or;1 couronne+/rubis drapeau=/noir;2 epee= croises!/rubis zig*8/noir;partenaire epee+ enso+/rubis;choc croises= bulle!!/givre zig~8/noir;capitaine soleil>>/feu epee>>/rubis;soi epee| fissure!/sang croises=/acier;reves couronne=/rubis zig||3/noir deferle##/eau
+kaido nuit;1 massue% zig*6/foudre;2 dragon=/azur dragon>>/feu;soi massue@/noir massue!/nuit zig~6;kanabo massue||4/noir rocher!!/terre;chef dragonlong>/feu massue!/feu oni=;dragon dragonlong@@/feu dragon=/braise flamme~10/feu
+loki indigo;1 cristal! runes#/givre;2 runes## zig~8/foudre marteau=;soi fleche||3/foudre runes= zig!!;apogee marteau|/givre cristal^/givre runes#;nidhogg dragonlong>>/venin dragon=/noir zig!!/venin
+usopp vert;1 balle> goutte!/blanc;2 loup^/jade loup!!;sogeking aigle=/jaune phenix>/feu cible!/or;heracles plante^ plante!/rubis;retour explosion!!/magenta astre*8/jaune tournesol||/or;elbaf crane>/feu champignon!/braise fleche>/vert
+chopper rose;1 medecin+;2 potion+/menthe feuille+/vert;heavy cerf= medecin+/menthe;arm seringue@/acier medecin+/blanc;horn cerf+/cuivre feuille+/menthe;bandages bonbon+/azur sakura+;retour plante=/vert potion+ feuille+2/vert;horn2 sakura= medecin+2/blanc sakura+
+robin lilas;1 bouquet! main@;2 bouquet= main|2;sunday bouquet^ noeud!/encre;soi main>>5 bouquet##;mains rose^^/magenta main^^;siecle pied| ailes= bouquet#;demonio oni=/encre ailes=/magenta main!6 croix!
+franky cyan;1 flamme>> poing>/acier;2 astre=/azur robot= astre>>/azur;soi canon= tourbillon>>/vent;retour robot=/azur gant!5/acier engrenage*8
+brook givre;1 katana!/blanc flocon#;2 clef+/lilas note||3/lilas;gentleman katana>/argent note*5/lilas enso!;retour crane=/os flocon!!/blanc katana>>;elbaf fantome=/menthe katana>/menthe note>3/menthe
+jinbe eau;1 main!/abysse goutte*7;2 requin= poing!/abysse deferle#;chevalier deferle||2 requin!! poisson*6/givre
+vivi azur;1 plumes>> aigle>/blanc;2 couronne+/or plumes+/blanc;princesse plumes>>3/or aigle=/or
+alvida rose;1 massue%/acier coeur!;2 massue@@/acier;lisse coeur> bulle@/peche coeur*7
+coby rose;1 pied>/azur;2 poing! astre*5/jaune;mousse plume>>/terre savon^^/blanc;recrue vitesse! pied>/rose;officier lune>>/azur;heros poing=/or poing>/or ancre!/azur astre*9
+helmeppo jaune;1 kukri!2/acier;2 kukri>/argent goutte*4/eau;sergent kukri>>2/acier croix!! ancre=/azur
+gaimon menthe;1 pistolet!/cuivre tonneau#/cuivre;2 cerf>/terre renard!!/peche;apogee arbre= sanglier||/terre tournesol!!/or
+django lilas;1 oeil! disque@;2 disque>>3/acier;apogee disque= oeil!!/magenta horloge##
+kuro ombre;1 griffe> chat!/or;2 griffe@@/argent chat#;plans chat=/noir griffe!!3/argent oeil~6/jaune
+zeff or;1 pied>/rubis couverts!/argent;2 gateau+/peche couverts+/argent;apogee poele=/acier gateau+/rubis chope+/or
+gin sang;1 boulet@@/acier;2 boulet!/acier crane!/noir;demon oni= boulet~6/acier crane#/noir
+pearl or;1 flamme||2/feu coquille!/blanc;2 coquille+/blanc bouclier+;apogee flamme@@/feu coquille=/blanc bulle~8/blanc
+krieg cuivre;1 lance!/acier explosion!/feu;2 crane!!/poison nuage!!/poison;apogee lance=/or lance!/feu champignon!/feu
+kuroobi abysse;1 poing! coquille#/eau;2 faux>>/givre poisson>>/eau;apogee poing=/noir poing>/eau poisson*7/givre
+hatchan peche;1 croises@@/acier tentacules^;2 tentacules^^/encre nuage!!/encre;six poulpe= katana~6/acier croises!!/acier
+arlong azur;1 requin> vis!;2 croc!;dents requin= croc!2/blanc vis@
+bellmere peche;1 balle>/cuivre tournesol*3/or;2 coeur+/rubis feuille+/vert;apogee balle>2/or arbre=/vert cible!/rubis
+genzo vert;1 helice+/peche bouclier+;2 epee%/acier helice!;apogee epee>>/argent helice=/rubis croix!!
+momoo blanc;1 taureau>/peche goutte*5/eau;2 deferle>>/eau taureau!/azur
+seigneur_cote abysse;1 croc! deferle^/eau;2 deferle>> cobra!/vert
+buggy rubis;1 dague||3/acier main!!;2 bombe! explosion!/magenta;clown roue> astre*6/jaune;prisonnier main>/blanc dague!3/acier;capitaine canon=/or bombe||2 astre!!/azur;corsaire canon= boulet>>4/cuivre explosion!!/jaune
+tashigi azur;1 katana%;2 katana>/argent goutte!/eau;apogee katana>>2/noir enso!/azur petales!!/blanc
+hina magenta;1 chaine> cage!/noir;2 cage!!/noir;apogee cage##/noir chaine@@/acier cage^^/noir
+mr1 acier;1 dague>2 zig!/jaune;2 vis@@ faux@@;prison croises> cisaille! dague~6
+mr2 magenta;1 pied>>3/peche cygne!/blanc;2 miroir+/blanc main+;apogee cygne=/blanc cygne>>2/blanc pied!4
+mr3 blanc;1 bougie+ porte+;2 bougie^^/peche gateau!;apogee bougie=/azur poing>/peche bougie!!
+mr5 feu;1 balle>/noir explosion!;2 bombe||2/noir champignon!!;apogee bombe=/noir champignon@@ explosion~6
+miss_valentine jaune;1 parapluie> plumes*4/blanc;2 poids| fissure#/terre;apogee parapluie=/rose poids|/acier explosion!/terre
+pell sable;1 aigle> griffe!;2 balle>>5/or aigle!/or;apogee aigle=/or bombe>/noir champignon!/feu
+koza sable;1 epee> tourbillon#;2 drapeau+/cuivre poing+;apogee drapeau=/sang epee>3/argent cheval>
+laboon indigo;1 baleine= note~6/azur;2 baleine! deferle#/eau
+calmar sang;1 goutte>>3/encre nuage!/encre;2 tentacules@ poulpe!
+chat_mer eau;1 griffe!/blanc poisson*3/argent;2 chat+/blanc deferle+
+`;
+if (typeof module !== 'undefined') module.exports = SIGNATURES_ALLIES;
+
+;
+var SIGNATURES_MONDE = `
+wapol lilas;1 croc! os*4/blanc;2 canon>> levres!/rubis;apogee chateau=/acier canon||3/acier croc!!
+kureha lilas;1 ciseaux@/acier medecin+/menthe;2 seringue+/acier pied*4/rubis;apogee medecin=/menthe seringue+2/acier coeur+/rubis
+hiriluk rose;1 potion+/poison medecin+;2 sakura!! petales||;apogee arbre= petales+2 sakura~6
+eneru foudre;1 zig>> disque##/or;2 disque=/or nuage||/noir zig||3;foudre phenix=/jaune aigle>> zig!!/jaune;kami zig=/azur bouddha=/foudre zig!!2/jaune atome##
+wyper braise;1 flamme>> coquille#/azur;2 coquille!/azur explosion!/blanc;apogee canon=/azur phenix>> explosion!!/feu
+calgara cuivre;1 lance~5/feu aigle@@;2 lance>/feu cloche!/or;apogee cloche=/or lance>3/feu plumes*8
+nola azur;1 cobra! croc@/blanc;2 cobra@@ enso##/jade
+foxy jaune;1 bulle>>3/magenta horloge!/magenta;2 gant!4/rubis renard!;apogee renard= katana>>/magenta horloge!!/rose
+iceburg indigo;1 marteau+/cuivre bouclier+/acier;2 balle>2/argent engrenage!/cuivre;apogee marteau=/acier marteau% engrenage*8/cuivre
+paulie or;1 noeud>/sable noeud!/sable;2 dague>>4/acier noeud##/sable;contremaitre noeud= chaine>>/sable noeud!!2/or
+lulu cuivre;1 pistolet!2/acier balle>3;2 poing! rocher|/acier;apogee pistolet=/acier balle||4 tonneau!!/terre
+lucci or;1 lune>>/azur leopard!;2 leopard=/noir poing!2/noir bulle!/blanc;cp9 griffe>>3/rubis leopard@@/noir;justice leopard=/rubis griffe!!/noir corbeaux*5/blanc;leopard leopard@/jaune vis!/noir poing!3/jaune;eveil leopard=/noir nuage~7/noir griffe||3/rubis
+kaku jaune;1 girafe> poing!/cuivre;2 girafe= lune>>/vent croix##/azur;cp9 lune~6/azur tourbillon@@/vent;girafe girafe>/cuivre fleche>/or explosion!/blanc;eveil girafe=/noir helice||2/jaune nuage~7/noir
+kalifa rose;1 mouton!!/blanc savon||;2 main! savon*6/blanc;apogee mouton=/blanc savon@@ miroir!!/peche
+blueno jade;1 porte# porte@;2 bouclier>/acier porte!;apogee porte= taureau!/noir porte>/argent
+spandam lilas;1 epee>/blanc elephant!;2 cloche+/or cible+/rubis;apogee elephant= elephant>/blanc fissure#/terre
+moria ombre;1 chauvesouris*5/noir crane@/lilas;2 oni=/noir ciseaux!/acier;ombre chauvesouris||3/noir;florian fantome=/noir lance>>2/noir tombe^^/lilas
+perona rose;1 fantome>>;2 fantome!! coeur#/noir;fantome ours=/magenta fantome||3 explosion!!/rubis
+hogback lilas;1 ciseaux+/argent poupee+/vert;2 tombe^/acier poupee>/vert;apogee poupee=/vert seringue+/menthe medecin+
+absalom sable;1 balle>2/argent chat!;2 lion! croc!/blanc;cimetiere lion=/noir obus>>2/argent tombe!!/acier
+ryuma azur;1 note>/givre katana!/blanc;2 torii=/noir katana>> flamme!!;general dragon=/noir flamme>> croises!!/givre
+oars braise;1 poing>/peche singe!;2 singe| fissure#/terre;demon oni=/rubis vis>/peche fissure!/terre
+kid acier;1 aimant! engrenage*5;2 pistolet~5 balle>>6/cuivre;capitaine aimant>>/rubis explosion!/rubis;dragon taureau=/rubis taureau> engrenage*9;aimant aimant=/rubis main|/acier engrenage||2;demon aimant##/rubis epee~7 robot!!/rubis;damned canon=/rubis zig>>3/jaune zig*7/foudre
+killer sang;1 faux> croix!/argent;2 faux~5/argent vis@@;apogee oni=/argent faux||2 cisaille!!/rubis
+hawkins sable;1 corbeaux!!/noir poupee|;2 cartes>> poupee!;magicien poupee+2 cartes+/lilas;headliner poupee=/noir chateau|/lilas cartes||2/rubis
+apoo jaune;1 clef! cymbale@/or;2 note||3/magenta disque#;mer disque=/magenta note||4 cymbale!!/or
+drake cuivre;1 hache%/acier croix!/argent;2 dino!/vert croc!/blanc;rouge dino=/vert croix>>/acier griffe!/vert
+bonney rose;1 horloge! bulle@;2 sablier@/peche horloge*4;apogee soleil=/aube poing!/blanc chapeau*6/or horloge##
+bege cuivre;1 boulet||/noir canon^/acier;2 chateau+ bouclier+/acier;gang chateau= canon~5/acier bombe||3/noir
+bepo peche;1 ours! pied!2/blanc;2 ours> zig*5/jaune;apogee lune=/jaune ours@/jaune zig*9/jaune
+magellan venin;1 hydre>>;2 araignee## nuage@@/poison crane^^;apogee oni=/rubis hydre=/rubis crane||2/rubis
+hannyabal or;1 trident>>/feu flamme!!/feu;2 couronne+ papillon+/peche;apogee trident=/feu faux>>/feu oni!/braise
+domino peche;1 fouet> cible!/rubis;2 cible+/cyan oeil+/argent;apogee cage##/acier chaine~6/acier fouet!!
+sadie rubis;1 fouet>> coeur*4;2 taureau>/terre fouet!/noir;apogee coeur=/magenta fouet||3 taureau!!/noir
+inazuma peche;1 ciseaux>> porte!/blanc;2 ciseaux!2/acier;apogee ciseaux=/acier page>>4/blanc fissure!!/terre
+aokiji givre;1 flocon## cristal^^;2 aigle>>/cyan cristal^^;soi trident>/givre cristal!;glace flocon@@ cristal^^/cyan flocon~8/blanc;errant gant!/cyan cristal^/blanc
+kizaru jaune;1 miroir@ miroir#/blanc;2 astre||/or diamant||4/blanc;amiral epee>> zig!!/blanc;justice pied>2 miroir=/blanc explosion!;mission oeil!/blanc fleche>/blanc cible#
+fujitora nuit;1 rocher||/ombre enso##;2 meteore||3/feu enso##;issho tigre=/noir enso@@ rocher~6/terre
+sentomaru cuivre;1 hache%/acier main!/blanc;2 bouclier+/noir hache+/acier;apogee bouddha=/cuivre main>/noir explosion!/blanc
+zephyr indigo;1 gant>>/acier explosion!/feu;2 gant! tourbillon@/acier;neo canon=/acier gant>/noir champignon!/feu;bras gant=/noir poing>3/noir ancre|/acier
+ain indigo;1 main! horloge@;2 dague>2/argent horloge!/rose;neo horloge= horloge## dague~6/argent
+doll magenta;1 pied>/noir fouet!;2 poing!/noir coquille*5/or;apogee clef= canon>/noir note!!3
+saul peche;1 pied@@ fissure##/terre;2 poing|/cuivre chope*4/or;apogee poing=/cuivre livre^/peche poing|
+olvia blanc;1 pistolet!/argent page*4;2 livre+/peche page+;apogee livre= livre!/indigo arbre^/feu
+jozu cyan;1 diamant>;2 cristal| diamant*5/blanc;diamant diamant= diamant!! brisure!
+vista rubis;1 rose@@;2 rose= petales>>3 croises!!/argent;fleurs rose##/magenta tourbillon@@/rose katanas~6/argent
+izo magenta;1 pistolet>>2/argent sakura!!;2 balle>2/or lotus!;apogee lotus= balle>>5/or sakura^^
+thatch or;1 couverts~4/argent;2 cloche+ gateau+/peche;apogee poele=/acier couverts~7/argent flamme##/feu
+rakuyo cuivre;1 boulet>> croc!!/blanc;2 boulet~4/acier chaine@@/acier;apogee croc=/acier boulet> croc!2
+curiel feu;1 obus||/acier;2 balle>>4 champignon!!;apogee canon=/acier obus||4 fusee>/rubis
+squard cuivre;1 araignee>/noir;2 epee!/argent goutte*5/eau;apogee araignee=/sang toile||/sang toile##/blanc
+whitey_bay givre;1 ancre>>/acier cristal^^;2 coeur+/rose drapeau+/azur;apogee ancre=/azur ancre>>/blanc flocon!!2
+oars_jr braise;1 cornu>/terre explosion!/terre;2 oni=/braise poing^/cuivre fissure##/terre;apogee rocher|/terre chapeau|/sable fissure@@/terre
+teach ombre;1 tourbillon!! main<;2 fissure!/blanc tourbillon##;soi tourbillon@ main=/noir;capitaine tourbillon>> explosion!/noir;corsaire crane=/noir tentacules^^/noir tourbillon@@;tempete fissure@@/blanc tourbillon= bulle!!/blanc;empereur fissure||2/blanc deferle=/abysse crane!!
+burgess indigo;1 gant> astre!/or;2 rocher|2/terre;apogee couronne=/or gant!2/vent tourbillon@/vent
+shiryu acier;1 katana! goutte*7/sang;2 katana>2/ombre goutte||/abysse;apogee oeil=/sang cisaille! katanas!/sang
+lafitte blanc;1 oeil!/magenta disque#/lilas;2 ailes@ plumes*6;apogee ailes= plumes@@ oeil!!/magenta
+van_augur indigo;1 cible#/jaune balle>/or plumes*5/noir;2 porte@/nuit cible#;apogee oeil=/or balle>/jaune cible@/rubis
+doc_q vert;1 pomme||/rubis explosion!!/feu;2 pomme+/rubis potion+;apogee faux=/noir pomme+/or medecin+/menthe
+hancock rose;1 fleches!!/magenta coeur||2;2 coeur>> levres!/rubis;soi levres> coeur*3/blanc;serpent cobra=/magenta pied!/magenta coeur*9
+marguerite jaune;1 fleche>/noir tournesol!;2 cobra>>/vert fleche>>/vert;apogee cobra=/vert fleches>> fleche!!/noir
+dadan cuivre;1 massue%/terre;2 chope+/or volcan+/braise;apogee volcan=/braise massue>/terre flamme!/feu
+hody abysse;1 goutte>>5/eau;2 requin!/blanc croc@/sang;apogee requin=/sang goutte||5/eau requin!!
+shirahoshi peche;1 baleine||/azur poisson*6;2 goutte+/azur coeur+;apogee baleine=/azur poisson+2 bulle~7/blanc
+fisher_tiger rubis;1 poing> rocher^/cuivre;2 soleil!/jaune main!;apogee soleil=/rubis poing!/abysse chaine*7/acier
+caribou terre;1 goutte!! nuage##;2 faux!/acier goutte*5;apogee tourbillon## crane!!/noir nuage@@
+caesar lilas;1 nuage!! savon||;2 flamme>/azur champignon!/azur;apogee crane= nuage||2 crane!!2/noir
+vergo noir;1 lance%/noir feuille*4/vert;2 vitesse! poing>;apogee arbre=/noir lance|/noir fissure#/rubis
+monet menthe;1 plumes>>2/blanc flocon!!;2 lapin!/blanc flocon||;apogee ailes=/blanc flocon@@ cristal~6/blanc
+doflamingo magenta;1 fouet>>/feu chaine!/feu;2 plume=/rose fleches||2/rose toile##/blanc;minion toile!/blanc poupee@/blanc;soi plumes>>2/rose cisaille!/blanc;famille cage##/blanc flamant=/rose cage@@/blanc;balles balle>5/blanc toile!/rubis;celeste oeil=/rubis poupee!/noir cisaille!/rubis
+trebol menthe;1 goutte>/vert meteore!/vert;2 goutte|| noeud!!;apogee volcan=/feu goutte>>3 champignon!/feu
+diamante or;1 cobra>>/argent epee>>;2 fleches|| cartes!!/peche;apogee drapeau=/rubis boulet||4/acier drapeau>>/rubis
+pica terre;1 main>>/terre rocher^^;2 rocher= rocher~6 poing!!;apogee rocher=/noir poing|/terre fissure#
+sugar cyan;1 main!/rose peluche|/peche;2 peluche||2/noir bonbon*6/rose;apogee peluche= peluche^^/rose bonbon~8
+baby5 rose;1 obus||/acier coeur*3;2 epee>>/noir faux%/acier;apogee dague~6/noir bombe!/noir fusee>>/acier
+buffalo jaune;1 helice>>;2 helice@ taureau>/cuivre;apogee taureau=/cuivre helice||3 tourbillon!!/vent
+senor_pink rose;1 poisson@/azur chat!;2 poisson# deferle@/eau;apogee chat= bulle|/blanc astre!/or
+lao_g sable;1 poing!3/argent;2 tombe^/acier os*5/blanc;apogee oni=/sable poing>/or sceau!/or
+machvise braise;1 poids>/acier;2 poids!/noir fissure#/terre;apogee poids=/noir poids| champignon@@/terre
+gladius lilas;1 bombe!!/noir explosion||;2 fleches!!/noir explosion!;famille bombe=/rubis rocher^^/noir champignon!!
+violet magenta;1 oeil>> goutte!/azur;2 eventail> rose!/rubis;apogee oeil= baleine||/azur goutte!!3/azur
+dellinger peche;1 talon>/rubis;2 talon!2/noir coeur*3/rose;apogee cornu=/rubis poisson>/abysse talon!/rubis
+corazon rose;1 bulle@@/blanc coeur+/rubis;2 coeur+2/rubis plumes+/noir;cora plumes=/noir bulle+/blanc flamme+/peche
+rebecca rose;1 epee@/argent plume#/peche;2 epee>/or sakura!;apogee couronne=/or epee~5/argent rose##
+kyros rubis;1 pied>/vent epee!/or;2 bouclier+/or poupee+/rubis;apogee lion=/or zig!/jaune epee>/or
+tesoro or;1 poing!/or piece*9;2 deferle!! piece||3;or bouddha=/or main||/or piece~10
+baccarat rubis;1 piece@/or cartes*4;2 roue>/or de>2/blanc;apogee de=/or cartes||3 piece*14/or
+chinjao argent;1 poing>>/or enso!/or;2 vis|/acier cristal^/givre;apogee vis=/or vis>/or fissure#/givre
+blue_gilly indigo;1 pied>>3;2 pied! tourbillon#/azur;apogee lune=/jaune pied>/jaune astre*6/jaune
+bartolomeo menthe;1 barriere>>;2 barriere+ bouclier+;apogee barriere= barriere! poing>/jaune
+cavendish jaune;1 aigle>>/azur rose!/rubis;2 cygne=/blanc cygne> rose*6/rubis;hakuba cheval=/blanc cisaille@@/noir petales~9/rubis
+hajrudin cuivre;1 trident>>/or runes!!/or;2 poing!/noir couronne!/or;apogee runes=/cuivre cornu> fissure#/terre
+wanda jaune;1 zig! loup!/or;2 katana>/azur loup!;apogee lune= loup>> zig!!3
+carrot jaune;1 lapin> zig*5;2 lapin! plumes*3/blanc;sulong lune=/blanc lapin>/blanc zig~8/azur
+pedro vert;1 leopard! zig*5/jaune;2 bombe>/cuivre explosion!/feu leopard=/vert;apogee soleil=/or bombe~6/noir champignon@@/feu
+smoothie or;1 goutte! faux!/blanc;2 chope= epee>> goutte!!2/peche;apogee potion=/cuivre goutte|/peche deferle!!/peche
+cracker cuivre;1 bretzel>> epee>>/or;2 poupee+/cuivre bouclier+ epee~4/or;apogee bretzel= croises||3/or bretzel~5
+brulee lilas;1 miroir@ fantome!/encre;2 miroir+ sceau+/encre;apogee miroir= miroir~6 brisure!!
+pudding choco;1 oeil!/magenta page>2/peche;2 gateau+/choco bonbon+/rose;apogee gateau=/peche coeur+/rose gateau+2/choco
+amande cyan;1 katana! sablier@;2 disque>>/lilas katana>>;apogee sablier= horloge!/lilas cisaille!/rubis
+pekoms or;1 tortue>;2 zig!/jaune lion!;apogee lune=/jaune lion>/rubis tortue@ zig*7/jaune
+tamago peche;1 oeuf> pied!/noir;2 oeuf##/jaune pied@@/noir;apogee oeuf=/or couronne=/or croises!!/argent
+judge or;1 lance>>/foudre zig!;2 robot+2/acier bouclier+;apogee robot=/or lance>>2/jaune zig!!2/azur
+reiju magenta;1 papillon> frelon!;2 levres+/rubis potion+/menthe;apogee papillon= papillon+2/rose levres~6/rubis
+ichiji rubis;1 astre> explosion!;2 astre!3 soleil!/feu;apogee astre= astre>4/feu soleil@/blanc
+niji indigo;1 pied>/foudre horloge!/foudre;2 poing>3 zig!;apogee zig=/azur epee>>/foudre zig!!2/indigo
+yonji vert;1 chaine>> gant!;2 noeud@/acier main!;apogee gant= engrenage@/acier gant|/vert
+koala peche;1 main!/abysse goutte>>/azur poisson*5/peche;2 pied@@ goutte##/azur;apogee ours=/peche poing!/azur bulle*8/blanc
+hack jade;1 poing!/eau coquille!;2 main>>2/eau;apogee coquille=/eau poing!2/abysse deferle@/eau
+belo_betty rubis;1 drapeau= poing+/feu;2 drapeau>;apogee drapeau= drapeau~6 coeur##/feu
+morley sable;1 rocher#/terre main^/terre;2 trident>> rocher!!/terre;apogee trident=/terre rocher@@/cuivre vis^^/terre
+ginny rose;1 balle>3/argent astre!;2 note+/peche cloche+/or;apogee note=/rubis note>>5 cible!!/rubis
+gaban or;1 hache>/acier croix!/rubis;2 hache= hache>>2/acier fissure!!/braise;soi hache~4/acier;ancien dragonlong>>/noir hache>>/noir hache!!/rubis;cle cle=/rubis hache|/noir zig*7/noir;duo croises=/rubis hache||/acier epee||/argent
+bullet indigo;1 poing!/noir bulle!/blanc;2 robot=/noir engrenage@@/acier gant!!/noir;colosse oni=/nuit robot=/indigo poing|/nuit
+shiki or;1 lion!! lune||/blanc;2 rocher||3/terre lion=;soi lion@@ rocher~6/terre;lion lune=/or lion>> faux!!/blanc
+xebec azur;1 zig~8/noir crane=/rubis fissure##/noir;2 oni!/noir main^^/noir crane!/azur;apogee faux=/azur faux|| crane!!/blanc;monde lune=/noir epee>>/rubis lune!!/noir;valley sceau=/rubis croises>/noir fissure!/rubis
+beckman acier;1 balle>/argent nuage*3/blanc;2 pistolet% enso#/argent;second pistolet@ explosion!/cuivre;officier loup=/noir balle>>3/noir;elbaf oeil=/acier cible!/noir balle>/rubis
+lucky_roux feu;1 oeuf>/cuivre tourbillon@;2 pistolet!/acier os*4/blanc;officier boulet>/cuivre os=/blanc explosion!/braise
+yasopp jaune;1 cible!/noir fleche>/acier;2 balle||5/or;elbaf oeil=/noir balle>/rubis crane!/noir
+hongo vert;1 medecin+/menthe chope+/or;2 chope+2/or;apogee potion= seringue+2/acier medecin~6/menthe
+gab_snake cuivre;1 lion>>/braise note!!/rubis;2 cobra>/vert croises!/argent;apogee lion=/braise katana~6/argent clef##/rubis
+bonk_monster cuivre;1 cymbale!!/or singe#;2 note+2/or singe+;apogee singe= cymbale||2/or clef~7/or
+uta rubis;1 note+ clef+/blanc;2 clef=/noir oni||/noir clef!!/rubis;apogee fantome=/rose bonbon||4/cyan note~9
+king braise;1 aigle>/noir flamme#;2 dragonlong>>/feu flamme@@/noir;alber ailes=/noir dragonlong||2/feu phenix!/noir
+queen jaune;1 chope>>/noir disque@/magenta;2 obus!!/acier crane||/poison;apogee girafe=/acier disque!/magenta girafe|/jaune
+jack cuivre;1 mammouth>;2 mammouth@@/noir fissure##/terre;apogee mammouth=/noir faux>2/or mammouth!/braise
+ulti indigo;1 cornu>/magenta coeur*5/rose;2 cornu!/acier astre*6/jaune;apogee cornu= cornu|/rubis fissure#/terre
+page_one jade;1 croc!/jade voile@;2 voile> deferle!/eau;apogee voile= dino>/jade griffe!!/argent
+black_maria magenta;1 araignee!!/rose toile||/blanc;2 toile>>/blanc chaine!!/noir;apogee araignee= roue||2/feu fantome!!/rose
+whos_who cuivre;1 chat>/terre griffe!/argent;2 croc>>/blanc;apogee tigre=/noir griffe>>4/rubis croc!/argent
+yamato cyan;1 massue%/cyan zig!/foudre;2 loup= cristal>> cristal^^/blanc;fils massue>>/blanc oni!!/cyan flocon@@;wano loup=/blanc massue>/foudre cristal!/cyan
+kinemon feu;1 katana>> renard!/braise;2 renard+ bouclier+/braise;apogee renard= dragonlong>>/braise katanas!!/argent
+stussy rubis;1 levres! papillon@/noir;2 chauvesouris> croc!/blanc;apogee chauvesouris=/noir chauvesouris~8 levres!!/rose
+vegapunk cyan;1 atome+ medecin+/blanc;2 robot= atome>>2 cible!!/rubis;annonce atome= atome+2/menthe horloge+/blanc
+saturn venin;1 oeil>> explosion!/rubis;2 araignee=/noir ronce||2/noir araignee!!;apogee taureau=/noir nuage>>/poison crane!!
+ju_peter lilas;1 tourbillon>>/sable croc!/blanc;2 croc=/noir cobra|/sable croc!/rose;apogee tourbillon@@/sable croc##/noir croc!!/blanc
+warcury vert;1 sanglier@@ note~6/rubis;2 sanglier= sanglier>/noir explosion!/terre;apogee sanglier>2/braise rocher@/terre fissure#/terre
+nusjuro givre;1 cheval> katana!/blanc;2 cheval=/os katana>>/cyan cristal!!;apogee cheval>>2/os flocon~7/cyan faux!!/blanc
+garling or;1 lune>/argent croises!/argent;2 sceau>> epee!!/argent;apogee lune=/or epee|/blanc croix!/rubis
+shamrock rubis;1 cerbere>;2 cerbere= loup>>3/braise;apogee cerbere!! epee||2/argent sceau##;elbaf lune=/rubis faux>/blanc cerbere!/noir;duo cerbere=/braise croises||2/argent lune!!/noir
+gunko blanc;1 fleche>>;2 fleche||3;elbaf fleches= fleche>3 noeud@;possedee heptagramme##/rubis oeil=/rubis fleches~7/noir
+killingham jaune;1 mouton||/lilas bulle!!/lilas;2 kirin>> nuage!!/magenta;apogee kirin= papillon~7/magenta porte!!/noir
+sommers venin;1 rose!!/braise ronce||/braise;2 ronce+ ronce## rose~4/braise;apogee dragonlong=/venin ronce^^/sang rose~7/sang
+imu rubis;1 heptagramme## oeil!!/noir;2 heptagramme=/noir main^^/noir fleches||2;apogee ailes=/noir heptagramme@@ oni!!/noir papillon~9/noir
+harald or;1 epee>>/cuivre couronne!/or;2 runes##/rubis couronne= zig~7/noir;apogee epee|/braise rocher^/rubis explosion!/or;roi cornu=/or epee||2 runes!!
+dorry indigo;1 epee>> baleine!/azur;2 bouclier+ runes+;apogee baleine=/azur epee>>2/argent fissure!!/azur
+broggy feu;1 hache>> baleine!/rubis;2 chope+/or coeur+/braise;apogee soleil=/braise hache>>2/feu soleil!!
+ripley jade;1 gant>/cuivre feuille!;2 feuille+ bouclier+/cuivre;apogee arbre= poing!/cuivre feuille*9
+indigo indigo;1 potion||2/magenta atome*3;2 potion+/azur bulle+/azur;apogee plante=/menthe potion~6/menthe feuille+/vert
+saga menthe;1 katana>>/rubis cobra!;2 lune! katana%/rubis;apogee cobra=/menthe cobra>>2 katanas!!/rubis
+adio argent;1 pied> plumes*3;2 tourbillon@ astre>2/azur;apogee ailes=/argent pied>4 astre!/blanc
+kraken sang;1 tentacules@@;2 tentacules^^ bulle!!/azur;nord poulpe= tourbillon||2/eau tentacules##
+morgan or;1 hache! ancre#/acier;2 drapeau+/azur hache+/acier;apogee hache=/acier hache|/argent ancre!/azur
+mohji lilas;1 lion>/sable;2 lion!!/sable note*4;apogee lion=/sable croc!/blanc os*9/blanc
+cabaji indigo;1 roue||2/argent;2 roue>/cuivre epee>/argent;apogee roue= epee>/rubis nuage~5/blanc
+devon magenta;1 lune>> renard!/or;2 renard@@/or flamme~9/magenta;apogee renard=/or lune>2/or petales!/rose
+shakuyaku rose;1 rose>>/rose petales*5;2 rose## coeur~6/rubis;apogee rose= petales||4 katana!!/argent
+crocus rubis;1 medecin+/menthe rose+;2 fleche>/acier chaine!/acier;apogee baleine=/indigo chope+/or medecin+2/menthe
+oden feu;1 balle>>2/noir poele!/noir;2 dragonlong=/or katanas>>/azur croises!!/noir;apogee soleil=/rubis croises>/noir sakura*6/peche
+john lilas;1 aimant> gant!/acier;2 aimant= piece||4/or couronne!!/or;apogee aimant@@/rubis aimant##/azur engrenage~9/acier;aimant cle~6/or diamant~5/cyan tourbillon@@
+joyboy aube;1 soleil## couronne=/or zig~6/noir;2 main=/blanc zig>>4/jaune nuage!!/blanc;apogee soleil=/aube disque!!/or gant||2/blanc astre~12/or
+dragonfeu braise;1 dragon>> flamme!!;2 ailes@@ tourbillon##/feu
+momonosuke rose;1 nuage+/peche dragonlong+;2 dragon!/rose croc!/blanc;apogee dragonlong=/rose dragon>>/feu flamme!!/rose
+`;
+if (typeof module !== 'undefined') module.exports = SIGNATURES_MONDE;
+
+;
+// Ce que chaque attaque a de propre a son auteur. signatures_allies.js et signatures_monde.js le disent en une ligne par personnage ; ici, on en fait des temps, au format de gestes.js.
+var SIGNATURES = (function (D, EMBLEMES, TEXTES) {
+  'use strict';
+
+  const ton = (c, c2) => ({ c, c2 });
+  const TONS = {
+    feu: ton('#ff6a24', '#ffe48a'), braise: ton('#d8321c', '#ffb347'), lave: ton('#ff4416', '#ffd257'), or: ton('#ffc23a', '#fff7cf'), jaune: ton('#ffe03a', '#fffbe0'), sable: ton('#d9a955', '#fff0bd'), cuivre: ton('#c9743a', '#ffd9a8'), terre: ton('#9a6a42', '#e8c99a'),
+    sang: ton('#b01f3a', '#ff8a9a'), pourpre: ton('#c02b45', '#ff9a8c'), rubis: ton('#ff2f55', '#ffd0d8'), rose: ton('#ff6fae', '#ffe3f0'), magenta: ton('#e23ad0', '#ffd4fa'), lilas: ton('#b48bff', '#f3e8ff'), nuit: ton('#6d4bd8', '#d9ccff'), encre: ton('#3a2a78', '#a78fff'),
+    indigo: ton('#3f55ff', '#cdd6ff'), azur: ton('#2f8fff', '#c9efff'), foudre: ton('#7db8ff', '#ffffff'), givre: ton('#7ec8ff', '#f0fbff'), cyan: ton('#25d0f0', '#dcfbff'), eau: ton('#35a0d8', '#d8f6ff'), abysse: ton('#1f5f9a', '#8fe0ff'), vent: ton('#8fe8c4', '#f2fffa'),
+    jade: ton('#2fbf83', '#d6ffe9'), menthe: ton('#6fe8b0', '#f0fff8'), vert: ton('#5ac04a', '#e2ffc0'), poison: ton('#9ad03a', '#f0ffb8'), venin: ton('#8a3fd0', '#e0a8ff'), acier: ton('#8fa8bc', '#ffffff'), argent: ton('#c4d2de', '#ffffff'), blanc: ton('#e4ecf4', '#ffffff'),
+    ombre: ton('#4a3470', '#b49af0'), noir: ton('#3a3348', '#a89cc4'), os: ton('#d8cfb8', '#ffffff'), choco: ton('#7a4326', '#ffcf9a'), aube: ton('#ffd9a0', '#ffffff'), peche: ton('#ff9a7a', '#fff0e4'),
+  };
+  const PHRASE = /^([a-z_]+?)(>>|>|!!|!|\^\^|\^|\|\||\||@@|@|%|##|#|=|<|\+|\*\*|\*|~~|~)(\d*)(?:\/([a-z]+))?$/;
+  const FORMES = new Set(['cisaille', 'rubans', 'vitesse', 'brisure', 'salve', 'braises', 'gouttes']); // ces noms-la sont des formes calculees, pas des emblemes
+
+  function lirePhrase(mot, defaut, ou) {
+    const m = PHRASE.exec(mot), teinte = m && (m[4] || defaut); if (!m || !(EMBLEMES.PEINTRES[m[1]] || FORMES.has(m[1])) || !TONS[teinte]) throw new Error(`Signature illisible : ${ou}, « ${mot} »`);
+    return { nom: m[1], geste: m[2], n: Number(m[3]) || 0, teinte };
+  }
+  /** { zoro_1: [phrase, ...], ... } */
+  const LISTE = Object.fromEntries(TEXTES.join('\n').split('\n').map((l) => l.trim()).filter(Boolean).flatMap((l) => {
+    const [, id, teinte, reste] = /^(\S+) ([a-z]+);(.*)$/.exec(l); return reste.split(';').map((a) => { const [cle, ...mots] = a.trim().split(/\s+/); return [`${id}_${cle}`, mots.map((mot) => lirePhrase(mot, teinte, `${id}_${cle}`))]; });
+  }));
+
+  // --- d'une phrase a ses temps. Trois forces de coup : leger, technique, grosse attaque --------------------
+  const VOL = 250, ZONE = { ecart: 30, max: 9 };
+  /** x : { i l'impact, w la force, k ce qui rapetisse quand ils sont plusieurs } */
+  const GESTES = {
+    '>': ({ i, w, n }) => ['file', 'vers', Math.max(0, i - VOL * 0.8), VOL, [36, 50, 82][w], { ecart: 65, saut: n > 1 ? 22 : 0 }],
+    '>>': ({ i, w, n }) => ['traverse', 'ligne', Math.max(0, i - VOL), [400, 460, 620][w], [44, 62, 104][w], { ecart: 60, saut: n > 1 ? 30 : 0 }],
+    '!': ({ i, w, n }) => ['frappe', 'cible', i - 20, [440, 540, 780][w], [52, 72, 120][w], { ecart: 70, saut: n > 1 ? 34 : 0 }],
+    '!!': ({ i, w }) => ['frappe', 'cases', i - 20, [420, 520, 700][w], [42, 54, 78][w], ZONE],
+    '^': ({ i, w, n }) => ['surgit', 'cible', i - 60, [560, 660, 880][w], [56, 76, 124][w], { ecart: 70, saut: n > 1 ? 40 : 0 }],
+    '^^': ({ i, w }) => ['surgit', 'cases', i - 60, [520, 600, 780][w], [42, 54, 76][w], ZONE],
+    '|': ({ i, w, n }) => { const d = [540, 620, 840][w]; return ['tombe', 'cible', i - d * EMBLEMES.CHUTE, d, [52, 72, 118][w], { ecart: 70, saut: n > 1 ? 40 : 0 }]; },
+    '||': ({ i, w }) => { const d = [520, 600, 760][w]; return ['tombe', 'cases', i - d * EMBLEMES.CHUTE, d, [40, 52, 74][w], ZONE]; },
+    '@': ({ i, w, n }) => ['tourne', 'cible', i - 40, [600, 700, 920][w], [56, 76, 122][w], { ecart: 80, saut: n > 1 ? 30 : 0 }],
+    '@@': ({ w, n }) => ['tourne', 'lanceur', 0, [620, 760, 960][w], [64, 88, 136][w], { ecart: 80, saut: n > 1 ? 30 : 0 }],
+    '%': ({ i, w }) => { const d = [460, 520, 680][w]; return ['balance', 'cible', i - d * EMBLEMES.COUP, d, [66, 84, 128][w], { ecart: 110 }]; },
+    '#': ({ i, w }) => ['marque', 'cible', i - 10, Math.min([900, 1050, 1400][w], 1520 - i), [64, 88, 140][w], {}],
+    '##': ({ w, i }) => ['marque', 'lanceur', 0, Math.min(1480, i + [620, 760, 900][w]), [70, 96, 150][w], {}],
+    '=': ({ i, w }) => ['dresse', 'lanceur', 0, i + [440, 540, 720][w], [78, 98, 146][w], {}],
+    '<': ({ i, w }) => ['revient', 'retour', i + 40, 460, [26, 32, 42][w], ZONE],
+    '+': ({ i, w, n }) => ['flotte', 'touches', i * 0.5, 920, [32, 38, 48][w], { ecart: 60, max: 9, saut: n > 1 ? 30 : 0 }],
+    '*': ({ i, w }) => ['gerbe', 'cible', i, [620, 720, 940][w], [17, 20, 27][w], { h: [90, 125, 200][w], saut: 6 }],
+    '**': ({ w }) => ['gerbe', 'lanceur', 0, [620, 720, 940][w], [17, 20, 27][w], { h: [80, 110, 170][w], saut: 6 }],
+    '~': ({ w }) => ['ronde', 'lanceur', 0, [760, 860, 1060][w], [18, 22, 30][w], { h: [58, 72, 104][w] }],
+    '~~': ({ i, w }) => ['ronde', 'cible', i - 60, [760, 860, 1060][w], [18, 22, 30][w], { h: [58, 72, 104][w] }],
+  };
+  const NOMBRE = { '*': 8, '**': 8, '~': 5, '~~': 5 }, GARNIS = new Set(Object.keys(NOMBRE)), VOLENT = new Set(['>', '>>', '|', '||', '%']), ECHOS = { '>': [1, 2], '>>': [1, 2] };
+  const IMPACT_VOL = 210; // un projectile doit avoir le temps de se voir
+  const TAILLE_FORME = [84, 116, 190];
+
+  const COTE_A_COTE = new Set(['+', '^', '^^', '|', '||', '!!']); // deux emblemes qui se posent au meme endroit se rangent l'un a cote de l'autre
+  function direPhrase({ nom, geste, n, teinte }, x, rang, toutes) {
+    const freres = COTE_A_COTE.has(geste) ? toutes.filter((q) => q.geste === geste && !FORMES.has(q.nom)) : [], place = freres.findIndex((q) => q.nom === nom) - (freres.length - 1) / 2;
+    const combien = n || NOMBRE[geste] || 1, [mouv, lieu, debut, duree, r, plus] = GESTES[geste]({ ...x, n: combien }), depart = Math.max(0, Math.round(debut + rang * 34)), reste = { ...TONS[teinte], ...plus, ...(combien > 1 ? { n: combien } : {}) };
+    if (FORMES.has(nom)) return [[nom, lieu, depart, Math.min(duree, 620), { r: lieu === 'cases' ? r * 1.3 : TAILLE_FORME[x.w], ...reste }]];
+    const petit = combien > 1 && !GARNIS.has(geste) ? Math.max(0.56, 0.94 - combien * 0.07) : 1, un = { r: Math.round(r * petit), embleme: nom, mouv, ...reste, ...(freres.length > 1 ? { dx: Math.round(place * r * 1.25) } : {}) }, suite = combien > 2 ? [] : ECHOS[geste] || [];
+    return [...suite.map((e) => ['embleme', lieu, depart + e * 38, duree, { ...un, r: Math.round(un.r * (1 - e * 0.1)), c2: un.c, echo: e }]), ['embleme', lieu, depart, duree, un]];
+  }
+
+  // --- ce qui accompagne : une matiere, selon la teinte et la nature du coup ------------------------------
+  const MATIERE = Object.fromEntries(Object.entries({ braises: 'feu braise lave cuivre', brisure: 'givre cyan', gouttes: 'eau abysse poison venin', rubans: 'vent jade menthe vert', decharge: 'foudre indigo', salve: 'terre sable' }).flatMap(([forme, l]) => l.split(' ').map((t) => [t, forme])));
+  const PAR_NATURE = { choc: 'salve', lame: 'cisaille', feu: 'braises', foudre: 'decharge', tir: 'brisure', souffle: 'rubans' };
+  /** Les formes d'avant, communes a presque toutes les attaques : la signature les remplace. */
+  const COMMUNES = new Set(['etoile', 'onde', 'spirale', 'anneaux', 'aura', 'comete', 'projectile', 'bulles']);
+  const CHOCS = /^(coup|coupFort|lame|grande_lame|roche|seisme|explosion)@/;
+
+  /** Quelqu'un se dresse-t-il derriere le lanceur, pendant l'elan ? */
+  const force = (t, m) => (m.voile || t.cout >= 5 ? 2 : t.cout >= 3 ? 1 : 0);
+  /** La mise en scene d'une attaque, avec sa signature. m : celle de gestes.js ou mises.js. */
+  function signer(cle, m) {
+    const phrases = LISTE[cle], t = D.TECHNIQUES[cle]; if (!phrases || !t) return m;
+    const w = force(t, m), vole = phrases.some((q) => VOLENT.has(q.geste)), i = vole ? Math.max(IMPACT_VOL, m.impact) : m.impact, retard = i - m.impact, tard = (quand) => quand >= m.impact * 0.4;
+    const noms = new Set(phrases.map((q) => q.nom)), { teinte } = phrases.find((q) => q.geste !== '=' && q.geste !== '##') || phrases[0], marque = m.temps.some(([f]) => f === 'trace'), auSol = phrases.some((q) => q.geste[0] === '#'), lignes = ['choc', 'lame', 'tir'].includes(t.nature); let ondes = 0;
+    const base = m.temps.filter(([forme, , , , o]) => {
+      if (forme === 'onde' && w === 2 && t.puissance && !auSol) { ondes += 1; return ondes === 1; } if (COMMUNES.has(forme) || (forme === 'dome' && t.puissance)) return false; if (forme === 'faille') return w === 2 && (!marque || !noms.has('fissure')); if (forme === 'debris') return w > 0; return Boolean(o);
+    }).map(([forme, lieu, debut, duree, o]) => [forme, lieu, debut + (lieu !== 'lanceur' || tard(debut) ? retard : 0), duree, forme === 'onde' ? { ...o, n: 1 } : o]);
+    const forme = MATIERE[teinte] || PAR_NATURE[t.nature], fort = { ...TONS[teinte] }, accent = t.puissance ? [...(noms.has(forme) ? [] : [[forme, 'cible', i - 10, [380, 480, 640][w], { r: [64, 96, 176][w], ...fort }]]), ...(w === 2 ? [lignes ? ['vitesse', 'cible', Math.max(0, i - 70), 420, { r: 470, ...fort }] : [forme, 'cible', i + 90, 700, { r: 120, c: fort.c2, c2: '#ffffff' }], ['flash', 'cible', i - 10, 130, { r: 190, ...fort }]] : [])] : [];
+    return { ...m, impact: i, sons: m.sons.map((s) => { const [nom, q] = s.split('@'), quand = Number(q); return retard && (quand > 0 ? tard(quand) : m.sons.length === 1 && CHOCS.test(s)) ? `${nom}@${quand + retard}` : s; }), temps: [...base, ...accent, ...phrases.flatMap((q, rang) => direPhrase(q, { i, w }, rang, phrases))] };
+  }
+
+  /** Les emblemes de ces attaques, avec leurs teintes, pour les peindre d'avance. */
+  const emblemes = (cles) => [...new Map(cles.flatMap((cle) => LISTE[cle] || []).filter((q) => !FORMES.has(q.nom)).flatMap((q) => { const { c, c2 } = TONS[q.teinte]; return [[`${q.nom}|${q.teinte}`, [q.nom, c, c2]], ...(ECHOS[q.geste] && q.n < 3 ? [[`${q.nom}|${q.teinte}|echo`, [q.nom, c, c]]] : [])]; })).values()];
+
+  return { LISTE, TONS, FORMES, GESTES, signer, emblemes };
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof EMBLEMES !== 'undefined' ? EMBLEMES : require('./emblemes.js'), [typeof SIGNATURES_ALLIES !== 'undefined' ? SIGNATURES_ALLIES : require('./signatures_allies.js'), typeof SIGNATURES_MONDE !== 'undefined' ? SIGNATURES_MONDE : require('./signatures_monde.js')]);
+if (typeof module !== 'undefined') module.exports = SIGNATURES;
+
+;
 // Mise en scene des attaques des renforts. Chacun a sa matiere (glace, encre, or, petales...) et ses couleurs ; la forme du coup vient de son patron.
 // Meme langage que gestes.js : g(sons, impact, secousse, temps, voile), un temps = [forme, lieu, debut, duree, reglages].
 var MISES = (function (GENS, D, EVOLUTIONS) {
@@ -7245,11 +7699,27 @@ var ECLATS = (function () {
   const ECLAT = [{ r: 52, duree: 380 }, { r: 78, duree: 520 }, { r: 122, duree: 720 }], JET = [{ r: 34 }, { r: 48 }, { r: 70 }];
   const VOL_MIN = 170, AVANCE = 50, TORSE = 30, FONTE = 0.7, ELAN = 0.82; // AVANCE : il eclate juste avant que les degats tombent ; TORSE : a cette hauteur ; FONTE : a partir de quand il s'efface
 
-  /** Les temps a ajouter a une mise en scene, au format de GESTES. force : 0, 1 ou 2 ; impact : quand les degats tombent, en ms ; loin : la cible n'est pas au contact. */
-  function temps(anims, { force, impact, loin, touches }) {
+  // Les memes images, montrees autrement d'une attaque a l'autre. Chaque reglage ajoute un passage : { apres (ms), t (taille), a (angle), miroir, pale, n, ecart, saut, lieu, max }
+  const VARIANTES = [
+    [{}],
+    [{}, { apres: 90, t: 0.86, miroir: true }], // l'aller, puis le retour
+    [{ t: 0.72, n: 3, ecart: 75, saut: 34 }], // trois coups qui s'eparpillent
+    [{ a: 0.75, t: 0.94 }, { a: -0.75, t: 0.94, apres: 60, miroir: true }], // en croix
+    [{ apres: 70, t: 1.34, pale: true }, {}], // un grand reflet derriere
+    [{}, { lieu: 'cases', t: 0.52, apres: 80, ecart: 40, max: 6 }], // il gagne toute la zone
+  ];
+  const compter = (texte) => [...texte].reduce((n, l) => (n * 31 + l.charCodeAt(0)) % 9973, 7);
+  /** La variante d'une attaque : deux attaques d'un meme personnage n'ont pas la meme. L'attaque simple garde l'image nue. */
+  function variante(cle) {
+    const i = cle.lastIndexOf('_'); if (i < 0) return 0; const suite = cle.slice(i + 1);
+    return (compter(cle.slice(0, i)) + (/^\d$/.test(suite) ? Number(suite) : 3 + compter(suite) % 4)) % VARIANTES.length;
+  }
+
+  /** Les temps a ajouter a une mise en scene, au format de GESTES. force : 0, 1 ou 2 ; impact : quand les degats tombent, en ms ; loin : la cible n'est pas au contact ; maniere : voir VARIANTES. */
+  function temps(anims, { force, impact, loin, touches, maniere = 0 }) {
     const jet = Boolean(anims.trait) && loin, serie = anims.eclat ? 'eclat' : anims.trait && !loin ? 'trait' : null, l = [];
     if (jet) l.push(['jet', 'vers', Math.max(0, impact - VOL_MIN), Math.max(VOL_MIN, impact - Math.max(0, impact - VOL_MIN)), { ...JET[force], haut: TORSE, serie: 'trait' }]);
-    if (serie) l.push(['eclat', touches ? 'touches' : 'cible', Math.max(0, impact - AVANCE), ECLAT[force].duree, { r: ECLAT[force].r, haut: TORSE, serie }]);
+    if (serie) VARIANTES[maniere].forEach(({ lieu, apres = 0, t = 1, ...reste }) => l.push(['eclat', lieu || (touches ? 'touches' : 'cible'), Math.max(0, impact - AVANCE) + apres, ECLAT[force].duree, { r: ECLAT[force].r * t, haut: TORSE, serie, ...reste }]));
     return l;
   }
 
@@ -7260,13 +7730,13 @@ var ECLATS = (function () {
     return { pose, echelle: r * 2 / cote(serie) * (ELAN + (1 - ELAN) * 2 * p), alpha: p > FONTE ? Math.max(0, (1 - p) / (1 - FONTE)) : 1 };
   }
 
-  return { temps, image };
+  return { VARIANTES, variante, temps, image };
 })();
 if (typeof module !== 'undefined') module.exports = ECLATS;
 
 ;
 // Mise en scene des attaques : quelles formes, ou, quand et de quelles couleurs. Donnees et calculs purs, communs aux deux rendus.
-var GESTES = (function (MISES, ECLATS) {
+var GESTES = (function (MISES, ECLATS, SIGNATURES) {
   'use strict';
 
   // Un temps d'attaque : [forme, lieu, debut, duree, reglages].
@@ -7378,6 +7848,7 @@ var GESTES = (function (MISES, ECLATS) {
   };
 
   Object.assign(PARTITIONS, MISES.PARTITIONS); // les renforts : voir mises.js
+  Object.keys(PARTITIONS).forEach((cle) => { PARTITIONS[cle] = SIGNATURES.signer(cle, PARTITIONS[cle]); }); // ce que chacune a de propre a son auteur : voir signatures.js
 
   /** Mise en scene d'une attaque simple, d'apres sa nature. */
   const SIMPLES = {
@@ -7409,18 +7880,20 @@ var GESTES = (function (MISES, ECLATS) {
    * Renvoie { effets: [{ type, retard, duree, x, y, sol, x2, y2, sol2, r, h, ... }], sons: [{ nom, quand }], impact, secousse }.
    */
   function composer(cle, nature, lieux) {
-    const m = partition(cle, nature, lieux.loin), l = { echelle: 1, ...lieux }, propres = l.planche ? ECLATS.temps(l.planche.anims, { force: cle === 'attaque' ? 0 : m.voile ? 2 : 1, impact: m.impact, loin: l.loin, touches: Boolean(l.touches && l.touches.length) }) : [];
+    const m = partition(cle, nature, lieux.loin), l = { echelle: 1, ...lieux }, propres = l.planche ? ECLATS.temps(l.planche.anims, { force: cle === 'attaque' ? 0 : m.voile ? 2 : 1, impact: m.impact, loin: l.loin, touches: Boolean(l.touches && l.touches.length), maniere: ECLATS.variante(cle) }) : [];
     return { effets: derouler([...m.temps, ...propres], l), sons: m.sons.map((s) => { const [nom, quand] = s.split('@'); return { nom, quand: Number(quand) }; }), impact: m.impact, secousse: m.secousse, voile: m.voile };
   }
 
+  /** Au plus max points, repartis sur toute la zone : au-dela, on n'y verrait plus rien. */
+  const clairsemer = (l, max) => (max && l.length > max ? Array.from({ length: max }, (_, i) => l[Math.round(i * (l.length - 1) / (max - 1))]) : l);
   /** Transforme des temps en effets places et dates. */
   function derouler(temps, l) {
     const k = l.echelle; let graine = 1;
     return temps.flatMap(([type, lieu, debut, duree, o]) => {
-      const n = o.n || 1, points = ancres(type, lieu, l), saut = (o.saut || 0) * k;
+      const n = o.n || 1, points = clairsemer(ancres(type, lieu, l), o.max), saut = (o.saut || 0) * k;
       return Array.from({ length: n }, (_, tour) => points.map((q, i) => {
         const de = (tour * points.length + i), dx = hasard(graine += 1) * 2 * saut, dy = hasard(graine += 1) * 1.4 * saut, haut = (o.haut || 0) * k;
-        return { type, retard: debut + de * (o.ecart || 0), duree, x: q.x + (lieu === 'ciel' ? 0 : dx), y: q.y + (AU_SOL.has(type) ? 0 : dy) - haut, sol: q.sol, x2: q.x2 + dx, y2: q.y2 + (AU_SOL.has(type) ? 0 : dy) - haut, sol2: q.sol2, r: o.r * k, h: (o.h || 0) * k, angle: (o.a || 0) * (tour % 2 ? -1 : 1), sens: l.sens, graine, couleur: o.c || l.couleur, couleur2: o.c2 || '#ffffff', ...(o.serie ? { serie: o.serie, image: l.planche.image } : {}) };
+        return { type, retard: debut + de * (o.ecart || 0), duree, x: q.x + (lieu === 'ciel' ? 0 : dx) + (o.dx || 0) * k, y: q.y + (AU_SOL.has(type) ? 0 : dy) - haut, sol: q.sol, x2: q.x2 + dx, y2: q.y2 + (AU_SOL.has(type) ? 0 : dy) - haut, sol2: q.sol2, r: o.r * k, h: (o.h || 0) * k, angle: (o.a || 0) * (tour % 2 ? -1 : 1), sens: l.sens, graine, couleur: o.c || l.couleur, couleur2: o.c2 || '#ffffff', ...(o.serie ? { serie: o.serie, image: l.planche.image, ...(o.miroir ? { sens: -l.sens } : {}), ...(o.pale ? { pale: true } : {}) } : {}), ...(o.embleme ? { embleme: o.embleme, mouv: o.mouv, rang: tour, nombre: n, echo: o.echo || 0 } : {}) };
       })).flat();
     });
   }
@@ -7428,17 +7901,17 @@ var GESTES = (function (MISES, ECLATS) {
   /** Elan d'une grosse attaque, joue en boucle tant que le coup n'est pas parti. Renvoie { effets, voile }, ou null si l'attaque n'en a pas. */
   function elan(cle, lieux) {
     if (!PARTITIONS[cle] || !PARTITIONS[cle].voile) return null; const { effets, voile } = composer(cle, 'choc', lieux);
-    return { voile, effets: effets.filter((f) => f.type === 'appel').map((f) => ({ ...f, retard: 0, duree: BOUCLE, boucle: true })) };
+    return { voile, effets: effets.filter((f) => f.type === 'appel' || f.mouv === 'dresse').map((f) => ({ ...f, retard: 0, duree: BOUCLE, boucle: true })) };
   }
 
   return { PARTITIONS, SCENES, composer, elan };
-})(typeof MISES !== 'undefined' ? MISES : require('./mises.js'), typeof ECLATS !== 'undefined' ? ECLATS : require('./eclats.js'));
+})(typeof MISES !== 'undefined' ? MISES : require('./mises.js'), typeof ECLATS !== 'undefined' ? ECLATS : require('./eclats.js'), typeof SIGNATURES !== 'undefined' ? SIGNATURES : require('./signatures.js'));
 if (typeof module !== 'undefined') module.exports = GESTES;
 
 ;
 // Formes d'effets du rendu classique, dessinees au trait. Chaque fonction recoit (c, f, p) :
 // f = { x, y, sol, x2, y2, r, h, couleur, couleur2, sens, angle, graine }, p = avancement de 0 a 1.
-var FORMES2D = (function () {
+var FORMES2D = (function (EMBLEMES) {
   'use strict';
 
   const TOUR = Math.PI * 2;
@@ -7460,7 +7933,16 @@ var FORMES2D = (function () {
     if (largeur) { c.strokeStyle = couleur; c.lineWidth = largeur; c.stroke(); } else { c.fillStyle = couleur; c.fill(); }
   }
 
+  /** Un embleme, place et tourne comme dans le rendu HD (emblemes.js) ; une marque se couche sur le sol. */
+  function embleme(c, f, p) {
+    const q = EMBLEMES.pose({ ...f, p }), route = EMBLEMES.EN_ROUTE.has(f.mouv), sol = EMBLEMES.DU_SOL.has(f.mouv), sens = route && Math.abs(f.x2 - f.x) > 1 ? Math.sign(f.x2 - f.x) : f.sens, alpha = q.alpha * (1 - q.fonte); if (alpha < 0.02) return;
+    const x = (route ? entre(f.x, f.x2, q.part) : f.x) + q.x * f.r * sens, y = (sol ? f.sol : route ? entre(f.y, f.y2, q.part) : f.y) - q.y * f.r, chemin = route ? Math.atan2(f.y2 - f.y, Math.abs(f.x2 - f.x)) : 0, cote = f.r * 2 * q.t * EMBLEMES.COTE / (EMBLEMES.COTE - 2 * EMBLEMES.MARGE);
+    c.globalAlpha = alpha; c.translate(x, y); if (f.mouv === 'marque') c.scale(1, 0.42); c.rotate((chemin + q.a) * sens); c.scale(sens, q.ty);
+    c.drawImage(EMBLEMES.teinter(f.embleme, f.couleur, f.couleur2), -cote / 2, -cote / 2, cote, cote); if (q.vif > 0.05) { c.globalAlpha = alpha * q.vif; c.drawImage(EMBLEMES.teinter(f.embleme, '#ffffff', '#ffffff'), -cote / 2, -cote / 2, cote, cote); }
+  }
+
   return {
+    embleme,
     croissant(c, f, p) {
       const a = Math.atan2(f.y2 - f.y, f.x2 - f.x); c.translate(entre(f.x, f.x2, p), entre(f.y, f.y2, p)); c.rotate(a); c.rotate(f.angle * 0.35); c.globalAlpha = fondu(p, 0.7);
       [[1, f.couleur], [0.72, f.couleur2]].forEach(([k, couleur]) => { const r = f.r * k; c.fillStyle = couleur; c.beginPath(); c.arc(0, 0, r, -1.35, 1.35); c.quadraticCurveTo(r * 0.75, 0, r * Math.cos(1.35), -r * Math.sin(1.35)); c.fill(); });
@@ -7558,12 +8040,41 @@ var FORMES2D = (function () {
       const h = f.h || f.r * 2;
       repeter(8, (i) => { const v = (alea(i, f.graine) + p * (0.6 + 0.5 * alea(i + 9, f.graine))) % 1, g = f.r * (0.12 + 0.12 * alea(i + 18, f.graine)), x = f.x + (alea(i + 27, f.graine) * 2 - 1) * f.r * 0.8 + Math.sin(p * 6 + i) * f.r * 0.08, y = f.sol - h * v; c.globalAlpha = Math.sin(v * Math.PI) * borne(p * 6) * fondu(p, 0.7); ovale(c, x, y, g, g, f.couleur + '55'); ovale(c, x, y, g, g, f.couleur, 3); ovale(c, x - g * 0.35, y - g * 0.35, g * 0.25, g * 0.25, f.couleur2); });
     },
+    vitesse(c, f, p) {
+      c.globalAlpha = 0.8 * fondu(p, 0.3);
+      repeter(34, (i) => { const a = (i + alea(i, f.graine)) / 34 * TOUR, d = f.r * (0.42 + 0.36 * alea(i + 40, f.graine) - 0.1 * p), l = 0.011 + 0.02 * alea(i + 80, f.graine); polygone(c, [[f.x + Math.cos(a) * d, f.y + Math.sin(a) * d], [f.x + Math.cos(a - l) * f.r, f.y + Math.sin(a - l) * f.r], [f.x + Math.cos(a + l) * f.r, f.y + Math.sin(a + l) * f.r]], i % 3 ? f.couleur : f.couleur2); });
+    },
+    flash(c, f, p) {
+      const k = 1 - p; c.globalAlpha = 0.9 * k; ovale(c, f.x, f.y, f.r * 0.32 * k, f.r * 0.32 * k, f.couleur2); [[1, 0.05], [0.05, 0.7]].forEach(([a, b]) => polygone(c, [[f.x - f.r * a, f.y], [f.x, f.y - f.r * b * k], [f.x + f.r * a, f.y], [f.x, f.y + f.r * b * k]], '#ffffff'));
+    },
+    cisaille(c, f, p) {
+      repeter(9, (i) => { const t = (p - i * 0.062) / 0.44; if (t < 0 || t > 1) return; const a = alea(i, f.graine) * Math.PI + i * 0.7, x = f.x + (alea(i + 9, f.graine) - 0.5) * f.r * 0.62, y = f.y + (alea(i + 18, f.graine) - 0.5) * f.r * 0.62, l = f.r * (0.66 + 0.3 * alea(i + 27, f.graine)), b = l * (borne(t * 3) * 2 - 1), e = f.r * 0.085 * (1 - t), cos = Math.cos(a), sin = Math.sin(a), q = (u, v) => [x + u * cos - v * sin, y + u * sin + v * cos]; c.globalAlpha = fondu(t, 0.5); [[1, f.couleur], [0.45, f.couleur2]].forEach(([k, couleur]) => polygone(c, [q(-l, 0), q((b - l) / 2, -e * k), q(b, 0), q((b - l) / 2, e * k)], couleur)); });
+    },
+    braises(c, f, p) {
+      c.globalAlpha = borne(p * 12) * fondu(p);
+      repeter(20, (i) => { const v = alea(i, f.graine), t = borne(p * 1.25 - v * 0.2), g = f.r * (0.03 + 0.05 * alea(i + 20, f.graine)) * (1 - t * 0.55), x = f.x + ((alea(i + 40, f.graine) * 2 - 1) * (0.3 + 0.55 * t) + Math.sin(t * 7 + i) * 0.09) * f.r, y = f.y + (0.72 - (0.7 + 0.9 * v) * (1 - (1 - t) ** 2)) * f.r; trait(c, [[x, y], [x, y + g * 4]], f.couleur, g * 0.8); polygone(c, [[x - g, y], [x, y - g], [x + g, y], [x, y + g]], f.couleur2); });
+    },
+    rubans(c, f, p) {
+      c.globalAlpha = fondu(p, 0.7);
+      repeter(4, (i) => { const tete = borne((p * 3.4 - i * 0.22) / 2.2) * 2 - 1, queue = Math.max(-1, tete - 1.3); if (tete <= -0.98) return; const points = Array.from({ length: 12 }, (_, k) => { const x = entre(queue, tete, k / 11); return [f.x + x * f.r * f.sens, f.y + ((i - 1.5) * 0.36 + Math.sin(x * 3.4 + i * 2.1 - p * 5) * 0.2) * f.r]; }); trait(c, points, f.couleur, f.r * 0.1); trait(c, points.slice(4), f.couleur2, f.r * 0.045); });
+    },
+    brisure(c, f, p) {
+      const R = f.r * (0.3 + 0.7 * Math.sqrt(p)); c.globalAlpha = fondu(p, 0.5);
+      repeter(15, (i) => { const a = (i + 0.5) / 15 * TOUR + f.graine, d = 0.1 + 0.45 * alea(i, f.graine) + 0.2 * p, l = d + 0.22 + 0.42 * alea(i + 15, f.graine), m = d + (l - d) * 0.3, e = (l - d) * 0.24, cos = Math.cos(a), sin = Math.sin(a), q = (u, v) => [f.x + (u * cos - v * sin) * R, f.y + (u * sin + v * cos) * R]; polygone(c, [q(d, 0), q(m, -e), q(l, 0), q(m, e)], f.couleur); polygone(c, [q(d, 0), q(m, -e), q(l, 0)], f.couleur2); });
+    },
+    salve(c, f, p) {
+      repeter(7, (i) => { const t = (p - i * 0.085) / 0.46; if (t < 0 || t > 1) return; const x = f.x + (alea(i, f.graine) - 0.5) * 1.15 * f.r, y = f.y + (alea(i + 7, f.graine) - 0.5) * 1.15 * f.r, r = f.r * (0.3 + 0.18 * alea(i + 14, f.graine)) * (0.45 + 0.6 * Math.sqrt(t)); c.globalAlpha = 1 - t * t; [[1, f.couleur], [0.56, f.couleur2]].forEach(([k, couleur]) => polygone(c, Array.from({ length: 14 }, (_, n) => { const a = n / 14 * TOUR + i, d = r * k * (n % 2 ? 0.5 : 1); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }), couleur)); });
+    },
+    gouttes(c, f, p) {
+      c.globalAlpha = 1 - p; ovale(c, f.x, f.y + f.r * 0.62, f.r * (0.2 + 0.75 * p), f.r * (0.07 + 0.27 * p), f.couleur2, 5 * (1 - p) + 1); c.globalAlpha = fondu(p, 0.72);
+      repeter(16, (i) => { const w = Math.PI * (0.14 + 0.72 * alea(i, f.graine)), v = 0.75 + 0.85 * alea(i + 16, f.graine), g = f.r * (0.045 + 0.06 * alea(i + 32, f.graine)) * (1 - p * 0.4), x = f.x + Math.cos(w) * v * p * 1.1 * f.r, y = f.y + (0.6 - Math.sin(w) * v * p * 1.9 + 2.1 * p * p) * f.r; ovale(c, x, y, g, g * 1.35, f.couleur); ovale(c, x - g * 0.3, y - g * 0.4, g * 0.4, g * 0.5, f.couleur2); });
+    },
     decharge(c, f, p) {
       const image = Math.floor(p * 9); c.globalAlpha = fondu(p, 0.5);
       repeter(5, (i) => { const a = i / 5 * TOUR + alea(image, f.graine) * 2, points = Array.from({ length: 5 }, (_, k) => { const d = f.r * k / 4, e = (alea(i * 7 + k + image * 31, f.graine) - 0.5) * 1.1; return [f.x + Math.cos(a + e) * d, f.y + Math.sin(a + e) * d]; }); trait(c, points, f.couleur, 7); trait(c, points, f.couleur2, 2.5); });
     },
   };
-})();
+})(typeof EMBLEMES !== 'undefined' ? EMBLEMES : null);
 
 ;
 // L'anneau du bon moment : quand un coup part, un cercle se referme sur la cible ; on appuie quand il entre dans la bande doree.
@@ -7876,7 +8387,7 @@ if (typeof module !== 'undefined') module.exports = AURA_OMBRE;
 
 ;
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -8135,22 +8646,23 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Une image de la planche du lanceur, centree en x, y et tournee de `angle`. */
   function tamponner(c, f, p, x, y, angle) {
     const { pose: [px, py, l, h], echelle, alpha } = ECLATS.image(PLANCHES[f.image].anims[f.serie], p, f.r), sens = f.x2 < f.x ? -1 : f.x2 > f.x ? 1 : f.sens;
-    c.globalAlpha = alpha; c.translate(x, y); c.rotate(angle * sens); c.scale(echelle * sens, echelle); c.drawImage(image(f.image), px, py, l, h, -l / 2, -h / 2, l, h);
+    c.globalAlpha = alpha * (f.pale ? 0.45 : 1); c.translate(x, y); c.rotate(angle * sens); c.scale(echelle * sens, echelle); c.drawImage(image(f.image), px, py, l, h, -l / 2, -h / 2, l, h);
   }
   Object.assign(EFFETS, {
-    eclat: (c, f, p) => tamponner(c, f, p, f.x, f.y, 0),
+    eclat: (c, f, p) => tamponner(c, f, p, f.x, f.y, f.angle || 0),
     jet: (c, f, p) => tamponner(c, f, p * 0.6, f.x + (f.x2 - f.x) * p, f.y + (f.y2 - f.y) * p, Math.atan2(f.y2 - f.y, Math.abs(f.x2 - f.x))),
   });
 
-  const auSol = (f) => f.type === 'trace';
+  const auSol = (f) => f.type === 'trace' || f.mouv === 'marque', derriere = (f) => f.mouv === 'dresse'; // derriere : ce qui se dresse dans le dos du lanceur
+  const sousLesPersos = (f) => auSol(f) || derriere(f);
   const jouerEffets = (c, liste) => liste.filter((f) => f.p >= 0).forEach((f) => { c.save(); EFFETS[f.type](c, f, f.p); c.restore(); });
   /** Ce qui passe sous les personnages : les marques laissees au sol, puis l'ombre qui tombe sur la scene pendant une grosse attaque. */
   function dessinerDessous(c, S) {
-    jouerEffets(c, S.effets.filter(auSol)); if (S.voile.force < 0.01) return;
-    c.fillStyle = `rgba(8,9,26,${0.56 * S.voile.force})`; c.fillRect(-20, -20, L + 40, H + 40);
+    jouerEffets(c, S.effets.filter(auSol)); if (S.voile.force >= 0.01) { c.fillStyle = `rgba(8,9,26,${0.56 * S.voile.force})`; c.fillRect(-20, -20, L + 40, H + 40); }
+    jouerEffets(c, S.effets.filter(derriere));
   }
   function dessinerEffets(c, S) {
-    jouerEffets(c, S.effets.filter((f) => !auSol(f)));
+    jouerEffets(c, S.effets.filter((f) => !sousLesPersos(f)));
     S.particules.forEach((q) => { c.globalAlpha = Math.max(0, q.vie); c.fillStyle = q.couleur; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }); c.globalAlpha = 1;
   }
 
@@ -8218,6 +8730,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const voiler = ({ but, force }, dt) => ({ but, force: but > force ? Math.min(but, force + dt / TOMBEE) : Math.max(but, force - dt / LEVEE) });
   /** Avance les effets de dt millisecondes. Un effet en boucle recommence tant qu'on ne l'enleve pas. */
   function avancer(S, dt) {
+    if (!S.effets.length) EMBLEMES.avancer(); // un temps mort : on peint l'embleme d'une attaque a venir
     const vite = dt * (S.allure || 1); // les effets suivent la vitesse du combat, comme les gestes
     S.effets = S.effets.map((f) => ({ ...f, p: f.boucle ? (f.p + vite / f.duree) % 1 : f.p + vite / f.duree })).filter((f) => f.p < 1); S.voile = voiler(S.voile, vite);
     S.textes = S.textes.map((f) => ({ ...f, p: f.p + dt / f.duree })).filter((f) => f.p < 1);
@@ -8267,8 +8780,8 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Planche d'un personnage, pour l'animer hors combat. */
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
-  return { degager, L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE);
+  return { degager, L, H, EFFETS, sousLesPersos, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES);
 
 ;
 // Marques au sol et jets des epreuves, rendu classique. Les teintes servent aussi au rendu HD (js/hd/marques3d.js).
@@ -9669,266 +10182,4 @@ var AMBIANCES = (function (K) {
       props: { grand: [K.epave, K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 1.8)], moyen: [(g) => K.pileCaisses(g), K.epave, (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.9)], petit: [() => K.tonneau(), (g) => K.rocher(['#262c44', '#363e5a', '#4c5676', '#69749a'], g, 0.4)] } },
   };
 })(KIT);
-
-;
-// Le greement des abordages : deux ponts cote a cote, leurs mats, leurs voiles. Les navires de la carte : flottille3d.js.
-var NAVIRE3D = (function (T, X, K, N) {
-  'use strict';
-
-  const TOILE = ['#c3b186', '#ddcda6', '#efe4c6', '#fbf5e0'], NEUTRE = { teinte: '#8b6a45', embleme: 'aucun' };
-
-  // --- voiles -------------------------------------------------------------------
-  /** Embleme peint au centre d'une voile, `pas` pixels par case. */
-  function signer(c, cle, x, y, pas, teinte) {
-    const grille = N.EMBLEMES[cle]; if (!grille) return; c.fillStyle = teinte;
-    grille.split(' ').forEach((ligne, j) => [...ligne].forEach((v, i) => { if (v === '1') c.fillRect(Math.round(x + (i - 4.5) * pas), Math.round(y + (j - 4.5) * pas), pas, pas); }));
-  }
-  /** Voile carree gonflee par le vent : coutures, ourlet a la couleur du navire, embleme. */
-  function voile(l, h, { teinte, embleme, toile = TOILE } = NEUTRE, echelle = 1) {
-    return K.panneau(`voilure${l},${h}${teinte}${embleme}${toile[2]}`, l, h, (c) => {
-      for (let x = 1; x < l - 1; x++) {
-        const u = x / l, creux = Math.sin(u * 3.14), bas = h - 3 - Math.round((1 - creux) * h * 0.08), haut = 1 + Math.round(creux * h * 0.03), k = u < 0.12 ? 1 : u < 0.55 ? 3 : u < 0.82 ? 2 : 1;
-        for (let y = haut; y < bas; y++) { const v = (y - haut) / (bas - haut); c.fillStyle = v > 0.9 ? teinte : v > 0.86 || x % 16 === 0 ? toile[Math.max(0, k - 1)] : v < 0.07 ? toile[0] : toile[k]; c.fillRect(x, y, 1, 1); }
-      }
-      signer(c, embleme, l / 2, h * 0.48, Math.max(2, Math.floor(h / 16)), teinte);
-    }, echelle);
-  }
-  /** Foc : un triangle de toile, du haut du mat vers la proue. sens : 1 vers la droite. */
-  function foc(l, h, teinte, sens, toile = TOILE) {
-    return K.panneau(`foc${l},${h}${teinte}${sens}${toile[2]}`, l, h, (c) => {
-      for (let y = 2; y < h - 1; y++) { const t = y / h, w = t * t * 0.25 * l + t * 0.72 * l; for (let x = 0; x < w; x++) { c.fillStyle = y > h - 8 ? teinte : x > w - 2 ? toile[0] : x % 14 === 0 ? toile[1] : t < 0.4 ? toile[2] : toile[3]; c.fillRect(sens > 0 ? x : l - 1 - x, y, 1, 1); } }
-    });
-  }
-
-  /** Cordage tendu entre deux points. */
-  function cordage([x1, y1, z1], [x2, y2, z2], e = 0.025) {
-    const a = new T.Vector3(x1, y1, z1), b = new T.Vector3(x2, y2, z2), m = new T.Mesh(K.geo('cube', () => new T.BoxGeometry(1, 1, 1)), K.couleur('#3a2c22')); m.scale.set(e, a.distanceTo(b), e); m.position.lerpVectors(a, b, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.sub(a).normalize()); return m;
-  }
-
-  // --- pont d'un abordage ---------------------------------------------------------
-  const MAT = 5.35, BOUT = 1, FLANC = 2, SABORDS = [1.7, 2.9, 4.1, 5.3];
-  /** Tout ce qui fait d'une coque un navire : lisses, sabords, mat, voiles, charge. cote : -1 le tien, a gauche ; 1 celui d'en face. */
-  function bord(cote, livree) {
-    const g = new T.Group(), b = K.bois(), fonce = livree.mat ? K.couleur(livree.mat) : K.boisSombre(), liston = K.couleur(livree.teinte), poser = (...o) => g.add(...o), x = (v) => cote * v, milieu = x(BOUT + 6);
-    poser(K.bloc(12, 0.13, 0.07, liston, milieu, -0.34, FLANC + 0.03), K.bloc(12, 0.06, 0.09, b, milieu, -0.13, FLANC + 0.03), K.bloc(12, 0.09, 0.08, b, milieu, 0, FLANC - 0.02), K.bloc(12, 0.09, 0.08, b, milieu, 0.36, -FLANC + 0.02));
-    for (let i = 0; i < 6; i++) poser(K.bloc(0.09, 0.4, 0.09, fonce, x(BOUT + 0.12 + i), 0, -FLANC + 0.02));
-    [-FLANC + 0.08, FLANC - 0.08].forEach((z) => poser(K.bloc(0.17, 0.46, 0.17, fonce, x(BOUT + 0.05), 0, z), K.bloc(0.22, 0.06, 0.22, liston, x(BOUT + 0.05), 0.46, z)));
-    SABORDS.forEach((v) => poser(K.bloc(0.36, 0.3, 0.04, K.couleur('#1b1210'), x(v), -0.86, FLANC + 0.01), K.bloc(0.4, 0.05, 0.2, liston, x(v), -0.54, FLANC + 0.1), K.bloc(0.13, 0.13, 0.26, K.couleur('#343a42'), x(v), -0.79, FLANC + 0.08)));
-    const mat = K.bloc(0.24, 7, 0.24, fonce, x(MAT), 0, -1.2), toile = voile(150, 96, livree), pointe = foc(108, 116, livree.teinte, -cote, livree.toile); toile.position.set(x(MAT + 0.35), 1.95, -1.02); pointe.position.set(x(MAT - 1.62), 1.5, -1.62);
-    poser(mat, K.bloc(4.1, 0.12, 0.12, fonce, x(MAT + 0.35), 4.32, -1.08), K.bloc(3.4, 0.1, 0.1, fonce, x(MAT + 0.35), 1.92, -1.1), toile, pointe, cordage([x(MAT), 4.6, -1.3], [x(BOUT + 0.1), 0.5, -FLANC + 0.1]), cordage([x(MAT), 4.4, -1.2], [x(MAT - 1.1), 0.38, -FLANC + 0.02]), cordage([x(MAT), 4.4, -1.2], [x(MAT + 0.9), 0.38, -FLANC + 0.02]));
-    const caisses = K.pileCaisses(1), tonneau = K.tonneau(), boulets = K.groupe(...[[-0.13, 0.11, 0.08], [0.13, 0.11, 0.08], [0, 0.11, -0.14], [0, 0.31, 0]].map(([bx, by, bz]) => { const q = new T.Mesh(K.geo('boulet', () => new T.IcosahedronGeometry(0.13, 1)), K.couleur('#3a4048')); q.position.set(bx, by, bz); q.castShadow = q.receiveShadow = true; return q; })); caisses.position.set(x(5.1), 0, 0.2); tonneau.position.set(x(5.5), 0, 1.15); boulets.position.set(x(4.75), 0, 1.6); poser(caisses, tonneau, boulets); return g;
-  }
-  const greer = (livrees) => { const g = new T.Group(); [-1, 1].forEach((cote, i) => g.add(bord(cote, (livrees && livrees[i]) || NEUTRE))); return g; };
-
-  return { voile, foc, cordage, greer, signer, NEUTRE };
-})(THREE, TEXTURES, KIT, NAVIRE);
-
-;
-// Construit une ile en relief : blocs textures, mer, ciel peint, accessoires et lumieres.
-var DECOR3D = (function (T, X, K, AMBIANCES, NAVIRE3D) {
-  'use strict';
-
-  const ZONE = { x0: -15, x1: 15, z0: -8, z1: 7 }, MARCHE = 0.5, MER = -1.35, MARE = -0.17, FOND = -11.8, ROULIS = 0.011; // MARE : surface de l'eau dans un trou de l'arene
-  const COULEUR = (hex) => new T.Color(hex), plat = () => K.geo('dessusCase', () => { const p = new T.PlaneGeometry(1, 1); p.rotateX(-Math.PI / 2); return p; });
-
-  // --- relief ----------------------------------------------------------------
-  /** Cases d'eau de l'arene, en blocs : celles ou l'on tombe, et celles que des planches enjambent. */
-  const trousDe = (terrain) => new Set(Object.keys(terrain).filter((c) => terrain[c] === 'mer' || terrain[c] === 'passerelle').map((c) => { const [x, y] = c.split(',').map(Number); return (x - 4) + ',' + (y - 2); }));
-  const ENTRE_COQUES = new Set([-1, 0].flatMap((i) => [-2, -1, 0, 1].map((j) => i + ',' + j)));
-  /** Deux ponts bord a bord, la mer tout autour et entre les deux. */
-  const reliefNavires = (trous) => { const vides = trous.size ? trous : ENTRE_COQUES; return (i, j) => (j < -2 || j > 1 || vides.has(i + ',' + j) ? null : 0); };
-  /** Hauteur du bloc (i, j), ou null dans la mer. L'arene occupe i de -4 a 3 et j de -2 a 1. */
-  function carteRelief(graine, trous) {
-    const n = X.bruit(graine + 3, 7), m = X.bruit(graine + 9, 5);
-    return (i, j) => {
-      const dx = Math.max(0, i > 0 ? i - 3 : -4 - i), dz = j < -2 ? -2 - j : j > 1 ? j - 1 : 0, u = ((i + 40) % 28) / 28, v = ((j + 40) % 28) / 28;
-      if (!dx && !dz) return trous.has(i + ',' + j) ? null : 0;
-      const cote = 7.6 + n(u, 0.3) * 3.4 - (j < -4 ? (-4 - j) * 1.1 : 0); if (dx > cote || j < -5 - m(u, 0.6) * 2.6 || j > 5) return null;
-      if (j >= 2) return dx < 2 && j === 2 ? 0 : -MARCHE * Math.min(2, Math.floor((j - 1) / 2 + n(u, v) * 0.7));
-      if (dx <= 1 && dz <= 1) return 0;
-      const pente = dx * 0.34 + dz * 0.12 + (n(u, v) - 0.45) * 1.3 - (dx < 3 ? 0.55 : 0);
-      return MARCHE * Math.max(0, Math.min(4, Math.round(pente)));
-    };
-  }
-
-  /** Taches de couleur continues d'un bloc a l'autre, calees sur les pixels du sol. */
-  function tacher(m) {
-    if (m.userData.tache) return m; m.userData.tache = true; m.customProgramCacheKey = () => 'sol';
-    m.onBeforeCompile = (s) => {
-      s.vertexShader = 'varying vec3 vSol;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vSol = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz;\n#else\n vSol = (modelMatrix * vec4(position, 1.)).xyz;\n#endif');
-      s.fragmentShader = 'varying vec3 vSol; float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7)))*43758.5453); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hs(i), hs(i+vec2(1,0)), f.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), f.x), f.y); }\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n vec2 qs = floor(vSol.xz*16.)/16.; float ts = floor((ns(qs*.55+9.)*.65 + ns(qs*1.7)*.35)*6.)/6.; diffuseColor.rgb *= mix(vec3(.80,.82,.90), vec3(1.10,1.08,1.02), ts);');
-    }; return m;
-  }
-
-  function materiauxBloc(a, biome) {
-    const cote = (coiffe) => K.matiere(`${biome}cote${coiffe}`, () => (a.coque ? X.bordage(a.cote, 11) : X.flanc(a.cote, 11, coiffe ? a.dessus : null, a.brique))), dessous = K.couleur(a.cote[0]);
-    const pile = (dessus, bord) => [bord, bord, dessus, dessous, bord, bord];
-    return {
-      dessus: [0, 1, 2].map((v) => pile(tacher(K.matiere(`${biome}dessus${v}`, () => X.MOTIFS[a.sol](a.dessus, 100, 40 + v * 7))), cote(!a.brique))),
-      dalle: [0, 1, 2].map((v) => pile(K.matiere(`${biome}dalle${v}`, () => X.dalle(a.dalle, 200 + v * 5, a.bois)), cote(false))), profond: pile(dessous, cote(false)),
-    };
-  }
-
-  /** Regroupe les blocs identiques pour les dessiner d'un coup. */
-  function instancier(liste, materiaux, alea, ecart = 0.03) {
-    const g = K.geo('blocsol', () => new T.BoxGeometry(1, MARCHE, 1)), im = new T.InstancedMesh(g, materiaux, liste.length), m = new T.Matrix4(), c = new T.Color();
-    liste.forEach((b, k) => { im.setMatrixAt(k, m.makeTranslation(b.x, b.y, b.z)); const ton = b.ton * (1 - ecart + alea() * ecart * 2); im.setColorAt(k, c.setRGB(ton, ton, ton)); });
-    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; return im;
-  }
-
-  function construireSol(a, biome, h, alea) {
-    const lots = { dessus: [[], [], []], dalle: [[], [], []], profond: [] }, g = new T.Group(), M = materiauxBloc(a, biome);
-    for (let i = ZONE.x0; i < ZONE.x1; i++) for (let j = ZONE.z0; j < ZONE.z1; j++) {
-      const y = h(i, j); if (y === null) continue;
-      const arene = i >= -4 && i <= 3 && j >= -2 && j <= 1, voisins = [h(i - 1, j), h(i + 1, j), h(i, j - 1), h(i, j + 1)], creux = voisins.filter((v) => v !== null && v > y).length, bas = Math.min(...voisins.map((v) => (v === null ? -2.5 : v)), h(i, j + 1) === null ? -2.5 : y);
-      const b = { x: i + 0.5, z: j + 0.5, ton: 1 - creux * 0.09 }, v = Math.floor(alea() * 3);
-      (arene ? lots.dalle : lots.dessus)[v].push({ ...b, y: y - MARCHE / 2 });
-      for (let p = y - MARCHE; p > bas - 0.01; p -= MARCHE) lots.profond.push({ ...b, y: p - MARCHE / 2, ton: Math.max(0.55, 0.95 - (y - p) * 0.12) });
-    }
-    ['dessus', 'dalle'].forEach((k) => lots[k].forEach((l, v) => { if (l.length) g.add(instancier(l, M[k][v], alea, k === 'dalle' ? 0.05 : 0.012)); })); if (lots.profond.length) g.add(instancier(lots.profond, M.profond, alea));
-    return g;
-  }
-
-  // --- mer -------------------------------------------------------------------
-  /** Image du rivage : blanc pres de la terre, noir au large. */
-  const distanceBlocs = (h) => {
-    const vues = new Map(), pleine = (i, j) => { const cle = i * 512 + j; let v = vues.get(cle); if (v === undefined) { v = h(i, j) !== null; vues.set(cle, v); } return v; }; // chaque case sert a des centaines de points
-    return (wx, wz) => { const i0 = Math.floor(wx), j0 = Math.floor(wz); let d = 2; for (let i = i0 - 2; i <= i0 + 2; i++) { const a = Math.max(i - wx, 0, wx - i - 1); if (a >= d) continue; for (let j = j0 - 2; j <= j0 + 2; j++) { const b = Math.max(j - wz, 0, wz - j - 1); if (b < d && pleine(i, j)) d = Math.min(d, Math.hypot(a, b)); } } return d; };
-  };
-  /** cadre : { x, z, l, p } en blocs, e : pixels par bloc. */
-  function rivage(distance, cadre, e) {
-    const l = cadre.l * e, p = cadre.p * e, toile = X.creerToile(l, p), c = toile.getContext('2d'), im = c.createImageData(l, p);
-    for (let y = 0; y < p; y++) for (let x = 0; x < l; x++) {
-      const d = Math.min(2, distance(x / e + cadre.x, y / e + cadre.z)), k = (y * l + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = Math.round(255 * (1 - d / 2)); im.data[k + 3] = 255;
-    }
-    c.putImageData(im, 0, 0); const t = new T.CanvasTexture(toile); t.flipY = false; return t;
-  }
-
-  const EAU_V = 'varying vec3 vM; varying float vP; void main(){ vec4 m = modelMatrix * vec4(position,1.); vM = m.xyz; vec4 v = viewMatrix * m; vP = -v.z; gl_Position = projectionMatrix * v; }';
-  // Un pixel de mer vaut un pixel de sol, 1/32 de case, et davantage au loin. Du dessous au dessus : la houle, les rides, le haut-fond, les vagues qui vont au bord, l'ecume, les eclats.
-  const EAU_F = `uniform float temps, lave, soleilX, grain; uniform vec3 c0, c1, c2, c3, brume; uniform vec2 brumeZ; uniform vec4 cadre; uniform sampler2D rive; uniform vec3 astre, dore, ombre; uniform float reflet, miroir; varying vec3 vM; varying float vP;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-    float berge(vec2 p){ return step(.93, texture2D(rive, (p - cadre.xy) / cadre.zw).r); }
-    float trame(vec2 q){ vec2 a = mod(q, 4.), b = floor(a * .5); a = mod(a, 2.); return (mod(a.x * 2. + a.y * 3., 4.) * 4. + mod(b.x * 2. + b.y * 3., 4.)) / 16. - .47; }
-    void main(){
-      vec2 fin = fwidth(vM.xz); float pas = exp2(clamp(ceil(log2(max(fin.x, fin.y) * .8)), -5., -1.)); vec2 q = floor(vM.xz / pas), p = (q + .5) * pas; float t = temps * mix(1., .45, lave), g = trame(q); vec2 o = p * grain;
-      float houle = n(o*vec2(.34, .9) + vec2(t*.16, t*.09)) * .62 + n(o*vec2(1.1, 2.9) + vec2(-t*.24, t*.15)) * .38, k = houle + g * .13;
-      vec3 c = mix(c0, c1, k < .34 ? 0. : k < .47 ? .4 : k < .6 ? .75 : 1.); if (k > .71) c = mix(c1, c2, .4);
-      vec2 w = o*vec2(1.15, 2.7) + vec2(t*.2, -t*.12); w += (n(o*1.6 + t*.17) - .5) * 1.1; float ride = abs(n(w) - .5), force = n(o*vec2(.5, .8) - t*.1);
-      c = mix(c, c2, step(ride, .05) * step(.42, force) * .7); c = mix(c, c3, step(ride, .018) * step(.64, force) * .75);
-      float d = texture2D(rive, (p - cadre.xy) / cadre.zw).r, bord = d + sin(t*.8 + n(o*.6) * 5.) * .045 + (n(o*3.6 + vec2(t*.3, -t*.2)) - .5) * .16;
-      c = mix(c, c2, smoothstep(.2, .95, d + g*.12) * .5); c = mix(c, c3, step(fract((d + (n(o*2.1 - t*.15) - .5) * .16)*2.4 - t*.2), .1) * step(.4, d) * step(.45, n(o*2.3 + 7.)) * .8); c = mix(c, c3, step(.93, bord));
-      if (miroir > 0.) { vec2 s = vec2((n(vec2(o.x*1.3, o.y*5.) + t*.35) - .5) * .5, 0.); float m = berge(p + s - vec2(0., .5)) * .34 + berge(p + s*1.4 - vec2(0., 1.1)) * .3 + berge(p + s*1.8 - vec2(0., 1.9)) * .22 + berge(p + s*2.2 - vec2(0., 2.8)) * .14; c = mix(c, ombre, floor(clamp(m + g*.16, 0., 1.) * 4. + .5) * .25 * miroir * step(d, .9)); }
-      vec2 e = floor(p * 18.); float eclat = step(.972, h(e + floor(t * 3.))) * smoothstep(5.5, 0., abs(p.x - soleilX)) * step(.45, k); c += c3 * eclat * 2.2;
-      if (reflet > 0.) { vec2 r = vec2(n(o*vec2(2.6, 8.) + t*.5), n(o*vec2(3.1, 7.2) + vec2(19., 7.) - t*.43)) - .5; vec3 v = reflect(normalize(vec3(p.x, vM.y, p.y) - cameraPosition), normalize(vec3(r.x*.36, 1., r.y*.5))); float s = pow(max(dot(v, astre), 0.), 90.) * reflet * (.55 + houle) + g*.12; c = mix(c, dore, step(.34, s)*.38); c = mix(c, dore*1.25, step(.72, s)*.9); }
-      c *= mix(1., 1.1 + houle * 1.5, lave);
-      gl_FragColor = vec4(mix(c, brume, smoothstep(brumeZ.x, brumeZ.y, vP) * .85), 1.); }`;
-  const AUTOUR = { x: -20, z: -13, l: 40, p: 26 }, ARENE = { x: -4, z: -2, l: 8, p: 4 };
-  const HAUTEUR = 0.3; // le soleil se brise la ou l'oeil le retrouve : ici, vers le haut de l'image, au loin
-  /** D'ou vient le reflet du soleil. astre : { x } : sa place dans le tableau du lointain, de 0 a 1. */
-  const versAstre = (astre) => new T.Vector3(((astre && astre.x !== undefined ? astre.x : 0.7) - 0.5) * 1.5, HAUTEUR, -1).normalize();
-  function matiereEau(a, distance, cadre, e, grain = 1, astre = null) { // sans grain, tout le calcul des vagues serait vide, et l'eau brillerait en blanc
-    const u = { grain: { value: grain }, ombre: { value: COULEUR(a.eau[0]).multiplyScalar(0.62) }, miroir: { value: a.lave ? 0 : 0.6 }, // miroir : la rive qui se reflete au pied des cotes
-      cadre: { value: new T.Vector4(cadre.x, cadre.z, cadre.l, cadre.p) }, temps: { value: 0 }, lave: { value: a.lave ? 1 : 0 }, soleilX: { value: (a.astre[1] - 0.5) * 30 }, brume: { value: COULEUR(a.brume[0]) }, brumeZ: { value: new T.Vector2(a.brume[1], a.brume[2]) }, rive: { value: rivage(distance, cadre, e) }, astre: { value: versAstre(astre) }, dore: { value: COULEUR((astre && astre.route) || a.soleil[0]) }, reflet: { value: astre && !a.lave ? (astre.reflet === undefined ? 1 : astre.reflet) : 0 } };
-    a.eau.forEach((c, i) => { u['c' + i] = { value: COULEUR(c) }; });
-    return new T.ShaderMaterial({ uniforms: u, vertexShader: EAU_V, fragmentShader: EAU_F });
-  }
-  /** cadre : la zone ou l'on dessine le rivage, a e points par unite ; grain : plus il est grand, plus les vagues sont petites ; taille : celle de l'eau, centree en z. Par defaut, celles d'une arene. */
-  function construireMer(a, distance, { cadre = AUTOUR, l = 60, p = 36, z = FOND + 18, niveau = MER, e = 4, grain = 1, astre = null } = {}) {
-    const m = new T.Mesh(new T.PlaneGeometry(l, p), matiereEau(a, distance, cadre, e, grain, astre)); m.rotation.x = -Math.PI / 2; m.position.set(0, niveau, z); return m;
-  }
-  /** Une mer de nuages, vue par un trou d'une case, ne serait qu'une tache blanche qui brille : on lui rend sa profondeur. */
-  const PALE = 0.7, CREUX = [[0, 0.62], [0, 0.8], [1, 0.9], [2, 0.95]]; // clarte a partir de laquelle l'eau est faite de nuages ; pour chaque ton : lequel reprendre, et ce qu'on en garde
-  const enCreux = (eau) => { const [r, v, b] = X.rvb(eau[0]); return (r * 0.3 + v * 0.59 + b * 0.11) / 255 < PALE ? eau : CREUX.map(([i, k]) => '#' + X.rvb(eau[i]).map((n) => Math.round(n * k).toString(16).padStart(2, '0')).join('')); };
-  /** Eau qui affleure dans les trous de l'arene. Une seule matiere pour toutes les cases, ou null s'il n'y en a pas. */
-  function construireMares(a, h, trous) {
-    if (!trous.size || a.navire) return null; const g = new T.Group(), loin = distanceBlocs(h), m = matiereEau({ ...a, eau: enCreux(a.eau) }, (x, z) => loin(x, z) * 5, ARENE, 16);
-    trous.forEach((c) => { const [i, j] = c.split(',').map(Number), q = new T.Mesh(plat(), m); q.position.set(i + 0.5, MARE, j + 0.5); g.add(q); }); g.userData = { matiere: m }; return g;
-  }
-
-  // --- ciel ------------------------------------------------------------------
-  function nuage(c, d, x, y, l, teintes) {
-    const boules = Array.from({ length: 7 }, (_, i) => [x + (i / 6 - 0.5) * l, y - Math.sin(i / 6 * 3.14) * l * 0.13 * (0.6 + d() * 0.8), l * (0.07 + d() * 0.075)]);
-    [2, 1, 0].forEach((k) => boules.forEach(([bx, by, r]) => { c.fillStyle = teintes[k]; for (let yy = -r; yy < r * 0.55; yy++) { const w = Math.sqrt(Math.max(0, r * r - yy * yy)) * (1 - k * 0.02), dec = (2 - k) * r * 0.2; if (yy - dec > r * 0.5 - (2 - k) * r * 0.42) continue; c.fillRect(Math.round(bx - w - dec * 0.4), Math.round(by + yy - dec), Math.round(w * 2 * (1 - (2 - k) * 0.12)), 1); } }));
-  }
-  function peindreCiel(a, graine) {
-    const l = 512, h = 150, d = X.des(graine + 77), lisse = X.peindre(l, h, a.voute.flatMap((c, i) => { const s = a.voute[i + 1]; if (!s) return [c]; const A = X.rvb(c), B = X.rvb(s); return [0, 1, 2, 3].map((k) => '#' + A.map((v, q) => Math.round(v + (B[q] - v) * k / 4).toString(16).padStart(2, '0')).join('')); }), (u, v) => v, 1), c = lisse.getContext('2d');
-    if (a.etoiles) for (let i = 0; i < 90; i++) { c.fillStyle = d() > 0.8 ? '#ffffff' : '#aab4e0'; c.fillRect(Math.floor(d() * l), Math.floor(d() * h * 0.55), 1, 1); }
-    if (a.spirale) for (let b = 0; b < 3; b++) for (let i = 0; i < 520; i++) { const t = i / 520, ang = t * 7.5 + b * 2.09, r = 14 + t * 210, x = l * a.astre[1] + Math.cos(ang) * r, y = h * a.astre[2] + Math.sin(ang) * r * 0.24; c.fillStyle = a.nuages[i % 3 ? 1 : 0]; c.globalAlpha = 0.65 * (1 - t * 0.6); c.fillRect(Math.round(x), Math.round(y), 5 + Math.round(t * 16), 1 + Math.round(t * 3)); }
-    c.globalAlpha = 1; for (let i = 0; i < 11; i++) nuage(c, d, d() * l, h * (0.3 + d() * 0.52), 40 + d() * 74, a.nuages); return lisse;
-  }
-  function peindreLointain(a, graine) {
-    const n = X.bruit(graine + 21, 9), m = X.bruit(graine + 22, 31), f = X.rvb(a.loin), clair = '#' + f.map((v) => Math.min(255, v + 22).toString(16).padStart(2, '0')).join('');
-    return X.sprite(512, 60, (c) => { for (let x = 0; x < 512; x++) { const u = x / 512, k = n(u, 0.4), y = Math.max(0, k - 0.42) * 74 + (k > 0.42 ? m(u, 0.2) * 7 : 0); if (y < 1) continue; c.fillStyle = a.loin; c.fillRect(x, 60 - Math.round(y), 1, 60); c.fillStyle = clair; c.fillRect(x, 60 - Math.round(y), 1, m(u, 0.8) > 0.5 ? 3 : 1); } });
-  }
-  function construireCiel(a, graine) {
-    const g = new T.Group(), plan = (l, h, map, z, y, plus) => { const m = new T.Mesh(new T.PlaneGeometry(l, h), new T.MeshBasicMaterial({ map, fog: false, ...plus })); m.position.set(0, y + h / 2, z); g.add(m); return m; };
-    const pixel = (toile) => { const t = new T.CanvasTexture(toile); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.minFilter = T.LinearFilter; return t; };
-    plan(44, 12.9, pixel(peindreCiel(a, graine)), FOND - 0.6, MER - 0.4);
-    const r = a.astre[3] * 0.09, astre = new T.Mesh(new T.CircleGeometry(r, 14), new T.MeshBasicMaterial({ color: COULEUR(a.astre[0]).multiplyScalar(2.6), fog: false })); astre.position.set((a.astre[1] - 0.5) * 30, MER + 1.4 + (1 - a.astre[2]) * 6, FOND - 0.5); g.add(astre);
-    const loin = plan(44, 3.3, pixel(peindreLointain(a, graine)), FOND - 0.1, MER - 0.05, { alphaTest: 0.5 }); g.userData = { loin }; return g;
-  }
-
-  // --- accessoires -----------------------------------------------------------
-  function garnir(a, h, alea) {
-    const g = new T.Group(), lampes = [], poser = (o, x, y, z, tourne) => { o.position.x += x; o.position.y += y; o.position.z += z; if (tourne) o.rotation.y += tourne; g.add(o); return o; }, derniers = new Map(), tirer = (l) => { let k = Math.floor(alea() * l.length); if (derniers.get(l) === k) k = (k + 1) % l.length; derniers.set(l, k); return l[k](Math.floor(alea() * 6)); };
-    const pris = new Set(), libre = (i, j, r) => { for (let x = -r; x <= r; x++) for (let z = -r; z <= r; z++) if (pris.has(i + x + ',' + (j + z))) return false; return true; };
-    for (let j = ZONE.z0; j < ZONE.z1; j++) for (let i = ZONE.x0; i < ZONE.x1; i++) {
-      const y = h(i, j), dx = Math.max(0, i > 0 ? i - 3 : -4 - i); if (y === null || (dx <= 1 && j >= -3 && j <= 2) || (j > 2 && dx < 3)) continue;
-      const x = i + 0.5, z = j + 0.5, t = alea(), arriere = j <= -4 || (dx >= 4 && j < 1), gene = j <= -3 && dx < 1;
-      if (arriere && !gene && t < 0.36 && libre(i, j, 1)) { pris.add(i + ',' + j); poser(tirer(a.props.grand), x, y, z); }
-      else if (t < 0.13 && libre(i, j, 1) && j < 3) { pris.add(i + ',' + j); poser(tirer(a.props.moyen), x, y, z); }
-      else if (t > 0.72 && libre(i, j, 0)) poser(tirer(a.props.petit), x + (alea() - 0.5) * 0.5, y, z + (alea() - 0.5) * 0.5);
-    }
-    [[-5.5, -2.5], [4.6, -2.5], [-5.5, 2.4]].slice(0, a.lampes || 0).forEach(([x, z]) => { const l = K.lanterne(), y = h(Math.floor(x), Math.floor(z)) || 0; poser(l, x, y, z); const [lx, ly, lz] = l.userData.lampe; lampes.push([x + lx, y + ly, z + lz]); });
-    return { groupe: g, lampes };
-  }
-
-  /** Rayons de soleil : de grands voiles lumineux, tres doux. */
-  function rayons(a) {
-    const g = new T.Group(); if (!a.rayons) return g;
-    const f = 'varying vec2 vU; uniform vec3 c; uniform float f, temps, k; void main(){ float b = smoothstep(0.,.35,vU.x)*smoothstep(1.,.65,vU.x)*smoothstep(0.,.5,vU.y); gl_FragColor = vec4(c, b*f*(.7+.3*sin(temps*.6+k))); }';
-    [[-5, -3.4, 1.5], [-1.4, -4.2, 1], [2.6, -3.7, 1.9], [6, -4.4, 1.2]].forEach(([x, z, l], k) => { const m = new T.Mesh(new T.PlaneGeometry(l, 9), new T.ShaderMaterial({ uniforms: { c: { value: COULEUR(a.soleil[0]) }, f: { value: a.rayons * 0.3 }, temps: { value: 0 }, k: { value: k * 2 } }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: f, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.position.set(x, 3, z); m.rotation.z = -0.5; g.add(m); }); return g;
-  }
-
-  /** Objets de terrain poses sur l'arene. */
-  function construireTerrain(terrain, a, biome, famille) {
-    const g = new T.Group(), M = materiauxBloc(a, biome); g.userData.lampes = []; g.userData.bornes = [];
-    Object.entries(terrain).forEach(([cle, type], n) => {
-      const [x, y] = cle.split(',').map(Number), wx = x - 3.5, wz = y - 1.5; let o = null;
-      if (type === 'bloc') o = OBSTACLES3D.bloc(famille, n);
-      if (type === 'baril') o = K.baril();
-      if (type === 'borne') { o = K.borne(); g.userData.bornes.push({ x, y, drapeau: o.userData.drapeau }); o.position.set(-0.36, 0, -0.34); }
-      if (type === 'abri') { o = K.groupe(OBSTACLES3D.abri(famille, n)); o.position.z = 0.42; }
-      if (type === 'hauteur') { o = new T.Mesh(K.geo('estrade', () => new T.BoxGeometry(0.96, 0.32, 0.96)), M.dalle[n % 3]); o.position.y = 0.16; o.castShadow = o.receiveShadow = true; o = K.groupe(o); const c = new T.Mesh(plat(), K.materiau('chevron', () => new T.MeshBasicMaterial({ map: X.texture('chevron', X.chevron, { repete: false }), transparent: true, opacity: 0.55, depthWrite: false }))); c.position.y = 0.33; o.add(c); }
-      if (type === 'piege') { o = new T.Mesh(plat(), K.materiau('braises', () => new T.MeshLambertMaterial({ map: X.texture('braises', () => X.braises(false)), emissiveMap: X.texture('braisesL', () => X.braises(true)), emissive: '#ffffff', emissiveIntensity: 1.35 }))); o.position.y = 0.012; o = K.groupe(o); g.userData.lampes.push([wx, 0.45, wz]); }
-      if (type === 'eau') { o = new T.Mesh(plat(), K.materiau('flots', () => new T.MeshLambertMaterial({ map: X.texture('flots', () => X.flots(false)), emissiveMap: X.texture('flotsL', () => X.flots(true)), emissive: '#ffffff', emissiveIntensity: 1 }))); o.position.y = 0.014; o = K.groupe(o); }
-      if (type === 'glace') { o = new T.Mesh(plat(), K.materiau('glace', () => new T.MeshLambertMaterial({ map: X.texture('glace', X.glace), emissive: '#9fdcf5', emissiveIntensity: 0.16 }))); o.position.y = 0.013; o.scale.setScalar(0.97); o.receiveShadow = true; o = K.groupe(o); }
-      if (type === 'canon' || type === 'affut') { o = K.canon(type === 'affut'); if (x > 3) o.rotation.y = Math.PI; }
-      if (type === 'passerelle') o = K.passerelle();
-      if (o) { o.position.x += wx; o.position.z += wz; g.add(o); }
-    }); return g;
-  }
-
-  function lumieres(a) {
-    const [c, f, p] = a.soleil, s = new T.DirectionalLight(c, f), g = new T.Group(); s.position.set(...p).multiplyScalar(1.6); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0006; s.shadow.normalBias = 0.03; s.shadow.radius = 2.2;
-    Object.assign(s.shadow.camera, { left: -13, right: 13, top: 10, bottom: -9, near: 1, far: 32 }); g.add(s, s.target, new T.HemisphereLight(a.ciel[0], a.ciel[1], a.ciel[2])); return { groupe: g, soleil: s };
-  }
-
-  /** Monte le decor complet. terrain : celui du combat, pour creuser les cases de mer. livrees : couleurs des deux navires. Renvoie la scene et `animer(secondes)`. */
-  function construire(biome, graine, { terrain = {}, livrees = null } = {}) {
-    const a = AMBIANCES[biome], alea = X.des(graine), trous = trousDe(terrain), h = a.navire ? reliefNavires(trous) : carteRelief(graine, trous), scene = new T.Scene(), loin = distanceBlocs(h), mer = construireMer(a, a.navire ? (x, z) => loin(x, z) * 2.6 : loin), // pres des coques, un mince filet d'ecume
-      mares = construireMares(a, h, trous), ciel = construireCiel(a, graine), { groupe, lampes } = a.navire ? { groupe: NAVIRE3D.greer(livrees), lampes: [] } : garnir(a, h, alea), voiles = rayons(a), jour = lumieres(a), horizon = K.groupe(mer, ciel);
-    scene.fog = new T.Fog(a.brume[0], a.brume[1], a.brume[2]); scene.background = COULEUR(a.voute[0]); scene.add(jour.groupe, construireSol(a, biome, h, alea), horizon, groupe, voiles); if (mares) scene.add(mares);
-    const plantes = groupe.children.filter((m) => m.isMesh && m.geometry.type === 'PlaneGeometry');
-    const eaux = mares ? [mer.material, mares.userData.matiere] : [mer.material];
-    const animer = (t, calme) => { const tt = calme ? 0 : t; eaux.forEach((m) => { m.uniforms.temps.value = tt; }); if (a.navire) { horizon.rotation.z = Math.sin(tt * 0.62) * ROULIS; horizon.position.y = Math.sin(tt * 0.83) * 0.07; } // le pont ne bouge pas : c'est la mer qui penche
-      voiles.children.forEach((m) => { m.material.uniforms.temps.value = tt; }); if (!calme) plantes.forEach((p, i) => { p.rotation.z = Math.sin(t * 1.1 + p.position.x * 0.7 + i) * 0.022; }); ciel.userData.loin.position.x = Math.sin(tt * 0.02) * 0.4; };
-    const liberer = () => { scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); }); [mer, ...ciel.children, ...voiles.children].forEach((m) => { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); }); eaux.forEach((m) => { m.uniforms.rive.value.dispose(); m.dispose(); }); };
-    return { scene, ambiance: a, lampes, hauteur: h, soleil: jour.soleil, animer, liberer };
-  }
-
-  return { construire, trousDe, construireTerrain, construireMer, construireMares, construireCiel, lumieres, materiauxBloc, instancier, tacher, FOND, MER, MARE, MARCHE };
-})(THREE, TEXTURES, KIT, AMBIANCES, NAVIRE3D);
 

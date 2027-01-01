@@ -1,6 +1,6 @@
 // Formes d'effets du rendu classique, dessinees au trait. Chaque fonction recoit (c, f, p) :
 // f = { x, y, sol, x2, y2, r, h, couleur, couleur2, sens, angle, graine }, p = avancement de 0 a 1.
-var FORMES2D = (function () {
+var FORMES2D = (function (EMBLEMES) {
   'use strict';
 
   const TOUR = Math.PI * 2;
@@ -22,7 +22,16 @@ var FORMES2D = (function () {
     if (largeur) { c.strokeStyle = couleur; c.lineWidth = largeur; c.stroke(); } else { c.fillStyle = couleur; c.fill(); }
   }
 
+  /** Un embleme, place et tourne comme dans le rendu HD (emblemes.js) ; une marque se couche sur le sol. */
+  function embleme(c, f, p) {
+    const q = EMBLEMES.pose({ ...f, p }), route = EMBLEMES.EN_ROUTE.has(f.mouv), sol = EMBLEMES.DU_SOL.has(f.mouv), sens = route && Math.abs(f.x2 - f.x) > 1 ? Math.sign(f.x2 - f.x) : f.sens, alpha = q.alpha * (1 - q.fonte); if (alpha < 0.02) return;
+    const x = (route ? entre(f.x, f.x2, q.part) : f.x) + q.x * f.r * sens, y = (sol ? f.sol : route ? entre(f.y, f.y2, q.part) : f.y) - q.y * f.r, chemin = route ? Math.atan2(f.y2 - f.y, Math.abs(f.x2 - f.x)) : 0, cote = f.r * 2 * q.t * EMBLEMES.COTE / (EMBLEMES.COTE - 2 * EMBLEMES.MARGE);
+    c.globalAlpha = alpha; c.translate(x, y); if (f.mouv === 'marque') c.scale(1, 0.42); c.rotate((chemin + q.a) * sens); c.scale(sens, q.ty);
+    c.drawImage(EMBLEMES.teinter(f.embleme, f.couleur, f.couleur2), -cote / 2, -cote / 2, cote, cote); if (q.vif > 0.05) { c.globalAlpha = alpha * q.vif; c.drawImage(EMBLEMES.teinter(f.embleme, '#ffffff', '#ffffff'), -cote / 2, -cote / 2, cote, cote); }
+  }
+
   return {
+    embleme,
     croissant(c, f, p) {
       const a = Math.atan2(f.y2 - f.y, f.x2 - f.x); c.translate(entre(f.x, f.x2, p), entre(f.y, f.y2, p)); c.rotate(a); c.rotate(f.angle * 0.35); c.globalAlpha = fondu(p, 0.7);
       [[1, f.couleur], [0.72, f.couleur2]].forEach(([k, couleur]) => { const r = f.r * k; c.fillStyle = couleur; c.beginPath(); c.arc(0, 0, r, -1.35, 1.35); c.quadraticCurveTo(r * 0.75, 0, r * Math.cos(1.35), -r * Math.sin(1.35)); c.fill(); });
@@ -120,9 +129,38 @@ var FORMES2D = (function () {
       const h = f.h || f.r * 2;
       repeter(8, (i) => { const v = (alea(i, f.graine) + p * (0.6 + 0.5 * alea(i + 9, f.graine))) % 1, g = f.r * (0.12 + 0.12 * alea(i + 18, f.graine)), x = f.x + (alea(i + 27, f.graine) * 2 - 1) * f.r * 0.8 + Math.sin(p * 6 + i) * f.r * 0.08, y = f.sol - h * v; c.globalAlpha = Math.sin(v * Math.PI) * borne(p * 6) * fondu(p, 0.7); ovale(c, x, y, g, g, f.couleur + '55'); ovale(c, x, y, g, g, f.couleur, 3); ovale(c, x - g * 0.35, y - g * 0.35, g * 0.25, g * 0.25, f.couleur2); });
     },
+    vitesse(c, f, p) {
+      c.globalAlpha = 0.8 * fondu(p, 0.3);
+      repeter(34, (i) => { const a = (i + alea(i, f.graine)) / 34 * TOUR, d = f.r * (0.42 + 0.36 * alea(i + 40, f.graine) - 0.1 * p), l = 0.011 + 0.02 * alea(i + 80, f.graine); polygone(c, [[f.x + Math.cos(a) * d, f.y + Math.sin(a) * d], [f.x + Math.cos(a - l) * f.r, f.y + Math.sin(a - l) * f.r], [f.x + Math.cos(a + l) * f.r, f.y + Math.sin(a + l) * f.r]], i % 3 ? f.couleur : f.couleur2); });
+    },
+    flash(c, f, p) {
+      const k = 1 - p; c.globalAlpha = 0.9 * k; ovale(c, f.x, f.y, f.r * 0.32 * k, f.r * 0.32 * k, f.couleur2); [[1, 0.05], [0.05, 0.7]].forEach(([a, b]) => polygone(c, [[f.x - f.r * a, f.y], [f.x, f.y - f.r * b * k], [f.x + f.r * a, f.y], [f.x, f.y + f.r * b * k]], '#ffffff'));
+    },
+    cisaille(c, f, p) {
+      repeter(9, (i) => { const t = (p - i * 0.062) / 0.44; if (t < 0 || t > 1) return; const a = alea(i, f.graine) * Math.PI + i * 0.7, x = f.x + (alea(i + 9, f.graine) - 0.5) * f.r * 0.62, y = f.y + (alea(i + 18, f.graine) - 0.5) * f.r * 0.62, l = f.r * (0.66 + 0.3 * alea(i + 27, f.graine)), b = l * (borne(t * 3) * 2 - 1), e = f.r * 0.085 * (1 - t), cos = Math.cos(a), sin = Math.sin(a), q = (u, v) => [x + u * cos - v * sin, y + u * sin + v * cos]; c.globalAlpha = fondu(t, 0.5); [[1, f.couleur], [0.45, f.couleur2]].forEach(([k, couleur]) => polygone(c, [q(-l, 0), q((b - l) / 2, -e * k), q(b, 0), q((b - l) / 2, e * k)], couleur)); });
+    },
+    braises(c, f, p) {
+      c.globalAlpha = borne(p * 12) * fondu(p);
+      repeter(20, (i) => { const v = alea(i, f.graine), t = borne(p * 1.25 - v * 0.2), g = f.r * (0.03 + 0.05 * alea(i + 20, f.graine)) * (1 - t * 0.55), x = f.x + ((alea(i + 40, f.graine) * 2 - 1) * (0.3 + 0.55 * t) + Math.sin(t * 7 + i) * 0.09) * f.r, y = f.y + (0.72 - (0.7 + 0.9 * v) * (1 - (1 - t) ** 2)) * f.r; trait(c, [[x, y], [x, y + g * 4]], f.couleur, g * 0.8); polygone(c, [[x - g, y], [x, y - g], [x + g, y], [x, y + g]], f.couleur2); });
+    },
+    rubans(c, f, p) {
+      c.globalAlpha = fondu(p, 0.7);
+      repeter(4, (i) => { const tete = borne((p * 3.4 - i * 0.22) / 2.2) * 2 - 1, queue = Math.max(-1, tete - 1.3); if (tete <= -0.98) return; const points = Array.from({ length: 12 }, (_, k) => { const x = entre(queue, tete, k / 11); return [f.x + x * f.r * f.sens, f.y + ((i - 1.5) * 0.36 + Math.sin(x * 3.4 + i * 2.1 - p * 5) * 0.2) * f.r]; }); trait(c, points, f.couleur, f.r * 0.1); trait(c, points.slice(4), f.couleur2, f.r * 0.045); });
+    },
+    brisure(c, f, p) {
+      const R = f.r * (0.3 + 0.7 * Math.sqrt(p)); c.globalAlpha = fondu(p, 0.5);
+      repeter(15, (i) => { const a = (i + 0.5) / 15 * TOUR + f.graine, d = 0.1 + 0.45 * alea(i, f.graine) + 0.2 * p, l = d + 0.22 + 0.42 * alea(i + 15, f.graine), m = d + (l - d) * 0.3, e = (l - d) * 0.24, cos = Math.cos(a), sin = Math.sin(a), q = (u, v) => [f.x + (u * cos - v * sin) * R, f.y + (u * sin + v * cos) * R]; polygone(c, [q(d, 0), q(m, -e), q(l, 0), q(m, e)], f.couleur); polygone(c, [q(d, 0), q(m, -e), q(l, 0)], f.couleur2); });
+    },
+    salve(c, f, p) {
+      repeter(7, (i) => { const t = (p - i * 0.085) / 0.46; if (t < 0 || t > 1) return; const x = f.x + (alea(i, f.graine) - 0.5) * 1.15 * f.r, y = f.y + (alea(i + 7, f.graine) - 0.5) * 1.15 * f.r, r = f.r * (0.3 + 0.18 * alea(i + 14, f.graine)) * (0.45 + 0.6 * Math.sqrt(t)); c.globalAlpha = 1 - t * t; [[1, f.couleur], [0.56, f.couleur2]].forEach(([k, couleur]) => polygone(c, Array.from({ length: 14 }, (_, n) => { const a = n / 14 * TOUR + i, d = r * k * (n % 2 ? 0.5 : 1); return [x + Math.cos(a) * d, y + Math.sin(a) * d]; }), couleur)); });
+    },
+    gouttes(c, f, p) {
+      c.globalAlpha = 1 - p; ovale(c, f.x, f.y + f.r * 0.62, f.r * (0.2 + 0.75 * p), f.r * (0.07 + 0.27 * p), f.couleur2, 5 * (1 - p) + 1); c.globalAlpha = fondu(p, 0.72);
+      repeter(16, (i) => { const w = Math.PI * (0.14 + 0.72 * alea(i, f.graine)), v = 0.75 + 0.85 * alea(i + 16, f.graine), g = f.r * (0.045 + 0.06 * alea(i + 32, f.graine)) * (1 - p * 0.4), x = f.x + Math.cos(w) * v * p * 1.1 * f.r, y = f.y + (0.6 - Math.sin(w) * v * p * 1.9 + 2.1 * p * p) * f.r; ovale(c, x, y, g, g * 1.35, f.couleur); ovale(c, x - g * 0.3, y - g * 0.4, g * 0.4, g * 0.5, f.couleur2); });
+    },
     decharge(c, f, p) {
       const image = Math.floor(p * 9); c.globalAlpha = fondu(p, 0.5);
       repeter(5, (i) => { const a = i / 5 * TOUR + alea(image, f.graine) * 2, points = Array.from({ length: 5 }, (_, k) => { const d = f.r * k / 4, e = (alea(i * 7 + k + image * 31, f.graine) - 0.5) * 1.1; return [f.x + Math.cos(a + e) * d, f.y + Math.sin(a + e) * d]; }); trait(c, points, f.couleur, 7); trait(c, points, f.couleur2, 2.5); });
     },
   };
-})();
+})(typeof EMBLEMES !== 'undefined' ? EMBLEMES : null);

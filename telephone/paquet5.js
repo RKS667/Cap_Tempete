@@ -1,3 +1,137 @@
+// Les petits riens du sol : galets, coquillages, fleurs, feuilles, feles, flaques. Peints a plat sur l'image du sol, toujours aux memes places. Globale DETAILS_SOL.
+var DETAILS_SOL = (function (X) {
+  'use strict';
+
+  const N = X.N, OMBRE = 'rgba(24,18,38,0.32)', PART = { dehors: 0.2, dedans: 0.05 }, LOIN = 7; // PART : part des cases qui en portent un ; LOIN : en cases, jusqu'ou l'on sent la mer
+
+  // --- dessiner ------------------------------------------------------------------------------------------
+  /** Un petit dessin fait de lettres, avec son ombre. couleurs : une par lettre ; le point est vide. */
+  function tampon(c, x, y, lignes, couleurs, ombre = true) {
+    if (ombre) { c.fillStyle = OMBRE; lignes.forEach((l, j) => [...l].forEach((s, i) => { if (s !== '.') c.fillRect(x + i + 1, y + j + 1, 1, 1); })); }
+    lignes.forEach((l, j) => [...l].forEach((s, i) => { if (s === '.') return; c.fillStyle = couleurs[s]; c.fillRect(x + i, y + j, 1, 1); }));
+  }
+  const tirer = (d, l) => l[Math.floor(d() * l.length)], entre = (d, a, b) => a + Math.floor(d() * (b - a + 1));
+  function galet(c, x, y, l, r) {
+    const h = l > 4 ? 3 : 2, n = r.length - 1; c.fillStyle = OMBRE; c.fillRect(x + 1, y + h, l, 1); c.fillRect(x + l, y + 1, 1, h - 1); c.fillStyle = r[0]; c.fillRect(x, y + 1, l, h - 1); c.fillStyle = r[Math.min(n, 2)]; c.fillRect(x, y + 1, l - 1, Math.max(1, h - 2)); c.fillRect(x + 1, y, l - 2, 1); c.fillStyle = r[n]; c.fillRect(x + 1, y, Math.max(1, l - 3), 1);
+  }
+  /** Une tache ronde aux bords casses. rx, ry : ses rayons ; teinte : une couleur, ou une fonction de la distance au bord. */
+  function flaquer(c, x, y, rx, ry, d, teinte) { const phase = d() * 6; for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) { const a = Math.atan2(j, i), r = Math.hypot(i / rx, j / ry) + Math.sin(a * 3 + phase) * 0.12 + Math.sin(a * 5 + phase * 2) * 0.07; if (r > 0.95) continue; c.fillStyle = typeof teinte === 'function' ? teinte(r, i, j) : teinte; c.fillRect(x + i, y + j, 1, 1); } }
+
+  // --- les details --------------------------------------------------------------------------------------------
+  // f(c, x, y, d, k) : c la toile, x, y le milieu de la case, d le hasard, k les couleurs du lieu { sol, pierre, herbe }
+  const PETALES = [['#ffffff', '#ffd84a'], ['#ffe066', '#e8952a'], ['#ff9cc0', '#ffe066'], ['#a9c8ff', '#ffe066'], ['#ffffff', '#f0a830']], FEUILLES = [['#c8823a', '#8c5228'], ['#b85a34', '#7c3824'], ['#d8a848', '#987028']];
+  const DETAILS = {
+    galets(c, x, y, d, { pierre }) { for (let i = entre(d, 2, 4); i > 0; i--) galet(c, x + entre(d, -10, 7), y + entre(d, -8, 7), entre(d, 3, 6), pierre); },
+    coquille(c, x, y, d) { const [a, b] = tirer(d, [['#f8e8d4', '#d89c84'], ['#ffe0d8', '#e08c98'], ['#fff4e0', '#c8a878']]); tampon(c, x + entre(d, -8, 3), y + entre(d, -8, 4), ['.abb.', 'ababb', 'abaab', '.bbb.', '..b..'], { a, b }); if (d() < 0.5) tampon(c, x + entre(d, -10, 8), y + entre(d, 2, 9), ['.a.', 'aba', '.b.'], { a, b }); },
+    etoile(c, x, y, d) { const [o, p] = tirer(d, [['#dc6c40', '#f8b07c'], ['#d85870', '#f8a8a8'], ['#d89030', '#f8d070']]); tampon(c, x - 4 + entre(d, -5, 5), y - 4 + entre(d, -5, 5), ['....o....', '....o....', '...opo...', 'ooopppooo', '.oopopoo.', '..ooooo..', '..oo.oo..', '.oo...oo.', '.o.....o.'], { o, p }); },
+    algue(c, x, y, d) { const [a, b] = tirer(d, [['#2c5c40', '#4c8c50'], ['#5c4a2c', '#8c7040']]); for (let k = 0; k < 3; k++) { const X0 = x + entre(d, -9, 1), Y0 = y - 5 + k * 5, p = d() * 6; for (let i = 0; i < 9; i++) { const j = Math.round(Math.sin(i * 0.8 + p) * 1.6); c.fillStyle = a; c.fillRect(X0 + i, Y0 + j + 1, 1, 1); c.fillStyle = b; c.fillRect(X0 + i, Y0 + j, 1, 1); } } },
+    brindille(c, x, y, d) { const t = tirer(d, [['b......b.', '.bb.bb...', '...bb.bbb', '..b......'], ['.......bb', 'bb..bbb..', '..bbb....', '....b....', '.....b...']]); tampon(c, x + entre(d, -10, 1), y + entre(d, -8, 6), t, { b: '#6c4a30' }); },
+    rides(c, x, y, d, { sol }) { const n = sol.length - 1; for (let k = 0; k < 3; k++) { const X0 = x - 11 + entre(d, -2, 4), l = entre(d, 12, 20), Y0 = y - 7 + k * 6, p = d() * 6; for (let i = 0; i < l; i++) { const j = Math.round(Math.sin(i * 0.33 + p) * 1.4); c.fillStyle = sol[Math.max(0, n - 3)]; c.fillRect(X0 + i, Y0 + j + 1, 1, 1); c.fillStyle = sol[n]; c.fillRect(X0 + i, Y0 + j, 1, 1); } } },
+    pas(c, x, y, d) { const long = d() < 0.5, sens = d() < 0.5 ? 1 : -1; c.fillStyle = 'rgba(40,26,30,0.26)'; for (let i = 0; i < 4; i++) { const a = -12 + i * 7, b = (i % 2 ? 2 : -2); if (long) c.fillRect(x + a * sens, y + b, 3, 2); else c.fillRect(x + b, y + a * sens, 2, 3); } },
+    os(c, x, y, d) { tampon(c, x + entre(d, -8, 0), y + entre(d, -8, 5), ['ww.....ww', 'wwwwwwwww', '.vvvvvvv.', 'wv.....wv'], { w: '#f4ecd8', v: '#c8b898' }); },
+    fleurs(c, x, y, d) { const [p, m] = tirer(d, PETALES); for (let i = entre(d, 3, 6); i > 0; i--) tampon(c, x + entre(d, -13, 10), y + entre(d, -12, 10), ['.p.', 'pmp', '.p.'], { p, m }); },
+    touffe(c, x, y, d, { herbe }) { const n = herbe.length - 1, l = herbe[n], m = herbe[Math.max(0, n - 2)], s = herbe[0]; for (let i = entre(d, 1, 2); i > 0; i--) tampon(c, x + entre(d, -11, 4), y + entre(d, -10, 6), ['..l...l', 'l.l.l.l', '.mm.mm.', '.smmsm.', '..sss..'], { l, m, s }); },
+    champignons(c, x, y, d) { const [r, w] = tirer(d, [['#c8402c', '#fff0d8'], ['#b07840', '#f0d8a8']]); for (let i = entre(d, 1, 3); i > 0; i--) tampon(c, x + entre(d, -10, 6), y + entre(d, -9, 6), ['.rrr.', 'rwrrw', 'rrrrr', '..v..', '..v..'], { r, w, v: '#f4e4c8' }); },
+    feuille(c, x, y, d) { const [a, b] = tirer(d, FEUILLES); for (let i = entre(d, 1, 3); i > 0; i--) tampon(c, x + entre(d, -12, 8), y + entre(d, -11, 9), tirer(d, [['..ab', '.aab', 'aab.', 'b...'], ['ab..', 'aab.', '.aab', '...b'], ['.aa.', 'aabb', '.b..']]), { a, b }); },
+    petales(c, x, y, d) { for (let i = entre(d, 5, 10); i > 0; i--) { const X0 = x + entre(d, -15, 14), Y0 = y + entre(d, -15, 14); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, 2, 1); c.fillStyle = tirer(d, ['#ffc8dc', '#ffb0cc', '#fff0f4']); c.fillRect(X0, Y0, 2, 1); if (d() < 0.5) c.fillRect(X0 + (d() < 0.5 ? 0 : 1), Y0 + 1, 1, 1); } },
+    /** Une fele : un trait casse, sa levre eclairee. */
+    fissure(c, x, y, d, { sol }) { let X0 = x + entre(d, -10, -4), Y0 = y + entre(d, -8, 8); const sens = Y0 > y ? -1 : 1, trait = []; for (let i = entre(d, 12, 20); i > 0; i--) { trait.push([X0, Y0]); X0 += d() < 0.82 ? 1 : 0; Y0 += d() < 0.42 ? sens : 0; } c.fillStyle = sol[sol.length - 1]; trait.forEach(([a, b]) => c.fillRect(a, b + 1, 1, 1)); c.fillStyle = sol[0]; trait.forEach(([a, b], i) => { c.fillRect(a, b, 1, 1); if (i % 6 === 3) c.fillRect(a, b - sens, 1, 1); }); },
+    fele(c, x, y, d) { for (let k = 0; k < 3; k++) { let X0 = x, Y0 = y; const a = d() * 6.28; for (let i = 0; i < entre(d, 7, 13); i++) { X0 += Math.cos(a) + (d() - 0.5) * 1.4; Y0 += Math.sin(a) + (d() - 0.5) * 1.4; c.fillStyle = i < 5 ? '#ffffff' : 'rgba(255,255,255,0.6)'; c.fillRect(Math.round(X0), Math.round(Y0), 1, 1); } } },
+    gravats(c, x, y, d, { pierre }) { for (let i = entre(d, 3, 6); i > 0; i--) { const X0 = x + entre(d, -10, 8), Y0 = y + entre(d, -8, 8), l = entre(d, 2, 5), h = entre(d, 2, 3); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, l, h); c.fillStyle = pierre[1]; c.fillRect(X0, Y0, l, h); c.fillStyle = pierre[pierre.length - 1]; c.fillRect(X0, Y0, l, 1); } },
+    /** Une flaque : le ciel dedans, un reflet en travers. */
+    flaque(c, x, y, d) { const rx = entre(d, 9, 13), ry = entre(d, 5, 7); flaquer(c, x, y, rx, ry, d, (r, i, j) => (r > 0.8 ? '#4c6078' : (i + j * 2 + 40) % 11 < 2 && r < 0.6 ? '#d4e8f0' : j < 0 ? '#7898b0' : '#6484a0')); },
+    tache(c, x, y, d) { flaquer(c, x + entre(d, -4, 4), y + entre(d, -4, 4), entre(d, 6, 11), entre(d, 4, 7), d, 'rgba(24,14,16,0.2)'); },
+    rafistolage(c, x, y, d, { sol }) { const n = sol.length - 1, X0 = x + entre(d, -9, 2), Y0 = y - 11 + entre(d, -2, 4), h = entre(d, 15, 21); c.fillStyle = OMBRE; c.fillRect(X0 + 1, Y0 + 1, 8, h); c.fillStyle = sol[0]; c.fillRect(X0, Y0, 8, h); c.fillStyle = sol[Math.max(1, n - 1)]; c.fillRect(X0 + 1, Y0 + 1, 6, h - 2); c.fillStyle = sol[n]; c.fillRect(X0 + 1, Y0 + 1, 1, h - 2); c.fillStyle = sol[1]; c.fillRect(X0 + 4, Y0 + 5, 1, h - 11); c.fillStyle = '#2a2024'; [[2, 2], [5, 2], [2, h - 3], [5, h - 3]].forEach(([a, b]) => c.fillRect(X0 + a, Y0 + b, 1, 1)); },
+    paille(c, x, y, d) { for (let i = entre(d, 6, 11); i > 0; i--) { const X0 = x + entre(d, -11, 6), Y0 = y + entre(d, -9, 8), l = entre(d, 3, 6), p = tirer(d, [0, 0.5, -0.5, 1]); c.fillStyle = tirer(d, ['#e8c860', '#c89c40', '#f4e090']); for (let k = 0; k < l; k++) c.fillRect(X0 + k, Math.round(Y0 + k * p), 1, 1); } },
+    grille(c, x, y) { const X0 = x - 9, Y0 = y - 6; c.fillStyle = '#17141c'; c.fillRect(X0, Y0, 18, 12); c.fillStyle = '#5c5a68'; c.fillRect(X0, Y0, 18, 1); c.fillRect(X0, Y0, 1, 12); for (let i = 2; i < 17; i += 3) { c.fillStyle = '#6c6a78'; c.fillRect(X0 + i, Y0 + 2, 1, 8); c.fillStyle = '#34323e'; c.fillRect(X0 + i + 1, Y0 + 2, 1, 8); } },
+    monticule(c, x, y, d, { sol }) { const n = sol.length - 1, rx = entre(d, 6, 10), ry = entre(d, 3, 5); flaquer(c, x, y + 1, rx, ry, d, sol[Math.max(0, n - 3)]); flaquer(c, x - 1, y - 1, rx - 1, ry - 1, d, sol[n]); },
+    oiseau(c, x, y, d) { const a = d() * 6.28; c.fillStyle = 'rgba(70,96,130,0.5)'; for (let i = 0; i < 5; i++) { const X0 = Math.round(x + Math.cos(a) * (i - 2) * 6), Y0 = Math.round(y + Math.sin(a) * (i - 2) * 6 + (i % 2 ? 2 : 0)); [[0, 0], [-1, -1], [1, -1], [0, 1]].forEach(([p, q]) => c.fillRect(X0 + p, Y0 + q, 1, 1)); } },
+    braises(c, x, y, d) { for (let i = entre(d, 4, 8); i > 0; i--) { const X0 = x + entre(d, -10, 10), Y0 = y + entre(d, -9, 9); c.fillStyle = '#1c1014'; c.fillRect(X0 - 1, Y0, 4, 2); c.fillStyle = tirer(d, ['#ff7a2c', '#ffb04a', '#d8481c']); c.fillRect(X0, Y0, 2, 1); } },
+  };
+
+  // --- ou les mettre --------------------------------------------------------------------------------------------
+  const herbeux = (k) => k.herbeux, marin = (k) => k.mer <= LOIN, rive = (k) => k.mer <= 2, mouille = (k) => k.humide || rive(k);
+  /** Par motif du sol : le detail, son poids, et sa condition. */
+  const CHOIX = {
+    sable: [['galets', 5], ['rides', 5], ['brindille', 2], ['pas', 2], ['coquille', 4, marin], ['etoile', 2, marin], ['algue', 4, rive], ['os', 1, (k) => !marin(k)], ['touffe', 1, herbeux]],
+    terre: [['galets', 6], ['pas', 2], ['brindille', 2], ['touffe', 5, herbeux], ['feuille', 2, herbeux], ['fissure', 1]],
+    herbe: [['fleurs', 7], ['touffe', 3], ['galets', 2], ['champignons', 1], ['feuille', 1]],
+    dalle: [['fissure', 5], ['touffe', 3, herbeux], ['feuille', 2, herbeux], ['gravats', 1], ['tache', 1], ['flaque', 3, mouille]],
+    roche: [['galets', 5], ['fissure', 4], ['gravats', 3], ['flaque', 1, mouille]],
+    planche: [['tache', 3], ['rafistolage', 3], ['paille', 1, (k) => !k.dedans]],
+    neige: [['monticule', 6], ['oiseau', 3], ['brindille', 1]], glace: [['fele', 1]], carreau: [], tole: [['tache', 3], ['grille', 2]],
+  };
+  /** Ce que certains climats ajoutent. */
+  const EN_PLUS = { volcan: { roche: [['braises', 5]], terre: [['braises', 4]] } };
+
+  /**
+   * Peint les details d'un lieu. cases : [{ x, y, motif, rampe, mer }] ; x, y : le coin de la case dans l'image ; mer : cases jusqu'a l'eau.
+   * a : l'ambiance ; a.details === false : rien ici ; un objet { motif: [...] } remplace les choix du motif.
+   */
+  function peindre(c, cases, a) {
+    if (a.details === false) return; const perso = a.details || {}, plus = EN_PLUS[a.volcan ? 'volcan' : ''] || {}, vert = a.sols.herbe && a.sols.herbe[0] === 'herbe', pierre = ['dalle', 'roche', 'carreau'].includes((a.sols.dalle || [])[0]) ? a.sols.dalle[1] : a.cote, part = a.dedans ? PART.dedans : PART.dehors, humide = Boolean(a.air && a.air[1] === 'pluie');
+    cases.forEach(({ x, y, motif, rampe, mer, cle }) => {
+      const d = X.des(cle * 7919 + 17); d(); if (d() > part) return; const k = { sol: rampe, pierre, herbe: vert ? a.sols.herbe[1] : ['#4a4a2c', '#6c6838', '#948c48', '#c0b464'], herbeux: vert, mer, humide, dedans: Boolean(a.dedans) };
+      const l = [...(perso[motif] || CHOIX[motif] || []), ...(plus[motif] || [])].filter(([, , si]) => !si || si(k)), total = l.reduce((n, [, p]) => n + p, 0); if (!total) return;
+      let r = d() * total; const [nom] = l.find(([, p]) => (r -= p) < 0) || l[0]; DETAILS[nom](c, x + N / 2 + entre(d, -4, 4), y + N / 2 + entre(d, -4, 4), d, k);
+    });
+  }
+  return { peindre, NOMS: Object.keys(DETAILS), CHOIX, LOIN };
+})(TEXTURES);
+if (typeof module !== 'undefined') module.exports = DETAILS_SOL;
+
+;
+// Les mosaiques des places : une rosace de petites pierres, au milieu du pavage. Chaque motif dit de quelle couleur est un point du disque. Globale MOSAIQUES.
+var MOSAIQUES = (() => {
+  'use strict';
+
+  const TOUR = Math.PI * 2, FOND = 0, CLAIR = 1, VIF = 2, SOMBRE = 3, OR = 4, borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  const mod = (a, b) => ((a % b) + b) % b, hasard = (x, y, k = 0) => { const h = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h); };
+  /** Une pointe d'etoile : large a la base, nulle au bout. Une moitie claire, l'autre foncee. Rend null hors de la pointe. */
+  const pointe = (a, r, n, long, large, decale = 0) => { const pas = TOUR / n, d = mod(a + decale + pas / 2, pas) - pas / 2, le = r * Math.cos(d), tr = r * Math.sin(d); return le > 0 && le < long && Math.abs(tr) < large * (1 - le / long) ? (tr > 0 ? 1 : -1) : null; };
+  const disque = (u, v, x, y, r) => Math.hypot(u - x, v - y) < r;
+
+  /** (u, v) : le point, entre -1 et 1, v vers le bas ; r : sa distance au centre ; a : son angle. Rend un rang de couleur, ou undefined pour le fond. */
+  const MOTIFS = {
+    rose(u, v, r, a) { if (r < 0.1) return OR; const g = pointe(a, r, 4, 0.8, 0.2); if (g) return g > 0 ? CLAIR : SOMBRE; const p = pointe(a, r, 4, 0.56, 0.17, Math.PI / 4); if (p) return p > 0 ? OR : VIF; return r > 0.62 && r < 0.68 ? CLAIR : undefined; },
+    soleil(u, v, r, a) { if (r < 0.3) return r < 0.24 ? OR : SOMBRE; const p = pointe(a, r, 12, 0.8, 0.17); return p ? (p > 0 ? OR : VIF) : undefined; },
+    fleur(u, v, r, a) { if (r < 0.16) return OR; const p = 0.46 + 0.28 * Math.cos(a * 6); if (r < p) return r < p - 0.09 ? VIF : CLAIR; const q = 0.62 + 0.14 * Math.cos(a * 6 + Math.PI); return r < q ? SOMBRE : undefined; },
+    cerisier(u, v, r, a) { if (r < 0.12) return OR; const q = mod(a + Math.PI / 2, TOUR / 5) - Math.PI / 5, p = 0.74 - Math.abs(q) * 0.62 - (Math.abs(q) < 0.1 ? 0.12 - Math.abs(q) * 1.2 : 0); return r < p ? (r < 0.3 && Math.abs(q) < 0.12 ? SOMBRE : r < p - 0.1 ? VIF : CLAIR) : undefined; },
+    serpent(u, v, r, a) { const tete = disque(u, v, 0, -0.06, 0.15); if (tete) return disque(u, v, -0.05, -0.1, 0.035) || disque(u, v, 0.05, -0.1, 0.035) ? SOMBRE : OR; const s = (r - 0.16) / 0.2 - a / TOUR, k = mod(s, 1); return r > 0.16 && r < 0.78 ? (k < 0.2 ? SOMBRE : k < 0.72 ? (Math.floor(a * 9 + r * 3) % 2 ? VIF : CLAIR) : undefined) : undefined; },
+    ancre(u, v) { if (Math.hypot(u, v + 0.58) < 0.15) return Math.hypot(u, v + 0.58) > 0.07 ? OR : undefined; if (Math.abs(u) < 0.075 && v > -0.46 && v < 0.6) return CLAIR; if (Math.abs(v + 0.3) < 0.06 && Math.abs(u) < 0.32) return CLAIR; const r = Math.hypot(u, v - 0.04); if (v > 0.16 && Math.abs(r - 0.55) < 0.08) return CLAIR; return v > 0.02 && v < 0.24 && Math.abs(Math.abs(u) - 0.54) < 0.13 - (0.24 - v) * 0.1 && Math.abs(Math.abs(u) - 0.54) < (v - 0.02) * 0.9 ? CLAIR : undefined; },
+    croix(u, v, r) { if (r < 0.2) return r < 0.1 ? CLAIR : VIF; if ([[0, -0.62], [0, 0.62], [-0.62, 0], [0.62, 0]].some(([x, y]) => disque(u, v, x, y, 0.17))) return VIF; return Math.min(Math.abs(u), Math.abs(v)) < 0.065 && r < 0.62 ? VIF : undefined; },
+    mouette(u, v) { const x = Math.abs(u), t = x / 0.78, aile = -0.1 - 0.42 * Math.sin(Math.min(1, t) * 2.5), epais = 0.2 * Math.sqrt(Math.max(0, 1 - t)) + 0.02, tete = disque(u, v, 0, -0.16, 0.13); if (tete) return disque(u, v, -0.05, -0.18, 0.035) || disque(u, v, 0.05, -0.18, 0.035) ? SOMBRE : v > -0.12 && x < 0.05 ? OR : CLAIR; if (x < 0.2 && v > -0.14 && v < 0.34 && x < 0.2 - Math.abs(v - 0.06) * 0.36) return CLAIR; if (v >= 0.3 && v < 0.5 && x < 0.05 + (v - 0.3) * 0.7) return VIF; if (t < 1 && Math.abs(v - aile) < epais) return t > 0.72 || v > aile + epais * 0.55 ? VIF : CLAIR; return t < 1.02 && Math.abs(v - aile) < epais + 0.05 ? SOMBRE : undefined; },
+    coquille(u, v) { const y = 0.6 - v, r = Math.hypot(u, y), a = Math.atan2(u, y); if (v > 0.6 || Math.abs(a) > 0.98) return v > 0.52 && v < 0.74 && Math.abs(u) < 0.22 ? OR : undefined; const bord = 1.16 + 0.05 * Math.cos(a * 18); return r < bord ? (r > bord - 0.09 ? CLAIR : mod(a * 9 / Math.PI * 2, 2) < 0.34 ? SOMBRE : r % 0.32 < 0.07 ? OR : VIF) : undefined; },
+    crane(u, v) { if ([[-0.68, -0.52, 0.68, 0.6], [0.68, -0.52, -0.68, 0.6]].some(([x0, y0, x1, y1]) => { const t = borne(((u - x0) * (x1 - x0) + (v - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1); return Math.hypot(u - x0 - (x1 - x0) * t, v - y0 - (y1 - y0) * t) < 0.085; }) && Math.hypot(u, v * 1.1) > 0.5) return CLAIR; if (disque(u, v, -0.17, -0.06, 0.12) || disque(u, v, 0.17, -0.06, 0.12)) return SOMBRE; if (Math.abs(u) < 0.05 && v > 0.08 && v < 0.2) return SOMBRE; if (v > 0.32 && v < 0.5 && Math.abs(u) < 0.22) return mod(u * 14, 2) < 0.5 ? SOMBRE : CLAIR; return Math.hypot(u, (v + 0.1) * 1.05) < 0.44 ? CLAIR : undefined; },
+    etoile(u, v, r, a) { if (r < 0.14) return OR; const g = pointe(a, r, 8, 0.8, 0.26); return g ? (g > 0 ? CLAIR : VIF) : r < 0.5 ? SOMBRE : undefined; },
+    vague(u, v, r, a) { const s = mod(r * 5.2 + Math.sin(a * 10) * 0.32, 2); return r < 0.8 ? (s < 0.5 ? CLAIR : s < 1.2 ? VIF : undefined) : undefined; },
+    spirale(u, v, r, a) { const s = mod(a * 4 / TOUR * 2 + r * 4.4, 2); return r < 0.8 ? (s < 1 ? VIF : CLAIR) : undefined; },
+    rouage(u, v, r, a) { const d = 0.6 + (mod(a * 10 / TOUR, 1) < 0.5 ? 0.14 : 0); if (r < 0.2) return r < 0.12 ? OR : SOMBRE; if (r > 0.36 && r < d) return r > d - 0.07 ? CLAIR : VIF; return mod(a * 5 / TOUR + 0.05, 1) < 0.18 && r < 0.4 ? VIF : undefined; },
+    damas(u, v, r) { const x = Math.floor(u * 6 + 60), y = Math.floor(v * 6 + 60); return r < 0.8 ? ((x + y) % 2 ? CLAIR : VIF) : undefined; },
+  };
+
+  const PIERRE = 4, USURE = 0.05; // PIERRE : cote d'une pierre, en pixels ; USURE : part de pierres perdues
+  /** Une couche de peinture sur un pixel de bois : le veinage reste visible dessous, et elle manque par endroits. */
+  function peinture(sortie, k, c, force, alea) {
+    const p = sortie[k], b = [p & 255, (p >> 8) & 255, (p >> 16) & 255], clair = (b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) / 118, f = alea < 0.07 ? force * 0.35 : force, q = c.map((v, i) => Math.min(255, b[i] * (1 - f) + v * Math.min(1.25, clair) * f));
+    sortie[k] = 0xff000000 | (q[2] << 16) | (q[1] << 8) | q[0];
+  }
+  /** Peint la mosaique { x, y, r (en cases), motif, tons : [fond, clair, vif, sombre, or] } sur l'image `sortie`. dx, dy : ou commence le plan ; ouvert(cx, cy) : cette case est-elle pavee ? bois : le meme dessin, mais passe a la peinture sur les planches, et use par les pas. */
+  function poser({ sortie, L, H, N, dx, dy, ouvert, rvb, bois }, { x, y, r, motif, tons }) {
+    const couleurs = tons.map(rvb), cx = (x + dx + 0.5) * N, cy = (y + dy + 0.5) * N, R = r * N, dessin = MOTIFS[motif]; if (!dessin) throw new Error('Mosaique inconnue : ' + motif);
+    for (let py = Math.max(0, Math.floor(cy - R)); py < Math.min(H, cy + R); py++) for (let px = Math.max(0, Math.floor(cx - R)); px < Math.min(L, cx + R); px++) {
+      const tx = Math.floor(px / PIERRE), ty = Math.floor(py / PIERRE), u = ((tx + 0.5) * PIERRE - cx) / R, v = ((ty + 0.5) * PIERRE - cy) / R, d = Math.hypot(u, v); if (d > 1 || !ouvert(Math.floor(px / N), Math.floor(py / N)) || (hasard(tx, ty, 5) < USURE && d < 0.82)) continue;
+      const a = Math.atan2(v, u), rang = d > 0.93 ? SOMBRE : d > 0.86 ? CLAIR : d > 0.82 ? SOMBRE : dessin(u, v, d, a), c = couleurs[rang === undefined ? FOND : rang]; if (bois) { peinture(sortie, py * L + px, c, rang === undefined ? 0.3 : 0.78, hasard(px, py, 9)); continue; }
+      const i = mod(px, PIERRE), j = mod(py, PIERRE), f = (0.88 + hasard(tx, ty) * 0.22) * (i === PIERRE - 1 || j === PIERRE - 1 ? 0.7 : i === 0 && j === 0 ? 1.12 : 1);
+      sortie[py * L + px] = 0xff000000 | (Math.min(255, c[2] * f) << 16) | (Math.min(255, c[1] * f) << 8) | Math.min(255, c[0] * f);
+    }
+  }
+
+  return { MOTIFS, poser };
+})();
+if (typeof module !== 'undefined') module.exports = MOSAIQUES;
+
+;
 // La rive d'en face. Quand on peint une foret ou des montagnes au fond d'un lieu (js/hd/horizons3d.js), la vraie terre va jusqu'a elles : une cote boisee de l'autre cote de l'eau,
 // ou des collines tout autour d'un lieu au milieu des terres. Rien ne change pour les pieds : on ne marche que sur le plan. Fonctions pures ; js/hd/sols.js les lit pour les deux rendus. Globale RIVES.
 var RIVES = (function () {

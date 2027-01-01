@@ -3,7 +3,7 @@ var FORMES3D = (function () {
   'use strict';
 
   /** Ordre des numeros attendus par le programme DESSIN. */
-  const NOMS = ['arc', 'onde', 'boule', 'trait', 'projectile', 'eclair', 'croissant', 'tornade', 'colonne', 'faille', 'etoile', 'taillade', 'fumee', 'pointes', 'rayon', 'dome', 'anneaux', 'comete', 'spirale', 'aura', 'decharge', 'appel', 'trace', 'debris', 'nuee', 'vortex', 'vague', 'balafre', 'bulles'];
+  const NOMS = ['arc', 'onde', 'boule', 'trait', 'projectile', 'eclair', 'croissant', 'tornade', 'colonne', 'faille', 'etoile', 'taillade', 'fumee', 'pointes', 'rayon', 'dome', 'anneaux', 'comete', 'spirale', 'aura', 'decharge', 'appel', 'trace', 'debris', 'nuee', 'vortex', 'vague', 'balafre', 'bulles', 'vitesse', 'flash', 'cisaille', 'braises', 'rubans', 'brisure', 'salve', 'gouttes'];
   const NUMEROS = Object.fromEntries(NOMS.map((nom, i) => [nom, i]));
 
   const SOMMET = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -52,16 +52,28 @@ var FORMES3D = (function () {
     float balafre(vec2 u, vec2 q){ float o = smoothstep(.1, .34, p)*fin(.5), e = (.05+.33*o)*(1.-q.x*q.x), l = abs(q.y+(n(vec2(u.x*5., 5.))-.5)*.08*o); return step(u.x, p*6.)*step(l, e)*(.3+smoothstep(e*.4, e, l)*1.5+step(l, .06)*(1.-o)*1.6); }
     float bulles(vec2 q){ float i = 0.; for (int k = 0; k < 8; k++){ float f = float(k), v = fract(h(vec2(f, 1.))+p*(.6+.5*h(vec2(f, 5.)))), g = .1+.1*h(vec2(f, 3.)); vec2 d = (q-vec2((h(vec2(f, 2.))*2.-1.)*.78+sin(p*6.+f)*.08, v*1.9-.95))*vec2(1., pix.y/pix.x); float l = length(d); i = max(i, (smoothstep(.055, 0., abs(l-g))*1.3+step(l, g)*.3+step(length(d-vec2(-.35, .35)*g), g*.3)*1.3)*sin(v*3.1416)); } return i*min(1., p*6.)*fin(.7); }`;
 
+  // Les matieres des signatures (signatures.js) : traits de vitesse, eclair de l'impact, rafale d'entailles, braises, rubans d'air, eclats, volee de chocs, gouttes
+  const MATIERES = `
+    float vitesse(float r, float a){ float s = a/6.2832*52., id = floor(s), g = h(vec2(id, 1.)), D = .4+.42*h(vec2(id, 2.))-.1*p; return step(g, .6)*step(abs(fract(s)-.5), (r-D)*.62)*step(D, r)*smoothstep(1., .9, r)*(.55+g)*fin(.3); }
+    float flash(vec2 q, float r){ float k = 1.-p; return smoothstep(.3*k+.02, 0., r)*2.6+smoothstep(.07*k, 0., abs(q.y))*smoothstep(1., .1, abs(q.x))*1.9*k+smoothstep(.05*k, 0., abs(q.x))*smoothstep(.72, .05, abs(q.y))*1.3*k; }
+    float cisaille(vec2 q){ float i = 0.; for (int k = 0; k < 9; k++){ float f = float(k), t = (p-f*.062)/.44, w = h(vec2(f, 1.))*3.1416+f*.7; if (t < 0. || t > 1.) continue; vec2 d = q-(vec2(h(vec2(f, 2.)), h(vec2(f, 3.)))-.5)*.62; d = vec2(d.x*cos(w)+d.y*sin(w), d.y*cos(w)-d.x*sin(w))/(.66+.3*h(vec2(f, 4.))); float e = .085*(1.-d.x*d.x)*(1.-t), l = abs(d.y); i = max(i, step(l, e)*step(abs(d.x), 1.)*step(d.x, t*6.-1.)*(.7+1.3*(1.-l/max(e, .001)))); } return i; }
+    float braises(vec2 q){ float i = 0.; for (int k = 0; k < 20; k++){ float f = float(k), v = h(vec2(f, 1.)), t = clamp(p*1.25-v*.2, 0., 1.), g = (2.2+3.6*h(vec2(f, 2.)))*(1.-t*.55)/pix.x*2.; vec2 d = q-vec2((h(vec2(f, 3.))*2.-1.)*(.3+.55*t)+sin(t*7.+f)*.09, -.72+(.7+.9*v)*(1.-(1.-t)*(1.-t))); i = max(i, step(abs(d.x)+abs(d.y), g)*1.7+step(abs(d.x), g*.42)*step(d.y, 0.)*step(-d.y, g*4.5)*.62); } return i*min(1., p*12.)*fin(.6); }
+    float rubans(vec2 q){ float i = 0.; for (int k = 0; k < 4; k++){ float f = float(k), tete = -1.2+p*3.4-f*.22, y = (f-1.5)*.36+sin(q.x*3.4+f*2.1-p*5.)*.2, l = smoothstep(tete-1.5, tete, q.x)*step(q.x, tete), e = .085*l*(1.-q.x*q.x*.7), d = abs(q.y-y); i = max(i, step(d, e)*(.5+l*.9+step(d, e*.35)*.5)); } return i*step(length(q), 1.)*fin(.7); }
+    float brisure(float r, float a){ float R = r/(.3+.7*sqrt(p)), s = a/6.2832*15.+graine, id = floor(s), f = (fract(s)-.5)*R*.42, D = .1+.45*h(vec2(id, 1.))+.2*p, L = D+.22+.42*h(vec2(id, 2.)), e = min((R-D)*.9, (L-R)*.34); return step(abs(f), e)*step(0., e)*step(r, 1.)*(.5+step(0., f)*.75+step(e*.66, abs(f))*.6)*fin(.5); }
+    float salve(vec2 q){ float i = 0.; for (int k = 0; k < 7; k++){ float f = float(k), t = (p-f*.085)/.46; if (t < 0. || t > 1.) continue; vec2 d = (q-(vec2(h(vec2(f, 1.)), h(vec2(f, 2.)))-.5)*1.15)/(.3+.18*h(vec2(f, 3.))); float l = length(d), R = (.45+.6*sqrt(t))*(.5+.5*pow(abs(cos(atan(d.y, d.x)*3.5+f)), 2.)); i = max(i, step(l, R)*step(t*.8, l+.12)*(1.9-t*1.2-l*.6)); } return i; }
+    float gouttes(vec2 q){ float i = smoothstep(.07, 0., abs(length(vec2(q.x, (q.y+.62)*2.8))-.2-p*.75))*(1.-p)*1.3; for (int k = 0; k < 16; k++){ float f = float(k), w = 3.1416*(.14+.72*h(vec2(f, 1.))), v = .75+.85*h(vec2(f, 2.)), g = (3.+4.5*h(vec2(f, 3.)))*(1.-p*.4)/pix.x*2.; vec2 d = q-vec2(cos(w)*v*p*1.1, -.6+sin(w)*v*p*1.9-2.1*p*p); float l = length(d*vec2(1., .72)); i = max(i, step(l, g)*(.75+step(length(d-vec2(-.3, .4)*g), g*.42)*1.2)); } return i*fin(.72); }`;
+
   const APPELS = {
     arc: 'arc(q, r, a)', onde: 'onde(r, a)', boule: 'boule(q, r)', trait: 'trait(u, q)', projectile: 'projectile(u, q)', eclair: 'eclair(u, q)', croissant: 'croissant(q, r)', tornade: 'tornade(u, q)', colonne: 'colonne(u, q)', faille: 'faille(r, a)', etoile: 'etoile(r, a)',
     taillade: 'taillade(u, q)', fumee: 'fumee(q, r)', pointes: 'pointes(u)', rayon: 'rayon(u, q)', dome: 'dome(u, q)', anneaux: 'anneaux(q, r)', comete: 'comete(u, q)', spirale: 'spirale(r, a)', aura: 'aura(u, q)', decharge: 'decharge(r, a)',
     appel: 'appel(r, a)', trace: 'trace(q, r)', debris: 'debris(q)', nuee: 'nuee(q)', vortex: 'vortex(r, a)', vague: 'vague(u)', balafre: 'balafre(u, q)', bulles: 'bulles(q)',
+    vitesse: 'vitesse(r, a)', flash: 'flash(q, r)', cisaille: 'cisaille(q)', braises: 'braises(q)', rubans: 'rubans(q)', brisure: 'brisure(r, a)', salve: 'salve(q)', gouttes: 'gouttes(q)',
   };
   const CHOIX = NOMS.map((nom, i) => `${i ? 'else ' : ''}if (forme == ${i}) i = ${APPELS[nom]};`).join('\n      ');
-  const DESSIN = `${OUTILS}${BASE}${SOUFFLES}${CHOCS}${GRANDES}
+  const DESSIN = `${OUTILS}${BASE}${SOUFFLES}${CHOCS}${GRANDES}${MATIERES}
     void main(){ vec2 u = (floor(vU*pix)+.5)/pix, q = u*2.-1.; float r = length(q), a = atan(q.y, q.x), i = 0.;
       ${CHOIX}
-      if (i < .04) discard; vec3 coeur = mix(c, c2, smoothstep(.85, 1.7, i)*.85); gl_FragColor = vec4(coeur*(.7+min(i, 1.6)*.5), min(1., i*1.15)); }`;
+      if (i < .04) discard; vec3 coeur = mix(c, c2, smoothstep(.85, 1.7, i)*.85); coeur *= .7+min(i, 1.6)*.5; gl_FragColor = vec4(coeur*min(1., 1.12/max(dot(coeur, vec3(.3, .59, .11)), .01)), min(1., i*1.15)); }`; // un blanc ne brule pas : on y perdrait le dessin
 
   return { NOMS, NUMEROS, SOMMET, DESSIN };
 })();

@@ -1,5 +1,5 @@
 // Mise en scene des attaques : quelles formes, ou, quand et de quelles couleurs. Donnees et calculs purs, communs aux deux rendus.
-var GESTES = (function (MISES, ECLATS) {
+var GESTES = (function (MISES, ECLATS, SIGNATURES) {
   'use strict';
 
   // Un temps d'attaque : [forme, lieu, debut, duree, reglages].
@@ -111,6 +111,7 @@ var GESTES = (function (MISES, ECLATS) {
   };
 
   Object.assign(PARTITIONS, MISES.PARTITIONS); // les renforts : voir mises.js
+  Object.keys(PARTITIONS).forEach((cle) => { PARTITIONS[cle] = SIGNATURES.signer(cle, PARTITIONS[cle]); }); // ce que chacune a de propre a son auteur : voir signatures.js
 
   /** Mise en scene d'une attaque simple, d'apres sa nature. */
   const SIMPLES = {
@@ -142,18 +143,20 @@ var GESTES = (function (MISES, ECLATS) {
    * Renvoie { effets: [{ type, retard, duree, x, y, sol, x2, y2, sol2, r, h, ... }], sons: [{ nom, quand }], impact, secousse }.
    */
   function composer(cle, nature, lieux) {
-    const m = partition(cle, nature, lieux.loin), l = { echelle: 1, ...lieux }, propres = l.planche ? ECLATS.temps(l.planche.anims, { force: cle === 'attaque' ? 0 : m.voile ? 2 : 1, impact: m.impact, loin: l.loin, touches: Boolean(l.touches && l.touches.length) }) : [];
+    const m = partition(cle, nature, lieux.loin), l = { echelle: 1, ...lieux }, propres = l.planche ? ECLATS.temps(l.planche.anims, { force: cle === 'attaque' ? 0 : m.voile ? 2 : 1, impact: m.impact, loin: l.loin, touches: Boolean(l.touches && l.touches.length), maniere: ECLATS.variante(cle) }) : [];
     return { effets: derouler([...m.temps, ...propres], l), sons: m.sons.map((s) => { const [nom, quand] = s.split('@'); return { nom, quand: Number(quand) }; }), impact: m.impact, secousse: m.secousse, voile: m.voile };
   }
 
+  /** Au plus max points, repartis sur toute la zone : au-dela, on n'y verrait plus rien. */
+  const clairsemer = (l, max) => (max && l.length > max ? Array.from({ length: max }, (_, i) => l[Math.round(i * (l.length - 1) / (max - 1))]) : l);
   /** Transforme des temps en effets places et dates. */
   function derouler(temps, l) {
     const k = l.echelle; let graine = 1;
     return temps.flatMap(([type, lieu, debut, duree, o]) => {
-      const n = o.n || 1, points = ancres(type, lieu, l), saut = (o.saut || 0) * k;
+      const n = o.n || 1, points = clairsemer(ancres(type, lieu, l), o.max), saut = (o.saut || 0) * k;
       return Array.from({ length: n }, (_, tour) => points.map((q, i) => {
         const de = (tour * points.length + i), dx = hasard(graine += 1) * 2 * saut, dy = hasard(graine += 1) * 1.4 * saut, haut = (o.haut || 0) * k;
-        return { type, retard: debut + de * (o.ecart || 0), duree, x: q.x + (lieu === 'ciel' ? 0 : dx), y: q.y + (AU_SOL.has(type) ? 0 : dy) - haut, sol: q.sol, x2: q.x2 + dx, y2: q.y2 + (AU_SOL.has(type) ? 0 : dy) - haut, sol2: q.sol2, r: o.r * k, h: (o.h || 0) * k, angle: (o.a || 0) * (tour % 2 ? -1 : 1), sens: l.sens, graine, couleur: o.c || l.couleur, couleur2: o.c2 || '#ffffff', ...(o.serie ? { serie: o.serie, image: l.planche.image } : {}) };
+        return { type, retard: debut + de * (o.ecart || 0), duree, x: q.x + (lieu === 'ciel' ? 0 : dx) + (o.dx || 0) * k, y: q.y + (AU_SOL.has(type) ? 0 : dy) - haut, sol: q.sol, x2: q.x2 + dx, y2: q.y2 + (AU_SOL.has(type) ? 0 : dy) - haut, sol2: q.sol2, r: o.r * k, h: (o.h || 0) * k, angle: (o.a || 0) * (tour % 2 ? -1 : 1), sens: l.sens, graine, couleur: o.c || l.couleur, couleur2: o.c2 || '#ffffff', ...(o.serie ? { serie: o.serie, image: l.planche.image, ...(o.miroir ? { sens: -l.sens } : {}), ...(o.pale ? { pale: true } : {}) } : {}), ...(o.embleme ? { embleme: o.embleme, mouv: o.mouv, rang: tour, nombre: n, echo: o.echo || 0 } : {}) };
       })).flat();
     });
   }
@@ -161,9 +164,9 @@ var GESTES = (function (MISES, ECLATS) {
   /** Elan d'une grosse attaque, joue en boucle tant que le coup n'est pas parti. Renvoie { effets, voile }, ou null si l'attaque n'en a pas. */
   function elan(cle, lieux) {
     if (!PARTITIONS[cle] || !PARTITIONS[cle].voile) return null; const { effets, voile } = composer(cle, 'choc', lieux);
-    return { voile, effets: effets.filter((f) => f.type === 'appel').map((f) => ({ ...f, retard: 0, duree: BOUCLE, boucle: true })) };
+    return { voile, effets: effets.filter((f) => f.type === 'appel' || f.mouv === 'dresse').map((f) => ({ ...f, retard: 0, duree: BOUCLE, boucle: true })) };
   }
 
   return { PARTITIONS, SCENES, composer, elan };
-})(typeof MISES !== 'undefined' ? MISES : require('./mises.js'), typeof ECLATS !== 'undefined' ? ECLATS : require('./eclats.js'));
+})(typeof MISES !== 'undefined' ? MISES : require('./mises.js'), typeof ECLATS !== 'undefined' ? ECLATS : require('./eclats.js'), typeof SIGNATURES !== 'undefined' ? SIGNATURES : require('./signatures.js'));
 if (typeof module !== 'undefined') module.exports = GESTES;

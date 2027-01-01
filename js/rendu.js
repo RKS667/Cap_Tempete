@@ -1,5 +1,5 @@
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -258,22 +258,23 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Une image de la planche du lanceur, centree en x, y et tournee de `angle`. */
   function tamponner(c, f, p, x, y, angle) {
     const { pose: [px, py, l, h], echelle, alpha } = ECLATS.image(PLANCHES[f.image].anims[f.serie], p, f.r), sens = f.x2 < f.x ? -1 : f.x2 > f.x ? 1 : f.sens;
-    c.globalAlpha = alpha; c.translate(x, y); c.rotate(angle * sens); c.scale(echelle * sens, echelle); c.drawImage(image(f.image), px, py, l, h, -l / 2, -h / 2, l, h);
+    c.globalAlpha = alpha * (f.pale ? 0.45 : 1); c.translate(x, y); c.rotate(angle * sens); c.scale(echelle * sens, echelle); c.drawImage(image(f.image), px, py, l, h, -l / 2, -h / 2, l, h);
   }
   Object.assign(EFFETS, {
-    eclat: (c, f, p) => tamponner(c, f, p, f.x, f.y, 0),
+    eclat: (c, f, p) => tamponner(c, f, p, f.x, f.y, f.angle || 0),
     jet: (c, f, p) => tamponner(c, f, p * 0.6, f.x + (f.x2 - f.x) * p, f.y + (f.y2 - f.y) * p, Math.atan2(f.y2 - f.y, Math.abs(f.x2 - f.x))),
   });
 
-  const auSol = (f) => f.type === 'trace';
+  const auSol = (f) => f.type === 'trace' || f.mouv === 'marque', derriere = (f) => f.mouv === 'dresse'; // derriere : ce qui se dresse dans le dos du lanceur
+  const sousLesPersos = (f) => auSol(f) || derriere(f);
   const jouerEffets = (c, liste) => liste.filter((f) => f.p >= 0).forEach((f) => { c.save(); EFFETS[f.type](c, f, f.p); c.restore(); });
   /** Ce qui passe sous les personnages : les marques laissees au sol, puis l'ombre qui tombe sur la scene pendant une grosse attaque. */
   function dessinerDessous(c, S) {
-    jouerEffets(c, S.effets.filter(auSol)); if (S.voile.force < 0.01) return;
-    c.fillStyle = `rgba(8,9,26,${0.56 * S.voile.force})`; c.fillRect(-20, -20, L + 40, H + 40);
+    jouerEffets(c, S.effets.filter(auSol)); if (S.voile.force >= 0.01) { c.fillStyle = `rgba(8,9,26,${0.56 * S.voile.force})`; c.fillRect(-20, -20, L + 40, H + 40); }
+    jouerEffets(c, S.effets.filter(derriere));
   }
   function dessinerEffets(c, S) {
-    jouerEffets(c, S.effets.filter((f) => !auSol(f)));
+    jouerEffets(c, S.effets.filter((f) => !sousLesPersos(f)));
     S.particules.forEach((q) => { c.globalAlpha = Math.max(0, q.vie); c.fillStyle = q.couleur; c.beginPath(); c.arc(q.x, q.y, q.r, 0, 7); c.fill(); }); c.globalAlpha = 1;
   }
 
@@ -341,6 +342,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const voiler = ({ but, force }, dt) => ({ but, force: but > force ? Math.min(but, force + dt / TOMBEE) : Math.max(but, force - dt / LEVEE) });
   /** Avance les effets de dt millisecondes. Un effet en boucle recommence tant qu'on ne l'enleve pas. */
   function avancer(S, dt) {
+    if (!S.effets.length) EMBLEMES.avancer(); // un temps mort : on peint l'embleme d'une attaque a venir
     const vite = dt * (S.allure || 1); // les effets suivent la vitesse du combat, comme les gestes
     S.effets = S.effets.map((f) => ({ ...f, p: f.boucle ? (f.p + vite / f.duree) % 1 : f.p + vite / f.duree })).filter((f) => f.p < 1); S.voile = voiler(S.voile, vite);
     S.textes = S.textes.map((f) => ({ ...f, p: f.p + dt / f.duree })).filter((f) => f.p < 1);
@@ -390,5 +392,5 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Planche d'un personnage, pour l'animer hors combat. */
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
-  return { degager, L, H, EFFETS, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE);
+  return { degager, L, H, EFFETS, sousLesPersos, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES);
