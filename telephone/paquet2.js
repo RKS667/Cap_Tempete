@@ -10827,7 +10827,7 @@ var ENIGMES = (function () {
     },
     // trouver ce qui est enterre. tas : cles ; vrai : le bon ; dit : 'chaleur' (chaud ou froid), 'pas' (a combien de pas) ou rien
     fouilles: {
-      debut: () => ({ creuses: [] }), fini: (d) => ({ creuses: [d.vrai] }), gestes: (d) => d.tas, compte: (d, e) => (e.creuses.length ? nombre(e.creuses.length, 'trou') : ''), aspect: (d, e, o) => ({ ouvert: e.creuses.includes(o.cle) }),
+      debut: () => ({ creuses: [] }), fini: (d) => ({ creuses: [d.vrai] }), gestes: (d) => d.tas, compte: (d, e) => (e.creuses.length ? nombre(e.creuses.length, d.coup || 'trou') : ''), aspect: (d, e, o) => ({ ouvert: e.creuses.includes(o.cle) }),
       toucher(d, e, k, { base }) { if (k === d.vrai) return { e: { creuses: [...e.creuses, k] }, gagne: true }; const a = objet(base, k), b = objet(base, d.vrai), pas = Math.abs(a.x - b.x) + Math.abs(a.y - b.y); return { e: { creuses: [...new Set([...e.creuses, k])] }, mot: d.dit === 'chaleur' ? CHALEUR.find(([n]) => ecart(a, b) <= n)[1] : d.dit === 'pas' ? d.faux.replace('{n}', pas) : d.faux }; },
     },
     // lire ce qui est ecrit, puis choisir. options : { cle: ce qu'on y lit } ; vrais : les bonnes ; geste : ce qu'on fait ; faux : ce qui arrive si l'on se trompe, et tout est a refaire
@@ -10877,9 +10877,9 @@ var ENIGMES = (function () {
       sols: (d) => [{ x: d.enclos[0], y: d.enclos[1], ton: 'or' }, ...Array.from({ length: d.pre[2] * d.pre[3] }, (_, i) => ({ x: d.pre[0] + i % d.pre[2], y: d.pre[1] + Math.floor(i / d.pre[2]) })).filter(({ x, y }) => !sur([d.enclos], x, y) && !(d.pleins || []).includes(cle(x, y))).map((c) => ({ ...c, ton: 'pre' }))],
       acteurs: (d, e) => [{ cle: 'bete', id: d.bete, x: e.ou[0], y: e.ou[1], sens: 1, file: true }],
     },
-    // atteindre un total exact. cibles : { cle: points }
+    // atteindre un total exact. cibles : { cle: points } ; coup : le mot pour un essai, « flèche » sinon
     somme: {
-      debut: () => ({ total: 0, tirs: 0 }), fini: (d) => ({ total: d.total, tirs: 0 }), gestes: (d) => Object.keys(d.cibles), compte: (d, e) => `${e.total} sur ${d.total}, ${nombre(e.tirs, 'flèche')}`, noms: (d) => Object.fromEntries(Object.entries(d.cibles).map(([k, n]) => [k, String(n)])),
+      debut: () => ({ total: 0, tirs: 0 }), fini: (d) => ({ total: d.total, tirs: 0 }), gestes: (d) => Object.keys(d.cibles), compte: (d, e) => `${e.total} sur ${d.total}, ${nombre(e.tirs, d.coup || 'flèche')}`, noms: (d) => Object.fromEntries(Object.entries(d.cibles).map(([k, n]) => [k, String(n)])),
       toucher(d, e, k) { const total = e.total + d.cibles[k]; return total > d.total ? { e: { total: 0, tirs: 0 }, rate: true, mot: d.trop.replace('{n}', total) } : { e: { total, tirs: e.tirs + 1 }, gagne: total === d.total }; },
     },
     // mesurer juste avec deux seaux. seaux : { cle: contenance }, la plus petite d'abord ; voulu : la quantite ; but : ou la verser

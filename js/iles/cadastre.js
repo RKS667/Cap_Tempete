@@ -91,13 +91,14 @@ var CADASTRE = (function () {
     const sorte = (ville.batiments.find((b) => !b.loin) || {}).sorte, l = Object.entries(portes).filter(([, o]) => o.bord).map(([cle, o]) => ouvrirRue(ville, cle, o, sorte, chemins.find((c) => c.de === arrivee.a && cleDe(c) === cle).porte));
     return { scenes: Object.assign({}, ...l.map((r) => r.scenes)), ville: { ...ville, traits: [...ville.traits, ...l.flatMap((r) => r.traits)], batiments: ville.batiments.filter((b) => !b.loin || !l.some((r) => r.prend(b))), meubles: [...ville.meubles, ...l.flatMap((r) => r.meubles)], choses: [...ville.choses, ...l.flatMap((r) => r.choses)] } };
   }
+  const foyers = () => { if (globalThis.FOYERS) return globalThis.FOYERS; if (typeof require === 'undefined') throw new Error('Maisons absentes de la page'); return require('./foyers.js'); }; // celles ou l'on entre
   const virees = () => { if (globalThis.VIREES) return globalThis.VIREES; if (typeof require === 'undefined') throw new Error('Promenades absentes de la page'); return require('./virees.js'); }; // ce qu'on y fait en se promenant
   /** Le bourg de l'ile, avec sa grande ville. */
   function unir(id, bourg) {
-    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins);
-    const desservis = Object.entries(c.portes).map(([cle, { nom, vue }]) => { const { a } = chemins.find((x) => cleDe(x) === cle); return [a, { ...b.lieux[a], affiche: { nom, vue } }]; }), lieux = { ...Object.fromEntries(desservis), ...c.lieux, [c.arrivee.a]: { ...ville, choses: [...ville.choses, ...v.choses], affiche: { nom: c.arrivee.porte.ecriteau }, carte: true } };
-    return { ...b, affiche: { nom: c.rivage || 'La côte', mot: 'Retour à ton navire' }, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens }, quetes: [...(b.quetes || []), ...v.quetes],
-      scenes: V.devant({ ...b.scenes, ...c.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
+    const c = lire(id); if (!c) return bourg; const b = bourg || {}, V = virees(), v = V.lire(id), F = foyers(), f = F.ajouter(id, Object.values(c.lieux).filter((l) => l.interieur)), chemins = centrer(b.chemins || [], c), { ville, scenes: barrages } = ouvrirRues(c.lieux[c.arrivee.a], c, chemins);
+    const desservis = Object.entries(c.portes).map(([cle, { nom, vue }]) => { const { a } = chemins.find((x) => cleDe(x) === cle); return [a, { ...b.lieux[a], affiche: { nom, vue } }]; }), lieux = { ...Object.fromEntries(desservis), ...c.lieux, ...f.lieux, [c.arrivee.a]: { ...ville, batiments: F.ouvrir(id, ville.batiments), choses: [...ville.choses, ...v.choses], affiche: { nom: c.arrivee.porte.ecriteau }, carte: true } };
+    return { ...b, affiche: { nom: c.rivage || 'La côte', mot: 'Retour à ton navire' }, lieux: { ...b.lieux, ...lieux }, chemins, gens: { ...b.gens, ...c.gens, ...v.gens, ...f.gens }, quetes: [...(b.quetes || []), ...v.quetes, ...f.quetes],
+      scenes: V.devant({ ...b.scenes, ...c.scenes, ...f.scenes, ...barrages, ...Object.fromEntries(Object.entries(c.pancartes || {}).map(([cle, dit]) => [cle, [{ dit: [dit] }]])) }, v.scenes) };
   }
 
   return { VILLES, rangee, garnir, rosace, commerces, lire, echoppe, unir };
