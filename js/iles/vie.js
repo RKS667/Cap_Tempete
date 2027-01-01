@@ -4,7 +4,7 @@
 var VIE = (function (PLUME, ROULEMENT) {
   'use strict';
 
-  const { oui } = PLUME, PAIE = { service: 0.4, tableau: 1, affaire: 3, souvenir: 5 }, PRIME = 1, DEFI = 0.7; // tout se compte en combats, au tarif d'une revanche du niveau du joueur : ni mieux ni moins bien que de se battre ailleurs
+  const { oui } = PLUME, PAIE = { service: 0.4, tableau: 2, affaire: 3, souvenir: 5 }, PRIME = 2, DEFI = 0.7; // tout se compte en combats, au tarif d'une revanche du niveau du joueur. Un recherche vaut deux combats : il faut d'abord le trouver. Le tableau complet, huit, une fois par tour
   const serie = (n, f) => Array.from({ length: n }, (_, i) => f(i)), objet = (l) => Object.fromEntries(l), deuxfois = (l, f) => objet(l.flatMap((x, i) => serie(2, (k) => f(x, i, k))));
   const dehors = (lot, i) => `sorti:${lot}/${i}`, duTour = (f) => 'tour:' + f, non = (f) => '!' + f;
 
@@ -88,7 +88,7 @@ var VIE = (function (PLUME, ROULEMENT) {
       scenes[k] = [la, ...(scenes[k] || []), ...(q.apres ? [{ si: q.qui ? [fait(i)] : [], dit: [q.apres] }] : [])]; });
     const dernier = fait(pas.length - 1), [x, y] = chef.ou; gens[CHEF] = { nom: chef.nom, id: chef.id, zone, ou: [x, y], sens: chef.sens || 1, plus: { troupe: chef.troupe, noms: chef.noms, gagne: [BATTU], niveau: 1, si: [dernier, non(BATTU)] } };
     scenes[CHEF] = [{ signe: '!', dit: [].concat(chef.dit), choix: [oui('En finir', { puis: [{ combat: CHEF }] })] }]; const client = cle(0); scenes[client] = [{ si: [BATTU, non(FINI)], signe: '!', ...(pas[0].chose ? { titre: nom } : {}), dit: [].concat(fin.dit), puis: [{ fait: FINI }, { solde: PAIE.affaire }] }, ...scenes[client]];
-    const REVENU = 'affaire_retour', REPRIS = duTour('retour_pris'); gens[REVENU] = { nom: chef.nom, id: chef.id, zone, ou: retour.ou, sens: 1, plus: { troupe: chef.troupe, noms: chef.noms, gagne: [REPRIS], defi: true, prime: PRIME, si: [FINI, dehors('retour', 0), non(REPRIS)] } };
+    const REVENU = 'affaire_retour', REPRIS = duTour('retour_pris'); gens[REVENU] = { nom: chef.nom, id: chef.id, zone, ou: retour.ou, sens: 1, plus: { troupe: chef.troupe, noms: chef.noms, gagne: [REPRIS], defi: true, prime: 1, si: [FINI, dehors('retour', 0), non(REPRIS)] } };
     scenes[REVENU] = [{ dit: [retour.dit], choix: [oui('Le renvoyer en cellule', { puis: [{ combat: REVENU }] })] }];
     return { gens, choses, scenes, quetes: [{ cle: 'affaire', nom, ville: true, si: [fait(0)], etapes: [...pas.map((q, i) => ({ fin: [fait(i)], texte: q.texte, ou: cle(i) })), { fin: [BATTU], texte: chef.texte, ou: CHEF }, { fin: [FINI], texte: fin.texte, ou: client }], bilan }] };
   }

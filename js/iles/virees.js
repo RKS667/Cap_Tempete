@@ -179,7 +179,7 @@ var VIREES = (function (PLUME) {
   function defier({ nom, id, ou, sens, troupe, noms, dit, merci, encore, battu, bilan }, zone) {
     const choix = [oui('Relever le défi', { puis: [{ fait: 'duel_vu' }, { combat: 'duelliste' }] })];
     return {
-      gens: { duelliste: { nom, id, zone, ou, sens, plus: { troupe, noms, gagne: ['duel_gagne'], defi: true } } },
+      gens: { duelliste: { nom, id, zone, ou, sens, plus: { troupe, noms, gagne: ['duel_gagne'], defi: true, prime: 0.7 } } },
       scenes: { duelliste: [{ si: ['duel_gagne', '!duel_paye'], signe: '!', dit: [merci], puis: [{ fait: 'duel_paye' }, { paie: POIGNEE }] }, { si: ['battu:duelliste'], dit: [battu] }, { si: ['!duel_gagne'], signe: '!', dit, choix }, { dit: [encore], choix }] },
       quete: { cle: 'duel', nom: 'Un duel de rue', ville: true, si: ['duel_vu'], etapes: [{ fin: ['duel_gagne'], texte: 'Un duel de rue, trois contre ton équipage. Gagne-le.', ou: 'duelliste' }, { fin: ['duel_paye'], texte: 'Beau duel ! Va serrer la main de celui qui t\'a défié.', ou: 'duelliste' }], bilan },
     };
