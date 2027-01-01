@@ -2,8 +2,11 @@
 var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTIN, AURA_OMBRE, CADASTRE) {
   'use strict';
 
+  const VIOLET = 258; // la teinte de l'icone d'aura, en degres
   /** Les icones, dans l'ordre de la bande assets/interface/etal.png (recherche/outils/etal_icones.py). */
   const ICONES = 'viande brochette bol bouteille chope tasse gateau beignet glace bonbon fiole bottes gants etoffe lame bouclier masque bulle fleur charme rune aura sillage amulette parchemin bourse tonneau livre'.split(' ');
+  /** L'icone d'aura est violette : de combien tourner ses couleurs, et les aviver, pour qu'elle prenne cette teinte. */
+  function virer(teinte) { const [r, v, b] = [1, 3, 5].map((i) => parseInt(teinte.slice(i, i + 2), 16) / 255), haut = Math.max(r, v, b), e = haut - Math.min(r, v, b), h = !e ? 0 : haut === r ? ((v - b) / e + 6) % 6 : haut === v ? (b - r) / e + 2 : (r - v) / e + 4; return `hue-rotate(${Math.round(h * 60 - VIOLET)}deg) saturate(${(0.25 + 1.1 * e).toFixed(2)})`; }
   const nomDe = (id) => D.PERSOS[id].nom, berrys = (n) => n.toLocaleString('fr-FR');
 
   /** Ce qui vaut pour chaque genre d'article, dit une fois, au-dessus de la liste. */
@@ -23,7 +26,7 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
   function ouvrir(adresse, { el, vignette, lire, changer, jouer }) {
     return new Promise((fini) => {
       const { ville, genre } = BOUTIQUES.lire(adresse), { nom, marchand, vend } = CADASTRE.echoppe(adresse); let choisi = null, mot = vend, defile = 0, heures = EMPLETTES.DUREES[0];
-      const d = el('dialog', { classe: 'echoppe', 'data-ville': ville, 'aria-label': nom }), icone = (a) => { const i = el('i', { classe: 'etal-ico', 'aria-hidden': 'true', style: `--n: ${ICONES.indexOf(a.icone)}` }); if (a.teinte) i.style.setProperty('--teinte', a.teinte); return i; };
+      const d = el('dialog', { classe: 'echoppe', 'data-ville': ville, 'aria-label': nom }), icone = (a) => { const i = el('i', { classe: 'etal-ico', 'aria-hidden': 'true', style: `--n: ${ICONES.indexOf(a.icone)}` }); if (a.teinte) i.style.filter = `${virer(a.teinte)} drop-shadow(0 4px 0 rgba(0, 0, 0, .3))`; return i; };
       const portrait = (m, l, h, teinte) => AURA_OMBRE.parer(el, vignette(EVOLUTIONS.image(m), l, h), teinte), article = () => BOUTIQUES.article(lire(), adresse, choisi);
       const cher = (n) => (lire().ecus < n ? ' cher' : ''), prixDe = (a) => (a.eue ? el('small', { classe: 'eue' }, 'Déjà à toi') : a.offres ? el('small', { classe: `etal-prix${cher(a.prix)}` }, `${a.offres[1] ? 'Dès' : `${a.offres[0].heures} h :`} ${berrys(a.prix)} berrys`) : el('small', { classe: `etal-prix${cher(a.prix)}` }, `${berrys(a.prix)} berrys`));
       const dureeDe = (a) => (BOUTIQUES.offreDe(a, heures) ? heures : a.offres.at(-1).heures);
@@ -58,7 +61,7 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
         const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse); if (!l.some((x) => x.cle === choisi)) choisi = null; const a = choisi && article();
         d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), roule(), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
           el('div', { classe: 'etal-marchand' }, el('p', { classe: 'etal-bulle', role: 'status' }, mot || (a ? a.texte : vend)), vignette(marchand.id, 250, 280), el('b', {}, marchand.nom)),
-          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
+          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}${l.length > 4 ? ' comble' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
         const suite = d.querySelector('.etal-gens'); if (suite) suite.scrollTop = defile; const but = [...d.querySelectorAll(viser)].find((b) => !b.disabled) || d.querySelector('.etal-carte.choisie, .etal-carte'); if (but) but.focus({ preventScroll: true });
       }
       d.addEventListener('close', () => { d.remove(); fini(); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); montrer('.etal-carte'); jouer('porte');

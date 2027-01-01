@@ -3978,7 +3978,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   }
   /** « alvida:lisse » : quelqu'un, a un moment precis de son histoire. Seule son image change, pas sa force. */
   // o.noms : comment les appeler ici, un par personne de la troupe. o.niveau : le moins qu'il vaille. o.marque : il se bat seul, en champion, un cran au-dessus des bandes.
-  const HAUSSE_DUEL = 2, niveauDefi = (p) => Math.max(niveauBande(p), P.niveauRevanche(p) - P.PALIERS.bande), niveauDuel = (p, o) => (o.defi ? niveauDefi(p) : Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)))); // o.defi : un duel de rue, qu'on refait a chaque visite ; il suit l'equipe, meme sur une ile pas encore liberee, sans jamais descendre sous le niveau de l'ile
+  const HAUSSE_DUEL = 2, niveauDefi = (p) => Math.max(niveauBande(p), P.niveauRevanche(p) - P.PALIERS.bande), niveauDuel = (p, o) => (o.defi ? Math.min(P.PALIERS.plafond, niveauDefi(p) + (o.hausse || 0)) : Math.min(P.PALIERS.plafond, Math.max(o.niveau || 0, sousPalier(p) + (o.marque || estSeul(o) ? HAUSSE_DUEL : 0)))); // o.defi : un duel de rue, qu'on refait a chaque visite ; il suit l'equipe, meme sur une ile pas encore liberee, sans jamais descendre sous le niveau de l'ile
   // Celui qui se bat seul contre toute l'equipe tient tete : jamais sous son niveau, deux tours par manche (voir ordre, regles.js), et une trempe qui lui donne le danger voulu (trempes.js) contre une equipe de son niveau a lui : qui s'est entraine le trouve plus facile. Sa trempe va surtout dans ses PV : il dure, il ne foudroie pas. A force de defaites, il faiblit : on ne reste jamais coince.
   const SEUL = { part: 1.36, bornes: [0.45, 11], pv: 1.5, endurance: 23, coups: 0.7, usure: 0.12, max: 5, frappe: 2.2, tenue: 60 }, estSeul = (o) => o.genre === 'rencontre' || Boolean(o.troupe && o.troupe.length === 1), cleSeul = (p, o) => `${p.escale.ile}/${o.cle}`;
   /** Vrai pour ceux que nos defaites finissent par fatiguer : qui se bat seul, et au Nouveau Monde les bandes et les troupes d'une ile a prendre. */
@@ -6277,8 +6277,8 @@ var FESTIN = (function (D, P, R, DONS, FRUITIER, EVOLUTIONS, TAVERNE, SOIGNEURS)
 if (typeof module !== 'undefined') module.exports = FESTIN;
 
 ;
-// Les boutiques des neuf grandes villes. Table et atelier vendent des bonus, une attaque et de quoi regaler tout le bord, pour douze ou vingt-quatre heures (emplettes.js) ; parure vend un passif d'un jour, une aura (auras_villes.js) et un sillage pour le navire (navire.js). Tout se paie en berrys. Fonctions pures.
-// L'etalage roule (js/roulement.js) : a chaque tour, deux bonus sur trois, une tournee, une lecon et un passif sur deux, plus un arrivage d'une autre ile deja ouverte, un quart plus cher. L'aura et le sillage de la ville, eux, restent. « lanterne/passage » : les caisses du marchand de la grand-place, quand il est la (js/iles/vie.js) ; quatre articles d'ailleurs, sans supplement.
+// Les boutiques des neuf grandes villes. Table et atelier vendent des bonus, une attaque et de quoi regaler tout le bord, pour douze ou vingt-quatre heures (emplettes.js) ; parure vend un passif d'un jour, des auras (auras_villes.js, auras_collection.js) et un sillage pour le navire (navire.js). Tout se paie en berrys. Fonctions pures.
+// L'etalage roule (js/roulement.js) : a chaque tour, deux bonus sur trois, une tournee, une lecon et un passif sur deux, une aura sur quatre, plus un arrivage d'une autre ile deja ouverte, un quart plus cher ; a la parure, il y en a deux, un passif et une aura. Seul le sillage de la ville reste. « lanterne/passage » : les caisses du marchand de la grand-place, quand il est la (js/iles/vie.js) ; cinq articles d'ailleurs, dont une aura, sans supplement.
 // Une boutique a une adresse : « lanterne/table ». p.auras : les auras achetees ; tout l'equipage peut les porter.
 var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS, ROULEMENT) {
   'use strict';
@@ -6292,16 +6292,20 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS, ROULEMENT) {
   /** Ce que rapporte un combat au niveau du joueur, celui de ses quatre plus forts, meme restes a bord : on ne paie pas moins cher en venant avec des debutants. */
   const paieDe = (p) => { const l = p.equipage.map((m) => m.niveau).sort((a, b) => b - a).slice(0, MENEURS); return P.paieAu(l.reduce((s, n) => s + n, 0) / l.length); };
   const lire = (adresse) => { const [ville, genre] = String(adresse).split('/'); if (![...GENRES, PASSAGE].includes(genre) || !D.ILES.some((i) => i.id === ville)) throw new Error('Boutique inconnue : ' + adresse); return { ville, genre }; };
-  const auraDe = (ville) => Object.keys(EXPLOITS.COULEURS).find((c) => EXPLOITS.COULEURS[c].ville === ville), sillageDe = (ville) => Object.keys(N.LIVREES.sillage).find((s) => N.LIVREES.sillage[s].ville === ville);
+  /** Les quatre auras de cette ville. */
+  const aurasDeVille = (ville) => Object.keys(EXPLOITS.COULEURS).filter((c) => EXPLOITS.COULEURS[c].ville === ville), sillageDe = (ville) => Object.keys(N.LIVREES.sillage).find((s) => N.LIVREES.sillage[s].ville === ville);
 
   /** Un article qui dure : offres, [{ heures, prix }]. venu : l'ile d'ou il arrive, ou null s'il est d'ici. */
   function emplette(p, cle, venu = null, fois = 1) {
     const { nom, texte, icone, genre } = EMPLETTES.lire(cle), offres = Object.entries(COMBATS[genre]).map(([h, combats]) => ({ heures: Number(h), prix: arrondir(paieDe(p) * combats * fois) }));
     return { sorte: genre, cle, nom, texte, icone, effet: DONS.lire(EMPLETTES.don(cle)).texte, offres, prix: offres[0].prix, eue: false, venu };
   }
+  /** Une aura. venu, fois : comme pour une emplette ; son prix est celui de sa ville. */
+  function aura(p, cle, venu = null, fois = 1) { const { nom, texte, teinte, ville } = EXPLOITS.COULEURS[cle]; return { sorte: 'aura', cle, nom: `Aura « ${nom} »`, texte, effet: 'À toi pour toujours, même au Classé.', icone: 'aura', teinte, prix: arrondir(primeDe(ville) * PARURE.aura * fois), eue: aurasDe(p).includes(cle), venu }; }
+  const auraSortie = (p, ville) => { const l = aurasDeVille(ville); return ROULEMENT.sortis(p, ville, 'aura').map((i) => l[i])[0]; };
   function parures(p, ville) {
-    const a = auraDe(ville), s = sillageDe(ville), aura = EXPLOITS.COULEURS[a], sillage = N.LIVREES.sillage[s];
-    return [{ sorte: 'aura', cle: a, nom: `Aura « ${aura.nom} »`, texte: aura.texte, effet: 'Pour toujours, et même au Classé. Rien que pour le style.', icone: 'aura', teinte: aura.teinte, prix: arrondir(primeDe(ville) * PARURE.aura), eue: aurasDe(p).includes(a) },
+    const s = sillageDe(ville), sillage = N.LIVREES.sillage[s];
+    return [aura(p, auraSortie(p, ville)),
       { sorte: 'sillage', cle: s, nom: `Sillage « ${sillage.nom} »`, texte: sillage.texte, effet: 'Pour toujours. La trace de ton navire, en rendu HD.', icone: 'sillage', tons: sillage.tons, prix: arrondir(primeDe(ville) * PARURE.sillage), eue: N.acquis(p, 'sillage', s) }];
   }
   const reserve = (ville, rayon, sorte) => EMPLETTES.CLES.filter((c) => { const l = EMPLETTES.LISTE[c]; return l.ville === ville && (!rayon || l.rayon === rayon) && l.genre === sorte; });
@@ -6310,19 +6314,25 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS, ROULEMENT) {
   /** Les autres grandes villes ou il peut deja aller : c'est de la que viennent les arrivages. */
   const ailleurs = (p, ville) => ROULEMENT.VILLES.filter((v) => v !== ville && (p.ouvertes || []).includes(v));
   /** Tout ce que les autres villes vendent de ces sortes, une ville apres l'autre, pour que deux arrivages de suite ne viennent pas du meme port. */
-  function horizon(p, ville, rayon, sortes) { const par = ailleurs(p, ville).map((v) => sortes.flatMap((s) => reserve(v, rayon, s))); return Array.from({ length: Math.max(0, ...par.map((l) => l.length)) }, (_, i) => par.map((l) => l[i]).filter(Boolean)).flat(); }
+  const melange = (par) => Array.from({ length: Math.max(0, ...par.map((l) => l.length)) }, (_, i) => par.map((l) => l[i]).filter(Boolean)).flat();
+  const horizon = (p, ville, rayon, sortes) => melange(ailleurs(p, ville).map((v) => sortes.flatMap((s) => reserve(v, rayon, s)))), horizonAuras = (p, ville) => melange(ailleurs(p, ville).map(aurasDeVille));
   const SORTES = { table: ['bonus', 'equipage'], atelier: ['bonus', 'lecon'], parure: ['passif'] }, villeDe = (cle) => EMPLETTES.LISTE[cle].ville, auRang = (l, n) => l[((n % l.length) + l.length) % l.length];
   /** L'arrivage de ce tour, ou rien tant qu'aucune autre grande ville n'est ouverte. */
   const arrivage = (p, ville, genre) => { const l = horizon(p, ville, genre, SORTES[genre]); return l.length ? [auRang(l, ROULEMENT.tourDe(p, ville))].map((c) => emplette(p, c, villeDe(c), SUPPLEMENT)) : []; };
-  /** Les caisses du marchand de passage : un article de chaque sorte, venu d'ailleurs, ou sorti de la reserve d'ici quand on ne connait pas d'autre ville. Il ne vient qu'un tour sur cinq : c'est ce passage-la qui compte. */
+  /** L'aura d'ailleurs de ce tour, ou rien. */
+  const auraVenue = (p, ville) => { const l = horizonAuras(p, ville); return l.length ? auRang(l, ROULEMENT.tourDe(p, ville)) : null; };
+  /** Celle du marchand de passage : jamais la meme que dans la boutique d'a cote, ni deux fois de suite. */
+  function auraDePassage(p, ville, passage) { const loin = horizonAuras(p, ville), l = loin.length ? loin : aurasDeVille(ville), c = auRang(l, passage), pris = loin.length ? auraVenue(p, ville) : auraSortie(p, ville), la = c === pris ? auRang(l, passage + 2) : c; return aura(p, la, loin.length ? EXPLOITS.COULEURS[la].ville : null); }
+  /** Les caisses du marchand de passage : un article de chaque sorte et une aura, venus d'ailleurs, ou sortis de la reserve d'ici quand on ne connait pas d'autre ville. Il ne vient qu'un tour sur cinq : c'est ce passage-la qui compte. */
   function caisses(p, ville) {
     const passage = Math.floor(ROULEMENT.tourDe(p, ville) / ROULEMENT.LOTS.place[0]);
-    return EMPLETTES.SORTES.map((sorte, k) => { const loin = horizon(p, ville, null, [sorte]), dehors = loin.length ? [] : GENRES.flatMap((g) => sortis(p, ville, g, sorte)), l = loin.length ? loin : reserve(ville, null, sorte).filter((c) => !dehors.includes(c)), c = auRang(l, passage + k); return emplette(p, c, loin.length ? villeDe(c) : null); });
+    return [...EMPLETTES.SORTES.map((sorte, k) => { const loin = horizon(p, ville, null, [sorte]), dehors = loin.length ? [] : GENRES.flatMap((g) => sortis(p, ville, g, sorte)), l = loin.length ? loin : reserve(ville, null, sorte).filter((c) => !dehors.includes(c)), c = auRang(l, passage + k); return emplette(p, c, loin.length ? villeDe(c) : null); }), auraDePassage(p, ville, passage)];
   }
-  /** Ce qu'on y vend en ce moment, trois ou quatre articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres, venu }. eue : une parure deja a lui. */
+  /** Ce qu'on y vend en ce moment, de trois a cinq articles : { sorte: 'bonus' | 'passif' | 'lecon' | 'equipage' | 'aura' | 'sillage', cle, nom, texte, effet, icone, prix, eue, offres, venu }. eue : une parure deja a lui. */
   function rayon(p, adresse) {
     const { ville, genre } = lire(adresse); if (genre === PASSAGE) return caisses(p, ville);
-    return [...SORTES[genre].flatMap((s) => sortis(p, ville, genre, s)).map((c) => emplette(p, c)), ...(genre === 'parure' ? parures(p, ville) : []), ...arrivage(p, ville, genre)];
+    const loin = genre === 'parure' ? auraVenue(p, ville) : null;
+    return [...SORTES[genre].flatMap((s) => sortis(p, ville, genre, s)).map((c) => emplette(p, c)), ...(genre === 'parure' ? parures(p, ville) : []), ...(loin ? [aura(p, loin, EXPLOITS.COULEURS[loin].ville, SUPPLEMENT)] : []), ...arrivage(p, ville, genre)];
   }
   const aurasDe = (p) => (Array.isArray(p.auras) ? p.auras : []);
   const article = (p, adresse, cle) => { const a = rayon(p, adresse).find((x) => x.cle === cle); if (!a) throw new Error(`Rien de tel dans ${adresse} : ${cle}`); return a; };
@@ -6350,7 +6360,7 @@ var BOUTIQUES = (function (D, P, N, DONS, EMPLETTES, EXPLOITS, ROULEMENT) {
   /** Quand l'etalage change : « 2 h 10 ». Vide si c'est deja fait, et qu'il suffit de revenir en ville. */
   const change = (p, adresse, ms = Date.now()) => { const { ville } = lire(adresse); return ROULEMENT.tour(ville, ms) === ROULEMENT.tourDe(p, ville, ms) ? ROULEMENT.dire(ROULEMENT.reste(ville, ms)) : ''; };
 
-  return { GENRES, PASSAGE, SUPPLEMENT, COMBATS, change, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, auraDe, sillageDe };
+  return { GENRES, PASSAGE, SUPPLEMENT, COMBATS, change, paieDe, lire, rayon, article, offreDe, peut, pourQui, inutile, servir, regaler, acheter, parer, aurasDe, aurasDeVille, sillageDe };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('./roulement.js'));
 if (typeof module !== 'undefined') module.exports = BOUTIQUES;
 
@@ -6359,8 +6369,11 @@ if (typeof module !== 'undefined') module.exports = BOUTIQUES;
 var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTIN, AURA_OMBRE, CADASTRE) {
   'use strict';
 
+  const VIOLET = 258; // la teinte de l'icone d'aura, en degres
   /** Les icones, dans l'ordre de la bande assets/interface/etal.png (recherche/outils/etal_icones.py). */
   const ICONES = 'viande brochette bol bouteille chope tasse gateau beignet glace bonbon fiole bottes gants etoffe lame bouclier masque bulle fleur charme rune aura sillage amulette parchemin bourse tonneau livre'.split(' ');
+  /** L'icone d'aura est violette : de combien tourner ses couleurs, et les aviver, pour qu'elle prenne cette teinte. */
+  function virer(teinte) { const [r, v, b] = [1, 3, 5].map((i) => parseInt(teinte.slice(i, i + 2), 16) / 255), haut = Math.max(r, v, b), e = haut - Math.min(r, v, b), h = !e ? 0 : haut === r ? ((v - b) / e + 6) % 6 : haut === v ? (b - r) / e + 2 : (r - v) / e + 4; return `hue-rotate(${Math.round(h * 60 - VIOLET)}deg) saturate(${(0.25 + 1.1 * e).toFixed(2)})`; }
   const nomDe = (id) => D.PERSOS[id].nom, berrys = (n) => n.toLocaleString('fr-FR');
 
   /** Ce qui vaut pour chaque genre d'article, dit une fois, au-dessus de la liste. */
@@ -6380,7 +6393,7 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
   function ouvrir(adresse, { el, vignette, lire, changer, jouer }) {
     return new Promise((fini) => {
       const { ville, genre } = BOUTIQUES.lire(adresse), { nom, marchand, vend } = CADASTRE.echoppe(adresse); let choisi = null, mot = vend, defile = 0, heures = EMPLETTES.DUREES[0];
-      const d = el('dialog', { classe: 'echoppe', 'data-ville': ville, 'aria-label': nom }), icone = (a) => { const i = el('i', { classe: 'etal-ico', 'aria-hidden': 'true', style: `--n: ${ICONES.indexOf(a.icone)}` }); if (a.teinte) i.style.setProperty('--teinte', a.teinte); return i; };
+      const d = el('dialog', { classe: 'echoppe', 'data-ville': ville, 'aria-label': nom }), icone = (a) => { const i = el('i', { classe: 'etal-ico', 'aria-hidden': 'true', style: `--n: ${ICONES.indexOf(a.icone)}` }); if (a.teinte) i.style.filter = `${virer(a.teinte)} drop-shadow(0 4px 0 rgba(0, 0, 0, .3))`; return i; };
       const portrait = (m, l, h, teinte) => AURA_OMBRE.parer(el, vignette(EVOLUTIONS.image(m), l, h), teinte), article = () => BOUTIQUES.article(lire(), adresse, choisi);
       const cher = (n) => (lire().ecus < n ? ' cher' : ''), prixDe = (a) => (a.eue ? el('small', { classe: 'eue' }, 'Déjà à toi') : a.offres ? el('small', { classe: `etal-prix${cher(a.prix)}` }, `${a.offres[1] ? 'Dès' : `${a.offres[0].heures} h :`} ${berrys(a.prix)} berrys`) : el('small', { classe: `etal-prix${cher(a.prix)}` }, `${berrys(a.prix)} berrys`));
       const dureeDe = (a) => (BOUTIQUES.offreDe(a, heures) ? heures : a.offres.at(-1).heures);
@@ -6415,7 +6428,7 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
         const liste = d.querySelector('.etal-gens'); defile = liste ? liste.scrollTop : 0; const l = BOUTIQUES.rayon(lire(), adresse); if (!l.some((x) => x.cle === choisi)) choisi = null; const a = choisi && article();
         d.replaceChildren(el('div', { classe: 'etal-auvent', 'aria-hidden': 'true' }), el('header', {}, el('h2', {}, nom), roule(), el('span', { classe: 'etal-bourse' }, `${berrys(lire().ecus)} berrys`), el('button', { classe: 'etal-sortir', clic: () => d.close() }, 'Sortir')),
           el('div', { classe: 'etal-marchand' }, el('p', { classe: 'etal-bulle', role: 'status' }, mot || (a ? a.texte : vend)), vignette(marchand.id, 250, 280), el('b', {}, marchand.nom)),
-          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
+          el('div', { classe: `etal-rayon${l.length > 3 ? ' plein' : ''}${l.length > 4 ? ' comble' : ''}` }, ...l.map(carte)), el('div', { classe: 'etal-detail' }, ...(a ? (a.sorte === 'equipage' ? regaler(a) : a.offres ? servir(a) : parer(a)) : [el('p', { classe: 'etal-mot' }, ACCUEIL[genre])]).filter(Boolean)));
         const suite = d.querySelector('.etal-gens'); if (suite) suite.scrollTop = defile; const but = [...d.querySelectorAll(viser)].find((b) => !b.disabled) || d.querySelector('.etal-carte.choisie, .etal-carte'); if (but) but.focus({ preventScroll: true });
       }
       d.addEventListener('close', () => { d.remove(); fini(); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); montrer('.etal-carte'); jouer('porte');
@@ -6432,13 +6445,15 @@ var AVIS_PRIMES = (function (VIE, ESCALE, P) {
 
   const PHOTO = [263, 218]; // largeur et hauteur de la photo, a la taille « grande » de css/classe.css
   const berrys = (n) => n.toLocaleString('fr-FR');
-  /** Les trois avis du moment : { cle, nom, id, quoi, indice, pris, prime }. prime : ce que l'on touchera vraiment, pour le niveau du joueur. */
-  const lire = (p) => VIE.avis(p).map((a) => ({ ...a, prime: Math.round(P.paieAu(ESCALE.combat(p, a.cle).ennemis[0].niveau) * VIE.PRIME) }));
+  /** Les trois avis du moment : { cle, nom, id, quoi, indice, pris, prime, rang }. prime : ce que l'on touchera vraiment, pour le niveau du joueur. */
+  const lire = (p) => VIE.avis(p).map((a) => ({ ...a, prime: Math.round(P.paieAu(ESCALE.combat(p, a.cle).ennemis[0].niveau) * a.cote) }));
+  /** Ce qui est ecrit sous le nom : plus il vaut cher, plus il est dur a prendre. */
+  const MENTIONS = { petit: 'petit poisson, mais poisson', moyen: 'mort ou vif, mais plutôt vif', gros: 'dangereux, venir à plusieurs' };
 
   /** Un avis, recto et verso. */
   function carte({ el, vignette, jouer }, a) {
     const dit = `${a.nom}, ${berrys(a.prime)} berrys${a.pris ? ', sous les verrous' : ''}`, noms = [`${dit}. Retourner l'avis`, `${a.nom}. ${a.quoi} ${a.indice}`];
-    const face = el('span', { classe: 'wanted grande prime-face', 'aria-hidden': 'true' }, el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo' }, vignette(a.id, ...PHOTO, 'corps')), el('b', { classe: `avis-nom${a.nom.length > 12 ? ' long' : ''}` }, a.nom), el('span', { classe: 'avis-surnom' }, 'mort ou vif, mais plutôt vif'), el('span', { classe: 'avis-prime' }, el('b', {}, berrys(a.prime)), el('small', {}, 'berrys')));
+    const face = el('span', { classe: 'wanted grande prime-face', 'aria-hidden': 'true' }, el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo' }, vignette(a.id, ...PHOTO, 'corps')), el('b', { classe: `avis-nom${a.nom.length > 12 ? ' long' : ''}` }, a.nom), el('span', { classe: 'avis-surnom' }, MENTIONS[a.rang]), el('span', { classe: 'avis-prime' }, el('b', {}, berrys(a.prime)), el('small', {}, 'berrys')));
     const dos = el('span', { classe: 'wanted grande prime-face prime-dos', 'aria-hidden': 'true' }, el('b', { classe: 'prime-nom' }, a.nom), el('span', { classe: 'prime-quoi' }, a.quoi), el('b', { classe: 'prime-entete' }, 'L\'indice'), el('span', { classe: 'prime-indice' }, a.indice));
     const b = el('button', { classe: `nu prime-avis${a.pris ? ' pris' : ''}`, 'data-prime': a.cle, 'aria-pressed': 'false', 'aria-label': noms[0], clic: () => { const la = b.classList.toggle('retourne'); b.setAttribute('aria-pressed', String(la)); b.setAttribute('aria-label', noms[Number(la)]); jouer('affiche'); } }, el('span', { classe: 'prime-feuille' }, face, dos), a.pris ? el('i', { classe: 'prime-tampon', 'aria-hidden': 'true' }, 'Arrêté') : null);
     return b;
@@ -7421,7 +7436,7 @@ var COMPAGNONS = (function (D, P, EXPLOITS, LOGPOSE, HAKI_EVEILLE, FOUDRES, AURA
     const siens = HAKI_EVEILLE.de(m);
     return el('section', { classe: 'page horizon compagnons', style: '--vue: url(../assets/scenes/baratie_pont.jpg)' }, el('div', { classe: 'comp-liste ardoise' }, el('h2', {}, 'La maîtrise'), el('p', {}, 'Rien de tout cela ne rend plus fort : c\'est pour le style.'), el('div', { classe: 'comp-gens' }, ...gens.map(carte))),
       el('div', { classe: 'comp-lui' }, el('span', { classe: `comp-corps${teinte ? ' halo' : ''}`, style: teinte ? `--halo: ${teinte}` : '' }, FOUDRES.autour(el, noire(vignette(P.imageDe(p, vu), 300, 330, t.pose ? 'pose' : 'corps')), montre)), el('h2', {}, nom), el('p', {}, gagne('titre') ? EXPLOITS.titre(vu) : `Niveau ${m.niveau}`)),
-      el('div', { classe: 'comp-feuille' }, el('div', { classe: 'comp-rouleau' }, el('ol', {}, ...l.map(defi)), el('div', { classe: 'comp-tenue' }, el('h3', {}, 'Sa couleur'), el('div', {}, ...Object.entries(EXPLOITS.COULEURS).filter(([cle, c]) => !c.ville || EXPLOITS.teint(p, m, cle)).map(pastille)), gagne('couleur') ? null : el('p', {}, 'À gagner avec « Le geste sûr ».'), el('h3', {}, 'Ses éclairs de Haki'), el('div', {}, ...Object.entries(HAKI_EVEILLE.ECLAIRS).filter(([cle]) => cle !== 'rois' || rayonne).map(eclair)), siens.length > 1 ? null : el('p', {}, siens.length ? `Les ${siens[0] === 'armement' ? 'jaunes se gagnent à Skypiea' : 'noirs se gagnent à Enies Lobby'}.` : 'Noirs à Enies Lobby, jaunes à Skypiea.'))), el('div', { classe: 'rangee' }, el('button', { classe: 'petit', 'aria-pressed': String(t.pose), disabled: !gagne('pose'), 'data-pose': vu, clic: () => changer(EXPLOITS.porter(p, vu, { pose: !t.pose })) }, t.pose ? 'Revenir au repos' : 'Prendre la pose'), el('button', { clic: retour }, 'Retour'))));
+      el('div', { classe: 'comp-feuille' }, el('div', { classe: 'comp-rouleau' }, el('ol', {}, ...l.map(defi)), el('div', { classe: 'comp-tenue' }, el('h3', {}, t.couleur ? `Sa couleur : ${EXPLOITS.COULEURS[t.couleur].nom}` : 'Sa couleur'), el('div', {}, ...Object.entries(EXPLOITS.COULEURS).filter(([cle, c]) => !c.ville || EXPLOITS.teint(p, m, cle)).map(pastille)), gagne('couleur') ? null : el('p', {}, 'À gagner avec « Le geste sûr ».'), el('h3', {}, 'Ses éclairs de Haki'), el('div', {}, ...Object.entries(HAKI_EVEILLE.ECLAIRS).filter(([cle]) => cle !== 'rois' || rayonne).map(eclair)), siens.length > 1 ? null : el('p', {}, siens.length ? `Les ${siens[0] === 'armement' ? 'jaunes se gagnent à Skypiea' : 'noirs se gagnent à Enies Lobby'}.` : 'Noirs à Enies Lobby, jaunes à Skypiea.'))), el('div', { classe: 'rangee' }, el('button', { classe: 'petit', 'aria-pressed': String(t.pose), disabled: !gagne('pose'), 'data-pose': vu, clic: () => changer(EXPLOITS.porter(p, vu, { pose: !t.pose })) }, t.pose ? 'Revenir au repos' : 'Prendre la pose'), el('button', { clic: retour }, 'Retour'))));
   }
   return { page };
 })(DONNEES, PARTIE, EXPLOITS, LOGPOSE, HAKI_EVEILLE, FOUDRES, AURA_OMBRE);
@@ -11930,7 +11945,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 22:38' };
+var EDITION = { version: '2027-01-01 22:58' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

@@ -7456,9 +7456,9 @@ var FOUDRES = (function () {
 if (typeof module !== 'undefined') module.exports = FOUDRES;
 
 ;
-// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui, et rien au sol qui sorte de sa case.
+// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Les neuf premieres sont dessinees ici, point par point ; les autres, dans auras_collection.js. Chacune a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui, et rien au sol qui sorte de sa case.
 // Memes mesures que l'aura d'Ombre (aura_ombre.js), qui les range en planches et les montre dans les deux rendus. Tout boucle : l'image 0 suit la derniere. Rien ici ne change un combat.
-var AURAS_VILLES = (function () {
+var AURAS_VILLES = (function (COLLECTION) {
   'use strict';
 
   const TOUR = Math.PI * 2, VIES = 3, MILIEU = 50, TRAME = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // VIES : ce qui vole traverse la planche en autant de boucles ; MILIEU : la hauteur du ventre
@@ -7483,13 +7483,13 @@ var AURAS_VILLES = (function () {
   function rubans(q, l, phase, devant, epais = 5) {
     l.forEach(([haut, rayon, depart, sens = 1, monte = 9]) => { for (let k = 130; k >= 0; k--) { const s = k / 130, t = TOUR * (phase + depart) * sens - s * 4.4 * sens; if ((Math.sin(t) > 0) !== devant) continue; const e = Math.max(1, Math.round(epais * (1 - s) ** 0.8 * Math.min(1, s * 14 + 0.3))), x = q.CX + Math.cos(t) * rayon, y = q.PIEDS - haut + Math.sin(t) * rayon * 0.25 - s * monte; for (let j = 0; j < e; j++) if (s < 0.7 || tramer(Math.round(x), j, (1 - s) * 3)) q.point(x, y + j - e / 2, j === 0 ? 1 : j < e - 1 ? 2 : 3); } });
   }
-  /** Ce qui vole : une helice qui se referme en une boucle. Devant son visage, ce n'est plus qu'un point. a : { grilles, n, chute, orbite, droit, rayon }. */
+  /** Ce qui vole : une helice qui se referme en une boucle. Devant son visage, ce n'est plus qu'un point. a : { grilles, n, chute, orbite, droit, rayon, voile }. Une grille { images, fois } bouge, et fait tant de tours par boucle ; voile : son opacite. */
   function voler(q, a, phase, devant) {
     const groupes = Math.max(1, Math.round(a.n / VIES));
     for (let k = 0; k < groupes; k++) for (let v = 0; v < VIES; v++) {
       const age = ((v + phase) / VIES + hasard(k, 4)) % 1, t = TOUR * (age + hasard(k, 1)), h = a.orbite ? 18 + 74 * (k + 0.5) / groupes + Math.sin(TOUR * age * 2 + k) * 5 : (a.chute ? 1 - age : age) * 106, rayon = (a.rayon || 30) + 14 * hasard(k, 2);
       if ((Math.sin(t) > 0) !== devant) continue; const bout = a.orbite ? 1 : Math.min(1, age * 9, (1 - age) * 9); if (bout < 0.3) continue;
-      const g = a.grilles[k % a.grilles.length], face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; const visage = devant && h > 52 && Math.abs(Math.cos(t) * rayon) < 20; q.tampon(bout < 0.7 || visage ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6);
+      const grille = a.grilles[k % a.grilles.length], { images, fois } = grille, g = images ? images[Math.floor((phase * fois + hasard(k, 5)) * images.length) % images.length] : grille, face = !a.droit && Math.sin(t) > 0 ? g.map((l) => [...l].reverse().join('')) : g; const visage = devant && h > 46 && Math.abs(Math.cos(t) * rayon) < 20; q.tampon(bout < 0.7 || visage ? ['11', '11'] : face, q.CX + Math.cos(t) * rayon + (a.droit || a.orbite ? 0 : Math.sin(TOUR * (age * 3 + hasard(k, 3))) * 4), q.PIEDS - 4 - h + Math.sin(t) * 6, a.voile);
     }
   }
 
@@ -7536,17 +7536,18 @@ var AURAS_VILLES = (function () {
     '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 12, chute: true, rayon: 34 }, bat: ['#ff8cbc', '#fff4f8'] },
     '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: rien, vol: { grilles: [CERISE, PETALE, PETIT_PETALE, PETITE_FLEUR, PETALE], n: 15, chute: true, rayon: 32 }, bat: ['#e8749c', '#ffe4ee'] },
     '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: rien, vol: { grilles: [...RUNES, GRAIN], n: 15, droit: true, rayon: 34 }, bat: ['#e06c1c', '#ffe08c'] },
+    ...Object.fromEntries(Object.entries(COLLECTION.LISTE).map(([cle, { teinte, tons, sol, vols, vol, bat, cercle }]) => [teinte, { cle, tons, sol, vols, vol, bat, cercle, signe: rien }])),
   };
 
   /** Peint une image de la planche. rang : 0 derriere lui, 1 devant, 2 au sol. o : les mesures de l'aura d'Ombre ; SOL, le rayon du cercle. */
   function peindre(px, teinte, rang, phase, o) {
-    const a = LISTE[teinte];
-    if (rang === 2) { const q = toile(px, o, a.sol || a.tons); for (let y = 0; y < o.L; y++) for (let x = 0; x < o.L; x++) { const dx = x - o.CX + 0.5, dy = y - o.CX + 0.5, c = SOLS[a.cle](Math.hypot(dx, dy) * 46 / o.SOL, Math.atan2(dy, dx), phase); if (c) q.point(x, y, c[0], c[1]); } return; }
+    const a = LISTE[teinte], cercle = a.cercle || SOLS[a.cle];
+    if (rang === 2) { const q = toile(px, o, a.sol || a.tons); for (let y = 0; y < o.L; y++) for (let x = 0; x < o.L; x++) { const dx = x - o.CX + 0.5, dy = y - o.CX + 0.5, c = cercle(Math.hypot(dx, dy) * 46 / o.SOL, Math.atan2(dy, dx), phase); if (c) q.point(x, y, c[0], c[1]); } return; }
     a.signe(toile(px, o, a.tons), phase, rang === 1); voler(toile(px, o, a.vols || a.tons), a.vol, phase, rang === 1);
   }
 
   return { LISTE, TEINTES: Object.keys(LISTE), a: (teinte) => Object.hasOwn(LISTE, teinte || ''), peindre };
-})();
+})(typeof AURAS_COLLECTION !== 'undefined' ? AURAS_COLLECTION : require('./auras_collection.js'));
 if (typeof module !== 'undefined') module.exports = AURAS_VILLES;
 
 ;
@@ -9940,49 +9941,4 @@ var MOSAIQUES = (() => {
   return { MOTIFS, poser };
 })();
 if (typeof module !== 'undefined') module.exports = MOSAIQUES;
-
-;
-// La rive d'en face. Quand on peint une foret ou des montagnes au fond d'un lieu (js/hd/horizons3d.js), la vraie terre va jusqu'a elles : une cote boisee de l'autre cote de l'eau,
-// ou des collines tout autour d'un lieu au milieu des terres. Rien ne change pour les pieds : on ne marche que sur le plan. Fonctions pures ; js/hd/sols.js les lit pour les deux rendus. Globale RIVES.
-var RIVES = (function () {
-  'use strict';
-
-  const PEINTES = { foret: 'foret', aiguilles: 'roc', monts: 'roc', tables: 'roc', dunes: 'dune', collines: 'roc' }, PIED = 20; // PIED : en pixels ; une ligne de collines plus haute que ca flotte sur l'horizon, et n'a pas besoin de rive
-  const COTE = { milieu: -7.4, houle: 2.6, plage: 1.2 }, TERRES = 0.35, BORD = 7; // COTE : ou finit l'eau, en rangees au nord du plan ; TERRES : pres d'un port, la part du lieu, au nord, ou les collines ferment les cotes ; BORD : cases plantees hors du plan
-  const hasard = (x, k) => { const h = Math.sin(x * 127.1 + k * 311.7) * 43758.5453; return h - Math.floor(h); };
-  /** Une houle lisse entre 0 et 1, le long de x. */
-  const houle = (x, pas, k) => { const u = x / pas, i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return hasard(i, k) * (1 - s) + hasard(i + 1, k) * s; };
-
-  /** Ce qui est peint au pied de l'horizon : 'foret', 'roc', 'dune', ou null si la mer va jusqu'au ciel. */
-  function genreDe(horizon) {
-    const l = ((horizon && horizon.terre) || []).filter(([g, , o]) => PEINTES[g] && (['foret', 'aiguilles', 'monts', 'tables', 'dunes'].includes(g) || (o || {}).pied >= PIED)).map(([g]) => PEINTES[g]);
-    return l.includes('foret') ? 'foret' : l[0] || null;
-  }
-  /** Pour chaque colonne du plan, sa premiere et sa derniere rangee de terre ; null si elle n'a que de l'eau. */
-  const bouts = (plan) => Array.from({ length: plan[0].length }, (_, x) => { const l = plan.flatMap((r, y) => (r[x] === '~' ? [] : [y])); return l.length ? [l[0], l[l.length - 1]] : null; });
-
-  /**
-   * La rive d'un lieu, ou null. lieu : { plan, horizon, port : un bateau y accoste, pris : les cases 'x,y' ou quelque chose est pose, graine }.
-   * Renvoie { genre, signe(x, y) : le signe de sol a mettre a la place de l'eau, ou null ; part(x, y) : combien de cette case se plante, de 0 a 1 ; nord(x, y) : est-elle derriere le lieu, loin du capitaine ? }.
-   */
-  function tracer({ plan, horizon, port, pris = new Set(), graine = 1 }) {
-    const genre = genreDe(horizon), l = plan[0].length, h = plan.length; if (!genre || [...plan[0]].filter((c) => c !== '~').length > l / 2) return null; // la terre du lieu touche deja le tableau
-    const terres = horizon.mer === false, cols = bouts(plan), dans = (x) => x >= 0 && x < l, flux = (x, y) => (dans(x) && y >= 0 && y < h ? plan[y][x] === '~' && !pris.has(x + ',' + y) : true);
-    const cote = (x) => COTE.milieu + (houle(x, 6.5, graine) + houle(x, 2.7, graine + 3) * 0.5 - 0.75) * 2 * COTE.houle, ferme = (x) => h * TERRES + (houle(x, 4, graine + 5) - 0.5) * 5;
-    /** De l'autre cote de l'eau : la plage, l'herbe, puis la hauteur. */
-    const enFace = (x, y) => { const d = cote(x) - y; if (y >= 0 || d < 0) return null; if (genre === 'foret') return d < COTE.plage ? '.' : d < COTE.plage + 1.3 ? '"' : '^'; return genre === 'dune' ? '.' : '^'; };
-    /** Au milieu des terres : tout ce qui entoure le lieu, sauf les etangs et les canaux qu'il a dedans. */
-    function autour(x, y) {
-      const q = dans(x) ? cols[x] : null; if (q) return y < q[0] || (!port && y > q[1]) ? '^' : null; return !port || y < ferme(x) ? '^' : null;
-    }
-    const lire = terres ? autour : enFace, signe = (x, y) => (flux(x, y) ? lire(x, y) : null), nord = (x, y) => !terres || y < (dans(x) && cols[x] ? cols[x][0] : h * 0.6);
-    /** Les arbres du fond ne montrent que leur cime : la moitie suffit. */
-    const derriere = (x, y) => y < (terres ? (dans(x) && cols[x] ? cols[x][0] : 0) : Math.floor(cote(x))) - 4;
-    const part = (x, y) => { if (x < -BORD || x > l + BORD || y > h + 1) return 0; const bosquet = houle(x + y * 0.7, 3.4, graine + 9); if (!nord(x, y)) return 0.16; return genre === 'foret' ? (0.4 + bosquet * 0.45) * (derriere(x, y) ? 0.45 : 1) : genre === 'dune' ? 0.05 : 0.1 + bosquet * 0.22; };
-    return { genre, terres, signe, part, nord };
-  }
-
-  return { tracer, genreDe };
-})();
-if (typeof module !== 'undefined') module.exports = RIVES;
 

@@ -4,10 +4,12 @@
 var VIE = (function (PLUME, ROULEMENT) {
   'use strict';
 
-  const { oui } = PLUME, PAIE = { service: 0.4, tableau: 2, affaire: 3, souvenir: 5 }, PRIME = 2, DEFI = 0.7; // tout se compte en combats, au tarif d'une revanche du niveau du joueur. Un recherche vaut deux combats : il faut d'abord le trouver. Le tableau complet, huit, une fois par tour
+  const { oui } = PLUME, PAIE = { service: 0.4, tableau: 2, affaire: 3, souvenir: 5 }, DEFI = 0.7; // tout se compte en combats, au tarif d'une revanche du niveau du joueur. Le tableau complet en rend une dizaine, une fois par tour
   const serie = (n, f) => Array.from({ length: n }, (_, i) => f(i)), objet = (l) => Object.fromEntries(l), deuxfois = (l, f) => objet(l.flatMap((x, i) => serie(2, (k) => f(x, i, k))));
   const dehors = (lot, i) => `sorti:${lot}/${i}`, duTour = (f) => 'tour:' + f, non = (f) => '!' + f;
 
+  /** Ce que vaut chacun des sept recherches, en combats. Trois sont affiches a la fois, de suite : il y a toujours un ecart net entre eux. Le plus cher est aussi le plus dur : un cran de niveau de plus, et toute sa bande. */
+  const COTES = [1.4, 2.4, 3.6, 1.6, 2.2, 3.2, 1.9], RANGS = ['petit', 'moyen', 'gros'], crans = (i) => (COTES[i] < 2 ? 0 : COTES[i] < 3 ? 1 : 2);
   /** Les sept recherches. Chacun a deux cachettes, sur les huit de la ville : le tour dit laquelle. tableau : [x, y] ; caches : [[x, y, sens, indice]] ; primes : [[nom, image, ce qu'il a fait, ce qu'il dit]] ; bande : avec qui il se bat. */
   const cacheDe = (caches, i, k) => caches[(i + k * 3) % caches.length];
   function rechercher({ tableau: [x, y], caches, primes, bande, complices = ['Un complice', 'Un guetteur'] }, zone) {
@@ -15,7 +17,7 @@ var VIE = (function (PLUME, ROULEMENT) {
     const lire = { titre: 'Le tableau des primes', dit: [], puis: [{ fait: LUES }, { avis: true }] }; // rien a dire : les trois avis s'ouvrent tout de suite (js/avis_primes.js)
     return {
       choses: [{ cle: 'tableau_primes', genre: 'chose', modele: 'mur_avis', x, y, l: 2, p: 1, invite: 'Lire le tableau des primes' }],
-      gens: deuxfois(primes, ([nom, id], i, k) => { const [cx, cy, sens] = cache(i, k); return [cle(i, k), { nom, id, zone, ou: [cx, cy], sens, plus: { troupe: bande, noms: [nom, ...complices], gagne: [pris(i)], defi: true, prime: PRIME, si: [dehors('prime', i), dehors('cache', k), non(pris(i))] } }]; }),
+      gens: deuxfois(primes, ([nom, id], i, k) => { const [cx, cy, sens] = cache(i, k); return [cle(i, k), { nom, id, zone, ou: [cx, cy], sens, plus: { troupe: crans(i) ? bande : bande.slice(0, 2), noms: [nom, ...complices], gagne: [pris(i)], defi: true, hausse: crans(i), prime: COTES[i], si: [dehors('prime', i), dehors('cache', k), non(pris(i))] } }]; }),
       scenes: { ...deuxfois(primes, ([, , , dit], i, k) => [cle(i, k), [{ dit: [dit], choix: [oui('L\'arrêter', { puis: [{ combat: cle(i, k) }] })] }]]),
         tableau_primes: [{ si: [...tous, non(PAYEES)], signe: '!', titre: lire.titre, dit: [{ recit: 'Les trois sont sous les verrous. Un soldat t\'attend avec une bourse, et l\'air de n\'avoir rien vu.' }], puis: [{ fait: PAYEES }, { solde: PAIE.tableau }] }, { si: [PAYEES], titre: lire.titre, dit: [{ recit: 'Il ne reste que des clous. D\'autres têtes viendront : il y en a toujours.' }] }, { si: [non(LUES)], signe: '!', ...lire }, lire] },
       quetes: [{ cle: 'primes', nom: 'Le tableau des primes', ville: true, muette: true, si: [LUES], etapes: [{ fin: tous, compte: primes.map((_, i) => pris(i)), texte: 'Retrouve les recherchés : {n} sur 3. Les indices sont au dos des avis.', ou: 'tableau_primes' }, { fin: [PAYEES], texte: 'Les trois sont pris. Va toucher le reste au tableau des primes.', ou: 'tableau_primes' }], bilan: 'Trois primes touchées. D\'autres têtes viendront.' }],
@@ -116,10 +118,10 @@ var VIE = (function (PLUME, ROULEMENT) {
   /** Les secrets trouves dans cette ville : { trouves, total }. faits : ceux de la partie, sur l'ile. */
   function secrets(id, faits) { const l = cacher(id, lire(id).secrets, lire(id).zone).faits; return { trouves: l.filter((f) => faits.includes(f)).length, total: l.length }; }
 
-  /** Les trois recherches du moment, tels que le tableau les montre : { cle, nom, id, quoi, indice, pris }. cle : celui qu'il faut trouver en ville. */
+  /** Les trois recherches du moment, tels que le tableau les montre : { cle, nom, id, quoi, indice, pris, cote, rang }. cle : celui qu'il faut trouver en ville. */
   function avis(p) {
     const { ile } = p.escale, v = lire(ile), [k] = ROULEMENT.sortis(p, ile, 'cache'), faits = ROULEMENT.faits(p, ile);
-    return ROULEMENT.sortis(p, ile, 'prime').map((i) => { const [nom, id, quoi] = v.primes[i]; return { cle: `prime_${i}_${k}`, nom, id, quoi, indice: cacheDe(v.caches, i, k)[3], pris: faits.includes(`prime_${i}_pris`) }; });
+    return ROULEMENT.sortis(p, ile, 'prime').map((i) => { const [nom, id, quoi] = v.primes[i]; return { cle: `prime_${i}_${k}`, nom, id, quoi, indice: cacheDe(v.caches, i, k)[3], pris: faits.includes(`prime_${i}_pris`), cote: COTES[i], rang: RANGS[crans(i)] }; });
   }
 
   const AMBIANCES = { marche: 'Marchand de passage', musique: 'Concert', lutte: 'Lutteur', conte: 'Conteur', soupe: 'Soupe chaude' };
@@ -130,6 +132,6 @@ var VIE = (function (PLUME, ROULEMENT) {
     return { lieux: [{ nom: 'Tableau des primes', x: v.tableau[0] + 0.5, y: v.tableau[1] + 0.5 }, ...(ouverte ? [{ nom: AMBIANCES[genre], x: v.place.ou[0] + 4, y: v.place.ou[1] + 1 }] : [])], change: ROULEMENT.tour(ile, ms) === ROULEMENT.tourDe(p, ile, ms) ? ROULEMENT.dire(ROULEMENT.reste(ile, ms)) : '', secrets: s.trouves ? s : null };
   }
 
-  return { PLACES, PRIME, lire, monter, avis, secrets, enCe };
+  return { PLACES, COTES, RANGS, lire, monter, avis, secrets, enCe };
 })(typeof PLUME !== 'undefined' ? PLUME : require('./plume.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('../roulement.js'));
 if (typeof module !== 'undefined') module.exports = VIE;

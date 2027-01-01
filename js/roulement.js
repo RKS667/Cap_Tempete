@@ -6,7 +6,7 @@ var ROULEMENT = (function () {
 
   const HEURE = 36e5, PERIODE = 3 * HEURE, VILLES = ['lanterne', 'sablier', 'serre', 'ambrelune', 'marche', 'miroirs', 'fonderie', 'quilles', 'col'];
   /** Chaque lot : [combien en tout, combien dehors a la fois]. Les deux n'ont pas de diviseur commun : ce ne sont jamais les memes ensemble. */
-  const LOTS = { prime: [7, 3], cache: [2, 1], service: [5, 1], passant: [5, 2], place: [5, 1], rumeur: [7, 2], secret: [3, 1], retour: [3, 1], fete: [3, 1], conte: [3, 1], bonus: [3, 2], equipage: [2, 1], lecon: [2, 1], passif: [2, 1] }; // les quatre derniers : les boutiques
+  const LOTS = { prime: [7, 3], cache: [2, 1], service: [5, 1], passant: [5, 2], place: [5, 1], rumeur: [7, 2], secret: [3, 1], retour: [3, 1], fete: [3, 1], conte: [3, 1], bonus: [3, 2], equipage: [2, 1], lecon: [2, 1], passif: [2, 1], aura: [4, 1] }; // les cinq derniers : les boutiques
 
   const rang = (ville) => Math.max(0, VILLES.indexOf(ville));
   /** Le numero du tour de cette ville, en ce moment. */
