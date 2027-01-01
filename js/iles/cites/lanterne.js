@@ -45,7 +45,7 @@ var CITE_LANTERNE = (function (CADASTRE, PLUME) {
         'arbre_bac 32 13 1 1 1|arbre_bac 39 13 1 1 2|parterre 22 11 5 1 1|parterre 45 11 5 1 2|arbre_bac 28 7 1 1 0|arbre_bac 43 7 1 1 2|parterre 22 7 4 1 0|parterre 46 7 4 1 1|kiosque 13 6 4 3 2|kiosque 55 6 4 3 0'),
       ...garnir(undefined, 'lampadaire 30 17|lampadaire 41 17|lampadaire 27 26|lampadaire 44 26|lampadaire 20 17|lampadaire 51 17|lampadaire 15 38|lampadaire 27 38|lampadaire 44 38|lampadaire 56 38|lampadaire 30 44|lampadaire 41 44|lampadaire 16 44|lampadaire 55 44|lampadaire 31 10|lampadaire 40 10|lampadaire 27 7|lampadaire 44 7',
         'tonneau 8 42 1 1 1|tonneau 9 42 1 1 0|cordages 10 43|caisses 13 47|tonneau 14 47 1 1 1|cordages 22 47|caisses 24 43|caisses 58 42|tonneau 59 42 1 1 1|cordages 62 47|caisses 47 47|tonneau 49 47 1 1 0|petite_ancre 18 43|petite_ancre 52 43',
-        'badauds 10 21 2 1 0 port|badauds 14 23 2 1 1 port|badauds 55 21 2 1 2 port|badauds 59 27 2 1 0 port|badauds 27 20 2 1 1 port|badauds 42 26 2 1 2 port|badauds 22 35 2 1 0 port|badauds 53 35 2 1 1 port|badauds 20 43 2 1 2 port|badauds 46 43 2 1 0 port')],
+        'badauds 10 21 2 1 1 port|badauds 14 23 2 1 8 port|badauds 55 21 2 1 4 port|badauds 59 27 2 1 7 port|badauds 27 20 2 1 2 port|badauds 42 26 2 1 6 port|badauds 22 35 2 1 9 port|badauds 53 35 2 1 0 port|badauds 20 43 2 1 5 port|badauds 46 43 2 1 3 port')],
   };
 
   const MURS = { haut: '#c4a67c', clair: '#dcc198', bas: ['#4a2e22', '#6a4532', '#8c6046', '#b0825e'] }, SOL = ['#5a3c2a', '#7c563c', '#a07650', '#c49c74'];

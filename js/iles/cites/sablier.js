@@ -44,7 +44,7 @@ var CITE_SABLIER = (function (CADASTRE, PLUME) {
         'terrasse 19 37 3 2 0|terrasse 25 40 3 2 1|terrasse 44 40 3 2 2|stand 6 40 3 2 1|stand 62 40 3 2 1|guirlande 30 36 12 1 0|parterre 7 17 4 1 0|parterre 60 17 4 1 1|terrasse 14 17 3 2 3|terrasse 53 17 3 2 0'),
       ...garnir(undefined, 'grand_palmier 11 40|grand_palmier 60 40',
         'jarre 17 33|jarre 6 23|jarre 6 31|jarre 65 31|jarre 65 23|caisses 16 40|tonneau 17 40 1 1 1|cordages 21 41|caisses 54 40|tonneau 55 40 1 1 0|cordages 50 41|caisses 34 45|tonneau 38 46 1 1 1|cordages 33 47|sacs 9 41|sacs 48 41',
-        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 0 desert|badauds 20 26 2 1 1 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 0 desert|badauds 29 29 2 1 1 desert|badauds 23 38 2 1 2 desert|badauds 51 37 2 1 0 desert|badauds 13 15 2 1 1 desert|badauds 57 15 2 1 2 desert')],
+        'lampadaire 31 41|lampadaire 40 41|lampadaire 32 33|lampadaire 39 33|lampadaire 31 19|lampadaire 40 19|lampadaire 32 46|lampadaire 39 43', 'badauds 9 27 2 1 7 desert|badauds 20 26 2 1 6 desert|badauds 49 27 2 1 2 desert|badauds 60 28 2 1 1 desert|badauds 29 29 2 1 4 desert|badauds 23 38 2 1 8 desert|badauds 51 37 2 1 0 desert|badauds 13 15 2 1 5 desert|badauds 57 15 2 1 3 desert')],
   };
 
   const MURS = { haut: '#e0bc88', clair: '#f4dcb0', bas: ['#7a4a30', '#9c6844', '#c08c60', '#e0b48c'] }, SOL = ['#a87c54', '#c49a6c', '#dcb88c', '#f0d8b0'];

@@ -140,7 +140,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
 
     function interagir(c) {
       const o = jeu.lire().objets.find((q) => q.cle === c); if (!o) return; if (Math.abs(o.x - P.ici.x) > 0.2) P.sens = Math.sign(o.x - P.ici.x); if (o.genre === 'porte') { franchirPorte(o); return; } if (P.arbitre.toucher(o, MARCHE.caseDe(P.ici))) return;
-      const p = jeu.proposer(c); if (!p) { appliquer(jeu.accomplir(c, ''), o); return; } SONS.jouer('clic'); converser(p, o);
+      const p = jeu.proposer(c); if (!p) { appliquer(jeu.accomplir(c, ''), o); return; } SONS.jouer('clic'); if (p.fin && p.pages && !p.pages.length) appliquer(jeu.accomplir(c, p.fin), o); else converser(p, o); // rien a dire : ce qui suit s'ouvre tout de suite
     }
     /** p : ce que propose un lieu, en pages ou en un seul texte. fin : action a accomplir une fois les pages lues. apres : ce qui suit la conversation. */
     function converser(p, o, apres = null) {
@@ -159,11 +159,11 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       message(r.texte); if (differe) return r.suite || null; if (r.suite) enchainer(r.suite); return null;
     }
     /** Une scene animee, l'accueil d'une recrue, un fruit trouve ou une boutique, par-dessus l'ile, puis ce qui vient derriere. */
-    function jouerScene({ scene, embarque, fruit, boutique, puis }) { const moi = P; moi.bloque = true; moi.touches = []; (scene ? jeu.jouer(scene) : fruit ? jeu.decouvrir(fruit) : boutique ? jeu.acheter(boutique) : jeu.accueillir(embarque)).then(() => { if (P !== moi) return; moi.bloque = false; mettreAir(); if (!RECIT.destination(puis)) actualiser(); reposer(); if (puis) enchainer(puis); }); }
+    function jouerScene({ scene, embarque, fruit, boutique, avis, puis }) { const moi = P; moi.bloque = true; moi.touches = []; (scene ? jeu.jouer(scene) : fruit ? jeu.decouvrir(fruit) : boutique ? jeu.acheter(boutique) : avis ? jeu.lireAvis() : jeu.accueillir(embarque)).then(() => { if (P !== moi) return; moi.bloque = false; mettreAir(); if (!RECIT.destination(puis)) actualiser(); reposer(); if (puis) enchainer(puis); }); }
     /** L'histoire d'ici vient de finir : la question du depart. Rien ne bouge en attendant la reponse. */
     function partir() { const moi = P; Object.assign(moi, { bloque: true, touches: [], file: [], but: null }); jeu.demanderCap().then((part) => { if (part || P !== moi) return; moi.bloque = false; reposer(); }); }
     /** Ce qui suit un dialogue : une scene, quelqu'un qui monte a bord, un combat, un ecran, ou un autre lieu. */
-    function enchainer(s) { if (s.scene || s.embarque || s.fruit || s.boutique) jouerScene(s); else if (s.combat) jeu.combattre(s.combat); else if (s.ecran) jeu.ecran(s.ecran); else if (s.aller) changer(); else if (s.partir) jeu.partir(); }
+    function enchainer(s) { if (s.scene || s.embarque || s.fruit || s.boutique || s.avis) jouerScene(s); else if (s.combat) jeu.combattre(s.combat); else if (s.ecran) jeu.ecran(s.ecran); else if (s.aller) changer(); else if (s.partir) jeu.partir(); }
 
     // --- messages ---------------------------------------------------------------------------------
     function message(texte) { if (!texte || !P) return; P.message.textContent = texte; P.message.hidden = false; clearTimeout(P.minuterie); P.minuterie = setTimeout(() => { if (P) P.message.hidden = true; }, DUREE_MESSAGE); }

@@ -9,16 +9,16 @@ var VIE = (function (PLUME, ROULEMENT) {
   const dehors = (lot, i) => `sorti:${lot}/${i}`, duTour = (f) => 'tour:' + f, non = (f) => '!' + f;
 
   /** Les sept recherches. Chacun a deux cachettes, sur les huit de la ville : le tour dit laquelle. tableau : [x, y] ; caches : [[x, y, sens, indice]] ; primes : [[nom, image, ce qu'il a fait, ce qu'il dit]] ; bande : avec qui il se bat. */
+  const cacheDe = (caches, i, k) => caches[(i + k * 3) % caches.length];
   function rechercher({ tableau: [x, y], caches, primes, bande, complices = ['Un complice', 'Un guetteur'] }, zone) {
-    const pris = (i) => duTour(`prime_${i}_pris`), cle = (i, k) => `prime_${i}_${k}`, cache = (i, k) => caches[(i + k * 3) % caches.length], tous = primes.map((_, i) => [non(dehors('prime', i)), pris(i)]), LUES = duTour('primes_lues'), PAYEES = duTour('primes_payees');
-    const avis = primes.flatMap(([nom, , quoi], i) => serie(2, (k) => ({ qui: cle(i, k), nom: `Recherché : ${nom}`, texte: `${quoi} ${cache(i, k)[3]}`, si: [dehors('prime', i), dehors('cache', k), non(pris(i))] })));
-    const lire = { titre: 'Le tableau des primes', dit: [{ recit: 'Des avis de recherche, cloués de travers. L\'encre est encore fraîche.' }, ...avis], puis: [{ fait: LUES }] };
+    const pris = (i) => duTour(`prime_${i}_pris`), cle = (i, k) => `prime_${i}_${k}`, cache = (i, k) => cacheDe(caches, i, k), tous = primes.map((_, i) => [non(dehors('prime', i)), pris(i)]), LUES = duTour('primes_lues'), PAYEES = duTour('primes_payees');
+    const lire = { titre: 'Le tableau des primes', dit: [], puis: [{ fait: LUES }, { avis: true }] }; // rien a dire : les trois avis s'ouvrent tout de suite (js/avis_primes.js)
     return {
       choses: [{ cle: 'tableau_primes', genre: 'chose', modele: 'mur_avis', x, y, l: 2, p: 1, invite: 'Lire le tableau des primes' }],
       gens: deuxfois(primes, ([nom, id], i, k) => { const [cx, cy, sens] = cache(i, k); return [cle(i, k), { nom, id, zone, ou: [cx, cy], sens, plus: { troupe: bande, noms: [nom, ...complices], gagne: [pris(i)], defi: true, prime: PRIME, si: [dehors('prime', i), dehors('cache', k), non(pris(i))] } }]; }),
       scenes: { ...deuxfois(primes, ([, , , dit], i, k) => [cle(i, k), [{ dit: [dit], choix: [oui('L\'arrêter', { puis: [{ combat: cle(i, k) }] })] }]]),
         tableau_primes: [{ si: [...tous, non(PAYEES)], signe: '!', titre: lire.titre, dit: [{ recit: 'Les trois sont sous les verrous. Un soldat t\'attend avec une bourse, et l\'air de n\'avoir rien vu.' }], puis: [{ fait: PAYEES }, { solde: PAIE.tableau }] }, { si: [PAYEES], titre: lire.titre, dit: [{ recit: 'Il ne reste que des clous. D\'autres têtes viendront : il y en a toujours.' }] }, { si: [non(LUES)], signe: '!', ...lire }, lire] },
-      quetes: [{ cle: 'primes', nom: 'Le tableau des primes', ville: true, muette: true, si: [LUES], etapes: [{ fin: tous, compte: primes.map((_, i) => pris(i)), texte: 'Retrouve les recherchés : {n} sur 3. Leurs cachettes sont sur le tableau.', ou: 'tableau_primes' }, { fin: [PAYEES], texte: 'Les trois sont pris. Va toucher le reste au tableau des primes.', ou: 'tableau_primes' }], bilan: 'Trois primes touchées. D\'autres têtes viendront.' }],
+      quetes: [{ cle: 'primes', nom: 'Le tableau des primes', ville: true, muette: true, si: [LUES], etapes: [{ fin: tous, compte: primes.map((_, i) => pris(i)), texte: 'Retrouve les recherchés : {n} sur 3. Les indices sont au dos des avis.', ou: 'tableau_primes' }, { fin: [PAYEES], texte: 'Les trois sont pris. Va toucher le reste au tableau des primes.', ou: 'tableau_primes' }], bilan: 'Trois primes touchées. D\'autres têtes viendront.' }],
     };
   }
 
@@ -116,6 +116,12 @@ var VIE = (function (PLUME, ROULEMENT) {
   /** Les secrets trouves dans cette ville : { trouves, total }. faits : ceux de la partie, sur l'ile. */
   function secrets(id, faits) { const l = cacher(id, lire(id).secrets, lire(id).zone).faits; return { trouves: l.filter((f) => faits.includes(f)).length, total: l.length }; }
 
+  /** Les trois recherches du moment, tels que le tableau les montre : { cle, nom, id, quoi, indice, pris }. cle : celui qu'il faut trouver en ville. */
+  function avis(p) {
+    const { ile } = p.escale, v = lire(ile), [k] = ROULEMENT.sortis(p, ile, 'cache'), faits = ROULEMENT.faits(p, ile);
+    return ROULEMENT.sortis(p, ile, 'prime').map((i) => { const [nom, id, quoi] = v.primes[i]; return { cle: `prime_${i}_${k}`, nom, id, quoi, indice: cacheDe(v.caches, i, k)[3], pris: faits.includes(`prime_${i}_pris`) }; });
+  }
+
   const AMBIANCES = { marche: 'Marchand de passage', musique: 'Concert', lutte: 'Lutteur', conte: 'Conteur', soupe: 'Soupe chaude' };
   /** Ce qui s'y passe en ce moment, pour la carte de la ville : { lieux: [{ nom, x, y }], change, secrets }. change : « 2 h 10 » avant que la ville change, ou vide si elle a change depuis qu'on y est entre. secrets : null tant qu'aucun n'est trouve, pour ne pas en vendre la meche. null hors de la grande ville. */
   function enCe(p, ms = Date.now()) {
@@ -124,6 +130,6 @@ var VIE = (function (PLUME, ROULEMENT) {
     return { lieux: [{ nom: 'Tableau des primes', x: v.tableau[0] + 0.5, y: v.tableau[1] + 0.5 }, ...(ouverte ? [{ nom: AMBIANCES[genre], x: v.place.ou[0] + 4, y: v.place.ou[1] + 1 }] : [])], change: ROULEMENT.tour(ile, ms) === ROULEMENT.tourDe(p, ile, ms) ? ROULEMENT.dire(ROULEMENT.reste(ile, ms)) : '', secrets: s.trouves ? s : null };
   }
 
-  return { PLACES, lire, monter, secrets, enCe };
+  return { PLACES, PRIME, lire, monter, avis, secrets, enCe };
 })(typeof PLUME !== 'undefined' ? PLUME : require('./plume.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('../roulement.js'));
 if (typeof module !== 'undefined') module.exports = VIE;

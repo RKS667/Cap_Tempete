@@ -28,7 +28,7 @@ var VIE_AMBRELUNE = {
     { id: 'v_shachi', toujours: true, nom: 'Shachi, des Pirates du Heart', ou: [62, 22, -1], duel: false, dit: 'Le capitaine a dit : « On reste discrets. » Alors on a mis les combinaisons blanches. Avec notre nom dans le dos.', apres: 'Si Bepo s\'excuse, c\'est pas grave. Il s\'excuse tout le temps.' },
   ],
   place: {
-    ou: [32, 11],
+    ou: [59, 12],
     decors: { marche: [['etal', 1, 0], ['bulle_sol', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['bulle_sol', 7, 0]], lutte: [['bulle_sol', 0, 0], ['bulle_sol', 8, 0]], conte: [['banc', 1, 1, 2, 1], ['bulle_sol', 8, 1]], soupe: [['tako_ustensile', 3, 0], ['table', 6, 1, 2, 1]] },
     marche: ['Bulle, camelote flottante', 'v_bouture', 'Tout flotte, tout se vend, et tout éclate un jour. Regarde vite. La marchandise monte.'],
     musique: [['Bémol de Savon, flûtiste', 'v_brouillon', 'Je souffle dans les bulles, pas dans la flûte. Ça fait le même bruit, en plus rond.'], ['Résine, chanteuse', 'v_vendange', 'Une amie chante sous la mer. Je lui réponds d\'ici. Elle n\'entend pas. Je crois.'], ['Un danseur de manège', 'v_disco', 'Sous les lumières, tout le monde sait danser. Fais-moi confiance, et ferme les yeux.']],

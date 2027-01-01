@@ -30,7 +30,7 @@ var VIE_QUILLES = {
   ],
   place: {
     ou: [39, 20],
-    decors: { marche: [['sac_riz', 0, 0], ['etal', 1, 0], ['sac_riz', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['lanterne_rue', 8, 0]], lutte: [['lanterne_rue', 0, 0], ['lanterne_rue', 9, 0], ['sac_riz', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['lanterne_rue', 1, 0]] },
+    decors: { marche: [['sac_riz', 0, 0], ['etal', 1, 0], ['sac_riz', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['lanterne_rue', 5, 0]], lutte: [['lanterne_rue', 0, 0], ['lanterne_rue', 8, 0], ['sac_riz', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['lanterne_rue', 1, 0]] },
     marche: ['Nagare, colporteur', 'v_mirliton', 'Le pays était fermé. Il s\'ouvre à peine. Regarde bien : ces choses-là n\'étaient jamais entrées ici.'],
     musique: [['Hibiki, au shamisen', 'v_ardoise', 'Cette chanson était interdite. Elle parlait d\'un homme qui dansait. On la jouait sans les mots.'], ['Don, au tambour', 'v_taillade', 'Vingt coups, un par année. Le vingt et unième, je le tape plus fort.'], ['Mai, qui danse', 'v_estoc', 'On lâche l\'éventail au bon moment, et le vent fait le reste. C\'est pareil dans la vie.']],
     lutte: ['Yama, lutteur de sumo', 'v_detenu_gros', 'Un seul pas hors du cercle, et c\'est perdu ! Ici, on perd très poliment. On s\'incline, puis on vole.', 'Je m\'incline. Doucement. J\'ai le dos qui craque.', ['hache']],

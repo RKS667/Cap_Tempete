@@ -79,7 +79,7 @@ var IMAGE = (function (T, X) {
       moteur.setRenderTarget(brut); moteur.render(monde, oeil); traiter(); if (!muet) tracer(P.finir, null);
     }
     /** Compile a l'avance les effets de `monde`, pour la cible ou ils seront dessines. */
-    const compiler = (monde, oeil) => { moteur.setRenderTarget(brut); return moteur.compileAsync(monde, oeil); };
+    const compiler = (monde, oeil, lieu = null) => { moteur.setRenderTarget(brut); return moteur.compileAsync(monde, oeil, lieu); }; // lieu : la scene dont les lampes comptent, quand monde n'est qu'un echantillon
     /** Pour qui prepare une scene d'avance : la cible ou elle se dessine, et chaque traitement avec la sienne. */
     const coulisses = { cible: brut, traiter, passes: Object.values(P).map((m) => ({ objet: Object.create(ecran, { material: { value: m } }), scene, camera, cible: m === P.finir ? null : prepare })) };
     const liberer = () => { [brut, prepare, flou, ...pyramide, ...remonte].forEach((c) => c.dispose()); brut.depthTexture.dispose(); Object.values(P).forEach((m) => m.dispose()); ecran.geometry.dispose(); };

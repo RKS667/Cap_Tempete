@@ -41,21 +41,6 @@ var LEGER = (function () {
   /** Les crans utiles a cet ecran : plus fin que ses propres points, une image ne se voit pas. points : ceux de la largeur du jeu. */
   const cransPour = (points) => { const l = CRANS.filter((c) => c * 1280 <= points * 1.12); return l.length ? l : CRANS.slice(-1); };
 
-  // --- les habitants : une image a la fois, quand on les voit ------------------------------------
-  const venues = new Map(), attentes = new Map(), DE_FRONT = 4;
-  /** Appele par telephone/habitants/<id>.js. */
-  function recevoir(id, src) { const suite = attentes.get(id); attentes.delete(id); if (suite) suite(src); }
-  /** L'image d'un habitant. Si elle ne vient pas, on la redemandera la prochaine fois. */
-  function habitant(id) {
-    if (venues.has(id)) return venues.get(id); const s = document.createElement('script');
-    const p = new Promise((ok, echec) => { attentes.set(id, ok); s.onerror = () => { attentes.delete(id); echec(new Error('Script absent')); }; s.src = `telephone/habitants/${id}.js`; document.head.append(s); }).finally(() => s.remove());
-    venues.set(id, p); p.catch(() => venues.delete(id)); return p;
-  }
-  /** Ceux qui vivent sur une ile. */
-  const gensDe = (ile) => { const c = CONTREES.lire(ile); return c ? [...new Set(Object.values(c.gens || {}).flatMap((g) => [g.id, g.masque && g.masque.id]))].filter((id) => id && Object.hasOwn(VILLAGEOIS, id)) : []; };
-  /** Le navire approche : on fait venir les habitants, quelques-uns a la fois, pour qu'ils soient la quand on debarque. */
-  function accueillir(ile) { const l = gensDe(ile), suivre = () => { const id = l.shift(); if (id) habitant(id).catch((err) => console.info('Habitant en retard :', id, err.message)).then(suivre); }; for (let k = 0; k < DE_FRONT; k++) suivre(); }
-
   // --- en coulisses ---------------------------------------------------------------------------------
   const OCCUPE = '.hud, .ile-hud, .theatre, .transe-scene, .surgir', ACCUEIL = '.titre, .une.la', CALME = 500, TRANCHE = 12, REVOIR = 200, TRAINE = 400, REPOSER = 2000; // en ms. CALME : sans toucher l'ecran depuis ce temps ; TRANCHE : ce qu'on fait d'affilee ; REVOIR : avant de regarder de nouveau ; TRAINE : apres une tranche, les images trainent encore un peu ; REPOSER : sans toucher l'ecran depuis ce temps, le decor d'un menu se redessine deux fois moins
   let touche = -CALME, tranche = -TRAINE, ouvert = false; // touche, tranche : l'heure de la derniere ; ouvert : le premier ecran, annonce ou titre, est pose
@@ -72,11 +57,9 @@ var LEGER = (function () {
   const veutHd = () => { try { const o = JSON.parse(localStorage.getItem('localgameop.options.v1')); return !o || o.hd !== false; } catch (err) { console.info('Options :', err.message); return true; } };
   /** En HD, les images du rendu classique ne servent pas, et le plan des lieux se dessine en coulisses. */
   function allegerLancement() {
-    const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD, { parScript, parFichier } = IMAGES, { debarquer } = ESCALE;
+    const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD;
     RENDU.charger = (progres) => (hd ? Promise.resolve() : persos(progres)); const derriere = (travail) => { travail().catch((err) => console.warn('Préparation interrompue', err)); return Promise.resolve(); }; // l'ecran n'attend plus : tout se prepare derriere lui
     ESCALE.preparer = () => (hd ? Promise.resolve() : derriere(tracerIles));
-    IMAGES.parScript = (id) => (Object.hasOwn(VILLAGEOIS, id) ? habitant(id) : parScript(id)); IMAGES.parFichier = (id) => (Object.hasOwn(VILLAGEOIS, id) ? habitant(id) : parFichier(id));
-    ESCALE.debarquer = (partie, ile, ...reste) => { accueillir(ile); return debarquer(partie, ile, ...reste); };
     VUEHD.prechauffer = (...x) => derriere(async () => { await tracerIles(); await prechauffer(...x); });
   }
 
@@ -96,6 +79,6 @@ var LEGER = (function () {
   }
   if (typeof window !== 'undefined' && typeof VUEHD !== 'undefined') installer();
 
-  return { CRANS, creerJuge, cransPour, recevoir, accueillir };
+  return { CRANS, creerJuge, cransPour };
 })();
 if (typeof module !== 'undefined') module.exports = LEGER;

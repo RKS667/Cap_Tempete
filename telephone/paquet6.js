@@ -1067,7 +1067,7 @@ var IMAGE = (function (T, X) {
       moteur.setRenderTarget(brut); moteur.render(monde, oeil); traiter(); if (!muet) tracer(P.finir, null);
     }
     /** Compile a l'avance les effets de `monde`, pour la cible ou ils seront dessines. */
-    const compiler = (monde, oeil) => { moteur.setRenderTarget(brut); return moteur.compileAsync(monde, oeil); };
+    const compiler = (monde, oeil, lieu = null) => { moteur.setRenderTarget(brut); return moteur.compileAsync(monde, oeil, lieu); }; // lieu : la scene dont les lampes comptent, quand monde n'est qu'un echantillon
     /** Pour qui prepare une scene d'avance : la cible ou elle se dessine, et chaque traitement avec la sienne. */
     const coulisses = { cible: brut, traiter, passes: Object.values(P).map((m) => ({ objet: Object.create(ecran, { material: { value: m } }), scene, camera, cible: m === P.finir ? null : prepare })) };
     const liberer = () => { [brut, prepare, flou, ...pyramide, ...remonte].forEach((c) => c.dispose()); brut.depthTexture.dispose(); Object.values(P).forEach((m) => m.dispose()); ecran.geometry.dispose(); };
@@ -1077,29 +1077,38 @@ var IMAGE = (function (T, X) {
 })(THREE, TEXTURES);
 
 ;
-// Ce qui cache quelqu'un s'ouvre : une fenetre ronde, au bord trame comme un vieux jeu, dans les arbres, les maisons et les hauts objets de l'histoire (une tour, un mat, une statue). Globale VOILES3D.
+// Ce qui cache le capitaine devient transparent, d'un bloc : l'arbre, la maison ou le haut objet de l'histoire (une tour, un mat, une statue) reste la, et l'on voit qui est derriere. Globale VOILES3D.
 var VOILES3D = (function () {
   const T = THREE;
-  const DOUCEUR = 110, RYTHME = 90, TENUE = 700, PRESQUE = 0.01; // DOUCEUR : ms pour s'ouvrir ; RYTHME : ms entre deux coups d'oeil ; TENUE : ms pendant lesquelles un haut objet reste perce apres coup, le temps que la fenetre se ferme ; PRESQUE : a cet ecart, le mouvement est fini
-  const COUVERT = 1.35, HAUT = 2.1, ARBRE = 5, PRES = 4.2; // COUVERT : cases cachees derriere un decor, pour une case de haut ; HAUT : un objet plus bas ne cache personne ; ARBRE : ce qu'un arbre cache derriere lui ; PRES : a cette distance du joueur, en cases, tout ce qui compte doit se voir
+  const DOUCEUR = 110, RYTHME = 90, TENUE = 260, PRESQUE = 0.01, CLAIR = 0.5; // DOUCEUR : ms pour palir ; RYTHME : ms entre deux coups d'oeil ; TENUE : ms pendant lesquelles un decor reste pale apres coup, pour ne pas clignoter au coin d'un mur ; PRESQUE : a cet ecart, le mouvement est fini ; CLAIR : ce qu'il reste d'un decor pali
+  const COUVERT = 1.35, HAUT = 2.1, ARBRE = 5, PRES = 4.2; // COUVERT : cases cachees derriere un decor, pour une case de haut ; HAUT : un objet plus bas ne cache personne ; ARBRE : ce qu'un arbre cache derriere lui ; PRES : quand le joueur est derriere, tout ce qui compte a cette distance, en cases, doit se voir aussi
   const POINTS = [[-1, 0.35], [1, 0.35], [-1, 1], [1, 1]], CARRURE = 0.3, LARGE = 0.9, ASSEZ = 2, MARGE = { devant: 0.5, cote: 1.2, bout: 0.25 }; // on vise les quatre coins d'une porte ou d'une personne : ASSEZ de caches, et on ne la voit plus bien ; CARRURE : la demi-largeur de quelqu'un ; LARGE : celle de la plus grande porte
-  const FENETRES = 6, MILIEU = 0.7, RAYON = 1.15, LUCARNE = 0.75, MASSIF = 3, DEVANT = 0.25, NEZ = { debut: 0.8, fin: 0.66 }; // NEZ : ce qui passe sous le nez de la camera s'efface, entre ces deux parts de la distance au joueur ; FENETRES : autant de choses cachees a la fois ; MILIEU : on ouvre a mi-corps ; RAYON : en cases, plus la carrure ; LUCARNE : pour un arbre, juste de quoi voir la personne, sinon il n'en reste rien ; MASSIF : plus large que ca, ce n'est plus un arbre ; DEVANT : seul ce qui est plus pres de la camera, d'au moins autant, est perce
+  const NEZ = { debut: 0.56, fin: 0.44 }, APRES = 10, TOUJOURS = 1; // NEZ : ce qui passe sous le nez de la camera s'efface, entre ces deux parts de la distance au joueur ; APRES : un decor pali se dessine une fois que tout ce qui est derriere lui est la, auras comprises ; TOUJOURS : ecrire la profondeur sans la comparer (AlwaysDepth, que notre copie de three.js ne nomme pas)
 
-  // --- les matieres percees ---------------------------------------------------------------------------
-  /** Les fenetres ouvertes, partagees par toutes les matieres percees : x, y et rayon en pixels de l'image, puis la profondeur de ce qu'il faut voir. */
-  const vues = { trous: { value: Array.from({ length: FENETRES }, () => new T.Vector4()) }, combien: { value: 0 }, grain: { value: 2 }, nez: { value: new T.Vector2() } };
-  const PERCER = `uniform vec4 trous[${FENETRES}]; uniform int combien; uniform float grain; uniform vec2 nez;
+  // --- les matieres ---------------------------------------------------------------------------
+  /** Ce qui s'efface sous le nez de la camera, partage par toutes les matieres percees. */
+  const vues = { grain: { value: 2 }, nez: { value: new T.Vector2() }, foyer: { value: 0.5 } }; // foyer : la profondeur du joueur, la ou l'image est nette
+  const PERCER = `uniform float grain; uniform vec2 nez;
     float damier(vec2 p){ p = floor(p); return fract(p.x*.5 + p.y*p.y*.75); }
-    void percer(){ vec2 p = gl_FragCoord.xy/grain; float seuil = damier(p*.5)*.25 + damier(p) + .03; if (gl_FragCoord.z < nez.y && smoothstep(nez.x, nez.y, gl_FragCoord.z) < seuil) discard;
-      for (int i = 0; i < ${FENETRES}; i++){ if (i >= combien) return; vec4 q = trous[i]; if (gl_FragCoord.z > q.w) continue; vec2 e = (gl_FragCoord.xy-q.xy)*vec2(1., .86); if (1.-smoothstep(.7, 1., length(e)/q.z) > seuil) discard; } }\n`;
-  const percees = new WeakMap(); // chaque matiere du jeu, et sa copie percee
+    void percer(){ vec2 p = gl_FragCoord.xy/grain; float seuil = damier(p*.5)*.25 + damier(p) + .03; if (gl_FragCoord.z < nez.y && smoothstep(nez.x, nez.y, gl_FragCoord.z) < seuil) discard; }\n`;
+  const percees = new WeakMap(), RETOUCHES = ['onBeforeCompile', 'customProgramCacheKey', 'onBeforeRender']; // percees : chaque matiere du jeu, et sa copie percee ; RETOUCHES : ce que clone() oublie, et la flamme se figerait
   function percee(m) {
     if (m.transparent || m.isShaderMaterial) return m; const deja = percees.get(m); if (deja) return deja;
     const copie = m.clone(), propre = Object.hasOwn(m, 'onBeforeCompile'), nom = propre ? m.customProgramCacheKey() : ''; // propre : la matiere avait deja sa retouche, de la neige sur une pierre par exemple
-    copie.onBeforeCompile = (s, r) => { if (propre) m.onBeforeCompile(s, r); Object.assign(s.uniforms, vues); s.fragmentShader = PERCER + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n percer();'); }; copie.customProgramCacheKey = () => 'voile' + nom; if (Object.hasOwn(m, 'onBeforeRender')) copie.onBeforeRender = m.onBeforeRender; /* clone() l'oublie, et la flamme se figerait */ percees.set(m, copie); return copie;
+    copie.onBeforeCompile = (s, r) => { if (propre) m.onBeforeCompile(s, r); Object.assign(s.uniforms, vues); s.fragmentShader = PERCER + s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n percer();'); }; copie.customProgramCacheKey = () => 'voile' + nom; if (Object.hasOwn(m, 'onBeforeRender')) copie.onBeforeRender = m.onBeforeRender; percees.set(m, copie); return copie;
   }
   /** Donne a un grand decor les copies percees de ses matieres. */
   const percer = (g) => { g.traverse((m) => { if (m.isMesh) m.material = percee(m.material); }); return g; };
+  /** Les deux copies d'une matiere palie. fond : ne se voit pas, mais note ce qui est devant ; clair : la couleur, une seule epaisseur. Deux decors l'un derriere l'autre : seul le plus proche se dessine, et l'on voit toujours aussi bien le joueur. Sans la premiere, on verrait l'interieur des murs. */
+  function palir(m) {
+    const copier = (plus) => { const c = m.clone(); RETOUCHES.forEach((k) => { if (Object.hasOwn(m, k)) c[k] = m[k]; }); return Object.assign(c, { transparent: true, forceSinglePass: true }, plus); };
+    return { fond: copier({ colorWrite: false }), clair: copier({ depthWrite: false }) };
+  }
+  /** Le flou des lointains lit la profondeur : il prendrait celui qui est derriere pour le mur qui est devant. Une fois le decor pali, on note donc que tout ce qui s'y voit est a la distance du joueur. part : { value }, de 0 a 1. */
+  function nettete(part) {
+    const m = new T.MeshBasicMaterial({ colorWrite: false, transparent: true, depthFunc: TOUJOURS });
+    m.onBeforeCompile = (s) => { s.uniforms.foyer = vues.foyer; s.uniforms.part = part; s.fragmentShader = 'uniform float foyer; uniform float part;\n' + s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragDepth = mix(gl_FragCoord.z, foyer, part);'); }; m.customProgramCacheKey = () => 'nettete'; return m;
+  }
 
   // --- ce qui cache ---------------------------------------------------------------------------------------
   /** Vrai si le morceau m de l'objet g se voit : une lueur eteinte est dans le modele, mais pas a l'image. */
@@ -1112,7 +1121,7 @@ var VOILES3D = (function () {
   }
   /** La demi-largeur a surveiller d'un objet : tout un portail, pas seulement son milieu. */
   function carrureDe(g) { const b = boiteDe(g); return b ? Math.max(CARRURE, Math.min(LARGE, (b.max.x - b.min.x) / 2 - 0.15)) : CARRURE; }
-  /** Les hauts objets d'un lieu. Ils gardent leurs vraies matieres, que l'histoire peut allumer ou changer : ils n'en prennent d'autres que le temps d'etre perces. */
+  /** Les hauts objets d'un lieu. Ils gardent leurs vraies matieres, que l'histoire peut allumer ou changer : ils n'en prennent d'autres que le temps de palir, ou de passer sous le nez de la camera. */
   const hauts = (l) => l.flatMap(({ g, sol }) => { const b = boiteDe(g), h = b ? b.max.y - sol : 0; return h < HAUT ? [] : [{ g, objet: true, vu: -Infinity, vraies: new Map(), l: b.max.x - b.min.x, p: b.max.z - b.min.z, h, x: (b.min.x + b.max.x) / 2, z: (b.min.z + b.max.z) / 2, y: sol }]; });
 
   /** Vrai si le decor v peut cacher le point c, de pres ou de loin : un tri rapide, avant de regarder vraiment. Perche plus haut que lui, il cache de plus loin. */
@@ -1123,45 +1132,60 @@ var VOILES3D = (function () {
 
   /** Les voiles d'un lieu : ses grands decors, ses hauts objets, et ses decors qui bougent, ou leur part qui bouge (vivants : { g, sol }), dont la matiere peut changer aussi. */
   function creer({ grands, poses, vivants = [] }) {
-    grands.forEach((v) => percer(v.g)); const voiles = [...grands.map((v) => ({ ...v })), ...hauts([...[...poses.values()].map((g) => ({ g, sol: g.position.y })), ...vivants])], rayon = new T.Raycaster(), oeil = new T.Vector3(), vers = new T.Vector3(), carrures = new Map([...poses.values()].map((g) => [g, carrureDe(g)])), ouvertes = new Map(); let dernier = -Infinity;
+    grands.forEach((v) => percer(v.g)); const voiles = [...grands.map((v) => ({ ...v, vu: -Infinity, vraies: new Map() })), ...hauts([...[...poses.values()].map((g) => ({ g, sol: g.position.y })), ...vivants])].map((v) => ({ ...v, part: 0, pales: new Map(), net: null, fondu: { value: 0 } })), rayon = new T.Raycaster(), oeil = new T.Vector3(), vers = new T.Vector3(), carrures = new Map([...poses.values()].map((g) => [g, carrureDe(g)])); let dernier = -Infinity;
     /** Combien des quatre points de c le decor v cache-t-il vraiment ? Une voile haute ou une arche laisse voir dessous. */
     function couvre(v, c, camera) {
       oeil.copy(camera.position); const demi = carrures.get(c.g) || CARRURE;
-      return POINTS.filter(([dx, dy]) => { vers.set(c.x + dx * demi, (c.y || 0) + dy, c.z).sub(oeil); const loin = vers.length(); rayon.set(oeil, vers.normalize()); rayon.far = loin - MARGE.bout; return rayon.intersectObject(v.g, true).some((q) => !q.object.material.transparent && montre(q.object, v.g)); }).length >= ASSEZ;
+      return POINTS.filter(([dx, dy]) => { vers.set(c.x + dx * demi, (c.y || 0) + dy, c.z).sub(oeil); const loin = vers.length(); rayon.set(oeil, vers.normalize()); rayon.far = loin - MARGE.bout; return rayon.intersectObject(v.g, true).some((q) => (!q.object.material.transparent || q.object.userData.pali) && montre(q.object, v.g)); }).length >= ASSEZ;
     }
     const cacher = (v, c, camera) => possible(v, c) && couvre(v, c, camera);
 
-    /** Un haut objet perce prend des copies de ses matieres. Relu a chaque image : l'histoire a pu l'allumer entre-temps. */
-    function deguiser(v) { v.g.traverse((m) => { if (!m.isMesh) return; const vraie = m.material === percees.get(v.vraies.get(m)) ? v.vraies.get(m) : m.material, copie = percee(vraie); if (copie === vraie) return; copie.copy(vraie); v.vraies.set(m, vraie); m.material = copie; }); }
-    const rendre = (v) => { v.vraies.forEach((vraie, m) => { if (m.material === percees.get(vraie)) m.material = vraie; }); v.vraies.clear(); };
-
-    /** Un coup d'oeil : qui est cache, et par quoi. */
-    function regarder(joueur, cibles, camera, ms) {
-      const pres = cibles.filter((c) => Math.hypot(c.x - joueur.x, c.z - joueur.z) < PRES), aVoir = [{ cle: 'moi', c: joueur }, ...pres.map((c) => ({ cle: c.g || c, c }))]; ouvertes.forEach((f) => { f.but = 0; });
-      aVoir.forEach(({ cle, c }) => { const devant = voiles.filter((v) => v.g.visible && v.g !== c.g && cacher(v, c, camera)); if (!devant.length) return; devant.forEach((v) => { v.vu = ms; }); const large = devant.some((v) => (v.l || 0) > MASSIF); ouvertes.set(cle, { part: 0, ...ouvertes.get(cle), but: 1, c, r: (large ? RAYON : LUCARNE) + (carrures.get(c.g) || CARRURE) }); });
+    /** Les copies pales d'une matiere, pour ce decor seul : son voisin, du meme bois, palit a son propre rythme. */
+    const palesDe = (v, m) => { if (!v.pales.has(m)) v.pales.set(m, palir(m)); return v.pales.get(m); };
+    /** Un double de m, qui suit sa forme sans se voir ni se toucher. */
+    const doubler = (m, matiere, rang) => { const d = new T.Mesh(m.geometry, matiere); d.userData.fond = true; d.raycast = () => {}; d.renderOrder = rang; m.add(d); return d; };
+    /** Palit un decor. part : de 0, tel quel, a 1. Relu a chaque image : l'histoire a pu l'allumer entre-temps, et sa matiere est alors une autre. */
+    function voiler(v) {
+      v.fondu.value = v.part; if (!v.net) v.net = nettete(v.fondu); const morceaux = []; v.g.traverse((m) => { if (m.isMesh && !m.userData.fond) morceaux.push(m); });
+      morceaux.forEach((m) => {
+        const l = v.vraies.get(m), vraie = l && m.material === l.clair ? l.vraie : m.material; if (!l && (vraie.transparent || vraie.isShaderMaterial)) return;
+        if (!l || l.vraie !== vraie) { if (l) m.remove(...l.doubles); const { fond, clair } = palesDe(v, vraie), doubles = m.isInstancedMesh || m.isSkinnedMesh ? [] : [doubler(m, fond, APRES), doubler(m, v.net, APRES + 2)]; v.vraies.set(m, { vraie, clair, doubles, rang: l ? l.rang : m.renderOrder }); m.material = clair; m.renderOrder = APRES + 1; m.userData.pali = true; }
+        const { clair, doubles } = v.vraies.get(m); doubles.forEach((d) => { d.geometry = m.geometry; }); if (v.objet) { clair.color.copy(vraie.color); if (vraie.emissive) { clair.emissive.copy(vraie.emissive); clair.emissiveIntensity = vraie.emissiveIntensity; } } clair.opacity = vraie.opacity * (1 - v.part * (1 - CLAIR));
+      });
     }
-    /** Ecrit la fenetre f dans le trou q, telle que la voit la camera. */
-    function tailler(q, { c, r, part }, camera, l, h) {
-      vers.set(c.x, (c.y || 0) + MILIEU, c.z).sub(camera.position); const loin = vers.length(), pixels = h / 2 / Math.tan(camera.fov * Math.PI / 360) / loin; vers.multiplyScalar((loin - DEVANT) / loin).add(camera.position).project(camera); q.set((vers.x + 1) / 2 * l, (vers.y + 1) / 2 * h, Math.max(1, r * part * pixels), (vers.z + 1) / 2);
+    function rendre(v) { v.vraies.forEach(({ vraie, clair, doubles, rang }, m) => { m.remove(...doubles); if (m.material === clair) m.material = vraie; m.renderOrder = rang; delete m.userData.pali; }); v.vraies.clear(); }
+
+    /** Un coup d'oeil : ce qui cache le joueur, puis ce qui cache ses voisins, s'il est lui-meme derriere. Devant une facade, elle reste pleine. */
+    function regarder(joueur, cibles, camera, ms) {
+      const pres = cibles.filter((c) => Math.hypot(c.x - joueur.x, c.z - joueur.z) < PRES), devant = (v) => joueur.z > (v.z === undefined ? v.g.position.z : v.z) + (v.p || 1) / 2;
+      voiles.forEach((v) => { if (v.g.visible && (cacher(v, joueur, camera) || (!devant(v) && pres.some((c) => v.g !== c.g && cacher(v, c, camera))))) v.vu = ms; });
     }
 
     /** La profondeur, dans l'image, de ce qui est a tant de cases de la camera. */
     const fondeur = (camera, loin) => (vers.set(0, 0, -loin).applyMatrix4(camera.projectionMatrix).z + 1) / 2;
     /** Vrai si le haut objet v passe sous le nez de la camera. */
     const sousLeNez = (v, camera, loin) => Math.hypot(v.x - camera.position.x, v.y + v.h - camera.position.y, v.z - camera.position.z) - Math.max(v.l, v.p) / 2 < loin;
+    /** Un haut objet garde ses vraies matieres, que l'histoire peut changer : il ne prend les copies percees que le temps de passer sous le nez de la camera. */
+    function effacer(v, oui) { if (oui === Boolean(v.nez)) return; v.nez = oui; rendre(v); if (oui) { v.nues = new Map(); v.g.traverse((m) => { if (m.isMesh && percee(m.material) !== m.material) { v.nues.set(m, m.material); m.material = percee(m.material); } }); } else { v.nues.forEach((nue, m) => { if (m.material === percees.get(nue)) m.material = nue; }); v.nues = null; } }
 
-    /** joueur : ou il est ; cibles : ce qui doit se voir pres de lui, { x, y, z, g } ; g : l'objet lui-meme, qui ne se cache pas tout seul. l, h : la taille de l'image, en pixels. A appeler une fois la camera en place. */
-    function maj({ joueur, cibles, camera, dt, ms, calme, l, h }) {
-      if (calme || ms - dernier > RYTHME) { dernier = ms; regarder(joueur, cibles, camera, ms); } const moi = ouvertes.get('moi'); if (moi) moi.c = joueur;
-      ouvertes.forEach((f, cle) => { const ecart = (f.but - f.part) * (1 - Math.exp(-dt / DOUCEUR)); f.part = calme || Math.abs(f.but - f.part - ecart) < PRESQUE ? f.but : f.part + ecart; if (!f.part && !f.but) ouvertes.delete(cle); });
-      const loin = Math.hypot(joueur.x - camera.position.x, (joueur.y || 0) - camera.position.y, joueur.z - camera.position.z); vues.nez.value.set(fondeur(camera, loin * NEZ.fin), fondeur(camera, loin * NEZ.debut));
-      voiles.forEach((v) => { if (!v.objet) return; if (sousLeNez(v, camera, loin * NEZ.debut)) v.vu = ms; if (v.vu > -Infinity && (calme ? v.vu === ms : ms - v.vu < TENUE)) deguiser(v); else if (v.vraies.size) rendre(v); });
-      const l6 = [...ouvertes.values()].sort((a, b) => b.part - a.part).slice(0, FENETRES); l6.forEach((f, i) => tailler(vues.trous.value[i], f, camera, l, h)); vues.combien.value = l6.length; vues.grain.value = Math.max(2, Math.round(h / 480));
+    /** joueur : ou il est ; cibles : ce qui doit se voir pres de lui, { x, y, z, g } ; g : l'objet lui-meme, qui ne se cache pas tout seul. h : la hauteur de l'image, en pixels. A appeler une fois la camera en place. */
+    function maj({ joueur, cibles, camera, dt, ms, calme, h }) {
+      if (calme || ms - dernier > RYTHME) { dernier = ms; regarder(joueur, cibles, camera, ms); }
+      const loin = Math.hypot(joueur.x - camera.position.x, (joueur.y || 0) - camera.position.y, joueur.z - camera.position.z); vues.nez.value.set(fondeur(camera, loin * NEZ.fin), fondeur(camera, loin * NEZ.debut)); vues.foyer.value = fondeur(camera, loin); vues.grain.value = Math.max(2, Math.round(h / 480));
+      voiles.forEach((v) => {
+        if (v.objet) { effacer(v, sousLeNez(v, camera, loin * NEZ.debut)); if (v.nez) v.nues.forEach((nue) => percees.get(nue).copy(nue)); } const but = calme ? Number(v.vu === ms) : Number(ms - v.vu < TENUE); if (!but && !v.part) return;
+        const ecart = (but - v.part) * (1 - Math.exp(-dt / DOUCEUR)); v.part = calme || Math.abs(but - v.part - ecart) < PRESQUE ? but : v.part + ecart; if (v.part) voiler(v); else rendre(v);
+      });
     }
-    const liberer = () => { voiles.forEach((v) => v.objet && rendre(v)); vues.combien.value = 0; vues.nez.value.set(0, 0); };
-    return { maj, liberer, voiles, cacher };
+    /** Un petit objet par sorte de matiere palie, a preparer d'avance : la premiere maison qui palit ne fige pas l'image. */
+    function echantillons() {
+      const g = new T.Group(), vus = new Set(); voiles.forEach((v) => v.g.traverse((m) => { const q = m.isMesh && m.material; if (!q || q.transparent || q.isShaderMaterial) return; const cle = [q.type, q.customProgramCacheKey(), Boolean(q.map), Boolean(q.emissiveMap), q.alphaTest, q.vertexColors, q.side, q.flatShading, m.receiveShadow, q.fog].join(); if (vus.has(cle)) return; vus.add(cle); if (!v.net) v.net = nettete(v.fondu); const { fond, clair } = palesDe(v, q); [fond, clair, ...(vus.size === 1 ? [v.net] : [])].forEach((c) => { const e = new T.Mesh(m.geometry, c); e.receiveShadow = m.receiveShadow; g.add(e); }); }));
+      return g;
+    }
+    const liberer = () => { voiles.forEach((v) => { rendre(v); if (v.objet) effacer(v, false); v.pales.forEach(({ fond, clair }) => { fond.dispose(); clair.dispose(); }); v.pales.clear(); if (v.net) v.net.dispose(); v.net = null; }); vues.nez.value.set(0, 0); };
+    return { maj, liberer, voiles, cacher, echantillons };
   }
-  return { creer, percer, HAUT };
+  return { creer, percer, HAUT, CLAIR };
 })();
 if (typeof module !== 'undefined') module.exports = VOILES3D;
 
@@ -1681,7 +1705,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const auNord = (z) => { if (!cadre.nord) return 0; const k = Math.max(0, Math.min(1, 1 - (z - cadre.z0) / ((cadre.z1 - cadre.z0) * cadre.nord.part))); return k * k * (3 - 2 * k); };
     const incliner = (z) => { pente = (cadre.angle + Math.max(elan, auNord(z)) * ((cadre.nord ? cadre.nord.angle : cadre.angle) - cadre.angle)) * Math.PI / 180; etire = 1 / Math.cos(pente); camera.userData.pente = pente; };
     const reperes = MARQUES3D.creer(scene, (x, y, haut) => point(x, y, haut)), anneau = new T.Mesh(plat(), new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, color: new T.Color('#ffd76a').multiplyScalar(1.6) })); scene.add(air, anneau);
-    const oiseaux = NUEES3D.creer(scene, monde), voiles = VOILES3D.creer(monde), viser = CAMERA.devancer(CAMERA.AVANCE); let pret = false, penche = 0, droit = 0, pente = cadre.angle * Math.PI / 180, etire = 1 / Math.cos(pente); // penche : dans une epave, l'image s'incline ; droit : l'angle qui garde debout les gens et ce qui pend
+    const oiseaux = NUEES3D.creer(scene, monde), voiles = VOILES3D.creer(monde), viser = CAMERA.devancer(CAMERA.AVANCE), AVANT_DE_PALIR = 20; let images_ = 0, pret = false, penche = 0, droit = 0, pente = cadre.angle * Math.PI / 180, etire = 1 / Math.cos(pente); // penche : dans une epave, l'image s'incline ; droit : l'angle qui garde debout les gens et ce qui pend
     const point = (x, y, haut) => new T.Vector3(monde.versX(x), monde.hauteur(x, y) + haut, monde.versZ(y)), seuils = (ile.batiments || []).filter((b) => b.porte !== undefined && !b.loin).map((b) => point(b.x + b.porte, b.y + b.p - 1, 0).add(new T.Vector3(0, 0, PAS_DE_PORTE))); // seuils : les portes des maisons, vues de la rue
 
     function placer(a, ms, dt, calme) {
@@ -1697,12 +1721,12 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const attendu = reglages.souffler ? creerPerso(Object.keys(planches)[0] || Object.keys(PIXELS)[0], ambiance, versSoleil) : null; if (attendu) { attendu.mesh.visible = false; scene.add(attendu.mesh); } // il tient la place du capitaine, le temps de preparer ce qui le dessinera
     const prete = appreterScene(scene, camera);
     function dessiner(ms, dt, s) {
-      if (!prete()) return; if (attendu && attendu.mesh.parent) oter(attendu); arriver(s.heros, dt, s.calme); const t = ms / 1000, hx = monde.versX(s.heros.x), hz = monde.versZ(s.heros.y), hy = monde.hauteur(s.heros.x, s.heros.y), ou = s.vise || s.heros, vx = monde.versX(ou.x), vy = monde.versZ(ou.y), vu = s.calme ? { x: vx, y: vy } : viser(vx, vy, dt), vz = Math.max(cadre.z0, Math.min(cadre.z1, vu.y)), large = Math.max(elan, auNord(vz)), but = { x: Math.max(cadre.x0, Math.min(cadre.x1, vu.x)), y: cadre.y + hy + large * (cadre.nord ? cadre.nord.y : 0) + elan * ARRIVEE.y, z: Math.max(cadre.z0, vz - elan * ARRIVEE.nord) + cadre.z, d: cadre.d + large * (cadre.nord ? cadre.nord.d : 0) + elan * ARRIVEE.d }; vide.calme = s.calme; surveiller(dt); penche = CAMERA.pencher(penche, s.penche || 0, dt, s.calme || !pret); camera.userData.penche = penche; droit = CAMERA.redresser(penche, pente); (monde.pendus || []).forEach((n) => { n.rotation.z = droit; });
+      if (!prete()) return; if (attendu && attendu.mesh.parent) oter(attendu); images_ += 1; if (images_ === AVANT_DE_PALIR) moteur.image.compiler(voiles.echantillons(), camera, scene).catch((e) => console.warn('Decors pales non prepares : ' + e.message)); arriver(s.heros, dt, s.calme); const t = ms / 1000, hx = monde.versX(s.heros.x), hz = monde.versZ(s.heros.y), hy = monde.hauteur(s.heros.x, s.heros.y), ou = s.vise || s.heros, vx = monde.versX(ou.x), vy = monde.versZ(ou.y), vu = s.calme ? { x: vx, y: vy } : viser(vx, vy, dt), vz = Math.max(cadre.z0, Math.min(cadre.z1, vu.y)), large = Math.max(elan, auNord(vz)), but = { x: Math.max(cadre.x0, Math.min(cadre.x1, vu.x)), y: cadre.y + hy + large * (cadre.nord ? cadre.nord.y : 0) + elan * ARRIVEE.y, z: Math.max(cadre.z0, vz - elan * ARRIVEE.nord) + cadre.z, d: cadre.d + large * (cadre.nord ? cadre.nord.d : 0) + elan * ARRIVEE.d }; vide.calme = s.calme; surveiller(dt); penche = CAMERA.pencher(penche, s.penche || 0, dt, s.calme || !pret); camera.userData.penche = penche; droit = CAMERA.redresser(penche, pente); (monde.pendus || []).forEach((n) => { n.rotation.z = droit; });
       persos.forEach((o) => { o.vu = false; }); s.acteurs.forEach((a) => placer(a, s.calme ? 0 : ms, dt, s.calme)); persos.forEach((o, cle) => { if (!o.vu) { oter(o); persos.delete(cle); } });
       objets.forEach((o) => { const q = poses.get(o.cle), e = s.etats[o.cle]; if (!q) return; q.visible = Boolean(e && e.visible); if (!e) return; if (q.userData.ouvrir) q.userData.ouvrir(e.ouvert); if (q.userData.allumer) q.userData.allumer(e.allume); if (q.userData.orienter) q.userData.orienter(e.angle); if (e.x !== undefined) glisserObjet(q, e, dt, s.calme); }); reperes.maj(s.sols || [], s.jets || [], t, s.calme);
       const cibles = [...seuils, ...objets.filter((o) => A_VOIR.includes(o.genre) && !o.decor && s.etats[o.cle] && s.etats[o.cle].visible).map((o) => { const g = poses.get(o.cle); return g && { x: g.position.x, y: g.position.y, z: g.position.z, g }; }).filter(Boolean), ...s.acteurs.filter((a) => !a.suite && a.cle !== 'moi').map((a) => persos.get(a.cle).mesh.position)];
       oiseaux.maj(s.nuees || [], droit, etire); anneau.visible = Boolean(s.but); if (s.but) { anneau.position.copy(point(s.but.x, s.but.y, 0.03)); anneau.scale.setScalar(0.7); }
-      incliner(!pret || s.calme ? vz : camera.userData.suivi.pos.z - cadre.z); if (!pret || s.calme) installerCamera(camera, but); else placerCamera(camera, but, dt, { t }); pret = true; if (monde.horizon) monde.horizon.suivre(camera); voiles.maj({ joueur: { x: hx, y: hy, z: hz }, cibles, camera, dt, ms, calme: s.calme, l: L * moteur.echelle, h: H * moteur.echelle }); const { pos } = camera.userData.suivi; eclairer(pos.x, pos.z, s.etats, dt, t, s.calme); monde.suivre(pos.x, pos.z); effets.centrer(pos.x, pos.y - cadre.y, pos.z - cadre.z); monde.animer(t, s.calme);
+      incliner(!pret || s.calme ? vz : camera.userData.suivi.pos.z - cadre.z); if (!pret || s.calme) installerCamera(camera, but); else placerCamera(camera, but, dt, { t }); pret = true; if (monde.horizon) monde.horizon.suivre(camera); voiles.maj({ joueur: { x: hx, y: hy, z: hz }, cibles, camera, dt, ms, calme: s.calme, h: H * moteur.echelle }); const { pos } = camera.userData.suivi; eclairer(pos.x, pos.z, s.etats, dt, t, s.calme); monde.suivre(pos.x, pos.z); effets.centrer(pos.x, pos.y - cadre.y, pos.z - cadre.z); monde.animer(t, s.calme);
       effets.maj(vide, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieu); peindre(scene, camera, { distance: pos.d - 0.3, marge: NET + 0.8, eclair: eclatDe(monde), temps: s.calme ? 0 : t, nuages: ombrages(ambiance), tirage: tirageDe(ambiance) });
       c.setTransform(dessus.width / L, 0, 0, dessus.height / H, 0, 0); c.clearRect(0, 0, L, H); s.marques.forEach((m) => { const q = surEcran(camera, point(m.x, m.y, m.haut || 1.75)); RENDU.texte(c, m.texte, q.x, q.y, m.taille, m.couleur); });
     }
@@ -5590,11 +5614,11 @@ if (typeof module !== 'undefined') module.exports = CIELS;
 var FLANEURS = (function () {
   'use strict';
 
-  const PORT = ['docker', 'lavandiere', 'sonnaille', 'bleu_marine'], EAU = ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], ARCHIPEL = ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], ZOMBIES = ['zombie_valet', 'zombie_mariee'], MER = ['poisson_passant', 'poisson_passante', 'garde_ryugu', 'poisson_petit', 'ishilly'], DRESS = ['dress_danseuse', 'dress_papa', 'dress_meme', 'dress_ours', 'dress_robot', 'dress_lina'], ZOU = ['zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux', 'zou_gorille', 'zou_garde'], CAKE = ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], CAKE_PLUS = ['cake_chiffon', 'cake_glaciere', 'cake_theiere', 'cake_garde_menthe', 'midinette_jeune', 'promeneuse'], WANO = ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'], EGG = ['egg_bip', 'egg_savante', 'egg_chercheur', 'egg_petite'], ELBAF = ['elb_chasseuse', 'elb_cuisiniere', 'elb_forgeron', 'elb_gamin', 'elb_gamine'], ELBAF_PLUS = ['elb_rotisseur', 'elb_graveuse', 'elb_pelletiere', 'elb_ancien', 'elb_eclaireuse'], WANO_PLUS = ['wano_gargotier', 'wano_polisseur', 'wano_marieuse', 'wano_batelier', 'wano_theiere'];
+  const PORT = ['docker', 'lavandiere', 'sonnaille', 'bleu_marine'], EAU = ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], ARCHIPEL = ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], ZOMBIES = ['zombie_valet', 'zombie_mariee'], MER = ['poisson_passant', 'poisson_passante', 'garde_ryugu', 'poisson_petit', 'ishilly'], DRESS = ['dress_danseuse', 'dress_papa', 'dress_meme', 'dress_ours', 'dress_robot', 'dress_lina'], ZOU = ['zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux', 'zou_gorille', 'zou_garde'], CAKE = ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], CAKE_PLUS = ['cake_chiffon', 'cake_glaciere', 'cake_theiere', 'cake_garde_menthe', 'cake_marmelade', 'promeneuse'], WANO = ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'], EGG = ['egg_bip', 'egg_savante', 'egg_chercheur', 'egg_petite'], ELBAF = ['elb_chasseuse', 'elb_cuisiniere', 'elb_forgeron', 'elb_gamin', 'elb_gamine'], ELBAF_PLUS = ['elb_rotisseur', 'elb_graveuse', 'elb_pelletiere', 'elb_ancien', 'elb_eclaireuse'], WANO_PLUS = ['wano_gargotier', 'wano_polisseur', 'wano_marieuse', 'wano_batelier', 'wano_theiere'];
   /** Qui passe, lieu par lieu. Pas de passants la ou la ville s'est videe, ou se bat. */
   const TROUPES = {
-    'ancres/village': PORT, 'carillon/village': PORT, 'lanterne/ile': PORT, 'lanterne/place': PORT, 'lanterne/ville': [...PORT, 'midinette', 'plumeau', 'promeneuse', 'loueur', 'cambuse', 'talon'], 'semaphore/bourg': PORT, 'coques/ile': PORT, 'salines/bighorn': ['milicien', 'moufle', 'engelure', 'verglas'], 'sablier/ville': ['ecoutille', 'cabillot', 'plomb', 'mirliton', 'regain', 'tampon', 'gnomon_jeune', 'safran', 'cumin'], 'sablier/alubarna': ['safran', 'cumin', 'datte', 'garde_royal'], 'voliere/ile': ['ange', 'conis'],
-    'serre/ile': EAU, 'serre/ville': [...EAU, 'cambuse', 'hune', 'talon', 'midinette_jeune', 'promeneuse'], 'serre/gare': EAU, 'ambrelune/ville': [...ARCHIPEL, 'talon', 'midinette_jeune', 'cambuse', 'midinette', 'plumeau'], 'serre/cap': EAU, 'citadelle/ile': ['garde_enies', 'agent'], 'citadelle/place': ['garde_enies', 'agent'], 'brumes/manoir': ZOMBIES, 'brumes/jardin': ZOMBIES, 'brumes/cimetiere': ZOMBIES, 'ambrelune/parvis': ARCHIPEL, 'ambrelune/parc': ARCHIPEL, 'ambrelune/racines': ARCHIPEL, 'ambrelune/bosquet13': ARCHIPEL,
+    'ancres/village': PORT, 'carillon/village': PORT, 'lanterne/ile': PORT, 'lanterne/place': PORT, 'lanterne/ville': ['docker', 'lavandiere', 'bleu_marine', 'clepsine', 'plumeau', 'promeneuse', 'loueur', 'ombrelle', 'goutte', 'barnabe'], 'semaphore/bourg': PORT, 'coques/ile': PORT, 'salines/bighorn': ['milicien', 'moufle', 'engelure', 'verglas'], 'sablier/ville': ['ecoutille', 'cabillot', 'plomb', 'regain', 'cambuse', 'tardif', 'scorbut', 'safran', 'cumin'], 'sablier/alubarna': ['safran', 'cumin', 'datte', 'garde_royal'], 'voliere/ile': ['ange', 'conis'],
+    'serre/ile': EAU, 'serre/ville': [...EAU, 'cambuse', 'citronnelle', 'talon', 'barnabe', 'promeneuse'], 'serre/gare': EAU, 'ambrelune/ville': [...ARCHIPEL, 'talon', 'midinette_jeune', 'ombrelle', 'laurier', 'plumeau'], 'serre/cap': EAU, 'citadelle/ile': ['garde_enies', 'agent'], 'citadelle/place': ['garde_enies', 'agent'], 'brumes/manoir': ZOMBIES, 'brumes/jardin': ZOMBIES, 'brumes/cimetiere': ZOMBIES, 'ambrelune/parvis': ARCHIPEL, 'ambrelune/parc': ARCHIPEL, 'ambrelune/racines': ARCHIPEL, 'ambrelune/bosquet13': ARCHIPEL,
     'treille/village': ['kuja_garde', 'kuja_petite', 'kikyo', 'sweetpea'], 'treille/cour': ['kuja_garde', 'kikyo', 'aphelandra'], 'gueule/ile': ['geolier'], 'gueule/betes': ['geolier'], 'miroirs/corail': MER, 'miroirs/palais': MER, 'miroirs/place': MER, 'golfe/couloirs': ['homme_gaz'], 'golfe/prod': ['homme_gaz'],
     'fonderie/boulevards': [...CAKE, ...CAKE_PLUS], 'quilles/ville': [...WANO, ...WANO_PLUS], 'miroirs/ville': [...MER, 'mer_garde', 'poisson_vieux', 'mer_corailleuse', 'mer_confiseur'], 'marche/ile': DRESS, 'marche/acacia': DRESS, 'marche/ville': [...DRESS, 'talon', 'midinette_jeune', 'dress_fleuriste', 'dress_joueur'], 'plateau/mokomo': ZOU, 'plateau/baleine': ZOU, 'fonderie/ile': CAKE, 'fonderie/ville': CAKE, 'fonderie/toit': CAKE, 'quilles/okobore': WANO, 'quilles/fleurs': WANO, 'quilles/udon': ['wano_prisonnier', 'wano_gardien'], 'forge/fete': ['oni_fetard', 'oni_serveuse', 'oni_masque'], 'forge/etage': ['oni_fetard', 'oni_masque'],
     'balise/ile': EGG, 'balise/ville': EGG, 'balise/labo': EGG, 'col/village': ELBAF, 'col/ville': [...ELBAF, ...ELBAF_PLUS], 'col/briques': ELBAF, 'col/racine': ELBAF,
@@ -5911,7 +5935,7 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
 
     function interagir(c) {
       const o = jeu.lire().objets.find((q) => q.cle === c); if (!o) return; if (Math.abs(o.x - P.ici.x) > 0.2) P.sens = Math.sign(o.x - P.ici.x); if (o.genre === 'porte') { franchirPorte(o); return; } if (P.arbitre.toucher(o, MARCHE.caseDe(P.ici))) return;
-      const p = jeu.proposer(c); if (!p) { appliquer(jeu.accomplir(c, ''), o); return; } SONS.jouer('clic'); converser(p, o);
+      const p = jeu.proposer(c); if (!p) { appliquer(jeu.accomplir(c, ''), o); return; } SONS.jouer('clic'); if (p.fin && p.pages && !p.pages.length) appliquer(jeu.accomplir(c, p.fin), o); else converser(p, o); // rien a dire : ce qui suit s'ouvre tout de suite
     }
     /** p : ce que propose un lieu, en pages ou en un seul texte. fin : action a accomplir une fois les pages lues. apres : ce qui suit la conversation. */
     function converser(p, o, apres = null) {
@@ -5930,11 +5954,11 @@ var PROMENADE = (function (D, ILE2D, MARCHE, PAROLE, AIRS, SONS, ARBITRE, CIELS,
       message(r.texte); if (differe) return r.suite || null; if (r.suite) enchainer(r.suite); return null;
     }
     /** Une scene animee, l'accueil d'une recrue, un fruit trouve ou une boutique, par-dessus l'ile, puis ce qui vient derriere. */
-    function jouerScene({ scene, embarque, fruit, boutique, puis }) { const moi = P; moi.bloque = true; moi.touches = []; (scene ? jeu.jouer(scene) : fruit ? jeu.decouvrir(fruit) : boutique ? jeu.acheter(boutique) : jeu.accueillir(embarque)).then(() => { if (P !== moi) return; moi.bloque = false; mettreAir(); if (!RECIT.destination(puis)) actualiser(); reposer(); if (puis) enchainer(puis); }); }
+    function jouerScene({ scene, embarque, fruit, boutique, avis, puis }) { const moi = P; moi.bloque = true; moi.touches = []; (scene ? jeu.jouer(scene) : fruit ? jeu.decouvrir(fruit) : boutique ? jeu.acheter(boutique) : avis ? jeu.lireAvis() : jeu.accueillir(embarque)).then(() => { if (P !== moi) return; moi.bloque = false; mettreAir(); if (!RECIT.destination(puis)) actualiser(); reposer(); if (puis) enchainer(puis); }); }
     /** L'histoire d'ici vient de finir : la question du depart. Rien ne bouge en attendant la reponse. */
     function partir() { const moi = P; Object.assign(moi, { bloque: true, touches: [], file: [], but: null }); jeu.demanderCap().then((part) => { if (part || P !== moi) return; moi.bloque = false; reposer(); }); }
     /** Ce qui suit un dialogue : une scene, quelqu'un qui monte a bord, un combat, un ecran, ou un autre lieu. */
-    function enchainer(s) { if (s.scene || s.embarque || s.fruit || s.boutique) jouerScene(s); else if (s.combat) jeu.combattre(s.combat); else if (s.ecran) jeu.ecran(s.ecran); else if (s.aller) changer(); else if (s.partir) jeu.partir(); }
+    function enchainer(s) { if (s.scene || s.embarque || s.fruit || s.boutique || s.avis) jouerScene(s); else if (s.combat) jeu.combattre(s.combat); else if (s.ecran) jeu.ecran(s.ecran); else if (s.aller) changer(); else if (s.partir) jeu.partir(); }
 
     // --- messages ---------------------------------------------------------------------------------
     function message(texte) { if (!texte || !P) return; P.message.textContent = texte; P.message.hidden = false; clearTimeout(P.minuterie); P.minuterie = setTimeout(() => { if (P) P.message.hidden = true; }, DUREE_MESSAGE); }
@@ -6400,6 +6424,41 @@ var ECHOPPE = (function (D, P, BOUTIQUES, EMPLETTES, EVOLUTIONS, EXPLOITS, FESTI
   return { ICONES, ouvrir };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BOUTIQUES !== 'undefined' ? BOUTIQUES : require('./boutiques.js'), typeof EMPLETTES !== 'undefined' ? EMPLETTES : require('./emplettes.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof FESTIN !== 'undefined' ? FESTIN : require('./festin.js'), typeof AURA_OMBRE !== 'undefined' ? AURA_OMBRE : require('./aura_ombre.js'), typeof CADASTRE !== 'undefined' ? CADASTRE : require('./iles/cadastre.js'));
 if (typeof module !== 'undefined') module.exports = ECHOPPE;
+
+;
+// Le tableau des primes d'une grande ville : trois avis de recherche, avec leur visage. On en retourne un pour lire, au dos, ce qu'il a fait et ou on l'a vu. Qui est recherche : js/iles/vie.js. Globale AVIS_PRIMES.
+var AVIS_PRIMES = (function (VIE, ESCALE, P) {
+  'use strict';
+
+  const PHOTO = [263, 218]; // largeur et hauteur de la photo, a la taille « grande » de css/classe.css
+  const berrys = (n) => n.toLocaleString('fr-FR');
+  /** Les trois avis du moment : { cle, nom, id, quoi, indice, pris, prime }. prime : ce que l'on touchera vraiment, pour le niveau du joueur. */
+  const lire = (p) => VIE.avis(p).map((a) => ({ ...a, prime: Math.round(P.paieAu(ESCALE.combat(p, a.cle).ennemis[0].niveau) * VIE.PRIME) }));
+
+  /** Un avis, recto et verso. */
+  function carte({ el, vignette, jouer }, a) {
+    const dit = `${a.nom}, ${berrys(a.prime)} berrys${a.pris ? ', sous les verrous' : ''}`, noms = [`${dit}. Retourner l'avis`, `${a.nom}. ${a.quoi} ${a.indice}`];
+    const face = el('span', { classe: 'wanted grande prime-face', 'aria-hidden': 'true' }, el('b', { classe: 'avis-titre' }, 'WANTED'), el('span', { classe: 'avis-photo' }, vignette(a.id, ...PHOTO, 'corps')), el('b', { classe: `avis-nom${a.nom.length > 12 ? ' long' : ''}` }, a.nom), el('span', { classe: 'avis-surnom' }, 'mort ou vif, mais plutôt vif'), el('span', { classe: 'avis-prime' }, el('b', {}, berrys(a.prime)), el('small', {}, 'berrys')));
+    const dos = el('span', { classe: 'wanted grande prime-face prime-dos', 'aria-hidden': 'true' }, el('b', { classe: 'prime-nom' }, a.nom), el('span', { classe: 'prime-quoi' }, a.quoi), el('b', { classe: 'prime-entete' }, 'L\'indice'), el('span', { classe: 'prime-indice' }, a.indice));
+    const b = el('button', { classe: `nu prime-avis${a.pris ? ' pris' : ''}`, 'data-prime': a.cle, 'aria-pressed': 'false', 'aria-label': noms[0], clic: () => { const la = b.classList.toggle('retourne'); b.setAttribute('aria-pressed', String(la)); b.setAttribute('aria-label', noms[Number(la)]); jouer('affiche'); } }, el('span', { classe: 'prime-feuille' }, face, dos), a.pris ? el('i', { classe: 'prime-tampon', 'aria-hidden': 'true' }, 'Arrêté') : null);
+    return b;
+  }
+  /**
+   * Ouvre le tableau par-dessus la ville.
+   * @param {{ el: Function, vignette: Function, lire: () => object, jouer: (son: string) => void }} outils
+   * @returns {Promise<void>} quand on le quitte
+   */
+  function ouvrir(outils) {
+    const { el, jouer } = outils;
+    return new Promise((fini) => {
+      const l = lire(outils.lire()), libres = l.filter((a) => !a.pris).length, d = el('dialog', { classe: 'tableau-primes', 'aria-label': 'Le tableau des primes' });
+      d.append(el('header', {}, el('h2', {}, 'Le tableau des primes'), el('p', {}, libres ? 'Retourne un avis pour lire l\'indice.' : 'Les trois sont pris. Ta bourse t\'attend ici.'), el('button', { classe: 'prime-sortir', clic: () => d.close() }, 'Fermer')), el('div', { classe: 'prime-rang' }, ...l.map((a) => carte(outils, a))));
+      d.addEventListener('close', () => { d.remove(); fini(); }, { once: true }); document.getElementById('cadre').append(d); d.showModal(); jouer('affiche'); (d.querySelector('.prime-avis:not(.pris)') || d.querySelector('.prime-avis')).focus({ preventScroll: true });
+    });
+  }
+  return { lire, ouvrir };
+})(typeof VIE !== 'undefined' ? VIE : require('./iles/vie.js'), typeof ESCALE !== 'undefined' ? ESCALE : require('./escale.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'));
+if (typeof module !== 'undefined') module.exports = AVIS_PRIMES;
 
 ;
 // Une bete sort de l'eau devant le navire : la scene, puis le choix de se battre ou de virer de bord. Les regles sont dans monstres.js.
@@ -10065,7 +10124,7 @@ if (typeof module !== 'undefined') module.exports = RAPPEL;
 
 ;
 // Ecrans de la partie : cartes des deux mers, debarquement a pied, combats, recompenses, equipage, talents, taverne. Regles : partie.js et escale.js. Le large : large.js.
-var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES, VIREES, NUEES) {
+var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, AVIS_PRIMES, EMPLETTES, VIREES, NUEES) {
   'use strict';
 
   const DUREE_NOTE = 5200, DUREE_RAPPEL = 11000, SOUFFLE = 450, GUEULE = 450, FIN_RONDE = 'oeil', FIN_HAUTE = 'col', PORT = 'ancres'; // PORT : l'ile ou commence une nouvelle partie ; SOUFFLE : ms pour revoir l'ile avant la question du depart ; GUEULE : ms entre l'eau qui s'ouvre et le cri de la bete
@@ -10288,7 +10347,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       pos: () => partie.escale.pos, poser: (pos) => { partie = E.deplacer(partie, pos); }, garder: () => avancer(partie), chef: () => P.imageDe(partie, partie.equipe[0]), suite: () => CHOEUR.autour(partie).equipe.slice(1).map((id) => P.imageDe(partie, id)), aura: (n) => EXPLOITS.aura(partie, n ? CHOEUR.autour(partie).equipe[n] : partie.equipe[0]),
       actif: (o) => E.actif(partie, o), visible: (o) => E.visible(partie, o), ouvert: (o) => E.ouvert(partie, o), allume: (o) => E.allume(partie, o), ids: (o) => E.silhouettes(partie, o).map(EVOLUTIONS.image), qui: (o) => E.recrue(partie, o), touchable: (o) => E.touchable(partie, o), visage: (o) => E.visageDe(partie, o), signe: (o) => E.signeDe(partie, o), guide: () => E.guide(partie), acces: E.acces, ferme: (o) => E.motFerme(partie, o), annonces: () => E.annonces(partie),
       epreuve: () => E.epreuve(partie), reussirEpreuve, enigme: () => E.etatEnigme(partie), noterEnigme: (e) => { partie = E.jouerEnigme(partie, e); }, faite: () => E.enigmeFaite(partie), nu: () => E.nu(partie), aspect: (o) => E.aspect(partie, o), fete: () => E.fete(partie), air: () => { const l = sol(); return AIRS.pourLieu({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', biome: l.interieur || l.biome, fete: E.fete(partie) }); }, duel: () => AIRS.pourCombat(partie.escale.ile, 'combat'), rumeurs: () => RUMEURS.pour({ ile: partie.escale.ile, zone: partie.escale.zone || 'ile', lieu: sol(), enFete: AIRS.FESTIFS.includes(E.fete(partie)) }), pas: ({ x, y }) => BRUITAGES.pasSur({ ou: `${partie.escale.ile}/${partie.escale.zone || 'ile'}`, lettre: (sol().plan[y] || '')[x], lieu: sol() }), passants: (presents) => { const { ile, zone } = partie.escale; return FLANEURS.tracer(ile, zone || 'ile', E.ici(partie), presents, { ronde: VIREES.ronde(ile, zone), nuees: VIREES.nuees(ile, zone) }); }, nuees: () => { const { ile, zone } = partie.escale; return NUEES.poser(ile, VIREES.nuees(ile, zone)); }, penche: () => E.penche(partie), sansOmbre: () => E.sansOmbre(partie), enPartance: () => Boolean(enPartance || aFeter.length), demanderCap,
-      franchir: (o) => { avancer(E.franchir(partie, o)); suivreIle(); }, accueil: () => E.accueil(partie), jouer: jouerScene, accueillir: accueillirABord, decouvrir: (cle) => ouvrirFruit(cle, true), acheter: (adresse) => ouvrirBoutique(adresse), ecran: (nom) => quitterVers({ chantier: ecranChantier, taverne: ecranTaverne, donjon: descente.ouvrir }[nom]), partir: () => { if (!enPartance) reprendreLaMer(); },
+      franchir: (o) => { avancer(E.franchir(partie, o)); suivreIle(); }, accueil: () => E.accueil(partie), jouer: jouerScene, accueillir: accueillirABord, decouvrir: (cle) => ouvrirFruit(cle, true), acheter: (adresse) => ouvrirBoutique(adresse), lireAvis: () => AVIS_PRIMES.ouvrir({ el, vignette: ctx.moteur().vignette, lire: () => partie, jouer: SONS.jouer }), ecran: (nom) => quitterVers({ chantier: ecranChantier, taverne: ecranTaverne, donjon: descente.ouvrir }[nom]), partir: () => { if (!enPartance) reprendreLaMer(); },
       proposer: (c) => E.proposer(partie, c), accomplir, combattre: (c, deDos) => combattreEscale(c, deDos), entete: () => entete(), bord: () => bord(),
       menu: () => [...(CARTE_VILLE.ouverte(partie) ? [['Carte de la ville', () => ouvrirCarteVille(), 'carte', 'C']] : []), ['Équipage', () => quitterVers(ecranEquipage), 'equipage'], ['Chantier', () => quitterVers(ecranChantier), 'chantier'], ['Quêtes', () => ouvrirJournal(), 'quetes', 'J'], ['Aide', () => ctx.ouvrirAide(), 'aide'], ['Menu', () => quitterVers(ctx.quitter), 'menu']],
     });
@@ -10320,7 +10379,9 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       if (r.issue === 'defaite') { avancer(r.seuls ? lecon(p, bete.niveau) : MONSTRES.resister(lecon(p, bete.niveau))); const encore = MONSTRES.naviguer(partie, i.id).bete; ctx.ecranDefaite(() => affronterBete(i, encore), ecranCarte, r.seuls ? `La bête garde la route.${SEULS}` : `La bête garde la route${MONSTRES.blessee(partie) ? ', mais elle est blessée : elle aura un niveau de moins' : ''}. Tu regagnes le port avec un peu d'expérience.`, pistes()); return; }
       const v = MONSTRES.vaincre(p, bete, r); avancer(v.partie, true); ecranVictoire({ id: bete.cle, nom: bete.nom, biome: c.biome }, { nouvelles: [], defis: [], ...v.bilan }, false, () => debarquer(i), p);
     }
-    function debarquer(i) { const premiere = !E.fouille(partie, i.id).faits && !partie.gagnees.length, montrer = () => ecranIle(premiere ? MARCHER : i.texte); avancer(E.debarquer(partie, i.id)); finie = E.contee(partie, i.id); suivreIle(); if (auPrologue()) prologue(montrer); else jouerMoment(i.id + ':arrivee').then(montrer); }
+    /** Les images de ceux qui vivent sur une ile partent devant. */
+    const annoncer = (ile) => IMAGES.accueillir([...new Set(Object.values((CONTREES.lire(ile) || {}).gens || {}).flatMap((g) => [g.id, g.masque && g.masque.id]))].filter(Boolean));
+    function debarquer(i) { annoncer(i.id); const premiere = !E.fouille(partie, i.id).faits && !partie.gagnees.length, montrer = () => ecranIle(premiere ? MARCHER : i.texte); avancer(E.debarquer(partie, i.id)); finie = E.contee(partie, i.id); suivreIle(); if (auPrologue()) prologue(montrer); else jouerMoment(i.id + ':arrivee').then(montrer); }
     /** Fete la derniere trouvaille d'une ile, quelle qu'elle soit : tresor, rencontre ou epreuve. */
     function saluerFouille(avant) { const { ile } = partie.escale, a = E.fouille(avant, ile), b = E.fouille(partie, ile); if (a.faits === a.total || b.faits < b.total) return; SONS.jouer('parfait'); noter('Île fouillée de fond en comble', `${icon().nom} n'a plus de secret.`, 'or'); }
     function reussirEpreuve() { const avant = partie, r = E.reussir(partie); avancer(r.p); noterNiveaux(r.montees || []); suivreIle(); saluerFouille(avant); return r; }
@@ -10517,12 +10578,12 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
       }
     }
     /** Une nouvelle partie commence en mer : le prologue mene au premier port. */
-    function nouvelle(capitaine) { partie = null; oublierVues(); avancer(E.debarquer(P.nouvelle(capitaine), PORT)); prologue(() => ecranIle(MARCHER)); }
+    function nouvelle(capitaine) { partie = null; oublierVues(); annoncer(PORT); avancer(E.debarquer(P.nouvelle(capitaine), PORT)); prologue(() => ecranIle(MARCHER)); }
     return { reprendre, nouvelle };
   }
 
   return { creer };
-})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, EMPLETTES, VIREES, NUEES);
+})(DONNEES, PARTIE, ESCALE, NAVIRE, CONTRATS, DEFIS, HISTOIRE, DONS, MAITRISE, ABORDAGE, ORDRES, COMBAT, FICHES, CARNET, JOURNAL, CARTOUCHE, CAP, HUBLOT, CHANTIER, PROMENADE, LARGE, BILAN, EQUIPAGE, SONS, TAVERNE, EVOLUTIONS, EVOLUER, MONSTRES, SURGIR, EMBARQUER, PARTANCE, SCENES, THEATRE, PRIME, FLOTTE, PROLOGUE, SAGA, CHOEUR, TUTORIEL, TEMOIN, AIRS, RUMEURS, BRUITAGES, PORTRAITS3D, POUVOIRS, SACRE, DANGER, FORMATION, FRUITIER, FESTIN, SOIGNEURS, DONJON, DESCENTE, ENTRAINER, COLISEE, PALMARES, CLASSE, LOGPOSE, AIGUILLES, ASSAUT, COMPAGNONS, HORIZON, EXPLOITS, TRANSE, BANDEAU, ETOILES, DRAPEAUX, PANNEAUX, DERNIERE_ILE, DONJONS, TABLEAU_CORRIDA, SERIE_ECRAN, JUSTICE_ECRAN, OMBRES_ECRAN, ORDALIES_ECRAN, MES_EQUIPES, RAPPEL, ECHOPPE, AVIS_PRIMES, EMPLETTES, VIREES, NUEES);
 
 ;
 // Tout ce qu'il faut savoir pour jouer, range par pages : ce que montre la fenetre « Comment jouer » (aide.js). Fonctions pures.
@@ -11869,7 +11930,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 20:32' };
+var EDITION = { version: '2027-01-01 21:46' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12178,21 +12239,6 @@ var LEGER = (function () {
   /** Les crans utiles a cet ecran : plus fin que ses propres points, une image ne se voit pas. points : ceux de la largeur du jeu. */
   const cransPour = (points) => { const l = CRANS.filter((c) => c * 1280 <= points * 1.12); return l.length ? l : CRANS.slice(-1); };
 
-  // --- les habitants : une image a la fois, quand on les voit ------------------------------------
-  const venues = new Map(), attentes = new Map(), DE_FRONT = 4;
-  /** Appele par telephone/habitants/<id>.js. */
-  function recevoir(id, src) { const suite = attentes.get(id); attentes.delete(id); if (suite) suite(src); }
-  /** L'image d'un habitant. Si elle ne vient pas, on la redemandera la prochaine fois. */
-  function habitant(id) {
-    if (venues.has(id)) return venues.get(id); const s = document.createElement('script');
-    const p = new Promise((ok, echec) => { attentes.set(id, ok); s.onerror = () => { attentes.delete(id); echec(new Error('Script absent')); }; s.src = `telephone/habitants/${id}.js`; document.head.append(s); }).finally(() => s.remove());
-    venues.set(id, p); p.catch(() => venues.delete(id)); return p;
-  }
-  /** Ceux qui vivent sur une ile. */
-  const gensDe = (ile) => { const c = CONTREES.lire(ile); return c ? [...new Set(Object.values(c.gens || {}).flatMap((g) => [g.id, g.masque && g.masque.id]))].filter((id) => id && Object.hasOwn(VILLAGEOIS, id)) : []; };
-  /** Le navire approche : on fait venir les habitants, quelques-uns a la fois, pour qu'ils soient la quand on debarque. */
-  function accueillir(ile) { const l = gensDe(ile), suivre = () => { const id = l.shift(); if (id) habitant(id).catch((err) => console.info('Habitant en retard :', id, err.message)).then(suivre); }; for (let k = 0; k < DE_FRONT; k++) suivre(); }
-
   // --- en coulisses ---------------------------------------------------------------------------------
   const OCCUPE = '.hud, .ile-hud, .theatre, .transe-scene, .surgir', ACCUEIL = '.titre, .une.la', CALME = 500, TRANCHE = 12, REVOIR = 200, TRAINE = 400, REPOSER = 2000; // en ms. CALME : sans toucher l'ecran depuis ce temps ; TRANCHE : ce qu'on fait d'affilee ; REVOIR : avant de regarder de nouveau ; TRAINE : apres une tranche, les images trainent encore un peu ; REPOSER : sans toucher l'ecran depuis ce temps, le decor d'un menu se redessine deux fois moins
   let touche = -CALME, tranche = -TRAINE, ouvert = false; // touche, tranche : l'heure de la derniere ; ouvert : le premier ecran, annonce ou titre, est pose
@@ -12209,11 +12255,9 @@ var LEGER = (function () {
   const veutHd = () => { try { const o = JSON.parse(localStorage.getItem('localgameop.options.v1')); return !o || o.hd !== false; } catch (err) { console.info('Options :', err.message); return true; } };
   /** En HD, les images du rendu classique ne servent pas, et le plan des lieux se dessine en coulisses. */
   function allegerLancement() {
-    const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD, { parScript, parFichier } = IMAGES, { debarquer } = ESCALE;
+    const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD;
     RENDU.charger = (progres) => (hd ? Promise.resolve() : persos(progres)); const derriere = (travail) => { travail().catch((err) => console.warn('Préparation interrompue', err)); return Promise.resolve(); }; // l'ecran n'attend plus : tout se prepare derriere lui
     ESCALE.preparer = () => (hd ? Promise.resolve() : derriere(tracerIles));
-    IMAGES.parScript = (id) => (Object.hasOwn(VILLAGEOIS, id) ? habitant(id) : parScript(id)); IMAGES.parFichier = (id) => (Object.hasOwn(VILLAGEOIS, id) ? habitant(id) : parFichier(id));
-    ESCALE.debarquer = (partie, ile, ...reste) => { accueillir(ile); return debarquer(partie, ile, ...reste); };
     VUEHD.prechauffer = (...x) => derriere(async () => { await tracerIles(); await prechauffer(...x); });
   }
 
@@ -12233,7 +12277,7 @@ var LEGER = (function () {
   }
   if (typeof window !== 'undefined' && typeof VUEHD !== 'undefined') installer();
 
-  return { CRANS, creerJuge, cransPour, recevoir, accueillir };
+  return { CRANS, creerJuge, cransPour };
 })();
 if (typeof module !== 'undefined') module.exports = LEGER;
 

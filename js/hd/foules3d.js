@@ -12,6 +12,12 @@ var FOULES3D = (function (T, X, K) {
     port: ['docker', 'lavandiere', 'sonnaille'], archipel: ['promeneuse', 'petit_curieux', 'bulleur', 'loueur'], eau: ['masque_bleu', 'masque_or', 'loueur', 'mousse_quai'], garde: ['garde_enies', 'agent'], zombie: ['zombie_valet', 'zombie_mariee'], marine: ['bleu_marine', 'beret_blanc'],
     prison: ['detenu', 'detenu_gros'], geolier: ['geolier', 'saldeath'], gaz: ['homme_gaz', 'g5'], zou: ['zou_garde', 'zou_gorille', 'zou_lion', 'zou_dame', 'zou_petit', 'zou_vieux'], cake: ['cake_biscotte', 'cake_petitbeurre', 'cake_dame', 'cake_pion'], wano: ['wano_villageois', 'wano_villageoise', 'wano_marchand', 'wano_samourai'],
     udon: ['wano_prisonnier', 'wano_gardien'], oni: ['oni_fetard', 'oni_serveuse', 'oni_masque'], egg: ['egg_chercheur', 'egg_savante', 'egg_petite', 'egg_bip'], elbaf: ['elb_chasseuse', 'elb_gamin', 'elb_gamine', 'elb_cuisiniere', 'elb_forgeron'],
+    // les badauds des neuf grandes villes : personne que l'on croise deja dans la rue (js/flaneurs.js, js/iles/vie)
+    rue_port: ['armand', 'perle', 'taillade', 'colchique', 'lumignon', 'louche', 'saisie', 'orsine', 'fleuret', 'murmure', 'berceline', 'tuile'], rue_desert: ['millet', 'ricochet', 'quitus', 'ardoise', 'velours', 'timbale', 'pavois', 'casimir', 'passerose', 'tonnelet', 'pervenche', 'fiole'],
+    rue_eau: ['planton', 'hameconne', 'vernis', 'jumelle', 'millet', 'airain', 'laurier', 'soufflet', 'cierge', 'fournel', 'cire', 'tanguy'], rue_archipel: ['bastingue', 'braisine', 'fiole', 'pavois', 'scorbut', 'pervenche', 'gabelou', 'berceline', 'casimir', 'cire', 'louche', 'soufflet'],
+    rue_dressrosa: ['dress_gambia', 'perle', 'souci', 'laurier', 'pavois', 'caboche', 'vendange', 'murmure', 'velours', 'tartane', 'citronnelle', 'yosaku'], rue_recif: ['mer_cantatrice', 'mer_pecheur', 'mer_institutrice', 'mer_marchand', 'mer_danseuse', 'mer_maitre', 'mer_mere', 'mer_voyante'],
+    rue_cake: ['cake_nougat', 'cake_maitre', 'cake_croquet', 'cake_pralinee', 'cake_bras', 'cake_meringue', 'cake_reglisse', 'cake_guimauve'], rue_wano: ['wano_menagere', 'wano_charpentier', 'wano_acteur', 'wano_apprenti', 'wano_musicienne', 'wano_ronin', 'wano_baigneuse', 'wano_ancien', 'wano_regisseur'],
+    rue_elbaf: ['elb_bucheron', 'elb_bergere', 'elb_edente', 'elb_skalde', 'elb_forgeronne', 'elb_brasseur', 'elb_fillette', 'elb_matrone', 'elb_oublieux', 'elb_tricoteuse'],
   }, POSES = [['attente', 0], ['parle', 0]];
   const planche = (id) => PIXELS['v_' + id], encours = new Set(), secondes = () => (document.documentElement.dataset.animations === 'calmes' ? 0 : performance.now() / 1000);
 
@@ -35,15 +41,15 @@ var FOULES3D = (function (T, X, K) {
     m.onBeforeCompile = (s) => { s.uniforms.foule = temps; s.vertexShader = 'uniform float foule;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n float rythme = fract(color.r * 91.7 + color.g * 47.3); transformed.y += max(0., sin(foule * (4.2 + rythme * 2.4) + rythme * 40.)) * .1 * step(.4, rythme);'); };
     m.customProgramCacheKey = () => 'foule'; m.onBeforeRender = () => { temps.value = secondes(); }; return m;
   });
-  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. Un rang en ovale : [y, rayon en z, longueur, rayon en x, jusqu'ou il tourne, en degres], autour de l'origine. */
-  function rangs(cle, rangees, { graine = 0, ecart = 0.62 } = {}) {
+  /** Des rangs de monde. cle : une des listes de GENS ; rangs : [y, z, largeur], du premier au dernier ; ecart : cases entre deux personnes. Un rang en ovale : [y, rayon en z, longueur, rayon en x, jusqu'ou il tourne, en degres], autour de l'origine. suite : a partir de qui l'on suit la liste, au lieu de tirer au sort. */
+  function rangs(cle, rangees, { graine = 0, ecart = 0.62, suite = -1 } = {}) {
     const ids = GENS[cle], plan = ranger(ids);
-    const m = new T.Mesh(K.geo(['foule', cle, graine, ecart, ...rangees.flat()].join('_'), () => {
+    const m = new T.Mesh(K.geo(['foule', cle, graine, ecart, suite, ...rangees.flat()].join('_'), () => {
       const d = X.des(graine * 53 + 11), pos = [], uv = [], nor = [], ton = [], idx = []; let avant = -1;
       rangees.forEach(([y, z, large, rayon, tour], r) => {
         const n = Math.floor(large / ecart);
         for (let i = 0; i < n; i++) {
-          let q = Math.floor(d() * ids.length); if (q === avant) q = (q + 1) % ids.length; avant = q; const crie = d() < 0.4 ? 1 : 0, { x, y: haut, pose } = plan.places[q * 2 + crie], [, , l, h, ax, ay] = pose, sens = d() < 0.5 ? -1 : 1, clair = SOURDINE - r * 0.02 + d() * 0.1, chaud = (d() - 0.5) * 0.08, k = pos.length / 3;
+          let q = Math.floor(d() * ids.length); if (q === avant) q = (q + 1) % ids.length; avant = q; if (suite >= 0) q = (suite + i) % ids.length; const crie = d() < 0.4 ? 1 : 0, { x, y: haut, pose } = plan.places[q * 2 + crie], [, , l, h, ax, ay] = pose, sens = d() < 0.5 ? -1 : 1, clair = SOURDINE - r * 0.02 + d() * 0.1, chaud = (d() - 0.5) * 0.08, k = pos.length / 3;
           const X0 = (i + 0.5 - n / 2) * ecart + (r % 2 ? ecart * 0.25 : -ecart * 0.25) + (d() - 0.5) * 0.14, envers = sens < 0, [g, e] = (envers ? [ax - l, ax] : [-ax, l - ax]).map((v) => v / UNITE), [ug, ue] = envers ? [x + l, x] : [x, x + l], [t, b] = [ay / UNITE * ETIRE, (ay - h) / UNITE * ETIRE], angle = rayon ? X0 / large * 2 * tour * Math.PI / 180 : 0, [px, pz] = rayon ? [Math.sin(angle) * rayon, -Math.cos(angle) * z] : [X0, z];
           [[g, t, ug, haut], [e, t, ue, haut], [g, b, ug, haut + h], [e, b, ue, haut + h]].forEach(([a, c, u, v]) => { pos.push(px + a, y + c, pz + (i % 2) * 0.02); uv.push(u / plan.l, 1 - v / plan.h); nor.push(0, 0.85, 0.53); ton.push(clair + chaud, clair, clair - chaud); });
           idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
@@ -56,5 +62,11 @@ var FOULES3D = (function (T, X, K) {
   /** Lit d'avance les images de toutes les foules : l'atelier des photos en a besoin avant de tirer. */
   const preparer = () => { Object.keys(GENS).forEach((cle) => rangs(cle, [[0, 0, 1]])); return Promise.all([...encours]); };
 
-  return { rangs, preparer };
+  // --- les badauds : deux ou trois personnes qui bavardent, dans les rues ---
+  const combien = (rang) => (rang % 3 === 1 ? 3 : 2), premier = (rang) => rang * 2 + Math.floor((rang + 1) / 3), deRue = (style) => (GENS['rue_' + style] ? 'rue_' + style : style), ECART_RUE = 0.7;
+  /** Qui bavarde dans le groupe numero rang : les groupes se partagent la liste, l'un apres l'autre. */
+  const quiBavarde = (style, rang) => { const l = GENS[deRue(style)]; return Array.from({ length: combien(rang) }, (_, i) => l[(premier(rang) + i) % l.length]); };
+  const badauds = (style, rang) => rangs(deRue(style), [[0, 0.06, combien(rang) * ECART_RUE + 0.05]], { graine: 40 + rang, ecart: ECART_RUE, suite: premier(rang) % GENS[deRue(style)].length });
+
+  return { rangs, badauds, quiBavarde, preparer };
 })(THREE, TEXTURES, KIT);

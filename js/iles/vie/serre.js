@@ -28,7 +28,7 @@ var VIE_SERRE = {
     { id: 'v_zambai', nom: 'Zambai, de la Franky Family', ou: [52, 40, -1], duel: ['hache', 'hache'], dit: 'Le grand frère dit qu\'un homme se reconnaît à sa pose. J\'ai appris la pose. Il me reste à apprendre à gagner.', apres: 'J\'ai perdu, mais t\'as vu la pose ? T\'as vu, hein ?' },
   ],
   place: {
-    ou: [31, 10],
+    ou: [43, 14],
     decors: { marche: [['etal', 1, 0], ['caisses', 2, 0], ['tonneau', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1]], lutte: [['tonneau', 1, 0], ['tonneau', 7, 0]], conte: [['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['tabouret', 6, 1], ['tabouret', 7, 0]] },
     marche: ['Cale, marchand flottant', 'v_vannier', 'Ma boutique est un bateau. Mon bateau est une boutique. Dépêche-toi, elle dérive.'],
     musique: [['Gondole, chanteuse', 'v_trait', 'Chaque canal a sa note. Le grand chante faux. On l\'aime quand même.'], ['Écho, accordéoniste', 'v_brouillon', 'La pluie fait le rythme. Ici, il y a toujours du rythme.'], ['Sifflotin, qui suit', 'v_carotte', 'Moi, je siffle. C\'est gratuit, et on peut le faire en courant.']],
@@ -53,7 +53,7 @@ var VIE_SERRE = {
   affaire: {
     nom: 'Les plans du navire',
     pas: [
-      { gens: ['Maîtresse Étrave, constructrice', 'v_voltine', 39, 24, -1], texte: 'Écoute Maîtresse Étrave, au marché du centre.', dit: ['On m\'a volé les plans de ma vie ! Un navire qui glisse sous la pluie. Dix ans de dessins, un trou dans la vitre, et plus rien.', 'Sud passe devant chez moi chaque matin. Les factrices voient tout. Demande-lui.'], apres: 'La coque est commencée. Viens la voir l\'an prochain. Ou écoute : elle chante déjà.' },
+      { gens: ['Maîtresse Étrave, constructrice', 'v_douelle', 39, 24, -1], texte: 'Écoute Maîtresse Étrave, au marché du centre.', dit: ['On m\'a volé les plans de ma vie ! Un navire qui glisse sous la pluie. Dix ans de dessins, un trou dans la vitre, et plus rien.', 'Sud passe devant chez moi chaque matin. Les factrices voient tout. Demande-lui.'], apres: 'La coque est commencée. Viens la voir l\'an prochain. Ou écoute : elle chante déjà.' },
       { qui: 'facteur', texte: 'Demande à Sud, la factrice, ce qu\'elle a vu.', dit: ['Un type avec un rouleau sous le bras, oui ! Il portait un masque, mais pas le bon : le carnaval, c\'est le mois prochain.', 'Un masque tout neuf. C\'est Grimace qui les fait. Elle se souvient de toutes les têtes.'] },
       { qui: 'foyer_masques', texte: 'Demande à Grimace, la faiseuse de masques, à qui elle l\'a vendu.', dit: ['Le nez long, vernis bleu ? Un client sans goût. Il a payé en jetons de chantier, et il a laissé ce reçu.', '« Dock abandonné, caisse numéro sept. » Et il a demandé si ça flottait, un masque. Si ça FLOTTAIT !'] },
       { chose: ['tas_planches', 62, 45, 'Soulever les planches', 'La caisse numéro sept', { l: 2 }], texte: 'Cherche la caisse numéro sept, en bas, sur le grand quai, à droite.', dit: ['Sous les planches, des plans. Dix, vingt, cinquante plans volés. Et des copies, très mal faites.', 'Sur la dernière : « Vendre à l\'acheteur ce soir, près du canal. Ne pas dire qu\'il manque le mât. »'] },

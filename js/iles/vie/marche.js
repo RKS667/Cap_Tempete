@@ -29,7 +29,7 @@ var VIE_MARCHE = {
     { id: 'chinjao', toujours: true, nom: 'Chinjao, qui cherche un mur', ou: [4, 24, 1], dit: 'Ma tête fend la glace ! Ma tête fend les continents ! Ma tête s\'ennuie. La tienne est-elle solide ?', apres: 'Hi ho ho ! Solide ! Très solide ! J\'ai une bosse, et elle est magnifique !' },
   ],
   place: {
-    ou: [19, 26],
+    ou: [24, 23],
     decors: { marche: [['pot_dress', 0, 0], ['etal', 1, 0], ['carriole_fleurs', 6, 0, 2, 1]], musique: [['tambour', 1, 1], ['pot_dress', 8, 0]], lutte: [['pot_dress', 0, 0], ['pot_dress', 8, 0], ['tonneau', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['pot_dress', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['oranger', 1, 0]] },
     marche: ['Cigale, camelot de passage', 'v_timbale', 'De la dentelle, des clous, des secrets ! Demain, je chante ailleurs. Aujourd\'hui, tu achètes.'],
     musique: [['Guitarra, aux six cordes', 'v_dress_joueur', 'Quand on a tout oublié, il restait cette chanson. Personne ne savait pourquoi on pleurait.'], ['Taconeo, aux talons', 'v_meridienne', 'Le sol, c\'est mon tambour. Les voisins du dessous ne dansent pas. Dommage.'], ['Un gladiateur à la retraite', 'v_casimir', 'Je tape dans mes mains. Après trente ans à taper sur des gens, ça repose.']],

@@ -26,7 +26,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_table', texte: 'Fais réchauffer l\'assiette de Jumelle à La Broche d\'Or, sur la place.', dit: ['L\'assiette de Jumelle ! En six ans, j\'ai changé la viande deux cents fois. Ne lui dis rien.', 'Tiens, c\'est brûlant. Et j\'ai mis des frites.'] }, { qui: 'jumelle', texte: 'Rapporte l\'assiette à Jumelle, sur le port.', dit: ['... Il y a des frites. Il n\'y en avait pas, il y a six ans. Fagotin me prend pour une idiote.', 'C\'est gentil de sa part. Et de la tienne. Tu sais quoi ? Ce soir, c\'est moi qui la mange.'] }],
       },
       duel: { nom: 'Consigne, docker', id: 'v_consigne', ou: [44, 44], sens: -1, troupe: T3, noms: ['Consigne', 'Son cousin', 'Son autre cousin'], dit: ['Trois dockers, et personne pour nous tenir tête depuis lundi. Tu as des bras ?', 'Rien de méchant. Le perdant range le quai.'], merci: 'Ça, c\'est un équipage ! Tiens, la cagnotte. On la gagnait nous-mêmes depuis trois ans.', encore: 'Le quai est propre. Trop propre. On remet ça ?', battu: 'Ouh, mes côtes... Repasse à ton prochain voyage. D\'ici là, je range.', bilan: 'Le quai n\'a jamais été aussi bien rangé.' },
-      artiste: { nom: 'Placard, crieur public', id: 'v_silex', ou: [29, 21], sens: -1, dit: ['Oyez ! Nouveau pirate, nouvelle prime, même photo ratée !', 'Le journal dit tout. Moi, je le dis plus fort.'] },
+      artiste: { nom: 'Placard, crieur public', id: 'v_caboche', ou: [29, 21], sens: -1, dit: ['Oyez ! Nouveau pirate, nouvelle prime, même photo ratée !', 'Le journal dit tout. Moi, je le dis plus fort.'] },
       coffres: [[64, 5], [7, 48]], ronde: { par: ['lou', 'zoe', 'milo'], coins: [[33, 21], [39, 21], [39, 26], [33, 26]] }, nuees: { sorte: 'pigeon', lieux: [[36, 13], [28, 29], [51, 26], [14, 11]] },
     },
     sablier: {
@@ -59,7 +59,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Le Masque Bleu, duelliste', id: 'v_masque_bleu', ou: [28, 37], sens: 1, troupe: ['hache', 'arbalete', 'pirate_recrue'], noms: ['Le Masque Bleu', 'Son témoin', 'Son autre témoin'], dit: ['En garde ! Au carnaval, on se bat masqué, poliment, et jusqu\'au goûter.', 'Mes témoins se battent aussi. Ils s\'ennuyaient.'], merci: 'Quelle allure ! Ne dis à personne qui je suis. ... Tu ne sais pas qui je suis ? Parfait. Tiens.', encore: 'Le carnaval est fini ? Quelle importance ! En garde !', battu: 'Touché ! Mon masque n\'a rien. C\'est l\'essentiel.', bilan: 'Personne ne sait qui a perdu. Tout le monde a vu comment.' },
       artiste: { nom: 'Barcarolle, chanteuse', id: 'v_vesperale', ou: [31, 28], sens: 1, dit: ['Je chante pour les canaux. Ils répondent, si on attend assez.', '... Non. Plus longtemps que ça.'] },
-      coffres: [[6, 11], [2, 48]], ronde: { par: ['tetard', 'saumure', 'escarbille'], coins: [[33, 26], [39, 26], [39, 29], [33, 29]] }, nuees: { sorte: 'mouette', lieux: [[12, 47], [60, 47], [14, 10], [57, 10]] },
+      coffres: [[6, 11], [2, 48]], ronde: { par: ['piment', 'zoe', 'meche'], coins: [[33, 26], [39, 26], [39, 29], [33, 29]] }, nuees: { sorte: 'mouette', lieux: [[12, 47], [60, 47], [14, 10], [57, 10]] },
     },
     ambrelune: {
       zone: 'ville',
@@ -106,7 +106,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_parure', texte: 'Demande un bouquet « pour un gladiateur » à Passerose, à La Corolle d\'Or.', dit: ['Un gladiateur ? C\'est le quatrième bouquet de la matinée. Toujours pour le même.', 'Je mets des tournesols. Et un cactus, au milieu. S\'il est sincère, il ne se piquera pas.'] }, { qui: 'amoureuse', texte: 'Rapporte le bouquet à Midinette.', dit: ['Un cactus ? Le quatrième bouquet ? ... Je vois.', 'Je garde les tournesols. Le cactus, je le lui envoie. De haut.'] }],
       },
       duel: { nom: 'Brasero, ancien gladiateur', id: 'v_brique', ou: [45, 26], sens: -1, troupe: T3, noms: ['Brasero', 'Porteur de filet', 'Jeune gladiateur'], dit: ['Deux cents combats au Colisée ! Et le public n\'a retenu que ma chute dans l\'escalier.', 'Aide-moi à finir sur une belle image. Trois contre ton équipage, ici, devant tout le monde.'], merci: 'J\'ai perdu, et ils ont applaudi ! En trente ans, c\'est la première fois ! Tiens, garde ma part.', encore: 'Le public en redemande. Enfin, ma mère.', battu: 'Magnifique. Tu as vu comme je suis tombé ? Avec grâce.', bilan: 'Une belle chute, sans escalier.' },
-      artiste: { nom: 'Duende, chanteur de rue', id: 'v_armand', ou: [27, 17], sens: 1, dit: ['Ma chanson parle d\'un soldat de fer-blanc qui n\'a qu\'une jambe. Il protège une petite fille.', 'Je ne sais pas qui l\'a écrite. Mais tout le monde pleure au même couplet.'] },
+      artiste: { nom: 'Duende, chanteur de rue', id: 'v_barnabe', ou: [27, 17], sens: 1, dit: ['Ma chanson parle d\'un soldat de fer-blanc qui n\'a qu\'une jambe. Il protège une petite fille.', 'Je ne sais pas qui l\'a écrite. Mais tout le monde pleure au même couplet.'] },
       coffres: [[47, 1], [1, 23]], ronde: { par: ['rika', 'carotte', 'oignon'], coins: [[32, 40], [40, 40], [40, 43], [32, 43]] }, nuees: { sorte: 'colombe', lieux: [[36, 14], [13, 27], [60, 27], [27, 46]] },
     },
     fonderie: {
@@ -122,7 +122,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_table', texte: 'Demande à Madeleine, à L\'Heure du Thé, ce qu\'on dit après « Halte ».', dit: ['La suite de « Halte » ? Pauvre petit. Personne ne lui a donné la deuxième feuille.', 'Dis-lui : « Halte, et bon appétit. » Ici, ça marche pour tout.'] }, { qui: 'pion', texte: 'Rapporte sa phrase au Pion à la menthe, à la porte de la ville.', dit: ['« Halte, et bon appétit. » ... Halte, et bon appétit ! Oh, c\'est beau. On sent que ça finit.', 'Tu peux passer. Tu pouvais déjà. Mais maintenant, tu passes BIEN.'] }],
       },
       duel: { nom: 'Pion au réglisse', id: 'v_cake_pion_noir', ou: [47, 32], sens: -1, troupe: ['hache:biscuit', 'pirate_recrue:biscuit', 'pirate_recrue:biscuit'], noms: ['Sergent au réglisse', 'Biscuit de gauche', 'Biscuit de droite'], dit: ['Exercice d\'alerte ! Les soldats de biscuit doivent rester croustillants !', 'Il nous faut un ennemi. Tu as l\'air libre.'], merci: 'Exercice réussi ! Nous sommes en miettes, mais en miettes disciplinées. Voici l\'indemnité d\'ennemi.', encore: 'Exercice numéro deux ! Ou trois. On s\'émiette, on oublie.', battu: 'Repos. Quelqu\'un aurait-il vu mon bras ? Il est au réglisse.', bilan: 'L\'armée est prête. Il faut juste balayer.' },
-      artiste: { nom: 'Guimauve, jongleuse', id: 'v_ombrelle', ou: [28, 24], sens: 1, dit: ['Je jongle avec six œufs en chocolat. Au début, il y en avait douze.', 'Je ne les fais pas tomber. Je m\'entraîne juste à l\'heure du goûter.'] },
+      artiste: { nom: 'Guimauve, jongleuse', id: 'v_pavois', ou: [28, 24], sens: 1, dit: ['Je jongle avec six œufs en chocolat. Au début, il y en avait douze.', 'Je ne les fais pas tomber. Je m\'entraîne juste à l\'heure du goûter.'] },
       coffres: [[2, 12], [69, 47]], ronde: { par: ['cake_petitbeurre', 'tinte'], coins: [[32, 35], [40, 35], [40, 39], [32, 39]] }, nuees: { sorte: 'macaron', lieux: [[21, 32], [51, 32], [24, 10], [56, 45]] },
     },
     quilles: {
@@ -155,7 +155,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Hallvard, guerrier au repos', id: 'v_elb_garde', ou: [41, 28], sens: -1, troupe: ['hache', 'hache', 'arbalete'], noms: ['Hallvard', 'Son frère', 'Sa sœur'], dit: ['Chez nous, on se bat pour dire bonjour. Et toi, tu n\'as pas dit bonjour.', 'On fera attention où on marche. C\'est ma sœur qui le promet. Moi, je ne promets rien.'], merci: 'BONJOUR À TOI AUSSI ! Quelle poigne, dans un si petit format ! Prends ça, c\'est l\'usage.', encore: 'On ne s\'est pas encore dit bonjour, aujourd\'hui !', battu: 'Bonjour. Bonsoir. Bonne nuit.', bilan: 'À Elbaf, un bonjour laisse des bleus.' },
       artiste: { nom: 'Solveig, cuisinière', id: 'v_elb_cuisiniere', ou: [41, 21], sens: -1, dit: ['Ce soir, ragoût ! La marmite est grande comme une maison. C\'était une maison.', 'Goûte ! ... Ne te penche pas trop. Le dernier nage encore.'] },
-      coffres: [[2, 16], [68, 46]], ronde: { par: ['elb_gamin', 'elb_gamine', 'elb_frileux'], coins: [[30, 27], [39, 27], [39, 31], [30, 31]] }, nuees: { sorte: 'corbeau', lieux: [[12, 15], [62, 31], [20, 27], [42, 38]] },
+      coffres: [[2, 16], [68, 46]], ronde: { par: ['elb_gamin', 'elb_gamine', 'elb_frileux'], coins: [[30, 27], [37, 27], [37, 31], [30, 31]] }, nuees: { sorte: 'corbeau', lieux: [[12, 15], [62, 31], [20, 27], [42, 38]] },
     },
   };
 

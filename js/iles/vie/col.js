@@ -28,7 +28,7 @@ var VIE_COL = {
     { id: 'gab_snake', toujours: true, nom: 'Gab, de passage au port', ou: [48, 41, -1], dit: 'Le patron est retourné boire avec les géants. Trois jours qu\'il dit « un dernier ». Il me reste mes dents pour m\'occuper.', apres: 'Aïe. Mes dents. Ne le dis pas au patron, il rirait. Il rit déjà.' },
   ],
   place: {
-    ou: [37, 31],
+    ou: [41, 31],
     decors: { marche: [['etal', 1, 0], ['tonneau', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['brasero', 7, 0]], lutte: [['brasero', 0, 0], ['brasero', 8, 0], ['tonneau', 7, 0]], conte: [['foyer_nuit', 2, 1], ['tonneau', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['tonneau', 1, 0]] },
     marche: ['Petit-Jean, marchand humain', 'v_mirliton', 'Je vends des choses MINUSCULES aux géants. Ils trouvent ça mignon. Toi, tu trouveras ça à ta taille.'],
     musique: [['Gunnar, à la corne', 'v_navarin', 'Trois notes, pas plus. À la quatrième, la neige tombe des toits.'], ['Ylva la Jeune, à la harpe', 'v_trait', 'Une corde de harpe, ici, c\'est un câble d\'ancre. J\'ai des bras, maintenant.'], ['Knut, qui tape des pieds', 'v_elb_gamin', 'Boum. Boum. Je suis PETIT, et regarde, tout le monde saute quand même !']],

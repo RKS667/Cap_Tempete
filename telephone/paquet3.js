@@ -4211,7 +4211,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_table', texte: 'Fais réchauffer l\'assiette de Jumelle à La Broche d\'Or, sur la place.', dit: ['L\'assiette de Jumelle ! En six ans, j\'ai changé la viande deux cents fois. Ne lui dis rien.', 'Tiens, c\'est brûlant. Et j\'ai mis des frites.'] }, { qui: 'jumelle', texte: 'Rapporte l\'assiette à Jumelle, sur le port.', dit: ['... Il y a des frites. Il n\'y en avait pas, il y a six ans. Fagotin me prend pour une idiote.', 'C\'est gentil de sa part. Et de la tienne. Tu sais quoi ? Ce soir, c\'est moi qui la mange.'] }],
       },
       duel: { nom: 'Consigne, docker', id: 'v_consigne', ou: [44, 44], sens: -1, troupe: T3, noms: ['Consigne', 'Son cousin', 'Son autre cousin'], dit: ['Trois dockers, et personne pour nous tenir tête depuis lundi. Tu as des bras ?', 'Rien de méchant. Le perdant range le quai.'], merci: 'Ça, c\'est un équipage ! Tiens, la cagnotte. On la gagnait nous-mêmes depuis trois ans.', encore: 'Le quai est propre. Trop propre. On remet ça ?', battu: 'Ouh, mes côtes... Repasse à ton prochain voyage. D\'ici là, je range.', bilan: 'Le quai n\'a jamais été aussi bien rangé.' },
-      artiste: { nom: 'Placard, crieur public', id: 'v_silex', ou: [29, 21], sens: -1, dit: ['Oyez ! Nouveau pirate, nouvelle prime, même photo ratée !', 'Le journal dit tout. Moi, je le dis plus fort.'] },
+      artiste: { nom: 'Placard, crieur public', id: 'v_caboche', ou: [29, 21], sens: -1, dit: ['Oyez ! Nouveau pirate, nouvelle prime, même photo ratée !', 'Le journal dit tout. Moi, je le dis plus fort.'] },
       coffres: [[64, 5], [7, 48]], ronde: { par: ['lou', 'zoe', 'milo'], coins: [[33, 21], [39, 21], [39, 26], [33, 26]] }, nuees: { sorte: 'pigeon', lieux: [[36, 13], [28, 29], [51, 26], [14, 11]] },
     },
     sablier: {
@@ -4244,7 +4244,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Le Masque Bleu, duelliste', id: 'v_masque_bleu', ou: [28, 37], sens: 1, troupe: ['hache', 'arbalete', 'pirate_recrue'], noms: ['Le Masque Bleu', 'Son témoin', 'Son autre témoin'], dit: ['En garde ! Au carnaval, on se bat masqué, poliment, et jusqu\'au goûter.', 'Mes témoins se battent aussi. Ils s\'ennuyaient.'], merci: 'Quelle allure ! Ne dis à personne qui je suis. ... Tu ne sais pas qui je suis ? Parfait. Tiens.', encore: 'Le carnaval est fini ? Quelle importance ! En garde !', battu: 'Touché ! Mon masque n\'a rien. C\'est l\'essentiel.', bilan: 'Personne ne sait qui a perdu. Tout le monde a vu comment.' },
       artiste: { nom: 'Barcarolle, chanteuse', id: 'v_vesperale', ou: [31, 28], sens: 1, dit: ['Je chante pour les canaux. Ils répondent, si on attend assez.', '... Non. Plus longtemps que ça.'] },
-      coffres: [[6, 11], [2, 48]], ronde: { par: ['tetard', 'saumure', 'escarbille'], coins: [[33, 26], [39, 26], [39, 29], [33, 29]] }, nuees: { sorte: 'mouette', lieux: [[12, 47], [60, 47], [14, 10], [57, 10]] },
+      coffres: [[6, 11], [2, 48]], ronde: { par: ['piment', 'zoe', 'meche'], coins: [[33, 26], [39, 26], [39, 29], [33, 29]] }, nuees: { sorte: 'mouette', lieux: [[12, 47], [60, 47], [14, 10], [57, 10]] },
     },
     ambrelune: {
       zone: 'ville',
@@ -4291,7 +4291,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_parure', texte: 'Demande un bouquet « pour un gladiateur » à Passerose, à La Corolle d\'Or.', dit: ['Un gladiateur ? C\'est le quatrième bouquet de la matinée. Toujours pour le même.', 'Je mets des tournesols. Et un cactus, au milieu. S\'il est sincère, il ne se piquera pas.'] }, { qui: 'amoureuse', texte: 'Rapporte le bouquet à Midinette.', dit: ['Un cactus ? Le quatrième bouquet ? ... Je vois.', 'Je garde les tournesols. Le cactus, je le lui envoie. De haut.'] }],
       },
       duel: { nom: 'Brasero, ancien gladiateur', id: 'v_brique', ou: [45, 26], sens: -1, troupe: T3, noms: ['Brasero', 'Porteur de filet', 'Jeune gladiateur'], dit: ['Deux cents combats au Colisée ! Et le public n\'a retenu que ma chute dans l\'escalier.', 'Aide-moi à finir sur une belle image. Trois contre ton équipage, ici, devant tout le monde.'], merci: 'J\'ai perdu, et ils ont applaudi ! En trente ans, c\'est la première fois ! Tiens, garde ma part.', encore: 'Le public en redemande. Enfin, ma mère.', battu: 'Magnifique. Tu as vu comme je suis tombé ? Avec grâce.', bilan: 'Une belle chute, sans escalier.' },
-      artiste: { nom: 'Duende, chanteur de rue', id: 'v_armand', ou: [27, 17], sens: 1, dit: ['Ma chanson parle d\'un soldat de fer-blanc qui n\'a qu\'une jambe. Il protège une petite fille.', 'Je ne sais pas qui l\'a écrite. Mais tout le monde pleure au même couplet.'] },
+      artiste: { nom: 'Duende, chanteur de rue', id: 'v_barnabe', ou: [27, 17], sens: 1, dit: ['Ma chanson parle d\'un soldat de fer-blanc qui n\'a qu\'une jambe. Il protège une petite fille.', 'Je ne sais pas qui l\'a écrite. Mais tout le monde pleure au même couplet.'] },
       coffres: [[47, 1], [1, 23]], ronde: { par: ['rika', 'carotte', 'oignon'], coins: [[32, 40], [40, 40], [40, 43], [32, 43]] }, nuees: { sorte: 'colombe', lieux: [[36, 14], [13, 27], [60, 27], [27, 46]] },
     },
     fonderie: {
@@ -4307,7 +4307,7 @@ var VIREES = (function (PLUME) {
         relais: [{ qui: 'marchand_table', texte: 'Demande à Madeleine, à L\'Heure du Thé, ce qu\'on dit après « Halte ».', dit: ['La suite de « Halte » ? Pauvre petit. Personne ne lui a donné la deuxième feuille.', 'Dis-lui : « Halte, et bon appétit. » Ici, ça marche pour tout.'] }, { qui: 'pion', texte: 'Rapporte sa phrase au Pion à la menthe, à la porte de la ville.', dit: ['« Halte, et bon appétit. » ... Halte, et bon appétit ! Oh, c\'est beau. On sent que ça finit.', 'Tu peux passer. Tu pouvais déjà. Mais maintenant, tu passes BIEN.'] }],
       },
       duel: { nom: 'Pion au réglisse', id: 'v_cake_pion_noir', ou: [47, 32], sens: -1, troupe: ['hache:biscuit', 'pirate_recrue:biscuit', 'pirate_recrue:biscuit'], noms: ['Sergent au réglisse', 'Biscuit de gauche', 'Biscuit de droite'], dit: ['Exercice d\'alerte ! Les soldats de biscuit doivent rester croustillants !', 'Il nous faut un ennemi. Tu as l\'air libre.'], merci: 'Exercice réussi ! Nous sommes en miettes, mais en miettes disciplinées. Voici l\'indemnité d\'ennemi.', encore: 'Exercice numéro deux ! Ou trois. On s\'émiette, on oublie.', battu: 'Repos. Quelqu\'un aurait-il vu mon bras ? Il est au réglisse.', bilan: 'L\'armée est prête. Il faut juste balayer.' },
-      artiste: { nom: 'Guimauve, jongleuse', id: 'v_ombrelle', ou: [28, 24], sens: 1, dit: ['Je jongle avec six œufs en chocolat. Au début, il y en avait douze.', 'Je ne les fais pas tomber. Je m\'entraîne juste à l\'heure du goûter.'] },
+      artiste: { nom: 'Guimauve, jongleuse', id: 'v_pavois', ou: [28, 24], sens: 1, dit: ['Je jongle avec six œufs en chocolat. Au début, il y en avait douze.', 'Je ne les fais pas tomber. Je m\'entraîne juste à l\'heure du goûter.'] },
       coffres: [[2, 12], [69, 47]], ronde: { par: ['cake_petitbeurre', 'tinte'], coins: [[32, 35], [40, 35], [40, 39], [32, 39]] }, nuees: { sorte: 'macaron', lieux: [[21, 32], [51, 32], [24, 10], [56, 45]] },
     },
     quilles: {
@@ -4340,7 +4340,7 @@ var VIREES = (function (PLUME) {
       },
       duel: { nom: 'Hallvard, guerrier au repos', id: 'v_elb_garde', ou: [41, 28], sens: -1, troupe: ['hache', 'hache', 'arbalete'], noms: ['Hallvard', 'Son frère', 'Sa sœur'], dit: ['Chez nous, on se bat pour dire bonjour. Et toi, tu n\'as pas dit bonjour.', 'On fera attention où on marche. C\'est ma sœur qui le promet. Moi, je ne promets rien.'], merci: 'BONJOUR À TOI AUSSI ! Quelle poigne, dans un si petit format ! Prends ça, c\'est l\'usage.', encore: 'On ne s\'est pas encore dit bonjour, aujourd\'hui !', battu: 'Bonjour. Bonsoir. Bonne nuit.', bilan: 'À Elbaf, un bonjour laisse des bleus.' },
       artiste: { nom: 'Solveig, cuisinière', id: 'v_elb_cuisiniere', ou: [41, 21], sens: -1, dit: ['Ce soir, ragoût ! La marmite est grande comme une maison. C\'était une maison.', 'Goûte ! ... Ne te penche pas trop. Le dernier nage encore.'] },
-      coffres: [[2, 16], [68, 46]], ronde: { par: ['elb_gamin', 'elb_gamine', 'elb_frileux'], coins: [[30, 27], [39, 27], [39, 31], [30, 31]] }, nuees: { sorte: 'corbeau', lieux: [[12, 15], [62, 31], [20, 27], [42, 38]] },
+      coffres: [[2, 16], [68, 46]], ronde: { par: ['elb_gamin', 'elb_gamine', 'elb_frileux'], coins: [[30, 27], [37, 27], [37, 31], [30, 31]] }, nuees: { sorte: 'corbeau', lieux: [[12, 15], [62, 31], [20, 27], [42, 38]] },
     },
   };
 
@@ -4976,7 +4976,7 @@ var VIE_SERRE = {
     { id: 'v_zambai', nom: 'Zambai, de la Franky Family', ou: [52, 40, -1], duel: ['hache', 'hache'], dit: 'Le grand frère dit qu\'un homme se reconnaît à sa pose. J\'ai appris la pose. Il me reste à apprendre à gagner.', apres: 'J\'ai perdu, mais t\'as vu la pose ? T\'as vu, hein ?' },
   ],
   place: {
-    ou: [31, 10],
+    ou: [43, 14],
     decors: { marche: [['etal', 1, 0], ['caisses', 2, 0], ['tonneau', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1]], lutte: [['tonneau', 1, 0], ['tonneau', 7, 0]], conte: [['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['tabouret', 6, 1], ['tabouret', 7, 0]] },
     marche: ['Cale, marchand flottant', 'v_vannier', 'Ma boutique est un bateau. Mon bateau est une boutique. Dépêche-toi, elle dérive.'],
     musique: [['Gondole, chanteuse', 'v_trait', 'Chaque canal a sa note. Le grand chante faux. On l\'aime quand même.'], ['Écho, accordéoniste', 'v_brouillon', 'La pluie fait le rythme. Ici, il y a toujours du rythme.'], ['Sifflotin, qui suit', 'v_carotte', 'Moi, je siffle. C\'est gratuit, et on peut le faire en courant.']],
@@ -5001,7 +5001,7 @@ var VIE_SERRE = {
   affaire: {
     nom: 'Les plans du navire',
     pas: [
-      { gens: ['Maîtresse Étrave, constructrice', 'v_voltine', 39, 24, -1], texte: 'Écoute Maîtresse Étrave, au marché du centre.', dit: ['On m\'a volé les plans de ma vie ! Un navire qui glisse sous la pluie. Dix ans de dessins, un trou dans la vitre, et plus rien.', 'Sud passe devant chez moi chaque matin. Les factrices voient tout. Demande-lui.'], apres: 'La coque est commencée. Viens la voir l\'an prochain. Ou écoute : elle chante déjà.' },
+      { gens: ['Maîtresse Étrave, constructrice', 'v_douelle', 39, 24, -1], texte: 'Écoute Maîtresse Étrave, au marché du centre.', dit: ['On m\'a volé les plans de ma vie ! Un navire qui glisse sous la pluie. Dix ans de dessins, un trou dans la vitre, et plus rien.', 'Sud passe devant chez moi chaque matin. Les factrices voient tout. Demande-lui.'], apres: 'La coque est commencée. Viens la voir l\'an prochain. Ou écoute : elle chante déjà.' },
       { qui: 'facteur', texte: 'Demande à Sud, la factrice, ce qu\'elle a vu.', dit: ['Un type avec un rouleau sous le bras, oui ! Il portait un masque, mais pas le bon : le carnaval, c\'est le mois prochain.', 'Un masque tout neuf. C\'est Grimace qui les fait. Elle se souvient de toutes les têtes.'] },
       { qui: 'foyer_masques', texte: 'Demande à Grimace, la faiseuse de masques, à qui elle l\'a vendu.', dit: ['Le nez long, vernis bleu ? Un client sans goût. Il a payé en jetons de chantier, et il a laissé ce reçu.', '« Dock abandonné, caisse numéro sept. » Et il a demandé si ça flottait, un masque. Si ça FLOTTAIT !'] },
       { chose: ['tas_planches', 62, 45, 'Soulever les planches', 'La caisse numéro sept', { l: 2 }], texte: 'Cherche la caisse numéro sept, en bas, sur le grand quai, à droite.', dit: ['Sous les planches, des plans. Dix, vingt, cinquante plans volés. Et des copies, très mal faites.', 'Sur la dernière : « Vendre à l\'acheteur ce soir, près du canal. Ne pas dire qu\'il manque le mât. »'] },
@@ -5050,7 +5050,7 @@ var VIE_AMBRELUNE = {
     { id: 'v_shachi', toujours: true, nom: 'Shachi, des Pirates du Heart', ou: [62, 22, -1], duel: false, dit: 'Le capitaine a dit : « On reste discrets. » Alors on a mis les combinaisons blanches. Avec notre nom dans le dos.', apres: 'Si Bepo s\'excuse, c\'est pas grave. Il s\'excuse tout le temps.' },
   ],
   place: {
-    ou: [32, 11],
+    ou: [59, 12],
     decors: { marche: [['etal', 1, 0], ['bulle_sol', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['bulle_sol', 7, 0]], lutte: [['bulle_sol', 0, 0], ['bulle_sol', 8, 0]], conte: [['banc', 1, 1, 2, 1], ['bulle_sol', 8, 1]], soupe: [['tako_ustensile', 3, 0], ['table', 6, 1, 2, 1]] },
     marche: ['Bulle, camelote flottante', 'v_bouture', 'Tout flotte, tout se vend, et tout éclate un jour. Regarde vite. La marchandise monte.'],
     musique: [['Bémol de Savon, flûtiste', 'v_brouillon', 'Je souffle dans les bulles, pas dans la flûte. Ça fait le même bruit, en plus rond.'], ['Résine, chanteuse', 'v_vendange', 'Une amie chante sous la mer. Je lui réponds d\'ici. Elle n\'entend pas. Je crois.'], ['Un danseur de manège', 'v_disco', 'Sous les lumières, tout le monde sait danser. Fais-moi confiance, et ferme les yeux.']],
@@ -5125,7 +5125,7 @@ var VIE_MARCHE = {
     { id: 'chinjao', toujours: true, nom: 'Chinjao, qui cherche un mur', ou: [4, 24, 1], dit: 'Ma tête fend la glace ! Ma tête fend les continents ! Ma tête s\'ennuie. La tienne est-elle solide ?', apres: 'Hi ho ho ! Solide ! Très solide ! J\'ai une bosse, et elle est magnifique !' },
   ],
   place: {
-    ou: [19, 26],
+    ou: [24, 23],
     decors: { marche: [['pot_dress', 0, 0], ['etal', 1, 0], ['carriole_fleurs', 6, 0, 2, 1]], musique: [['tambour', 1, 1], ['pot_dress', 8, 0]], lutte: [['pot_dress', 0, 0], ['pot_dress', 8, 0], ['tonneau', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['pot_dress', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['oranger', 1, 0]] },
     marche: ['Cigale, camelot de passage', 'v_timbale', 'De la dentelle, des clous, des secrets ! Demain, je chante ailleurs. Aujourd\'hui, tu achètes.'],
     musique: [['Guitarra, aux six cordes', 'v_dress_joueur', 'Quand on a tout oublié, il restait cette chanson. Personne ne savait pourquoi on pleurait.'], ['Taconeo, aux talons', 'v_meridienne', 'Le sol, c\'est mon tambour. Les voisins du dessous ne dansent pas. Dommage.'], ['Un gladiateur à la retraite', 'v_casimir', 'Je tape dans mes mains. Après trente ans à taper sur des gens, ça repose.']],
@@ -5172,7 +5172,7 @@ if (typeof module !== 'undefined') module.exports = VIE_MARCHE;
 // L'Ile des Hommes-Poissons, la ville qui roule : la forme de chaque partie est dans js/iles/vie.js. Globale VIE_MIROIRS.
 var VIE_MIROIRS = {
   zone: 'ville',
-  tableau: [38, 22],
+  tableau: [29, 23],
   caches: [[25, 3, 1, 'Vu derrière la tour-conque, à gauche.'], [59, 3, -1, 'Vu derrière la tour-conque, à droite.'], [2, 8, 1, 'Vu derrière la fabrique de bonbons.'], [64, 18, -1, 'Vu tout à droite, à mi-pente.'], [9, 21, 1, 'Vu sous l\'école, à gauche.'], [16, 33, 1, 'Vu entre les coraux, en bas à gauche.'], [57, 35, -1, 'Vu entre les coraux, en bas à droite.'], [48, 48, -1, 'Vu près de la grande arche, tout en bas.']],
   primes: [
     ['Ouïe-Dire', 'v_murmure', 'Vend des secrets. Les invente. Les vend deux fois.', 'On dit que tu vas me laisser partir. C\'est un secret. Ça fait dix berrys.'],
@@ -5199,7 +5199,7 @@ var VIE_MIROIRS = {
     { id: 'v_camie', nom: 'Camie, en livraison', ou: [28, 26, 1], duel: false, dit: 'J\'apporte des coquillages au Café ! Ils étaient douze. J\'en ai perdu onze. Mais celui-là est très beau !', apres: 'Oh non ! Je l\'ai posé où ? Il était dans ma main ! Il est dans ma main. Ouf.' },
   ],
   place: {
-    ou: [32, 13],
+    ou: [44, 13],
     decors: { marche: [['etal', 1, 0], ['coquillage', 6, 0], ['caisses', 7, 0]], musique: [['conque_chant', 1, 1], ['anemone', 7, 0]], lutte: [['corail', 0, 0], ['corail', 8, 0]], conte: [['coquillage', 2, 1], ['corail', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['jarre', 1, 0]] },
     marche: ['Nautile, colporteur des courants', 'v_mirliton', 'Je suis le courant, et mes prix aussi. Aujourd\'hui, il passe par ici. Profite.'],
     musique: [['Ondée, chanteuse de la surface', 'v_vesperale', 'Cette chanson parle d\'une reine d\'ici. Je la chante là-haut, à la surface. Les gens se taisent, et ils écoutent.'], ['Poitrail, tambour venu de Zou', 'v_zou_gorille', 'Je tape sur ma propre poitrine. Elle sonne bien. Ma mère s\'inquiète.'], ['Trèfle, petit chanteur de Zou', 'v_zou_petit', 'Je chante une octave en dessous. C\'est normal, j\'ai attrapé froid.']],
@@ -5273,7 +5273,7 @@ var VIE_FONDERIE = {
     { id: 'brulee', nom: 'Brûlée', ou: [9, 29, 1], dit: 'Uiuiui ! Miroir, petit miroir, qui va finir dans ma marmite ? Il dit que c\'est toi. Il dit ça de tout le monde. Mais là, il insiste.', apres: 'Uiii... Ne dis pas à mon frère que j\'ai perdu. Il viendrait. Et là, tu regretterais.' },
   ],
   place: {
-    ou: [32, 28],
+    ou: [37, 30],
     decors: { marche: [['gouter_cake', 0, 0, 4, 2], ['sucre_orge', 6, 0], ['bol_bonbons', 7, 0]], musique: [['tambour', 1, 1], ['sucette', 7, 0]], lutte: [['sucette', 0, 0], ['sucette', 8, 0]], conte: [['bol_bonbons', 2, 1], ['sucre_orge', 7, 0]], soupe: [['marmite_g5', 3, 0], ['table', 6, 1, 2, 1], ['bol_cake', 1, 0]] },
     marche: ['Cassonade, qui passe la frontière', 'v_mirliton', 'Produits d\'ailleurs ! Salés ! Ne crie pas, on n\'a pas le droit. Choisis vite, avant que ça fonde.'],
     musique: [['Une contrebasse vivante', 'v_navarin', 'C\'est elle qui joue. Moi, je la tiens. Si je lâche, elle part en tournée.'], ['Cannelle, à la flûte en sucre', 'v_vendange', 'Il faut finir le morceau avant d\'avoir mangé la flûte. J\'y arrive une fois sur deux.'], ['Un pion en permission', 'pirate_recrue_biscuit', 'En rang, on marche au pas. En permission, on danse au pas. C\'est tout de suite plus joli.']],
@@ -5349,7 +5349,7 @@ var VIE_QUILLES = {
   ],
   place: {
     ou: [39, 20],
-    decors: { marche: [['sac_riz', 0, 0], ['etal', 1, 0], ['sac_riz', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['lanterne_rue', 8, 0]], lutte: [['lanterne_rue', 0, 0], ['lanterne_rue', 9, 0], ['sac_riz', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['lanterne_rue', 1, 0]] },
+    decors: { marche: [['sac_riz', 0, 0], ['etal', 1, 0], ['sac_riz', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['lanterne_rue', 5, 0]], lutte: [['lanterne_rue', 0, 0], ['lanterne_rue', 8, 0], ['sac_riz', 7, 0]], conte: [['banc', 1, 1, 2, 1], ['lanterne_rue', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['lanterne_rue', 1, 0]] },
     marche: ['Nagare, colporteur', 'v_mirliton', 'Le pays était fermé. Il s\'ouvre à peine. Regarde bien : ces choses-là n\'étaient jamais entrées ici.'],
     musique: [['Hibiki, au shamisen', 'v_ardoise', 'Cette chanson était interdite. Elle parlait d\'un homme qui dansait. On la jouait sans les mots.'], ['Don, au tambour', 'v_taillade', 'Vingt coups, un par année. Le vingt et unième, je le tape plus fort.'], ['Mai, qui danse', 'v_estoc', 'On lâche l\'éventail au bon moment, et le vent fait le reste. C\'est pareil dans la vie.']],
     lutte: ['Yama, lutteur de sumo', 'v_detenu_gros', 'Un seul pas hors du cercle, et c\'est perdu ! Ici, on perd très poliment. On s\'incline, puis on vole.', 'Je m\'incline. Doucement. J\'ai le dos qui craque.', ['hache']],
@@ -5422,7 +5422,7 @@ var VIE_COL = {
     { id: 'gab_snake', toujours: true, nom: 'Gab, de passage au port', ou: [48, 41, -1], dit: 'Le patron est retourné boire avec les géants. Trois jours qu\'il dit « un dernier ». Il me reste mes dents pour m\'occuper.', apres: 'Aïe. Mes dents. Ne le dis pas au patron, il rirait. Il rit déjà.' },
   ],
   place: {
-    ou: [37, 31],
+    ou: [41, 31],
     decors: { marche: [['etal', 1, 0], ['tonneau', 6, 0], ['caisses', 7, 0]], musique: [['tambour', 1, 1], ['brasero', 7, 0]], lutte: [['brasero', 0, 0], ['brasero', 8, 0], ['tonneau', 7, 0]], conte: [['foyer_nuit', 2, 1], ['tonneau', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['tonneau', 1, 0]] },
     marche: ['Petit-Jean, marchand humain', 'v_mirliton', 'Je vends des choses MINUSCULES aux géants. Ils trouvent ça mignon. Toi, tu trouveras ça à ta taille.'],
     musique: [['Gunnar, à la corne', 'v_navarin', 'Trois notes, pas plus. À la quatrième, la neige tombe des toits.'], ['Ylva la Jeune, à la harpe', 'v_trait', 'Une corde de harpe, ici, c\'est un câble d\'ancre. J\'ai des bras, maintenant.'], ['Knut, qui tape des pieds', 'v_elb_gamin', 'Boum. Boum. Je suis PETIT, et regarde, tout le monde saute quand même !']],
@@ -5477,16 +5477,16 @@ var VIE = (function (PLUME, ROULEMENT) {
   const dehors = (lot, i) => `sorti:${lot}/${i}`, duTour = (f) => 'tour:' + f, non = (f) => '!' + f;
 
   /** Les sept recherches. Chacun a deux cachettes, sur les huit de la ville : le tour dit laquelle. tableau : [x, y] ; caches : [[x, y, sens, indice]] ; primes : [[nom, image, ce qu'il a fait, ce qu'il dit]] ; bande : avec qui il se bat. */
+  const cacheDe = (caches, i, k) => caches[(i + k * 3) % caches.length];
   function rechercher({ tableau: [x, y], caches, primes, bande, complices = ['Un complice', 'Un guetteur'] }, zone) {
-    const pris = (i) => duTour(`prime_${i}_pris`), cle = (i, k) => `prime_${i}_${k}`, cache = (i, k) => caches[(i + k * 3) % caches.length], tous = primes.map((_, i) => [non(dehors('prime', i)), pris(i)]), LUES = duTour('primes_lues'), PAYEES = duTour('primes_payees');
-    const avis = primes.flatMap(([nom, , quoi], i) => serie(2, (k) => ({ qui: cle(i, k), nom: `Recherché : ${nom}`, texte: `${quoi} ${cache(i, k)[3]}`, si: [dehors('prime', i), dehors('cache', k), non(pris(i))] })));
-    const lire = { titre: 'Le tableau des primes', dit: [{ recit: 'Des avis de recherche, cloués de travers. L\'encre est encore fraîche.' }, ...avis], puis: [{ fait: LUES }] };
+    const pris = (i) => duTour(`prime_${i}_pris`), cle = (i, k) => `prime_${i}_${k}`, cache = (i, k) => cacheDe(caches, i, k), tous = primes.map((_, i) => [non(dehors('prime', i)), pris(i)]), LUES = duTour('primes_lues'), PAYEES = duTour('primes_payees');
+    const lire = { titre: 'Le tableau des primes', dit: [], puis: [{ fait: LUES }, { avis: true }] }; // rien a dire : les trois avis s'ouvrent tout de suite (js/avis_primes.js)
     return {
       choses: [{ cle: 'tableau_primes', genre: 'chose', modele: 'mur_avis', x, y, l: 2, p: 1, invite: 'Lire le tableau des primes' }],
       gens: deuxfois(primes, ([nom, id], i, k) => { const [cx, cy, sens] = cache(i, k); return [cle(i, k), { nom, id, zone, ou: [cx, cy], sens, plus: { troupe: bande, noms: [nom, ...complices], gagne: [pris(i)], defi: true, prime: PRIME, si: [dehors('prime', i), dehors('cache', k), non(pris(i))] } }]; }),
       scenes: { ...deuxfois(primes, ([, , , dit], i, k) => [cle(i, k), [{ dit: [dit], choix: [oui('L\'arrêter', { puis: [{ combat: cle(i, k) }] })] }]]),
         tableau_primes: [{ si: [...tous, non(PAYEES)], signe: '!', titre: lire.titre, dit: [{ recit: 'Les trois sont sous les verrous. Un soldat t\'attend avec une bourse, et l\'air de n\'avoir rien vu.' }], puis: [{ fait: PAYEES }, { solde: PAIE.tableau }] }, { si: [PAYEES], titre: lire.titre, dit: [{ recit: 'Il ne reste que des clous. D\'autres têtes viendront : il y en a toujours.' }] }, { si: [non(LUES)], signe: '!', ...lire }, lire] },
-      quetes: [{ cle: 'primes', nom: 'Le tableau des primes', ville: true, muette: true, si: [LUES], etapes: [{ fin: tous, compte: primes.map((_, i) => pris(i)), texte: 'Retrouve les recherchés : {n} sur 3. Leurs cachettes sont sur le tableau.', ou: 'tableau_primes' }, { fin: [PAYEES], texte: 'Les trois sont pris. Va toucher le reste au tableau des primes.', ou: 'tableau_primes' }], bilan: 'Trois primes touchées. D\'autres têtes viendront.' }],
+      quetes: [{ cle: 'primes', nom: 'Le tableau des primes', ville: true, muette: true, si: [LUES], etapes: [{ fin: tous, compte: primes.map((_, i) => pris(i)), texte: 'Retrouve les recherchés : {n} sur 3. Les indices sont au dos des avis.', ou: 'tableau_primes' }, { fin: [PAYEES], texte: 'Les trois sont pris. Va toucher le reste au tableau des primes.', ou: 'tableau_primes' }], bilan: 'Trois primes touchées. D\'autres têtes viendront.' }],
     };
   }
 
@@ -5584,6 +5584,12 @@ var VIE = (function (PLUME, ROULEMENT) {
   /** Les secrets trouves dans cette ville : { trouves, total }. faits : ceux de la partie, sur l'ile. */
   function secrets(id, faits) { const l = cacher(id, lire(id).secrets, lire(id).zone).faits; return { trouves: l.filter((f) => faits.includes(f)).length, total: l.length }; }
 
+  /** Les trois recherches du moment, tels que le tableau les montre : { cle, nom, id, quoi, indice, pris }. cle : celui qu'il faut trouver en ville. */
+  function avis(p) {
+    const { ile } = p.escale, v = lire(ile), [k] = ROULEMENT.sortis(p, ile, 'cache'), faits = ROULEMENT.faits(p, ile);
+    return ROULEMENT.sortis(p, ile, 'prime').map((i) => { const [nom, id, quoi] = v.primes[i]; return { cle: `prime_${i}_${k}`, nom, id, quoi, indice: cacheDe(v.caches, i, k)[3], pris: faits.includes(`prime_${i}_pris`) }; });
+  }
+
   const AMBIANCES = { marche: 'Marchand de passage', musique: 'Concert', lutte: 'Lutteur', conte: 'Conteur', soupe: 'Soupe chaude' };
   /** Ce qui s'y passe en ce moment, pour la carte de la ville : { lieux: [{ nom, x, y }], change, secrets }. change : « 2 h 10 » avant que la ville change, ou vide si elle a change depuis qu'on y est entre. secrets : null tant qu'aucun n'est trouve, pour ne pas en vendre la meche. null hors de la grande ville. */
   function enCe(p, ms = Date.now()) {
@@ -5592,7 +5598,7 @@ var VIE = (function (PLUME, ROULEMENT) {
     return { lieux: [{ nom: 'Tableau des primes', x: v.tableau[0] + 0.5, y: v.tableau[1] + 0.5 }, ...(ouverte ? [{ nom: AMBIANCES[genre], x: v.place.ou[0] + 4, y: v.place.ou[1] + 1 }] : [])], change: ROULEMENT.tour(ile, ms) === ROULEMENT.tourDe(p, ile, ms) ? ROULEMENT.dire(ROULEMENT.reste(ile, ms)) : '', secrets: s.trouves ? s : null };
   }
 
-  return { PLACES, lire, monter, secrets, enCe };
+  return { PLACES, PRIME, lire, monter, avis, secrets, enCe };
 })(typeof PLUME !== 'undefined' ? PLUME : require('./plume.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('../roulement.js'));
 if (typeof module !== 'undefined') module.exports = VIE;
 

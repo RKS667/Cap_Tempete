@@ -28,7 +28,7 @@ var VIE_FONDERIE = {
     { id: 'brulee', nom: 'Brûlée', ou: [9, 29, 1], dit: 'Uiuiui ! Miroir, petit miroir, qui va finir dans ma marmite ? Il dit que c\'est toi. Il dit ça de tout le monde. Mais là, il insiste.', apres: 'Uiii... Ne dis pas à mon frère que j\'ai perdu. Il viendrait. Et là, tu regretterais.' },
   ],
   place: {
-    ou: [32, 28],
+    ou: [37, 30],
     decors: { marche: [['gouter_cake', 0, 0, 4, 2], ['sucre_orge', 6, 0], ['bol_bonbons', 7, 0]], musique: [['tambour', 1, 1], ['sucette', 7, 0]], lutte: [['sucette', 0, 0], ['sucette', 8, 0]], conte: [['bol_bonbons', 2, 1], ['sucre_orge', 7, 0]], soupe: [['marmite_g5', 3, 0], ['table', 6, 1, 2, 1], ['bol_cake', 1, 0]] },
     marche: ['Cassonade, qui passe la frontière', 'v_mirliton', 'Produits d\'ailleurs ! Salés ! Ne crie pas, on n\'a pas le droit. Choisis vite, avant que ça fonde.'],
     musique: [['Une contrebasse vivante', 'v_navarin', 'C\'est elle qui joue. Moi, je la tiens. Si je lâche, elle part en tournée.'], ['Cannelle, à la flûte en sucre', 'v_vendange', 'Il faut finir le morceau avant d\'avoir mangé la flûte. J\'y arrive une fois sur deux.'], ['Un pion en permission', 'pirate_recrue_biscuit', 'En rang, on marche au pas. En permission, on danse au pas. C\'est tout de suite plus joli.']],

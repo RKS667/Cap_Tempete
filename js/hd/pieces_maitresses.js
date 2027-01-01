@@ -77,7 +77,7 @@ var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
 
   // --- les passants ---------------------------------------------------------------------------------------------------------------------
   /** Deux ou trois habitants arretes a bavarder. style : leur troupe, dans js/hd/foules3d.js. Deux cases. */
-  const badauds = ({ style = 'port', teinte = 0 } = {}) => groupe(FOULES3D.rangs(style, [[0, 0.06, teinte % 3 === 1 ? 2.1 : 1.5]], { graine: 40 + teinte, ecart: 0.7 }));
+  const badauds = ({ style = 'port', teinte = 0 } = {}) => groupe(FOULES3D.badauds(style, teinte)); // teinte : le numero du groupe, qui dit qui le compose
 
   // --- Impel Down ------------------------------------------------------------------------------------------------------------------
   /** Le grand brasier de l'Enfer brulant : une vasque de fer sur trois griffes, des chaines, le feu. Trois cases sur trois. */

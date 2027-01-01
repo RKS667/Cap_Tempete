@@ -1,7 +1,7 @@
 // L'Ile des Hommes-Poissons, la ville qui roule : la forme de chaque partie est dans js/iles/vie.js. Globale VIE_MIROIRS.
 var VIE_MIROIRS = {
   zone: 'ville',
-  tableau: [38, 22],
+  tableau: [29, 23],
   caches: [[25, 3, 1, 'Vu derrière la tour-conque, à gauche.'], [59, 3, -1, 'Vu derrière la tour-conque, à droite.'], [2, 8, 1, 'Vu derrière la fabrique de bonbons.'], [64, 18, -1, 'Vu tout à droite, à mi-pente.'], [9, 21, 1, 'Vu sous l\'école, à gauche.'], [16, 33, 1, 'Vu entre les coraux, en bas à gauche.'], [57, 35, -1, 'Vu entre les coraux, en bas à droite.'], [48, 48, -1, 'Vu près de la grande arche, tout en bas.']],
   primes: [
     ['Ouïe-Dire', 'v_murmure', 'Vend des secrets. Les invente. Les vend deux fois.', 'On dit que tu vas me laisser partir. C\'est un secret. Ça fait dix berrys.'],
@@ -28,7 +28,7 @@ var VIE_MIROIRS = {
     { id: 'v_camie', nom: 'Camie, en livraison', ou: [28, 26, 1], duel: false, dit: 'J\'apporte des coquillages au Café ! Ils étaient douze. J\'en ai perdu onze. Mais celui-là est très beau !', apres: 'Oh non ! Je l\'ai posé où ? Il était dans ma main ! Il est dans ma main. Ouf.' },
   ],
   place: {
-    ou: [32, 13],
+    ou: [44, 13],
     decors: { marche: [['etal', 1, 0], ['coquillage', 6, 0], ['caisses', 7, 0]], musique: [['conque_chant', 1, 1], ['anemone', 7, 0]], lutte: [['corail', 0, 0], ['corail', 8, 0]], conte: [['coquillage', 2, 1], ['corail', 7, 0]], soupe: [['chaudron', 3, 0], ['table', 6, 1, 2, 1], ['jarre', 1, 0]] },
     marche: ['Nautile, colporteur des courants', 'v_mirliton', 'Je suis le courant, et mes prix aussi. Aujourd\'hui, il passe par ici. Profite.'],
     musique: [['Ondée, chanteuse de la surface', 'v_vesperale', 'Cette chanson parle d\'une reine d\'ici. Je la chante là-haut, à la surface. Les gens se taisent, et ils écoutent.'], ['Poitrail, tambour venu de Zou', 'v_zou_gorille', 'Je tape sur ma propre poitrine. Elle sonne bien. Ma mère s\'inquiète.'], ['Trèfle, petit chanteur de Zou', 'v_zou_petit', 'Je chante une octave en dessous. C\'est normal, j\'ai attrapé froid.']],

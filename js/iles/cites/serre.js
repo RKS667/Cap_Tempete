@@ -47,7 +47,7 @@ var CITE_SERRE = (function (CADASTRE, PLUME) {
         'arbre_bac 31 40 1 1 0|arbre_bac 40 40 1 1 2|parterre 6 40 4 1 1|parterre 62 40 4 1 2|parterre 25 40 4 1 0|parterre 43 40 4 1 1|arbre_bac 31 45 1 1 1|arbre_bac 40 45 1 1 0|parterre 17 45 5 1 2|parterre 50 45 5 1 0|guirlande 31 36 10 1 0|guirlande 30 28 12 1 2'),
       ...garnir(undefined, 'lampadaire 32 39|lampadaire 39 39|lampadaire 10 39|lampadaire 16 39|lampadaire 55 39|lampadaire 61 39|lampadaire 30 26|lampadaire 41 26|lampadaire 19 25|lampadaire 52 25|lampadaire 19 30|lampadaire 52 30|lampadaire 32 18|lampadaire 39 18|lampadaire 20 17|lampadaire 51 17|lampadaire 10 45|lampadaire 24 45|lampadaire 47 45|lampadaire 61 45',
         'caisses 6 14|cordages 11 14|caisses 64 14|tonneau 60 14 1 1 1|banc 27 9 1 2 0|banc 44 9 1 2 1|banc 28 14 1 2 0|banc 43 14 1 2 1|caisses 8 36|tonneau 9 36 1 1 1|cordages 25 36|caisses 53 36|tonneau 57 36 1 1 0|cordages 63 36|caisses 7 45|cordages 28 45|tonneau 44 45 1 1 1|caisses 64 45',
-        'badauds 27 27 2 1 0 eau|badauds 42 28 2 1 1 eau|badauds 9 27 2 1 2 eau|badauds 60 28 2 1 0 eau|badauds 26 38 2 1 1 eau|badauds 40 37 2 1 2 eau|badauds 17 16 2 1 0 eau|badauds 54 15 2 1 1 eau|badauds 20 47 2 1 2 eau|badauds 51 48 2 1 0 eau|badauds 37 13 2 1 1 eau')],
+        'badauds 27 27 2 1 6 eau|badauds 42 28 2 1 2 eau|badauds 9 27 2 1 7 eau|badauds 60 28 2 1 1 eau|badauds 26 38 2 1 9 eau|badauds 40 37 2 1 8 eau|badauds 17 16 2 1 3 eau|badauds 54 15 2 1 4 eau|badauds 20 47 2 1 10 eau|badauds 51 48 2 1 5 eau|badauds 37 13 2 1 0 eau')],
   };
 
   const MURS = { haut: '#a8bccc', clair: '#c8dae2', bas: ['#2c4860', '#44688a', '#6890ac', '#98bccc'] }, SOL = ['#5c4838', '#7c6450', '#a0846c', '#c8ac90'];
