@@ -70,7 +70,7 @@ var LEGER = (function () {
 
   // --- mise en place -----------------------------------------------------------------------------------
   const veutHd = () => { try { const o = JSON.parse(localStorage.getItem('localgameop.options.v1')); return !o || o.hd !== false; } catch (err) { console.info('Options :', err.message); return true; } };
-  /** Au lancement, le jeu fait venir toutes les images du rendu classique et toutes les photos de ses decors : une trentaine de Mo. En HD, elles ne servent pas ; en classique, chaque lieu demande deja les siennes. */
+  /** En HD, les images du rendu classique ne servent pas, et le plan des lieux se dessine en coulisses. */
   function allegerLancement() {
     const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD, { parScript, parFichier } = IMAGES, { debarquer } = ESCALE;
     RENDU.charger = (progres) => (hd ? Promise.resolve() : persos(progres)); const derriere = (travail) => { travail().catch((err) => console.warn('Préparation interrompue', err)); return Promise.resolve(); }; // l'ecran n'attend plus : tout se prepare derriere lui

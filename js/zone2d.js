@@ -136,13 +136,14 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
   }
 
   // --- vue -----------------------------------------------------------------------------------------
+  const ATTENTE = 8000; // en ms : au-dela, on entre quand meme, et le decor arrivera
   const borner = (v, bas, haut) => (bas > haut ? (bas + haut) / 2 : Math.max(bas, Math.min(haut, v)));
   /** vise : ce qu'on regarde, d'ordinaire le capitaine. */
   function cadrer(V, heros, vise, dt, calme) {
     const { l, h } = V.lue, q = calme ? vise : V.viser(vise.x, vise.y, dt), but = V.dedans ? { x: borner(q.x, 7.9, l - 8.9), y: borner(q.y, 4.4, h - 5.6) } : { x: borner(q.x, 8.4 - DEBORD, l - 9.4 + DEBORD), y: borner(q.y - V.R.sousPieds(heros.x, heros.y) * UN / CH, 2.5, h - 4.5) }, suivi = V.vue.pret && !calme ? 1 - Math.exp(-dt / SUITE_CAMERA) : 1; V.vue.x += (but.x - V.vue.x) * suivi; V.vue.y += (but.y - V.vue.y) * suivi; V.vue.pret = true;
   }
   function creer(ile, objets, graine) {
-    const V = preparer(ile, objets, graine), { c, toile } = V;
+    const V = preparer(ile, objets, graine), { c, toile } = V, limite = performance.now() + ATTENTE;
     function dessiner(t, dt, s) {
       const tt = s.calme ? 0 : t; V.penche = CAMERA.pencher(V.penche, s.penche || 0, dt, s.calme || !V.vue.pret); cadrer(V, s.heros, s.vise || s.heros, dt, s.calme); c.setTransform(FINESSE, 0, 0, FINESSE, 0, 0); if (V.penche) { c.translate(L / 2, H / 2); c.rotate(V.penche); c.translate(-L / 2, -H / 2); } c.imageSmoothingEnabled = false; const choses = ranger(V, s, tt);
       if (V.dedans) { peindrePiece(V); [...choses.keys()].sort((u, v) => u - v).forEach((y) => { c.imageSmoothingEnabled = true; choses.get(y).forEach(([, f]) => f()); }); }
@@ -152,7 +153,8 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     const ecranDe = (x, y, haut) => { const p = CAMERA.tourner(versX(V, x), versY(V, y, V.R.sousPieds(x, y)) + PIED, V.penche, L / 2, H / 2); return { x: p.x, y: p.y - haut * UN }; }; // au-dessus des pieds, et non de travers
     /** La case sous le pointeur : on descend du sol le plus haut au plus bas jusqu'a toucher le terrain. Juste aussi sur les escaliers et les plages. */
     function caseSous(qx, qy) { const { x: px, y: py } = CAMERA.tourner(qx, qy, -V.penche, L / 2, H / 2), x = Math.round((px - L / 2) / CL + V.vue.x), gx = (px - L / 2) / CL + V.vue.x; for (let h = V.etages[0]; h > FOND; h -= DESCENTE) { const y = (py + h * UN - H * HORIZON) / CH + V.vue.y; if (V.R.surface(gx, y) >= h - DESCENTE / 2) return { x, y: Math.round(y) }; } return null; }
-    return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, liberer: () => {} };
+    const prete = () => BATI2D.finie(V.amb) || performance.now() > limite; // le voile s'ouvre quand le decor est la : il ne vient qu'en entrant
+    return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, prete, liberer: () => {} };
   }
   return { creer };
 })(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D);

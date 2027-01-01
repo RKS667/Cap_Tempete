@@ -5,6 +5,7 @@ var AURA_OMBRE = (function (VILLES) {
 
   const L = 112, H = 132, N = 20, PAS = 74, RANGS = 3, TEINTE = '#5a3be8'; // TEINTE : celle de la couleur Ombre, voir exploits.js ; la taille d'une image, leur nombre, et le temps de chacune en ms
   const PIEDS = 118, TETE = 74, CX = 56, MONTE = 120; // ou sont ses pieds ; combien de pixels fait celui qui la porte ; son milieu ; de combien les flammes montent en une boucle
+  const CASE = 58, SOL = 27; // une case de combat, en pixels de la planche, autour de quelqu'un d'ordinaire ; le rayon du cercle a ses pieds : il n'en sort jamais (demande du joueur)
   /** De la plus sombre a la plus vive : le coeur des flammes, leur chair, leur bord, et leur fil. */
   const TONS = { coeur: [9, 5, 26, 212], chair: [36, 17, 98, 206], bord: [92, 58, 236, 232], fil: [196, 172, 255, 255] };
   const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TOUR = Math.PI * 2; // la trame : des points de plus en plus rares, comme les autres lueurs du jeu
@@ -34,7 +35,7 @@ var AURA_OMBRE = (function (VILLES) {
   }
   /** Deux rubans qui tournent autour de lui, l'un aux genoux, l'autre a la taille : son visage reste libre. devant : la moitie du tour qui passe devant. */
   function rubans(px, phase, devant) {
-    [[13, 35, 0, 1], [33, 31, 0.5, -1]].forEach(([haut, rayon, depart, sens]) => {
+    [[13, 25, 0, 1], [33, 24, 0.5, -1]].forEach(([haut, rayon, depart, sens]) => {
       for (let k = 64; k >= 0; k--) {
         const s = k / 64, a = TOUR * (phase + depart) * sens - s * 2.5 * sens; if ((Math.sin(a) > 0) !== devant) continue;
         const x = Math.round(CX + Math.cos(a) * rayon), y = Math.round(PIEDS - haut + Math.sin(a) * 7 - Math.sin(a * 2 + haut) * 3 - s * 5 * sens), e = Math.max(1, Math.round((devant ? 3.3 : 4.4) * (s < 0.16 ? s / 0.16 : (1 - s) / 0.84)));
@@ -45,23 +46,23 @@ var AURA_OMBRE = (function (VILLES) {
   /** Des braises d'ombre qui montent en se balancant, et s'eteignent. */
   function braises(px, phase, combien, g) {
     for (let k = 0; k < combien; k++) {
-      const age = reste(phase + hasard(k, 1, g), 1), cote = hasard(k, 2, g) * 2 - 1, x = Math.round(CX + cote * 38 + Math.sin(TOUR * (age + hasard(k, 3, g))) * 5), y = Math.round(PIEDS - 4 - age * (62 + 46 * hasard(k, 4, g))), e = age < 0.35 ? 3 : age < 0.72 ? 2 : 1;
+      const age = reste(phase + hasard(k, 1, g), 1), cote = hasard(k, 2, g) * 2 - 1, x = Math.round(CX + cote * 24 + Math.sin(TOUR * (age + hasard(k, 3, g))) * 5), y = Math.round(PIEDS - 4 - age * (62 + 46 * hasard(k, 4, g))), e = age < 0.35 ? 3 : age < 0.72 ? 2 : 1;
       for (let j = 0; j < e; j++) for (let i = 0; i < e; i++) poser(px, x + i, y + j, e === 3 && i === 1 && j === 1 ? TONS.coeur : age < 0.72 ? TONS.fil : TONS.bord);
     }
   }
   /** La flaque, vue de dessus : un bord qui ondule, des bras qui s'etirent, et une onde qui part du milieu. */
   function flaque(px, phase) {
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
-      const dx = x - CX + 0.5, dy = y - CX + 0.5, d = Math.hypot(dx, dy); if (d > 55) continue; const a = Math.atan2(dy, dx);
-      const bord = 37 + 5 * Math.sin(3 * a + TOUR * phase) + 4 * Math.sin(5 * a - TOUR * phase * 2) + 7 * Math.max(0, Math.sin(7 * a + 2 * Math.sin(TOUR * phase))) ** 3, force = (bord - d) / 37, onde = Math.abs(d - bord * phase) < 1.6 && phase > 0.25, ton = tonDe(force * 1.25, x, y);
+      const dx = x - CX + 0.5, dy = y - CX + 0.5, d = Math.hypot(dx, dy) * 48 / SOL; if (d > 48) continue; const a = Math.atan2(dy, dx);
+      const bord = 37 + 3 * Math.sin(3 * a + TOUR * phase) + 3 * Math.sin(5 * a - TOUR * phase * 2) + 5 * Math.max(0, Math.sin(7 * a + 2 * Math.sin(TOUR * phase))) ** 3, force = (bord - d) / 37, onde = Math.abs(d - bord * phase) < 2.2 && phase > 0.25, ton = tonDe(force * 1.25, x, y);
       if (ton) poser(px, x, y, onde && force > 0.16 ? TONS.bord : ton === TONS.coeur ? [9, 5, 26, 178] : ton);
     }
   }
-  const DOS = { haut: 112, g: 3, large: (h) => 20 + 17 * Math.sin(Math.PI * Math.min(1, 0.16 + h * 0.9)) }, JAMBES = { haut: 19, g: 11, large: () => 30, vide: 1.15 };
+  const DOS = { haut: 112, g: 3, large: (h) => 16 + 11 * Math.sin(Math.PI * Math.min(1, 0.16 + h * 0.9)) }, JAMBES = { haut: 19, g: 11, large: () => 20, vide: 1.15 };
   /** Les points d'une image : L x H, en rouge, vert, bleu, opacite. rang : 0 derriere lui, 1 devant, 2 la flaque. teinte : celle d'une aura de ville (auras_villes.js) ; sinon, Ombre. */
   function points(rang, n, teinte = TEINTE) {
     const px = new Uint8ClampedArray(L * H * 4), phase = reste(n, N) / N;
-    if (VILLES.a(teinte)) VILLES.peindre(px, teinte, rang, phase, { L, H, CX, PIEDS });
+    if (VILLES.a(teinte)) VILLES.peindre(px, teinte, rang, phase, { L, H, CX, PIEDS, SOL });
     else if (rang === 0) { flammes(px, phase, DOS); rubans(px, phase, false); } else if (rang === 1) { flammes(px, phase, JAMBES); rubans(px, phase, true); braises(px, phase, 13, 5); } else flaque(px, phase);
     return px;
   }
@@ -79,19 +80,20 @@ var AURA_OMBRE = (function (VILLES) {
   const animee = (teinte) => teinte === TEINTE || VILLES.a(teinte), de = (u) => (animee(u.halo) && !u.ombre ? u.halo : null);
   /** Entre quelles couleurs bat son contour, en 3D. */
   const battement = (teinte) => (VILLES.a(teinte) ? VILLES.LISTE[teinte].bat : ['#4a26d8', '#c4acff']);
-  const GEANT = 1.45;
   /** Combien de fois la planche s'agrandit pour quelqu'un de cette hauteur ; un : la hauteur d'un corps ordinaire. Autour d'un geant, elle grandit moins que lui : elle ne doit pas cacher ses voisins. */
-  const echelle = (haut, un) => haut / TETE * Math.min(1, (GEANT * un / haut) ** 0.5);
+  const echelle = (haut, un) => haut / TETE * Math.min(1, (un / haut) ** 0.5);
+  /** Le cercle au sol ne grandit pas avec lui : une case reste une case. */
+  const echelleSol = (haut, un) => echelle(Math.min(haut, un), un);
   /** Pour le rendu classique : la pose autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. La flaque se couche sur le sol. */
   function dessiner(c, { x, y, haut, un, rang, n, teinte = TEINTE, alpha = 1 }) {
-    const f = echelle(haut, un), la = planche(false, teinte); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
+    const f = (rang === 2 ? echelleSol : echelle)(haut, un), la = planche(false, teinte); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
     if (rang === 2) c.drawImage(la, n * L, 2 * H, L, L, x - CX * f, y - CX * f * 0.4, L * f, L * f * 0.4); else c.drawImage(la, n * L, rang * H, L, H, x - CX * f, y - PIEDS * f, L * f, H * f);
     c.restore();
   }
-  /** Pour les menus : une image dans son aura. Style : horizon.css. */
-  function autour(el, noeud, teinte = TEINTE) { const adresse = adresses[teinte] ||= `url(${planche(false, teinte).toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}` }, voile(2), voile(0), noeud, voile(1)); }
+  /** Pour les menus : une image dans son aura, calee sur ses pieds (--axe, pose par sa vignette : voir cadrer.js). Style : horizon.css. */
+  function autour(el, noeud, teinte = TEINTE) { const adresse = adresses[teinte] ||= `url(${planche(false, teinte).toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}; --axe: ${noeud.style.getPropertyValue('--axe') || '50%'}` }, voile(2), voile(0), noeud, voile(1)); }
   /** Le meme, seulement si la couleur mise est une aura animee. */
   const parer = (el, noeud, teinte) => (animee(teinte) ? autour(el, noeud, teinte) : noeud);
-  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, animee, de, battement, echelle, dessiner, autour, parer };
+  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, CASE, SOL, TEINTE, points, planche, image, animee, de, battement, echelle, echelleSol, dessiner, autour, parer };
 })(typeof AURAS_VILLES !== 'undefined' ? AURAS_VILLES : require('./auras_villes.js'));
 if (typeof module !== 'undefined') module.exports = AURA_OMBRE;

@@ -19,8 +19,8 @@ var BATI2D = (function (DECORS2D) {
   }
   /** Charge la planche d'une ambiance. Une image absente laisse la zone jouable, sans ses meubles. */
   function charger(ambiance) {
-    if (images[ambiance]) return images[ambiance].promesse; const im = new Image(), e = { im, prete: false };
-    e.promesse = new Promise((ok) => { im.onload = () => (aJour(ambiance, im) ? Promise.resolve() : relireTable()).then(() => { tables[ambiance] = table; e.prete = true; ok(true); }); im.onerror = () => { console.warn('Planche de décor introuvable : ' + ambiance); ok(false); }; }); images[ambiance] = e; im.src = `assets/decors/${ambiance}.png`; return e.promesse;
+    if (images[ambiance]) return images[ambiance].promesse; const im = new Image(), e = { im, prete: false, ratee: false };
+    e.promesse = new Promise((ok) => { im.onload = () => (aJour(ambiance, im) ? Promise.resolve() : relireTable()).then(() => { tables[ambiance] = table; e.prete = true; ok(true); }); im.onerror = () => { console.warn('Planche de décor introuvable : ' + ambiance); e.ratee = true; ok(false); }; }); images[ambiance] = e; im.src = `assets/decors/${ambiance}.png`; return e.promesse;
   }
   /** Dessine la photo `cle`, pied au point (x, y). Une photo vide : la chose n'est plus la. */
   function dessiner(c, cle, x, y) { const v = vue(cle); if (!v) return; const e = images[ambianceDe(cle)]; if (!e || !e.prete) return; const [sx, sy, l, h, ax, ay] = v.c; if (l) c.drawImage(e.im, sx, sy, l, h, x - ax, y - ay, l, h); }
@@ -41,6 +41,6 @@ var BATI2D = (function (DECORS2D) {
   /** Points lumineux d'une photo : [dx, dy, teinte, force] depuis son pied. */
   const lampes = (cle) => { const v = vue(cle); return (v && v.k) || []; };
 
-  return { CL, CH, UN, cleDe, vue, charger, dessiner, drapeau, etinceler, lampes, prete: (ambiance) => Boolean(images[ambiance] && images[ambiance].prete) };
+  return { CL, CH, UN, cleDe, vue, charger, dessiner, drapeau, etinceler, lampes, prete: (ambiance) => Boolean(images[ambiance] && images[ambiance].prete), finie: (ambiance) => Boolean(images[ambiance] && (images[ambiance].prete || images[ambiance].ratee)) };
 })(typeof DECORS2D !== 'undefined' ? DECORS2D : require('../assets/decors2d.js'));
 if (typeof module !== 'undefined') module.exports = BATI2D;

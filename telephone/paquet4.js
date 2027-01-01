@@ -7456,7 +7456,7 @@ var FOUDRES = (function () {
 if (typeof module !== 'undefined') module.exports = FOUDRES;
 
 ;
-// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui.
+// Les auras vendues dans les grandes villes (boutiques.js) : ce qui tourne autour de celui qui la porte. Neuf dessins faits ici, point par point ; chacun a ce qui vole, son sol, et parfois un petit signe a ses pieds (un tourbillon, des jets d'eau, de la barbe a papa). Jamais de grande forme derriere lui, et rien au sol qui sorte de sa case.
 // Memes mesures que l'aura d'Ombre (aura_ombre.js), qui les range en planches et les montre dans les deux rendus. Tout boucle : l'image 0 suit la derniere. Rien ici ne change un combat.
 var AURAS_VILLES = (function () {
   'use strict';
@@ -7495,56 +7495,54 @@ var AURAS_VILLES = (function () {
 
   // --- les signatures : (q, phase, devant) ------------------------------------------------------------------------------------
   const spirale = (d, t, phase, bras, pas) => ((t / TOUR * bras + d / pas - phase) % 1 + 1) % 1;
-  const TROMBE = [[4, 22, 0], [34, 31, 0.5], [84, 38, 0.2]];
-  /** Un tourbillon de sable, bas, plus large en haut. Devant lui, seulement a ses pieds. */
+  const TROMBE = [[34, 24, 0.5], [84, 25, 0.2]];
+  /** Un tourbillon de sable, bas. Devant lui, seulement a ses pieds. */
   function colonne(q, phase, devant) {
-    for (let h = 0; h < (devant ? 14 : 34); h++) { const r = 24 + h * 0.2; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 15 : 36)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
+    for (let h = 0; h < (devant ? 14 : 34); h++) { const r = 19 + h * 0.15; for (let dx = -r; dx <= r; dx++) { const a = Math.asin(dx / r), n = 0.5 + 0.5 * Math.sin(5 * a * (devant ? -1 : 1) + TOUR * phase + h * 0.17), part = (devant ? 0.26 : 0.46) * n * (1 - h / (devant ? 15 : 36)) + (Math.abs(dx) > r - 3 ? 0.14 : 0), x = Math.round(q.CX + dx), y = q.PIEDS - h; if (tramer(x, y, part)) q.point(x, y, n > 0.86 ? 1 : n > 0.5 ? 2 : 3, 235); } }
   }
   /** Des jets d'eau en couronne, a mi-corps, qui retombent. */
   function fontaine(q, phase, devant) {
-    for (let k = 0; k < 7; k++) { const t = TOUR * (k + 0.5) / 7; if ((Math.sin(t) > 0) !== devant) continue; const haut = devant ? 20 : 48 + 8 * Math.sin(k * 2.4); for (let i = 0; i <= 70; i++) { const s = i / 70, plein = (s * 3 - phase * 2 + k * 0.37 + 8) % 1; if (plein > 0.72) continue; const x = q.CX + Math.cos(t) * (15 + 34 * s), y = q.PIEDS - 4 * haut * s * (1 - s) * (1.1 - s * 0.3) + Math.sin(t) * 9, e = 2; for (let j = 0; j < e; j++) q.point(x + j, y, j === 0 ? 1 : plein > 0.5 ? 3 : 2, 215); } }
+    for (let k = 0; k < 7; k++) { const t = TOUR * (k + 0.5) / 7; if ((Math.sin(t) > 0) !== devant) continue; const haut = devant ? 20 : 48 + 8 * Math.sin(k * 2.4); for (let i = 0; i <= 70; i++) { const s = i / 70, plein = (s * 3 - phase * 2 + k * 0.37 + 8) % 1; if (plein > 0.72) continue; const x = q.CX + Math.cos(t) * (9 + 16 * s), y = q.PIEDS - 4 * haut * s * (1 - s) * (1.1 - s * 0.3) + Math.sin(t) * 6, e = 2; for (let j = 0; j < e; j++) q.point(x + j, y, j === 0 ? 1 : plein > 0.5 ? 3 : 2, 215); } }
   }
-  /** De l'eau qui tourne, basse, ou nagent les poissons. */
-  function remous(q, phase, devant) { rubans(q, [[8, 44, 0, 1, 3], [15, 40, 0.5, 1, 3]], phase, devant, 2); }
   /** Un peu de barbe a papa a ses pieds. */
   function confiserie(q, phase, devant) {
-    for (let k = 0; k < 6; k++) { const t = TOUR * k / 6 + 0.2; if ((Math.sin(t) > 0) !== devant) continue; const r = 3.5 + 1.5 * hasard(k, 8) + Math.sin(TOUR * phase + k) * 0.6, cx = q.CX + Math.cos(t) * 34, cy = q.PIEDS - 4 + Math.sin(t) * 8; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y * 1.15); if (d <= r) q.point(cx + x, cy + y, d > r - 1.4 ? 2 : y < -r * 0.25 && x < r * 0.3 ? 4 : 1, 215); } }
+    for (let k = 0; k < 6; k++) { const t = TOUR * k / 6 + 0.2; if ((Math.sin(t) > 0) !== devant) continue; const r = 3.5 + 1.5 * hasard(k, 8) + Math.sin(TOUR * phase + k) * 0.6, cx = q.CX + Math.cos(t) * 21, cy = q.PIEDS - 3 + Math.sin(t) * 7; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const d = Math.hypot(x, y * 1.15); if (d <= r) q.point(cx + x, cy + y, d > r - 1.4 ? 2 : y < -r * 0.25 && x < r * 0.3 ? 4 : 1, 215); } }
   }
   /** Rien de plus que ce qui vole : aucune grande forme derriere lui, en combat elle cachait les voisins (demande du joueur). */
   const rien = () => {};
 
-  // --- les sols, vus de dessus : un trait fin, et la case se voit au travers. (d, t, phase) : [couleur, opacite] ou rien --------------------------------------------------------
+  // --- les sols, vus de dessus : un trait fin, et la case se voit au travers. (d, t, phase) : [couleur, opacite] ou rien ; dessines sur un rayon de 46, poses sur SOL.rayon --------
   const TRAIT = 190, VOILE = 46, bord = (d, r, e, c, f) => (d > r ? null : d > r - e ? [c, TRAIT] : f());
   const SOLS = {
     vent: (d, t, phase) => { const s = spirale(d, t, phase, 4, 60); return d > 45 || s > 0.2 + d / 200 ? null : s < 0.07 ? [1, TRAIT] : [2, VOILE]; },
-    sable: (d, t, phase) => bord(d + 2 * Math.sin(5 * t), 45, 2, 3, () => (((d / 9 - phase + Math.sin(3 * t) * 0.4) % 1 + 1) % 1 < 0.16 ? [1, 120] : [2, VOILE])),
+    sable: (d, t, phase) => bord(d + 2 * Math.sin(5 * t), 45, 2.8, 3, () => (((d / 9 - phase + Math.sin(3 * t) * 0.4) % 1 + 1) % 1 < 0.16 ? [1, 120] : [2, VOILE])),
     embruns: (d, t, phase) => { const o = (d / 15 - phase + 9) % 1; return d > 46 ? null : o < 0.12 ? [1, 170] : [o < 0.34 ? 2 : 3, VOILE]; },
-    bulles: (d, t, phase) => bord(d, 44, 1.6, 2, () => (Math.abs(d - 10 - 32 * phase) < 1 ? [1, 150] : [2, d > 28 && Math.cos(9 * t) > 0.8 ? 90 : 30])),
-    poissons: (d, t, phase) => bord(d + Math.sin(6 * t + TOUR * phase), 46, 2, 1, () => ((d / 15 + 0.3 * Math.sin(4 * t) - phase + 9) % 1 < 0.1 ? [1, 140] : [4, VOILE])),
-    tournesols: (d, t, phase) => { const p = Math.abs((((t / TOUR * 12 - phase) % 1) + 1) % 1 - 0.5) * 2, r = 46 - 14 * p ** 2; return d > r ? null : d > r - 2.2 ? [3, TRAIT] : d < 13 ? [4, d > 11.4 ? 170 : VOILE] : [2, VOILE]; },
-    bonbons: (d, t, phase) => bord(d, 45, 2.4, spirale(d, t, phase, 10, 400) < 0.5 ? 2 : 1, () => [spirale(d, t, phase, 6, 90) < 0.5 ? 2 : 1, VOILE]),
-    cerisiers: (d, t, phase) => { const p = Math.abs((((t / TOUR * 5 + 0.05 * Math.sin(TOUR * phase)) % 1) + 1) % 1 - 0.5) * 2, r = 42 - 13 * p ** 3 - (p < 0.12 ? 5 : 0); return d > r ? null : [2, d > r - 2.2 ? TRAIT : VOILE]; }, // le trait d'une fleur, et la case se voit au travers
-    runes: (d, t, phase) => (Math.abs(d - 45) < 1 || Math.abs(d - 31) < 0.8 ? [2, TRAIT] : d > 33 && d < 43 && Math.cos(10 * t - TOUR * phase) > 0.35 && Math.sin(d * 1.3 + 4 * Math.cos(10 * t)) > 0 ? [1, 130] : d < 45 ? [3, 34] : null),
+    bulles: (d, t, phase) => bord(d, 45, 2.6, 2, () => (Math.abs(d - 10 - 32 * phase) < 1.2 ? [1, 150] : [2, d > 28 && Math.cos(9 * t) > 0.8 ? 90 : 30])),
+    poissons: (d, t, phase) => bord(d + Math.sin(6 * t + TOUR * phase), 46, 2.8, 1, () => ((d / 15 + 0.3 * Math.sin(4 * t) - phase + 9) % 1 < 0.1 ? [1, 140] : [4, VOILE])),
+    tournesols: (d, t, phase) => { const p = Math.abs((((t / TOUR * 12 - phase) % 1) + 1) % 1 - 0.5) * 2, r = 46 - 14 * p ** 2; return d > r ? null : d > r - 3 ? [3, TRAIT] : d < 13 ? [4, d > 10.6 ? 170 : VOILE] : [2, VOILE]; },
+    bonbons: (d, t, phase) => bord(d, 45, 3.2, spirale(d, t, phase, 10, 400) < 0.5 ? 2 : 1, () => [spirale(d, t, phase, 6, 90) < 0.5 ? 2 : 1, VOILE]),
+    cerisiers: (d, t, phase) => { const p = Math.abs((((t / TOUR * 5 + 0.05 * Math.sin(TOUR * phase)) % 1) + 1) % 1 - 0.5) * 2, r = 46 - 14 * p ** 3 - (p < 0.12 ? 5 : 0); return d > r ? null : [2, d > r - 3 ? TRAIT : VOILE]; }, // le trait d'une fleur, et la case se voit au travers
+    runes: (d, t, phase) => (Math.abs(d - 44.6) < 1.3 || Math.abs(d - 30) < 1 ? [2, TRAIT] : d > 33 && d < 43 && Math.cos(10 * t - TOUR * phase) > 0.35 && Math.sin(d * 1.3 + 4 * Math.cos(10 * t)) > 0 ? [1, 130] : d < 45 ? [3, 34] : null),
   };
 
   /** tons : les couleurs, dans l'ordre des dessins ; signe : la signature ; vol : ce qui vole ; bat : entre quelles couleurs bat son contour, en 3D. */
   const LISTE = {
     '#5fe0b4': { cle: 'vent', tons: ['#f4fff8', '#a0f4d4', '#40b894', '#2c8450', '#74c868'], signe: (q, p, d) => rubans(q, TROMBE, p, d, 3), vol: { grilles: [FEUILLE, FEUILLE, PETITE], n: 12, rayon: 32 }, bat: ['#4cc49c', '#c8fce8'] },
-    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: (q, p, d) => { colonne(q, p, d); rubans(q, [[10, 42, 0]], p, d, 3); }, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 24, rayon: 34 }, bat: ['#c08c38', '#f8dc90'] },
+    '#f0c060': { cle: 'sable', tons: ['#fff4cc', '#f0c868', '#b8843c'], signe: colonne, vol: { grilles: [PERLE, GRAIN, GRAIN], n: 24, rayon: 34 }, bat: ['#c08c38', '#f8dc90'] },
     '#58b8f0': { cle: 'embruns', tons: ['#ffffff', '#98dcfc', '#3c90dc'], signe: fontaine, vol: { grilles: [GOUTTE, PERLE], n: 12, chute: true, rayon: 34 }, bat: ['#3c94dc', '#c4ecff'] },
     '#c4f0e8': { cle: 'bulles', tons: ['#ffffff', '#b4f0f0', '#f4b8e4'], signe: rien, vol: { grilles: [BULLE, PETITE, BULLE, PETITE], n: 15, droit: true, rayon: 34 }, bat: ['#8cc8f0', '#e4fffc'] },
-    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], eau: ['#f0ffff', '#8cdcf4', '#4ca8dc'], signe: remous, vol: { grilles: [POISSON, TETARD, POISSON], n: 15, orbite: true, rayon: 32 }, bat: ['#54a8d8', '#ffb8a0'] },
+    '#ff9880': { cle: 'poissons', tons: ['#fffaf0', '#ff8458', '#ffc45c', '#3c98cc', '#3c2030'], sol: ['#d8f8ff', '#8cdcf4', '#54b4e0', '#3c98cc'], signe: rien, vol: { grilles: [POISSON, TETARD, POISSON], n: 15, orbite: true, rayon: 32 }, bat: ['#54a8d8', '#ffb8a0'] },
     '#ffd034': { cle: 'tournesols', tons: ['#fff08c', '#ffc81c', '#e08c14', '#6c3c1c', '#94582c'], signe: rien, vol: { grilles: [FLEUR, PETALE, PETALE], n: 15, chute: true, rayon: 34 }, bat: ['#e89c14', '#fff0a0'] },
     '#ff78b0': { cle: 'bonbons', tons: ['#fff4fa', '#ff80b4', '#d8407c', '#ffffff', '#8cd8f8'], vols: ['#fff4fa', '#ff5c98', '#ffd050', '#f4e4c8'], signe: confiserie, vol: { grilles: [BONBON, SUCETTE], n: 12, chute: true, rayon: 34 }, bat: ['#ff8cbc', '#fff4f8'] },
     '#ffb4d4': { cle: 'cerisiers', tons: ['#fff8fc', '#ffbcd8', '#ec7ca4', '#5c3428', '#8c5840'], signe: rien, vol: { grilles: [CERISE, PETALE, PETIT_PETALE, PETITE_FLEUR, PETALE], n: 15, chute: true, rayon: 32 }, bat: ['#e8749c', '#ffe4ee'] },
     '#ffb040': { cle: 'runes', tons: ['#fff4c0', '#ffb040', '#e0641c'], signe: rien, vol: { grilles: [...RUNES, GRAIN], n: 15, droit: true, rayon: 34 }, bat: ['#e06c1c', '#ffe08c'] },
   };
 
-  /** Peint une image de la planche. rang : 0 derriere lui, 1 devant, 2 au sol. o : les mesures de l'aura d'Ombre. */
+  /** Peint une image de la planche. rang : 0 derriere lui, 1 devant, 2 au sol. o : les mesures de l'aura d'Ombre ; SOL, le rayon du cercle. */
   function peindre(px, teinte, rang, phase, o) {
     const a = LISTE[teinte];
-    if (rang === 2) { const q = toile(px, o, a.sol || a.tons); for (let y = 0; y < o.L; y++) for (let x = 0; x < o.L; x++) { const dx = x - o.CX + 0.5, dy = y - o.CX + 0.5, c = SOLS[a.cle](Math.hypot(dx, dy), Math.atan2(dy, dx), phase); if (c) q.point(x, y, c[0], c[1]); } return; }
-    a.signe(toile(px, o, a.eau || a.tons), phase, rang === 1); voler(toile(px, o, a.vols || a.tons), a.vol, phase, rang === 1);
+    if (rang === 2) { const q = toile(px, o, a.sol || a.tons); for (let y = 0; y < o.L; y++) for (let x = 0; x < o.L; x++) { const dx = x - o.CX + 0.5, dy = y - o.CX + 0.5, c = SOLS[a.cle](Math.hypot(dx, dy) * 46 / o.SOL, Math.atan2(dy, dx), phase); if (c) q.point(x, y, c[0], c[1]); } return; }
+    a.signe(toile(px, o, a.tons), phase, rang === 1); voler(toile(px, o, a.vols || a.tons), a.vol, phase, rang === 1);
   }
 
   return { LISTE, TEINTES: Object.keys(LISTE), a: (teinte) => Object.hasOwn(LISTE, teinte || ''), peindre };
@@ -7559,6 +7557,7 @@ var AURA_OMBRE = (function (VILLES) {
 
   const L = 112, H = 132, N = 20, PAS = 74, RANGS = 3, TEINTE = '#5a3be8'; // TEINTE : celle de la couleur Ombre, voir exploits.js ; la taille d'une image, leur nombre, et le temps de chacune en ms
   const PIEDS = 118, TETE = 74, CX = 56, MONTE = 120; // ou sont ses pieds ; combien de pixels fait celui qui la porte ; son milieu ; de combien les flammes montent en une boucle
+  const CASE = 58, SOL = 27; // une case de combat, en pixels de la planche, autour de quelqu'un d'ordinaire ; le rayon du cercle a ses pieds : il n'en sort jamais (demande du joueur)
   /** De la plus sombre a la plus vive : le coeur des flammes, leur chair, leur bord, et leur fil. */
   const TONS = { coeur: [9, 5, 26, 212], chair: [36, 17, 98, 206], bord: [92, 58, 236, 232], fil: [196, 172, 255, 255] };
   const SEUILS = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5], TOUR = Math.PI * 2; // la trame : des points de plus en plus rares, comme les autres lueurs du jeu
@@ -7588,7 +7587,7 @@ var AURA_OMBRE = (function (VILLES) {
   }
   /** Deux rubans qui tournent autour de lui, l'un aux genoux, l'autre a la taille : son visage reste libre. devant : la moitie du tour qui passe devant. */
   function rubans(px, phase, devant) {
-    [[13, 35, 0, 1], [33, 31, 0.5, -1]].forEach(([haut, rayon, depart, sens]) => {
+    [[13, 25, 0, 1], [33, 24, 0.5, -1]].forEach(([haut, rayon, depart, sens]) => {
       for (let k = 64; k >= 0; k--) {
         const s = k / 64, a = TOUR * (phase + depart) * sens - s * 2.5 * sens; if ((Math.sin(a) > 0) !== devant) continue;
         const x = Math.round(CX + Math.cos(a) * rayon), y = Math.round(PIEDS - haut + Math.sin(a) * 7 - Math.sin(a * 2 + haut) * 3 - s * 5 * sens), e = Math.max(1, Math.round((devant ? 3.3 : 4.4) * (s < 0.16 ? s / 0.16 : (1 - s) / 0.84)));
@@ -7599,23 +7598,23 @@ var AURA_OMBRE = (function (VILLES) {
   /** Des braises d'ombre qui montent en se balancant, et s'eteignent. */
   function braises(px, phase, combien, g) {
     for (let k = 0; k < combien; k++) {
-      const age = reste(phase + hasard(k, 1, g), 1), cote = hasard(k, 2, g) * 2 - 1, x = Math.round(CX + cote * 38 + Math.sin(TOUR * (age + hasard(k, 3, g))) * 5), y = Math.round(PIEDS - 4 - age * (62 + 46 * hasard(k, 4, g))), e = age < 0.35 ? 3 : age < 0.72 ? 2 : 1;
+      const age = reste(phase + hasard(k, 1, g), 1), cote = hasard(k, 2, g) * 2 - 1, x = Math.round(CX + cote * 24 + Math.sin(TOUR * (age + hasard(k, 3, g))) * 5), y = Math.round(PIEDS - 4 - age * (62 + 46 * hasard(k, 4, g))), e = age < 0.35 ? 3 : age < 0.72 ? 2 : 1;
       for (let j = 0; j < e; j++) for (let i = 0; i < e; i++) poser(px, x + i, y + j, e === 3 && i === 1 && j === 1 ? TONS.coeur : age < 0.72 ? TONS.fil : TONS.bord);
     }
   }
   /** La flaque, vue de dessus : un bord qui ondule, des bras qui s'etirent, et une onde qui part du milieu. */
   function flaque(px, phase) {
     for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
-      const dx = x - CX + 0.5, dy = y - CX + 0.5, d = Math.hypot(dx, dy); if (d > 55) continue; const a = Math.atan2(dy, dx);
-      const bord = 37 + 5 * Math.sin(3 * a + TOUR * phase) + 4 * Math.sin(5 * a - TOUR * phase * 2) + 7 * Math.max(0, Math.sin(7 * a + 2 * Math.sin(TOUR * phase))) ** 3, force = (bord - d) / 37, onde = Math.abs(d - bord * phase) < 1.6 && phase > 0.25, ton = tonDe(force * 1.25, x, y);
+      const dx = x - CX + 0.5, dy = y - CX + 0.5, d = Math.hypot(dx, dy) * 48 / SOL; if (d > 48) continue; const a = Math.atan2(dy, dx);
+      const bord = 37 + 3 * Math.sin(3 * a + TOUR * phase) + 3 * Math.sin(5 * a - TOUR * phase * 2) + 5 * Math.max(0, Math.sin(7 * a + 2 * Math.sin(TOUR * phase))) ** 3, force = (bord - d) / 37, onde = Math.abs(d - bord * phase) < 2.2 && phase > 0.25, ton = tonDe(force * 1.25, x, y);
       if (ton) poser(px, x, y, onde && force > 0.16 ? TONS.bord : ton === TONS.coeur ? [9, 5, 26, 178] : ton);
     }
   }
-  const DOS = { haut: 112, g: 3, large: (h) => 20 + 17 * Math.sin(Math.PI * Math.min(1, 0.16 + h * 0.9)) }, JAMBES = { haut: 19, g: 11, large: () => 30, vide: 1.15 };
+  const DOS = { haut: 112, g: 3, large: (h) => 16 + 11 * Math.sin(Math.PI * Math.min(1, 0.16 + h * 0.9)) }, JAMBES = { haut: 19, g: 11, large: () => 20, vide: 1.15 };
   /** Les points d'une image : L x H, en rouge, vert, bleu, opacite. rang : 0 derriere lui, 1 devant, 2 la flaque. teinte : celle d'une aura de ville (auras_villes.js) ; sinon, Ombre. */
   function points(rang, n, teinte = TEINTE) {
     const px = new Uint8ClampedArray(L * H * 4), phase = reste(n, N) / N;
-    if (VILLES.a(teinte)) VILLES.peindre(px, teinte, rang, phase, { L, H, CX, PIEDS });
+    if (VILLES.a(teinte)) VILLES.peindre(px, teinte, rang, phase, { L, H, CX, PIEDS, SOL });
     else if (rang === 0) { flammes(px, phase, DOS); rubans(px, phase, false); } else if (rang === 1) { flammes(px, phase, JAMBES); rubans(px, phase, true); braises(px, phase, 13, 5); } else flaque(px, phase);
     return px;
   }
@@ -7633,20 +7632,21 @@ var AURA_OMBRE = (function (VILLES) {
   const animee = (teinte) => teinte === TEINTE || VILLES.a(teinte), de = (u) => (animee(u.halo) && !u.ombre ? u.halo : null);
   /** Entre quelles couleurs bat son contour, en 3D. */
   const battement = (teinte) => (VILLES.a(teinte) ? VILLES.LISTE[teinte].bat : ['#4a26d8', '#c4acff']);
-  const GEANT = 1.45;
   /** Combien de fois la planche s'agrandit pour quelqu'un de cette hauteur ; un : la hauteur d'un corps ordinaire. Autour d'un geant, elle grandit moins que lui : elle ne doit pas cacher ses voisins. */
-  const echelle = (haut, un) => haut / TETE * Math.min(1, (GEANT * un / haut) ** 0.5);
+  const echelle = (haut, un) => haut / TETE * Math.min(1, (un / haut) ** 0.5);
+  /** Le cercle au sol ne grandit pas avec lui : une case reste une case. */
+  const echelleSol = (haut, un) => echelle(Math.min(haut, un), un);
   /** Pour le rendu classique : la pose autour de quelqu'un qui a les pieds en (x, y) et cette hauteur a l'ecran. La flaque se couche sur le sol. */
   function dessiner(c, { x, y, haut, un, rang, n, teinte = TEINTE, alpha = 1 }) {
-    const f = echelle(haut, un), la = planche(false, teinte); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
+    const f = (rang === 2 ? echelleSol : echelle)(haut, un), la = planche(false, teinte); c.save(); c.globalAlpha *= alpha; c.imageSmoothingEnabled = false;
     if (rang === 2) c.drawImage(la, n * L, 2 * H, L, L, x - CX * f, y - CX * f * 0.4, L * f, L * f * 0.4); else c.drawImage(la, n * L, rang * H, L, H, x - CX * f, y - PIEDS * f, L * f, H * f);
     c.restore();
   }
-  /** Pour les menus : une image dans son aura. Style : horizon.css. */
-  function autour(el, noeud, teinte = TEINTE) { const adresse = adresses[teinte] ||= `url(${planche(false, teinte).toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}` }, voile(2), voile(0), noeud, voile(1)); }
+  /** Pour les menus : une image dans son aura, calee sur ses pieds (--axe, pose par sa vignette : voir cadrer.js). Style : horizon.css. */
+  function autour(el, noeud, teinte = TEINTE) { const adresse = adresses[teinte] ||= `url(${planche(false, teinte).toDataURL()})`; const voile = (rang) => el('i', { classe: `voile-ombre r${rang}`, 'aria-hidden': 'true' }); return el('span', { classe: 'dans-ombre', style: `--ombre: ${adresse}; --axe: ${noeud.style.getPropertyValue('--axe') || '50%'}` }, voile(2), voile(0), noeud, voile(1)); }
   /** Le meme, seulement si la couleur mise est une aura animee. */
   const parer = (el, noeud, teinte) => (animee(teinte) ? autour(el, noeud, teinte) : noeud);
-  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, TEINTE, points, planche, image, animee, de, battement, echelle, dessiner, autour, parer };
+  return { L, H, N, PAS, RANGS, PIEDS, TETE, CX, CASE, SOL, TEINTE, points, planche, image, animee, de, battement, echelle, echelleSol, dessiner, autour, parer };
 })(typeof AURAS_VILLES !== 'undefined' ? AURAS_VILLES : require('./auras_villes.js'));
 if (typeof module !== 'undefined') module.exports = AURA_OMBRE;
 
@@ -8029,12 +8029,15 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Petit canvas : 'tete' (portrait) ou 'corps' (personnage entier). */
   function vignette(id, l, h, cadrage = 'corps') {
     const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) { toile.classList.add('sacree'); toile.style.setProperty('--sacre', PLANCHES[id].sacre); } if (cadrage !== 'tete' && CADRER.classe(id)) toile.classList.add('colosse');
+    if (cadrage !== 'tete') { const [, , pl, ph, ax] = CADRER.pose(PLANCHES[id].anims, cadrage); CADRER.marquer(toile, CADRER.corps(id, { pl, ph, ax }, hautDe(id, ph), l, h, cadrage === 'pose').axe); }
     const peindre = () => dessinerVignette(toile.getContext('2d'), id, l, h, cadrage); if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); })); return toile;
   }
+  /** La hauteur de sa pose de repos en pixels d'art : celle que CADRER attend. */
+  const hautDe = (id, ph) => (typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph);
   function dessinerVignette(c, id, l, h, cadrage) {
     const [x, y, pl, ph, ax] = CADRER.pose(PLANCHES[id].anims, cadrage); c.imageSmoothingQuality = 'high';
     if (cadrage === 'tete') { const { de, haut, cote } = CADRER.tete(PLANCHES[id], { pl, ph, ax }); c.drawImage(image(id), x + de, y + haut, Math.min(cote, pl), cote, 0, 0, l * 2 * Math.min(1, pl / cote), h * 2); return; }
-    const pose = typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, pose, l * 2, h * 2, cadrage === 'pose'); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
+    const { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, hautDe(id, ph), l * 2, h * 2, cadrage === 'pose'); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
   }
 
   /** Planche d'un personnage, pour l'animer hors combat. */

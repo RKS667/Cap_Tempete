@@ -222,9 +222,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /** L'aura d'Ombre (aura_ombre.js) : des flammes derriere lui, d'autres devant, et une flaque couchee sous ses pieds, avant les marques des cases. */
   const vives = {}, viveDe = (teinte) => vives[teinte] ||= AURA_OMBRE.battement(teinte).map((c) => new T.Color(c).multiplyScalar(1.5)), BATTRE_OMBRE = 640, ORDINAIRE = 86; // ORDINAIRE : la hauteur d'un corps, en pixels, voir statures.js
   function porterOmbre({ mesh, id, carrure }, teinte) {
-    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre' + teinte, () => AURA_OMBRE.planche(true, teinte), { repete: false });
+    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, fs = AURA_OMBRE.echelleSol(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre' + teinte, () => AURA_OMBRE.planche(true, teinte), { repete: false });
     return [-0.06, 0.06, 0].map((z, rang) => {
-      const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * f, (sol ? AURA_OMBRE.L : AURA_OMBRE.H) * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
+      const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * (sol ? fs : f), sol ? AURA_OMBRE.L * fs : AURA_OMBRE.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
       if (sol) m.rotation.x = -Math.PI / 2; else m.position.set(0, (AURA_OMBRE.PIEDS - AURA_OMBRE.H / 2) * f, z); m.renderOrder = [1.5, 4, 0.5][rang]; m.userData = { rang, n: -1 }; mesh.add(m); return m;
     });
   }
@@ -543,7 +543,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = CADRER.pose(PIXELS[id].anims, cadrage), tete = cadrage === 'tete' ? CADRER.tete(PIXELS[id], { pl, ph, ax }) : null, k = tete ? null : CADRER.corps(id, { pl, ph, ax }, ph, l, h, cadrage === 'pose'), sl = tete ? tete.cote : k.sl, sh = tete ? tete.cote : ph, de = tete ? tete.de : k.de, haut = tete ? tete.haut : 0; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; if (PIXELS[id].sacre) toile.style.setProperty('--sacre', PIXELS[id].sacre); toile.setAttribute('aria-hidden', 'true');
     const f = tete ? 1 : k.f; toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => { const c = toile.getContext('2d'); c.drawImage(images.prendre(id).im, x + de, y + haut, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh); if (k) CADRER.estomper(c, sl, sh, k.coupe); };
     if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); }));
-    if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette' + CADRER.classe(id); boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return boite;
+    if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette' + CADRER.classe(id); boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return CADRER.marquer(boite, k.axe);
   }
 
   const planche = (id) => ({ anims: PIXELS[id].anims, get image() { return images.prendre(id).im; }, pixel: true });

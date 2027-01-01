@@ -376,12 +376,15 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Petit canvas : 'tete' (portrait) ou 'corps' (personnage entier). */
   function vignette(id, l, h, cadrage = 'corps') {
     const toile = document.createElement('canvas'); toile.width = l * 2; toile.height = h * 2; toile.style.width = l + 'px'; toile.style.height = h + 'px'; toile.setAttribute('aria-hidden', 'true'); if (PLANCHES[id].aura) toile.classList.add('aura'); if (PLANCHES[id].sacre) { toile.classList.add('sacree'); toile.style.setProperty('--sacre', PLANCHES[id].sacre); } if (cadrage !== 'tete' && CADRER.classe(id)) toile.classList.add('colosse');
+    if (cadrage !== 'tete') { const [, , pl, ph, ax] = CADRER.pose(PLANCHES[id].anims, cadrage); CADRER.marquer(toile, CADRER.corps(id, { pl, ph, ax }, hautDe(id, ph), l, h, cadrage === 'pose').axe); }
     const peindre = () => dessinerVignette(toile.getContext('2d'), id, l, h, cadrage); if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); })); return toile;
   }
+  /** La hauteur de sa pose de repos en pixels d'art : celle que CADRER attend. */
+  const hautDe = (id, ph) => (typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph);
   function dessinerVignette(c, id, l, h, cadrage) {
     const [x, y, pl, ph, ax] = CADRER.pose(PLANCHES[id].anims, cadrage); c.imageSmoothingQuality = 'high';
     if (cadrage === 'tete') { const { de, haut, cote } = CADRER.tete(PLANCHES[id], { pl, ph, ax }); c.drawImage(image(id), x + de, y + haut, Math.min(cote, pl), cote, 0, 0, l * 2 * Math.min(1, pl / cote), h * 2); return; }
-    const pose = typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, pose, l * 2, h * 2, cadrage === 'pose'); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
+    const { f, de, sl, coupe } = CADRER.corps(id, { pl, ph, ax }, hautDe(id, ph), l * 2, h * 2, cadrage === 'pose'); c.drawImage(image(id), x + de, y, sl, ph, l - sl * f / 2, h * 2 - ph * f, sl * f, ph * f); CADRER.estomper(c, l * 2, h * 2, coupe);
   }
 
   /** Planche d'un personnage, pour l'animer hors combat. */

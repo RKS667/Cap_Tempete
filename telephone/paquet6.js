@@ -1486,9 +1486,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   /** L'aura d'Ombre (aura_ombre.js) : des flammes derriere lui, d'autres devant, et une flaque couchee sous ses pieds, avant les marques des cases. */
   const vives = {}, viveDe = (teinte) => vives[teinte] ||= AURA_OMBRE.battement(teinte).map((c) => new T.Color(c).multiplyScalar(1.5)), BATTRE_OMBRE = 640, ORDINAIRE = 86; // ORDINAIRE : la hauteur d'un corps, en pixels, voir statures.js
   function porterOmbre({ mesh, id, carrure }, teinte) {
-    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre' + teinte, () => AURA_OMBRE.planche(true, teinte), { repete: false });
+    const f = AURA_OMBRE.echelle(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, fs = AURA_OMBRE.echelleSol(PIXELS[id].haut * carrure, ORDINAIRE) / carrure / UNITE, map = X.texture('auraombre' + teinte, () => AURA_OMBRE.planche(true, teinte), { repete: false });
     return [-0.06, 0.06, 0].map((z, rang) => {
-      const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * f, (sol ? AURA_OMBRE.L : AURA_OMBRE.H) * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
+      const sol = rang === 2, m = new T.Mesh(new T.PlaneGeometry(AURA_OMBRE.L * (sol ? fs : f), sol ? AURA_OMBRE.L * fs : AURA_OMBRE.H * f), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, ...(sol ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}) }));
       if (sol) m.rotation.x = -Math.PI / 2; else m.position.set(0, (AURA_OMBRE.PIEDS - AURA_OMBRE.H / 2) * f, z); m.renderOrder = [1.5, 4, 0.5][rang]; m.userData = { rang, n: -1 }; mesh.add(m); return m;
     });
   }
@@ -1807,7 +1807,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const toile = document.createElement('canvas'), [x, y, pl, ph, ax] = CADRER.pose(PIXELS[id].anims, cadrage), tete = cadrage === 'tete' ? CADRER.tete(PIXELS[id], { pl, ph, ax }) : null, k = tete ? null : CADRER.corps(id, { pl, ph, ax }, ph, l, h, cadrage === 'pose'), sl = tete ? tete.cote : k.sl, sh = tete ? tete.cote : ph, de = tete ? tete.de : k.de, haut = tete ? tete.haut : 0; toile.width = sl; toile.height = sh; toile.className = `pixel${PIXELS[id].aura ? ' aura' : ''}${PIXELS[id].sacre ? ' sacree' : ''}`; if (PIXELS[id].sacre) toile.style.setProperty('--sacre', PIXELS[id].sacre); toile.setAttribute('aria-hidden', 'true');
     const f = tete ? 1 : k.f; toile.style.width = (tete ? l : sl * f) + 'px'; toile.style.height = (tete ? h : sh * f) + 'px'; const peindre = () => { const c = toile.getContext('2d'); c.drawImage(images.prendre(id).im, x + de, y + haut, Math.min(sl, pl), sh, 0, 0, Math.min(sl, pl), sh); if (k) CADRER.estomper(c, sl, sh, k.coupe); };
     if (images.prete(id)) peindre(); else IMAGES.aLaVue(toile, () => images.prendre(id).pret.then((la) => { if (la) peindre(); }));
-    if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette' + CADRER.classe(id); boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return boite;
+    if (tete) return toile; const boite = document.createElement('span'); boite.className = 'vignette' + CADRER.classe(id); boite.style.width = l + 'px'; boite.style.height = h + 'px'; boite.append(toile); return CADRER.marquer(boite, k.axe);
   }
 
   const planche = (id) => ({ anims: PIXELS[id].anims, get image() { return images.prendre(id).im; }, pixel: true });
@@ -4144,8 +4144,8 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
     return fait / l.reduce((n, { f, i }) => n + f.total + 1 + i.defis.length, 0);
   }
 
-  /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. photos(nom) : fait venir celles des maisons d'un lieu, pour le rendu classique. */
-  const preparer = (photos) => Promise.all(D.ILES.flatMap((i) => zonesDe(i.id).map((z) => { const l = lieu(i.id, z); lire(i.id, z); return l.legende ? photos(l.planche || l.interieur || l.biome) : null; })));
+  /** Dessine d'avance le plan de chaque lieu : la carte en a besoin des son ouverture, et tout calculer d'un coup la figeait. */
+  const preparer = () => D.ILES.forEach((i) => zonesDe(i.id).forEach((z) => lire(i.id, z)));
 
   return { preparer, silhouettes, debout, SEUL, REVANCHES, hausseDe, maitre, RENFORTS, estSeul, sUse, fraicheur, ceder, PERDUS, EXPLOIT, sansEspoir, recompenserExploit, theatre, theatreDuGardien, PART_PLUME, plume, contee, histoire, REMPLIR, coffres, ouvrirSuites, suivante, reste, ELAN_SURPRISE, ELAN_VEILLEE, OBSTACLES, obstacleDe, lieu, lire, sol, zonesDe, ici, objetDe, actif, visible, ouvert, allume, touchable, hisse, fouille, progres, debarquer, quitter, deplacer, reprendre, engager, epreuve, etatEnigme, jouerEnigme, enigmeFaite, nu: (p) => PLANS.lire(sol(p)), reussir, aspect, fete, sansOmbre, penche, auBateau, close, motFerme, retrouver, franchir, versZone, annonces, guide, tresor, libre, passe, chemin, cheminVers, ronde, surprise: PLANS.surprise, acces: PLANS.accesDe, recrue, adversaires, combat, recrues, visageDe, signeDe, accueil, quete, solder, proposer, accomplir, vaincre, conquerir, objectif, valide };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof PLANS !== 'undefined' ? PLANS : require('./plans.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof ARENES !== 'undefined' ? ARENES : require('./arenes.js'), typeof CONTREES !== 'undefined' ? CONTREES : require('./contrees.js'), typeof RECIT !== 'undefined' ? RECIT : require('./recit.js'), typeof APTITUDES !== 'undefined' ? APTITUDES : require('./aptitudes.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof EPREUVES !== 'undefined' ? EPREUVES : require('./epreuves.js'), typeof VOIX !== 'undefined' ? VOIX : require('./voix.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof RECRUES !== 'undefined' ? RECRUES : require('./saga/recrues.js'), typeof RIVAUX !== 'undefined' ? RIVAUX : require('./rivaux.js'), typeof SAGA !== 'undefined' ? SAGA : require('./saga.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof DANGER !== 'undefined' ? DANGER : require('./danger.js'), typeof TREMPES !== 'undefined' ? TREMPES : require('./trempes.js'), typeof ETOILES !== 'undefined' ? ETOILES : require('./etoiles.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof ENIGMES !== 'undefined' ? ENIGMES : require('./enigmes.js'), typeof ROULEMENT !== 'undefined' ? ROULEMENT : require('./roulement.js'));
@@ -4414,8 +4414,8 @@ var BATI2D = (function (DECORS2D) {
   }
   /** Charge la planche d'une ambiance. Une image absente laisse la zone jouable, sans ses meubles. */
   function charger(ambiance) {
-    if (images[ambiance]) return images[ambiance].promesse; const im = new Image(), e = { im, prete: false };
-    e.promesse = new Promise((ok) => { im.onload = () => (aJour(ambiance, im) ? Promise.resolve() : relireTable()).then(() => { tables[ambiance] = table; e.prete = true; ok(true); }); im.onerror = () => { console.warn('Planche de décor introuvable : ' + ambiance); ok(false); }; }); images[ambiance] = e; im.src = `assets/decors/${ambiance}.png`; return e.promesse;
+    if (images[ambiance]) return images[ambiance].promesse; const im = new Image(), e = { im, prete: false, ratee: false };
+    e.promesse = new Promise((ok) => { im.onload = () => (aJour(ambiance, im) ? Promise.resolve() : relireTable()).then(() => { tables[ambiance] = table; e.prete = true; ok(true); }); im.onerror = () => { console.warn('Planche de décor introuvable : ' + ambiance); e.ratee = true; ok(false); }; }); images[ambiance] = e; im.src = `assets/decors/${ambiance}.png`; return e.promesse;
   }
   /** Dessine la photo `cle`, pied au point (x, y). Une photo vide : la chose n'est plus la. */
   function dessiner(c, cle, x, y) { const v = vue(cle); if (!v) return; const e = images[ambianceDe(cle)]; if (!e || !e.prete) return; const [sx, sy, l, h, ax, ay] = v.c; if (l) c.drawImage(e.im, sx, sy, l, h, x - ax, y - ay, l, h); }
@@ -4436,7 +4436,7 @@ var BATI2D = (function (DECORS2D) {
   /** Points lumineux d'une photo : [dx, dy, teinte, force] depuis son pied. */
   const lampes = (cle) => { const v = vue(cle); return (v && v.k) || []; };
 
-  return { CL, CH, UN, cleDe, vue, charger, dessiner, drapeau, etinceler, lampes, prete: (ambiance) => Boolean(images[ambiance] && images[ambiance].prete) };
+  return { CL, CH, UN, cleDe, vue, charger, dessiner, drapeau, etinceler, lampes, prete: (ambiance) => Boolean(images[ambiance] && images[ambiance].prete), finie: (ambiance) => Boolean(images[ambiance] && (images[ambiance].prete || images[ambiance].ratee)) };
 })(typeof DECORS2D !== 'undefined' ? DECORS2D : require('../assets/decors2d.js'));
 if (typeof module !== 'undefined') module.exports = BATI2D;
 
@@ -4676,13 +4676,14 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
   }
 
   // --- vue -----------------------------------------------------------------------------------------
+  const ATTENTE = 8000; // en ms : au-dela, on entre quand meme, et le decor arrivera
   const borner = (v, bas, haut) => (bas > haut ? (bas + haut) / 2 : Math.max(bas, Math.min(haut, v)));
   /** vise : ce qu'on regarde, d'ordinaire le capitaine. */
   function cadrer(V, heros, vise, dt, calme) {
     const { l, h } = V.lue, q = calme ? vise : V.viser(vise.x, vise.y, dt), but = V.dedans ? { x: borner(q.x, 7.9, l - 8.9), y: borner(q.y, 4.4, h - 5.6) } : { x: borner(q.x, 8.4 - DEBORD, l - 9.4 + DEBORD), y: borner(q.y - V.R.sousPieds(heros.x, heros.y) * UN / CH, 2.5, h - 4.5) }, suivi = V.vue.pret && !calme ? 1 - Math.exp(-dt / SUITE_CAMERA) : 1; V.vue.x += (but.x - V.vue.x) * suivi; V.vue.y += (but.y - V.vue.y) * suivi; V.vue.pret = true;
   }
   function creer(ile, objets, graine) {
-    const V = preparer(ile, objets, graine), { c, toile } = V;
+    const V = preparer(ile, objets, graine), { c, toile } = V, limite = performance.now() + ATTENTE;
     function dessiner(t, dt, s) {
       const tt = s.calme ? 0 : t; V.penche = CAMERA.pencher(V.penche, s.penche || 0, dt, s.calme || !V.vue.pret); cadrer(V, s.heros, s.vise || s.heros, dt, s.calme); c.setTransform(FINESSE, 0, 0, FINESSE, 0, 0); if (V.penche) { c.translate(L / 2, H / 2); c.rotate(V.penche); c.translate(-L / 2, -H / 2); } c.imageSmoothingEnabled = false; const choses = ranger(V, s, tt);
       if (V.dedans) { peindrePiece(V); [...choses.keys()].sort((u, v) => u - v).forEach((y) => { c.imageSmoothingEnabled = true; choses.get(y).forEach(([, f]) => f()); }); }
@@ -4692,7 +4693,8 @@ var ZONE2D = (function (RENDU, PLANS, X, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI
     const ecranDe = (x, y, haut) => { const p = CAMERA.tourner(versX(V, x), versY(V, y, V.R.sousPieds(x, y)) + PIED, V.penche, L / 2, H / 2); return { x: p.x, y: p.y - haut * UN }; }; // au-dessus des pieds, et non de travers
     /** La case sous le pointeur : on descend du sol le plus haut au plus bas jusqu'a toucher le terrain. Juste aussi sur les escaliers et les plages. */
     function caseSous(qx, qy) { const { x: px, y: py } = CAMERA.tourner(qx, qy, -V.penche, L / 2, H / 2), x = Math.round((px - L / 2) / CL + V.vue.x), gx = (px - L / 2) / CL + V.vue.x; for (let h = V.etages[0]; h > FOND; h -= DESCENTE) { const y = (py + h * UN - H * HORIZON) / CH + V.vue.y; if (V.R.surface(gx, y) >= h - DESCENTE / 2) return { x, y: Math.round(y) }; } return null; }
-    return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, liberer: () => {} };
+    const prete = () => BATI2D.finie(V.amb) || performance.now() > limite; // le voile s'ouvre quand le decor est la : il ne vient qu'en entrant
+    return { noeuds: [toile], toile, dessiner, caseSous, ecranDe, prete, liberer: () => {} };
   }
   return { creer };
 })(RENDU, PLANS, TEXTURES, SOLS, RELIEF3D, AMBIANCES, ZONE3D, BATI2D, CAMERA, SEMIS, MARQUES2D, CACHETTES, STATURES, MURS3D, TISSAGE, AURA_OMBRE, NUEES2D);
@@ -8945,7 +8947,7 @@ var VIVANT = (function (CADRER, PANTIN) {
   function creer(id, l, h, rang, { el, vignette, planche, calme }) {
     const fixe = vignette(id, l, h), p = calme ? null : planche(id); if (!p || p.anims.attente.length < 2) return fixe;
     const [, , pl, ph, ax] = p.anims.attente[0], cadre = CADRER.corps(id, { pl, ph, ax }, typeof PIXELS !== 'undefined' && PIXELS[id] ? PIXELS[id].anims.attente[0][3] : ph, l, h);
-    const toile = el('canvas', { 'aria-hidden': 'true', style: `width:${l}px;height:${h}px` }), c = toile.getContext('2d'), boite = el('span', { classe: 'vignette vivant' + CADRER.classe(id), style: `width:${l}px;height:${h}px` }, fixe); toile.width = l * FINESSE; toile.height = h * FINESSE;
+    const toile = el('canvas', { 'aria-hidden': 'true', style: `width:${l}px;height:${h}px` }), c = toile.getContext('2d'), boite = CADRER.marquer(el('span', { classe: 'vignette vivant' + CADRER.classe(id), style: `width:${l}px;height:${h}px` }, fixe), cadre.axe); toile.width = l * FINESSE; toile.height = h * FINESSE;
     const source = fixe.matches('canvas') ? fixe : fixe.querySelector('canvas'); toile.className = source ? source.className : ''; if (source) toile.style.setProperty('--sacre', source.style.getPropertyValue('--sacre'));
     let vu = false, dernier = -CADENCE;
     const image = (ms) => {
@@ -11867,7 +11869,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 19:44' };
+var EDITION = { version: '2027-01-01 20:32' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12205,7 +12207,7 @@ var LEGER = (function () {
 
   // --- mise en place -----------------------------------------------------------------------------------
   const veutHd = () => { try { const o = JSON.parse(localStorage.getItem('localgameop.options.v1')); return !o || o.hd !== false; } catch (err) { console.info('Options :', err.message); return true; } };
-  /** Au lancement, le jeu fait venir toutes les images du rendu classique et toutes les photos de ses decors : une trentaine de Mo. En HD, elles ne servent pas ; en classique, chaque lieu demande deja les siennes. */
+  /** En HD, les images du rendu classique ne servent pas, et le plan des lieux se dessine en coulisses. */
   function allegerLancement() {
     const hd = VUEHD.disponible() && veutHd(), { charger: persos } = RENDU, { prechauffer } = VUEHD, { parScript, parFichier } = IMAGES, { debarquer } = ESCALE;
     RENDU.charger = (progres) => (hd ? Promise.resolve() : persos(progres)); const derriere = (travail) => { travail().catch((err) => console.warn('Préparation interrompue', err)); return Promise.resolve(); }; // l'ecran n'attend plus : tout se prepare derriere lui
@@ -12436,13 +12438,15 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   const durees = []; let derniere = 0, enCharge = true; // cadence de l'ecran, relevee pendant le chargement
   const relever = (t) => { if (derniere) durees.push(t - derniere); derniere = t; if (enCharge) requestAnimationFrame(relever); }; requestAnimationFrame(relever);
   const LIEU_TEMOIN = ['ancres', 'village'], lieuTemoin = () => ({ ile: ESCALE.lieu(...LIEU_TEMOIN), objets: PROMENADE.decors(ESCALE.lire(...LIEU_TEMOIN).objets) }); // le premier village ou l'on debarque
-  const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(0.5 + p * 0.45)); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
+  // Le rendu classique a ses propres images, une quarantaine de Mo avec les decors : en HD, on ne les fait pas venir. Qui passe au classique les recoit en les voyant (images.js), et chaque lieu demande son decor en y entrant (zone2d.js).
+  const enHd = VUEHD.disponible() && options.hd, debutHd = enHd ? 0 : 0.5, chargerClassique = () => Promise.all([RENDU.charger((p) => avancement(p / 2)), BATI2D.charger('obstacles')]);
+  const chargerHd = async () => { if (!VUEHD.disponible()) return; try { await VUEHD.charger((p) => avancement(debutHd + p * (0.95 - debutHd))); await VUEHD.prechauffer(FLUIDITE.cadenceEcran(durees), lieuTemoin()); hdPossible = true; } catch (err) { console.warn('Planches pixel illisibles, rendu classique', err); } };
   const enCombat = () => { const s = COMBAT.lire(); return Boolean(s && s.hud && s.hud.racine.isConnected); };
   reveillerManette = PAD.veiller({ scene, cadre: document.getElementById('cadre'), combat: () => (enCombat() ? COMBAT.lire() : null), avertir, voulue: () => options.commandes === 'manette', vibre: () => options.vibrations });
   jumeau.veiller();
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
-  RENDU.charger((p) => avancement(p / 2)).then(() => ESCALE.preparer(BATI2D.charger)).then(chargerHd).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
+  (enHd ? Promise.resolve() : chargerClassique()).then(() => ESCALE.preparer()).then(chargerHd).then(() => (enHd && !hdPossible ? chargerClassique() : null)).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
 })(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD);
 
 ;
