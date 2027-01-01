@@ -613,6 +613,8 @@ var GENS_LIENS = {
     ['imu', 'shamrock'], ['imu', 'gunko'], ['imu', 'garling'], ['imu', 'saturn'], ['imu', 'ju_peter'], ['imu', 'warcury'], ['imu', 'nusjuro'], ['imu', 'sommers'], ['imu', 'killingham'],
     ['usopp', 'yasopp'], ['coby', 'garp'], ['coby', 'luffy'], ['helmeppo', 'morgan'], ['mohji', 'cabaji'], ['tashigi', 'smoker'], ['aokiji', 'garp'], ['hancock', 'luffy'], ['bartolomeo', 'zoro'], ['pudding', 'prince'], ['shirahoshi', 'luffy'], ['yamato', 'ace'], ['momonosuke', 'luffy'], ['buggy', 'shanks'], ['bonney', 'kuma'], ['uta', 'luffy'], ['nola', 'calgara'], ['cavendish', 'robin'],
     ['zephyr', 'kizaru'], ['zephyr', 'aokiji'], ['koala', 'sabo'], ['fisher_tiger', 'koala'], ['iceburg', 'nami'], ['mr2', 'luffy'], ['ivankov', 'mr2'], ['inazuma', 'ivankov'], ['gin', 'prince'], ['hatchan', 'rayleigh'], ['shakuyaku', 'roger'], ['shakuyaku', 'luffy'], ['john', 'shakuyaku'], ['gaban', 'loki'], ['harald', 'xebec'], ['carrot', 'nami'], ['brook', 'gunko'], ['fujitora', 'zoro'], ['joyboy', 'roger'], ['joyboy', 'robin'], ['joyboy', 'kuma'],
+    ['xebec', 'barbe_blanche'], ['xebec', 'big_mom'], ['xebec', 'kaido'], ['xebec', 'shiki'], ['xebec', 'john'], ['xebec', 'teach'], ['shiki', 'barbe_blanche'], ['shiki', 'big_mom'], ['shiki', 'kaido'], ['kaido', 'big_mom'], // l'equipage de Rocks, son fils, et l'alliance de Wano
+    ['vivi', 'luffy'], ['vivi', 'nami'], ['vivi', 'chopper'], ['kid', 'luffy'], ['kid', 'law'], ['bege', 'luffy'], ['bege', 'caesar'], ['caesar', 'doflamingo'], ['kyros', 'luffy'], ['chinjao', 'luffy'], ['zeff', 'luffy'],
   ],
 };
 if (typeof module !== 'undefined') module.exports = GENS_LIENS;

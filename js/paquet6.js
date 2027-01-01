@@ -7766,7 +7766,7 @@ var COMPAGNONS = (function (D, P, EXPLOITS, LOGPOSE, HAKI_EVEILLE, FOUDRES, AURA
     const siens = HAKI_EVEILLE.de(m);
     return el('section', { classe: 'page horizon compagnons', style: '--vue: url(../assets/scenes/baratie_pont.jpg)' }, el('div', { classe: 'comp-liste ardoise' }, el('h2', {}, 'La maîtrise'), el('p', {}, 'Rien de tout cela ne rend plus fort : c\'est pour le style.'), el('div', { classe: 'comp-gens' }, ...gens.map(carte))),
       el('div', { classe: 'comp-lui' }, el('span', { classe: `comp-corps${teinte ? ' halo' : ''}`, style: teinte ? `--halo: ${teinte}` : '' }, FOUDRES.autour(el, noire(vignette(P.imageDe(p, vu), 300, 330, t.pose ? 'pose' : 'corps')), montre)), el('h2', {}, nom), el('p', {}, gagne('titre') ? EXPLOITS.titre(vu) : `Niveau ${m.niveau}`)),
-      el('div', { classe: 'comp-feuille' }, el('ol', {}, ...l.map(defi)), el('div', { classe: 'comp-tenue' }, el('h3', {}, 'Sa couleur'), el('div', {}, ...Object.entries(EXPLOITS.COULEURS).filter(([cle, c]) => !c.ville || EXPLOITS.teint(p, m, cle)).map(pastille)), gagne('couleur') ? null : el('p', {}, 'À gagner avec « Le geste sûr ».'), el('h3', {}, 'Ses éclairs de Haki'), el('div', {}, ...Object.entries(HAKI_EVEILLE.ECLAIRS).filter(([cle]) => cle !== 'rois' || rayonne).map(eclair)), siens.length > 1 ? null : el('p', {}, siens.length ? `Les ${siens[0] === 'armement' ? 'jaunes se gagnent à Skypiea' : 'noirs se gagnent à Enies Lobby'}.` : 'Noirs à Enies Lobby, jaunes à Skypiea.')), el('div', { classe: 'rangee' }, el('button', { classe: 'petit', 'aria-pressed': String(t.pose), disabled: !gagne('pose'), 'data-pose': vu, clic: () => changer(EXPLOITS.porter(p, vu, { pose: !t.pose })) }, t.pose ? 'Revenir au repos' : 'Prendre la pose'), el('button', { clic: retour }, 'Retour'))));
+      el('div', { classe: 'comp-feuille' }, el('div', { classe: 'comp-rouleau' }, el('ol', {}, ...l.map(defi)), el('div', { classe: 'comp-tenue' }, el('h3', {}, 'Sa couleur'), el('div', {}, ...Object.entries(EXPLOITS.COULEURS).filter(([cle, c]) => !c.ville || EXPLOITS.teint(p, m, cle)).map(pastille)), gagne('couleur') ? null : el('p', {}, 'À gagner avec « Le geste sûr ».'), el('h3', {}, 'Ses éclairs de Haki'), el('div', {}, ...Object.entries(HAKI_EVEILLE.ECLAIRS).filter(([cle]) => cle !== 'rois' || rayonne).map(eclair)), siens.length > 1 ? null : el('p', {}, siens.length ? `Les ${siens[0] === 'armement' ? 'jaunes se gagnent à Skypiea' : 'noirs se gagnent à Enies Lobby'}.` : 'Noirs à Enies Lobby, jaunes à Skypiea.'))), el('div', { classe: 'rangee' }, el('button', { classe: 'petit', 'aria-pressed': String(t.pose), disabled: !gagne('pose'), 'data-pose': vu, clic: () => changer(EXPLOITS.porter(p, vu, { pose: !t.pose })) }, t.pose ? 'Revenir au repos' : 'Prendre la pose'), el('button', { clic: retour }, 'Retour'))));
   }
   return { page };
 })(DONNEES, PARTIE, EXPLOITS, LOGPOSE, HAKI_EVEILLE, FOUDRES, AURA_OMBRE);
@@ -12275,7 +12275,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 21:46' };
+var EDITION = { version: '2027-01-01 22:23' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
