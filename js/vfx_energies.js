@@ -3,6 +3,9 @@
 var VFX_ENERGIES = (function () {
   'use strict';
 
+  /** Un brin de la foudre de Joy Boy : blanc au coeur, dore au bord, rose autour, comme le ciel a l'aube. */
+  const BRIN = `vec4 brin(float d, float e){ float co = smoothstep(e*.72, e*.3, d), ga = smoothstep(e*2.9, e*.9, d), ha = pow(e*2.1/(d+e*2.1), 1.7); return vec4(vec3(1.16)*co+mix(c, c2, .12)*ga*(1.-co)+mix(c3, c, .2)*ha*.9, co*.92+ga*.45*(1.-co)+ha*.08); }`;
+
   return {
     // --- impacts -------------------------------------------------------------
     /** Coeur blanc, pointes, puis un anneau qui se vide : le coup qui porte. */
@@ -65,6 +68,32 @@ var VFX_ENERGIES = (function () {
     /** La foudre file d'un point a l'autre, en plusieurs brins. */
     eclairs: `vec4 fx(vec2 u, vec2 q){ float X = u.x*asp, en = smoothstep(0., .07, u.x)*smoothstep(1., .92, u.x), t = floor(s*22.)+g, te = step(u.x, p*10.); vec4 o = vec4(0.); for (int k = 0; k < 4; k++){ float a = float(k), y = en*(zig(X*1.5+a*7., t+a*3.)*1.25+zig(X*4.1, t+a*5.)*.5+zig(X*10.5, t+a*9.)*.2)*(k == 0 ? .62 : 1.05); o = max(o, arc(abs(q.y-y), (k == 0 ? (HAKI ? .11 : .075) : .028))); }
       return o*te*((p < .2 ? 1. : .45+.6*step(.35, h(vec2(t, 2.))))*(1.-smoothstep(.55, 1., p)))*smoothstep(1., .8, abs(q.y)); }`,
+    // --- Joy Boy, et personne d'autre -----------------------------------------
+    /** La foudre du ciel, empoignee : ses branches se courbent et se rejoignent dans ses mains, d'ou elle deborde. */
+    poigne: `${BRIN}
+      float xp(float y, float t){ return zig(y*7., t)*.05+zig(y*17., t+3.)*.03+zig(y*41., t+5.)*.014; }
+      vec4 fx(vec2 u, vec2 q){ float x = q.x*asp*.5, y = u.y, M = .27, t = floor(s*18.)+g, vie = boucle > .5 ? 1. : 1.-smoothstep(.2, .3, p); vec4 o = vec4(0.); if (vie <= 0.) return o;
+      if (y > M){ float v = (y-M)/(1.-M); for (int k = 0; k < 6; k++){ float a = float(k), ou = (a-2.5)*.15+(h(vec2(a, floor(t*.34)))-.5)*.1, X = ou*pow(v, 1.6)*asp*1.5+xp(y+a*3., t+a*7.)*min(1., v*4.); o = max(o, brin(abs(x-X), k == 2 || k == 3 ? .0095 : .0042)*(k == 2 || k == 3 ? 1. : step(.22, h(vec2(a, t))))); } }
+      vec2 d = vec2(x, y-M); float r = length(d); for (int k = 0; k < 9; k++){ float a = float(k), w = floor(s*13.+a*.4)+g, an = h(vec2(a, w))*6.28318, lo = .06+.13*h(vec2(a, w+1.)); vec2 v = vec2(cos(an), sin(an)*.8-.25); v /= length(v); float l = dot(d, v), z = l/lo; if (z < 0. || z > 1.) continue; o = max(o, brin(abs(d.x*v.y-d.y*v.x+zig(l*50., a+w)*.02*z+zig(l*120., a+w+4.)*.007), .0048*(1.-z*.75))); }
+      float b = exp(-r*r*1300.), lu = exp(-abs(x)*7.)*smoothstep(M-.2, 1., y)*.22; return (o+vec4((c2*1.3+c)*b, b*.75)+vec4(mix(c3, c, .5)*lu, lu*.12))*vie*smoothstep(1., .8, abs(q.x)); }`,
+    /** La meme foudre, lancee comme une corde de caoutchouc : trois brins tresses qui ondulent, et claquent au bout. */
+    fouet: `${BRIN}
+      float pli(float X, float am){ return am*(sin(X*1.75-s*16.+g)*.6+sin(X*3.5-s*27.)*.2); }
+      vec4 fx(vec2 u, vec2 q){ float L = asp*2., X = u.x*L, te = p/.33*L, av = te-X, vie = 1.-smoothstep(.55, .95, p); if (av < -1.1 || vie <= 0.) return vec4(0.);
+      float am = smoothstep(0., .2, u.x)*smoothstep(1., .88, u.x)*(.4+.6*smoothstep(L*.75, 0., av))*(1.-.5*smoothstep(.33, .9, p)), Y = pli(X, am), pe = (pli(X+.03, am)-Y)/.03, d = (q.y-Y)/sqrt(1.+pe*pe), t = floor(s*20.)+g, fin = step(0., av), gros = (.75+.5*smoothstep(1.1, 0., av))*(1.-.6*smoothstep(.45, .95, p))*(.22+.78*smoothstep(0., .12, u.x))*(.12+.88*smoothstep(1., .9, u.x)); vec4 o = vec4(0.);
+      for (int k = 0; k < 3; k++){ float a = float(k), ph = X*5.2-s*20.+a*2.0944, y = (sin(ph)*.15+zig(X*5.+a*5., t+a)*.05+zig(X*14., t+a*3.)*.03)*gros; o = max(o, brin(abs(d-y), (.022+.03*(.5+.5*cos(ph)))*gros)); }
+      float co = smoothstep(.13, .02, abs(d))*gros*.75; o = max(o, vec4(mix(c, c2, .8)*co, co*.7));
+      for (int k = 0; k < 9; k++){ float a = float(k), x0 = L*h(vec2(a, t)), lo = .3+.6*h(vec2(a, t+1.)), v = (X-x0)/lo; if (v < 0. || v > 1.) continue; float se = h(vec2(a, t+2.)) > .5 ? 1. : -1.; o = max(o, brin(abs(d-se*(.1+v*(.25+.4*h(vec2(a, t+3.))))-zig(X*9., a+t)*.13*v), .016*(1.-v*.8))); }
+      vec2 e = vec2(X-min(te, L*.97), q.y-pli(min(te, L*.97), am)); float b = exp(-dot(e, e)*15.)*(1.-smoothstep(.36, .5, p)), hb = exp(-dot(e, e)*4.5)*(1.-smoothstep(.36, .5, p))*.55; return (o*fin+vec4((c2+c)*b+mix(c3, c, .6)*hb, b*.7+hb*.15))*vie*smoothstep(1., .82, abs(q.y))*smoothstep(0., .02, u.x)*smoothstep(1., .96, u.x); }`,
+    /** Elle rebondit : du sol, un arbre de foudre remonte vers le ciel et s'y ouvre en couronne. */
+    rebond: `${BRIN}
+      float tr(float y, float t){ return (zig(y*6., t)*.05+zig(y*15., t+3.)*.028+zig(y*37., t+5.)*.013)*smoothstep(0., .12, y); }
+      vec4 fx(vec2 u, vec2 q){ float y = u.y, x = q.x*asp*.5, t = floor(s*16.)+g, mo = sort(p*5.)*1.05, vie = (p < .28 ? 1. : .35+.75*step(.38, h(vec2(t, 5.))))*(1.-smoothstep(.42, .92, p)); vec4 o = brin(abs(x-tr(y, t)), .0135*(1.1-.8*y));
+      for (int k = 0; k < 10; k++){ float a = float(k), y0 = .05+.52*h(vec2(a, g)), lo = .24+.34*h(vec2(a, g+1.)), v = (y-y0)/lo; if (v < 0. || v > 1.) continue; float se = mod(a, 2.)*2.-1., X = tr(y0, t)+se*(.06+.15*h(vec2(a, t+3.)))*pow(v, .75)*(.6+y0)+zig(y*24., a+t)*.03*v; o = max(o, brin(abs(x-X), .0066*(1.-v*.78))); }
+      float b = exp(-(x*x*520.+y*y*900.))*(1.-smoothstep(.1, .42, p)); return (o*smoothstep(.0, -.06, y-mo+(1.-sort(p*3.))*.5*n(vec2(x*34., t)))+vec4((c2+c*.6)*b, b*.6))*vie*smoothstep(1., .78, abs(q.x))*smoothstep(1., .8, y); }`,
+    /** Les tambours de la liberation : le sol resonne comme une peau, trois battements de suite. */
+    tambour: `vec4 fx(vec2 u, vec2 q){ float r = length(q), i = 0.; vec2 v = q/max(r, .01); for (int k = 0; k < 3; k++){ float a = float(k), e = (p-a*.17)/.62; if (e < 0. || e > 1.) continue; float R = .06+.9*sort(e*1.05)+(n(v*5.+a*7.+g)-.5)*.035, la = .012+.05*(1.-e), bord = smoothstep(la, la*.35, abs(r-R)), peau = pow(.5+.5*sin((R-r)*58.), 2.5)*step(r, R)*smoothstep(.36, .02, R-r); i = max(i, (bord*1.25+peau*.75)*(1.-e*e)); }
+      float co = exp(-r*r*16.)*pow(max(0., cos(p*18.5)), 2.)*(1.-smoothstep(.2, .7, p)); i = max(i, co); return vec4(mix(c3, ramp(.16+i*.58), smoothstep(.08, .4, i))*i, i*.42)*smoothstep(1., .93, r); }`,
     /** L'aura de l'elan : des voiles de lumiere qui montent, et des poussieres qu'ils emportent. */
     aura: `vec4 fx(vec2 u, vec2 q){ float y = u.y, a = abs(q.x), la = mix(.96, .5, y*y), x = q.x/la+(n(vec2(y*2.2-s*1.3, 3.+g))-.5)*.5*y, mo = s*1.7, v1 = f(vec2(x*2.4+g, y*1.5-mo)), v2 = n(vec2(x*9., y*1.1-mo*1.5)), bo = smoothstep(1., .55, abs(x)), voile = smoothstep(.3+.42*y, .74+.3*y, v1+(1.-abs(x))*.16)*bo, fil = pow(v2, 3.)*bo*(1.-y)*1.3, vide = mix(.3, 1., smoothstep(.1, .62, a)), i = (voile*.85+fil)*vide*pow(1.-y, .6), gr = 0.;
       for (int k = 0; k < 14; k++){ float b = float(k), v = fract(h(vec2(b, 1.))+s*(.35+.55*h(vec2(b, 2.)))); vec2 d = abs(vec2((q.x-(h(vec2(b, 3.))*1.7-.85)*(1.-v*.35)+sin(v*7.+b)*.05)*asp*.5, y-v)); gr = max(gr, step(max(d.x, d.y*.45), .006+.008*h(vec2(b, 4.)))*(1.-v)); }

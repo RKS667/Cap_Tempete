@@ -308,6 +308,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     M.cases.forEach((c) => {
       const cle = c.x + ',' + c.y, genre = R.terrainEn(S.e, c.x, c.y) === 'bloc' ? null : Object.keys(COULEURS).find((k) => S.surbrillance[k].has(cle)), vise = S.survol && S.survol.x === c.x && S.survol.y === c.y, y = hauteurCase(c.x, c.y) + 0.02;
       const menacee = S.surbrillance.menaces.has(cle); c.menace.visible = (menacee || S.surbrillance.flots.has(cle)) && R.terrainEn(S.e, c.x, c.y) !== 'bloc'; c.menace.material.color.set(menacee ? VIOLET : FLOT).multiplyScalar(1.5); c.menace.position.set(c.x - 3.5, y + 0.006, c.y - 1.5); c.menace.material.opacity = 0.95 * pouls;
+      c.bord.material.depthTest = R.terrainEn(S.e, c.x, c.y + 1) !== 'bloc'; // derriere un bloc, le cadre de la case se voit a travers
       [c.fond, c.bord].forEach((m, i) => { m.visible = Boolean(genre || (vise && i)); m.position.set(c.x - 3.5, y + i * 0.004, c.y - 1.5); }); if (!genre && !vise) return;
       const [couleur, force] = genre ? COULEURS[genre] : ['#fff2cf', 0.8]; c.fond.material.color.set(couleur); c.fond.material.opacity = force * 0.42 * pouls; c.bord.material.color.set(vise ? '#fff6dc' : couleur).multiplyScalar(vise ? 1.7 : 1.35); c.bord.material.opacity = vise ? 1 : force;
     });

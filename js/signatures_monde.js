@@ -125,7 +125,7 @@ shakuyaku rose;1 poing2/rose petales!_/magenta;2 onde@^/rose petales@^/rose lueu
 crocus jaune;1 lueur/ciel petales/jaune;2 tir/os gouttes/eau impact_/fer;apogee petales+/jaune lueur+^/jaune gouttes@/jus
 oden rose;1 lame2/pourpre poing/pourpre;2 lame^/rose sillon^/rose petales^/rose arcs/roi;apogee bolide^/rose taille2^/roi nova^/rose petales^/rubis arcs^/roi
 john fer;1 poing/fer arcs/electro impact/cuivre sillon_/fer;2 bolide|5/or impact!/or pieces2^/or arcs^/electro;apogee onde@^/electro tornade@/metal arcs@^/rougefoudre rocs!/fer brise@/electro;aimant dome@/electro bolide</or arcs@/electro
-joyboy aube;1 onde@^/aube arcs@^/mauve choc@^/blanc lueur@/aube;2 bolide^/eclair eclairs^/aube foudre!/ciel arcs^/eclair nova/blanc;apogee astre=^/soleil nova^/aube feu!/soleil onde^/aube lueur^/aube
+joyboy aube;1 onde@^/aube arcs@^/mauve choc@^/blanc lueur@/aube;2 poigne=/nika tambour@_/nika fouet^/nika rebond!/nika tambour^/nika trace^/nika;apogee astre=^/soleil nova^/aube feu!/soleil onde^/aube lueur^/aube
 dragonfeu soleil;1 jet/soleil feu/feu fumee_/suie;2 onde@/vent tornade@_/vent fumee!_/poussiere
 momonosuke rosefeu;1 feu@_/rosefeu fumee+_/coton lueur+/rose onde@_/rosefeu;2 coupes/rose impact/rosefeu braises_/rosefeu;apogee jet^/rosefeu expl^/rosefeu feu!/rosefeu fumee/coton
 `;

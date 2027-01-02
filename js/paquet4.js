@@ -6899,6 +6899,9 @@ var DECORS = (function (R, N) {
 var VFX_ENERGIES = (function () {
   'use strict';
 
+  /** Un brin de la foudre de Joy Boy : blanc au coeur, dore au bord, rose autour, comme le ciel a l'aube. */
+  const BRIN = `vec4 brin(float d, float e){ float co = smoothstep(e*.72, e*.3, d), ga = smoothstep(e*2.9, e*.9, d), ha = pow(e*2.1/(d+e*2.1), 1.7); return vec4(vec3(1.16)*co+mix(c, c2, .12)*ga*(1.-co)+mix(c3, c, .2)*ha*.9, co*.92+ga*.45*(1.-co)+ha*.08); }`;
+
   return {
     // --- impacts -------------------------------------------------------------
     /** Coeur blanc, pointes, puis un anneau qui se vide : le coup qui porte. */
@@ -6961,6 +6964,32 @@ var VFX_ENERGIES = (function () {
     /** La foudre file d'un point a l'autre, en plusieurs brins. */
     eclairs: `vec4 fx(vec2 u, vec2 q){ float X = u.x*asp, en = smoothstep(0., .07, u.x)*smoothstep(1., .92, u.x), t = floor(s*22.)+g, te = step(u.x, p*10.); vec4 o = vec4(0.); for (int k = 0; k < 4; k++){ float a = float(k), y = en*(zig(X*1.5+a*7., t+a*3.)*1.25+zig(X*4.1, t+a*5.)*.5+zig(X*10.5, t+a*9.)*.2)*(k == 0 ? .62 : 1.05); o = max(o, arc(abs(q.y-y), (k == 0 ? (HAKI ? .11 : .075) : .028))); }
       return o*te*((p < .2 ? 1. : .45+.6*step(.35, h(vec2(t, 2.))))*(1.-smoothstep(.55, 1., p)))*smoothstep(1., .8, abs(q.y)); }`,
+    // --- Joy Boy, et personne d'autre -----------------------------------------
+    /** La foudre du ciel, empoignee : ses branches se courbent et se rejoignent dans ses mains, d'ou elle deborde. */
+    poigne: `${BRIN}
+      float xp(float y, float t){ return zig(y*7., t)*.05+zig(y*17., t+3.)*.03+zig(y*41., t+5.)*.014; }
+      vec4 fx(vec2 u, vec2 q){ float x = q.x*asp*.5, y = u.y, M = .27, t = floor(s*18.)+g, vie = boucle > .5 ? 1. : 1.-smoothstep(.2, .3, p); vec4 o = vec4(0.); if (vie <= 0.) return o;
+      if (y > M){ float v = (y-M)/(1.-M); for (int k = 0; k < 6; k++){ float a = float(k), ou = (a-2.5)*.15+(h(vec2(a, floor(t*.34)))-.5)*.1, X = ou*pow(v, 1.6)*asp*1.5+xp(y+a*3., t+a*7.)*min(1., v*4.); o = max(o, brin(abs(x-X), k == 2 || k == 3 ? .0095 : .0042)*(k == 2 || k == 3 ? 1. : step(.22, h(vec2(a, t))))); } }
+      vec2 d = vec2(x, y-M); float r = length(d); for (int k = 0; k < 9; k++){ float a = float(k), w = floor(s*13.+a*.4)+g, an = h(vec2(a, w))*6.28318, lo = .06+.13*h(vec2(a, w+1.)); vec2 v = vec2(cos(an), sin(an)*.8-.25); v /= length(v); float l = dot(d, v), z = l/lo; if (z < 0. || z > 1.) continue; o = max(o, brin(abs(d.x*v.y-d.y*v.x+zig(l*50., a+w)*.02*z+zig(l*120., a+w+4.)*.007), .0048*(1.-z*.75))); }
+      float b = exp(-r*r*1300.), lu = exp(-abs(x)*7.)*smoothstep(M-.2, 1., y)*.22; return (o+vec4((c2*1.3+c)*b, b*.75)+vec4(mix(c3, c, .5)*lu, lu*.12))*vie*smoothstep(1., .8, abs(q.x)); }`,
+    /** La meme foudre, lancee comme une corde de caoutchouc : trois brins tresses qui ondulent, et claquent au bout. */
+    fouet: `${BRIN}
+      float pli(float X, float am){ return am*(sin(X*1.75-s*16.+g)*.6+sin(X*3.5-s*27.)*.2); }
+      vec4 fx(vec2 u, vec2 q){ float L = asp*2., X = u.x*L, te = p/.33*L, av = te-X, vie = 1.-smoothstep(.55, .95, p); if (av < -1.1 || vie <= 0.) return vec4(0.);
+      float am = smoothstep(0., .2, u.x)*smoothstep(1., .88, u.x)*(.4+.6*smoothstep(L*.75, 0., av))*(1.-.5*smoothstep(.33, .9, p)), Y = pli(X, am), pe = (pli(X+.03, am)-Y)/.03, d = (q.y-Y)/sqrt(1.+pe*pe), t = floor(s*20.)+g, fin = step(0., av), gros = (.75+.5*smoothstep(1.1, 0., av))*(1.-.6*smoothstep(.45, .95, p))*(.22+.78*smoothstep(0., .12, u.x))*(.12+.88*smoothstep(1., .9, u.x)); vec4 o = vec4(0.);
+      for (int k = 0; k < 3; k++){ float a = float(k), ph = X*5.2-s*20.+a*2.0944, y = (sin(ph)*.15+zig(X*5.+a*5., t+a)*.05+zig(X*14., t+a*3.)*.03)*gros; o = max(o, brin(abs(d-y), (.022+.03*(.5+.5*cos(ph)))*gros)); }
+      float co = smoothstep(.13, .02, abs(d))*gros*.75; o = max(o, vec4(mix(c, c2, .8)*co, co*.7));
+      for (int k = 0; k < 9; k++){ float a = float(k), x0 = L*h(vec2(a, t)), lo = .3+.6*h(vec2(a, t+1.)), v = (X-x0)/lo; if (v < 0. || v > 1.) continue; float se = h(vec2(a, t+2.)) > .5 ? 1. : -1.; o = max(o, brin(abs(d-se*(.1+v*(.25+.4*h(vec2(a, t+3.))))-zig(X*9., a+t)*.13*v), .016*(1.-v*.8))); }
+      vec2 e = vec2(X-min(te, L*.97), q.y-pli(min(te, L*.97), am)); float b = exp(-dot(e, e)*15.)*(1.-smoothstep(.36, .5, p)), hb = exp(-dot(e, e)*4.5)*(1.-smoothstep(.36, .5, p))*.55; return (o*fin+vec4((c2+c)*b+mix(c3, c, .6)*hb, b*.7+hb*.15))*vie*smoothstep(1., .82, abs(q.y))*smoothstep(0., .02, u.x)*smoothstep(1., .96, u.x); }`,
+    /** Elle rebondit : du sol, un arbre de foudre remonte vers le ciel et s'y ouvre en couronne. */
+    rebond: `${BRIN}
+      float tr(float y, float t){ return (zig(y*6., t)*.05+zig(y*15., t+3.)*.028+zig(y*37., t+5.)*.013)*smoothstep(0., .12, y); }
+      vec4 fx(vec2 u, vec2 q){ float y = u.y, x = q.x*asp*.5, t = floor(s*16.)+g, mo = sort(p*5.)*1.05, vie = (p < .28 ? 1. : .35+.75*step(.38, h(vec2(t, 5.))))*(1.-smoothstep(.42, .92, p)); vec4 o = brin(abs(x-tr(y, t)), .0135*(1.1-.8*y));
+      for (int k = 0; k < 10; k++){ float a = float(k), y0 = .05+.52*h(vec2(a, g)), lo = .24+.34*h(vec2(a, g+1.)), v = (y-y0)/lo; if (v < 0. || v > 1.) continue; float se = mod(a, 2.)*2.-1., X = tr(y0, t)+se*(.06+.15*h(vec2(a, t+3.)))*pow(v, .75)*(.6+y0)+zig(y*24., a+t)*.03*v; o = max(o, brin(abs(x-X), .0066*(1.-v*.78))); }
+      float b = exp(-(x*x*520.+y*y*900.))*(1.-smoothstep(.1, .42, p)); return (o*smoothstep(.0, -.06, y-mo+(1.-sort(p*3.))*.5*n(vec2(x*34., t)))+vec4((c2+c*.6)*b, b*.6))*vie*smoothstep(1., .78, abs(q.x))*smoothstep(1., .8, y); }`,
+    /** Les tambours de la liberation : le sol resonne comme une peau, trois battements de suite. */
+    tambour: `vec4 fx(vec2 u, vec2 q){ float r = length(q), i = 0.; vec2 v = q/max(r, .01); for (int k = 0; k < 3; k++){ float a = float(k), e = (p-a*.17)/.62; if (e < 0. || e > 1.) continue; float R = .06+.9*sort(e*1.05)+(n(v*5.+a*7.+g)-.5)*.035, la = .012+.05*(1.-e), bord = smoothstep(la, la*.35, abs(r-R)), peau = pow(.5+.5*sin((R-r)*58.), 2.5)*step(r, R)*smoothstep(.36, .02, R-r); i = max(i, (bord*1.25+peau*.75)*(1.-e*e)); }
+      float co = exp(-r*r*16.)*pow(max(0., cos(p*18.5)), 2.)*(1.-smoothstep(.2, .7, p)); i = max(i, co); return vec4(mix(c3, ramp(.16+i*.58), smoothstep(.08, .4, i))*i, i*.42)*smoothstep(1., .93, r); }`,
     /** L'aura de l'elan : des voiles de lumiere qui montent, et des poussieres qu'ils emportent. */
     aura: `vec4 fx(vec2 u, vec2 q){ float y = u.y, a = abs(q.x), la = mix(.96, .5, y*y), x = q.x/la+(n(vec2(y*2.2-s*1.3, 3.+g))-.5)*.5*y, mo = s*1.7, v1 = f(vec2(x*2.4+g, y*1.5-mo)), v2 = n(vec2(x*9., y*1.1-mo*1.5)), bo = smoothstep(1., .55, abs(x)), voile = smoothstep(.3+.42*y, .74+.3*y, v1+(1.-abs(x))*.16)*bo, fil = pow(v2, 3.)*bo*(1.-y)*1.3, vide = mix(.3, 1., smoothstep(.1, .62, a)), i = (voile*.85+fil)*vide*pow(1.-y, .6), gr = 0.;
       for (int k = 0; k < 14; k++){ float b = float(k), v = fract(h(vec2(b, 1.))+s*(.35+.55*h(vec2(b, 2.)))); vec2 d = abs(vec2((q.x-(h(vec2(b, 3.))*1.7-.85)*(1.-v*.35)+sin(v*7.+b)*.05)*asp*.5, y-v)); gr = max(gr, step(max(d.x, d.y*.45), .006+.008*h(vec2(b, 4.)))*(1.-v)); }
@@ -7139,6 +7168,7 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
     or: T('lueur', '#ffb41e', '#fff4b8', '#8a4a06'), jaune: T('lueur', '#ffe21e', '#fffde0', '#8a6a06'), blanc: T('lueur', '#c4d4e6', '#ffffff', '#5c6c84'), azur: T('lueur', '#2f8cff', '#d0f0ff', '#0c2c80'), cyan: T('lueur', '#1ed2f4', '#e0fdff', '#084c6c'), rose: T('lueur', '#ff62ac', '#ffe6f2', '#8a1450'), magenta: T('lueur', '#ea2cd2', '#ffd6fa', '#5a0858'), lilas: T('lueur', '#ac7cff', '#f4eaff', '#3c1c80'), nuit: T('lueur', '#6440e0', '#d8ccff', '#180c4c'), indigo: T('lueur', '#3a4cff', '#ccd6ff', '#0c1266'), rubis: T('lueur', '#ff2448', '#ffd4dc', '#660418'), pourpre: T('lueur', '#c42350', '#ffb0b8', '#440418'), jade: T('lueur', '#1cc47c', '#d8ffea', '#06482c'), vert: T('lueur', '#50c83c', '#e8ffc8', '#14500c'), menthe: T('lueur', '#62ecb0', '#f4fffa', '#14684c'), vent: T('lueur', '#7ce4cc', '#f6fffc', '#2a6a68'), acier: T('lueur', '#86a0ba', '#ffffff', '#2c3a50'), argent: T('lueur', '#bccce0', '#ffffff', '#4c5a74'), peche: T('lueur', '#ff8a5c', '#fff0e2', '#8a2c10'), cuivre: T('lueur', '#d0702c', '#ffdcae', '#4e2008'), aube: T('lueur', '#ffc06a', '#ffffff', '#a04c3c'), ciel: T('lueur', '#9ad4ff', '#ffffff', '#3c70a8'),
     foudre: T('foudre', '#4a9cff', '#e2f6ff', '#102a80'), eclair: T('foudre', '#ffd21c', '#fffce0', '#7a5004'), electro: T('foudre', '#4a68ff', '#dce4ff', '#140c6c'), orageux: T('foudre', '#9a5cff', '#f2e4ff', '#28086c'), vertfoudre: T('foudre', '#2fdc7c', '#e6fff0', '#04482a'), rougefoudre: T('foudre', '#ff3a3a', '#ffe0d4', '#5c0410'), rosefoudre: T('foudre', '#ff5cc8', '#ffe8f8', '#5c0848'),
     tenebres: T('noir', '#5a2a9a', '#b48aff', '#07030f'), ombre: T('noir', '#4c3c84', '#a294dc', '#0a0818'), neant: T('noir', '#8a1c3c', '#ff6a7c', '#0a0206'), abime: T('noir', '#1f4a7c', '#7cc4ec', '#02060f'), fiel: T('noir', '#2f6a3c', '#a0e88c', '#030c06'), spectre: T('noir', '#7c8cac', '#eef4ff', '#1c2436'),
+    nika: T('foudre', '#ffae2c', '#fffbe6', '#d8346c'),
     sceau: T('lueur', '#c81eff', '#fff6ff', '#3a0660'), demon: T('noir', '#b424f0', '#f6b8ff', '#0b0214'),
     roi: T('haki', '#ff1f3a', '#ffc4b8', '#3c0008'), mauve: T('haki', '#c02cff', '#f4c8ff', '#22003c'), dore: T('haki', '#ffb01c', '#fff2b8', '#3c2000'), emeraude: T('haki', '#1ce47c', '#d4ffe4', '#00341c'), bleui: T('haki', '#2c8cff', '#d4ecff', '#001a44'), brun: T('haki', '#8c94a8', '#ffffff', '#0c0e16'),
     givre: T('cristal', '#5cb4f4', '#e2f8ff', '#1c4c9c'), diamant: T('cristal', '#9cdcec', '#ffffff', '#3c7c9c'), verre: T('cristal', '#a8d4c4', '#ffffff', '#3c6c64'), sucre: T('cristal', '#ff90bc', '#fff0f6', '#a02c64'), roche: T('cristal', '#8c6c4c', '#d8b88c', '#38261a'), pierre: T('cristal', '#8a8e98', '#d8dce4', '#30343e'), os: T('cristal', '#d4c8a4', '#ffffff', '#6c5c3c'), ambre: T('cristal', '#f0a02c', '#fff0b4', '#7c3c08'), amethyste: T('cristal', '#9c5cdc', '#f0dcff', '#34106c'), jadeite: T('cristal', '#3cac78', '#d4ffe4', '#0c4428'), obsidienne: T('cristal', '#3c3450', '#a498cc', '#0a0814'), corail: T('cristal', '#f0685c', '#ffdcd0', '#7c1c24'), fer: T('cristal', '#7c8898', '#f4f8ff', '#20262f'),
@@ -7153,6 +7183,7 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
     feu: P('debout', 1.15, 1.5), tornade: P('debout', 1.15, 1.6, { pied: 0.07 }), foudre: P('debout', 1.5, 1, { ciel: 620, pied: 0.05 }), aura: P('debout', 1.3, 1.5, { pied: 0.13 }), rubans: P('debout', 1, 1.2, { pied: 0.08 }), lueur: P('debout', 1.1, 1.4, { pied: 0.12 }), cage: P('debout', 1, 0.9), glace: P('debout', 1.25, 1), dome: P('debout', 1, 0.5, { pied: 0.22 }), grav: P('debout', 1, 1.6, { pied: 0.06 }),
     noir: P('debout', 1.15, 0.8, { pied: 0.24 }), geyser: P('debout', 1, 2, { pied: 0.09 }), poing: P('long', 1, 1), jet: P('long', 1, 1.1), laser: P('long', 1, 1.3), tir: P('long', 1, 1), eclairs: P('long', 1, 1.2), sillon: P('rase', 1, 1), crete: P('rampe', 1, 1, { pied: 0.1 }),
     bolide: P('vole', 2.6, 1), lame: P('vole', 0.62, 1), vague: P('deferle', 1.15, 0.85, { pied: 0.08 }),
+    poigne: P('debout', 1.5, 1, { ciel: 620, pied: 0.03 }), fouet: P('long', 1, 1.35), rebond: P('debout', 1.5, 1, { ciel: 560, pied: 0.05 }), tambour: P('sol'),
     fissure: P('sol'), onde: P('sol'), trace: P('sol'), pentacle: P('sol'),
     braises: P('face'), petales: P('face'), plumes: P('face'), cristaux: P('face'), gouttes: P('face'), bulles: P('face'), pieces: P('face'), feuilles: P('face'),
   };
@@ -7281,6 +7312,7 @@ var VFX_PHRASES = (function (VFX) {
     impact: F([360, 440, 560], [58, 86, 150], { avant: 15 }), nova: F([520, 640, 900], [70, 104, 190], { avant: 20 }), expl: F([640, 800, 1050], [70, 100, 185], { avant: 15 }), choc: F([420, 520, 700], [84, 130, 240], { avant: 10 }), brise: F([560, 700, 950], [80, 126, 230], { avant: 15 }),
     poing: F([300, 340, 420], [32, 44, 74], { arrive: 0.476 }), jet: F([620, 760, 1000], [40, 56, 98], { arrive: 0.29 }), laser: F([420, 520, 760], [16, 24, 50], { arrive: 0.11 }), tir: F([260, 260, 280], [14, 18, 28], { arrive: 0.42 }), eclairs: F([380, 460, 640], [32, 44, 80], { arrive: 0.1 }), bolide: F([210, 240, 300], [22, 32, 60], { arrive: 1 }), lame: F([240, 280, 340], [50, 76, 140], { arrive: 1 }), crete: F([480, 600, 800], [40, 58, 105], { arrive: 0.45 }), vague: F([560, 700, 900], [64, 94, 170], { arrive: 0.7 }), sillon: F([800, 1000, 1400], [14, 20, 34], { avant: 30 }),
     feu: F([620, 760, 1000], [44, 60, 104], { avant: 20, h: [120, 175, 320] }), tornade: F([760, 900, 1200], [52, 72, 116], { avant: 120, h: [170, 240, 390] }), glace: F([720, 920, 1300], [50, 74, 130], { avant: 70, h: [100, 145, 250] }), grav: F([640, 780, 1050], [64, 94, 175], { avant: 70, h: [210, 300, 520] }), rubans: F([600, 720, 950], [46, 62, 104], { avant: 80, h: [150, 190, 300] }), lueur: F([800, 900, 1100], [40, 48, 66], { moitie: true, h: [125, 150, 210] }), aura: F([560, 700, 900], [44, 56, 92], { des: true, h: [130, 165, 270] }),
+    poigne: F([700, 800, 1000], [60, 90, 125], { des: true }), fouet: F([560, 700, 950], [40, 56, 96], { arrive: 0.33 }), rebond: F([480, 600, 820], [60, 90, 150], { avant: 15, pas: 75, max: 5 }), tambour: F([900, 1000, 1150], [100, 140, 230], { avant: 20 }),
     pentacle: F([1100, 1250, 1500], [52, 62, 78], { avant: 330 }), geyser: F([620, 760, 1000], [40, 50, 66], { avant: 40, h: [190, 250, 350] }),
     foudre: F([420, 520, 720], [60, 90, 150], { avant: 30 }), arcs: F([420, 560, 800], [60, 88, 165], { avant: 20 }), astre: F([600, 760, 1050], [44, 64, 118], { avant: 120 }), noir: F([760, 950, 1250], [70, 108, 205], { avant: 160 }), dome: F([820, 980, 1300], [100, 140, 245], { avant: 120 }), cage: F([820, 980, 1350], [100, 140, 250], { avant: 220 }), fils: F([560, 700, 950], [70, 104, 190], { avant: 90 }), fumee: F([760, 950, 1300], [62, 92, 170], { avant: 10 }),
     taille: F([300, 360, 460], [84, 122, 220], { avant: 25 }), revers: F([400, 460, 600], [76, 108, 190], { arrive: 0.3 }), coupes: F([480, 620, 860], [70, 104, 190], { avant: 60 }), rocs: F([560, 700, 950], [62, 94, 175], { avant: 10 }), fissure: F([800, 1000, 1400], [86, 130, 240], { avant: 10 }), onde: F([480, 600, 850], [100, 150, 300], { avant: 10 }), trace: F([1300, 1700, 2200], [56, 80, 150], { avant: 0 }),
@@ -7303,7 +7335,7 @@ var VFX_PHRASES = (function (VFX) {
    * x : { i : quand tombent les degats, w : la force du coup, tour, ligne, seme : ce qui distingue cette attaque }
    */
   function dire(mot, x, rang = 0) {
-    const { nom, lieu, n, taille, ton } = mot, { i, w, seme = 0 } = x, o = FORMES[nom], { m, c, c2, c3 } = VFX.TONS[ton], ou = situer(mot, x), { ecart = REPETE, max } = LIEUX[lieu], groupe = ['cases', 'eventail', 'retour'].includes(ou), un = ou === 'eventail' ? Math.ceil(6 / n) : max;
+    const { nom, lieu, n, taille, ton } = mot, { i, w, seme = 0 } = x, o = FORMES[nom], { m, c, c2, c3 } = VFX.TONS[ton], ou = situer(mot, x), { ecart: large = REPETE, max: tant } = LIEUX[lieu], max = tant && Math.min(tant, o.max || tant), ecart = lieu === '!' && o.pas ? o.pas : large, groupe = ['cases', 'eventail', 'retour'].includes(ou), un = ou === 'eventail' ? Math.ceil(6 / n) : max;
     const k = (taille === '^' ? GRAND[w] : taille === '_' ? PETIT : 1) * AMPLEUR[w] * (groupe ? PAR_CASE : 1) * (n > 1 ? Math.max(0.6, 0.95 - n * 0.05) : 1), plein = o.duree[w], dos = lieu === '='; // ce qui l'entoure part avec son geste, sauf si son attaque part de lui
     const touche = o.des || dos || (lieu === '@' && !x.tour) ? 0 : o.moitie ? i / 2 : o.arrive !== undefined ? i - plein * o.arrive : i - o.avant, tot = lieu === '|' && !voyage(nom) ? 260 : 0, debut = Math.max(0, Math.round(touche - tot + mot.retard * POINT + (o.arrive || o.des || dos ? 0 : Math.min(rang, 4) * 18)));
     const suite = (n * (ou === 'pluie' ? 1 : un ? Math.min(un, x.cases || un) : 1) - 1) * ecart, limite = nom === 'trace' ? FIN_TRACE : FIN, duree = Math.round(Math.max(180, Math.min(dos ? i + [440, 540, 720][w] : plein, limite - debut - Math.min(suite, 520))));
@@ -7342,7 +7374,7 @@ garp acier;1 bolide/brun impact/or rocs/poussiere;2 poing^/nuit nova^/nuit fissu
 sengoku or;1 dome@^/or lueur+/or aura@/or;2 astre@/or nova@^/or onde@^/or rocs!/roche choc^/or;amiral onde@^/or lueur+/aube choc@/or;bouddha grav^/or poing|^/or nova^/or fissure^/or rocs^/pierre choc^/aube
 akainu lave;1 jet/lave bolide/lave fumee/suie;2 fumee|/suie bolide|7/lave expl!/feu fissure^/lave onde/feu;amiral crete^/lave bolide^/lave expl^/lave braises^/feu fissure/lave;justice poing/lave jet^/lave nova^/lave rocs^/obsidienne;magma vague^/lave feu!/lave bolide|5/lave fissure^/lave fumee^/suie
 sabo feu;1 fissure@/poussiere rocs!/roche onde@/ciel;2 jet^/feu crete/feu expl/feu;lucy coupes/ciel impact/ciel arcs_/brun;mera bolide^/feu jet^/feu expl^/soleil braises^/feu;poings poing3/feu expl^/feu feu/feu choc^/soleil;coeur astre@/feu tornade^/feu feu!/feu onde^/feu expl^/braise
-ace feu;1 bolide^/feu jet/feu braises/feu;2 astre=^/soleil bolide|^/soleil nova^/soleil expl^/feu feu!/feu onde^/feu;feu vague/feu feu!_/feu;fils braises^/vertfeu .expl!_/vertfeu lueur/vert;soi feu^/feu jet^/braise crete^/feu expl/feu;marineford bolide3/soleil impact^/feu expl/feu sillon/feu braises^/soleil;soleil tornade@^/feu feu@^/feu onde@^/feu expl!/feu braises@^/feu
+ace feu;1 bolide^/feu jet/feu braises/feu;2 feu=^/feu vague^/feu expl^/feu feu!^/soleil onde^/feu braises^/soleil;feu vague/feu feu!_/feu;fils braises^/vertfeu .expl!_/vertfeu lueur/vert;soi feu^/feu jet^/braise crete^/feu expl/feu;marineford bolide3/soleil impact^/feu expl/feu sillon/feu braises^/soleil;soleil tornade@^/feu feu@^/feu onde@^/feu expl!/feu braises@^/feu
 marco phenix;1 taille/phenix impact/phenix braises_/phenix;2 feu@/phenix lueur+^/phenix braises@/phenix plumes@/azur;phenix bolide^/phenix plumes^/azur impact^/phenix expl/phenix onde/phenix;wano feu+/phenix lueur+^/azur plumes+/ciel onde@/phenix
 barbe_blanche blanc;1 brise^/blanc choc/blanc rocs/pierre;2 fissure@^/blanc brise@^/ciel rocs!/roche onde@^/poussiere choc@^/blanc;choc brise@^/blanc brise!_/ciel nova@/blanc onde@^/blanc vague/eau;avant revers/acier lame^/blanc sillon/blanc;soi brise^/blanc impact^/blanc fissure^/ciel rocs^/roche choc^/ciel;grand poing^/brun brise^/blanc impact^/or arcs/brun fissure/poussiere;fin brise@2^/blanc fissure@^/ciel astre@/blanc expl!/poussiere onde@^/ciel rocs^/roche
 dragon vent;1 tornade/vent lame2/vent;2 foudre^/foudre foudre!/foudre arcs!_/electro;soi tornade^/orage foudre!/vertfoudre jet/vent gouttes^/eau onde/vent;apogee jet^/vertfeu tornade/vent feu!_/vertfeu choc^/vent braises/vertfeu
@@ -7557,7 +7589,7 @@ shakuyaku rose;1 poing2/rose petales!_/magenta;2 onde@^/rose petales@^/rose lueu
 crocus jaune;1 lueur/ciel petales/jaune;2 tir/os gouttes/eau impact_/fer;apogee petales+/jaune lueur+^/jaune gouttes@/jus
 oden rose;1 lame2/pourpre poing/pourpre;2 lame^/rose sillon^/rose petales^/rose arcs/roi;apogee bolide^/rose taille2^/roi nova^/rose petales^/rubis arcs^/roi
 john fer;1 poing/fer arcs/electro impact/cuivre sillon_/fer;2 bolide|5/or impact!/or pieces2^/or arcs^/electro;apogee onde@^/electro tornade@/metal arcs@^/rougefoudre rocs!/fer brise@/electro;aimant dome@/electro bolide</or arcs@/electro
-joyboy aube;1 onde@^/aube arcs@^/mauve choc@^/blanc lueur@/aube;2 bolide^/eclair eclairs^/aube foudre!/ciel arcs^/eclair nova/blanc;apogee astre=^/soleil nova^/aube feu!/soleil onde^/aube lueur^/aube
+joyboy aube;1 onde@^/aube arcs@^/mauve choc@^/blanc lueur@/aube;2 poigne=/nika tambour@_/nika fouet^/nika rebond!/nika tambour^/nika trace^/nika;apogee astre=^/soleil nova^/aube feu!/soleil onde^/aube lueur^/aube
 dragonfeu soleil;1 jet/soleil feu/feu fumee_/suie;2 onde@/vent tornade@_/vent fumee!_/poussiere
 momonosuke rosefeu;1 feu@_/rosefeu fumee+_/coton lueur+/rose onde@_/rosefeu;2 coupes/rose impact/rosefeu braises_/rosefeu;apogee jet^/rosefeu expl^/rosefeu feu!/rosefeu fumee/coton
 `;
@@ -7575,7 +7607,7 @@ var SIGNATURES = (function (D, PHRASES, VFX, TEXTES) {
 
   const IMPACT_VOL = 210; // ce qui voyage doit avoir le temps de se voir
   const CHOCS = /^(coup|coupFort|lame|grande_lame|roche|seisme|explosion)@/;
-  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague', 'geyser']), MARQUES = new Set(['trace', 'fissure', 'sillon', 'pentacle']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon']);
+  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague', 'geyser', 'rebond']), MARQUES = new Set(['trace', 'fissure', 'sillon', 'pentacle']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon', 'tambour']);
   /** Ce que chaque matiere laisse par terre. Les grosses attaques laissent toujours quelque chose ; une technique, seulement si elle brule, gele ou foudroie. */
   const RESTES = { feu: 'braise', lave: 'lave', foudre: 'electro', cristal: 'givre', eau: 'abysse', noir: 'ombre', haki: 'neant', nuee: 'suie', lueur: 'suie' }, MARQUANTES = new Set(['feu', 'lave', 'foudre', 'cristal']), GELENT = new Set(['givre', 'diamant']);
 
@@ -7787,6 +7819,7 @@ var GESTES = (function (MISES, ECLATS, SIGNATURES, PHRASES, VFX) {
   };
 
   Object.assign(PARTITIONS, MISES.PARTITIONS); // les renforts : voir mises.js
+  PARTITIONS.joyboy_2 = g(['charge@0', 'coeur@40', 'coeur@210', 'orage@390', 'coeur@580', 'seisme@590', 'coeur@760'], 590, 36, 0.75); // il empoigne la foudre, les tambours battent, puis il la lance
   Object.keys(PARTITIONS).forEach((cle) => { PARTITIONS[cle] = SIGNATURES.signer(cle, PARTITIONS[cle]); }); // ce qu'on voit, propre a chacun : voir signatures.js
 
   /** L'attaque simple, d'apres sa nature et aux couleurs de son auteur. */
@@ -8277,13 +8310,19 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.survol && S.survol.x === x && S.survol.y === y) { trace(c, coins(x, y, 0.02)); c.strokeStyle = '#fff6d8'; c.lineWidth = 3.5; c.stroke(); }
   }
 
+  /** Derriere un bloc, le cadre d'une case ou l'on peut agir se voit a travers. */
+  function rappelerCase(c, S, x, y) {
+    const cle = x + ',' + y, s = S.surbrillance, vise = S.survol && S.survol.x === x && S.survol.y === y, ton = vise ? '#fff6d8' : s.zone.has(cle) ? '#ff7828' : s.cibles.has(cle) ? '#ff5a40' : s.allies.has(cle) ? '#5ad296' : s.deplacements.has(cle) ? '#6fdcea' : null;
+    if (!ton || y < 0 || R.terrainEn(S.e, x, y) === 'bloc') return; trace(c, coins(x, y, 0.05)); c.strokeStyle = ton; c.lineWidth = 3; c.stroke();
+  }
+
   const PIED = { bloc: 6, abri: 26 }; // ou pose le pied de la photo, sous le milieu de la case
   /** La photo d'un obstacle, dans la matiere de l'ile (js/obstacles.js). Tant qu'elle n'est pas la, il est dessine en bois. */
   function photoObstacle(c, famille, type) { const cle = `obstacles.${famille}.${type}`; if (typeof BATI2D === 'undefined' || !BATI2D.prete('obstacles') || !BATI2D.vue(cle)) return false; BATI2D.dessiner(c, cle, 0, PIED[type]); return true; }
   function dessinerObjet(c, x, y, type, famille) {
     const m = proj(x, y), z = zoom(y); c.save(); c.translate(m.x, m.y); c.scale(z, z); if (PIED[type] && photoObstacle(c, famille, type)) { c.restore(); return; }
     if (type === 'bloc') {
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 12, 56, 15, 0, 0, 7); c.fill();
+      c.scale(0.9, 0.66); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 12, 56, 15, 0, 0, 7); c.fill();
       [[-46, -44, 48, 54], [4, -36, 44, 46], [-26, -86, 46, 44]].forEach(([bx, by, l, h]) => { c.fillStyle = '#8d6334'; c.fillRect(bx, by, l, h); c.fillStyle = '#a97a43'; c.fillRect(bx + 4, by + 4, l - 8, h - 8); c.strokeStyle = '#5a3c1c'; c.lineWidth = 3; c.strokeRect(bx + 1.5, by + 1.5, l - 3, h - 3); c.beginPath(); c.moveTo(bx + 4, by + 4); c.lineTo(bx + l - 4, by + h - 4); c.stroke(); });
     } else if (type === 'baril') {
       c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 14, 34, 11, 0, 0, 7); c.fill(); c.fillStyle = '#8a3b2a'; c.beginPath(); c.moveTo(-22, 14); c.quadraticCurveTo(-32, -20, -22, -52); c.lineTo(22, -52); c.quadraticCurveTo(32, -20, 22, 14); c.closePath(); c.fill(); c.strokeStyle = '#4b1d16'; c.lineWidth = 3; c.stroke();
@@ -8527,7 +8566,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.secousse > 0.4 && !S.calme) c.translate(0, Math.sin(t / 24) * Math.min(3, S.secousse * 0.15)); // battement regulier : un tremblement au hasard donne l'impression que le jeu saccade
     for (let y = 0; y < R.LIGNES; y++) for (let x = 0; x < R.COLS; x++) dessinerCase(c, S, x, y, t);
     dessinerDessous(c, S);
-    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => dessinerObjet(c, x, y, type, S.barrage) }; });
+    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => { dessinerObjet(c, x, y, type, S.barrage); if (type === 'bloc') rappelerCase(c, S, x, y - 1); } }; });
     const persos = S.e.unites.map((u) => ({ z: S.vis[u.uid].y + (S.devant === u.uid ? 30 : 0), f: () => dessinerUnite(c, S, u, t) }));
     [...objets, ...persos].sort((a, b) => a.z - b.z).forEach((o) => o.f());
     dessinerEffets(c, S); dessinerInterface(c, S, lieuDe(S), (f) => f, proj); dessinerAir(c, S, t); c.restore();

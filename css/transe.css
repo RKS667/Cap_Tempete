@@ -8,7 +8,6 @@
 @keyframes transe-bat { 50% { box-shadow: 0 0 0 2px #0b0710, 0 0 0 5px #fff, 0 0 40px 8px color-mix(in srgb, var(--ton) 78%, transparent); } }
 [data-animations="calmes"] .hud-transe { animation: none !important; }
 
-.hud:has(.hud-transe:not([hidden])) .hud-infos.a-gauche { top: 218px; } /* la bulle laisse voir le bouton */
 .file li.transe { box-shadow: 0 0 0 2px #24130c, 0 0 0 5px #fff, 0 0 18px 7px #ffd25c; }
 .bulle .zone { font-weight: 700; }
 /* dans les talents, elle tient sur une ligne */

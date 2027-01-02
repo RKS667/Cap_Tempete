@@ -117,10 +117,17 @@ var OBSTACLES3D = (function (K, B, LOGIS, A, DECOUPE3D) {
     },
   };
   const lire = (famille) => FAMILLES[famille] || FAMILLES.caisses, BIAIS = 0.12;
+  /** n : son rang sur le terrain ; deux tas voisins ne sont pas tournes pareil. */
+  const tas = (famille, n = 0) => { const q = lire(famille).bloc(n); q.rotation.y = famille === 'caisses' ? 0 : (n % 3 - 1) * BIAIS; return q; };
+  const HAUT = 0.58, ETROIT = 0.8; // un bloc plus haut cacherait la case de derriere : on ne saurait plus ou viser
+  /** La hauteur d'un modele, en cases. */
+  const hauteur = (q) => { let haut = 0; q.updateMatrixWorld(true); q.traverse((o) => { if (!o.isMesh) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); haut = Math.max(haut, o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).max.y); }); return haut; };
+  /** Le tas d'un combat : ramene a HAUT, un peu moins large pour ne pas avoir l'air ecrase. */
+  const bloc3d = (famille, n) => { const q = tas(famille, n), k = Math.min(1, HAUT / hauteur(q)), large = Math.max(ETROIT, Math.sqrt(k)); q.scale.set(large, k, large); return groupe(q); };
   return {
     FAMILLES: Object.keys(FAMILLES),
-    /** n : son rang sur le terrain ; deux blocs voisins ne sont pas tournes pareil. */
-    bloc: (famille, n = 0) => { const q = lire(famille).bloc(n); q.rotation.y = famille === 'caisses' ? 0 : (n % 3 - 1) * BIAIS; return q; },
+    tas,
+    bloc: bloc3d,
     abri: (famille, n = 0) => lire(famille).abri(n),
   };
 })(KIT, BATI, LOGIS, ATELIER3D, DECOUPE3D);

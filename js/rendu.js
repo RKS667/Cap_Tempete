@@ -112,13 +112,19 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.survol && S.survol.x === x && S.survol.y === y) { trace(c, coins(x, y, 0.02)); c.strokeStyle = '#fff6d8'; c.lineWidth = 3.5; c.stroke(); }
   }
 
+  /** Derriere un bloc, le cadre d'une case ou l'on peut agir se voit a travers. */
+  function rappelerCase(c, S, x, y) {
+    const cle = x + ',' + y, s = S.surbrillance, vise = S.survol && S.survol.x === x && S.survol.y === y, ton = vise ? '#fff6d8' : s.zone.has(cle) ? '#ff7828' : s.cibles.has(cle) ? '#ff5a40' : s.allies.has(cle) ? '#5ad296' : s.deplacements.has(cle) ? '#6fdcea' : null;
+    if (!ton || y < 0 || R.terrainEn(S.e, x, y) === 'bloc') return; trace(c, coins(x, y, 0.05)); c.strokeStyle = ton; c.lineWidth = 3; c.stroke();
+  }
+
   const PIED = { bloc: 6, abri: 26 }; // ou pose le pied de la photo, sous le milieu de la case
   /** La photo d'un obstacle, dans la matiere de l'ile (js/obstacles.js). Tant qu'elle n'est pas la, il est dessine en bois. */
   function photoObstacle(c, famille, type) { const cle = `obstacles.${famille}.${type}`; if (typeof BATI2D === 'undefined' || !BATI2D.prete('obstacles') || !BATI2D.vue(cle)) return false; BATI2D.dessiner(c, cle, 0, PIED[type]); return true; }
   function dessinerObjet(c, x, y, type, famille) {
     const m = proj(x, y), z = zoom(y); c.save(); c.translate(m.x, m.y); c.scale(z, z); if (PIED[type] && photoObstacle(c, famille, type)) { c.restore(); return; }
     if (type === 'bloc') {
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 12, 56, 15, 0, 0, 7); c.fill();
+      c.scale(0.9, 0.66); c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(0, 12, 56, 15, 0, 0, 7); c.fill();
       [[-46, -44, 48, 54], [4, -36, 44, 46], [-26, -86, 46, 44]].forEach(([bx, by, l, h]) => { c.fillStyle = '#8d6334'; c.fillRect(bx, by, l, h); c.fillStyle = '#a97a43'; c.fillRect(bx + 4, by + 4, l - 8, h - 8); c.strokeStyle = '#5a3c1c'; c.lineWidth = 3; c.strokeRect(bx + 1.5, by + 1.5, l - 3, h - 3); c.beginPath(); c.moveTo(bx + 4, by + 4); c.lineTo(bx + l - 4, by + h - 4); c.stroke(); });
     } else if (type === 'baril') {
       c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(0, 14, 34, 11, 0, 0, 7); c.fill(); c.fillStyle = '#8a3b2a'; c.beginPath(); c.moveTo(-22, 14); c.quadraticCurveTo(-32, -20, -22, -52); c.lineTo(22, -52); c.quadraticCurveTo(32, -20, 22, 14); c.closePath(); c.fill(); c.strokeStyle = '#4b1d16'; c.lineWidth = 3; c.stroke();
@@ -362,7 +368,7 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
     if (S.secousse > 0.4 && !S.calme) c.translate(0, Math.sin(t / 24) * Math.min(3, S.secousse * 0.15)); // battement regulier : un tremblement au hasard donne l'impression que le jeu saccade
     for (let y = 0; y < R.LIGNES; y++) for (let x = 0; x < R.COLS; x++) dessinerCase(c, S, x, y, t);
     dessinerDessous(c, S);
-    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => dessinerObjet(c, x, y, type, S.barrage) }; });
+    const objets = Object.entries(S.e.terrain).filter(([, type]) => ['bloc', 'abri', 'baril', 'borne', 'canon', 'affut'].includes(type)).map(([k, type]) => { const [x, y] = k.split(',').map(Number); return type === 'borne' ? { z: proj(x, y).y - 18, f: () => dessinerBorne(c, S, x, y, t) } : { z: proj(x, y).y + (type === 'abri' ? 20 : 0), f: () => { dessinerObjet(c, x, y, type, S.barrage); if (type === 'bloc') rappelerCase(c, S, x, y - 1); } }; });
     const persos = S.e.unites.map((u) => ({ z: S.vis[u.uid].y + (S.devant === u.uid ? 30 : 0), f: () => dessinerUnite(c, S, u, t) }));
     [...objets, ...persos].sort((a, b) => a.z - b.z).forEach((o) => o.f());
     dessinerEffets(c, S); dessinerInterface(c, S, lieuDe(S), (f) => f, proj); dessinerAir(c, S, t); c.restore();

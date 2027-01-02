@@ -107,7 +107,7 @@ var PIECES3D = (function (T, X, K, B, LOGIS, A, DECOUPE3D) {
 
   // --- le petit decor, dans la matiere de l'ile ------------------------------------------------------------------------------------------
   /** Un tas de ce que l'on trouve ici (js/hd/obstacles3d.js) : gateaux, blocs de glace, balles de riz. sorte : la famille. */
-  const amas = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.bloc(sorte, teinte));
+  const amas = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.tas(sorte, teinte));
   /** Une bordure basse, dans la meme matiere. */
   const bordure = ({ sorte = 'caisses', teinte = 0 } = {}) => groupe(OBSTACLES3D.abri(sorte, teinte));
   const eclairer = (g, y, teinte, force = 9) => { g.userData.lampe = [0, y, 0.2, teinte, force]; return g; };

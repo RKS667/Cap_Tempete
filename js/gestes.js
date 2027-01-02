@@ -105,6 +105,7 @@ var GESTES = (function (MISES, ECLATS, SIGNATURES, PHRASES, VFX) {
   };
 
   Object.assign(PARTITIONS, MISES.PARTITIONS); // les renforts : voir mises.js
+  PARTITIONS.joyboy_2 = g(['charge@0', 'coeur@40', 'coeur@210', 'orage@390', 'coeur@580', 'seisme@590', 'coeur@760'], 590, 36, 0.75); // il empoigne la foudre, les tambours battent, puis il la lance
   Object.keys(PARTITIONS).forEach((cle) => { PARTITIONS[cle] = SIGNATURES.signer(cle, PARTITIONS[cle]); }); // ce qu'on voit, propre a chacun : voir signatures.js
 
   /** L'attaque simple, d'apres sa nature et aux couleurs de son auteur. */

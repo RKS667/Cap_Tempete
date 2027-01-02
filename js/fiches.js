@@ -86,22 +86,50 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     return n;
   }
 
-  /** Bulle affichee quand on survole un combattant. fleche : il en porte une, posee par le pouvoir de Gunko. */
-  function bulle(u, liens, fleche = false) {
-    const p = D.PERSOS[u.id], n = noeud('div', 'bulle'), etats = Object.entries(u.etats), rang = noeud('p', 'pastilles');
-    rang.append(...etats.map(([k, t]) => etat(k, t)), ...(fleche ? [jetonFleche()] : []), ...(u.pacte ? [jetonPacte(u.pacte)] : []), ...liens.map(lien));
-    const attaque = R.technique('attaque', u);
-    n.append(noeud('strong', '', p.nom), noeud('p', '', `${SOIGNEURS.metier(u.id)}, ${u.pv} / ${u.pvMax} PV`), noeud('p', '', `${attaque.nom} (${D.NATURES[attaque.nature].nom})`), ...(u.seul ? [(() => { const l = noeud('p', 'trait force'); l.append(noeud('b', '', `${FLECHES.force}\u00a0${u.id === 'kizaru' ? 'À la vitesse de la lumière' : 'Seul contre tous'}`), ' Joue deux fois par manche.'); return l; })()] : []), ...traits(u.id), ...(u.mange ? mange(u.mange.slice('fruit@'.length)) : []), ...bienfaits(u.bienfaits), ...fruit(u.fruit));
-    if (rang.childNodes.length) n.append(rang);
-    u.marques.forEach((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; n.append(l); });
-    if (u.pouvoir) n.append(noeud('p', 'pouvoir', typo(`${POUVOIRS.TOUS[u.pouvoir].nom} : ${POUVOIRS.TOUS[u.pouvoir].texte}`)));
-    const zone = !u.enTranse && !u.seul && TRANSE.lire(u); if (zone) { const l = noeud('p', 'zone', typo(`${FLECHES.transe} ${zone.nom} : il peut y entrer s'il reste seul debout.`)); l.style.color = zone.couleur; n.append(l); }
-    if (u.muet) n.append(noeud('p', 'prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.'));
-    const m = R.montee(u); if (m) n.append(noeud('p', 'pouvoir', typo(`${m.nom} : +${Math.round(m.plus * 100)} % d'attaque`)));
-    if (fleche) n.append(noeud('p', 'prepare', typo(`${B.FLECHE.nom} : ${B.FLECHE.texte.replace('À sa', 'à sa')}.`)));
-    if (u.talents.length) n.append(noeud('p', 'talents', typo('Talents : ' + u.talents.map((c) => DONS.lire(c).nom).join(', ') + '.')));
-    if (R.prepare(u)) n.append(noeud('p', 'prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`));
-    if (u.discorde) n.append(noeud('p', 'prepare', typo(`Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)));
+  // --- la fiche d'un combattant survole --------------------------------------
+  const CHIFFRES = [['atk', 'Attaque'], ['def', 'Défense'], ['vit', 'Vitesse'], ['mouvement', 'Cases'], ['portee', 'Portée']];
+  const nombre = (v) => v.toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0');
+  /** Ses chiffres du moment, bonus et malus comptes. forces : voir forces.js. Vert, il a plus que d'habitude ; rouge, il a moins ; l'ecart est ecrit dessous. */
+  function chiffres(forces) {
+    const n = noeud('div', 'fiche-chiffres');
+    CHIFFRES.forEach(([cle, nom]) => {
+      const { vaut, base, ecart } = forces[cle], grand = cle === 'atk' || cle === 'def', part = grand && base ? Math.round(ecart / base * 100) : ecart, sens = part > 0 ? ' plus' : part < 0 ? ' moins' : '', c = noeud('span', 'chiffre' + sens);
+      c.append(noeud('small', '', nom), noeud('b', '', nombre(vaut)), noeud('i', '', sens ? `${part > 0 ? '+' : '−'}${Math.abs(part)}${grand ? '\u00a0%' : ''}` : '')); n.append(c);
+    });
+    return n;
+  }
+  /** Le haut de la fiche : son portrait, son nom, sa forme, son niveau, son style et ses PV. */
+  function entete(u, portrait) {
+    const style = D.STYLES[u.style], n = noeud('div', 'fiche-tete'), mots = noeud('div', 'fiche-mots'), ligne = noeud('p', 'fiche-ligne'), puce = noeud('span', 'puce-style', style.nom), forme = u.stade && !u.phase ? EVOLUTIONS.trouver(u.id, u.forme).nom : '', metier = (SOIGNEURS.insigne(u.id) || {}).nom;
+    puce.style.setProperty('--teinte', style.couleur); ligne.append(puce, ` Niveau\u00a0${u.niveau}${metier ? `, ${metier}` : ''}`); mots.append(noeud('strong', '', D.PERSOS[u.id].nom), ...(forme ? [noeud('p', 'fiche-forme', forme)] : []), ligne);
+    const vie = noeud('div', `fiche-vie ${u.camp}`), plein = noeud('i', ''); plein.style.width = `${Math.max(0, u.pv / u.pvMax * 100)}%`; vie.append(plein, noeud('span', '', `${nombre(u.pv)} / ${nombre(u.pvMax)} PV`));
+    n.append(...(portrait ? [portrait] : []), mots); return [n, vie];
+  }
+  /** Ce qui se passe pour lui en ce moment : un coup prepare, le silence, la discorde, un bonus qui monte. */
+  function moment(u, fleche) {
+    const m = R.montee(u), dire = (classe, texte) => noeud('p', classe, typo(texte));
+    return [
+      ...(R.prepare(u) ? [dire('prepare', `Prépare ${R.technique(u.annonce.cle, u).nom}, qui tombera au début de son tour.`)] : []),
+      ...(u.muet ? [dire('prepare', 'Sans bonus ni techniques jusqu\'à la fin de son prochain tour.')] : []),
+      ...(fleche ? [dire('prepare', `${B.FLECHE.nom} : ${B.FLECHE.texte.replace('À sa', 'à sa')}.`)] : []),
+      ...(u.discorde ? [dire('prepare', `Discorde : blessé par les siens, il encaisse ${Math.round((R.DISCORDE - 1) * 100)} % de dégâts en plus.`)] : []),
+      ...(m ? [dire('pouvoir', `${m.nom} : +${Math.round(m.plus * 100)} % d'attaque.`)] : []),
+      ...(u.seul ? [dire('pouvoir', `${u.id === 'kizaru' ? 'À la vitesse de la lumière' : 'Seul contre tous'} : joue deux fois par manche.`)] : []),
+    ];
+  }
+  const partie = (titre, ...l) => { const q = l.flat().filter(Boolean); if (!q.length) return []; const n = noeud('section', 'fiche-partie'); n.append(noeud('h4', '', titre), ...q); return [n]; };
+  const noyade = (u) => (u.fruit ? [(() => { const n = noeud('p', 'trait faiblesse'); n.append(noeud('b', '', '▼\u00a0Ne sait plus nager'), typo(` L'eau lui coûte jusqu'à ${Math.round(R.PLONGEON.fruit * 100)} % de ses PV.`)); return n; })()] : []);
+
+  /** La fiche affichee quand on survole un combattant. fleche : il en porte une, posee par le pouvoir de Gunko. forces : ses chiffres du moment (forces.js). portrait : son image. */
+  function bulle(u, liens, fleche = false, forces = null, portrait = null) {
+    const n = noeud('div', 'bulle bulle-perso'), rang = noeud('p', 'pastilles'), attaque = R.technique('attaque', u), pouvoir = u.pouvoir && POUVOIRS.TOUS[u.pouvoir], zone = !u.enTranse && !u.seul && TRANSE.lire(u);
+    rang.append(...Object.entries(u.etats).map(([k, t]) => etat(k, t)), ...(fleche ? [jetonFleche()] : []), ...(u.pacte ? [jetonPacte(u.pacte)] : []), ...liens.map(lien));
+    const champions = u.marques.map((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; return l; });
+    const nomme = (classe, nom, texte, couleur) => { const l = noeud('p', classe); const b = noeud('b', '', nom); if (couleur) b.style.color = couleur; l.append(b, ' ' + typo(texte)); return l; };
+    n.append(...entete(u, portrait), ...(forces ? [chiffres(forces)] : []), ...(rang.childNodes.length ? [rang] : []), ...moment(u, fleche),
+      ...partie('Forces et faiblesses', traits(u.id), u.mange ? mange(u.mange.slice('fruit@'.length)) : [], bienfaits(u.bienfaits), noyade(u), champions),
+      ...partie('Pouvoir', pouvoir && nomme('pouvoir-texte', pouvoir.nom, pouvoir.texte), zone && nomme('pouvoir-texte', zone.nom, 'Il peut y entrer s\'il reste seul debout.', zone.couleur)),
+      noeud('p', 'talents', typo(`Attaque simple : ${attaque.nom} (${D.NATURES[attaque.nature].nom}).${u.talents.length ? ` ${u.talents.length} talent${u.talents.length > 1 ? 's' : ''}.` : ''}`)));
     return n;
   }
 
