@@ -50,7 +50,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   const annonce = (p, ms) => { const l = lire(p, ms); return l.record ? { n: l.n, d: l.record } : null; };
   /** L'annonce d'un autre joueur, relue : ses degats de cette semaine, ou 0. Personne ne peut annoncer plus que les PV du monstre. */
   const relire = (a, ms) => (a && typeof a === 'object' && a.n === semaine(ms) && entier(a.d, pvMax(ms)) ? a.d : 0);
-  /** Le classement de la semaine : nous, et ceux des relais. lignes : MONDIAL.suivre ; [{ id, nom, degats, moi, carte }]. */
+  /** Le classement de la semaine : nous, et ceux du serveur. lignes : MONDIAL.suivre ; [{ id, nom, degats, moi, carte }]. */
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
   return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };

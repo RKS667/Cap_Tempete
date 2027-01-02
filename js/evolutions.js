@@ -83,8 +83,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
     ...Object.fromEntries(Object.entries(APOGEES).map(([id, texte]) => [id, batir(id, [{ cle: SOI, nom: DEBUTS }, lireForme(`${APOGEE}|${texte}`)])])),
   });
   /** Une attaque et ce qu'elle a de plus que celles du depart, voir js/evolutions/plus.js. */
-  function enrichir(cle, t) {
-    const x = PLUS[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
+  function enrichir(cle, t, table = PLUS) {
+    const x = table[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
     return { ...t, ...effets, ...(regle ? { si: [{ nom: t.nom, si: regle[0], facteur: regle[1] }] } : {}), texte: texte || `${t.texte} ${dit}` };
   }
   /** Les attaques gagnees en evoluant, au format de techniques.js : { luffy_gear2: technique }. */
@@ -225,6 +225,6 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, enrichir, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'), typeof EVO_PLUS !== 'undefined' ? EVO_PLUS : require('./evolutions/plus.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

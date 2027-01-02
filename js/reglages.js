@@ -16,7 +16,7 @@ var REGLAGES = (function (SONS) {
     ] },
     { nom: 'Aider le jeu', lignes: [
       ...(notes ? [{ champ: 'notes', nom: 'Mode notes', texte: () => 'Touche N : montre à Claude ce qui te gêne.' }] : []),
-      ...(envoi ? [{ champ: 'stats', nom: 'Partager mes statistiques', texte: () => 'Tes équipes et tes résultats, chiffrés, sans ton nom.' }] : []),
+      ...(envoi ? [{ champ: 'stats', nom: 'Partager mes statistiques', texte: () => 'Tes équipes et tes résultats, chiffrés, sans ton nom.' }, { champ: 'pannes', nom: 'Signaler les bugs', texte: () => 'Le message d\'erreur et l\'écran, chiffrés, sans ton nom.' }] : []),
       { champ: 'fichier', nom: 'Mes statistiques', bouton: 'Enregistrer', agir: () => releve.garder(), texte: () => (releve.nombre() ? `Combats notés : ${releve.nombre()}. Le fichier est à donner à l'auteur du jeu.` : 'Un fichier à donner à l\'auteur du jeu, après un premier combat.') },
     ] },
     { nom: 'Son', aDroite: true, lignes: [

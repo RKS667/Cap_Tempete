@@ -57,7 +57,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
   }
 
   function voile(p, mer, k, pris) {
-    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.min(P.PALIERS.plafond, Math.max(1, P.palierAuLarge(p, mer) + g.ecart)), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, ennemis = equipage(p, niveau, genre, d).map((m) => P.aguerrir(m, P.hakiAuLarge(p, mer))), danger = DANGER.mesurer(p, ennemis), payer = (n) => DANGER.payer(n, danger);
+    const e = etatDe(p), d = des(brouiller([p.capitaine, mer, k, e.faits, ...p.gagnees].join())), genre = k ? d.parmi(['chasseur', 'poudriere']) : 'marchand', g = GENRES[genre], niveau = Math.min(P.PALIERS.plafond, Math.max(1, P.palierAuLarge(p, mer) + g.ecart)), lieu = mouiller(p, mer, d, pris, 'voile'), nom = `${d.parmi(NOMS[0])} ${d.parmi(NOMS[1])}`, durs = equipage(p, niveau, genre, d).map((m) => P.aguerrir(m, P.hakiAuLarge(p, mer))), ennemis = DANGER.alleger(durs), danger = { ...DANGER.mesurer(p, ennemis), prix: DANGER.mesurer(p, durs).prix }, payer = (n) => DANGER.payer(n, danger);
     return { id: `v${k}`, mer, genre, nom, sorte: g.nom, texte: g.texte, x: lieu[0], y: lieu[1], niveau, ennemis, danger, ecus: payer(g.ecus[0] + niveau * g.ecus[1]), planches: payer(g.planches), pieces: PIECES, part: DANGER.partDe(g.part, danger), livree: g.livree, rang: g.rang + (mer - 1), graine: d.de(1e9) };
   }
 
@@ -88,7 +88,7 @@ var ABORDAGE = (function (D, R, P, N, ARENES, DONS, CAP, SAGA, DANGER, CHASSE) {
 
   /** Victoire en mer. Un amiral laisse son ordre de bord ; la chasse battue, quinze navires ressortent. Renvoie { partie, bilan }. */
   function vaincre(p, v, { etat }, maintenant = Date.now()) {
-    const { partie, bilan } = P.escarmouche(p, v.ennemis, { etat, ecus: v.ecus, planches: v.planches, part: v.part }), e = etatDe(p), abordages = { ...e, faits: e.faits + 1, ...(v.amiral ? { amiraux: [...e.amiraux, v.id] } : v.chasse ? { chasses: CHASSE.battus(p) + 1, vus: [v.qui, ...(e.vus || [])].slice(0, 2), vague: { prises: 0, reprise: 0 } } : { vague: compter(partie, maintenant, DANGER.mesurer(P.auPalier(p, P.palierAuLarge(p)), v.ennemis).mesure) }) };
+    const { partie, bilan } = P.escarmouche(p, v.ennemis, { etat, ecus: v.ecus, planches: v.planches, part: v.part }), e = etatDe(p), abordages = { ...e, faits: e.faits + 1, ...(v.amiral ? { amiraux: [...e.amiraux, v.id] } : v.chasse ? { chasses: CHASSE.battus(p) + 1, vus: [v.qui, ...(e.vus || [])].slice(0, 2), vague: { prises: 0, reprise: 0 } } : { vague: compter(partie, maintenant, DANGER.sansRepit(P.auPalier(p, P.palierAuLarge(p)), v.ennemis)) }) };
     const apres = { ...partie, abordages, ...(v.amiral && !p.ordre ? { ordre: v.ordre } : {}) }; const offertes = v.amiral ? P.OFFERTES.amiral : v.offertes || 0; return { partie: P.gagnerPieces(P.offrir(apres, offertes), v.pieces), bilan: { ...bilan, offertes, pieces: v.pieces, ordre: v.amiral ? v.ordre : null, ...(v.chasse ? { mots: v.chasse === 'roi' ? `${v.nom} replonge, et l'eau s'éclaircit. Les navires ressortent du port.` : `${v.nom} vire de bord. Les navires ressortent du port : quinze de plus à prendre.` } : {}), renom: [N.renom(p), N.renom(apres)] } };
   }
 

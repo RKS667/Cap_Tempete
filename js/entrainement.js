@@ -99,7 +99,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   /** De quoi lancer COMBAT, ou null s'il n'y a personne en face. */
   function combat(p) {
     const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
-    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
+    return { joueurs: nous(p), ennemis, pair: true, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
   }
   /** Un combat de plus au tableau. Joue en Auto, il ne compte pas : personne ne s'est entraine. */
   function noter(p, issue, auto = false) {

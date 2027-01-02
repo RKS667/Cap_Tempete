@@ -1,5 +1,5 @@
-// La page « Palmares » de l'onglet PVP : son affiche (avis.js), les recompenses (tresorerie.js), le classement mondial, lu chez les relais (mondial.js), et ses propres statistiques, qui ne quittent pas la partie.
-var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE, PRIME, RENOMMEE) {
+// La page « Palmares » de l'onglet PVP : son affiche (avis.js), les recompenses (tresorerie.js), le classement mondial, lu chez le serveur du jeu (mondial.js), et ses propres statistiques, qui ne quittent pas la partie.
+var PALMARES = (function (D, C, X, P, MONDIAL, TABLEAU, SONS, AVIS, TRESORERIE, PRIME, RENOMMEE) {
   'use strict';
 
   const ONGLETS = [{ cle: 'mon-avis', nom: 'Mon affiche', ico: 'affiche' }, { cle: 'recompenses', nom: 'Récompenses', ico: 'recompenses' }, { cle: 'classement', nom: 'Classement', ico: 'classement' }, { cle: 'stats', nom: 'Statistiques', ico: 'stats' }], FAVORIS = 5, MONTRES = 100, SANS_RELAIS = 9000; // MONTRES : combien de lignes au plus ; SANS_RELAIS : en ms, avant de se dire hors ligne
@@ -19,7 +19,7 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
   /** ctx : outils des menus. jeu : { partie(), avancer, barre(), nommer() }. nommer : va changer de nom au Colisee. */
   function creer(ctx, jeu) {
     const { el } = ctx, embleme = (cle, classe = '') => el('i', { classe: `rang-emb ${classe}`, 'data-rang': cle, 'aria-hidden': 'true' });
-    let retour = null, courrier = null, monde = [], veille = 0, ouverture = 0, affichee = null;
+    let retour = null, suivi = null, monde = [], veille = 0, ouverture = 0, affichee = null;
     /** Les boutons qui menent ici. quitter : ou revenir ensuite ; sauf : ceux qu'on ne veut pas. */
     const boutons = (quitter, sauf = []) => ONGLETS.filter((o) => !sauf.includes(o.cle)).map((o) => el('button', { classe: 'registre', 'data-ico': o.ico, 'data-registre': o.cle, clic: () => { retour = quitter; ouvrir(o.cle); } }, o.nom));
 
@@ -30,14 +30,14 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
     }
     /** Va chercher le classement mondial, y met sa ligne, et raccroche des que la page est quittee. */
     function rejoindre(page) {
-      ouverture = Date.now(); if (!courrier) { courrier = MESSAGER.ouvrir(); MONDIAL.suivre(courrier, (l) => { monde = l; rafraichir(page()); }); MONDIAL.annoncer(courrier, C.lire(jeu.partie()), C.carte(jeu.partie())); }
-      clearInterval(veille); veille = setInterval(() => { const ici = page(); if (ici && ici.isConnected) { rafraichir(ici); return; } clearInterval(veille); courrier.fermer(); courrier = null; }, 1000);
+      ouverture = Date.now(); if (!suivi) { suivi = MONDIAL.suivre((l) => { monde = l; rafraichir(page()); }); TABLEAU.inscrire(jeu); }
+      clearInterval(veille); veille = setInterval(() => { const ici = page(); if (ici && ici.isConnected) { rafraichir(ici); return; } clearInterval(veille); suivi.fermer(); suivi = null; }, 1000);
     }
     function rafraichir(page) { const avant = page && page.querySelector('.pal-liste'); if (!avant) return; const neuve = laListe(jeu.partie()); if (neuve.isEqualNode(avant)) return; const haut = (avant.querySelector('ol') || {}).scrollTop || 0; avant.replaceWith(neuve); const l = neuve.querySelector('ol'); if (l) l.scrollTop = haut; }
-    const enLigne = () => Boolean(courrier && courrier.ouverts()), duel = ([g, d]) => `${g} – ${d}`;
+    const enLigne = () => Boolean(suivi && suivi.joint()), duel = ([g, d]) => `${g} – ${d}`;
     function laListe(p) {
       const l = C.classement(p, monde), place = l.findIndex((x) => x.moi), rang = new Map(l.map((x, k) => [x, k + 1])), vus = place < MONTRES ? l.slice(0, MONTRES) : [...l.slice(0, MONTRES - 1), l[place]], seul = !l.some((x) => !x.moi);
-      const mot = enLigne() ? (seul ? 'Personne d\'autre pour l\'instant : un duel classé suffit pour y entrer.' : 'Un duel classé suffit pour y entrer.') : Date.now() - ouverture < SANS_RELAIS ? 'On va chercher le classement…' : 'Hors ligne : voici ceux que tu as déjà croisés.';
+      const mot = enLigne() ? (MONDIAL.enRetard(C.lire(p)) ? 'Tes duels joués sans réseau arrivent peu à peu dans le classement des autres.' : seul ? 'Personne d\'autre pour l\'instant : un duel classé suffit pour y entrer.' : 'Un duel classé suffit pour y entrer.') : Date.now() - ouverture < SANS_RELAIS ? 'On va chercher le classement…' : 'Hors ligne : voici ceux que tu as déjà croisés.';
       return el('div', { classe: 'pal-liste ardoise' }, el('h3', {}, 'Mondial'),
         l.length ? el('ol', {}, ...vus.map((x) => { const s = C.situer(x.pts), k = rang.get(x); return el('li', { classe: x.moi ? 'moi' : '' }, el('b', { classe: `pal-place p${k}` }, String(k)), embleme(s.cle), el('span', { classe: 'pal-visage' }, x.carte && x.carte.image ? ctx.moteur().vignette(x.carte.image, 46, 46, 'tete') : null), el('div', {}, el('b', {}, x.nom), el('span', {}, x.carte && x.carte.surnom ? RENOMMEE.surnom(x.carte.surnom).nom : s.titre)), el('span', { classe: 'pal-prime', title: 'Sa prime, en berrys' }, x.carte && x.carte.prime ? PRIME.ecrire(x.carte.prime) : ''), el('span', { classe: 'pal-duels', title: x.bilan ? 'Victoires – défaites' : 'Tes victoires, puis les siennes' }, x.bilan ? duel(x.bilan) : x.contre ? `${duel(x.contre)} contre toi` : ''), el('b', { classe: 'pal-pts' }, String(x.pts))); })) : null,
         el('p', { classe: 'pal-mot', role: 'status' }, mot));
@@ -68,5 +68,5 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
   }
 
   return { ONGLETS, chiffres, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'));
 if (typeof module !== 'undefined') module.exports = PALMARES;

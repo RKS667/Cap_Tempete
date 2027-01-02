@@ -1,6 +1,6 @@
 // Les attaques de chaque personnage : une attaque simple (gratuite) et deux techniques.
 // Pour changer un nom ou un chiffre, c'est ici.
-var ARSENAL = (function (GENS, EVOLUTIONS) {
+var ARSENAL = (function (GENS, EVOLUTIONS, PROPRES) {
   'use strict';
 
   const NATURES = {
@@ -171,9 +171,9 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
   const BASE = { forme: 'cible', puissance: 1, cout: 0 };
   const cle = (id, rang) => id + '_' + rang;
   const ATTAQUES = Object.fromEntries(Object.entries(PAR_PERSO).map(([id, [a]]) => [id, { ...BASE, ...a }]));
-  const TECHNIQUES = { ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, [, ...t]]) => t.map((x, i) => [cle(id, i + 1), x]))), ...EVOLUTIONS.TECHNIQUES };
+  const TECHNIQUES = { ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, [, ...t]]) => t.map((x, i) => [cle(id, i + 1), EVOLUTIONS.enrichir(cle(id, i + 1), x, PROPRES)]))), ...EVOLUTIONS.TECHNIQUES }; // ce que certaines ont en propre : techniques_propres.js
   const clesDe = (id) => [cle(id, 1), cle(id, 2)];
 
   return { NATURES, ATTAQUES, TECHNIQUES, clesDe };
-})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PROPRES !== 'undefined' ? PROPRES : require('./techniques_propres.js'));
 if (typeof module !== 'undefined') module.exports = ARSENAL;

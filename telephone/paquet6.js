@@ -4015,7 +4015,7 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const fraicheur = (p, o) => 1 - SEUL.usure * Math.min(SEUL.max, P.faiblesse((p.revanches || {})[cleSeul(p, o)] || 0));
   /** Ce qu'une equipe de ce niveau, la notre ramenee au sien, peut encaisser : jusqu'ou montent ses PV et son attaque, en multiples de ce qu'il est. Au-dela, il mettrait K.O. d'un seul coup, et tout se jouerait en deux manches. Mesures : recherche/77-laugh-tale.md. */
   function plafonds(q, m) {
-    const l = q.equipe.map((id) => { const x = P.combattant(q, id); return R.statsAuNiveau(x.id, x.niveau, x.dons, x.grade || 0).pvMax; }), solide = Math.max(...l) * N.faveurs(q).pv, v = P.vigueurDe('houle', m.niveau), s = R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0); return { coriace: SEUL.tenue * solide / (s.pvMax * v.pv), hargne: SEUL.frappe * solide / (s.atk * v.atk) };
+    const l = q.equipe.map((id) => { const x = P.combattant(q, id); return R.statsAuNiveau(x.id, x.niveau, x.dons, x.grade || 0).pvMax; }), solide = Math.max(...l) * N.faveurs(q).pv, v = P.vigueurDe('houle', m.niveau), s = R.statsAuNiveau(m.id, m.niveau, m.dons, m.grade || 0, true); return { coriace: SEUL.tenue * solide / (s.pvMax * v.pv), hargne: SEUL.frappe * solide / (s.atk * v.atk) };
   }
   function tremper(p, o, m) {
     const q = P.auPalier(p, m.niveau), frais = fraicheur(p, o), haut = plafonds(q, m), vise = TREMPES.de(m.id) * SEUL.part * (1 + P.LA_BAS[o.cle.startsWith('recrue_') || o.genre === 'rencontre' ? 'recrue' : 'duel'] * P.hakiDe(p, p.escale.ile)), t = Math.min(SEUL.bornes[1], Math.max(SEUL.bornes[0], vise / DANGER.mesurer(q, [m]).mesure)) * frais;
@@ -4030,14 +4030,14 @@ var ESCALE = (function (D, R, P, PLANS, DONS, ARENES, CONTREES, RECIT, APTITUDES
   const dresserChef = (p, idIle, l) => { const e = P.etoile(p, idIle), q = P.repere(p, idIle), { part, corps } = PHASES.justeRevanche(l), propre = PHASES.revientSeul(l) ? hausseDe(p, l) / ETOILES.juste(idIle) : 1, dresses = e ? DANGER.dresser(q, l, P.lireLigne(REVANCHES.chef, e.niveau) * e.danger * e.usure * part * propre) : dresser(q, l, part, hausseDe(p, l)); return dresses.map((m) => ({ ...m, coriace: m.coriace * corps, hargne: m.hargne / corps })); };
   /** Le combat du maitre d'une ile, comme PARTIE.combatDe, mais regle sur l'equipe si l'ile est deja gagnee. */
   const maitre = (p, idIle) => { const c = P.combatDe(p, idIle); return c.retour ? { ...c, ennemis: dresserChef(p, idIle, c.ennemis) } : c; };
-  const adversaires = (p, o) => { const l = venir(p, o); if (((o.genre === 'bande' && !o.troupe) || o.defi) && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes)); };
+  const adversaires = (p, o) => { const l = venir(p, o); if (((o.genre === 'bande' && !o.troupe) || o.defi) && p.escale.revanche) return dresser(P.repere(p, p.escale.ile), l, REVANCHES.bande); return estSeul(o) ? [tremper(p, o, l[0])] : o.genre === 'gardien' ? (conquise(p) ? dresserChef(p, p.escale.ile, l) : l) : DANGER.alleger(l.map((m) => P.aguerrir(m, P.hakiDe(p, p.escale.ile) * fraicheur(p, o), P.LA_BAS.bandes))); };
   // Au Nouveau Monde, une bande n'est jamais seule : on entend les coups, et d'autres arrivent. des : la force du Haki a partir de laquelle ils viennent.
   const RENFORTS = { nombre: 2, des: 0.5 };
   // o.renfort : ceux que l'histoire fait venir, « perso:tenue:marque ».
   function renforts(p, o) {
     const seule = estSeul(o) || o.genre === 'gardien' || o.but || o.defi || conquise(p), haki = P.hakiDe(p, p.escale.ile) * fraicheur(p, o);
-    if (o.renfort) return [o.renfort.map((x) => { const [id, forme, marque] = x.split(':'); return P.aguerrir({ ...P.marquer({ id, niveau: niveauDuel(p, o) }, marque), ...(forme ? { forme } : {}) }, haki, P.LA_BAS.bandes); })]; if (seule || haki < RENFORTS.des) return [];
-    const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n); return [Array.from({ length: RENFORTS.nombre }, (_, k) => { const { id, surnom, forme } = liste[(g + k + 1) % liste.length], niveau = Math.max(1, n - 1); return P.aguerrir(P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau, grade: P.gradeAttendu(id, niveau) }, null, g + k + 2), haki, P.LA_BAS.bandes); })];
+    if (o.renfort) return [DANGER.alleger(o.renfort.map((x) => { const [id, forme, marque] = x.split(':'); return P.aguerrir({ ...P.marquer({ id, niveau: niveauDuel(p, o) }, marque), ...(forme ? { forme } : {}) }, haki, P.LA_BAS.bandes); }))]; if (seule || haki < RENFORTS.des) return [];
+    const n = niveauBande(p), g = grainePour(p, o), liste = soldats(p, n); return [DANGER.alleger(Array.from({ length: RENFORTS.nombre }, (_, k) => { const { id, surnom, forme } = liste[(g + k + 1) % liste.length], niveau = Math.max(1, n - 1); return P.aguerrir(P.marquer({ id, ...(surnom ? { surnom } : {}), ...(forme ? { forme } : {}), niveau, grade: P.gradeAttendu(id, niveau) }, null, g + k + 2), haki, P.LA_BAS.bandes); }))];
   }
   const venir = (p, o) => (o.troupe ? troupe(p, o) : o.genre === 'gardien' ? P.ennemisDe(p, p.escale.ile) : o.genre === 'rencontre' ? [P.marquer({ id: recrue(p, o), niveau: P.palier(P.ile(p.escale.ile)) })] : bande(p, o));
 
@@ -7208,7 +7208,7 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
   const annonce = (p, ms) => { const l = lire(p, ms); return l.record ? { n: l.n, d: l.record } : null; };
   /** L'annonce d'un autre joueur, relue : ses degats de cette semaine, ou 0. Personne ne peut annoncer plus que les PV du monstre. */
   const relire = (a, ms) => (a && typeof a === 'object' && a.n === semaine(ms) && entier(a.d, pvMax(ms)) ? a.d : 0);
-  /** Le classement de la semaine : nous, et ceux des relais. lignes : MONDIAL.suivre ; [{ id, nom, degats, moi, carte }]. */
+  /** Le classement de la semaine : nous, et ceux du serveur. lignes : MONDIAL.suivre ; [{ id, nom, degats, moi, carte }]. */
   function classement(p, lignes, ms) { const c = CLASSE.lire(p), moi = lire(p, ms).record; return [...lignes.filter((x) => x.id !== c.id && x.carte && x.carte.assaut).map((x) => ({ id: x.id, nom: x.nom, degats: relire(x.carte.assaut, ms), carte: CLASSE.lireCarte(x.carte, x.gagnes), moi: false })).filter((x) => x.degats), ...(moi ? [{ id: c.id, nom: c.nom || 'Toi', degats: moi, carte: CLASSE.lireCarte(CLASSE.carte(p), Infinity), moi: true }] : [])].sort((a, b) => b.degats - a.degats); }
 
   return { MANCHES, LISTE, PALIERS, CORIACE, HARGNE, duJour, semaine, monstre, pvMax, lire, ranger, equipe, combat, degatsDe, palierDe, conclure, annonce, relire, classement };
@@ -7216,26 +7216,34 @@ var COLOSSE = (function (D, R, P, CLASSE, SAISON, X, NOUVEAUTES) {
 if (typeof module !== 'undefined') module.exports = COLOSSE;
 
 ;
-// Un classement entre joueurs, sur une page : le boss de la semaine, le voyage de la semaine, et ceux de Laugh Tale. Les lignes viennent des relais du classe (mondial.js) ; la sienne vient de la partie. Rien n'est cherche tant que la page n'est pas ouverte.
-var TABLEAU = (function (CLASSE, MESSAGER, MONDIAL) {
+// Un classement entre joueurs, sur une page : le boss de la semaine, le voyage de la semaine, et ceux de Laugh Tale. Les lignes viennent du serveur du classement (mondial.js) ; la sienne vient de la partie. Rien n'est cherche tant que la page n'est pas ouverte.
+var TABLEAU = (function (CLASSE, MONDIAL) {
   'use strict';
 
   const MONTRES = 50, SANS_RELAIS = 9000, TIC = 1000, milliers = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const depotDe = (id) => `localgameop.sceau.${id}`;
+  /** Met a jour la ligne du joueur au classement mondial. jeu : { partie(), avancer }. La premiere fois, sa partie recoit la cle qui la protege. */
+  function inscrire(jeu) {
+    const avant = jeu.partie(), { id } = CLASSE.lire(avant); if (!id) return;
+    let garde = null; try { garde = localStorage.getItem(depotDe(id)); } catch (err) { console.warn('Cle du classement illisible', err); }
+    const p = CLASSE.sceller(avant, garde), { sceau } = CLASSE.lire(p); if (p !== avant) jeu.avancer(p, true);
+    if (sceau !== garde) try { localStorage.setItem(depotDe(id), sceau); } catch (err) { console.warn('Cle du classement non gardee', err); }
+    MONDIAL.annoncer(CLASSE.lire(p), CLASSE.carte(p));
+  }
   /**
-   * ctx : outils des menus. jeu : { partie(), nommer() }. page : { titre, lignes(p, monde), vide, sansNom, seul, accompagne }.
+   * ctx : outils des menus. jeu : { partie(), avancer, nommer() }. page : { titre, lignes(p, monde), vide, sansNom, seul, accompagne }.
    * lignes : [{ id, nom, moi, carte, note }], deja classees ; note : ce qu'on lit a droite. seul, accompagne : le mot du bas, selon qu'un autre joueur est la ou non.
    */
   function creer(ctx, jeu, { titre, lignes, vide, sansNom, seul, accompagne }) {
-    const { el } = ctx; let courrier = null, monde = [], veille = 0, ouverture = 0;
-    const annoncer = () => { const p = jeu.partie(); if (courrier) MONDIAL.annoncer(courrier, CLASSE.lire(p), CLASSE.carte(p)); };
-    function fermer() { clearInterval(veille); if (courrier) courrier.fermer(); courrier = null; }
+    const { el } = ctx; let suivi = null, monde = [], veille = 0, ouverture = 0;
+    function fermer() { clearInterval(veille); if (suivi) suivi.fermer(); suivi = null; }
     /** A appeler une fois la page affichee. Tout s'arrete des qu'on la quitte. */
     function rejoindre() {
-      ouverture = Date.now(); if (!courrier) { courrier = MESSAGER.ouvrir(); MONDIAL.suivre(courrier, (l) => { monde = l; rafraichir(); }); } annoncer();
+      ouverture = Date.now(); if (!suivi) suivi = MONDIAL.suivre((l) => { monde = l; rafraichir(); }); inscrire(jeu);
       clearInterval(veille); veille = setInterval(() => { if (ctx.scene.querySelector('.ass-monde')) rafraichir(); else fermer(); }, TIC);
     }
     function rafraichir() { const avant = ctx.scene.querySelector('.ass-monde'); if (!avant) return; const neuf = liste(); if (!neuf.isEqualNode(avant)) avant.replaceWith(neuf); }
-    const motDe = (l, signe) => { if (!signe) return sansNom; if (courrier && courrier.ouverts()) return l.some((x) => !x.moi) ? accompagne : seul; return Date.now() - ouverture < SANS_RELAIS ? 'On va chercher les autres…' : 'Hors ligne : les autres sauront plus tard.'; };
+    const motDe = (l, signe) => { if (!signe) return sansNom; if (suivi && suivi.joint()) return l.some((x) => !x.moi) ? accompagne : seul; return Date.now() - ouverture < SANS_RELAIS ? 'On va chercher les autres…' : 'Hors ligne : les autres sauront plus tard.'; };
     function liste() {
       const p = jeu.partie(), l = lignes(p, monde).slice(0, MONTRES), signe = CLASSE.lire(p).nom, visage = (x) => (x.carte && x.carte.image ? ctx.moteur().vignette(x.carte.image, 38, 38, 'tete') : null);
       return el('div', { classe: 'ass-monde ardoise' }, el('h3', {}, titre), l.length ? el('ol', {}, ...l.map((x, k) => el('li', { classe: x.moi ? 'moi' : '' }, el('b', { classe: `pal-place p${k + 1}` }, String(k + 1)), el('span', { classe: 'ass-visage' }, visage(x)), el('span', { classe: 'nom' }, x.nom), el('b', {}, typeof x.note === 'number' ? milliers(x.note) : x.note)))) : el('p', { classe: 'vide' }, vide), el('p', { classe: 'pal-mot', role: 'status' }, motDe(l, signe)), signe ? null : el('button', { classe: 'petit', clic: jeu.nommer }, 'Choisir mon nom'));
@@ -7247,8 +7255,8 @@ var TABLEAU = (function (CLASSE, MESSAGER, MONDIAL) {
     const c = CLASSE.lire(p), brute = CLASSE.carte(p), l = [...monde.filter((x) => x.id !== c.id).map((x) => ({ id: x.id, nom: x.nom, moi: false, carte: CLASSE.lireCarte(x.carte, x.gagnes) })), { id: c.id, nom: c.nom || 'Toi', moi: true, carte: CLASSE.lireCarte(brute, Infinity) }];
     return l.map((x) => ({ ...x, note: valeur(x.carte) })).filter((x) => x.note).sort((a, b) => (b.note - a.note) * ordre);
   }
-  return { creer, ranger, milliers };
-})(typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'));
+  return { creer, inscrire, ranger, milliers };
+})(typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'));
 if (typeof module !== 'undefined') module.exports = TABLEAU;
 
 ;
@@ -9474,7 +9482,7 @@ if (typeof module !== 'undefined') module.exports = TRESORERIE;
 // L'ecran du classe, dans l'onglet PVP : son equipe, son rang, qui est la ; puis la recherche, le face-a-face, le duel et ce qu'il rapporte.
 // Les recompenses, a droite : tresorerie.js. L'affiche de chacun : avis.js. La regle de la semaine : loi.js.
 // Regles et points : classe.js. Se trouver et se parler : rencontre.js. Le duel vu par le combat : face_a_face.js. Le sable et la reserve : entrainer.js.
-var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FACE, EQUIPAGE, FRUITIER, ENTRAINER, LIEUX_LIBRES, SONS, AIRS, RUMEURS, LOI, SAISON, RENOMMEE, PRIME, AVIS, TRESORERIE, FETES, PAIE, PILE_FACE) {
+var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, TABLEAU, FACE_A_FACE, EQUIPAGE, FRUITIER, ENTRAINER, LIEUX_LIBRES, SONS, AIRS, RUMEURS, LOI, SAISON, RENOMMEE, PRIME, AVIS, TRESORERIE, FETES, PAIE, PILE_FACE) {
   'use strict';
 
   const ATTENTE = 32, SANS_RELAIS = 9, MONTRER = 2800, GRACE = 10; // en s : avant l'ordinateur, le meme si aucun relais ne repond, et ce qu'on laisse a un duel en train de se conclure ; MONTRER : en ms, le face-a-face
@@ -9506,7 +9514,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FAC
       clearInterval(veille); veille = setInterval(() => { if (!enDuel && page && !page.isConnected) partir(); else majBande(); }, 1000);
     }
     /** Met sa ligne a jour dans le classement mondial. */
-    const inscrire = () => { if (courrier) MONDIAL.annoncer(courrier, C.lire(jeu.partie()), C.carte(jeu.partie())); };
+    const inscrire = () => TABLEAU.inscrire(jeu);
     function quitterSalon() { if (salon) salon.sortir(); salon = null; presents = []; }
     function partir() { clearInterval(veille); quitterSalon(); if (courrier) courrier.fermer(); courrier = null; page = null; }
     function surPresents(l) { presents = l; garder(C.croiser(jeu.partie(), l)); majBande(); }
@@ -9625,12 +9633,12 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FAC
   }
 
   return { ATTENTE, direFin, talentsDe, compterCombat, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof PILE_FACE !== 'undefined' ? PILE_FACE : require('./pile_face.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'), typeof FACE_A_FACE !== 'undefined' ? FACE_A_FACE : require('./face_a_face.js'), typeof EQUIPAGE !== 'undefined' ? EQUIPAGE : require('./equipage.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINER !== 'undefined' ? ENTRAINER : require('./entrainer.js'), typeof LIEUX_LIBRES !== 'undefined' ? LIEUX_LIBRES : require('./lieux_libres.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AIRS !== 'undefined' ? AIRS : require('./airs.js'), typeof RUMEURS !== 'undefined' ? RUMEURS : require('./rumeurs.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof FETES !== 'undefined' ? FETES : require('./fetes.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof PILE_FACE !== 'undefined' ? PILE_FACE : require('./pile_face.js'));
 if (typeof module !== 'undefined') module.exports = COLISEE;
 
 ;
-// La page « Palmares » de l'onglet PVP : son affiche (avis.js), les recompenses (tresorerie.js), le classement mondial, lu chez les relais (mondial.js), et ses propres statistiques, qui ne quittent pas la partie.
-var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE, PRIME, RENOMMEE) {
+// La page « Palmares » de l'onglet PVP : son affiche (avis.js), les recompenses (tresorerie.js), le classement mondial, lu chez le serveur du jeu (mondial.js), et ses propres statistiques, qui ne quittent pas la partie.
+var PALMARES = (function (D, C, X, P, MONDIAL, TABLEAU, SONS, AVIS, TRESORERIE, PRIME, RENOMMEE) {
   'use strict';
 
   const ONGLETS = [{ cle: 'mon-avis', nom: 'Mon affiche', ico: 'affiche' }, { cle: 'recompenses', nom: 'Récompenses', ico: 'recompenses' }, { cle: 'classement', nom: 'Classement', ico: 'classement' }, { cle: 'stats', nom: 'Statistiques', ico: 'stats' }], FAVORIS = 5, MONTRES = 100, SANS_RELAIS = 9000; // MONTRES : combien de lignes au plus ; SANS_RELAIS : en ms, avant de se dire hors ligne
@@ -9650,7 +9658,7 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
   /** ctx : outils des menus. jeu : { partie(), avancer, barre(), nommer() }. nommer : va changer de nom au Colisee. */
   function creer(ctx, jeu) {
     const { el } = ctx, embleme = (cle, classe = '') => el('i', { classe: `rang-emb ${classe}`, 'data-rang': cle, 'aria-hidden': 'true' });
-    let retour = null, courrier = null, monde = [], veille = 0, ouverture = 0, affichee = null;
+    let retour = null, suivi = null, monde = [], veille = 0, ouverture = 0, affichee = null;
     /** Les boutons qui menent ici. quitter : ou revenir ensuite ; sauf : ceux qu'on ne veut pas. */
     const boutons = (quitter, sauf = []) => ONGLETS.filter((o) => !sauf.includes(o.cle)).map((o) => el('button', { classe: 'registre', 'data-ico': o.ico, 'data-registre': o.cle, clic: () => { retour = quitter; ouvrir(o.cle); } }, o.nom));
 
@@ -9661,14 +9669,14 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
     }
     /** Va chercher le classement mondial, y met sa ligne, et raccroche des que la page est quittee. */
     function rejoindre(page) {
-      ouverture = Date.now(); if (!courrier) { courrier = MESSAGER.ouvrir(); MONDIAL.suivre(courrier, (l) => { monde = l; rafraichir(page()); }); MONDIAL.annoncer(courrier, C.lire(jeu.partie()), C.carte(jeu.partie())); }
-      clearInterval(veille); veille = setInterval(() => { const ici = page(); if (ici && ici.isConnected) { rafraichir(ici); return; } clearInterval(veille); courrier.fermer(); courrier = null; }, 1000);
+      ouverture = Date.now(); if (!suivi) { suivi = MONDIAL.suivre((l) => { monde = l; rafraichir(page()); }); TABLEAU.inscrire(jeu); }
+      clearInterval(veille); veille = setInterval(() => { const ici = page(); if (ici && ici.isConnected) { rafraichir(ici); return; } clearInterval(veille); suivi.fermer(); suivi = null; }, 1000);
     }
     function rafraichir(page) { const avant = page && page.querySelector('.pal-liste'); if (!avant) return; const neuve = laListe(jeu.partie()); if (neuve.isEqualNode(avant)) return; const haut = (avant.querySelector('ol') || {}).scrollTop || 0; avant.replaceWith(neuve); const l = neuve.querySelector('ol'); if (l) l.scrollTop = haut; }
-    const enLigne = () => Boolean(courrier && courrier.ouverts()), duel = ([g, d]) => `${g} – ${d}`;
+    const enLigne = () => Boolean(suivi && suivi.joint()), duel = ([g, d]) => `${g} – ${d}`;
     function laListe(p) {
       const l = C.classement(p, monde), place = l.findIndex((x) => x.moi), rang = new Map(l.map((x, k) => [x, k + 1])), vus = place < MONTRES ? l.slice(0, MONTRES) : [...l.slice(0, MONTRES - 1), l[place]], seul = !l.some((x) => !x.moi);
-      const mot = enLigne() ? (seul ? 'Personne d\'autre pour l\'instant : un duel classé suffit pour y entrer.' : 'Un duel classé suffit pour y entrer.') : Date.now() - ouverture < SANS_RELAIS ? 'On va chercher le classement…' : 'Hors ligne : voici ceux que tu as déjà croisés.';
+      const mot = enLigne() ? (MONDIAL.enRetard(C.lire(p)) ? 'Tes duels joués sans réseau arrivent peu à peu dans le classement des autres.' : seul ? 'Personne d\'autre pour l\'instant : un duel classé suffit pour y entrer.' : 'Un duel classé suffit pour y entrer.') : Date.now() - ouverture < SANS_RELAIS ? 'On va chercher le classement…' : 'Hors ligne : voici ceux que tu as déjà croisés.';
       return el('div', { classe: 'pal-liste ardoise' }, el('h3', {}, 'Mondial'),
         l.length ? el('ol', {}, ...vus.map((x) => { const s = C.situer(x.pts), k = rang.get(x); return el('li', { classe: x.moi ? 'moi' : '' }, el('b', { classe: `pal-place p${k}` }, String(k)), embleme(s.cle), el('span', { classe: 'pal-visage' }, x.carte && x.carte.image ? ctx.moteur().vignette(x.carte.image, 46, 46, 'tete') : null), el('div', {}, el('b', {}, x.nom), el('span', {}, x.carte && x.carte.surnom ? RENOMMEE.surnom(x.carte.surnom).nom : s.titre)), el('span', { classe: 'pal-prime', title: 'Sa prime, en berrys' }, x.carte && x.carte.prime ? PRIME.ecrire(x.carte.prime) : ''), el('span', { classe: 'pal-duels', title: x.bilan ? 'Victoires – défaites' : 'Tes victoires, puis les siennes' }, x.bilan ? duel(x.bilan) : x.contre ? `${duel(x.contre)} contre toi` : ''), el('b', { classe: 'pal-pts' }, String(x.pts))); })) : null,
         el('p', { classe: 'pal-mot', role: 'status' }, mot));
@@ -9699,7 +9707,7 @@ var PALMARES = (function (D, C, X, P, MESSAGER, MONDIAL, SONS, AVIS, TRESORERIE,
   }
 
   return { ONGLETS, chiffres, creer };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof CLASSE !== 'undefined' ? CLASSE : require('./classe.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof TABLEAU !== 'undefined' ? TABLEAU : require('./tableau.js'), typeof SONS !== 'undefined' ? SONS : null, typeof AVIS !== 'undefined' ? AVIS : require('./avis.js'), typeof TRESORERIE !== 'undefined' ? TRESORERIE : require('./tresorerie.js'), typeof PRIME !== 'undefined' ? PRIME : require('./prime.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'));
 if (typeof module !== 'undefined') module.exports = PALMARES;
 
 ;
@@ -11063,9 +11071,9 @@ if (typeof module !== 'undefined') module.exports = TELEGRAPHE;
 
 ;
 // Le releve des combats : qui se bat, ou, et comment ca finit, pour equilibrer le jeu d'apres ce que font vraiment les joueurs.
-// Rien ne dit qui joue : ni nom, ni adresse, seulement un numero au hasard. Sur le vrai site, il part tout seul et chiffre (telegraphe.js) apres chaque combat ; le joueur est prevenu, et peut le couper. Le jeu ouvert en local n'envoie rien.
+// Rien ne dit qui joue : ni nom, ni adresse, seulement un numero au hasard. Sur le vrai site, il part tout seul et chiffre (telegraphe.js) apres chaque combat ; le joueur est prevenu, et peut le couper. Le meme pli porte les pannes du jeu (pannes.js), qui se coupent a part. Le jeu ouvert en local n'envoie rien.
 // Le tableau de bord est META.html ; tout est explique dans recherche/33-statistiques.md.
-var RELEVE = (function (TELEGRAPHE) {
+var RELEVE = (function (TELEGRAPHE, PANNES) {
   'use strict';
 
   const CLE = 'localgameop.releve.v1', FORMAT = 1, GARDES = 400, REPOS = 45000, GENRES = ['chef', 'bande', 'navire', 'amiral', 'bete', 'chasse', 'donjon', 'entrainement', 'classe'], ISSUES = ['victoire', 'defaite', 'abandon', 'nul']; // REPOS : en ms, entre deux envois
@@ -11087,35 +11095,44 @@ var RELEVE = (function (TELEGRAPHE) {
   /** Le releve avec ce combat en plus. n : son rang, qui ne revient jamais. */
   const ajouter = (r, combat) => ({ ...r, total: r.total + 1, combats: [...r.combats, { n: r.total + 1, ...combat }].slice(-GARDES) });
   const aEnvoyer = (r) => r.combats.filter((c) => c.n > r.envoyes);
-  const paquet = (r, combats = r.combats) => ({ format: r.format, carnet: r.carnet, combats });
+  const paquet = (r, combats = r.combats, pannes = []) => ({ format: r.format, carnet: r.carnet, combats, ...(pannes.length ? { pannes } : {}) });
 
   /** Note un combat. Une panne ici ne doit jamais gener le jeu : elle se dit dans la console et s'arrete la. */
-  function noter(fiche, { depot = localStorage, accord = false, poster } = {}) {
-    try { if (!GENRES.includes(fiche.genre)) return null; const r = ajouter(lire(depot), resumer(fiche)); ranger(depot, r); if (accord) prevoir({ depot, poster }); return r; } catch (err) { console.warn('Combat non releve', err); return null; }
+  function noter(fiche, { depot = localStorage, accord = false, pannes = false, poster } = {}) {
+    try { if (!GENRES.includes(fiche.genre)) return null; const r = ajouter(lire(depot), resumer(fiche)); ranger(depot, r); prevoir({ depot, poster, combats: accord, pannes }); return r; } catch (err) { console.warn('Combat non releve', err); return null; }
   }
   let dernier = -Infinity, attente = 0, enRoute = false;
-  /** Envoie des que possible, sans jamais appeler les relais plus d'une fois par REPOS. */
-  function prevoir({ depot = localStorage, poster = TELEGRAPHE.poster } = {}) {
-    if (attente || enRoute || !aEnvoyer(lire(depot)).length) return;
-    attente = setTimeout(async () => { attente = 0; enRoute = true; dernier = Date.now(); try { await partir(depot, poster); } catch (err) { console.warn('Statistiques non envoyees', err); } enRoute = false; }, Math.max(0, dernier + REPOS - Date.now()));
+  /** Ce que le joueur laisse partir, et qui n'est pas encore parti. */
+  const reste = (depot, { combats = true, pannes = false }) => (combats && aEnvoyer(lire(depot)).length > 0) || (pannes && PANNES.lire(depot).neuf);
+  /** Envoie des que possible, sans jamais appeler les relais plus d'une fois par REPOS. combats, pannes : ce que le joueur laisse partir. */
+  function prevoir({ depot = localStorage, poster = TELEGRAPHE.poster, combats = true, pannes = false } = {}) {
+    const permis = { combats, pannes }; if (attente || enRoute || !reste(depot, permis)) return;
+    attente = setTimeout(async () => { attente = 0; enRoute = true; dernier = Date.now(); try { await partir(depot, poster, permis); } catch (err) { console.warn('Statistiques non envoyees', err); } enRoute = false; }, Math.max(0, dernier + REPOS - Date.now()));
   }
   /** Envoie tout le releve. S'il n'arrive pas, tout reste a envoyer : ce sera au prochain combat. */
-  async function partir(depot, poster) { const r = lire(depot), l = aEnvoyer(r); if (!l.length || !(await poster(paquet(r)))) return false; const suite = lire(depot); return ranger(depot, { ...suite, envoyes: Math.max(suite.envoyes, l[l.length - 1].n) }); }
+  async function partir(depot, poster, permis = {}) {
+    const r = lire(depot), { combats = true, pannes = false } = permis, l = combats ? aEnvoyer(r) : []; if (!reste(depot, permis) || !(await poster(paquet(r, combats ? r.combats : [], pannes ? PANNES.lire(depot).l : [])))) return false;
+    if (pannes) PANNES.envoyees(depot); const suite = lire(depot); return ranger(depot, l.length ? { ...suite, envoyes: Math.max(suite.envoyes, l[l.length - 1].n) } : suite);
+  }
   /** Le joueur ne veut plus : on retire ce qui etait parti, et tout redevient « a envoyer ». */
-  async function retirer({ depot = localStorage, effacer = TELEGRAPHE.effacer } = {}) { clearTimeout(attente); attente = 0; const r = lire(depot); if (!r.envoyes) return false; ranger(depot, { ...r, envoyes: 0 }); return effacer(r.carnet); }
+  async function retirer({ depot = localStorage, effacer = TELEGRAPHE.effacer } = {}) { clearTimeout(attente); attente = 0; const r = lire(depot); if (!r.envoyes && !PANNES.lire(depot).parti) return false; ranger(depot, { ...r, envoyes: 0 }); PANNES.retirees(depot); return effacer(r.carnet); }
 
-  /** Previent une seule fois, avant le premier envoi. repondre(oui) garde le choix, qui se change dans les reglages. */
-  function prevenir({ el, dans, repondre }) {
-    const fin = (oui) => () => { boite.remove(); repondre(oui); }, boite = el('aside', { classe: 'nouveaute', role: 'region', 'aria-label': 'Statistiques' }, el('b', {}, 'Tes combats aident à équilibrer le jeu'), el('p', {}, 'Tes équipes et tes résultats partent à l\'auteur du jeu, chiffrés, avec un numéro au hasard. Ni nom, ni adresse. Ça se coupe dans les réglages.'),
-      el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: fin(true) }, 'Compris'), el('button', { clic: fin(false) }, 'Ne pas partager'))); dans().append(boite); return boite;
+  const MOTS = {
+    tout: ['Tes combats aident à équilibrer le jeu', 'Tes équipes, tes résultats et les bugs du jeu partent à l\'auteur, chiffrés, avec un numéro au hasard. Ni nom, ni adresse. Ça se coupe dans les réglages.', 'Ne pas partager'],
+    pannes: ['Le jeu peut maintenant signaler ses bugs', 'Quand quelque chose casse, le message d\'erreur et l\'écran partent à l\'auteur, chiffrés, avec tes statistiques. Ni nom, ni adresse. Ça se coupe dans les réglages.', 'Non merci'],
+  };
+  /** Previent une seule fois, avant le premier envoi. repondre(oui) garde le choix, qui se change dans les reglages. quoi : « tout », ou « pannes » pour qui partageait deja ses combats. */
+  function prevenir({ el, dans, repondre, quoi = 'tout' }) { const [titre, texte, non] = MOTS[quoi];
+    const fin = (oui) => () => { boite.remove(); repondre(oui); }, boite = el('aside', { classe: 'nouveaute', role: 'region', 'aria-label': 'Statistiques' }, el('b', {}, titre), el('p', {}, texte),
+      el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: fin(true) }, 'Compris'), el('button', { clic: fin(false) }, non))); dans().append(boite); return boite;
   }
 
   const nombre = (depot = localStorage) => lire(depot).combats.length;
   /** Le fichier a donner a l'auteur du jeu : { nom, contenu }. */
-  function fichier(depot = localStorage) { const r = lire(depot); return { nom: `cap-tempete-stats-${r.carnet}.json`, contenu: JSON.stringify(paquet(r)) }; }
+  function fichier(depot = localStorage) { const r = lire(depot); return { nom: `cap-tempete-stats-${r.carnet}.json`, contenu: JSON.stringify(paquet(r, r.combats, PANNES.lire(depot).l)) }; }
 
   return { CLE, FORMAT, GARDES, REPOS, GENRES, ISSUES, lire, resumer, ajouter, aEnvoyer, paquet, noter, prevoir, partir, retirer, prevenir, nombre, fichier };
-})(typeof TELEGRAPHE !== 'undefined' ? TELEGRAPHE : require('./telegraphe.js'));
+})(typeof TELEGRAPHE !== 'undefined' ? TELEGRAPHE : require('./telegraphe.js'), typeof PANNES !== 'undefined' ? PANNES : require('./pannes.js'));
 if (typeof module !== 'undefined') module.exports = RELEVE;
 
 ;
@@ -11383,7 +11400,7 @@ var REGLAGES = (function (SONS) {
     ] },
     { nom: 'Aider le jeu', lignes: [
       ...(notes ? [{ champ: 'notes', nom: 'Mode notes', texte: () => 'Touche N : montre à Claude ce qui te gêne.' }] : []),
-      ...(envoi ? [{ champ: 'stats', nom: 'Partager mes statistiques', texte: () => 'Tes équipes et tes résultats, chiffrés, sans ton nom.' }] : []),
+      ...(envoi ? [{ champ: 'stats', nom: 'Partager mes statistiques', texte: () => 'Tes équipes et tes résultats, chiffrés, sans ton nom.' }, { champ: 'pannes', nom: 'Signaler les bugs', texte: () => 'Le message d\'erreur et l\'écran, chiffrés, sans ton nom.' }] : []),
       { champ: 'fichier', nom: 'Mes statistiques', bouton: 'Enregistrer', agir: () => releve.garder(), texte: () => (releve.nombre() ? `Combats notés : ${releve.nombre()}. Le fichier est à donner à l'auteur du jeu.` : 'Un fichier à donner à l\'auteur du jeu, après un premier combat.') },
     ] },
     { nom: 'Son', aDroite: true, lignes: [
@@ -11973,7 +11990,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-02 04:57' };
+var EDITION = { version: '2027-01-02 06:00' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12340,7 +12357,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   function lireOptions() {
     try {
       const o = JSON.parse(localStorage.getItem(CLE_OPTIONS)) || {};
-      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, commandes: o.commandes === 'manette' ? 'manette' : 'clavier', vibrations: o.vibrations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
+      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, commandes: o.commandes === 'manette' ? 'manette' : 'clavier', vibrations: o.vibrations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, pannes: typeof o.pannes === 'boolean' ? o.pannes : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
     } catch (err) { console.warn('Options illisibles', err); return OPTIONS_BASE; }
   }
   const animees = () => options.animations; // actives d'office, meme si Windows a coupe les siennes : le joueur choisit dans les reglages
@@ -12397,7 +12414,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('small', { classe: 'edition' }, `Version du ${NOUVEAUTE.dire()}`), el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
-    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir(); jumeau.saluer();
+    demanderEnvoi(); jumeau.saluer();
   }
 
   /** Une partie reliee a un autre appareil : voir js/jumelage_ecran.js. arrive : le code porte par l'adresse, si le joueur a vise le carre. */
@@ -12415,7 +12432,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   // --- reglages --------------------------------------------------------------
   /** Ce qu'un reglage change a l'ecran titre, derriere la fenetre. */
   const REDESSINENT = ['animations', 'hd'];
-  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats') choisirEnvoi(options.stats); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); if (champ === 'commandes') reveillerManette(); }
+  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats' || champ === 'pannes') choisirEnvoi({ [champ]: options[champ] }); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); if (champ === 'commandes') reveillerManette(); }
   const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, plein: PLEIN_ECRAN.possible(), manette: PAD.possible(), branchee: PAD.branchee, releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
   /** Le bouton de l'ecran titre : prend tout l'ecran, ou rend sa place au bureau. Il change aussi le reglage. */
   function basculerPlein() { const oui = !PLEIN_ECRAN.actif(); changerOption({ pleinEcran: oui }); PLEIN_ECRAN.vouloir(oui); }
@@ -12425,9 +12442,17 @@ if (typeof module !== 'undefined') module.exports = LEGER;
 
   /** Les statistiques d'un combat de l'aventure, pour equilibrer le jeu. Elles ne partent que si le joueur l'a voulu, voir releve.js. */
   const ENVOI = typeof location !== 'undefined' && location.protocol === 'https:'; // seulement sur le vrai site : ni en local, ni pendant mes essais
-  let motEnvoi = false; // le mot est a l'ecran, ou l'a ete : les combats qui suivent peuvent partir
-  const envoie = () => ENVOI && (options.stats === true || (options.stats === null && motEnvoi)), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: envoie() });
-  function choisirEnvoi(stats) { changerOption({ stats }); if (stats) RELEVE.prevoir(); else RELEVE.retirer(); }
+  let motPannes = false, motEnvoi = false; // le mot est a l'ecran, ou l'a ete : les combats qui suivent peuvent partir
+  const envoie = () => ENVOI && (options.stats === true || (options.stats === null && motEnvoi)), signale = () => ENVOI && (options.pannes === true || (options.pannes === null && motPannes)), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: envoie(), pannes: signale() });
+  /** Change ce qui part : { stats } ou { pannes }, ou les deux. Ce qu'on coupe est retire de chez les relais, puis le reste repart. */
+  async function choisirEnvoi(choix) { changerOption(choix); if (Object.values(choix).includes(false)) await RELEVE.retirer(); RELEVE.prevoir({ combats: envoie(), pannes: signale() }); }
+  /** A l'ecran titre : previent une seule fois avant le premier envoi, ou envoie ce qui attend. */
+  function demanderEnvoi() {
+    if (!ENVOI) return; const dans = () => scene.querySelector('.titre');
+    if (options.stats === null) { RELEVE.prevenir({ el, dans, repondre: (oui) => choisirEnvoi({ stats: oui, pannes: oui }) }); motEnvoi = true; motPannes = true; return; }
+    if (options.stats && options.pannes === null) { RELEVE.prevenir({ el, dans, quoi: 'pannes', repondre: (oui) => choisirEnvoi({ pannes: oui }) }); motPannes = true; }
+    RELEVE.prevoir({ combats: envoie(), pannes: signale() });
+  }
 
   const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, { ...options, notes: !EN_LIGNE }, revoirConseils);
 

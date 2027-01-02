@@ -1698,8 +1698,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
     ...Object.fromEntries(Object.entries(APOGEES).map(([id, texte]) => [id, batir(id, [{ cle: SOI, nom: DEBUTS }, lireForme(`${APOGEE}|${texte}`)])])),
   });
   /** Une attaque et ce qu'elle a de plus que celles du depart, voir js/evolutions/plus.js. */
-  function enrichir(cle, t) {
-    const x = PLUS[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
+  function enrichir(cle, t, table = PLUS) {
+    const x = table[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
     return { ...t, ...effets, ...(regle ? { si: [{ nom: t.nom, si: regle[0], facteur: regle[1] }] } : {}), texte: texte || `${t.texte} ${dit}` };
   }
   /** Les attaques gagnees en evoluant, au format de techniques.js : { luffy_gear2: technique }. */
@@ -1840,14 +1840,66 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
     return { ...reste, stade, forme: connues.includes(epoque) ? epoque : connues.includes(SOI) ? SOI : null, ...(gardees.length ? { gardees } : {}) };
   }
 
-  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
+  return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, enrichir, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'), typeof EVO_PLUS !== 'undefined' ? EVO_PLUS : require('./evolutions/plus.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
 
 ;
+// Ce que l'attaque de depart de certains a en propre. Les attaques des gens de js/gens sortent de patrons communs : 53 persos, en 22 groupes, avaient les deux memes techniques en chiffres, sous d'autres noms.
+// Meme ecriture que js/evolutions/plus.js. En plus : puissance, etat, pousse et portee remplacent ceux du patron. Un effet de plus se paie souvent d'un peu de puissance : l'histoire ne doit pas durcir.
+// Le premier de chaque groupe garde l'attaque du patron. Jamais un effet qu'un de ses talents lui donne deja. Lecture : techniques.js ; test : tests/jumeaux.test.js.
+var PROPRES = {
+  // --- charge, puis coup appuye
+  coby_2: { si: ['grand', 1.3], dit: '+30 % de dégâts contre une Légende ou un Souverain : il ne recule plus devant personne.' },
+  doll_1: { etat: 'ralenti', dit: 'Le débarquement ralentit la cible.' },
+  doll_2: { pousse: 2, texte: 'Un coup appuyé, au contact, qui repousse de 2 cases.' },
+  jozu_2: { portee: 3, puissance: 1.7, texte: 'Un iceberg entier, lancé à 3 cases. Repousse d\'une case.' },
+  machvise_2: { pousse: 0, perce: 0.35, texte: 'Dix tonnes tombent sur la cible. Ignore 35 % de la défense.' },
+  pekoms_2: { pousse: 0, etat: 'ralenti', texte: 'Une décharge au contact, qui engourdit : ralentit la cible.' },
+  ichiji_1: { siens: ['esquive'], dit: 'L\'éclair rouge aveugle : le prochain coup reçu lui fait moitié moins mal.' },
+  lucky_roux_1: { pousse: 2, texte: 'Roule en ligne droite et envoie la cible à 2 cases.' },
+  lucky_roux_2: { pousse: 0, etat: 'saigne', texte: 'Une balle à bout portant, qui fait saigner.' },
+  ulti_2: { siens: ['elan'], dit: 'Elle en redemande : la voilà galvanisée.' },
+  // --- coup qui repousse, puis ligne
+  blue_gilly_2: { portee: 2, texte: 'Ses longues jambes frappent jusqu\'à 2 cases et repoussent d\'une case.' },
+  hack_2: { perce: 0.3, dit: 'L\'onde passe par l\'eau du corps : ignore 30 % de la défense.' },
+  // --- coup appuye, puis bond
+  miss_valentine_2: { pousse: 0, etat: 'ralenti', texte: 'Dix mille kilos sur la tête. Ralentit la cible.' },
+  vergo_1: { etat: 'brise', dit: 'Son bambou durci brise la défense.' },
+  dellinger_2: { si: ['cibleMalade', 1.3], dit: 'L\'odeur du sang l\'excite : +30 % de dégâts sur une cible qui a un malus.' },
+  // --- charge, puis grande ligne
+  ryuma_2: { etat: 'saigne', dit: 'La blessure ne s\'ouvre que trois pas plus loin : fait saigner.' },
+  gaban_1: { efface: true, dit: 'Ses haches font tomber les gardes : efface les bonus.' },
+  // --- les autres paires
+  bepo_2: { etat: 'affaibli', dit: 'La décharge affaiblit la cible.' },
+  gaimon_2: { etat: 'ralenti', dit: 'Les bêtes barrent la route : ralentit.' },
+  gin_1: { etat: 'brise', puissance: 1.05, dit: 'Les boules de fer brisent la défense.' },
+  hajrudin_1: { pousse: 1, dit: 'Repousse d\'une case tous ceux qu\'il touche.' },
+  helmeppo_2: { siens: ['rapide'], dit: 'Puis il file, plus rapide.' },
+  page_one_2: { pousse: 2, texte: 'Traverse le terrain et envoie la cible à 2 cases.' },
+  mr1_2: { perce: 0.25, dit: 'Ses bras tournent comme des forets : ignore 25 % de la défense.' },
+  killer_1: { siens: ['rapide'], dit: 'Il frappe et repart, plus rapide.' },
+  koza_2: { portee: 3, texte: 'Galvanise les alliés à 3 cases.' },
+  calgara_2: { etat: 'brule', dit: 'La lance enflammée fait brûler.' },
+  oars_2: { pousse: 1, puissance: 1.5, dit: 'Repousse aussi d\'une case.' },
+  bullet_2: { aussi: ['brise'], dit: 'Et brise la défense.' },
+  zephyr_1: { aussi: ['brule'], dit: 'L\'explosion fait aussi brûler.' },
+  chinjao_1: { pousse: 1, dit: 'L\'onde repousse d\'une case.' },
+  ain_1: { aussi: ['ralenti'], dit: 'Rajeunie de douze ans, la cible est aussi ralentie.' },
+  marguerite_2: { etat: 'saigne', puissance: 1.2, dit: 'Le serpent mord au passage : fait saigner.' },
+  curiel_1: { pousse: 1, dit: 'Le souffle repousse d\'une case.' },
+  jack_2: { aussi: ['ralenti'], puissance: 1.45, dit: 'Le sol se fend : ralentit aussi.' },
+  burgess_1: { pousse: 3, texte: 'Fonce en ligne droite. L\'onde de son coude envoie la cible à 3 cases.' },
+  fisher_tiger_1: { etat: 'brise', dit: 'Ses mains ont creusé la pierre : brise la défense.' },
+  stussy_1: { vol: 0.25, dit: 'Elle boit au passage : 25 % des dégâts lui reviennent en PV.' },
+  tesoro_1: { siens: ['bouclier'], dit: 'L\'or fondu le recouvre ensuite et le protège.' },
+};
+if (typeof module !== 'undefined') module.exports = PROPRES;
+
+;
 // Les attaques de chaque personnage : une attaque simple (gratuite) et deux techniques.
 // Pour changer un nom ou un chiffre, c'est ici.
-var ARSENAL = (function (GENS, EVOLUTIONS) {
+var ARSENAL = (function (GENS, EVOLUTIONS, PROPRES) {
   'use strict';
 
   const NATURES = {
@@ -2018,11 +2070,11 @@ var ARSENAL = (function (GENS, EVOLUTIONS) {
   const BASE = { forme: 'cible', puissance: 1, cout: 0 };
   const cle = (id, rang) => id + '_' + rang;
   const ATTAQUES = Object.fromEntries(Object.entries(PAR_PERSO).map(([id, [a]]) => [id, { ...BASE, ...a }]));
-  const TECHNIQUES = { ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, [, ...t]]) => t.map((x, i) => [cle(id, i + 1), x]))), ...EVOLUTIONS.TECHNIQUES };
+  const TECHNIQUES = { ...Object.fromEntries(Object.entries(PAR_PERSO).flatMap(([id, [, ...t]]) => t.map((x, i) => [cle(id, i + 1), EVOLUTIONS.enrichir(cle(id, i + 1), x, PROPRES)]))), ...EVOLUTIONS.TECHNIQUES }; // ce que certaines ont en propre : techniques_propres.js
   const clesDe = (id) => [cle(id, 1), cle(id, 2)];
 
   return { NATURES, ATTAQUES, TECHNIQUES, clesDe };
-})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'));
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PROPRES !== 'undefined' ? PROPRES : require('./techniques_propres.js'));
 if (typeof module !== 'undefined') module.exports = ARSENAL;
 
 ;
@@ -5927,6 +5979,24 @@ var PUISSANCE = (function () {
 if (typeof module !== 'undefined') module.exports = PUISSANCE;
 
 ;
+// Les raretes ne se marchent plus dessus : ce que gagnent, chez nous, ceux qui valaient moins que la rarete d'en dessous. Multiplie leurs PV et leur attaque, apres puissance.js.
+// Ceux d'en face n'en profitent jamais dans l'aventure : ses combats sont regles sans. Au Classe et a l'entrainement, les deux camps l'ont (egal, bande). Lecture : statsAuNiveau et creerCombat, regles.js ; danger.js.
+// Mesures et paliers vises : recherche/149-raretes-jumeaux-serveur.md. Personne ne baisse.
+var RENFORTS = {
+  // veterans
+  vivi: 1.04, kureha: 1.16, koala: 1.16, squard: 1.08, gin: 1.06, inazuma: 1.06, amande: 1.13, saga: 1.18, pekoms: 1.03, hongo: 1.08,
+  bonk_monster: 1.13, franky: 1.07, zeff: 1.03, yonji: 1.09, kinemon: 1.06, page_one: 1.05, diamante: 1.13,
+  // elites
+  uta: 1.07, vergo: 1.24, fisher_tiger: 1.17, pica: 1.15, chinjao: 1.28, judge: 1.22, saul: 1.17, cavendish: 1.24, lucci: 1.08, drake: 1.19,
+  killer: 1.13, oars: 1.1, kyros: 1.21, cracker: 1.12, smoothie: 1.14, burgess: 1.31, devon: 1.15, lucky_roux: 1.14, jozu: 1.14, vista: 1.24,
+  jinbe: 1.09, kid: 1.09, law: 1.16, shiryu: 1.18, shakuyaku: 1.08, crocus: 1.3, ivankov: 1.02, queen: 1.17, jack: 1.11, dorry: 1.2,
+  broggy: 1.11, zoro: 1.09, marco: 1.23,
+  // legendes
+  vegapunk: 1.08, beckman: 1.04, shamrock: 1.05, bullet: 1.04, warcury: 1.04, ju_peter: 1.06, john: 1.08,
+};
+if (typeof module !== 'undefined') module.exports = RENFORTS;
+
+;
 // Les grands chefs seuls sur le terrain : trois phases, une par tiers de leur barre de vie. A chaque passage, il change d'allure, se debarrasse de ses malus et frappe plus fort.
 // Un ennemi les a quand il porte la marque c_trois (dons.js) et qu'il est ecrit ici. Aucune regle de combat : regles.js les applique, combat.js les montre. Mesures : recherche/79-boss-en-trois-phases.md.
 var PHASES = (function () {
@@ -6032,7 +6102,7 @@ if (typeof module !== 'undefined') module.exports = PHASES;
 
 ;
 // Regles du combat. Fonctions pures : elles renvoient un nouvel etat, sans jamais modifier l'ancien.
-var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, DIVINS, PHASES) {
+var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, DIVINS, PHASES, RENFORTS) {
   'use strict';
 
   const COLS = 8, LIGNES = 4, RETOUR = 3;
@@ -6101,9 +6171,10 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function croissance(id, grade = 0) {
     const gains = PASSAGES[D.PERSOS[id].rarete] || {}, passes = Object.keys(gains).map(Number).filter((r) => r > D.PERSOS[id].rang && r <= rangDe(id, grade)); return passes.reduce((f, r) => ({ pv: f.pv * gains[r].pv, atk: f.atk * gains[r].atk, def: f.def * gains[r].def }), { pv: 1, atk: 1, def: 1 });
   }
-  function statsAuNiveau(id, niveau, dons, grade = 0) {
+  /** enFace : un adversaire de l'aventure, qui n'a pas le coup de pouce de sa rarete (renforts.js). */
+  function statsAuNiveau(id, niveau, dons, grade = 0, enFace = false) {
     const p = D.PERSOS[id], f = 1 + BONUS_NIVEAU * (niveau - 1), g = DONS.reunir(dons), k = croissance(id, grade), v = (base, facteur) => Math.round(Math.round(base * f) * facteur);
-    const cran = PUISSANCE[id] || 1; return { pvMax: v(p.pv, g.pv * k.pv * cran), atk: v(p.atk, g.atk * k.atk * cran), def: v(p.def, g.def * k.def) };
+    const cran = (PUISSANCE[id] || 1) * (enFace ? 1 : RENFORTS[id] || 1); return { pvMax: v(p.pv, g.pv * k.pv * cran), atk: v(p.atk, g.atk * k.atk * cran), def: v(p.def, g.def * k.def) };
   }
 
   /** Une technique gratuite la premiere fois ne coute rien tant qu'on ne l'a pas lancee. plein : son prix ensuite. */
@@ -6114,8 +6185,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   /** m : { id, niveau, dons, maitrise, grade }, comme dans la partie. surnom : nom affiche a la place de celui du perso. carrure : sa taille a l'ecran, 1 par defaut. masse : pour un colosse aux PV demesures, ce par quoi on les divise avant d'en prendre un pourcentage, voir POUVOIRS.assise. case : [x, y], s'il ne commence pas a la place habituelle. coriace : ce qui multiplie ses PV, 1 par defaut. hargne : la meme chose pour son attaque. seul : il affronte toute une equipe a lui seul, et joue deux fois par manche. */
-  function creerUnite(uid, brute, camp, x, y) {
-    const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
+  function creerUnite(uid, brute, camp, x, y, enFace = false) {
+    const m = PHASES.entamer(brute, camp), { id, niveau, dons: cles = [], maitrise = {}, grade = 0, surnom, forme } = m, p = D.PERSOS[id], brut = statsAuNiveau(id, niveau, cles, grade, enFace), s = m.coriace || m.hargne ? { ...brut, pvMax: Math.round(brut.pvMax * (m.coriace || 1)), atk: Math.round(brut.atk * (m.hargne || 1)) } : brut, dons = DONS.reunir(cles);
     const mange = cles.find((c) => c.startsWith('fruit@')) || null; // le fruit du demon trouve en route : il ne sait plus nager
     return {
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
@@ -6193,13 +6264,13 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
    * large : vrai sur un navire, voir estMer. ordre : ordre de bord que le joueur pourra donner une fois, voir ordres.js.
    * ouvre : le camp qui a gagne le lancer de piece (pile_face.js). Son plus vif joue le tout premier, et a vitesse egale c'est toujours lui d'abord.
    */
-  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false, bande = false }) {
+  function creerCombat({ joueurs, ennemis, graine = 1, terrain, annonces = false, vigueur = D.DIFFICULTES.houle, but, faveurs: choisies = FAVEURS, maree = 0, barils = 0, vagues = [], mares = 0, verglas = 0, large = false, ordre = null, ouvre = null, orage = null, meneur = 0, egal = false, bande = false, pair = false }) { // pair : l'entrainement, ou ceux d'en face ont eux aussi le coup de pouce de leur rarete
     const faveurs = { ...FAVEURS, ...choisies };
     const objectif = lireBut(but, 'e' + meneur); // meneur : son rang dans l'ordre ou ils arrivent, quand le chef vient apres les siens
     const renforcer = (u) => { const pvMax = Math.round(u.pvMax * vigueur.pv * (objectif && objectif.uid === u.uid ? PV_CHEF : 1)); return { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * vigueur.atk) }; };
     const eux = ennemis.slice(0, 4).map((m, i) => m.case || [COLS - 1 - PLACES[i][0], PLACES[i][1]]);
     const sol = terrain && objectif && objectif.type === 'prise' ? { ...terrain, ...Object.fromEntries(BORNES.map((c) => [c, 'borne'])) } : terrain, entamer = (u) => ({ ...u, pv: Math.max(1, Math.round(u.pvMax * (1 - faveurs.bordee))) });
-    const lieu = marquer(sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), objectif), nous = installer(joueurs.slice(0, 4), lieu, eux), place = (liste, camp, ou) => liste.slice(0, 4).map((m, i) => creerUnite(camp[0] + i, m, camp, ...ou[i]));
+    const lieu = marquer(sol || creerTerrain(graine, { barils, bornes: Boolean(objectif) && objectif.type === 'prise', mares, verglas }), objectif), nous = installer(joueurs.slice(0, 4), lieu, eux), place = (liste, camp, ou) => liste.slice(0, 4).map((m, i) => creerUnite(camp[0] + i, m, camp, ...ou[i], camp === 'ennemi' && !egal && !bande && !pair));
     const etat = {
       unites: [...place(joueurs, 'joueur', nous).map((u, i) => favoriser(u, faveurs, joueurs[i].vie)), ...place(ennemis, 'ennemi', eux).map(renforcer).map(entamer)],
       terrain: lieu, large, ordre, graine, manche: 1, annonces, but: objectif, faveurs, maree, sursis: faveurs.survie, // sursis : coups mortels encore evitables
@@ -6861,7 +6932,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   function debarquer(e0) {
     const [equipe, ...vagues] = e0.vagues, rejoue = e0.file[0] === e0.actif ? [e0.actif] : [], places = [...PLACES.map(([x, y]) => [COLS - 1 - x, y]), ...Array.from({ length: COLS * LIGNES }, (_, i) => [COLS - 1 - Math.floor(i / LIGNES), i % LIGNES])], depart = e0.unites.filter((u) => u.camp === 'ennemi').length;
     return equipe.slice(0, PLACES.length).reduce((e, m, i) => {
-      const [x, y] = places.find(([px, py]) => libre(e, px, py) && !['piege', 'eau'].includes(terrainEn(e, px, py))) || places.find(([px, py]) => libre(e, px, py)), u = creerUnite('e' + (depart + i), m, 'ennemi', x, y), pvMax = Math.round(u.pvMax * e.vigueur.pv * (e.but && e.but.uid === u.uid ? PV_CHEF : 1));
+      const [x, y] = places.find(([px, py]) => libre(e, px, py) && !['piege', 'eau'].includes(terrainEn(e, px, py))) || places.find(([px, py]) => libre(e, px, py)), u = creerUnite('e' + (depart + i), m, 'ennemi', x, y, !e.egal && !e.bande), pvMax = Math.round(u.pvMax * e.vigueur.pv * (e.but && e.but.uid === u.uid ? PV_CHEF : 1));
       return { ...e, unites: [...e.unites, { ...u, pvMax, pv: pvMax, atk: Math.round(u.atk * e.vigueur.atk) }] };
     }, { ...souffler(e0), vagues, vague: e0.vague + 1, file: rejoue });
   }
@@ -6943,7 +7014,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
     terrainEn, distance, technique, enCroix, arme, porteeDe, mouvementDe, vitesseDe, liens, soinDe, etatUtile, deplacements, casesVisables, casesTouchees, ciblesTouchees, fouleDe, viseesUtiles, estimer, flechee, montee, pacteApres,
     arriveeCharge, deplacer, orienter, maj, poserEtat, renaitre, repousser, exploser, verifierFin, agir, garder, gagnerElan, franchir, revetir, reculDe, COUT_ANNONCE, prevoir, prepare, annoncable, annoncer, casesAnnoncees, menaces, declencher, finirTour, tourSuivant, prochains, exemple,
   };
-})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'));
+})(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof MAITRISE !== 'undefined' ? MAITRISE : require('./maitrise.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof PUISSANCE !== 'undefined' ? PUISSANCE : require('./puissance.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof DIVINS !== 'undefined' ? DIVINS : require('./divins.js'), typeof PHASES !== 'undefined' ? PHASES : require('./phases.js'), typeof RENFORTS !== 'undefined' ? RENFORTS : require('./renforts.js'));
 if (typeof module !== 'undefined') module.exports = REGLES;
 
 ;
@@ -9527,13 +9598,13 @@ var DANGER = (function (R, P, N, DONS) {
 
   /** Un Haki eveille et un cauchemar ne comptent pas ici : ceux d'en face monteraient avec, et l'on n'y gagnerait rien. */
   const nus = (dons) => (dons || []).filter((c) => !DONS.estBienfait(c));
-  /** Force d'un camp : tous ses PV fois tous ses degats, sous la racine. fois : ce qui les multiplie, { pv, atk }. */
-  const force = (l, fois) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, nus(m.dons), m.grade || 0), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
+  /** Force d'un camp : tous ses PV fois tous ses degats, sous la racine. fois : ce qui les multiplie, { pv, atk }. enFace : des adversaires de l'aventure, sans le coup de pouce de leur rarete (renforts.js). */
+  const force = (l, fois, enFace = false) => { const s = l.map((m) => ({ ...R.statsAuNiveau(m.id, m.niveau, nus(m.dons), m.grade || 0, enFace), coriace: m.coriace || 1, hargne: m.hargne || 1 })); return Math.sqrt(s.reduce((t, x) => t + x.pvMax * x.coriace, 0) * fois.pv * s.reduce((t, x) => t + x.atk * x.hargne, 0) * fois.atk); };
   /** L'equipe du joueur, evolutions, talents et rangs compris. */
   function equipeDe(p) { const l = p.equipe.map((id) => P.combattant(p, id)), plancher = Math.max(...l.map((m) => m.niveau)) - GRADINS; return l.map((m) => ({ ...m, niveau: Math.max(plancher, m.niveau) })); }
 
   /** Le danger de ces adversaires, face a un camp de cette force et de ce niveau. */
-  const peser = (ennemis, forceNous, niveau, bete = false) => force(ennemis, P.vigueurDe('houle', ennemis[0].niveau)) / forceNous * Math.exp(-METIER * niveau) / EGALITE * (bete ? BETE : 1);
+  const peser = (ennemis, forceNous, niveau, bete = false) => force(ennemis, P.vigueurDe('houle', ennemis[0].niveau), true) / forceNous * Math.exp(-METIER * niveau) / EGALITE * (bete ? BETE : 1);
   /** Le danger de ces adversaires pour ce joueur : { mesure, cran, nom, prix }. cran : de 1 a 5. prix : ce qui multiplie la recompense. */
   function mesurer(p, ennemis, { bete = false } = {}) {
     const nous = equipeDe(p), niveau = nous.reduce((t, m) => t + m.niveau, 0) / nous.length;
@@ -9545,6 +9616,10 @@ var DANGER = (function (R, P, N, DONS) {
   function dresser(p, ennemis, vise) { const t = Math.min(BRIDE[1], Math.max(BRIDE[0], vise / mesurer(p, ennemis).mesure)); return ennemis.map((m) => ({ ...m, coriace: (m.coriace || 1) * t ** CORPS, hargne: (m.hargne || 1) * t ** (2 - CORPS) })); }
   /** Rend un boss et les siens t fois plus dangereux. Leurs coups montent plus que leurs PV : le combat ne traine pas. */
   const COUPS = 1.25, durcir = (ennemis, t) => ennemis.map((m) => ({ ...m, coriace: (m.coriace || 1) * t ** (2 - COUPS), hargne: (m.hargne || 1) * t ** COUPS }));
+  // Le repit : des le niveau 37, les bandes et les navires de passage pesent moins, et les chefs rien. Un bon joueur les perdait six fois sur dix apres Sabaody, alors qu'ils ne sont que le chemin. Ce qu'ils paient ne bouge pas. Mesures : recherche/149-raretes-jumeaux-serveur.md.
+  const REPIT = [[37, 1], [43, 0.8], [50, 0.7], [60, 0.67]], repit = (niveau) => P.lireLigne(REPIT, niveau), plusHaut = (l) => Math.max(...l.map((m) => m.niveau)), alleger = (ennemis) => { const t = ennemis.length ? repit(plusHaut(ennemis)) : 1; return t === 1 ? ennemis : durcir(ennemis, t); };
+  /** Le danger de ces adversaires sans leur repit : ce qui appelle la chasse, au large, reste aussi dur qu'avant. */
+  const sansRepit = (p, ennemis) => mesurer(p, ennemis).mesure / repit(plusHaut(ennemis));
   /** Les monte jusqu'a ce danger, contre cette equipe ramenee a `niveau` : qui s'est entraine les trouve plus faciles. Ne les baisse jamais. */
   function relever(p, ennemis, vise, niveau, quoi) { const t = Math.min(BRIDE[1], vise / mesurer(P.auPalier(p, niveau), ennemis, quoi).mesure); return t > 1 ? durcir(ennemis, t) : ennemis; }
   /** Une recompense, au prix de ce danger. Jamais moins de 1. */
@@ -9555,7 +9630,7 @@ var DANGER = (function (R, P, N, DONS) {
   /** La jauge d'un panneau : cinq crans et un mot. */
   const jauge = (el, d) => el('p', { classe: `danger cran${d.cran}` }, el('b', {}, 'Danger'), el('span', { 'aria-hidden': 'true' }, ...NOMS.map((_, k) => el('i', { classe: k < d.cran ? 'plein' : '' }))), el('em', {}, d.nom));
 
-  return { NOMS, SEUILS, force, peser, mesurer, dresser, durcir, relever, payer, partDe, jauge };
+  return { NOMS, SEUILS, force, peser, mesurer, dresser, durcir, REPIT, alleger, sansRepit, relever, payer, partDe, jauge };
 })(typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof NAVIRE !== 'undefined' ? NAVIRE : require('./navire.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = DANGER;
 
@@ -9661,7 +9736,7 @@ var ENTRAINEMENT = (function (D, R, P, B, DONS, EVOLUTIONS, DANGER) {
   /** De quoi lancer COMBAT, ou null s'il n'y a personne en face. */
   function combat(p) {
     const ennemis = face(p).gens; if (!ennemis.length) return null; const { force: cran } = lire(p), plus = FORCES[cran].plus * juste(p, ennemis);
-    return { joueurs: nous(p), ennemis, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
+    return { joueurs: nous(p), ennemis, pair: true, vagues: [], but: null, barils: 0, maree: 0, terrain: TERRAINS[numero(p) % TERRAINS.length], ordre: null, faveurs: {}, vigueur: { ...D.DIFFICULTES.houle, pv: plus, atk: plus } };
   }
   /** Un combat de plus au tableau. Joue en Auto, il ne compte pas : personne ne s'est entraine. */
   function noter(p, issue, auto = false) {
@@ -9997,34 +10072,60 @@ var PILE_FACE = (function (MESSAGER) {
 if (typeof module !== 'undefined') module.exports = PILE_FACE;
 
 ;
-// Le classement mondial du classe. Il n'y a pas de serveur : chacun laisse sa ligne chez les relais publics (nom, points, duels), et la page la lit a l'ouverture.
-// Tout ce qui arrive est relu champ par champ. Quelqu'un de decide peut quand meme laisser une fausse ligne : sans serveur, on ne peut pas l'empecher.
-var MONDIAL = (function (MESSAGER, RENCONTRE) {
+// Le classement mondial du classe. Le serveur du jeu le tient (serveur/src/classement.mjs) : chacun n'ecrit que sa ligne, et elle ne monte qu'au rythme ou l'on joue.
+// Le jeton qui donne droit a sa ligne se tire du sceau de la partie (CLASSE.sceller) : un autre appareil relie a la meme partie a le meme. Tout ce qui arrive est relu champ par champ.
+var MONDIAL = (function (RENCONTRE) {
   'use strict';
 
-  const ETAGE = `${RENCONTRE.BASE}/r/`, POIDS = 1024, LIGNES = 300, OUBLI = 90; // OUBLI : en jours sans duel, on sort du classement
-  const PAR_DUEL = 48, ROBOT = 'a'.repeat(16); // PAR_DUEL : le plus qu'une victoire puisse rapporter, voir CLASSE.enJeu ; ROBOT : le joueur des essais, qui n'a rien a faire ici
+  const OUBLI = 90, PAR_DUEL = 48, LIGNES = 300, PATIENCE = 9000, RELIRE = 30000, PAUSE = 2500; // OUBLI : en jours sans duel, on sort du classement ; PAR_DUEL : le plus qu'une victoire puisse rapporter, voir CLASSE.enJeu ; en ms : PATIENCE pour joindre le serveur, RELIRE entre deux lectures, PAUSE entre deux envois
+  const ROBOT = 'a'.repeat(16); // le joueur des essais, qui n'a rien a faire ici
   const aujourdhui = () => Math.floor(Date.now() / 864e5), entier = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
 
   /** Quelqu'un a montrer meme sans duel : il s'est mesure au boss, au voyage de la semaine, ou il a atteint Laugh Tale. */
   const vaut = (carte) => Boolean(carte && (carte.assaut || carte.voyage || carte.rire));
   /** Une ligne recue : { id, nom, pts, gagnes, perdus, jour, saison, carte }, ou null si elle ne tient pas debout. */
-  function relire(octets, sujet) {
-    if (octets.length > POIDS || !sujet.startsWith(ETAGE)) return null; const m = RENCONTRE.lire(octets), id = sujet.slice(ETAGE.length); if (!m || m.id !== id || !RENCONTRE.estNumero(id) || id === ROBOT) return null;
+  function relire(m) {
+    if (!m || typeof m !== 'object' || !RENCONTRE.estNumero(m.id) || m.id === ROBOT) return null;
     const nom = RENCONTRE.nommer(m.nom), jour = aujourdhui(); if (!nom || !entier(m.gagnes, 1e5) || !entier(m.perdus, 1e5) || !(m.gagnes + m.perdus || vaut(m.carte)) || !entier(m.pts, m.gagnes * PAR_DUEL) || !entier(m.jour, jour + 1) || jour - m.jour > OUBLI) return null;
-    return { id, nom, pts: m.pts, gagnes: m.gagnes, perdus: m.perdus, jour: m.jour, saison: entier(m.saison, 1e4) && m.saison ? m.saison : 1, carte: RENCONTRE.lireCarte(m.carte) };
+    return { id: m.id, nom, pts: m.pts, gagnes: m.gagnes, perdus: m.perdus, jour: m.jour, saison: entier(m.saison, 1e4) && m.saison ? m.saison : 1, carte: RENCONTRE.lireCarte(m.carte) };
   }
-  /** Laisse sa ligne, ou la met a jour. c : CLASSE.lire(partie) ; carte : son avis de recherche, CLASSE.carte. Sans nom ni duel, rien ne part. */
-  function annoncer(courrier, { id, nom, pts, gagnes, perdus, saison }, carte = null) { if (!id || !nom || id === ROBOT || !(gagnes + perdus || vaut(carte))) return false; courrier.garder(ETAGE + id, RENCONTRE.ecrire({ id, nom, pts, gagnes, perdus, jour: aujourdhui(), saison: saison ? saison.n : 1, carte })); return true; }
-  /** Ecoute tout le classement. surListe(lignes) a chaque nouvelle. Rend de quoi arreter. Deux relais peuvent ne pas en etre au meme point : la ligne qui compte le plus de duels gagne, et garde le meilleur de l'autre. */
-  function suivre(courrier, surListe) {
-    const l = new Map(), duels = (x) => x.gagnes + x.perdus, mieux = (a, b, k) => (!a || !b ? a || b : b.n > a.n || (b.n === a.n && b[k] > a[k]) ? b : a);
-    const fondre = (a, b) => { const [haut, bas] = duels(b) >= duels(a) ? [b, a] : [a, b], c = haut.carte || {}, d = bas.carte || {}, rire = Math.min(c.rire || Infinity, d.rire || Infinity), plus = { assaut: mieux(c.assaut, d.assaut, 'd'), voyage: mieux(c.voyage, d.voyage, 's'), rire: Number.isFinite(rire) ? rire : null }; return { ...haut, carte: haut.carte || bas.carte ? { ...bas.carte, ...haut.carte, ...Object.fromEntries(Object.entries(plus).filter(([, v]) => v)) } : null }; };
-    return courrier.ecouter(`${ETAGE}+`, (octets, sujet) => { const x = relire(octets, sujet), avant = x && l.get(x.id); if (!x || (!avant && l.size >= LIGNES)) return; l.set(x.id, avant ? fondre(avant, x) : x); surListe([...l.values()]); });
-  }
+  /** Le jeton de ce joueur. sceau : la cle gardee dans sa partie, qui n'en sort jamais. */
+  async function forger(id, sceau) { const o = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`cap-tempete/classement/1|${id}|${sceau}`))); return Array.from(o, (x) => x.toString(16).padStart(2, '0')).join(''); }
 
-  return { ETAGE, OUBLI, ROBOT, relire, annoncer, suivre };
-})(typeof MESSAGER !== 'undefined' ? MESSAGER : require('./messager.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
+  async function demander(chemin, options = {}) {
+    const arret = new AbortController(), limite = setTimeout(() => arret.abort(), PATIENCE);
+    try { const r = await fetch(`${MONDIAL.ADRESSE}/v1/classement${chemin}`, { ...options, signal: arret.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }); return { statut: r.status, m: await r.json() }; } finally { clearTimeout(limite); }
+  }
+  /** Faux hors d'un navigateur, ou s'il est trop vieux. */
+  const possible = () => Boolean(MONDIAL.ADRESSE && typeof fetch === 'function' && typeof document !== 'undefined' && typeof crypto !== 'undefined' && crypto.subtle);
+
+  let dernier = -Infinity, attente = 0, aEnvoyer = null, retenus = null; // retenus : ce que le serveur a garde de notre ligne, { id, pts }
+  async function partir() {
+    attente = 0; const l = aEnvoyer; aEnvoyer = null; dernier = Date.now(); if (!l) return;
+    try {
+      const { id, sceau, ...corps } = l, { statut, m } = await demander(`/${id}`, { method: 'PUT', headers: { Authorization: `Bearer ${await forger(id, sceau)}`, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+      if (statut === 200) retenus = { id, pts: m.pts }; else console.warn('Ligne du classement refusee', statut, m && m.erreur);
+    } catch (err) { console.warn('Classement injoignable', err); }
+  }
+  /** Laisse sa ligne, ou la met a jour. c : CLASSE.lire(partie) ; carte : son avis de recherche, CLASSE.carte. Sans nom, sans sceau ou sans rien a montrer, rien ne part. Plusieurs d'affilee : seule la derniere part. */
+  function annoncer({ id, sceau, nom, pts, gagnes, perdus, saison }, carte) {
+    if (!id || !nom || id === ROBOT || !(gagnes + perdus || vaut(carte)) || !sceau) return false;
+    aEnvoyer = { id, sceau, nom, pts, gagnes, perdus, saison: saison ? saison.n : 1, carte: carte || null }; if (possible() && !attente) attente = setTimeout(partir, Math.max(0, dernier + PAUSE - Date.now())); return true;
+  }
+  /** Ecoute tout le classement. surListe(lignes) a chaque lecture. Rend { fermer(), joint() } ; joint : la derniere lecture a marche. */
+  function suivre(surListe) {
+    let ferme = false, joint = false, reveil = 0;
+    async function tour() {
+      try { const { statut, m } = await demander(''); joint = statut === 200; if (joint && !ferme) surListe((Array.isArray(m.lignes) ? m.lignes : []).slice(0, LIGNES).map(relire).filter(Boolean)); } catch (err) { joint = false; console.warn('Classement injoignable', err); }
+      if (!ferme) reveil = setTimeout(tour, RELIRE);
+    }
+    if (possible()) tour(); return { fermer() { ferme = true; clearTimeout(reveil); }, joint: () => joint };
+  }
+  /** Vrai si le serveur compte encore moins de points que nous : des duels joues sans reseau, qu'il rattrape au fil des jours. */
+  const enRetard = ({ id, pts }) => Boolean(retenus && retenus.id === id && retenus.pts < pts);
+
+  return { ADRESSE: 'https://cap-tempete.rouks.workers.dev', OUBLI, ROBOT, PAUSE, relire, forger, annoncer, suivre, enRetard };
+})(typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'));
 if (typeof module !== 'undefined') module.exports = MONDIAL;
 
 ;
@@ -10373,7 +10474,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const lireFin = (s) => (s && Number.isInteger(s.n) && s.n > 0 && Number.isInteger(s.rang) && s.rang >= 0 && s.rang < RANGS.length ? { n: s.n, rang: s.rang, ...(s.pts === undefined ? {} : { pts: compte(s.pts) }) } : null);
   function lire(p) {
     const c = p.classe || {}, pts = compte(c.pts), e = c.enCours, haut = Math.max(pts, compte(c.haut)), gagnes = compte(c.gagnes), s = c.saison;
-    return { id: estNumero(c.id) ? c.id : null, nom: RENCONTRE.nommer(c.nom), pts, haut, gagnes, perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null, souverain: e.souverain === true } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats),
+    return { id: estNumero(c.id) ? c.id : null, sceau: typeof c.sceau === 'string' && SCEAU.test(c.sceau) ? c.sceau : null, nom: RENCONTRE.nommer(c.nom), pts, haut, gagnes, perdus: compte(c.perdus), serie: compte(c.serie), record: compte(c.record), tirage: compte(c.tirage), enCours: e && typeof e.nom === 'string' ? { nom: e.nom.slice(0, 60), pts: compte(e.pts), bot: e.bot === true, ami: estNumero(e.ami) ? e.ami : null, souverain: e.souverain === true } : null, duels: liste(c.duels).map(lireDuel).filter(Boolean).slice(0, DUELS_GARDES), bande: liste(c.bande).map(lireAmi).filter(Boolean).slice(0, BANDE_MAX), stats: lireStats(c.stats),
       prime: c.prime === undefined ? RENOMMEE.estimer(gagnes, indexDe(haut)) : compte(c.prime, 1e12), surnom: RENOMMEE.surnom(c.surnom) ? c.surnom : null, fetiche: typeof c.fetiche === 'string' && Object.hasOwn(D.PERSOS, c.fetiche) ? c.fetiche : null, fete: typeof c.fete === 'string' ? c.fete : null,
       titres: EXPLOITS.titres(p), voyage: compte((p.logpose || {}).gagnes, 998), colosse: compte((p.colosse || {}).sommet, 9), chasses: compte((p.chasses || {}).total), rire: compte((p.rire || {}).jour, 1e6), ...Object.fromEntries(['corrida', 'ombres'].map((cle) => [cle, compte(((p.series || {})[cle] || {}).reussies)])), // ce que les autres modes ont fait gagner : des titres pour l'affiche
       saison: s && Number.isInteger(s.n) && s.n > 0 ? { n: s.n, duels: compte(s.duels) } : null, souvenirs: liste(c.souvenirs).map(lireFin).filter(Boolean).slice(-SOUVENIRS_MAX), coffres: liste(c.coffres).map(lireFin).filter(Boolean).slice(0, 12) };
@@ -10382,6 +10483,10 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** Vrai si le classe est ouvert pour cette partie. Qui s'y est deja battu garde sa place. */
   const ouvert = (p) => { const c = lire(p); return p.gagnees.includes(OUVERTURE) || c.gagnes + c.perdus > 0 || Boolean(c.enCours); };
   /** Prend un nom, et un numero au hasard la premiere fois. */
+  /** La cle de sa ligne au classement mondial, tiree une seule fois et gardee dans la partie : voir mondial.js. Elle n'est montree a personne. */
+  const SCEAU = /^[0-9a-f]{64}$/, auHasard = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
+  /** garde : celle que cet appareil connait deja, pour qui recharge une vieille sauvegarde de la meme partie. */
+  const sceller = (p, garde = null) => (!lire(p).id || lire(p).sceau ? p : ranger(p, { sceau: SCEAU.test(garde || '') ? garde : auHasard() }));
   const signer = (p, nom, numero) => { const n = RENCONTRE.nommer(nom); return n ? ranger(p, { nom: n, id: lire(p).id || numero }) : p; };
   /** Retient ceux qu'on vient de voir au salon, avec leurs points du jour. */
   function croiser(p, gens) {
@@ -10405,7 +10510,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   const visage = (p) => { const l = [lire(p).fetiche, ...favoris(p).map((x) => x.id), ...X.lire(p).equipe]; return P.membre(p, l.find((id) => id && P.possede(p, id))); };
   const CHAMPS_VISAGE = ['id', 'stade', 'forme', 'gardees', 'grade'];
   const tenueDe = (p, id) => { const t = EXPLOITS.tenue(p, id); return { ...(t.couleur ? { couleur: t.couleur } : {}), ...(t.pose ? { pose: true } : {}) }; };
-  /** Ce qu'on montre de soi aux autres joueurs. assaut : ses degats au boss de la semaine (colosse.js) ; voyage : son score au voyage de la semaine (logpose.js) ; rire : le jour ou il a atteint Laugh Tale (rire.js). Toujours les trois : la derniere fiche laissee chez les relais remplace la precedente. */
+  /** Ce qu'on montre de soi aux autres joueurs. assaut : ses degats au boss de la semaine (colosse.js) ; voyage : son score au voyage de la semaine (logpose.js) ; rire : le jour ou il a atteint Laugh Tale (rire.js). Toujours les trois : la derniere fiche laissee au classement remplace la precedente. */
   const semainier = (x, quoi, cle) => (x && compte(x.n, 1e5) === x.n && compte(x[quoi], 1e9) ? { n: x.n, [cle]: x[quoi] } : null);
   function carte(p, assaut = semainier(p.colosse, 'record', 'd')) { const c = lire(p), m = visage(p), voyage = semainier((p.logpose || {}).hebdo, 'record', 's'), rire = compte((p.rire || {}).jour, 1e6); return { ...(assaut ? { assaut } : {}), ...(voyage ? { voyage } : {}), ...(rire ? { rire } : {}), prime: c.prime, surnom: c.surnom, cadre: RENOMMEE.cadre(c), fete: c.fete, visage: { ...Object.fromEntries(CHAMPS_VISAGE.filter((k) => m[k] !== undefined && m[k] !== null).map((k) => [k, m[k]])), ...tenueDe(p, m.id) } }; }
   /** Celle d'un autre, relue : { prime, surnom, cadre, fete, image }. image : son personnage, ou null. */
@@ -10500,7 +10605,7 @@ var CLASSE = (function (D, R, P, B, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, X, REN
   /** L'empreinte des personnages et des regles de ce jeu, et la regle de la semaine. Deux joueurs ne se battent que s'ils ont la meme : sinon, leurs deux combats ne seraient pas le meme. */
   function regles() { if (!version) version = resumer(JSON.stringify([D.PERSOS, D.TECHNIQUES, D.ATTAQUES, D.NATURES, D.STYLES, B, DONS, EVOLUTIONS, POUVOIRS, TRANSE, R, NIVEAU, MAREE, RANGS, X.TERRAINS, LOI.LISTE, HAKI_EVEILLE.LISTE, CAUCHEMAR.LISTE, forces()], (_, v) => (typeof v === 'function' ? String(v) : v))).padStart(4, '0'); return `${version}${LOI.du().rang.toString(36)}`; }
 
-  return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, situer, descendre, enJeu, lire, ouvert, tourner, ouvrirCoffre, visage, carte, lireCarte, signerAffiche, engages, refus, composer, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
+  return { NIVEAU, OUVERTURE, MAREE, PALIER, TOUR, RANGS, PRIX, ACQUIS, sceller, situer, descendre, enJeu, lire, ouvert, tourner, ouvrirCoffre, visage, carte, lireCarte, signerAffiche, engages, refus, composer, signer, croiser, engager, conclure, classement, favoris, emballer, relire, deballer, equipe, combat, lireNumero, bot, resumer, regles };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof REGLES !== 'undefined' ? REGLES : require('./regles.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof BONUS !== 'undefined' ? BONUS : require('./bonus.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'), typeof EVOLUTIONS !== 'undefined' ? EVOLUTIONS : require('./evolutions.js'), typeof POUVOIRS !== 'undefined' ? POUVOIRS : require('./pouvoirs.js'), typeof FRUITIER !== 'undefined' ? FRUITIER : require('./fruitier.js'), typeof ENTRAINEMENT !== 'undefined' ? ENTRAINEMENT : require('./entrainement.js'), typeof RENCONTRE !== 'undefined' ? RENCONTRE : require('./rencontre.js'), typeof MONDIAL !== 'undefined' ? MONDIAL : require('./mondial.js'), typeof SAISON !== 'undefined' ? SAISON : require('./saison.js'), typeof LOI !== 'undefined' ? LOI : require('./loi.js'), typeof RENOMMEE !== 'undefined' ? RENOMMEE : require('./renommee.js'), typeof COFFRES !== 'undefined' ? COFFRES : require('./coffres.js'), typeof PAIE !== 'undefined' ? PAIE : require('./paie.js'), typeof EXPLOITS !== 'undefined' ? EXPLOITS : require('./exploits.js'), typeof TRANSE !== 'undefined' ? TRANSE : require('./transe.js'), typeof HAKI_EVEILLE !== 'undefined' ? HAKI_EVEILLE : require('./haki_eveille.js'), typeof CAUCHEMAR !== 'undefined' ? CAUCHEMAR : require('./cauchemar.js'));
 if (typeof module !== 'undefined') module.exports = CLASSE;
 

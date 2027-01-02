@@ -13,7 +13,7 @@
   function lireOptions() {
     try {
       const o = JSON.parse(localStorage.getItem(CLE_OPTIONS)) || {};
-      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, commandes: o.commandes === 'manette' ? 'manette' : 'clavier', vibrations: o.vibrations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
+      return { minutage: o.minutage !== false, annonces: o.annonces !== false, difficulte: Object.hasOwn(D.DIFFICULTES, o.difficulte) ? o.difficulte : 'houle', vitesse: [2, 3].includes(o.vitesse) ? o.vitesse : 1, muet: o.muet === true, volMusique: volumeLu(o.volMusique, OPTIONS_BASE.volMusique), volBruits: volumeLu(o.volBruits, OPTIONS_BASE.volBruits), airsAnciens: o.airsAnciens === true, aideVue: o.aideVue === true, conseils: CONSEILS.lire(o.conseils, o.aideVue === true), hd: o.hd !== false, notes: o.notes !== false, animations: o.animations !== false, pleinEcran: o.pleinEcran !== false, commandes: o.commandes === 'manette' ? 'manette' : 'clavier', vibrations: o.vibrations !== false, stats: typeof o.stats === 'boolean' ? o.stats : null, pannes: typeof o.pannes === 'boolean' ? o.pannes : null, une: typeof o.une === 'string' ? o.une : '', uneVue: typeof o.uneVue === 'string' ? o.uneVue : '' };
     } catch (err) { console.warn('Options illisibles', err); return OPTIONS_BASE; }
   }
   const animees = () => options.animations; // actives d'office, meme si Windows a coupe les siennes : le joueur choisit dans les reglages
@@ -70,7 +70,7 @@
       sauvee && el('button', { classe: 'principal', clic: poursuivre }, 'Continuer'),
       el('button', { classe: sauvee ? '' : 'principal', clic: nouvellePartie }, 'Nouvelle partie'), el('button', { classe: 'parties-barre', clic: () => ecranParties() }, 'Mes parties', el('small', {}, `${prises} sur ${PLACES.NOMBRE}`)), el('div', { classe: 'rangee' }, el('button', { clic: ecranTraversee, 'aria-label': VOYAGE.enCours() ? `La Grande Traversée, étape ${VOYAGE.enCours()}` : 'La Grande Traversée' }, VOYAGE.enCours() ? `Traversée (${VOYAGE.enCours()})` : 'Traversée'), el('button', { clic: ecranDuel }, 'Duel libre'), el('button', { clic: () => AIDE.ouvrir(el, options, revoirConseils, () => refaireTutoriel()), 'aria-label': 'Comment jouer' }, 'Aide')));
     afficher(enScene ? habiller(VUEHD.cap(vedettes, sauvee ? { navire: FLOTTE.choisi(sauvee), livree: NAVIRE.couleurs(sauvee) } : {})) : fondDecor('tempete', 11), el('section', { classe: 'titre' + (enScene ? ' en-scene' : '') }, el('div', {}, el('h1', {}, 'Cap Tempête'), el('p', { classe: 'accroche' }, 'Place tes combattants, frappe au bon moment, monte ton équipage.'), menu), heros, el('small', { classe: 'edition' }, `Version du ${NOUVEAUTE.dire()}`), el('button', { classe: 'roue', 'aria-label': 'Réglages', title: 'Réglages', 'aria-haspopup': 'dialog', clic: ouvrirReglages }), PLEIN_ECRAN.possible() && el('button', { classe: 'roue plein', clic: basculerPlein }), el('button', { classe: 'roue nouvelles', 'aria-label': 'Nouveautés', title: 'Nouveautés', 'aria-haspopup': 'dialog', clic: () => ouvrirUne(false).then((effacer) => effacer(), (err) => { console.warn('La une ne s\'ouvre pas', err); avertir('Les nouveautés ne s\'affichent pas. Recharge la page.'); }) }))); direPlein();
-    if (ENVOI && options.stats === null) { RELEVE.prevenir({ el, dans: () => scene.querySelector('.titre'), repondre: choisirEnvoi }); motEnvoi = true; } else if (envoie()) RELEVE.prevoir(); jumeau.saluer();
+    demanderEnvoi(); jumeau.saluer();
   }
 
   /** Une partie reliee a un autre appareil : voir js/jumelage_ecran.js. arrive : le code porte par l'adresse, si le joueur a vise le carre. */
@@ -88,7 +88,7 @@
   // --- reglages --------------------------------------------------------------
   /** Ce qu'un reglage change a l'ecran titre, derriere la fenetre. */
   const REDESSINENT = ['animations', 'hd'];
-  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats') choisirEnvoi(options.stats); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); if (champ === 'commandes') reveillerManette(); }
+  function apresReglage(champ) { if (champ === 'pleinEcran') PLEIN_ECRAN.vouloir(options.pleinEcran); if (champ === 'stats' || champ === 'pannes') choisirEnvoi({ [champ]: options[champ] }); if (REDESSINENT.includes(champ)) ecranTitre(); if (champ === 'notes') bloc.montrer(); if (champ === 'commandes') reveillerManette(); }
   const ouvrirReglages = () => REGLAGES.ouvrir(el, { lire: () => options, changer: changerOption, apres: apresReglage, difficultes: D.DIFFICULTES, hd: hdPossible, envoi: ENVOI, plein: PLEIN_ECRAN.possible(), manette: PAD.possible(), branchee: PAD.branchee, releve: { nombre: RELEVE.nombre, garder: () => BLOC.telecharger(RELEVE.fichier()) }, notes: !EN_LIGNE }).then(() => { const roue = scene.querySelector('.roue'); if (roue) roue.focus(); });
   /** Le bouton de l'ecran titre : prend tout l'ecran, ou rend sa place au bureau. Il change aussi le reglage. */
   function basculerPlein() { const oui = !PLEIN_ECRAN.actif(); changerOption({ pleinEcran: oui }); PLEIN_ECRAN.vouloir(oui); }
@@ -98,9 +98,17 @@
 
   /** Les statistiques d'un combat de l'aventure, pour equilibrer le jeu. Elles ne partent que si le joueur l'a voulu, voir releve.js. */
   const ENVOI = typeof location !== 'undefined' && location.protocol === 'https:'; // seulement sur le vrai site : ni en local, ni pendant mes essais
-  let motEnvoi = false; // le mot est a l'ecran, ou l'a ete : les combats qui suivent peuvent partir
-  const envoie = () => ENVOI && (options.stats === true || (options.stats === null && motEnvoi)), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: envoie() });
-  function choisirEnvoi(stats) { changerOption({ stats }); if (stats) RELEVE.prevoir(); else RELEVE.retirer(); }
+  let motPannes = false, motEnvoi = false; // le mot est a l'ecran, ou l'a ete : les combats qui suivent peuvent partir
+  const envoie = () => ENVOI && (options.stats === true || (options.stats === null && motEnvoi)), signale = () => ENVOI && (options.pannes === true || (options.pannes === null && motPannes)), consigner = (fiche) => RELEVE.noter({ ...fiche, version: NOUVEAUTE.mienne(document) }, { accord: envoie(), pannes: signale() });
+  /** Change ce qui part : { stats } ou { pannes }, ou les deux. Ce qu'on coupe est retire de chez les relais, puis le reste repart. */
+  async function choisirEnvoi(choix) { changerOption(choix); if (Object.values(choix).includes(false)) await RELEVE.retirer(); RELEVE.prevoir({ combats: envoie(), pannes: signale() }); }
+  /** A l'ecran titre : previent une seule fois avant le premier envoi, ou envoie ce qui attend. */
+  function demanderEnvoi() {
+    if (!ENVOI) return; const dans = () => scene.querySelector('.titre');
+    if (options.stats === null) { RELEVE.prevenir({ el, dans, repondre: (oui) => choisirEnvoi({ stats: oui, pannes: oui }) }); motEnvoi = true; motPannes = true; return; }
+    if (options.stats && options.pannes === null) { RELEVE.prevenir({ el, dans, quoi: 'pannes', repondre: (oui) => choisirEnvoi({ pannes: oui }) }); motPannes = true; }
+    RELEVE.prevoir({ combats: envoie(), pannes: signale() });
+  }
 
   const revoirConseils = () => changerOption({ conseils: [] }), ouvrirAide = () => AIDE.ouvrir(el, { ...options, notes: !EN_LIGNE }, revoirConseils);
 
