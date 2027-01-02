@@ -63,8 +63,20 @@ var VFX_CORPS = (function () {
   const VOILES = {
     /** Des volutes epaisses, eclairees d'en haut, qui se dechirent. */
     fumee: `vec4 fx(vec2 u, vec2 q){ float d = -1., t = sort(p); for (int k = 0; k < 8; k++){ float a = float(k), an = h(vec2(a, 1.))*6.28318; vec2 o = vec2(cos(an), sin(an)*.7)*(.08+.46*h(vec2(a, 2.)))*(.35+.75*t)+vec2(0., .22*p); d = max(d, 1.-length(q-o)/(.2+.17*h(vec2(a, 3.))+.16*t)); } vec2 w = q*3.1+vec2(0., -s*.7); float w1 = f(w+g), w2 = f(w*.8+w1*2.1+4.), k = f(w*1.15+vec2(w1, w2)*2.3), k2 = f((w+vec2(-.16, .26))*1.15+vec2(w1, w2)*2.3); d = d*1.05+(k-.48)*1.7-smoothstep(.3, 1., p)*1.05; return mat(d*.72, k, .5+(k-k2)*2.2+q.y*.2)*(.92-.3*p); }`,
-    /** Les tenebres aspirent : la lumiere s'enroule et disparait au centre. */
-    noir: `vec4 fx(vec2 u, vec2 q){ float r = length(q), a = (1.-r)*3.6+s*2.6, R = .2+.76*min(1., p*3.5)*(1.-smoothstep(.72, 1., p)*.75); vec2 w = vec2(q.x*cos(a)-q.y*sin(a), q.x*sin(a)+q.y*cos(a)); float k = f(w*2.5+g), k2 = f(w*vec2(1.4, 7.)+3.), d = (1.-r/R)*1.35+(k-.48)*1.3; float al = smoothstep(.0, .22, d), br = smoothstep(.55, .0, d)*al; vec3 t = mix(c3*.6, c, br*.9+smoothstep(.62, .8, k2)*smoothstep(.1, .55, r)*.6); t = mix(t, c2, smoothstep(.72, .86, k2)*br); float et = step(.965, h(floor(w*26.)))*step(.2, r)*al; float ha = smoothstep(R+.12, R-.1, r)*(1.-al)*.25; return vec4(t*al+c2*et+c*ha, al*.96); }`,
+    /** Les tenebres aspirent : un gouffre s'ouvre au sol, des murs de fumee noire tournent autour, et tout ce qui traine tombe dedans. */
+    noir: `
+vec4 pose(vec4 dessus, vec4 dessous){ return dessus+dessous*(1.-cl(dessus.a)); }
+vec4 mur(float x, float y, float av, float R, float haut){ float a = x/(R*(1.-.3*cl(y/haut)+.16*(f(vec2(y*5.-s*1.6, g+sign(x)*3.))-.48))); if (abs(a) >= 1.) return vec4(0.);
+  float z = y+av*sqrt(1.-a*a)*R*.316; if (z < 0.) return vec4(0.); float ph = asin(a)*av-s*2.4;
+  float k = f(vec2(ph*1.5+z*1.3, z*2.2-s*1.1)+g+av*9.), la = f(vec2(ph*1.9+z*5.2, z*2.6-s*1.3+g+av*4.)), st = f(vec2(ph*.8+z*1.6, z*9.)+g+av*3.);
+  vec4 o = mat((haut*(.5+1.5*(la-.3))-z)*1.5+(k-.48)*.9, 0., k); o.rgb = mix(o.rgb, mix(c, c2, step(.68, st)), step(.56, st)*.8*step(.5, o.a)); return o; }
+vec4 fx(vec2 u, vec2 q){ float Y = (floor(vU.y*pix.y)+.5)/pix.y-.24, y = Y/.76, op = sort(p*3.)*(1.-smoothstep(.74, .98, p)), R = .8*op; if (R < .03) return vec4(0.);
+  vec2 e = vec2(q.x, Y/.24)/R; float r = length(e), an = floor(r*7.), t = s*(5.2-an*.45); vec2 w = mat2(cos(t), sin(t), -sin(t), cos(t))*e/max(r, .01);
+  vec4 o = mur(q.x, y, -1., R, .62*op);
+  if (r < 1.){ float br = step(.6, n(w*1.5+an*7.3+g))*step(.28, r); vec3 tr = mix(c3*.35, mix(c, c2, step(.86, r)*.5), br*(.35+.65*r)); o = vec4(mix(tr, c, step(.95, r)), 1.); }
+  o = pose(mur(q.x, y, 1., R, .34*op), o);
+  for (int i = 0; i < 9; i++){ float j = float(i), v = fract(h(vec2(j, g))+s*.9), a = h(vec2(g, j))*6.28+v*4.5, ra = mix(1.2, .08, v*v); vec2 b = vec2(cos(a)*ra*R, sin(a)*ra*R*.316+(1.-v)*.5*h(vec2(j, 3.))), dd = abs(vec2(q.x, y)-b); if (max(dd.x, dd.y) < .012+.016*h(vec2(j, 7.))) o = vec4(mix(c2, c3, step(.55, h(vec2(j, 5.)))), 1.); }
+  return o; }`,
     /** Une voute : Room, barriere, garde. */
     dome: `vec4 fx(vec2 u, vec2 q){ vec2 w = vec2(q.x, u.y); float R = .95*(1.-pow(1.-min(1., p*3.), 3.)), r = length(w)/max(R, .01); if (r > 1.) return vec4(0.); float z = sqrt(1.-r*r), fr = pow(1.-z, 2.4), k = f(w*2.4+vec2(s*.6, -s*.35)+z), fi = smoothstep(.56, .68, k)*.3, sp = smoothstep(.15, .02, length(w/max(R, .01)-vec2(-.42, .66)))*.7+smoothstep(.03, 0., abs(r-.86))*step(w.x, -.1)*step(.35, w.y)*.45; float i = fr*1.15+fi+sp+.07; return vec4(ramp(.28+i*.7)*i, i*.42)*(1.-smoothstep(.62, 1., p)); }`,
     /** Le poids du ciel : l'air descend en lames et s'ecrase. */
