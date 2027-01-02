@@ -18,8 +18,8 @@ var VFX_ENERGIES = (function () {
       float halo = exp(-pow(max(0., r-R*.8), 2.)*16.)*(1.-p)*.6, al = max(corps, ec); return vec4((corps > .5 ? t : te)*al+c*halo*(1.-al), al*.95+halo*.1); }`,
     /** Boule de feu qui se change en fumee eclairee du dedans. */
     expl: `vec4 fx(vec2 u, vec2 q){ float r = length(q), R = .16+.7*(1.-pow(1.-p, 3.2)); vec2 w = q/R; float d1 = f(w*1.4+g), k = f(w*1.9+vec2(0., -s*.9)+d1*1.3), k2 = f((w+vec2(-.16, .24))*1.9+vec2(0., -s*.9)+d1*1.3);
-      float d = 1.02-r/R+(k-.48)*1.35, ch = d*1.05+(k-.48)*1.5+.62-p*2.2, al = smoothstep(.02, .14, d)*(1.-smoothstep(.5, 1., p+(k-.48)*.5)); vec3 fu = mix(vec3(.05, .045, .05), vec3(.46, .42, .4), cl(.42+(k-k2)*2.8)); fu = mix(fu, c3, .3);
-      vec3 t = mix(fu, ramp(ch*1.15), smoothstep(.02, .34, ch)); float ecl = exp(-r*r*5.)*max(0., 1.-p*7.)*1.4; return vec4(t*al+c2*ecl, al*.95); }`,
+      float d = 1.02-r/R+(k-.48)*1.35, ch = d*.95+(k-.48)*1.7+.5-p*2.1, al = smoothstep(.02, .14, d)*(1.-smoothstep(.5, 1., p+(k-.48)*.5)); vec3 fu = mix(vec3(.05, .045, .05), vec3(.46, .42, .4), cl(.42+(k-k2)*2.8)); fu = mix(fu, c3, .3);
+      vec3 t = mix(fu, ramp(ch), step(.16, ch)); t = mix(t, c3*.5, 1.-step(.13, d)); float ecl = exp(-r*r*5.)*max(0., 1.-p*7.)*1.4; return vec4(t*al+c2*ecl, al*.95); }`,
     /** L'air chasse par un choc : un front net, presque transparent, et des filets derriere lui. */
     choc: `vec4 fx(vec2 u, vec2 q){ float r = length(q); vec2 v = q/max(r, .01); float R = .1+.84*(1.-pow(1.-p, 2.4))+(n(v*3.+s)-.5)*.05, d = R-r, tr = .12+1.15*smoothstep(.34, .72, n(v*(2.1+2.*h(vec2(g, 2.)))+g*2.3)), fr = smoothstep((.06*(1.-p)+.012)*(.5+tr*.6), 0., abs(d))*tr, fil = pow(n(v*17.+g), 2.)*step(0., d)*smoothstep(.46*(1.-p)+.05, 0., d), voile = step(0., d)*smoothstep(.3, 0., d)*.22;
       float i = (fr*1.1+fil*1.2*tr+voile)*pow(1.-p, .8); return vec4(mix(c, mix(c2, vec3(1.), .5), cl(fr+fil*.4))*i, i*.3); }`,
@@ -57,7 +57,7 @@ var VFX_ENERGIES = (function () {
     foudre: `float xp(float y, float t){ return (zig(y*5., t)*.1+zig(y*13., t+3.)*.06+zig(y*31., t+5.)*.032+zig(y*67., t+8.)*.013)*smoothstep(0., .1, y); }
       vec4 fx(vec2 u, vec2 q){ float t = floor(s*19.)+g, y = u.y, x = q.x*asp*.5, vie = (p < .16 ? 1. : .3+.75*step(.4, h(vec2(t, 5.))))*(1.-smoothstep(.5, 1., p)), de = step(1.-p*16., y); vec4 o = arc(abs(x-xp(y, t)), .0085*(.65+.7*y))*de; o = max(o, arc(abs(x-xp(y, t+40.)*1.5), .0035)*de*.8);
       for (int k = 0; k < 6; k++){ float a = float(k), y0 = .2+.78*h(vec2(a, t)), lo = .1+.24*h(vec2(a, t+1.)), v = (y0-y)/lo; if (v < 0. || v > 1.) continue; float se = h(vec2(a, t+2.)) > .5 ? 1. : -1.; o = max(o, arc(abs(x-xp(y0, t)-se*v*(.06+.13*h(vec2(a, t+3.)))-zig(y*42., a+t)*.035*v), .0048*(1.-v*.75))*de*(1.-v*.5)); }
-      float b = exp(-(x*x*260.+y*y*700.)); o += vec4((c2*1.3+c)*b, b*.6)*de; return o*vie*smoothstep(1., .75, abs(q.x)); }`,
+      float b = exp(-(x*x*260.+y*y*700.)); o += vec4((c2*1.3+c)*b, b*.6)*step(1., p*16.); return o*vie*smoothstep(1., .75, abs(q.x)); }`,
     /** Des arcs qui claquent autour d'un point. Haki : le trait est noir, son bord brule. */
     arcs: `vec4 fx(vec2 u, vec2 q){ vec4 o = vec4(0.); for (int k = 0; k < 8; k++){ float a = float(k), t = floor(s*(9.+4.*h(vec2(a, 1.)))+a*.37)+g, an = h(vec2(a, t))*6.28318, r0 = .1+.3*h(vec2(a, t+1.)), r1 = r0+.28+.34*h(vec2(a, t+2.)), co = .5*(h(vec2(a, t+5.))-.5); vec2 v = vec2(cos(an), sin(an)); float l = dot(q, v), x = (l-r0)/(r1-r0); if (x < 0. || x > 1. || h(vec2(a, t+4.)) > .74) continue;
         float y = q.x*v.y-q.y*v.x+co*x*x+zig(l*9., a+t)*.2*sin(x*3.14159)+zig(l*23., a+t+7.)*.07; o = max(o, arc(abs(y), (HAKI ? .05 : .018)*(1.-x*.72)*(.35+.65*smoothstep(0., .2, x)))); }

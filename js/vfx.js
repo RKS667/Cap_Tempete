@@ -14,32 +14,40 @@ uniform float p, s, g, asp, m, boucle, fondu; uniform vec3 c, c2, c3; uniform ve
 #define NOIR (abs(m-6.) < .5)
 #define HAKI (abs(m-7.) < .5)
 #define CRISTAL (m > 7.5)
+float grille;
 float cl(float x){ return clamp(x, 0., 1.); }
+float palier(float x, float nb){ return floor(x*nb+.5+(grille-.5)*.62)/nb; }
 float sort(float x){ x = 1.-cl(x); return 1.-x*x*x; }
 float h(vec2 q){ vec3 a = fract(vec3(q.xyx)*.1031); a += dot(a, a.yzx+33.33); return fract((a.x+a.y)*a.z); }
 float n(vec2 q){ vec2 i = floor(q), b = fract(q); b = b*b*(3.-2.*b); return mix(mix(h(i), h(i+vec2(1., 0.)), b.x), mix(h(i+vec2(0., 1.)), h(i+vec2(1., 1.)), b.x), b.y); }
 float f(vec2 q){ float v = n(q)*.54; q = q*2.03+17.3; v += n(q)*.28; q = q*2.01+9.1; return v+n(q)*.15; }
 float zig(float x, float t){ float i = floor(x), b = fract(x); return mix(h(vec2(i, t)), h(vec2(i+1., t)), b)*2.-1.; }
-vec3 ramp(float x){ vec3 a = mix(c3, c, smoothstep(0., .34, x)); a = mix(a, c2, smoothstep(.42, .78, x)); return mix(a, vec3(1.12), smoothstep(.88, 1.18, x)); }
+vec3 ramp(float x){ x = palier(x, 6.5); vec3 a = mix(c3, c, smoothstep(0., .34, x)); a = mix(a, c2, smoothstep(.42, .78, x)); return mix(a, vec3(1.12), smoothstep(.88, 1.18, x)); }
 vec4 mat(float d, float k, float e){
-  if (d < -.3) return vec4(0.); float al = smoothstep(0., .1, d), ha = smoothstep(-.3, 0., d)*(1.-al);
-  if (FEU){ float x = d*.95+(k-.48)*.55+.12; x = mix(x, floor(x*7.+.5)/7., .55); return vec4(ramp(x)*al+c*ha*ha*.55, al*.84+ha*.05); }
-  if (LAVE){ float cr = smoothstep(.45, .56, k+(d-.4)*.18); vec3 t = mix(ramp(.42+d*.5+(.5-k)*1.5), c3*(.35+.9*e), cr); t = mix(t, c2, smoothstep(.16, .03, d)*.8); return vec4(t*al+c*ha*ha*.7, al*.97+ha*.05); }
-  if (NUEE){ vec3 t = mix(c3, c, smoothstep(-.1, .55, e)); t = mix(t, c2, smoothstep(.5, 1., e)); al = smoothstep(-.04, .42, d); return vec4(t, 1.)*al*.88; }
-  if (EAU){ float ec = max(smoothstep(.2, .06, d), smoothstep(.6, .68, k)); vec3 t = mix(c3, c, cl(.25+e*.9)); t = mix(t, mix(c2, vec3(1.08), .45), ec*.95); return vec4(t, 1.)*smoothstep(0., .06, d)*.93; }
-  if (NOIR){ float bo = smoothstep(.34, 0., d); vec3 t = mix(c3*.5, c, bo*.95); t = mix(t, c2, smoothstep(.62, .72, k)*(.25+bo*.6)); return vec4(t*al+c*ha*ha*.4, al*.95+ha*.25); }
-  if (HAKI){ float bo = smoothstep(.24, .06, d); vec3 t = mix(vec3(.025, .01, .03), ramp(.85), bo); t = mix(t, c, smoothstep(.64, .72, k)*.7); return vec4(t*al+c*ha*.7, al*.97+ha*.1); }
-  if (CRISTAL){ float fa = floor(k*9.)/9.; vec3 t = mix(c3, c, cl(.2+e)); t = mix(t, c2, step(.5, fa)*.75); t = mix(t, vec3(1.1), smoothstep(.12, .02, d)*.7+step(.66, fa)*.6); return vec4(t, 1.)*al*.94; }
-  al *= .35+.65*smoothstep(.3, .52, k+d*.35); return vec4(ramp(.14+d*.62+(k-.48)*1.1)*al+c*ha*ha*.6, al*(m > 4.5 ? .34 : .46)+ha*.04); }
+  if (d < -.3) return vec4(0.); float al = step(.02+(grille-.5)*.05, d), ha = palier(smoothstep(-.3, 0., d), 3.)*(1.-al), tr = 1.-step(.085, d); e = palier(e, 4.);
+  if (FEU){ float x = d*.95+(k-.48)*.55+.1; return vec4(mix(ramp(x), c3*.75, tr)*al+c*ha*ha*.32, al*.99+ha*.04); }
+  if (LAVE){ float cr = step(.5, k+(d-.4)*.18); vec3 t = mix(ramp(.42+d*.5+(.5-k)*1.5), c3*(.35+.9*e), cr); t = mix(t, c2, step(d, .13)*(1.-tr)*.8); t = mix(t, c3*.5, tr); return vec4(t*al+c*ha*ha*.4, al*.97+ha*.05); }
+  if (NUEE){ vec3 t = mix(c3, c, palier(smoothstep(-.15, .5, e), 2.)); t = mix(t, c2, palier(smoothstep(.45, .95, e), 2.)); t = mix(t, c3*.62, tr); return vec4(t, 1.)*al*.99; }
+  if (EAU){ float ec = max(step(d, .2), step(.64, k)); vec3 t = mix(c3, c, cl(.25+e*.9)); t = mix(t, mix(c2, vec3(1.08), .45), ec*.95); t = mix(t, c3*.7, tr); return vec4(t, 1.)*al*.99; }
+  if (NOIR){ float bo = palier(smoothstep(.34, 0., d), 3.); vec3 t = mix(c3*.5, c, bo*.95); t = mix(t, c2, step(.67, k)*(.25+bo*.6)); return vec4(t*al+c*ha*ha*.3, al*.97+ha*.2); }
+  if (HAKI){ float bo = step(d, .17); vec3 t = mix(vec3(.025, .01, .03), ramp(.85), bo); t = mix(t, c, step(.68, k)*.7); return vec4(t*al+c*ha*.4, al*.97+ha*.1); }
+  if (CRISTAL){ float fa = floor(k*9.)/9.; vec3 t = mix(c3, c, cl(.2+e)); t = mix(t, c2, step(.5, fa)*.75); t = mix(t, vec3(1.1), step(d, .2)*.7+step(.66, fa)*.6); t = mix(t, c3*.6, tr); return vec4(t, 1.)*al*.99; }
+  float cr = palier(.35+.65*smoothstep(.3, .52, k+d*.35), 3.); al *= cr; return vec4(ramp(.14+d*.62+(k-.48)*1.1)*al+c*ha*ha*.4, al*(m > 4.5 ? .34 : .5)+ha*.04); }
 vec4 arc(float d, float e){ float co = smoothstep(e, e*.45, d), ga = smoothstep(e*2.6, e, d), ha = pow(e*1.7/(d+e*1.7), 1.9);
   if (HAKI){ float bo = smoothstep(e*2., e*1.25, d); return vec4(mix(mix(c, c2, .25)*1.15*bo+c*ha*.55, vec3(.02, 0., .025), co), max(bo*.9, co)+ha*.08); }
   if (NOIR) return vec4(mix(c*ga+c*ha*.4, c3*.4, co), max(ga*.7, co)+ha*.1);
   return vec4(vec3(1.15)*co+mix(c, c2, .45)*ga*(1.-co)*.95+c*ha*.6, co*.9+ga*.35+ha*.05); }
 `;
-  const FIN = '\nvoid main(){ vec2 u = (floor(vU*pix)+.5)/pix; vec4 o = fx(u, u*2.-1.)*fondu; if (max(max(o.r, o.g), max(o.b, o.a)) < .006) discard; gl_FragColor = vec4(min(o.rgb, vec3(1.25)), cl(o.a)); }';
+  /** La patte du jeu : une grille de pixels, des paliers de couleur et une trame entre deux, comme les decors. Rien ne s'efface en flou. */
+  const TRAME = `
+float moitie(vec2 a){ a = floor(a); return fract(a.x*.5+a.y*a.y*.75); }
+void tramer(vec2 o){ grille = moitie(o*.5)*.25+moitie(o)+.03125; }
+void rendre(vec4 o){ float v = max(o.r, max(o.g, o.b)), q = o.a > .86 ? v : palier(v, 6.); if (v > .001) o.rgb *= q/v; o.a = cl(palier(o.a, 5.)); if (max(q, o.a) < .01) discard; gl_FragColor = vec4(min(o.rgb, vec3(1.25)), o.a); }`;
+  const FIN = `${TRAME}
+void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2.-1.)*fondu); }`;
   /** Le programme d'une forme, pret pour la carte graphique. */
   /** Ce qui pose ses pieds par terre deborde un peu sous la ligne du sol, en ovale : vu d'en haut, un cercle n'a pas le bas plat. */
-  const finPosee = (pied) => `\nvoid main(){ vec2 u = (floor(vU*pix)+.5)/pix; float y = (u.y-${pied.toFixed(3)})/${(1 - pied).toFixed(3)}, b = min(0., y)*${((1 - pied) / pied).toFixed(3)}; u.y = abs(y); vec2 q = vec2(u.x*2.-1., u.y*2.-1.); vec4 o = fx(u, q)*fondu*smoothstep(1., .5, b*b+(b < 0. ? q.x*q.x : 0.)); if (max(max(o.r, o.g), max(o.b, o.a)) < .006) discard; gl_FragColor = vec4(min(o.rgb, vec3(1.25)), cl(o.a)); }`;
+  const finPosee = (pied) => `${TRAME}\nvoid main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); float y = (u.y-${pied.toFixed(3)})/${(1 - pied).toFixed(3)}, b = min(0., y)*${((1 - pied) / pied).toFixed(3)}; u.y = abs(y); vec2 q = vec2(u.x*2.-1., u.y*2.-1.); rendre(fx(u, q)*fondu*smoothstep(1., .5, b*b+(b < 0. ? q.x*q.x : 0.))); }`;
   /** Une forme qui s'arrete en route ecrit dans une sortie deja remplie : sans ca, Windows se plaint d'une valeur oubliee. */
   const sortir = (texte) => { const i = texte.indexOf('vec4 fx(vec2 u, vec2 q){'); return `${texte.slice(0, i)}${texte.slice(i).replace('vec4 fx(vec2 u, vec2 q){', 'void fx0(vec2 u, vec2 q, out vec4 issue){ issue = vec4(0.);').replace(/return ([^;]+);/g, '{ issue = $1; return; }')}\nvec4 fx(vec2 u, vec2 q){ vec4 issue; fx0(u, q, issue); return issue; }`; };
   const source = (nom) => `${SOCLE}${sortir(FORMES[nom])}${PLANS[nom].pied ? finPosee(PLANS[nom].pied) : FIN}`;
