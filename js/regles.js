@@ -622,11 +622,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout, et qu'il lui reste un allie : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
   const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g) && vivants(e, u.camp).length > 1); };
 
-  /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
+  /** Quelqu'un des siens refuse de le voir tomber, quelques fois par combat, et le paie a chaque fois. */
   function proteger(e, uid) {
-    const c = unite(e, uid); if (vivant(c)) return e; const pere = porteurs(e, c.camp).find((v) => v.uid !== uid && POUVOIRS.TOUS[v.pouvoir].sauve && !v.memo.sauve); if (!pere) return e;
+    const c = unite(e, uid); if (vivant(c)) return e; const pere = porteurs(e, c.camp).find((v) => v.uid !== uid && (v.memo.sauves || 0) < (POUVOIRS.TOUS[v.pouvoir].sauve || { fois: 0 }).fois); if (!pere) return e;
     const { part, prix } = POUVOIRS.TOUS[pere.pouvoir].sauve, soin = Math.round(POUVOIRS.assise(c) * part), perdu = Math.min(pere.pv - 1, Math.round(pere.pvMax * prix));
-    return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauve: true } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
+    return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauves: (pere.memo.sauves || 0) + 1 } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
   }
 
   /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber. Tous ceux d'en face perdent leurs bonus, et celui qui a frappe est Sonne. par : son uid, sinon celui dont c'est le tour. Sonner tout le monde lui donnait un tour gratuit ; mesures : recherche/114-joy-boy-et-vegapunk.md */

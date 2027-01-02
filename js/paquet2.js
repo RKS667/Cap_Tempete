@@ -2159,7 +2159,7 @@ var POUVOIRS = (function () {
     shanks: { nom: 'Il efface l\'avenir', texte: 'Une fois par manche, il brise une technique qui frappe les siens : moitié moins de dégâts, et l\'ennemi devient Affaibli. Toutes les 3 manches, il annule un coup préparé.', efface: REGARD.part,
       annonce: (e, u, { par }, O) => (e.manche >= (u.memo.pret || 0) ? O.poser(O.maj(O.montrer(retenir(e, u, { pret: e.manche + REGARD.prepares }, O), u), par, { annonce: null }), u, par, 'affaibli') : e),
       riposte: (e, u, { a, cle }, O) => (uneFois(e, u) && !SIMPLES.includes(cle) ? O.poser(O.montrer(retenir(e, u, { manche: e.manche }, O), u), u, a.uid, 'affaibli') : e) },
-    barbe_blanche: { nom: 'On ne touche pas à ses fils', texte: 'Une fois par combat, un allié qui allait tomber reste debout avec 30 % de ses PV. Barbe Blanche y laisse 10 % des siens.', sauve: { part: 0.3, prix: 0.1 } },
+    barbe_blanche: { nom: 'On ne touche pas à ses fils', texte: 'Deux fois par combat, un allié qui allait tomber se relève avec 30 % de ses PV. Chaque fois, Barbe Blanche donne 10 % des siens.', sauve: { fois: 2, part: 0.3, prix: 0.1 } },
     big_mom: { nom: 'Des années de vie', texte: 'Au début de son tour, elle aspire la vie de chaque ennemi qui a un malus : une demi-attaque simple, rendue en PV.',
       tour: (e, u, x, O) => { const l = adverses(e, u, O).filter((c) => O.malade(c)); return l.length ? l.reduce((s, c) => { const pris = O.estimer(e, u, c, 'attaque').montant * 0.5; return O.soigner(O.infliger(s, u, c.uid, pris, true), u, u.uid, pris); }, O.montrer(e, u)) : e; } },
     roger: { nom: 'Son équipage d\'abord', texte: 'Une fois par manche, l\'un des siens, lui compris, qui met un ennemi K.O. rejoue aussitôt. Contre un ennemi seul, chaque quart de ses PV perdu compte aussi.', relance: true },
@@ -6423,11 +6423,11 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   /** Vrai si u porte une fleche posee par quelqu'un qui tient encore debout, et qu'il lui reste un allie : son prochain coup fera demi-tour, voir gunko dans pouvoirs.js. */
   const flechee = (e, u) => { const g = u.fleche && unite(e, u.fleche); return Boolean(g && vivant(g) && vivants(e, u.camp).length > 1); };
 
-  /** Quelqu'un des siens refuse de le voir tomber, une fois par combat, et le paie. */
+  /** Quelqu'un des siens refuse de le voir tomber, quelques fois par combat, et le paie a chaque fois. */
   function proteger(e, uid) {
-    const c = unite(e, uid); if (vivant(c)) return e; const pere = porteurs(e, c.camp).find((v) => v.uid !== uid && POUVOIRS.TOUS[v.pouvoir].sauve && !v.memo.sauve); if (!pere) return e;
+    const c = unite(e, uid); if (vivant(c)) return e; const pere = porteurs(e, c.camp).find((v) => v.uid !== uid && (v.memo.sauves || 0) < (POUVOIRS.TOUS[v.pouvoir].sauve || { fois: 0 }).fois); if (!pere) return e;
     const { part, prix } = POUVOIRS.TOUS[pere.pouvoir].sauve, soin = Math.round(POUVOIRS.assise(c) * part), perdu = Math.min(pere.pv - 1, Math.round(pere.pvMax * prix));
-    return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauve: true } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
+    return montrer(maj(maj(e, uid, { pv: soin }), pere.uid, { pv: pere.pv - perdu, memo: { ...pere.memo, sauves: (pere.memo.sauves || 0) + 1 } }), pere, [{ uid, soin }, { uid: pere.uid, montant: perdu }]);
   }
 
   /** Le noeud se defait : une fois par combat, lui ou l'un des siens garde 1 PV au lieu de tomber. Tous ceux d'en face perdent leurs bonus, et celui qui a frappe est Sonne. par : son uid, sinon celui dont c'est le tour. Sonner tout le monde lui donnait un tour gratuit ; mesures : recherche/114-joy-boy-et-vegapunk.md */
