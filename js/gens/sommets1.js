@@ -70,7 +70,7 @@ var GENS_SOMMETS1 = {
   absalom: "Roi du cimetière=dos24 pv6 | Suke Suke no Mi=dep:esquive vit7 / Rôdeur de Thriller Bark=atk7 dos21 vit4 | Cuir d'éléphant, mâchoire de lion=def11 2p15 pv5",
   // --- la pire generation
   revolutionnaire: "Victoire sur Snack=atk9 pv8 | Moine d'une île du ciel=def11 reg2 / Karma du Nouveau Monde=>blesse26 def10 atk6 | Colosse de karma=2p20 pv9 sur18",
-  killer: "Il a vaincu Hawkins=>malade11 atk7 | Les Punishers=1p20 vit5 / Frère du capitaine=>vengeance18 atk8 vit4 | Rire interdit=def12 sur24 pv6",
+  killer: "Il a vaincu Hawkins=>malade13 atk8 | Les Punishers=1p23 vit6 / Frère du capitaine=>vengeance20 atk9 vit5 | Rire interdit=def14 sur27 pv7",
   apoo: "Les Numbers en cadence=ecl22 atk7 | Deux coudes à chaque bras=def12 >contact8 / Concert au large de Wano=2p22 atk7 vit5 | Informateur de Kaido=dos26 elan2 vit5",
   bege: "Big Father debout=def11 pv8 | Shiro Shiro no Mi=abri8 epi22 / L'attentat du gâteau=>superieur17 1p19 atk5 | Nostra Castello=ecl25 1p16 aura6",
   bepo: "Sulong de Bepo=atk8 vit4 | Polar Tang=def10 pv7 / Retrouver le chemin de Zo=aura12 vit7 | Frère de combat de Law=abri7 1p15 2p11",
