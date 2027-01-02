@@ -81,7 +81,8 @@ var JUMELAGE_ECRAN = (function (JUMELAGE, NUAGE, PLACES, P) {
     }
     /** Avant de reprendre la partie en cours : la derniere version, si elle arrive vite. Faux : le joueur a d'abord un choix a faire. */
     async function avantDeJouer() {
-      const n = PLACES.active(); if (!enCours && !aVerifier(n)) return true; const salue = Boolean(enCours); let passe = false; // salue : l'ecran titre attend deja cette reponse, c'est lui qui la dira const r = await Promise.race([verifier(n, () => !passe), new Promise((ok) => setTimeout(() => { passe = true; ok({ etat: 'lent' }); }, PATIENCE))]);
+      const n = PLACES.active(); if (!enCours && !aVerifier(n)) return true; const salue = Boolean(enCours); let passe = false; // salue : l'ecran titre attend deja cette reponse, c'est lui qui la dira
+      const r = await Promise.race([verifier(n, () => !passe), new Promise((ok) => setTimeout(() => { passe = true; ok({ etat: 'lent' }); }, PATIENCE))]);
       if (r.etat === 'conflit' && !remis) { if (!salue) await trancher(n, r); return false; } if (r.etat === 'recu' && !salue) avertir(MOTS.recu); return true;
     }
     /** Le jeu revient au premier plan, en pleine partie : si l'autre appareil l'a avancee, on repart de la. */

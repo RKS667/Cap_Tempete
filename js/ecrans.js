@@ -126,7 +126,11 @@
   async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); if (r.n) JUMELAGE.oublier(r.n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
   let enRoute = false;
   /** Reprend la partie de la place en cours, relue a l'instant : un autre onglet a pu l'avancer, ou l'effacer. */
-  async function poursuivre() { if (enRoute) return; enRoute = true; try { if (!await jumeau.avantDeJouer()) return; } finally { enRoute = false; } const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
+  async function poursuivre() {
+    if (enRoute) return; enRoute = true; const patience = setTimeout(() => avertir('Un instant, je regarde ton autre appareil.'), 500); // l'attente se voit : sans ca, on croit cliquer dans le vide
+    try { if (!await jumeau.avantDeJouer()) return; } catch (err) { console.error('Autre appareil', err); } finally { clearTimeout(patience); enRoute = false; } // une panne du lien n'empeche jamais de jouer
+    const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' });
+  }
   /** Commence une partie, si la place est encore libre. */
   function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } JUMELAGE.oublier(n); PLACES.choisir(n); campagne.nouvelle(id); }
   /** Une nouvelle partie prend une place libre. Sans place, c'est au joueur de choisir laquelle liberer. */
@@ -196,7 +200,8 @@
   }
 
   async function lancerDuel(camps) {
-    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
+    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique
+    SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
     const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, fete: FETE, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }

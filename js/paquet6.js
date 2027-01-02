@@ -896,7 +896,7 @@ var ILES3D = (function (T, X, K, PLANS, SOLS, SILHOUETTES, TERRAINS, PIERRES3D, 
         const plateau = 0.72 + crete(v, 0.2 + t * 0.12) * 0.5, sommet = Math.max(0, 1 - b / 0.8) ** 0.8 * ((0.16 + crete(v, 0.6) * 1.05) * arete(pic, v, 0.4 + t * 0.09) + mont * 1.7) + (b < 0.8 ? arete(rude, v, 0.5 + t * 0.24) * 0.26 : 0), h = -0.3 + doux(0, 0.2, 1 - b) * plateau + sommet;
         return [p.x + q[0], mer - 0.4 + (Math.min(h, plafond) + 0.4) * ouvre, q[1]];
       }));
-      if (loin > GORGE - 0.05) [1, -1].forEach((s) => { const bout = s > 0 ? 0 : C - 1, l = lignes[j]; let i = bout; while (l[i + s][1] < mer && i + s !== C - 1 - bout) i += s; const A = l[i], B = l[i + s], k = Math.max(0, Math.min(1, (mer - A[1]) / (B[1] - A[1] || 1))); cotes.push({ x: A[0] + (B[0] - A[0]) * k - p.x, z: A[2] + (B[2] - A[2]) * k }); }); // la ou l'eau touche la pierre else if (loin > GORGE - 0.2) for (let i = 1; i < C - 1; i++) cotes.push({ x: lignes[j][i][0] - p.x, z: lignes[j][i][2] });
+      if (loin > GORGE - 0.05) [1, -1].forEach((s) => { const bout = s > 0 ? 0 : C - 1, l = lignes[j]; let i = bout; while (l[i + s][1] < mer && i + s !== C - 1 - bout) i += s; const A = l[i], B = l[i + s], k = Math.max(0, Math.min(1, (mer - A[1]) / (B[1] - A[1] || 1))); cotes.push({ x: A[0] + (B[0] - A[0]) * k - p.x, z: A[2] + (B[2] - A[2]) * k }); }); // la ou l'eau touche la pierre
       if (j % 13 === 6 && loin > 2.2 && !devant) { const cote = j % 26 === 6 ? 1 : -1; nuees.push({ x: p.x + axe + cote * demi * 0.86, y: mer + 0.62 + hasard(j, 3) * 0.5, z: z + 0.3, taille: 0.3 + hasard(j, 9) * 0.16 }); }
     }
     const eclairer = (A, B, D) => { const [a, b, c] = [0, 1, 2].map((k) => B[k] - A[k]), [d, e, f] = [0, 1, 2].map((k) => D[k] - A[k]), x = b * f - c * e, y = c * d - a * f, w = a * e - b * d, l = Math.hypot(x, y, w) || 1; return 0.6 + 0.56 * Math.max(0, (x * JOUR[0] + y * JOUR[1] + w * JOUR[2]) / l); }, face = (A, B, D) => { const jour = eclairer(A, B, D); roc.tri(A, B, D, (y) => jour * (0.62 + 0.42 * doux(mer - 0.05, mer + 0.9, y))); };
@@ -12146,7 +12146,8 @@ var JUMELAGE_ECRAN = (function (JUMELAGE, NUAGE, PLACES, P) {
     }
     /** Avant de reprendre la partie en cours : la derniere version, si elle arrive vite. Faux : le joueur a d'abord un choix a faire. */
     async function avantDeJouer() {
-      const n = PLACES.active(); if (!enCours && !aVerifier(n)) return true; const salue = Boolean(enCours); let passe = false; // salue : l'ecran titre attend deja cette reponse, c'est lui qui la dira const r = await Promise.race([verifier(n, () => !passe), new Promise((ok) => setTimeout(() => { passe = true; ok({ etat: 'lent' }); }, PATIENCE))]);
+      const n = PLACES.active(); if (!enCours && !aVerifier(n)) return true; const salue = Boolean(enCours); let passe = false; // salue : l'ecran titre attend deja cette reponse, c'est lui qui la dira
+      const r = await Promise.race([verifier(n, () => !passe), new Promise((ok) => setTimeout(() => { passe = true; ok({ etat: 'lent' }); }, PATIENCE))]);
       if (r.etat === 'conflit' && !remis) { if (!salue) await trancher(n, r); return false; } if (r.etat === 'recu' && !salue) avertir(MOTS.recu); return true;
     }
     /** Le jeu revient au premier plan, en pleine partie : si l'autre appareil l'a avancee, on repart de la. */
@@ -12335,7 +12336,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-02 06:00' };
+var EDITION = { version: '2027-01-02 11:53' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12629,7 +12630,11 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
   async function importerPartie(n) { const contenu = await BLOC.demanderFichier(BAGAGES.POIDS_MAX * 2); if (contenu === undefined) return; const r = BAGAGES.recevoir(contenu, n); if (r.n) JUMELAGE.oublier(r.n); ecranParties(r.refus ? { avis: r.refus, repere: `importer-${n}` } : { avis: `La partie de ${r.nom} est à la place ${r.n}. Clique sur « Jouer » pour la reprendre.`, repere: `jouer-${r.n}` }); }
   let enRoute = false;
   /** Reprend la partie de la place en cours, relue a l'instant : un autre onglet a pu l'avancer, ou l'effacer. */
-  async function poursuivre() { if (enRoute) return; enRoute = true; try { if (!await jumeau.avantDeJouer()) return; } finally { enRoute = false; } const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' }); }
+  async function poursuivre() {
+    if (enRoute) return; enRoute = true; const patience = setTimeout(() => avertir('Un instant, je regarde ton autre appareil.'), 500); // l'attente se voit : sans ca, on croit cliquer dans le vide
+    try { if (!await jumeau.avantDeJouer()) return; } catch (err) { console.error('Autre appareil', err); } finally { clearTimeout(patience); enRoute = false; } // une panne du lien n'empeche jamais de jouer
+    const p = P.charger(); if (p) campagne.reprendre(p); else ecranParties({ avis: 'Cette partie n\'est plus là. Elle a pu être effacée dans un autre onglet.' });
+  }
   /** Commence une partie, si la place est encore libre. */
   function commencer(n, id) { if (!PLACES.estLibre(n)) { ecranParties({ avis: `La place ${n} vient d'être prise dans un autre onglet. Choisis-en une autre.` }); return; } JUMELAGE.oublier(n); PLACES.choisir(n); campagne.nouvelle(id); }
   /** Une nouvelle partie prend une place libre. Sans place, c'est au joueur de choisir laquelle liberer. */
@@ -12699,7 +12704,8 @@ var BLOC = (function (TEMOIN, CLICHE, NOTES, LIAISON, SONS) {
   }
 
   async function lancerDuel(camps) {
-    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
+    const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique
+    SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
     const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, fete: FETE, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }
