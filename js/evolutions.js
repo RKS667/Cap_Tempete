@@ -1,7 +1,7 @@
 // Les evolutions : a force de tirer quelqu'un que l'on a deja, on gagne des pieces d'evolution. Elles font passer au moment suivant de son histoire :
 // une autre image, une attaque de plus, et des forces en plus qui restent. Les chaines sont ecrites dans js/evolutions/*.js, dans l'ordre du manga.
 // Un membre porte `stade` (combien d'evolutions il a faites) et `forme` (celle qu'il montre, parmi celles qu'il a). Aucune donnee de combat n'est lue ici.
-var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
+var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
   'use strict';
 
   const si = (condition, facteur) => ({ si: condition, facteur });
@@ -82,9 +82,14 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     ...Object.fromEntries(Object.entries(CHAINES).map(([id, l]) => [id, batir(id, l.map(lireForme))])),
     ...Object.fromEntries(Object.entries(APOGEES).map(([id, texte]) => [id, batir(id, [{ cle: SOI, nom: DEBUTS }, lireForme(`${APOGEE}|${texte}`)])])),
   });
+  /** Une attaque et ce qu'elle a de plus que celles du depart, voir js/evolutions/plus.js. */
+  function enrichir(cle, t) {
+    const x = PLUS[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
+    return { ...t, ...effets, ...(regle ? { si: [{ nom: t.nom, si: regle[0], facteur: regle[1] }] } : {}), texte: texte || `${t.texte} ${dit}` };
+  }
   /** Les attaques gagnees en evoluant, au format de techniques.js : { luffy_gear2: technique }. */
   const TECHNIQUES = Object.freeze(Object.fromEntries(Object.values(PAR_PERSO).flat().filter((f) => f.attaque).map((f) => {
-    const t = GENS.technique([f.ecrit.attaque, f.ecrit.nature, f.ecrit.patron]); return [f.attaque, t.puissance ? { ...t, puissance: Math.round(t.puissance * ATTAQUE * 100) / 100 } : t];
+    const t = GENS.technique([f.ecrit.attaque, f.ecrit.nature, f.ecrit.patron]); return [f.attaque, enrichir(f.attaque, t.puissance ? { ...t, puissance: Math.round(t.puissance * ATTAQUE * 100) / 100 } : t)];
   })));
 
   const de = (id) => PAR_PERSO[id] || [], trouver = (id, cle) => de(id).find((f) => f.cle === cle) || null, max = (id) => Math.max(0, de(id).length - 1);
@@ -221,5 +226,5 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   }
 
   return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
-})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'), typeof EVO_PLUS !== 'undefined' ? EVO_PLUS : require('./evolutions/plus.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;

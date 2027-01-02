@@ -1589,10 +1589,83 @@ var EVO_APOGEES = {
 if (typeof module !== 'undefined') module.exports = EVO_APOGEES;
 
 ;
+// Ce qu'une attaque gagnee en evoluant a de plus que celles du depart. Les talents ne renforcent que les deux techniques d'origine : sans cela, 56 attaques de forme valaient moins qu'une attaque
+// que le perso avait deja (meme emploi, meme prix). Mesure : recherche/147-zones-et-attaques.md. Lecture dans evolutions.js ; les effets sont ceux des talents, voir forger, dons.js.
+// perce : part de defense ignoree. vol : part des degats rendue en PV. prime : elan rendu sur un K.O. aussi : etats poses en plus. siens : etats qu'il se donne ensuite. efface : la cible perd ses bonus.
+// si : [condition, facteur], voir CONDITIONS, bonus.js. portee, pousse, attire : remplacent ceux du patron. dit : une phrase de plus. texte : tout le texte, quand celui du patron ne dit plus vrai.
+var EVO_PLUS = {
+  // --- Luffy et les siens
+  luffy_gear3: { pousse: 4, texte: 'Un poing de géant, au contact. Envoie la cible à 4 cases.' },
+  luffy_gear4: { perce: 0.5, dit: 'Son Haki ignore 50 % de la défense.' },
+  luffy_empereur: { si: ['grand', 1.4], dit: '+40 % de dégâts contre une Légende ou un Souverain.' },
+  luffy_dressrosa: { pousse: 3, texte: 'Traverse le terrain, tombe de tout son poids et repousse la cible de 3 cases.' },
+  luffy_onigashima: { aussi: ['brule'], dit: 'Son poing en flammes fait brûler.' },
+  luffy_compagnons: { aussi: ['brise'], dit: 'Le choc brise la défense.' },
+  zoro_loups: { siens: ['esquive'], dit: 'Puis il laisse filer la lame : le prochain coup reçu lui fait moitié moins mal.' },
+  zoro_onigashima: { perce: 0.45, dit: 'Son Haki ignore 45 % de la défense.' },
+  nami_retour: { perce: 0.4, aussi: ['ralenti'], dit: 'Zeus frappe juste : ignore 40 % de la défense et ralentit.' },
+  prince_retour: { perce: 0.3, siens: ['rapide'], dit: 'Ignore 30 % de la défense, puis le rend rapide.' },
+  prince_vinsmoke: { perce: 0.4, aussi: ['brule'], dit: 'Fait brûler et ignore 40 % de la défense.' },
+  franky_soi: { pousse: 3, texte: 'Un canon à air, sur 5 cases en ligne. Repousse de 3 cases tous ceux qu\'il touche.' },
+  // --- Pirates
+  ace_feu: { siens: ['esquive'], dit: 'La chaleur brouille la vue : le prochain coup reçu lui fait moitié moins mal.' },
+  ace_soi: { aussi: ['brise'], prime: 2, dit: 'Brise la défense, et rend 2 élan si elle met K.O.' },
+  law_soi: { portee: 3, perce: 0.5, texte: 'Une estocade qui porte à 3 cases, ignore 50 % de la défense et fait saigner.' },
+  law_corsaire: { perce: 0.3, efface: true, dit: 'La décharge ignore 30 % de la défense et efface les bonus de la cible.' },
+  marco_phenix: { vol: 0.4, dit: 'Les flammes du phénix lui rendent 40 % des dégâts en PV.' },
+  mihawk_soi: { efface: true, dit: 'Efface les bonus de la cible.' },
+  mihawk_faucon: { perce: 0.5, dit: 'Rien ne l\'arrête : ignore 50 % de la défense.' },
+  kid_dragon: { aussi: ['brise'], siens: ['bouclier'], dit: 'Brise la défense, puis la ferraille le protège.' },
+  bepo_apogee: { siens: ['elan'], dit: 'La pleine lune le galvanise ensuite.' },
+  chinjao_apogee: { perce: 0.5, dit: 'Sa tête fend la glace d\'un continent : ignore 50 % de la défense.' },
+  bullet_colosse: { pousse: 3, perce: 0.5, texte: 'Un seul coup, énorme. Ignore 50 % de la défense et repousse de 3 cases.' },
+  cabaji_apogee: { siens: ['esquive'], dit: 'Caché dans la fumée, le prochain coup reçu lui fait moitié moins mal.' },
+  fisher_tiger_apogee: { siens: ['elan'], dit: 'Puis il se relève, galvanisé.' },
+  oars_demon: { perce: 0.4, dit: 'Le bras tourne comme une vrille : ignore 40 % de la défense.' },
+  oars_jr_apogee: { aussi: ['ralenti'], si: ['foule', 1.25], dit: 'Ralentit aussi, avec +25 % de dégâts par ennemi touché en plus.' },
+  page_one_apogee: { perce: 0.3, aussi: ['saigne'], dit: 'Fait saigner et ignore 30 % de la défense.' },
+  uta_apogee: { aussi: ['affaibli'], dit: 'Et affaiblit tous ceux qu\'elle touche.' },
+  // --- Souverains et leurs equipages
+  roger_soi: { perce: 0.5, aussi: ['saigne'], dit: 'Ignore 50 % de la défense et fait saigner.' },
+  roger_partenaire: { aussi: ['bouclier'], dit: 'Et les protège.' },
+  shanks_sauveur: { aussi: ['ralenti'], dit: 'Ralentit aussi : personne n\'ose avancer.' },
+  beckman_second: { aussi: ['brise'], dit: 'Brise aussi la défense.' },
+  beckman_elbaf: { aussi: ['affaibli'], efface: true, dit: 'Tenue en joue, la cible est affaiblie et perd ses bonus.' },
+  lucky_roux_officier: { siens: ['regen'], dit: 'Puis il mord dans sa viande et récupère à chaque tour.' },
+  yasopp_elbaf: { portee: 7, perce: 0.4, texte: 'Un seul tir, à 7 cases, qui ignore 40 % de la défense et la brise.' },
+  barbe_blanche_fin: { pousse: 2, dit: 'Le choc repousse tout le monde de 2 cases.' },
+  jozu_diamant: { siens: ['bouclier'], perce: 0.3, dit: 'Ignore 30 % de la défense, puis le diamant le protège.' },
+  teach_tempete: { aussi: ['brise'], dit: 'La secousse brise aussi la défense.' },
+  burgess_apogee: { prime: 3, aussi: ['brise'], dit: 'Brise la défense, et rend 3 élan s\'il met K.O.' },
+  van_augur_apogee: { portee: 8, si: ['loin', 1.25], texte: 'Un seul tir, à 8 cases, qui brise la défense. +25 % de dégâts à 3 cases ou plus.' },
+  king_alber: { perce: 0.45, dit: 'Ses flammes ignorent 45 % de la défense.' },
+  yamato_fils: { pousse: 2, dit: 'Le souffle repousse de 2 cases.' },
+  // --- Corsaires, Marine et gouvernement
+  kuma_enfer: { perce: 0.5, dit: 'La douleur passe les armures : ignore 50 % de la défense.' },
+  doflamingo_soi: { perce: 0.5, dit: 'Un fil si fin qu\'il ignore 50 % de la défense.' },
+  akainu_magma: { aussi: ['brise'], dit: 'Le magma fait fondre les défenses : elles sont brisées.' },
+  marine_sabreur_apogee: { aussi: ['brise'], dit: 'Brise aussi la défense.' },
+  sentomaru_apogee: { pousse: 4, perce: 0.3, texte: 'Une poussée énorme, au contact. Ignore 30 % de la défense et repousse de 4 cases.' },
+  zephyr_neo: { aussi: ['brule'], perce: 0.25, dit: 'L\'explosion fait brûler et ignore 25 % de la défense.' },
+  lucci_leopard: { perce: 0.55, dit: 'Le choc passe au travers : ignore 55 % de la défense.' },
+  kaku_girafe: { aussi: ['sonne'], dit: 'Peut sonner.' },
+  spandam_apogee: { aussi: ['saigne'], pousse: 2, texte: 'Traverse le terrain, fait saigner et repousse la cible de 2 cases.' },
+  // --- Les autres
+  pell_apogee: { aussi: ['brule'], pousse: 3, texte: 'Traverse le terrain, explose, fait brûler et repousse la cible de 3 cases.' },
+  koza_apogee: { si: ['entoure', 1.35], dit: '+35 % de dégâts avec un allié à côté.' },
+  eneru_kami: { siens: ['esquive'], dit: 'Devenu foudre, le prochain coup reçu lui fait moitié moins mal.' },
+  inazuma_apogee: { aussi: ['ralenti'], dit: 'Le sol se dérobe : ralentit aussi.' },
+  ichiji_apogee: { aussi: ['brule'], siens: ['bouclier'], dit: 'Fait brûler, puis sa combinaison le protège.' },
+  warcury_apogee: { siens: ['bouclier'], dit: 'Puis sa peau d\'acier le protège.' },
+  nusjuro_apogee: { aussi: ['brise'], dit: 'Le gel rend tout cassant : brise la défense.' },
+};
+if (typeof module !== 'undefined') module.exports = EVO_PLUS;
+
+;
 // Les evolutions : a force de tirer quelqu'un que l'on a deja, on gagne des pieces d'evolution. Elles font passer au moment suivant de son histoire :
 // une autre image, une attaque de plus, et des forces en plus qui restent. Les chaines sont ecrites dans js/evolutions/*.js, dans l'ordre du manga.
 // Un membre porte `stade` (combien d'evolutions il a faites) et `forme` (celle qu'il montre, parmi celles qu'il a). Aucune donnee de combat n'est lue ici.
-var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
+var EVOLUTIONS = (function (GENS, CHAINES, APOGEES, PLUS) {
   'use strict';
 
   const si = (condition, facteur) => ({ si: condition, facteur });
@@ -1673,9 +1746,14 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     ...Object.fromEntries(Object.entries(CHAINES).map(([id, l]) => [id, batir(id, l.map(lireForme))])),
     ...Object.fromEntries(Object.entries(APOGEES).map(([id, texte]) => [id, batir(id, [{ cle: SOI, nom: DEBUTS }, lireForme(`${APOGEE}|${texte}`)])])),
   });
+  /** Une attaque et ce qu'elle a de plus que celles du depart, voir js/evolutions/plus.js. */
+  function enrichir(cle, t) {
+    const x = PLUS[cle]; if (!x) return t; const { dit, texte, si: regle, ...effets } = x;
+    return { ...t, ...effets, ...(regle ? { si: [{ nom: t.nom, si: regle[0], facteur: regle[1] }] } : {}), texte: texte || `${t.texte} ${dit}` };
+  }
   /** Les attaques gagnees en evoluant, au format de techniques.js : { luffy_gear2: technique }. */
   const TECHNIQUES = Object.freeze(Object.fromEntries(Object.values(PAR_PERSO).flat().filter((f) => f.attaque).map((f) => {
-    const t = GENS.technique([f.ecrit.attaque, f.ecrit.nature, f.ecrit.patron]); return [f.attaque, t.puissance ? { ...t, puissance: Math.round(t.puissance * ATTAQUE * 100) / 100 } : t];
+    const t = GENS.technique([f.ecrit.attaque, f.ecrit.nature, f.ecrit.patron]); return [f.attaque, enrichir(f.attaque, t.puissance ? { ...t, puissance: Math.round(t.puissance * ATTAQUE * 100) / 100 } : t)];
   })));
 
   const de = (id) => PAR_PERSO[id] || [], trouver = (id, cle) => de(id).find((f) => f.cle === cle) || null, max = (id) => Math.max(0, de(id).length - 1);
@@ -1812,7 +1890,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
   }
 
   return { SOMMET, GENRES, COSTUMES, PAR_PERSO, TECHNIQUES, PRIX_RARETE, gainDe, prixCran, de, trouver, max, depart, image, attaqueDe, suivante, atteinte, niveauPour, prix, force, SACRES, PERCEES, perce, sacrable, sacre, gradeDuSacre, formeDuSacre, avantSacre, royale, formeDuRang, avantRang, avecApogees, dons, compagnon, sansDouble, seul, valide, moderniser, VERSION, rattraper };
-})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'));
+})(typeof GENS !== 'undefined' ? GENS : require('./gens.js'), typeof EVO_CHAINES !== 'undefined' ? EVO_CHAINES : require('./evolutions/chaines.js'), typeof EVO_APOGEES !== 'undefined' ? EVO_APOGEES : require('./evolutions/apogees.js'), typeof EVO_PLUS !== 'undefined' ? EVO_PLUS : require('./evolutions/plus.js'));
 if (typeof module !== 'undefined') module.exports = EVOLUTIONS;
 
 ;
@@ -6948,6 +7026,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
     katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
     joyboy: { profil: 'eclair', titre: 'Le premier pirate' },
+    doflamingo: { profil: 'eclair', titre: 'Le démon céleste', equipage: true },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */

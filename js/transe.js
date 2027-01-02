@@ -28,6 +28,7 @@ var TRANSE = (function (R, B, EVOLUTIONS) {
     killingham: { profil: 'eclair', titre: 'Le dragon des Chevaliers Divins' },
     katakuri: { profil: 'eclair', titre: 'L\'homme qui voit l\'avenir' },
     joyboy: { profil: 'eclair', titre: 'Le premier pirate' },
+    doflamingo: { profil: 'eclair', titre: 'Le démon céleste', equipage: true },
   });
 
   /** L'etat que donne sa Zone, ou null. m : { id, grade }, un membre ou un combattant. */

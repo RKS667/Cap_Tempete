@@ -7,7 +7,7 @@ var TRANSE_SCENE = (function (LUEURS) {
   const BANDE = { y: 330, pente: -0.085, demi: 130 }, FINESSE = 1.5; // FINESSE : px de toile, et px des images de pose, par px d'ecran
   // Ou se tient chacun. x : son milieu, ou droite : ce qui depasse du bord droit, quand son dessin s'y arrete ; pied : son bas. Au-dela de 720, le bord de l'ecran cache l'endroit ou le dessin s'arrete.
   const PLACES = {
-    akainu: { x: 902, pied: 710 }, garp: { x: 900, pied: 738 }, ace: { x: 930, pied: 748 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
+    akainu: { x: 902, pied: 710 }, garp: { x: 908, pied: 748 }, doflamingo: { x: 925, pied: 748 }, ace: { x: 930, pied: 748 }, roger: { x: 925, pied: 738 }, teach: { droite: 16, pied: 712 }, loki: { droite: 16, pied: 748 },
     barbe_blanche: { x: 866, pied: 738 }, kaido: { x: 920, pied: 712 }, big_mom: { x: 925, pied: 710 }, imu: { x: 930, pied: 748 }, sommers: { x: 915, pied: 753 },
     luffy: { x: 930, pied: 710 }, shanks: { x: 900, pied: 710 }, mihawk: { x: 950, pied: 748 }, dragon: { x: 930, pied: 738 }, killingham: { x: 930, pied: 714 }, katakuri: { x: 920, pied: 712 },
     xebec: { x: 930, pied: 690 }, harald: { x: 930, pied: 712 }, oden: { x: 930, pied: 712 }, joyboy: { x: 930, pied: 712 } // tirees de leurs planches de combat, en attendant leurs vraies images
