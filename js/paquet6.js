@@ -1077,138 +1077,59 @@ var CARTE3D = (function (T, X, K, DECOR3D, FLOTTILLE3D, AMBIANCES, ZONE3D, SILHO
 })(THREE, TEXTURES, KIT, DECOR3D, FLOTTILLE3D, AMBIANCES, ZONE3D, SILHOUETTES, CAP, ILES3D, AMAS3D, DRAPEAUX3D, PARAGES, HUBLOT);
 
 ;
-// Formes d'effets du rendu HD : une seule petite image calculee par la carte graphique, choisie par son numero.
-var FORMES3D = (function () {
+// Les animations des attaques dans la scene HD : chaque effet est un plan dont la matiere est calculee en direct (voir vfx.js). Un programme par forme, prepare d'avance pour les attaques du combat.
+var VFX3D = (function (T, VFX) {
   'use strict';
 
-  /** Ordre des numeros attendus par le programme DESSIN. */
-  const NOMS = ['arc', 'onde', 'boule', 'trait', 'projectile', 'eclair', 'croissant', 'tornade', 'colonne', 'faille', 'etoile', 'taillade', 'fumee', 'pointes', 'rayon', 'dome', 'anneaux', 'comete', 'spirale', 'aura', 'decharge', 'appel', 'trace', 'debris', 'nuee', 'vortex', 'vague', 'balafre', 'bulles', 'vitesse', 'flash', 'cisaille', 'braises', 'rubans', 'brisure', 'salve', 'gouttes'];
-  const NUMEROS = Object.fromEntries(NOMS.map((nom, i) => [nom, i]));
-
-  const SOMMET = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
-
-  // u : 0 a 1 dans l'image, q : -1 a 1, r et a : rayon et angle, i : intensite (0 = vide, plus de 1 = coeur clair)
-  const OUTILS = `varying vec2 vU; uniform int forme; uniform float p, graine; uniform vec3 c, c2; uniform vec2 pix;
-    float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7)) + graine)*43758.5); }
-    float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-    float fin(float debut){ return 1.-smoothstep(debut, 1., p); }`;
-
-  const BASE = `
-    float arc(vec2 q, float r, float a){ float bord = .92, dedans = .62 + .3*abs(a)/1.9, tete = mix(1.9, -1.9, min(1., p*2.6)); float i = step(r, bord)*step(dedans, r)*step(tete, a)*step(a, tete+2.9*(1.-p*.5))*step(abs(a), 1.9); return i*(.5+smoothstep(dedans, bord, r))*step(p*1.15-.3, n(q*7.)); }
-    float onde(float r, float a){ float R = .15+.8*sqrt(p); return smoothstep(.2*(1.-p)+.03, 0., abs(r-R))*step(.25, n(vec2(a*5., p*3.)))*(1.-p) + step(r, R)*(1.-p)*.16; }
-    float boule(vec2 q, float r){ float R = .35+.6*sqrt(p), f = n(q*4.+vec2(0., -p*4.)), k = R*(.62+f*.6)-r; return step(0., k)*(1.-p*.55)*(.5+min(1.3, k*3.2))*step(p*1.25-.45, n(q*6.+3.)); }
-    float trait(vec2 u, vec2 q){ float l = abs(q.y), e = (1.-p)*(.45+.25*n(vec2(u.x*9.-p*14., 2.))); return step(u.x, p*2.2)*(smoothstep(e, 0., l)*1.3 + step(l, e*.4)); }
-    float projectile(vec2 u, vec2 q){ float queue = smoothstep(0., .8, u.x); return step(abs(q.y), .5*queue)*queue + step(length((u-vec2(.82,.5))*vec2(2.6,2.)), .36)*1.6; }
-    float eclair(vec2 u, vec2 q){ float x = (n(vec2(u.y*6., graine))-.5)*.9*u.y + (n(vec2(u.y*17., graine+4.))-.5)*.35*u.y, d = abs(q.x-x); return (step(d, .07)*2.2 + smoothstep(.45, 0., d)*.5)*(p < .7 ? 1. : (1.-p)*3.3)*step(.18, fract(p*5.3+.3)); }`;
-
-  const SOUFFLES = `
-    float croissant(vec2 q, float r){ float d = length(q+vec2(.5, 0.)), i = step(r, .96)*step(.92, d)*(.55+smoothstep(.95, 1.4, d)*1.5); i += step(d, .92)*step(abs(q.y), .75)*step(.62, n(vec2(q.x*2.+p*8., q.y*8.)))*smoothstep(-1., .3, q.x)*.4; return i*fin(.7)*step(p*1.3-.75, n(q*6.)); }
-    float tornade(vec2 u, vec2 q){ float l = mix(.24, .9, u.y), x = q.x+sin(u.y*8.-p*20.)*.09, b = fract(u.y*5.+x/l*.55-p*7.); return step(abs(x), l)*step(u.y, p*4.)*(.3+step(.5, b)*.75+step(.86, b)*.8)*(.55+.6*n(vec2(x*4.+p*12., u.y*8.)))*step(p*1.9-.95, n(q*5.))*step(u.y, .82+.18*n(vec2(q.x*4.+p*9., 5.))); }
-    float colonne(vec2 u, vec2 q){ float l = mix(.85, .4, p)*(.5+.55*n(vec2(u.y*4.-p*11., 1.)))*(1.-u.y*.35), haut = min(1., p*4.)*(.68+.32*n(vec2(q.x*4., p*9.))); return step(abs(q.x), l)*step(u.y, haut)*(.5+smoothstep(l, 0., abs(q.x))*1.5)*step(p*1.7-.85, n(q*vec2(5., 7.)+vec2(0., -p*6.))); }
-    float fumee(vec2 q, float r){ float k = n(q*3.+vec2(0., -p*1.6))*.6+n(q*7.+2.)*.4, R = .35+.6*sqrt(p); return step(0., R*(.5+k*.9)-r)*(.5+k*.7)*step(p*1.25-.45, n(q*5.+7.))*(1.-p*.4); }
-    float comete(vec2 u, vec2 q){ float l = .8*pow(u.x, 1.2)*(.55+.6*n(vec2(u.x*6.-p*22., q.y*3.))); return step(abs(q.y), l)*(.25+u.x*.8) + step(length((u-vec2(.8, .5))*vec2(2.5, 1.9)), .4)*1.5; }
-    float anneaux(vec2 q, float r){ float i = 0.; for (int k = 0; k < 3; k++){ float R = .35+.6*p-float(k)*.24; i += step(0., R)*smoothstep(.11, 0., abs(r-R))*(1.4-float(k)*.35); } return i*fin(.5); }
-    float aura(vec2 u, vec2 q){ float v = u.y, x = abs(q.x), l = .82-.2*v, filets = n(vec2(q.x*9., v*1.7-p*7.)); return step(x, l)*(.2+step(.56, filets)*.95+smoothstep(l-.2, l, x)*.7)*(1.-v)*1.3*sin(p*3.1416); }`;
-
-  const CHOCS = `
-    float faille(float r, float a){ float s = a/6.2832*7.+(n(vec2(r*5., 3.))-.5)*1.1, d = abs(fract(s)-.5)/7.*6.28*r; return (step(d, .055*(1.25-r))*2.+smoothstep(.17, 0., d)*.45)*step(r, .1+p*2.6)*step(r, .96)*fin(.6); }
-    float etoile(float r, float a){ float s = .4+.65*pow(abs(cos(a*5.5+graine)), 3.)*(.6+.6*h(vec2(floor((a*5.5+graine)/3.1416+.5), 2.))), R = s*(.35+sqrt(p)*.8); return step(r, R)*(.45+(1.-r/R)*2.)*(1.-p)*step(p*.75-.2, r); }
-    float taillade(vec2 u, vec2 q){ float e = .5*(1.-q.x*q.x)*(1.-p*.9), l = abs(q.y); return step(l, e)*(.6+(1.-l/max(e, .001))*1.6)*step(u.x, p*4.)*fin(.45); }
-    float pointes(vec2 u){ float i = 0.; for (int k = 0; k < 2; k++){ float x = u.x*2.6+float(k)*.5+.2, id = floor(x), fx = fract(x)-.5+(u.y-.3)*.16*(h(vec2(id, 9.))-.5), bord = 1.-abs(u.x*2.-1.)*.35, H = (.55+.45*h(vec2(id, float(k)+1.)))*bord*clamp(p*8.-h(vec2(id, 5.)), 0., 1.), e = (1.-u.y/max(H, .01))*.46; float f = step(abs(fx), e)*step(u.y, H); i = max(i, f*(.42+step(0., fx)*.5+step(e-.07, abs(fx))*.55+(1.-u.y)*.15-float(k)*.12)); } return i*step(p*2.6-1.9, n(u*9.)); }
-    float rayon(vec2 u, vec2 q){ float l = abs(q.y), e = (.62+.14*sin(u.x*22.-p*55.)+.1*n(vec2(u.x*14.-p*30., 3.)))*(p < .15 ? p/.15 : fin(.55)); return step(u.x, p*6.)*(step(l, e)*.55+smoothstep(e, 0., l)*1.7); }
-    float dome(vec2 u, vec2 q){ vec2 s = vec2(q.x, u.y); float r = length(s), a = atan(s.y, s.x), R = .22+.75*sqrt(p); return (smoothstep(.1, 0., abs(r-R))*1.5+step(r, R)*(.16+.3*step(.72, n(vec2(a*7., r*6.-p*8.)))))*(1.-p); }
-    float spirale(float r, float a){ float s = fract(a/6.2832*3.+r*2.2-p*3.); return step(.52, s)*(.5+smoothstep(.52, 1., s)*1.2)*step(r, .2+p*1.4)*step(r, .97)*fin(.35); }
-    float decharge(float r, float a){ float t = floor(p*9.), s = a/6.2832*5.+(n(vec2(r*7., t*3.))-.5)*1.5+h(vec2(t, 1.)), d = abs(fract(s)-.5)/5.*6.28*r; return (step(d, .05)*2.+smoothstep(.16, 0., d)*.5)*step(r, .35+h(vec2(t, 8.))*.6)*fin(.5); }`;
-
-  // Les formes des grosses attaques : elan, marque au sol, morceaux qui volent, nuee, tourbillon, deferlante, entaille ouverte, bulles
-  const GRANDES = `
-    float appel(float r, float a){ float s = a/6.2832*16.+graine, id = floor(s), d = 1.-fract(p*1.6+h(vec2(id, 3.))), R = 1.-p*.85; return step(abs(fract(s)-.5), .17)*smoothstep(.2, 0., abs(r-d-.08))*step(.1, r)*smoothstep(1., .72, r)*1.7 + smoothstep(.07, 0., abs(r-R))*p*1.1*step(r, 1.) + smoothstep(.36*p+.02, 0., r)*1.7*p; }
-    float trace(vec2 q, float r){ float k = n(q*3.)*.55+n(q*7.+4.)*.45, R = .46+.5*k; return smoothstep(R, R-.2, r)*step(r, .98)*(.52+.2*step(.55, n(q*11.))+step(.6, n(q*8.+9.))*smoothstep(.45, 0., p)*1.4)*fin(.6); }
-    float debris(vec2 q){ float i = 0.; for (int k = 0; k < 13; k++){ float f = float(k), a = h(vec2(f, 1.))*6.2832, v = .3+.7*h(vec2(f, 2.)), w = p*9.*(h(vec2(f, 3.))-.5)+f, g = (3.4+5.2*h(vec2(f, 4.)))*(1.-p*.35)/pix.x; vec2 d = q-vec2(cos(a), sin(a)*.8+.35)*v*(.18+.77*sqrt(p))+vec2(0., .75*p*p); d = vec2(d.x*cos(w)-d.y*sin(w), d.x*sin(w)+d.y*cos(w)); i = max(i, step(max(abs(d.x)*.87+d.y*.5, -d.y), g)*(.75+step(d.x, 0.)*.75)); } return i*fin(.78); }
-    float nuee(vec2 q){ float i = 0.; for (int k = 0; k < 12; k++){ float f = float(k), g = (7.+7.*h(vec2(f, 3.)))/pix.x, bat = sin(p*34.+f*1.9)*.7; vec2 d = (q-vec2(h(vec2(f, 1.))*1.6-.8, h(vec2(f, 2.))*1.4-.7)-vec2(sin(p*9.+f*2.1), cos(p*11.+f*1.7))*.1)*vec2(1., pix.y/pix.x); float x = abs(d.x)/g; i = max(i, step(x, 1.)*step(abs(d.y/g-x*bat+.1), .42*(1.15-x))*(.75+.75*step(.68, h(vec2(f, 4.))))); } return i*min(1., p*6.)*fin(.72); }
-    float vortex(float r, float a){ float s = fract(a/6.2832*2.+log(r+.06)*.9+p*2.2), R = .3+.68*min(1., p*3.); return (step(.5, s)*(.5+smoothstep(.5, 1., s)*1.1)*smoothstep(R, R-.35, r)+smoothstep(.26, 0., r)*2.2+step(.94, h(floor(vec2(a*9., r*14.))))*1.6*step(.3, r)*step(r, R))*fin(.55); }
-    float vague(vec2 u){ float x = u.x, dos = .16+.74*smoothstep(0., .7, x), nez = .9*sqrt(max(0., 1.-pow(max(0., x-.7)/.29, 2.))), H = min(dos, x < .7 ? 1. : nez)+(n(vec2(x*8.-p*13., 3.))-.5)*.09, creux = step(.17, length((u-vec2(.93, .3))*vec2(1., .74))), ecume = smoothstep(H-.2, H, u.y)*step(.28, n(vec2(x*11.-p*10., u.y*8.))); return step(u.y, H)*creux*(.62+ecume*1.1+step(.56, n(vec2(x*4.-p*9.+u.y*2.5, u.y*5.-x*2.)))*.4)*min(1., p*7.)*fin(.7); }
-    float balafre(vec2 u, vec2 q){ float o = smoothstep(.1, .34, p)*fin(.5), e = (.05+.33*o)*(1.-q.x*q.x), l = abs(q.y+(n(vec2(u.x*5., 5.))-.5)*.08*o); return step(u.x, p*6.)*step(l, e)*(.3+smoothstep(e*.4, e, l)*1.5+step(l, .06)*(1.-o)*1.6); }
-    float bulles(vec2 q){ float i = 0.; for (int k = 0; k < 8; k++){ float f = float(k), v = fract(h(vec2(f, 1.))+p*(.6+.5*h(vec2(f, 5.)))), g = .1+.1*h(vec2(f, 3.)); vec2 d = (q-vec2((h(vec2(f, 2.))*2.-1.)*.78+sin(p*6.+f)*.08, v*1.9-.95))*vec2(1., pix.y/pix.x); float l = length(d); i = max(i, (smoothstep(.055, 0., abs(l-g))*1.3+step(l, g)*.3+step(length(d-vec2(-.35, .35)*g), g*.3)*1.3)*sin(v*3.1416)); } return i*min(1., p*6.)*fin(.7); }`;
-
-  // Les matieres des signatures (signatures.js) : traits de vitesse, eclair de l'impact, rafale d'entailles, braises, rubans d'air, eclats, volee de chocs, gouttes
-  const MATIERES = `
-    float vitesse(float r, float a){ float s = a/6.2832*52., id = floor(s), g = h(vec2(id, 1.)), D = .4+.42*h(vec2(id, 2.))-.1*p; return step(g, .6)*step(abs(fract(s)-.5), (r-D)*.62)*step(D, r)*smoothstep(1., .9, r)*(.55+g)*fin(.3); }
-    float flash(vec2 q, float r){ float k = 1.-p; return smoothstep(.3*k+.02, 0., r)*2.6+smoothstep(.07*k, 0., abs(q.y))*smoothstep(1., .1, abs(q.x))*1.9*k+smoothstep(.05*k, 0., abs(q.x))*smoothstep(.72, .05, abs(q.y))*1.3*k; }
-    float cisaille(vec2 q){ float i = 0.; for (int k = 0; k < 9; k++){ float f = float(k), t = (p-f*.062)/.44, w = h(vec2(f, 1.))*3.1416+f*.7; if (t < 0. || t > 1.) continue; vec2 d = q-(vec2(h(vec2(f, 2.)), h(vec2(f, 3.)))-.5)*.62; d = vec2(d.x*cos(w)+d.y*sin(w), d.y*cos(w)-d.x*sin(w))/(.66+.3*h(vec2(f, 4.))); float e = .085*(1.-d.x*d.x)*(1.-t), l = abs(d.y); i = max(i, step(l, e)*step(abs(d.x), 1.)*step(d.x, t*6.-1.)*(.7+1.3*(1.-l/max(e, .001)))); } return i; }
-    float braises(vec2 q){ float i = 0.; for (int k = 0; k < 20; k++){ float f = float(k), v = h(vec2(f, 1.)), t = clamp(p*1.25-v*.2, 0., 1.), g = (2.2+3.6*h(vec2(f, 2.)))*(1.-t*.55)/pix.x*2.; vec2 d = q-vec2((h(vec2(f, 3.))*2.-1.)*(.3+.55*t)+sin(t*7.+f)*.09, -.72+(.7+.9*v)*(1.-(1.-t)*(1.-t))); i = max(i, step(abs(d.x)+abs(d.y), g)*1.7+step(abs(d.x), g*.42)*step(d.y, 0.)*step(-d.y, g*4.5)*.62); } return i*min(1., p*12.)*fin(.6); }
-    float rubans(vec2 q){ float i = 0.; for (int k = 0; k < 4; k++){ float f = float(k), tete = -1.2+p*3.4-f*.22, y = (f-1.5)*.36+sin(q.x*3.4+f*2.1-p*5.)*.2, l = smoothstep(tete-1.5, tete, q.x)*step(q.x, tete), e = .085*l*(1.-q.x*q.x*.7), d = abs(q.y-y); i = max(i, step(d, e)*(.5+l*.9+step(d, e*.35)*.5)); } return i*step(length(q), 1.)*fin(.7); }
-    float brisure(float r, float a){ float R = r/(.3+.7*sqrt(p)), s = a/6.2832*15.+graine, id = floor(s), f = (fract(s)-.5)*R*.42, D = .1+.45*h(vec2(id, 1.))+.2*p, L = D+.22+.42*h(vec2(id, 2.)), e = min((R-D)*.9, (L-R)*.34); return step(abs(f), e)*step(0., e)*step(r, 1.)*(.5+step(0., f)*.75+step(e*.66, abs(f))*.6)*fin(.5); }
-    float salve(vec2 q){ float i = 0.; for (int k = 0; k < 7; k++){ float f = float(k), t = (p-f*.085)/.46; if (t < 0. || t > 1.) continue; vec2 d = (q-(vec2(h(vec2(f, 1.)), h(vec2(f, 2.)))-.5)*1.15)/(.3+.18*h(vec2(f, 3.))); float l = length(d), R = (.45+.6*sqrt(t))*(.5+.5*pow(abs(cos(atan(d.y, d.x)*3.5+f)), 2.)); i = max(i, step(l, R)*step(t*.8, l+.12)*(1.9-t*1.2-l*.6)); } return i; }
-    float gouttes(vec2 q){ float i = smoothstep(.07, 0., abs(length(vec2(q.x, (q.y+.62)*2.8))-.2-p*.75))*(1.-p)*1.3; for (int k = 0; k < 16; k++){ float f = float(k), w = 3.1416*(.14+.72*h(vec2(f, 1.))), v = .75+.85*h(vec2(f, 2.)), g = (3.+4.5*h(vec2(f, 3.)))*(1.-p*.4)/pix.x*2.; vec2 d = q-vec2(cos(w)*v*p*1.1, -.6+sin(w)*v*p*1.9-2.1*p*p); float l = length(d*vec2(1., .72)); i = max(i, step(l, g)*(.75+step(length(d-vec2(-.3, .4)*g), g*.42)*1.2)); } return i*fin(.72); }`;
-
-  const APPELS = {
-    arc: 'arc(q, r, a)', onde: 'onde(r, a)', boule: 'boule(q, r)', trait: 'trait(u, q)', projectile: 'projectile(u, q)', eclair: 'eclair(u, q)', croissant: 'croissant(q, r)', tornade: 'tornade(u, q)', colonne: 'colonne(u, q)', faille: 'faille(r, a)', etoile: 'etoile(r, a)',
-    taillade: 'taillade(u, q)', fumee: 'fumee(q, r)', pointes: 'pointes(u)', rayon: 'rayon(u, q)', dome: 'dome(u, q)', anneaux: 'anneaux(q, r)', comete: 'comete(u, q)', spirale: 'spirale(r, a)', aura: 'aura(u, q)', decharge: 'decharge(r, a)',
-    appel: 'appel(r, a)', trace: 'trace(q, r)', debris: 'debris(q)', nuee: 'nuee(q)', vortex: 'vortex(r, a)', vague: 'vague(u)', balafre: 'balafre(u, q)', bulles: 'bulles(q)',
-    vitesse: 'vitesse(r, a)', flash: 'flash(q, r)', cisaille: 'cisaille(q)', braises: 'braises(q)', rubans: 'rubans(q)', brisure: 'brisure(r, a)', salve: 'salve(q)', gouttes: 'gouttes(q)',
-  };
-  const CHOIX = NOMS.map((nom, i) => `${i ? 'else ' : ''}if (forme == ${i}) i = ${APPELS[nom]};`).join('\n      ');
-  const DESSIN = `${OUTILS}${BASE}${SOUFFLES}${CHOCS}${GRANDES}${MATIERES}
-    void main(){ vec2 u = (floor(vU*pix)+.5)/pix, q = u*2.-1.; float r = length(q), a = atan(q.y, q.x), i = 0.;
-      ${CHOIX}
-      if (i < .04) discard; vec3 coeur = mix(c, c2, smoothstep(.85, 1.7, i)*.85); coeur *= .7+min(i, 1.6)*.5; gl_FragColor = vec4(coeur*min(1., 1.12/max(dot(coeur, vec3(.3, .59, .11)), .01)), min(1., i*1.15)); }`; // un blanc ne brule pas : on y perdrait le dessin
-
-  return { NOMS, NUMEROS, SOMMET, DESSIN };
-})();
-
-;
-// Les emblemes des attaques (emblemes.js) dans le rendu HD : une image en gris, teintee, pixelisee et defaite par la carte graphique.
-var EMBLEMES3D = (function (T, EMBLEMES) {
-  'use strict';
-
-  const PAR_CASE = 46, MARGE = EMBLEMES.COTE / (EMBLEMES.COTE - 2 * EMBLEMES.MARGE), SOUS = 4.6, DESSUS = 6, LEVE = 0.94; // LEVE : un grand embleme se tient sur le sol, qui le couperait ; PAR_CASE : pixels de l'image pour une case du monde, plus fins que ceux des matieres ; SOUS : au-dessus du voile, sous les personnages
+  const PAR_CASE = 72, PLUS_GRAND = 460; // pixels de matiere pour une case du monde, et le plus grand cote d'un effet
+  const MONTE = 1.7, GROSSIT = 0.5, ASSEZ_GRAND = 130; // un personnage est plus haut ici qu'en vue de dessus : ce qui vise son torse monte d'autant, et les petits effets grandissent (au-dela de ASSEZ_GRAND pixels de rayon, plus besoin)
+  const AU_SOL = 3.6, SOUS = 4.6, DESSUS = 5; // ordre de dessin : au sol, derriere les personnages mais devant le voile, devant tout
+  const EN_L_AIR = new Set(['face', 'vole', 'long']); // le sol ne les coupe pas
   const SOMMET = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }';
-  // grille : rouge, l'intensite ; vert, le halo ; bleu, la forme. Une couleur claire est bridee, pour qu'on voie encore ses traits. fonte : il se defait par morceaux, et leur bord brule.
-  const DESSIN = `uniform sampler2D grille; uniform float fonte, force, vif, graine; uniform vec3 c, c2; uniform vec2 pix; varying vec2 vU;
-    float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))+graine)*43758.5); }
-    float n(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1, 0)), f.x), mix(h(i+vec2(0, 1)), h(i+vec2(1, 1)), f.x), f.y); }
-    void main(){ vec2 u = (floor(vU*pix)+.5)/pix; vec4 t = texture2D(grille, u); float reste = n(u*8.)*.62+n(u*19.)*.38-fonte*1.12+.04, plein = step(.42, t.b)*step(0., reste), bord = fonte > .01 ? smoothstep(.15, .0, reste) : 0.;
-      vec3 teinte = mix(c, c2, smoothstep(.52, .93, t.r))*(.42+t.r*.95); teinte *= min(1., (.3+t.r*.66)/max(dot(teinte, vec3(.3, .59, .11)), .01)); teinte = mix(teinte, c2*1.5, bord*.9); teinte = mix(teinte, vec3(1.3), vif*.8);
-      float halo = t.g*.62*(1.-step(.42, t.b))*(1.-fonte), a = max(plein, halo)*force; if (a < .03) discard; gl_FragColor = vec4(mix(c*1.35, teinte, plein), a); }`;
+  const neuf = () => ({ p: { value: 0 }, s: { value: 0 }, g: { value: 0 }, asp: { value: 1 }, m: { value: 0 }, boucle: { value: 0 }, fondu: { value: 1 }, c: { value: new T.Color() }, c2: { value: new T.Color() }, c3: { value: new T.Color() }, pix: { value: new T.Vector2(64, 64) } });
 
-  const textures = new Map();
-  function texture(nom) {
-    if (!textures.has(nom)) { const t = new T.CanvasTexture(EMBLEMES.grise(nom)); t.generateMipmaps = false; t.minFilter = t.magFilter = T.LinearFilter; t.premultiplyAlpha = false; textures.set(nom, t); }
-    return textures.get(nom);
-  }
-
-  /** unite : pixels de la scene pour une case du monde ; teinte(hex) : une couleur deja lue. */
   function creer(scene, plan, unite, teinte) {
-    const reserve = [];
-    function prendre(i) {
-      if (!reserve[i]) { const m = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: { grille: { value: null }, fonte: { value: 0 }, force: { value: 1 }, vif: { value: 0 }, graine: { value: 1 }, c: { value: new T.Color() }, c2: { value: new T.Color() }, pix: { value: new T.Vector2(32, 32) } }, vertexShader: SOMMET, fragmentShader: DESSIN, transparent: true, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; scene.add(m); reserve[i] = m; }
-      reserve[i].visible = true; return reserve[i];
+    const reserves = new Map(); // forme -> les plans deja fabriques
+    function fabriquer(nom) {
+      const m = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: neuf(), vertexShader: SOMMET, fragmentShader: VFX.source(nom), transparent: true, depthWrite: false, side: T.DoubleSide, premultipliedAlpha: true }));
+      m.frustumCulled = false; m.visible = false; scene.add(m); return m;
     }
-    const ranger = () => reserve.forEach((m) => { m.visible = false; });
+    function prendre(nom) {
+      if (!reserves.has(nom)) reserves.set(nom, []); const l = reserves.get(nom); let m = l.find((q) => !q.visible); if (!m) { m = fabriquer(nom); l.push(m); } m.visible = true; m.rotation.set(0, 0, 0); return m;
+    }
+    const ranger = () => reserves.forEach((l) => l.forEach((m) => { m.visible = false; }));
 
-    /** Pose un embleme. Renvoie son foyer. */
-    function poser(i, f, lieu) {
-      const m = prendre(i), u = m.material.uniforms, q = EMBLEMES.pose(f), R = f.r / unite, d = R * 2 * q.t * MARGE, route = EMBLEMES.EN_ROUTE.has(f.mouv), a = lieu(f.x, f.sol, EMBLEMES.DU_SOL.has(f.mouv) ? f.sol : f.y); const sol = a.y - (EMBLEMES.DU_SOL.has(f.mouv) ? 0 : (f.sol - f.y) / unite); let sens = f.sens, chemin = 0;
-      if (route) { const v = lieu(f.x2, f.sol2, f.y2).sub(a); if (Math.abs(v.x) > 0.01) sens = Math.sign(v.x); chemin = Math.atan2(v.y - v.z * 0.5, Math.abs(v.x)); a.addScaledVector(v, q.part); }
-      u.grille.value = texture(f.embleme); u.fonte.value = q.fonte; u.force.value = q.alpha; u.vif.value = q.vif; u.graine.value = f.graine % 97; u.c.value.copy(teinte(f.couleur)); u.c2.value.copy(teinte(f.couleur2)); const cote = Math.max(10, Math.round(d * PAR_CASE)); u.pix.value.set(cote, cote);
-      m.position.copy(a); m.scale.set(d * sens, d * q.ty, 1);
-      if (f.mouv === 'marque') { m.position.y += 0.045; m.rotation.set(-Math.PI / 2, 0, -q.a * sens); m.renderOrder = SOUS; return m.position; }
-      const fond = f.mouv === 'dresse'; m.position.x += q.x * R * sens; m.position.y = Math.max(a.y + q.y * R, sol + R * q.t * q.ty * LEVE); m.position.z += fond ? -0.55 : f.mouv === 'ronde' ? q.z * f.h / unite * 0.6 + 0.1 : 0.48; m.rotation.set(0, 0, (chemin - q.a) * sens); m.renderOrder = fond ? SOUS : DESSUS; return m.position;
+    /** Place un effet. `lieu(x, sol, y)` convertit les coordonnees du combat en point du monde. Renvoie son foyer. */
+    function poser(brut, lieuBas, t) {
+      const { mode, base, pied } = VFX.PLANS[brut.fx], gros = 1 + GROSSIT * Math.max(0, 1 - brut.r / ASSEZ_GRAND), f = { ...brut, r: brut.r * gros, h: brut.h * gros }, lieu = base || !EN_L_AIR.has(mode) ? lieuBas : (x, sol, y) => { const a = lieuBas(x, sol, y), b = lieuBas(x, sol, sol); return a.setY(b.y + (a.y - b.y) * MONTE); };
+      const q = VFX.cadrer(f), m = prendre(f.fx), u = m.material.uniforms, l = q.l / unite, h = q.h / unite; let asp = q.asp, L = l;
+      m.position.copy(lieu(q.x, q.sol, VFX.auSol(f.fx) ? q.sol : q.y)); m.renderOrder = VFX.auSol(f.fx) ? AU_SOL : f.derriere ? SOUS : DESSUS; m.material.depthTest = Boolean(f.derriere) || !(EN_L_AIR.has(mode) || pied);
+      if (mode === 'sol') { m.rotation.x = -Math.PI / 2; m.position.y += 0.05; }
+      else if (mode === 'long' || mode === 'rampe' || mode === 'rase') { // du depart a l'arrivee, dans la profondeur aussi
+        const a = lieu(f.x, f.sol, f.y), v = lieu(f.x2, f.sol2, f.y2).sub(a), d = Math.hypot(v.x, v.z); L = Math.max(d, l * 0.5); asp = L / h;
+        if (mode === 'rase') { m.rotation.set(-Math.PI / 2, 0, d > 0.05 ? Math.atan2(-v.z, v.x) : q.angle); m.position.y += 0.04; } else { m.rotation.y = d > 0.05 ? Math.atan2(-v.z, v.x) + (v.x < 0 ? Math.PI : 0) : 0; if (mode === 'long' && d > 0.05) m.rotation.z = Math.atan2(v.y, d) * (v.x < 0 ? -1 : 1); m.position.z += 0.16; }
+      } else { m.rotation.z = q.angle; m.position.z += f.derriere ? -0.22 : mode === 'debout' || mode === 'deferle' ? 0.24 : 0.42; }
+      if (mode === 'face' || mode === 'vole') { const leve = h * 0.5 * 0.94 - m.position.y; if (leve > 0 && h > 1.6) m.position.y += leve * 0.55; } // un grand eclat se hisse : le sol n'en mange pas la moitie
+      const sens = mode === 'rase' ? 1 : q.miroir, k = Math.min(PAR_CASE, PLUS_GRAND / Math.max(L, h)); m.scale.set(L * sens, h, 1);
+      u.p.value = f.p; u.s.value = VFX.horloge(f, t); u.g.value = f.graine % 97; u.asp.value = asp; u.m.value = f.m; u.boucle.value = f.boucle ? 1 : 0; u.fondu.value = f.pale ? 0.6 : 1; u.c.value.copy(teinte(f.couleur)); u.c2.value.copy(teinte(f.couleur2)); u.c3.value.copy(teinte(f.couleur3)); u.pix.value.set(Math.max(8, Math.round(L * k)), Math.max(8, Math.round(h * k)));
+      return mode === 'long' || mode === 'rampe' ? lieu(f.x2, f.sol2, f.y2) : m.position;
     }
-    return { poser, ranger, prevoir: () => { prendre(0).visible = false; }, liberer: () => reserve.forEach((m) => m.material.dispose()) };
+    /** Fabrique d'avance un plan de chaque forme, pour que leurs programmes soient prets au premier coup. */
+    const prevoir = (noms) => noms.forEach((nom) => { if (!reserves.has(nom)) reserves.set(nom, [fabriquer(nom)]); });
+    const liberer = () => reserves.forEach((l) => l.forEach((m) => m.material.dispose()));
+    return { poser, ranger, prevoir, liberer };
   }
   return { creer };
-})(THREE, EMBLEMES);
+})(THREE, VFX);
 
 ;
-// Effets de combat en 3D : formes generiques pixelisees (entailles, ondes, boules, eclairs), particules, lumieres.
-var EFFETS3D = (function (T, ECLATS, EMBLEMES3D) {
+// Ce qui entoure les attaques dans la scene HD : le voile, les lumieres, les particules, le temps qu'il fait, et l'image d'une attaque simple. Les matieres, elles, sont dans vfx3d.js.
+var EFFETS3D = (function (T, ECLATS, VFX3D, VFX) {
   'use strict';
 
-  const { NUMEROS, SOMMET, DESSIN } = FORMES3D, MAX = 420, UNITE = 126, PIXELS_PAR_CASE = 26; // UNITE : pixels de la scene pour une case du monde
-  const SANS_LUMIERE = new Set(['onde', 'faille', 'spirale', 'fumee', 'aura', 'dome', 'trace', 'debris', 'nuee', 'bulles', 'vitesse', 'rubans', 'gouttes']), ETEINTS = new Set(['marque', 'dresse', 'ronde', 'gerbe']); // ETEINTS : les emblemes qui n'eclairent pas autour d'eux
-  const ECART = 1.2, NOIR = 0.7, AU_SOL = 3.5, DESSUS = 5; // ECART : deux lumieres plus proches que ca (au carre) brulent le sol, la plus recente suffit ; NOIR : part de lumiere perdue sous le voile ; puis l'ordre de dessin : marques au sol, voile, effets
+  const MAX = 420, UNITE = 126; // UNITE : pixels de la scene pour une case du monde
+  const ECLAIRANTES = new Set(['impact', 'nova', 'expl', 'feu', 'jet', 'laser', 'foudre', 'arcs', 'eclairs', 'bolide', 'astre', 'poing', 'tornade']), ETEINTES = new Set(['nuee', 'eau', 'noir'].map((nom) => VFX.MATIERES.indexOf(nom))); // les formes qui eclairent autour d'elles, sauf faites de ces matieres-la
+  const ECART = 1.2, NOIR = 0.7, DESSUS = 5; // ECART : deux lumieres plus proches que ca (au carre) brulent le sol, la plus recente suffit ; NOIR : part de lumiere perdue sous le voile ; DESSUS : l'ordre de dessin
 
   const POINTS_V = `attribute vec4 teinte; attribute float taille; varying vec4 vC; uniform float haut; void main(){ vC = teinte; vec4 v = modelViewMatrix*vec4(position, 1.); gl_Position = projectionMatrix*v; gl_PointSize = max(2., taille*haut/-v.z); }`;
   const POINTS_F = 'varying vec4 vC; void main(){ if (vC.a < .02) discard; gl_FragColor = vC; }';
@@ -1229,8 +1150,6 @@ var EFFETS3D = (function (T, ECLATS, EMBLEMES3D) {
       p.xz = mod(p.xz-centre.xz+vec2(12., 9.5), vec2(24., 14.))-vec2(12., 9.5)+centre.xz; p.y += centre.y;
       vec4 v = modelViewMatrix*vec4(p, 1.); gl_Position = projectionMatrix*v; vS = vec2(genre > 3.5 && genre < 4.5 ? 1. : 0., genre > 4.5 ? 1. : 0.); gl_PointSize = max(2., s*haut/-v.z); }`;
   const AIR_F = 'uniform vec3 c; uniform float genre; varying float vA; varying vec2 vS; void main(){ if (vS.x > .5 && abs(gl_PointCoord.x-.5+(gl_PointCoord.y-.5)*.28) > .06) discard; float d = length(gl_PointCoord-.5); if (vS.y > .5 && d > .5) discard; float corps = vS.y > .5 && d < .37 && length(gl_PointCoord-vec2(.34, .32)) > .1 ? .16 : 1.; gl_FragColor = vec4(c*(genre > 2.5 && genre < 3.5 ? 3. : 1.15), vA*corps); }';
-  const DEVANT = new Set(['appel', 'vortex', 'vitesse', 'flash']); // face a la camera : le sol ne les coupe pas
-  const LONGS = new Set(['trait', 'rayon', 'balafre']); // etires du depart a l'arrivee
   const GENRES = ['poussiere', 'neige', 'sable', 'braise', 'pluie', 'bulles'];
 
   function creerAir(a, alea) {
@@ -1243,54 +1162,20 @@ var EFFETS3D = (function (T, ECLATS, EMBLEMES3D) {
 
   /** planche(id) donne la planche d'un perso, { carte, l, h, anims } : ses effets dessines viennent de la. */
   function creer(scene, ambiance, alea, planche) {
-    const plan = new T.PlaneGeometry(1, 1), reserve = [], tampons = [], ombres = [0, 1].map(() => { const l = new T.PointLight('#ffffff', 0, 7, 1.6); scene.add(l); return l; });
+    const plan = new T.PlaneGeometry(1, 1), tampons = [], ombres = [0, 1].map(() => { const l = new T.PointLight('#ffffff', 0, 7, 1.6); scene.add(l); return l; });
     const air = creerAir(ambiance, alea); scene.add(air);
     const g = new T.BufferGeometry(), pos = new Float32Array(MAX * 3), col = new Float32Array(MAX * 4), tai = new Float32Array(MAX), teintes = new Map();
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('teinte', new T.BufferAttribute(col, 4)); g.setAttribute('taille', new T.BufferAttribute(tai, 1));
     const points = new T.Points(g, new T.ShaderMaterial({ uniforms: { haut: { value: 1 } }, vertexShader: POINTS_V, fragmentShader: POINTS_F, transparent: true, depthWrite: false })); points.frustumCulled = false; scene.add(points);
     const voile = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: { force: { value: 0 } }, vertexShader: VOILE_V, fragmentShader: VOILE_F, transparent: true, depthTest: false, depthWrite: false })); voile.frustumCulled = false; voile.renderOrder = 4; scene.add(voile);
-    const teinte = (hex) => { if (!teintes.has(hex)) teintes.set(hex, new T.Color(hex)); return teintes.get(hex); }, emblemes = EMBLEMES3D.creer(scene, plan, UNITE, teinte);
-
-    function prendre(i) {
-      if (!reserve[i]) { const m = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: { forme: { value: 0 }, p: { value: 0 }, graine: { value: 0 }, c: { value: new T.Color() }, c2: { value: new T.Color('#fff') }, pix: { value: new T.Vector2(32, 32) } }, vertexShader: SOMMET, fragmentShader: DESSIN, transparent: true, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; scene.add(m); reserve[i] = m; }
-      reserve[i].visible = true; reserve[i].rotation.set(0, 0, 0); return reserve[i];
-    }
-
-    /** Dimensionne l'image de l'effet, avec une finesse de pixels constante. */
-    function tailler(m, l, h) { m.scale.set(l, h, 1); m.material.uniforms.pix.value.set(Math.max(6, Math.round(l * PIXELS_PAR_CASE)), Math.max(6, Math.round(h * PIXELS_PAR_CASE))); }
-    const poserAuSol = (m, d) => { m.rotation.x = -Math.PI / 2; m.position.y += 0.05; tailler(m, d, d); };
-    const dresser = (m, l, h) => { m.position.y += h / 2; m.position.z += 0.2; tailler(m, l, h); };
-
-    /** Effets fixes : a, le point du monde ; d, le diametre ; h, la hauteur. */
-    const FIXES = {
-      onde: (m, d) => poserAuSol(m, d), faille: (m, d) => poserAuSol(m, d), spirale: (m, d) => poserAuSol(m, d), trace: (m, d) => { poserAuSol(m, d); m.position.y -= 0.02; m.renderOrder = AU_SOL; },
-      appel: (m, d) => { m.position.z += 0.35; tailler(m, d, d); }, debris: (m, d) => { m.position.z += 0.46; tailler(m, d, d); }, vortex: (m, d) => { m.position.z += 0.34; tailler(m, d, d); }, bulles: (m, d, h) => dresser(m, d, h || d),
-      tornade: (m, d, h) => dresser(m, d, h), colonne: (m, d, h) => dresser(m, d, h), pointes: (m, d, h) => { dresser(m, d, h); m.material.uniforms.pix.value.multiplyScalar(1.5).round(); }, aura: (m, d, h) => dresser(m, d, h), dome: (m, d) => dresser(m, d, d / 2), eclair: (m, d) => dresser(m, Math.max(1.2, d * 1.4), 7),
-      boule: (m, d) => { m.position.z += 0.45; tailler(m, d, d); }, etoile: (m, d) => { m.position.z += 0.4; tailler(m, d, d); }, fumee: (m, d) => { m.position.z += 0.3; tailler(m, d, d); }, decharge: (m, d) => { m.position.z += 0.4; tailler(m, d, d); },
-      ...Object.fromEntries(['vitesse', 'flash', 'cisaille', 'braises', 'rubans', 'brisure', 'salve', 'gouttes'].map((forme) => [forme, (m, d, h, f) => { m.position.z += 0.44; tailler(m, d * (f.sens || 1), d); m.material.uniforms.pix.value.x = Math.abs(m.material.uniforms.pix.value.x); }])),
-      taillade: (m, d, h, f) => { m.position.z += 0.42; m.rotation.z = -f.angle * f.sens; tailler(m, d * f.sens, d * 0.42); },
-    };
-    /** Effets qui vont de a vers b : l, la distance ; angle, l'inclinaison a l'ecran. */
-    const MOBILES = {
-      trait: (m, d, l) => tailler(m, l, d), rayon: (m, d, l) => tailler(m, l, d * 1.3), projectile: (m) => tailler(m, 1, 0.3), anneaux: (m, d) => tailler(m, d * 0.5, d), croissant: (m, d, l, f) => { m.rotation.z += f.angle * 0.35; tailler(m, d, d); }, comete: (m, d) => tailler(m, d * 2.6, d), nuee: (m, d) => { m.rotation.z = 0; m.position.z += 0.3; tailler(m, d, d * 0.8); }, balafre: (m, d, l) => tailler(m, l, d),
-      vague: (m, d, l, f) => { m.rotation.z = 0; m.position.y += d * 0.36; m.position.z += 0.2; tailler(m, d * 1.3 * (f.x2 < f.x ? -1 : 1), d * 0.74); },
-    };
-
-    /** Place un effet. `lieu(x, sol, y)` convertit les coordonnees du combat en point du monde. Renvoie son foyer. */
-    function placer(m, f, lieu) {
-      const u = m.material.uniforms, a = lieu(f.x, f.sol, f.y), d = Math.max(0.12, f.r / UNITE * 2); u.forme.value = NUMEROS[f.type]; u.p.value = f.p; u.graine.value = f.graine || 1; u.c.value.copy(teinte(f.couleur)); u.c2.value.copy(teinte(f.couleur2)); m.renderOrder = DESSUS; m.material.depthTest = !DEVANT.has(f.type); m.position.copy(a);
-      if (FIXES[f.type]) { FIXES[f.type](m, d, f.h / UNITE, f); return a; }
-      const b = lieu(f.x2, f.sol2, f.y2), v = b.clone().sub(a), l = v.length() || 0.01, long = LONGS.has(f.type);
-      if (f.type === 'balafre' && l < 0.1) { FIXES.taillade(m, d, 0, f); return a; } // sur place : elle garde son angle
-      m.position.addScaledVector(v, long ? 0.5 : f.p); m.position.z += 0.12; m.rotation.z = Math.atan2(v.y - v.z * 0.5, v.x); MOBILES[f.type](m, d, l, f); return long ? b : m.position;
-    }
+    const teinte = (hex) => { if (!teintes.has(hex)) teintes.set(hex, new T.Color(hex)); return teintes.get(hex); }, matieres = VFX3D.creer(scene, plan, UNITE, teinte);
 
     function prendreTampon(i) {
       if (!tampons[i]) { const m = new T.Mesh(plan, new T.ShaderMaterial({ uniforms: { planche: { value: null }, cadre: { value: new T.Vector4() }, fondu: { value: 1 } }, vertexShader: IMAGE_V, fragmentShader: IMAGE_F, transparent: true, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = DESSUS + 1; scene.add(m); tampons[i] = m; }
       tampons[i].visible = true; return tampons[i];
     }
-    /** Cree d'avance un effet de chaque sorte, sans le montrer : un appareil modeste prepare ainsi leurs programmes avant le premier coup. */
-    const prevoir = () => { [prendre(0), prendreTampon(0)].forEach((m) => { m.visible = false; }); emblemes.prevoir(); };
+    /** Cree d'avance, sans les montrer, les matieres de ces formes : leurs programmes se preparent avant le premier coup. */
+    const prevoir = (formes) => { prendreTampon(0).visible = false; matieres.prevoir(formes); };
     /** Pose une image de la planche du lanceur : sur place (eclat), ou en route vers la cible (jet). Renvoie son foyer. */
     function tamponner(m, f, lieu) {
       const { carte, l: L, h: H, anims } = planche(f.image), vole = f.type === 'jet', { pose: [x, y, l, h], echelle, alpha } = ECLATS.image(anims[f.serie], vole ? f.p * 0.6 : f.p, f.r / UNITE), u = m.material.uniforms, a = lieu(f.x, f.sol, f.y);
@@ -1304,21 +1189,23 @@ var EFFETS3D = (function (T, ECLATS, EMBLEMES3D) {
       g.setDrawRange(0, ps.length); ['position', 'teinte', 'taille'].forEach((k) => { g.attributes[k].needsUpdate = true; });
     }
 
+    const eclaire = (f) => (f.serie ? !f.pale : ECLAIRANTES.has(f.fx) && !ETEINTES.has(f.m) && !f.derriere);
+    /** Les deux dernieres lumieres, assez loin l'une de l'autre. */
+    const choisir = (foyers) => foyers.filter(({ f }) => eclaire(f)).sort((a, b) => a.f.p - b.f.p).reduce((l, q) => (l.length < ombres.length && l.every((o) => o.p.distanceToSquared(q.p) > ECART) ? [...l, q] : l), []);
     function maj(S, t, hautPixels, lieu) {
-      air.material.uniforms.temps.value = S.calme ? 0 : t; air.material.uniforms.haut.value = points.material.uniforms.haut.value = hautPixels; [...reserve, ...tampons].forEach((m) => { m.visible = false; }); emblemes.ranger();
+      air.material.uniforms.temps.value = S.calme ? 0 : t; air.material.uniforms.haut.value = points.material.uniforms.haut.value = hautPixels; tampons.forEach((m) => { m.visible = false; }); matieres.ranger();
       const force = S.voile ? S.voile.force : 0; voile.visible = force > 0.01; voile.material.uniforms.force.value = force;
-      const vus = S.effets.filter((f) => f.p >= 0), dessines = vus.filter((f) => f.serie), signes = vus.filter((f) => f.embleme), formes = vus.filter((f) => !f.serie && !f.embleme);
-      const foyers = [...formes.map((f, i) => ({ p: placer(prendre(i), f, lieu).clone(), f })), ...dessines.map((f, i) => ({ p: tamponner(prendreTampon(i), f, lieu).clone(), f })), ...signes.map((f, i) => ({ p: emblemes.poser(i, f, lieu).clone(), f }))].filter(({ f }) => !SANS_LUMIERE.has(f.type) && !ETEINTS.has(f.mouv) && !f.echo && !f.rang && !f.pale).sort((a, b) => a.f.p - b.f.p).reduce((l, q) => (l.length < ombres.length && l.every((o) => o.p.distanceToSquared(q.p) > ECART) ? [...l, q] : l), []);
-      ombres.forEach((l, i) => { const q = foyers[i]; l.intensity = q ? 3.6 * (1 - q.f.p) * (q.f.type === 'eclair' ? 1.8 : 1) : 0; if (q) { l.position.set(q.p.x, Math.max(0.7, q.p.y + 0.2), q.p.z + 0.7); l.color.copy(teinte(q.f.couleur)); } });
+      const vus = S.effets.filter((f) => f.p >= 0), images = vus.filter((f) => f.serie), foyers = choisir([...vus.filter((f) => f.fx).map((f) => ({ p: matieres.poser(f, lieu, t).clone(), f })), ...images.map((f, i) => ({ p: tamponner(prendreTampon(i), f, lieu).clone(), f }))]);
+      ombres.forEach((l, i) => { const q = foyers[i]; l.intensity = q ? 3.6 * (1 - q.f.p) * (q.f.fx === 'foudre' ? 1.8 : 1) : 0; if (q) { l.position.set(q.p.x, Math.max(0.7, q.p.y + 0.2), q.p.z + 0.7); l.color.copy(teinte(q.f.couleur)); } });
       semer(S, lieu);
     }
-    const liberer = () => { emblemes.liberer(); [...reserve, ...tampons].forEach((m) => m.material.dispose()); voile.material.dispose(); plan.dispose(); g.dispose(); points.material.dispose(); air.geometry.dispose(); air.material.dispose(); };
+    const liberer = () => { matieres.liberer(); tampons.forEach((m) => m.material.dispose()); voile.material.dispose(); plan.dispose(); g.dispose(); points.material.dispose(); air.geometry.dispose(); air.material.dispose(); };
     /** Le temps qu'il fait suit la vue : (x, y, z) est le sol qu'elle regarde. Un flocon ne bouge pas avec elle, il reparait de l'autre cote. */
     const centrer = (x, y, z) => air.material.uniforms.centre.value.set(x, y, z);
     return { maj, prevoir, centrer, liberer };
   }
   return { creer, compenser };
-})(THREE, ECLATS, EMBLEMES3D);
+})(THREE, ECLATS, VFX3D, VFX);
 
 ;
 // Surveille la cadence des images et dit quand alleger le rendu. Calculs purs, sans acces a l'ecran.
@@ -1801,7 +1688,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     await souffler(); const TEMOIN = { '0,0': 'bloc', '1,0': 'abri', '2,0': 'hauteur', '3,0': 'piege', '4,0': 'eau', '5,0': 'baril', '6,0': 'borne', '7,0': 'glace', '0,1': 'canon', '1,1': 'affut', '2,1': 'passerelle', '3,1': 'mer' }, decor = DECOR3D.construire('volcan', 1, { terrain: TEMOIN }), { scene, ambiance } = decor, camera = creerCamera(), effets = EFFETS3D.creer(scene, ambiance, X.des(1), plancheDe), marques = creerMarques(scene), bulle = creerBulle(scene), [perso, fantome] = [0, 1].map(() => creerPerso(Object.keys(PIXELS)[0], ambiance, 1)); percer(fantome, 0.5);
     scene.add(DECOR3D.construireTerrain(TEMOIN, ambiance, 'volcan'), perso.mesh, fantome.mesh); allumer(scene, []);
     [perso, fantome].forEach((o) => poser(o, PIXELS[o.id].anims.attente[0])); bulle.visible = true; [...marques.cases.flatMap((c) => [c.fond, c.bord, c.menace]), marques.anneau].forEach((m) => { m.material.opacity = 0.5; });
-    effets.maj({ calme: false, voile: { force: 0.5 }, effets: [{ type: 'boule', p: 0.4, x: 640, y: 400, sol: 420, r: 60, couleur: '#ffffff', couleur2: '#ffffff' }, { type: 'eclat', p: 0.4, x: 700, y: 400, sol: 420, r: 40, sens: 1, couleur: '#ffffff', image: perso.id, serie: 'attente' }], particules: [{ x: 640, y: 400, sol: 420, r: 4, vie: 1, couleur: '#ffffff' }] }, 1, 900, lieu);
+    effets.maj({ calme: false, voile: { force: 0.5 }, effets: [{ type: 'vfx', ...VFX.completer('impact', { p: 0.4, x: 640, y: 400, sol: 420, r: 60, duree: 400 }) }, { type: 'eclat', p: 0.4, x: 700, y: 400, sol: 420, r: 40, sens: 1, couleur: '#ffffff', image: perso.id, serie: 'attente' }], particules: [{ x: 640, y: 400, sol: 420, r: 4, vie: 1, couleur: '#ffffff' }] }, 1, 900, lieu);
     installerCamera(camera, REPOS);
     const temoin = { scene: await essayer(scene, camera, { distance: REPOS.d, marge: NET }), decor, effets, marques, bulle, perso };
     return reglages.souffler ? null : temoin;
@@ -2035,7 +1922,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null;
     /** Une fois le combat a l'ecran, on prepare en douce ce qu'il montrera plus tard : un effet de chaque sorte, quelqu'un que l'on voit a travers, et la lueur de la Zone. */
     function prevoir() {
-      effets.prevoir(); prevu = creerPerso(persos[S.e.unites[0].uid].id, decor.ambiance, versSoleil); percer(prevu, 0.5); prevu.mesh.add(new T.Mesh(prevu.mesh.geometry, new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, fog: false }))); prevu.mesh.visible = false; decor.scene.add(prevu.mesh);
+      effets.prevoir(S.formes); prevu = creerPerso(persos[S.e.unites[0].uid].id, decor.ambiance, versSoleil); percer(prevu, 0.5); prevu.mesh.add(new T.Mesh(prevu.mesh.geometry, new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, fog: false }))); prevu.mesh.visible = false; decor.scene.add(prevu.mesh);
       return appreterScene(decor.scene, camera, PEU);
     }
 
@@ -2046,9 +1933,9 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       if (!prete()) return; const t = ms / 1000; lierTerrain(); incarner(); hisser(t); surveiller(dt); S.e.unites.forEach((u) => { animerPerso(persos[u.uid], S.vis[u.uid], ms, dt, hauteurSol, surface); percer(persos[u.uid], S.presence); if (persos[u.uid].foudres) claquer(persos[u.uid], S.vis[u.uid], ms, S.presence); if (persos[u.uid].ombre) flamber(persos[u.uid], S.vis[u.uid], ms, S.presence); persos[u.uid].uniformes.vif.value = EFFETS3D.compenser(S.voile.force); majBulle(bulles[u.uid], u, persos[u.uid], t); }); placerCamera(camera, reglages.regard(cible()), dt, { secousse: S.calme ? 0 : S.secousse, t }); if (decor.suivre) decor.suivre(camera); decor.animer(t, S.calme);
       lampes.forEach((l, i) => { l.intensity = l.userData.force * (S.calme ? 1 : 0.9 + Math.sin(t * 7 + i * 3) * 0.06 + Math.sin(t * 13 + i) * 0.05); });
       const a = S.e.fini ? null : R.unite(S.e, S.e.actif); majMarques(marques, S, t, hauteurCase, a && { o: persos[a.uid], mien: a.camp === S.moi }); effets.maj(S, t, H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360)), lieuSol);
-      const orage = S.effets.find((f) => f.type === 'eclair' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
+      const orage = S.effets.find((f) => f.fx === 'foudre' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
       c.setTransform(dessus.width / L, 0, 0, dessus.height / H, 0, 0); c.clearRect(0, 0, L, H); RENDU.dessinerInterface(c, S, tete, (f) => { const p = lieu(f.x, f.sol, f.y); return surEcran(camera, p.setY(p.y * ETIRE + persos[f.uid].sol)); }, solEcran);
-      if (suite) suite(); else if (reglages.souffler) suite = prevoir();
+      if (suite) suite(); else if (reglages.souffler) suite = prevoir(); else { suite = () => {}; effets.prevoir(S.formes); moteur.image.compiler(decor.scene, camera).catch((e) => console.warn('Attaques non preparees : ' + e.message)); } // la carte graphique y travaille pendant que le combat s'ouvre
     }
     const rayon = new T.Raycaster(), sol = new T.Plane(new T.Vector3(0, 1, 0), 0), impact = new T.Vector3(), solEcran = (x, y) => surEcran(camera, new T.Vector3(x - 3.5, 0.03, y - 1.5));
     function caseSous(px, py) {
@@ -2887,7 +2774,7 @@ if (typeof module !== 'undefined') module.exports = PHASE_SCENE;
 
 ;
 // Deroulement d'un combat : tours, commandes du joueur, animations.
-var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX, EMBLEMES, SIGNATURES) {
+var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX, VFX, VFX_ATELIER) {
   'use strict';
 
   let S = null; // scene en cours
@@ -2943,8 +2830,8 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const v = S.vis[uid], pile = S.textes.filter((f) => f.uid === uid && f.p < 0.45), hauteur = pile.reduce((s, f, i) => s + (i ? f.corps : (f.corps + corps) / 2), 0);
     S.textes = [...S.textes, { uid, texte, couleur, corps, x: v.x, sol: v.y, y: v.y - haut - hauteur, p: 0, duree: 1150 }];
   }
-  const EBLOUIT = new Set(['flash', 'vitesse']); // pas quand les animations sont calmes
-  const effet = (type, champs) => { if (S.calme && EBLOUIT.has(type)) return; S.effets = [...S.effets, { type, p: 0, duree: 380, z: 1, sens: 1, ...champs }]; };
+  const EBLOUIT = new Set(['foudre', 'arcs', 'eclairs', 'nova', 'impact']); // pales quand les animations sont calmes
+  const effet = (type, champs) => { const f = VFX.PLANS[type] && !champs.serie ? { type: 'vfx', ...VFX.completer(type, champs) } : { type, ...champs }; S.effets = [...S.effets, { p: 0, duree: 380, ...f, ...(S.calme && EBLOUIT.has(f.fx) ? { pale: true } : {}) }]; };
   function eclats(x, sol, couleur, n) {
     const neufs = Array.from({ length: n }, () => { const a = Math.random() * 6.28, f = 2 + Math.random() * 6; return { x, y: sol - 60, sol, vx: Math.cos(a) * f, vy: Math.sin(a) * f - 2, g: 0.28, r: 2 + Math.random() * 4, vie: 1, usure: 0.03 + Math.random() * 0.03, couleur }; });
     S.particules = [...S.particules, ...neufs].slice(-260);
@@ -3405,7 +3292,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   /** Les barils explosent, l'un apres l'autre s'ils se suivent. */
   async function sauter(barils) {
     dire(barils.length > 1 ? 'Réaction en chaîne !' : 'Le baril explose !');
-    barils.forEach(({ x, y }, n) => { const q = RENDU.proj(x, y), p = -n * 0.35; [['boule', { y: q.y - 34, r: 118, couleur: '#ffb24a', duree: 420 }], ['onde', { y: q.y, r: 190, couleur: '#ffe2a0', duree: 460 }], ['fumee', { y: q.y, r: 84, couleur: '#5b5048', duree: 900 }]].forEach(([type, f]) => effet(type, { x: q.x, sol: q.y, p, ...f })); eclats(q.x, q.y, '#ff9a3c', 34); eclats(q.x, q.y, '#6b4a2c', 16); });
+    barils.forEach(({ x, y }, n) => { const q = RENDU.proj(x, y), p = -n * 0.35; [['expl', { y: q.y - 34, r: 118, ton: 'feu', duree: 820 }], ['onde', { y: q.y, r: 190, ton: 'poussiere', duree: 560 }], ['fumee', { y: q.y - 20, r: 92, ton: 'suie', duree: 1100 }], ['trace', { y: q.y, r: 74, ton: 'braise', duree: 2000 }]].forEach(([type, f]) => effet(type, { x: q.x, sol: q.y, p, ...f })); eclats(q.x, q.y, '#ff9a3c', 34); eclats(q.x, q.y, '#6b4a2c', 16); });
     SONS.jouer('seisme'); SONS.jouer('coupFort'); S.secousse = Math.max(S.secousse, 24); await attendre(TEMPO.souffle);
   }
 
@@ -3673,7 +3560,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
     const vis = Object.fromEntries(e.unites.map((u, i) => [u.uid, apparence(u, i)])); TRANSE_SCENE.appreter([...config.joueurs, ...config.ennemis, ...(config.vagues || []).flat()].filter(TRANSE.etatDe).map((m) => m.id));
     S = { e, vis, moi: config.duel ? config.duel.moi : 'joueur', duel: config.duel || null, sansAuto: Boolean(config.sansAuto), emotes: config.emotes || null, presenter: config.presenter || null, charges: {}, signes: 0, // signes : combien de pouvoirs uniques ont deja ete montres
       biome: config.biome, options: config.options, surOption: config.surOption || (() => {}), vignette: (config.moteur || RENDU).vignette, suivre: config.suivre || (() => []), objectif: config.objectif || '', enjeu: config.enjeu || '', boss: Boolean(config.boss), troisieme: Boolean(config.troisieme), donjon: Boolean(config.donjon), haki: config.haki || 0, menes: { tours: 0, seuls: 0 }, surbrillance: vide(), survol: null, presse: false, passer: true, allure: 1, marche: false, gardee: null, apercu: [], alertes: [], effets: [], particules: [], textes: [], anneau: null, rendreAnneau: null, echo: null, secousse: 0, voile: { but: 0, force: 0 }, devant: null, cases: false, presence: 1, reviser: () => {}, tour: null, resoudre: null, guide: null, auto: false, quitte: false, termine: false, calme: document.documentElement.dataset.animations === 'calmes' };
-    EMBLEMES.amorcer(SIGNATURES.emblemes([...new Set(e.unites.flatMap((u) => u.techniques))]), Boolean(config.moteur) && config.moteur !== RENDU);
+    S.formes = GESTES.formes([...new Set(e.unites.flatMap((u) => [...u.techniques.map((cle) => R.technique(cle, u).geste || cle), `pouvoir_${u.pouvoir}`]))]); if (!config.moteur || config.moteur === RENDU) VFX_ATELIER.amorcer(S.formes);
     S.vue = (config.moteur || RENDU).creerVue(S, config); const toile = S.vue.toile; toile.setAttribute('role', 'img'); toile.setAttribute('aria-label', 'Terrain de combat. Flèches pour viser, Entrée pour valider.');
     racine.replaceChildren(...S.vue.noeuds); monterHud(racine, controle.signal); brancher(toile, controle.signal); boucle(); rafraichir(); if (S.duel) S.duel.surFin(() => { S.quitte = true; commander({ type: 'reglage' }); }); let tours = 0;
     if (config.tuto) S.guide = GUIDE.creer(config.tuto, S, { vignette: S.vignette, refuser: (texte) => { dire(texte); SONS.jouer('refus'); }, viser: (c) => { S.survol = c; majSurbrillance(); majInfos(); }, vu: marquerVus, son: SONS.jouer });
@@ -3693,7 +3580,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
   }
 
   return { lancer, lire: () => S };
-})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX, EMBLEMES, SIGNATURES);
+})(DONNEES, REGLES, BONUS, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GESTES, AIRS, SONS, ORDRES, CONSEILS, EVOLUTIONS, GUIDE, TEMOIN, POUVOIRS, MEMENTO, SOIGNEURS, EMOTES, TRANSE, TRANSE_SCENE, PHASES, PHASE_SCENE, VOIX, VFX, VFX_ATELIER);
 
 ;
 // Dos des cartes de l'equipage : les trois attaques decrites, et jouees en boucle sur une mini-grille.
@@ -3809,9 +3696,8 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   }
 
   /** dessous : seulement ce qui passe sous les personnages, et s'efface avant la fin de la boucle ; sinon tout le reste. */
-  function dessinerEffets(c, a, ms, dessous) {
-    a.mise.effets.filter((f) => RENDU.sousLesPersos(f) === dessous).forEach((f) => { const debut = a.temps.depart + f.retard, p = (ms - debut) / Math.min(f.duree, a.temps.fin - debut); if (p < 0 || p >= 1) return; c.save(); RENDU.EFFETS[f.type](c, f, p); c.restore(); });
-  }
+  const effetsA = (a, ms) => a.mise.effets.map((f) => { const debut = a.temps.depart + f.retard; return { ...f, p: (ms - debut) / Math.min(f.duree, a.temps.fin - debut) }; }).filter((f) => f.p >= 0 && f.p < 1);
+  const dessinerEffets = (c, effets, dessous) => effets.filter((f) => RENDU.sousLesPersos(f) === dessous).forEach((f) => { c.save(); RENDU.EFFETS[f.type](c, f, f.p); c.restore(); });
 
   /** Degats et etats au-dessus des tetes, ecrits a taille lisible quel que soit le cadrage. */
   function dessinerTextes(c, a, ms, lieux) {
@@ -3825,11 +3711,11 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   }
 
   function dessiner(c, planche, a, ms) {
-    const lieux = moment(a, ms), choc = a.x.degats ? borne(1 - Math.abs(ms - a.temps.impact - 60) / 300) : 0;
-    const k = ECRAN * FINESSE / a.vue.l; c.setTransform(k, 0, 0, k, -a.vue.gauche * k, -a.vue.haut * k); c.clearRect(-L, -H, L * 3, H * 3); dessinerCases(c, a, ms); dessinerEffets(c, a, ms, true);
+    const lieux = moment(a, ms), effets = effetsA(a, ms), choc = a.x.degats ? borne(1 - Math.abs(ms - a.temps.impact - 60) / 300) : 0;
+    const k = ECRAN * FINESSE / a.vue.l; c.setTransform(k, 0, 0, k, -a.vue.gauche * k, -a.vue.haut * k); c.clearRect(-L, -H, L * 3, H * 3); dessinerCases(c, a, ms); RENDU.preparerEffets(effets); dessinerEffets(c, effets, true);
     c.save(); c.globalAlpha = Math.min(1, borne(ms / FONDU), borne((a.temps.fin - ms) / FONDU));
     dessinerMannequin(c, lieux.cible, a.x.allie, choc); dessinerLanceur(c, a.image, planche, a, ms, lieux.lanceur); c.restore();
-    dessinerEffets(c, a, ms, false); dessinerTextes(c, a, ms, lieux);
+    dessinerEffets(c, effets, false); dessinerTextes(c, a, ms, lieux);
   }
 
   // --- dos de la carte -------------------------------------------------------
@@ -12349,7 +12235,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-01 23:51' };
+var EDITION = { version: '2027-01-02 01:03' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

@@ -1,81 +1,111 @@
-// Ce que chaque attaque a de propre a son auteur : ses figures, leurs gestes, ses couleurs. Une ligne par personnage : sa teinte, puis chaque attaque.
-// Une phrase = un embleme (emblemes.js) ou une forme, un geste, un nombre, une teinte apres « / » (palettes dans signatures.js) :
-// Les attaques d'un meme personnage sont separees par des points-virgules.
-//   >  file vers la cible     >> traverse la ligne     !  eclate sur la cible     !! sur chaque case    ^  sort du sol    ^^ sur chaque case
-//   |  tombe sur la cible     || sur chaque case       @  tourne sur la cible     @@ autour du lanceur  %  coup d'arme balance sur la cible
-//   #  marque sous la cible   ## sous le lanceur       =  se dresse derriere lui  <  revient vers lui   +  sur chacun des siens
-//   *  gerbe depuis la cible  ** depuis le lanceur     ~  ronde autour de lui     ~~ autour de la cible
+// Les attaques, une ligne par personnage : sa teinte, puis ce que chacune fait vraiment, dans One Piece. Le vocabulaire est dans vfx_phrases.js.
+// matiere, ou (rien : sur la cible ; ! chaque case ; @ autour du lanceur ; = dans son dos ; + chaque allie touche ; | du ciel ; < vers le lanceur), combien, ^ en grand ou _ en petit, /teinte. Un point devant : juste apres.
 var SIGNATURES_ALLIES = `
-marine_recrue acier;1 pistolet! astre*3/blanc;2 bouclier+ drapeau=/azur;apogee balle||2/or cible#/azur
-marine_sabreur azur;1 katana> croix!/blanc;2 katana>>2 mouette>/blanc;apogee croises! ancre#/acier
-pirate_recrue or;1 poing! chope*3;2 chope> os!/blanc;apogee chope!! tonneau|/cuivre piece*9
-pirate_tireur cuivre;1 balle> cible!/rubis;2 balle||3 explosion!!/feu;apogee balle>3 cible#/rubis crane!/os
-hache acier;1 hache@@;2 hache% rocher*4/terre;apogee hache>> hache||2 deferle!/eau
-arbalete sang;1 fleche>;2 fleche>/venin crane!/venin goutte*4/venin;apogee fleche>4 cible#/rubis crane^/noir
-revolutionnaire terre;1 poing>>/braise rocher^^;2 poing!/braise volcan^/braise fissure#/feu;moine poing=/or poing>/or sceau#/or
-revo_tireur noir;1 corbeaux>3;2 corbeaux>> plumes^^;apogee corbeaux= corbeaux||2 plumes~6
-luffy or;1 poing>>6;2 main>2 explosion!/blanc;ballon bulle@@/peche balle<;gear2 poing>>9/rose nuage**4/blanc;gear3 gant|/peche os=/blanc fissure#/terre;retour poing>/feu flamme!/feu explosion!/braise;dieux elephant|3/sang poing||3/sang;gear4 singe=/sang gant!/sang explosion!/or;dressrosa singe=/noir gant>/sang couronne!/or fissure#/sang;python cobra>>2/sang poing!/noir;compagnons balle>>/sang tourbillon!/sang poing!/noir;promesse cobra>>/noir cobra!/sang couronne=/or;onigashima poing>/braise phenix!/feu zig*8/sang;eveil soleil=/aube gant@@/blanc nuage##/blanc;tambour soleil=/aube zig||3/jaune nuage!!/blanc;empereur gant|/noir soleil=/aube zig~8/sang fissure#/or;elbaf soleil=/aube poing>>12/blanc astre*10/aube
-zoro jade;1 katanas@@ tourbillon^;2 katanas= cisaille!! katana>>3;loups loup@@ katanas~3;lion lion>/or katana!/blanc;ashura oni=/nuit katanas~9/nuit cisaille!!/nuit;disciple torii^ katana>>2/blanc;retour katanas!/braise oni=/braise flamme*8/braise;onigashima dragonlong@@/noir katanas@@/nuit;sommet soleil=/braise katanas>>/noir enso!/blanc;elbaf dragon=/feu dragonlong||/feu flamme^^/feu
-nami foudre;1 nuage| zig!!/jaune;2 nuage+/blanc papillon+/peche;tempo helice>> tourbillon!/vent;retour nuage=/blanc zig||2/jaune coeur*4/rose;elbaf requin>>/azur zig!!/jaune deferle##/eau
-prince feu;1 mouton@/blanc pied!3;2 pied%/feu poele!/feu;retour pied!5/braise couverts!/acier;vinsmoke flamme=/braise pied>/braise crane!/feu;porteur poele|/feu flamme^^/azur couverts*6/blanc;elbaf taureau=/azur pied!6/azur flamme!/givre;ifrit taureau>/azur pied>/givre flamme*8/azur
-bellamy rose;1 pied>/blanc tourbillon!;2 poing! vis@;apogee loup= vis@ poing>/peche fissure#
-smoker blanc;1 cobra>>;2 nuage!! main!!;capitaine trident%/acier nuage#;chasseur poing>2 nuage=;g5 ronce@@ ronce^^
-crocodile sable;1 tourbillon@ crane!/os;2 griffe>> cactus^^/jade scorpion!/or;prison tourbillon# main^/os;halloween griffe>>2/or;pardon main=/or fissure##/terre crane^^/os;utopie crochet%/or crocodile=/or tourbillon! sablier^/sable
-sabo azur;1 griffe@@ fissure##/terre;2 dragon>>/feu griffe!!/braise;lucy griffe!/braise;mera poing>>/feu flamme^^/feu;poings dragon=/braise griffe!3/feu;coeur aigle=/feu phenix|/feu flamme!!/azur
-ace feu;1 poing>> flamme*10;2 soleil= flamme!!;feu flamme>>3;fils papillon||3/jaune explosion!!;soi croix>> croix!/braise;marineford flamme= phenix>;soleil soleil## flamme@@/braise
-law cyan;1 room@ room##;2 dague!/vert coeur!/vert;soi seringue>/acier;corsaire main!/jaune zig*6/jaune;wano epee>>/azur room=;coeur epee>/rubis coeur!/rubis room@
-marco azur;1 griffe>/or phenix!;2 phenix+ plumes*6;phenix phenix>;wano ailes= plumes+ flamme+/givre
-katakuri rubis;1 donut>> trident!/acier;2 donut= poing|4/noir;soi donut||2 trident||2/noir;serieux vis>/noir donut! oeil=;homme donut>>3/rose
-ivankov magenta;1 seringue+ levres+/rubis;2 coeur+ seringue@/menthe;newkama couronne+/or papillon+ coeur+/rose;reine oeil= levres>>/rubis explosion!;jardin papillon+2 rose##/rubis couronne=/or
-kuma blanc;1 patte>>3;2 ours=/rose patte## patte!!/rose;tyran patte>>7/rose explosion!;corsaire patte@ patte##/rose;enfer bulle@@/sang crane!/sang patte!/sang
-dragon vent;1 tourbillon>> plumes!!;2 nuage||/noir tourbillon^/vent;soi nuage=/noir zig||2/foudre dragonlong@@;apogee dragon=/jade dragonlong>>/jade tourbillon!
-mihawk jade;1 croix! plume@/noir;2 oeil=/or epee>> croix##/noir;soi epee%/noir;faucon aigle=/noir aigle>> cisaille!/noir;utopie epee|/noir croix=/vent croises!
-shanks pourpre;1 couronne=/or zig~8/noir fissure##;2 enso!/blanc epee>/blanc crane#/noir;jeune epee>/acier enso!;sauveur oeil=/rubis deferle##/eau rubans@@;soi griffe>> aigle!/or;chef oeil=/noir oeil!!/rubis;empereur aigle=/or epee>> zig*8/noir;elbaf aigle=/rubis enso!/rubis zig~6/noir epee|/or
-rayleigh argent;1 gant!/noir epee%;2 oeil+ enso##;second epee>>2;coating bulle~5/rose bulle!/rose epee!;soi lion=/or zig~7/noir fissure##/noir;duo croises= zig||2/noir enso!/or
-garp acier;1 boulet> loup!/blanc;2 poing=/nuit poing!/noir astre*10/jaune;soi boulet||4/noir;heros poing@@/nuit astre~10/jaune fissure##/nuit
-sengoku or;1 bouddha= main+;2 bouddha= main@@ soleil##;amiral bouclier+/blanc mouton+/blanc;bouddha bouddha= main| lotus#
-akainu lave;1 poing>> volcan!/noir;2 meteore||4 volcan=;amiral loup>> loup! crane#/noir;justice croc! poing>/noir volcan^;magma volcan!! goutte*9 meteore||2/braise
-barbe_blanche blanc;1 fissure>> bulle!;2 fissure@@ deferle=/eau rocher^^/terre;choc bulle=/givre fissure##2 bulle!!/blanc;avant faux>> lune!/jaune;soi fissure|| bulle|/givre fissure##/eau;grand faux%/jaune fissure! lune=/jaune;fin bulle@@/givre fissure!!/sang baleine=/eau
-big_mom magenta;1 fantome<4/blanc levres!/rubis;2 epee>>/or gateau=/peche fissure!/rose;godvalley levres= note~8/noir couronne##/or;soi soleil=/feu meteore||2/feu couronne!/or;olin nuage=/noir zig>>3/jaune fantome!!/rose
-roger or;1 couronne+/rubis drapeau=/noir;2 epee= croises!/rubis zig*8/noir;partenaire epee+ enso+/rubis;choc croises= bulle!!/givre zig~8/noir;capitaine soleil>>/feu epee>>/rubis;soi epee| fissure!/sang croises=/acier;reves couronne=/rubis zig||3/noir deferle##/eau
-kaido nuit;1 massue% zig*6/foudre;2 dragon=/azur dragon>>/feu;soi massue@/noir massue!/nuit zig~6;kanabo massue||4/noir rocher!!/terre;chef dragonlong>/feu massue!/feu oni=;dragon dragonlong@@/feu dragon=/braise flamme~10/feu
-loki indigo;1 cristal! runes#/givre;2 runes## zig~8/foudre marteau=;soi fleche||3/foudre runes= zig!!;apogee marteau|/givre cristal^/givre runes#;nidhogg dragonlong>>/venin dragon=/noir zig!!/venin
-usopp vert;1 balle> goutte!/blanc;2 loup^/jade loup!!;sogeking aigle=/jaune phenix>/feu cible!/or;heracles plante^ plante!/rubis;retour explosion!!/magenta astre*8/jaune tournesol||/or;elbaf crane>/feu champignon!/braise fleche>/vert
-chopper rose;1 medecin+;2 potion+/menthe feuille+/vert;heavy cerf= medecin+/menthe;arm seringue@/acier medecin+/blanc;horn cerf+/cuivre feuille+/menthe;bandages bonbon+/azur sakura+;retour plante=/vert potion+ feuille+2/vert;horn2 sakura= medecin+2/blanc sakura+
-robin lilas;1 bouquet! main@;2 bouquet= main|2;sunday bouquet^ noeud!/encre;soi main>>5 bouquet##;mains rose^^/magenta main^^;siecle pied| ailes= bouquet#;demonio oni=/encre ailes=/magenta main!6 croix!
-franky cyan;1 flamme>> poing>/acier;2 astre=/azur robot= astre>>/azur;soi canon= tourbillon>>/vent;retour robot=/azur gant!5/acier engrenage*8
-brook givre;1 katana!/blanc flocon#;2 clef+/lilas note||3/lilas;gentleman katana>/argent note*5/lilas enso!;retour crane=/os flocon!!/blanc katana>>;elbaf fantome=/menthe katana>/menthe note>3/menthe
-jinbe eau;1 main!/abysse goutte*7;2 requin= poing!/abysse deferle#;chevalier deferle||2 requin!! poisson*6/givre
-vivi azur;1 plumes>> aigle>/blanc;2 couronne+/or plumes+/blanc;princesse plumes>>3/or aigle=/or
-alvida rose;1 massue%/acier coeur!;2 massue@@/acier;lisse coeur> bulle@/peche coeur*7
-coby rose;1 pied>/azur;2 poing! astre*5/jaune;mousse plume>>/terre savon^^/blanc;recrue vitesse! pied>/rose;officier lune>>/azur;heros poing=/or poing>/or ancre!/azur astre*9
-helmeppo jaune;1 kukri!2/acier;2 kukri>/argent goutte*4/eau;sergent kukri>>2/acier croix!! ancre=/azur
-gaimon menthe;1 pistolet!/cuivre tonneau#/cuivre;2 cerf>/terre renard!!/peche;apogee arbre= sanglier||/terre tournesol!!/or
-django lilas;1 oeil! disque@;2 disque>>3/acier;apogee disque= oeil!!/magenta horloge##
-kuro ombre;1 griffe> chat!/or;2 griffe@@/argent chat#;plans chat=/noir griffe!!3/argent oeil~6/jaune
-zeff or;1 pied>/rubis couverts!/argent;2 gateau+/peche couverts+/argent;apogee poele=/acier gateau+/rubis chope+/or
-gin sang;1 boulet@@/acier;2 boulet!/acier crane!/noir;demon oni= boulet~6/acier crane#/noir
-pearl or;1 flamme||2/feu coquille!/blanc;2 coquille+/blanc bouclier+;apogee flamme@@/feu coquille=/blanc bulle~8/blanc
-krieg cuivre;1 lance!/acier explosion!/feu;2 crane!!/poison nuage!!/poison;apogee lance=/or lance!/feu champignon!/feu
-kuroobi abysse;1 poing! coquille#/eau;2 faux>>/givre poisson>>/eau;apogee poing=/noir poing>/eau poisson*7/givre
-hatchan peche;1 croises@@/acier tentacules^;2 tentacules^^/encre nuage!!/encre;six poulpe= katana~6/acier croises!!/acier
-arlong azur;1 requin> vis!;2 croc!;dents requin= croc!2/blanc vis@
-bellmere peche;1 balle>/cuivre tournesol*3/or;2 coeur+/rubis feuille+/vert;apogee balle>2/or arbre=/vert cible!/rubis
-genzo vert;1 helice+/peche bouclier+;2 epee%/acier helice!;apogee epee>>/argent helice=/rubis croix!!
-momoo blanc;1 taureau>/peche goutte*5/eau;2 deferle>>/eau taureau!/azur
-seigneur_cote abysse;1 croc! deferle^/eau;2 deferle>> cobra!/vert
-buggy rubis;1 dague||3/acier main!!;2 bombe! explosion!/magenta;clown roue> astre*6/jaune;prisonnier main>/blanc dague!3/acier;capitaine canon=/or bombe||2 astre!!/azur;corsaire canon= boulet>>4/cuivre explosion!!/jaune
-tashigi azur;1 katana%;2 katana>/argent goutte!/eau;apogee katana>>2/noir enso!/azur petales!!/blanc
-hina magenta;1 chaine> cage!/noir;2 cage!!/noir;apogee cage##/noir chaine@@/acier cage^^/noir
-mr1 acier;1 dague>2 zig!/jaune;2 vis@@ faux@@;prison croises> cisaille! dague~6
-mr2 magenta;1 pied>>3/peche cygne!/blanc;2 miroir+/blanc main+;apogee cygne=/blanc cygne>>2/blanc pied!4
-mr3 blanc;1 bougie+ porte+;2 bougie^^/peche gateau!;apogee bougie=/azur poing>/peche bougie!!
-mr5 feu;1 balle>/noir explosion!;2 bombe||2/noir champignon!!;apogee bombe=/noir champignon@@ explosion~6
-miss_valentine jaune;1 parapluie> plumes*4/blanc;2 poids| fissure#/terre;apogee parapluie=/rose poids|/acier explosion!/terre
-pell sable;1 aigle> griffe!;2 balle>>5/or aigle!/or;apogee aigle=/or bombe>/noir champignon!/feu
-koza sable;1 epee> tourbillon#;2 drapeau+/cuivre poing+;apogee drapeau=/sang epee>3/argent cheval>
-laboon indigo;1 baleine= note~6/azur;2 baleine! deferle#/eau
-calmar sang;1 goutte>>3/encre nuage!/encre;2 tentacules@ poulpe!
-chat_mer eau;1 griffe!/blanc poisson*3/argent;2 chat+/blanc deferle+
+marine_recrue acier;1 impact/or fumee_/poussiere;2 dome@/azur onde@/acier lueur+/azur;apogee tir5/eclair impact!_/or .fumee!/fumee rocs/poussiere onde@_/azur
+marine_sabreur azur;1 taille_/acier impact_/azur;2 lame/azur coupes!_/acier;apogee lame^/azur taille/blanc impact/azur
+pirate_recrue cuivre;1 impact_/cuivre choc_/poussiere;2 onde@_/poussiere taille/acier impact_/cuivre;apogee impact/or gouttes^/jus choc/or
+pirate_tireur or;1 tir/or impact_/or;2 tir|4/or impact!_/cuivre .fumee/poussiere;apogee tir3/eclair .impact^/or expl_/feu
+hache rouille;1 revers@/acier onde@/poussiere;2 taille/acier rocs/roche impact/cuivre;apogee revers@^/acier sillon/rouille fissure/poussiere rocs^/roche impact^/cuivre
+arbalete argent;1 tir/argent .impact_/acier sillon_/argent;2 tir/gaz fumee_/miasme gouttes/poison;apogee tir/rubis coupes_/rubis impact^/argent choc/rubis
+revolutionnaire roche;1 crete/roche rocs!_/poussiere;2 impact^/braise fissure^/poussiere rocs^/roche arcs/brun choc^/blanc;moine astre=_/or poing^/or impact^/or onde^/or rocs/pierre
+revo_tireur ombre;1 bolide3/tenebres plumes^/suie fumee!/suie;2 jet/suie plumes!/suie noir_/ombre;apogee plumes@^/suie bolide|5/tenebres noir^/ombre .plumes^/suie fumee!/suie
+luffy peche;1 poing5/peche impact!_/or choc_/blanc;2 poing2/blanc .impact^/or choc^/blanc rocs/poussiere;ballon choc@^/peche onde@/blanc poing/blanc impact!_/or;gear2 fumee@/fumee poing7/rose impact!/blanc choc^/rose coupes!_/blanc;gear3 poing^/peche .impact^/or onde^/poussiere fissure^/poussiere rocs^/roche choc^/blanc;retour poing/feu bolide/feu expl^/feu braises/feu;dieux poing|6^/brun impact!/rubis fissure^/poussiere rocs!/roche arcs^/brun;gear4 fumee@/nuage poing^/brun nova^/pourpre arcs^/roi choc^/blanc fissure/poussiere;dressrosa poing2^/brun grav^/rubis nova^/rubis rocs^/roche onde^/poussiere fissure^/poussiere;python poing2/brun eclairs_/rubis impact/rubis choc/brun;compagnons bolide/brun impact^/or onde/poussiere rocs/poussiere;promesse rubans@/rubis poing^/brun arcs/roi nova/magenta choc^/rose;onigashima astre=/feu poing^/feu expl^/feu arcs^/roi braises^/feu;eveil fumee@^/nuage arcs@/mauve nova@^/mauve onde@^/blanc rocs!/roche;tambour foudre!/eclair foudre2^/foudre arcs@^/eclair nova/blanc onde^/eclair;empereur grav^/mauve poing|^/brun nova^/blanc arcs^/mauve fissure^/poussiere rocs^/roche onde^/nuage;elbaf poing|7/blanc impact!/aube nova^/aube rubans@^/blanc choc^/aube
+zoro jade;1 tornade@/jade coupes!_/blanc;2 lame3^/jade sillon/jade coupes!_/menthe rocs/poussiere;loups revers@/jade coupes!/acier onde@/jade;lion taille^/blanc .sillon_/jade impact_/jade;ashura aura@^/violetfeu noir/ombre taille3^/lilas coupes^/mauve arcs/mauve;disciple lame2/jade taille^/jade .rocs_/poussiere;retour aura@/violetfeu taille3^/rubis impact^/violetfeu coupes/pourpre sillon/violetfeu;onigashima tornade@^/tenebres coupes!/roi arcs@/emeraude feu!_/violetfeu rocs/poussiere;sommet lame^/jade sillon^/emeraude taille3^/jade coupes^/blanc arcs^/emeraude impact^/jade;elbaf taille^/blanc .coupes!/azurin .feu^/azurin feu!/azurin sillon/phenix
+nami or;1 fumee|/orage foudre!/eclair arcs/foudre;2 fumee+/nuage lueur+/ciel rubans@/ciel;tempo tornade/ciel jet/vent gouttes/eau;retour fumee|^/orage foudre!/foudre foudre^/eclair tornade/vent arcs^/eclair;elbaf fumee|/orage bolide^/electro eclairs^/eclair foudre!/eclair vague/eau arcs^/electro
+prince soleil;1 taille3/or impact^/blanc choc_/or;2 taille/feu feu/feu impact/or braises/feu;retour revers/feu expl/soleil impact2/feu braises/soleil;vinsmoke tornade@/feu feu^/braise expl^/feu sillon/feu braises^/feu;porteur poing|6/feu expl!_/feu impact^/soleil feu!/feu choc^/or;elbaf aura@/ifrit poing3/ifrit expl^/ifrit nova^/azurin braises^/ifrit choc^/ciel;ifrit revers@^/ifrit bolide|^/ifrit .expl^/ifrit fissure/lave arcs^/bleui onde^/ifrit
+bellamy cuivre;1 choc@_/peche poing/peche impact/cuivre;2 choc@/peche poing^/cuivre impact/or fissure_/poussiere;apogee rubans@/cuivre poing4/cuivre impact^/or fissure/poussiere rocs^/roche
+smoker fumee;1 jet/fumee fumee!/fumee;2 fumee^/nuage dome/fumee fumee!/fumee;capitaine taille/acier impact/ciel fumee_/fumee;chasseur jet/nuage bolide^/fumee impact^/blanc choc/blanc fumee^/nuage;g5 jet/fumee tornade/nuage fumee!_/fumee choc_/blanc
+crocodile sable;1 tornade^/sable onde/sable;2 crete^/sable sillon/sable .fumee!/sable;prison noir^/sable onde/sable fumee_/poussiere;halloween crete/sable lame4/sable;pardon fissure@^/sable onde@^/sable crete/sable nova@_/sable fumee!/poussiere;utopie grav/sable tornade/sable expl^/sable onde^/sable rocs^/poussiere
+law cyan;1 dome@/cyan choc_/cyan choc@_/cyan;2 dome/cyan taille/vert arcs/vertfoudre nova_/vert;soi dome@/cyan laser_/cyan impact/azur;corsaire arcs^/eclair foudre_/eclair nova_/jaune;wano dome^/cyan laser/foudre eclairs^/electro onde^/cyan nova/foudre;coeur dome^/cyan tir^/blanc laser^/azur nova^/azur fissure/azur onde/cyan
+mihawk jade;1 taille2/jade impact_/jade brise_/vert;2 lame^/jade sillon^/jade coupes!_/blanc rocs/poussiere choc^/jade;soi revers^/vert taille/blanc impact/jade;faucon taille^/emeraude lame^/emeraude sillon^/vert fissure/vert rocs^/roche;utopie lame2^/vert taille^/brun brise/vert arcs^/emeraude choc^/jade
+kuma ciel;1 choc2/ciel poing3/ciel .impact!_/blanc brise/ciel;2 astre@^/ciel nova@^/blanc choc@^/ciel onde@^/blanc rocs!/poussiere;tyran poing7/ciel nova!_/ciel choc^/blanc rocs/poussiere;corsaire choc@/ciel choc/ciel bulles_/ciel;enfer bulles^/rubis astre^/rubis nova^/pourpre arcs/roi onde/rubis
+garp acier;1 bolide/brun impact/or rocs/poussiere;2 poing^/nuit nova^/nuit fissure^/indigo onde^/lilas arcs^/mauve rocs^/pierre;soi bolide|7/brun impact!/or fumee!/poussiere rocs^/pierre onde/or;heros grav^/nuit taille^/nuit brise^/lilas nova^/indigo fissure^/nuit arcs^/mauve
+sengoku or;1 dome@^/or lueur+/or aura@/or;2 astre@/or nova@^/or onde@^/or rocs!/roche choc^/or;amiral onde@^/or lueur+/aube choc@/or;bouddha grav^/or poing|^/or nova^/or fissure^/or rocs^/pierre choc^/aube
+akainu lave;1 jet/lave bolide/lave fumee/suie;2 fumee|/suie bolide|7/lave expl!/feu fissure^/lave onde/feu;amiral crete^/lave bolide^/lave expl^/lave braises^/feu fissure/lave;justice poing/lave jet^/lave nova^/lave rocs^/obsidienne;magma vague^/lave feu!/lave bolide|5/lave fissure^/lave fumee^/suie
+sabo feu;1 fissure@/poussiere rocs!/roche onde@/ciel;2 jet^/feu crete/feu expl/feu;lucy coupes/ciel impact/ciel arcs_/brun;mera bolide^/feu jet^/feu expl^/soleil braises^/feu;poings poing3/feu expl^/feu feu/feu choc^/soleil;coeur astre@/feu tornade^/feu feu!/feu onde^/feu expl^/braise
+ace feu;1 bolide^/feu jet/feu braises/feu;2 astre=^/soleil bolide|^/soleil nova^/soleil expl^/feu feu!/feu onde^/feu;feu vague/feu feu!_/feu;fils braises^/vertfeu .expl!_/vertfeu lueur/vert;soi feu^/feu jet^/braise crete^/feu expl/feu;marineford bolide3/soleil impact^/feu expl/feu sillon/feu braises^/soleil;soleil tornade@^/feu feu@^/feu onde@^/feu expl!/feu braises@^/feu
+marco phenix;1 taille/phenix impact/phenix braises_/phenix;2 feu@/phenix lueur+^/phenix braises@/phenix plumes@/azur;phenix bolide^/phenix plumes^/azur impact^/phenix expl/phenix onde/phenix;wano feu+/phenix lueur+^/azur plumes+/ciel onde@/phenix
+barbe_blanche blanc;1 brise^/blanc choc/blanc rocs/pierre;2 fissure@^/blanc brise@^/ciel rocs!/roche onde@^/poussiere choc@^/blanc;choc brise@^/blanc brise!_/ciel nova@/blanc onde@^/blanc vague/eau;avant revers/acier lame^/blanc sillon/blanc;soi brise^/blanc impact^/blanc fissure^/ciel rocs^/roche choc^/ciel;grand poing^/brun brise^/blanc impact^/or arcs/brun fissure/poussiere;fin brise@2^/blanc fissure@^/ciel astre@/blanc expl!/poussiere onde@^/ciel rocs^/roche
+dragon vent;1 tornade/vent lame2/vent;2 fumee|^/orage foudre!/foudre tornade/orage;soi tornade^/orage foudre!/vertfoudre jet/vent gouttes^/eau onde/vent;apogee jet^/vertfeu tornade/vent feu!_/vertfeu choc^/vent braises/vertfeu
+ivankov magenta;1 gouttes@/rose lueur+/magenta arcs+_/rosefoudre;2 gouttes+/menthe lueur+/vert rubans+/magenta;newkama petales@/rose lueur+^/rose bulles+/magenta;reine choc^/magenta jet^/magenta impact^/rose onde/magenta;jardin petales+^/magenta lueur+^/aube rubans@/rose
+katakuri lait;1 jet_/lait bolide/braise expl/feu;2 poing4/lait impact^/brun arcs/roi rocs/lait onde/pourpre;soi bolide|7/lait impact!/rose fumee!_/lait arcs^/roi;serieux tir^/lait laser/rubis coupes^/rose impact^/brun nova/pourpre;homme poing3/lait choc/lait impact!_/rose rocs_/lait
+big_mom rose;1 aura!/rose bulles/lilas noir_/tenebres;2 lame^/magenta sillon^/rose nova^/rose rocs/roche choc^/magenta;godvalley onde@^/magenta choc@2^/rose arcs@/mauve;soi jet|/feu feu!/feu feu^/soleil expl^/soleil onde/feu;olin bolide^/eclair eclairs^/eclair foudre^/eclair nova/jaune arcs^/eclair
+shanks rubis;1 arcs@^/roi onde@^/rubis choc@/roi rocs!_/roche;2 lame^/roi taille^/rubis arcs^/roi nova^/pourpre choc^/rubis;jeune taille/acier impact_/ciel onde_/azur;sauveur onde@^/pourpre grav_/rubis choc@^/blanc;soi lame/rubis sillon/pourpre coupes!_/blanc;chef noir@^/neant onde@^/neant choc@^/ombre arcs!_/roi;empereur lame^/roi arcs@^/roi sillon^/rubis coupes!/rubis brise/rubis;elbaf revers^/rubis taille^/roi arcs^/roi nova^/rubis fissure/rubis rocs/roche
+rayleigh argent;1 taille/brun impact_/argent arcs_/brun;2 choc@/ciel onde@/argent lueur+/ciel bulles@_/ciel;second lame/or sillon_/argent coupes!_/or taille_/or;coating coupes/rubis petales/rubis impact/pourpre;soi arcs@^/dore onde@^/argent choc@/or dome@/argent;duo taille2^/or lame^/dore coupes!/argent arcs^/dore choc^/or
+roger or;1 onde@/or lueur+/or aura@/rubis;2 taille^/roi arcs^/roi nova^/rubis choc^/or fissure/rubis;partenaire dome@/or lueur+^/rubis arcs@_/dore;choc revers@^/roi onde@^/rubis coupes!/rubis arcs@^/roi nova@/rubis;capitaine lame^/feu jet^/braise sillon^/feu arcs^/roi feu!/braise;soi taille^/or lame^/or fissure^/or arcs^/dore rocs^/roche;reves noir/neant arcs!/roi grav^/rubis onde^/rubis choc^/roi
+kaido orageux;1 taille/orageux eclairs/orageux impact/mauve;2 jet^/feu expl^/soleil feu!/feu onde/feu;soi bolide|^/mauve nova^/orageux arcs^/mauve fissure^/orageux rocs^/roche;kanabo poing|7/mauve impact!/orageux arcs^/mauve rocs!/roche onde^/lilas;chef bolide^/violetfeu jet^/feu nova^/violetfeu arcs^/mauve expl^/feu;dragon tornade@^/feu astre@^/feu feu!/violetfeu onde@^/feu expl!/feu
+loki foudre;1 glace/givre foudre/electro cristaux/givre;2 foudre@^/foudre foudre!/foudre arcs@^/electro onde@^/foudre nova@/electro;soi bolide|6/foudre foudre!/electro nova^/foudre arcs^/foudre;apogee taille^/electro foudre^/foudre glace/givre fissure^/electro arcs^/electro;nidhogg jet^/tenebres eclairs^/foudre foudre!/foudre noir/ombre arcs^/electro
+usopp ronce;1 tir/colle gouttes/colle fumee_/colle rubans_/colle;2 crete/ronce impact^/ciel feuilles^/vert choc/vent;sogeking bolide/feu expl_/feu braises/soleil;heracles glace/ronce feuilles/vert fumee_/gaz;retour bolide|5/vert nova!/magenta petales^/rose braises^/rubis;elbaf bolide/ronce expl^/feu nova/soleil fumee^/suie onde^/feu feuilles/vert
+chopper rose;1 lueur/rose gouttes_/menthe;2 lueur+/vert fumee+_/neige feuilles@/menthe;heavy dome/peche lueur/or;arm lueur/menthe rubans/blanc;horn feuilles/vert lueur/aube rubans_/vert;bandages aura/magenta arcs_/rosefoudre lueur/magenta;retour feuilles+/vert lueur+^/menthe fumee@_/nuage;horn2 fumee+/neige lueur+^/ciel bulles+/menthe
+robin lilas;1 petales/rose coupes_/lilas impact_/rose choc_/rose;2 poing|2/lilas petales^/rose onde/poussiere;sunday petales/lilas rubans/rose impact/lilas;soi vague/lilas petales!/rose;mains petales!/magenta lueur/rose onde/rose;siecle grav^/lilas impact^/rose fissure^/poussiere rocs^/roche petales^/rose;demonio noir/tenebres rubans^/neant petales^/pourpre impact^/mauve arcs/mauve
+franky cyan;1 jet/feu feu_/feu expl_/feu;2 astre@_/cyan laser^/cyan expl^/soleil onde/cyan;soi jet^/vent choc2^/ciel fumee^/nuage rocs/poussiere;retour poing5/cyan impact^/or choc/cyan arcs/eclair
+brook givre;1 crete_/givre taille/givre cristaux/givre;2 rubans/lilas onde@/lilas bulles!_/lilas;gentleman taille/blanc .coupes_/ciel;retour taille^/givre glace!/givre cristaux^/neige fumee/neige coupes!/ciel;elbaf lame^/givre sillon/givre plumes/ciel taille^/blanc impact^/givre
+jinbe eau;1 choc_/eau gouttes/eau impact_/azur brise_/eau;2 bolide^/eau impact^/azur nova/eau gouttes^/eau onde^/eau;chevalier vague^/eau tornade^/eau gouttes^/eau onde^/abysse impact/ciel
+vivi azur;1 lame2/ciel coupes!_/azur rubans@_/ciel;2 lueur+/azur petales@/ciel onde@/ciel;princesse lame4/ciel rubans!/azur coupes^/blanc impact/azur
+alvida cuivre;1 impact/cuivre rocs_/poussiere;2 revers@/cuivre onde@/poussiere impact!_/or;lisse crete/sirop bulles^/rose impact^/rose choc/rose
+coby rose;1 poing/rose impact_/ciel;2 poing^/rose nova/rose choc/blanc;mousse bolide/poussiere choc/blanc fumee/poussiere;recrue choc@_/blanc impact/ciel fumee@_/poussiere;officier lame/rose sillon_/ciel;heros astre@_/or poing^/or nova^/rose arcs^/mauve onde^/or rocs/roche
+helmeppo vert;1 taille2_/acier impact_/vert choc@_/vert;2 fumee@_/poussiere choc_/blanc;sergent lame2/vert taille2/acier coupes!/vert choc/acier
+gaimon vert;1 tir/cuivre impact_/vert feuilles_/vert;2 crete/poussiere feuilles/vert impact!_/cuivre;apogee crete^/poussiere feuilles^/vert onde^/poussiere rocs!/roche impact^/cuivre
+django lilas;1 rubans/lilas onde_/magenta;2 lame3/argent choc_/magenta;apogee onde@^/lilas rubans@^/magenta noir_/tenebres choc@/lilas
+kuro ombre;1 coupes/acier choc@_/ombre;2 coupes^/argent coupes!_/rubis sillon_/argent;plans noir/ombre coupes2^/rubis coupes!/acier lame4/argent impact/rubis
+zeff or;1 taille/cuivre impact/or gouttes_/jus;2 lueur/or fumee_/fumee;apogee feu@/feu lueur+/or fumee+_/fumee
+gin rubis;1 revers@/fer choc@_/rubis impact!_/rubis;2 bolide/fer impact/rubis;demon aura@/feunoir revers@2^/fer impact!/rubis onde@^/pourpre rocs/poussiere
+pearl feu;1 bolide|3/feu feu!_/feu;2 dome@/argent choc@/blanc;apogee feu@^/feu bolide|6/feu expl!/feu onde@^/feu braises^/feu
+krieg or;1 bolide/suie expl/feu;2 bolide_/gaz fumee^/gaz fumee!/gaz;apogee taille/acier expl^/feu nova/soleil fumee^/suie rocs^/fer
+kuroobi eau;1 choc_/eau impact/ciel revers_/eau;2 lame/abysse gouttes!_/eau;apogee poing/eau choc^/eau impact^/abysse gouttes^/eau onde^/eau
+hatchan corail;1 revers@2/acier coupes!_/azur;2 jet/encre fumee!/encre gouttes/encre;six revers@3/azur tornade@/eau coupes!/acier impact^/azur
+arlong eau;1 bolide^/eau sillon/abysse impact^/azur gouttes^/eau;2 coupes_/os gouttes_/sang impact_/azur;dents coupes^/os impact^/azur gouttes^/abysse choc^/eau
+bellmere jus;1 tir/or impact_/jus fumee@_/fumee;2 onde@/jus lueur+/peche feuilles@/jus;apogee tir^/eclair impact^/or expl/jus choc/or
+genzo azur;1 dome@/azur lueur+/acier;2 taille/azur impact_/blanc feuilles_/vert;apogee lame^/azur taille/or coupes!/acier feuilles/vert
+momoo eau;1 vague_/eau impact/ciel;2 vague^/eau gouttes!_/eau
+seigneur_cote abysse;1 noir_/abime impact/abysse;2 vague^/abysse tornade_/eau
+buggy rubis;1 choc@/magenta poing4_/rubis coupes!_/rubis;2 bolide_/rubis expl/feu choc_/rubis;clown tornade@_/magenta impact/rubis;prisonnier poing_/rubis taille/acier;capitaine bolide^/rubis expl^/feu onde^/feu fumee^/suie nova/magenta;corsaire bolide5/rubis expl!/feu rocs/poussiere braises^/magenta
+tashigi ciel;1 taille/ciel impact_/ciel coupes_/ciel;2 taille2/azur sillon_/ciel;apogee lame^/bleui taille^/ciel arcs/bleui coupes!/azur
+hina fer;1 cage_/brun impact_/fer;2 cage/brun glace_/fer;apogee cage^/brun glace!/fer onde@/magenta impact^/fer
+mr1 fer;1 taille/fer impact_/argent cristaux_/fer;2 tornade@_/fer coupes!/argent braises!_/cuivre;prison taille2^/argent sillon^/fer coupes^/fer braises^/cuivre impact^/argent
+mr2 rose;1 poing3/ciel plumes/rose impact!_/or;2 rubans@/rose lueur+_/magenta;apogee poing7/rose plumes^/blanc impact!/or choc^/magenta
+mr3 papier;1 glace@/papier dome@/papier;2 glace^/papier braises/soleil;apogee poing^/papier glace^/papier impact^/or rocs^/papier onde/papier
+mr5 feu;1 bolide_/suie expl/feu nova_/soleil;2 jet_/fumee expl!_/feu;apogee nova@^/soleil expl@^/feu expl!/feu onde@^/feu fumee@^/suie
+miss_valentine jaune;1 plumes_/jaune choc_/or;2 grav/jaune impact/or rocs_/poussiere;apogee grav^/or impact^/jaune fissure^/poussiere rocs^/roche onde^/jaune
+pell cuivre;1 plumes/cuivre taille2/os;2 tir4/or plumes!_/cuivre impact!_/or;apogee bolide^/soleil expl^/feu plumes^/or nova^/soleil onde^/feu
+koza sable;1 taille/sable fumee_/sable;2 onde@/sable lueur+/or;apogee crete/sable taille^/or impact^/sable fumee!/sable coupes/acier
+laboon eau;1 onde@^/azur choc@^/eau vague/eau;2 impact^/ciel gouttes/eau onde/poussiere
+calmar corail;1 jet/encre gouttes!_/encre;2 rubans/peche impact_/abysse
+chat_mer eau;1 coupes_/eau gouttes/eau;2 onde@/eau lueur+/ciel bulles@/ciel
+wapol fer;1 coupes_/fer impact/cuivre;2 bolide/fer expl/feu fumee_/suie;apogee bolide5/fer expl!/feu onde^/poussiere fumee^/suie rocs/fer
+kureha ciel;1 lueur/ciel coupes_/blanc;2 onde/magenta lueur/magenta;apogee lueur^/ciel gouttes/rose choc_/blanc rubans/ciel
+hiriluk rose;1 fumee_/coton lueur/vert bulles_/rose;2 expl!_/rosefeu petales^/rose fumee/coton;apogee fumee|/neige petales+^/rose lueur+/rose
+eneru eclair;1 eclairs/eclair foudre!_/eclair;2 fumee|^/orage astre^/electro foudre!/foudre nova^/foudre arcs^/electro onde^/electro;foudre bolide^/eclair eclairs^/eclair nova^/eclair arcs!/eclair sillon/eclair;kami astre=^/foudre foudre2^/ciel foudre!/eclair arcs^/foudre onde^/ciel nova^/ciel
+wyper azurin;1 jet/azurin expl_/azurin;2 choc/blanc nova_/ciel arcs_/foudre;apogee jet^/azurin expl^/azurin feu!/azurin onde^/ciel braises/azurin
+calgara cuivre;1 revers@/cuivre onde@/rubis feuilles@_/vert;2 taille/feu feu_/feu;apogee lame^/cuivre sillon/or impact^/rubis coupes/feu feu_/feu
+nola venin;1 noir_/fiel gouttes/venin;2 tornade@_/venin onde@/poussiere
+foxy rose;1 laser/rose onde_/rose;2 poing4/peche impact/or onde_/rose;apogee laser^/magenta taille^/rose onde^/rose impact/magenta
+iceburg azur;1 dome@/cuivre lueur+/azur rocs@_/bois;2 tir/azur impact_/cuivre rocs_/bois;apogee poing|/bois impact^/or fissure/poussiere rocs^/bois braises/cuivre
+paulie cuivre;1 rubans_/papier poing_/cuivre;2 lame2/acier rubans!_/papier;contremaitre fils/cuivre rubans^/papier poing2/peche impact^/cuivre choc/poussiere
+lulu azur;1 tir2/or fumee_/fumee;2 impact/azur rocs_/bois fumee_/fumee;apogee tir6/or impact!/azur fumee!_/fumee rocs/bois
+lucci ciel;1 lame^/ciel plumes/blanc sillon/ciel choc/blanc;2 choc2^/blanc nova/azur onde^/ciel brise/ciel arcs/brun;cp9 tir5/ciel impact!_/rubis;justice tir/ciel bolide_/ciel impact/ciel;leopard choc3^/ciel nova^/blanc brise^/ciel rocs/roche arcs/bleui;eveil aura@/azurin tir|7/mauve coupes!/azurin impact^/mauve arcs^/mauve
+kaku or;1 impact/cuivre choc_/poussiere fissure_/poussiere;2 lame^/or revers@^/ciel sillon/or coupes!_/ciel;cp9 revers@/ciel coupes!/ciel brise!_/ciel;girafe poing^/or impact^/cuivre rocs^/roche choc/or fissure/poussiere;eveil tornade@/or poing|4/or revers@^/cuivre coupes!/or impact^/or
+kalifa rose;1 bulles^/rose fumee/coton;2 jet_/coton bulles/or lueur/jaune;apogee fumee^/coton bulles!/rose onde@^/rose rubans@/jaune
+blueno vert;1 dome@_/vert brise_/vert;2 impact/acier choc@_/vert;apogee impact^/brun choc^/acier arcs/brun fissure/poussiere
+spandam aube;1 taille/aube sillon_/acier choc_/aube;2 onde@/rubis lueur+/or arcs@_/rubis;apogee poing^/papier impact^/aube crete/poussiere rocs/poussiere
+moria tenebres;1 noir_/tenebres noir@_/tenebres;2 noir/tenebres poing|/ombre impact/lilas;ombre plumes^/encre bolide4/tenebres coupes!_/ombre;florian glace!/obsidienne crete^/tenebres noir/ombre impact^/mauve
+perona coton;1 bolide3/spectre bulles/coton;2 bolide2/spectre nova/rose fumee/coton;fantome bolide6/spectre nova!/magenta expl^/rosefeu onde/rose
+hogback miasme;1 rubans/gaz lueur/vert fumee_/miasme;2 fumee_/miasme impact/lilas crete_/pierre;apogee foudre_/vertfoudre lueur/menthe rubans/miasme
+absalom cuivre;1 bolide_/feu expl_/braise sillon_/feu;2 coupes/os gouttes_/sang choc_/cuivre;cimetiere bolide^/feu expl^/feu fumee^/fumee onde/feu
+ryuma lilas;1 sillon_/acier taille/lilas brise_/lilas;2 lame/blanc coupes^/lilas sillon/acier .impact/blanc;general laser/azurin lame^/lilas coupes!_/azurin impact^/azurin
+oars rouille;1 poing2^/cuivre impact^/or onde^/poussiere rocs^/roche;2 grav^/poussiere onde@^/poussiere fissure@^/poussiere rocs!/roche impact^/cuivre;demon poing^/rouille tornade_/poussiere impact^/braise fissure/poussiere rocs/pierre
+kid rougefoudre;1 poing/metal impact/rubis arcs_/rougefoudre;2 tir7/acier poing2/metal impact!/rubis arcs/rougefoudre;capitaine bolide4/fer arcs/rougefoudre;dragon poing2^/metal crete/fer impact^/rubis arcs^/rougefoudre choc^/rubis;aimant tornade^/metal bolide|5/fer arcs^/rosefoudre impact^/rubis;demon onde@^/rosefoudre arcs!/rosefoudre choc@/magenta;damned astre@/rougefoudre laser^/rubis eclairs^/rosefoudre nova^/rubis onde/magenta
+killer ciel;1 taille2/ciel choc_/azur;2 tornade@/ciel coupes!/argent onde@_/argent;apogee tornade@/azur lame4/ciel coupes^/azur choc^/ciel onde@/argent
+hawkins or;1 coupes/or fumee/miasme;2 crete/papier noir_/fiel;magicien fumee@/miasme lueur+/or aura@_/or;headliner foudre^/orageux expl!/braise taille^/or fissure/poussiere noir/tenebres
+apoo eclair;1 choc_/eclair expl/soleil;2 onde@^/jaune choc!_/magenta arcs/eclair;mer onde^/magenta coupes!/eclair expl^/soleil choc^/cyan arcs^/rosefoudre
+drake vert;1 revers/acier impact_/vert;2 coupes/os impact/vert rocs_/poussiere;rouge lame2^/vert taille2^/acier sillon/vert impact^/jade
+bonney rose;1 poing/rose rubans/magenta impact/rose;2 rubans_/lilas fumee_/poussiere;apogee fumee@/nuage poing^/blanc nova^/aube arcs/mauve rubans^/rose choc^/blanc
+bege suie;1 bolide3/suie expl!_/feu;2 dome@/papier glace@_/pierre rocs@_/pierre;gang tir7/or expl!/feu fumee!/suie rocs/pierre
+bepo foudre;1 impact/ciel choc_/ciel plumes_/neige;2 arcs/foudre impact_/ciel;apogee aura@/ciel foudre/foudre bolide^/foudre arcs^/foudre impact^/blanc
+magellan poison;1 jet^/poison gouttes!_/poison fumee/miasme;2 onde@^/poison fumee@^/miasme gouttes@^/poison fumee!/miasme;apogee crete^/sang noir^/neant nova/rubis gouttes^/sang fumee!/rouille
+hannyabal feu;1 tornade_/feu revers/feu jet/feu;2 onde@_/rubis lueur+/magenta feu@_/braise;apogee lame^/braise taille/fer revers^/feu feu/feu
+domino jaune;1 tir/ciel impact_/jaune nova_/jaune;2 choc@/jaune lueur+_/ciel;apogee cage^/fer tir5/jaune arcs!_/eclair choc@/acier
+sadie magenta;1 sillon/rose rubans_/magenta coupes!_/rose;2 crete_/poussiere impact/cuivre;apogee eclairs/rosefoudre coupes!/magenta onde/magenta impact^/rubis
+inazuma corail;1 lame2_/papier sillon/papier rocs_/papier;2 taille2/rubis impact_/papier rubans_/papier;apogee taille2^/acier fissure^/papier sillon^/papier rocs^/papier
 `;
 if (typeof module !== 'undefined') module.exports = SIGNATURES_ALLIES;

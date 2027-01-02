@@ -1,5 +1,5 @@
 // Affichage du combat sur le canvas : grille, personnages, effets, textes flottants.
-var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES) {
+var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, VFX, ATELIER) {
   'use strict';
 
   const L = DECORS.L, H = DECORS.H, HAUTEUR_MIN = 132, HAUTEUR_MAX = 196, ECHELLE = 0.78, HABITANT = 1.5; // HABITANT : les gens et les betes des lieux gardent entre eux leurs vraies proportions, comme en HD
@@ -245,31 +245,32 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   }
 
   // --- effets ----------------------------------------------------------------
-  const EFFETS = {
-    ...FORMES2D,
-    arc(c, f, p) { c.strokeStyle = f.couleur; c.lineCap = 'round'; c.globalAlpha = 1 - p; [16, 7].forEach((l, i) => { c.lineWidth = l * (1 - p * 0.6); c.strokeStyle = i ? '#fff' : f.couleur; c.beginPath(); c.arc(f.x, f.y, 62 * f.z, -1.5 * f.sens + (f.sens < 0 ? Math.PI : 0), (-1.5 + 3 * Math.min(1, p * 2.4)) * f.sens + (f.sens < 0 ? Math.PI : 0), f.sens < 0); c.stroke(); }); },
-    onde(c, f, p) { c.globalAlpha = 1 - p; c.strokeStyle = f.couleur; c.lineWidth = 12 * (1 - p) + 2; c.beginPath(); c.ellipse(f.x, f.y, f.r * (0.2 + p), f.r * 0.45 * (0.2 + p), 0, 0, 7); c.stroke(); },
-    boule(c, f, p) { const g = c.createRadialGradient(f.x, f.y, 2, f.x, f.y, f.r * (0.4 + p * 0.7)); g.addColorStop(0, '#fff'); g.addColorStop(0.35, f.couleur); g.addColorStop(1, f.couleur + '00'); c.globalAlpha = 1 - p; c.fillStyle = g; c.fillRect(f.x - f.r * 1.2, f.y - f.r * 1.2, f.r * 2.4, f.r * 2.4); },
-    trait(c, f, p) { const q = Math.min(1, p * 1.8); c.globalAlpha = 1 - p; c.lineCap = 'round'; [[22, f.couleur], [8, '#fff']].forEach(([l, k]) => { c.lineWidth = l * (1 - p * 0.7); c.strokeStyle = k; c.beginPath(); c.moveTo(f.x, f.y); c.lineTo(f.x + (f.x2 - f.x) * q, f.y + (f.y2 - f.y) * q); c.stroke(); }); },
-    projectile(c, f, p) { const x = f.x + (f.x2 - f.x) * p, y = f.y + (f.y2 - f.y) * p; c.fillStyle = f.couleur; c.beginPath(); c.arc(x, y, 8, 0, 7); c.fill(); c.strokeStyle = f.couleur + '88'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x - (f.x2 - f.x) * 0.14, y - (f.y2 - f.y) * 0.14); c.stroke(); },
-    eclair(c, f, p) { c.globalAlpha = p < 0.75 ? 1 : (1 - p) * 4; [[11, f.couleur], [4, '#fff']].forEach(([l, k]) => { c.lineWidth = l; c.strokeStyle = k; c.beginPath(); c.moveTo(f.x + 34, -10); for (let i = 1; i < 7; i++) c.lineTo(f.x + Math.sin(i * 7.3 + f.graine) * 30 * (1 - i / 7), f.y * i / 7); c.lineTo(f.x, f.y); c.stroke(); }); },
-  };
+  /** Sans carte graphique, une lueur qui s'ouvre et s'efface tient lieu de matiere. */
+  function lueur(c, f, p) {
+    const q = VFX.cadrer(f), r = Math.max(8, f.r * (0.4 + p * 0.7)), y = VFX.auSol(f.fx) ? q.sol : q.y, g = c.createRadialGradient(0, 0, 1, 0, 0, r); g.addColorStop(0, f.couleur2); g.addColorStop(0.35, f.couleur); g.addColorStop(1, `${f.couleur}00`);
+    c.globalAlpha = (1 - p) * (f.derriere ? 0.5 : 0.85); c.translate(q.x, y); if (VFX.auSol(f.fx)) c.scale(1, ECRASE); c.fillStyle = g; c.fillRect(-r, -r, r * 2, r * 2);
+  }
 
   /** Une image de la planche du lanceur, centree en x, y et tournee de `angle`. */
   function tamponner(c, f, p, x, y, angle) {
     const { pose: [px, py, l, h], echelle, alpha } = ECLATS.image(PLANCHES[f.image].anims[f.serie], p, f.r), sens = f.x2 < f.x ? -1 : f.x2 > f.x ? 1 : f.sens;
     c.globalAlpha = alpha * (f.pale ? 0.45 : 1); c.translate(x, y); c.rotate(angle * sens); c.scale(echelle * sens, echelle); c.drawImage(image(f.image), px, py, l, h, -l / 2, -h / 2, l, h);
   }
-  Object.assign(EFFETS, {
+  const ECRASE = 0.42; // de combien un cercle au sol s'aplatit, vu d'ici
+  const EFFETS = {
+    vfx: (c, f, p) => { if (!ATELIER.poser(c, f, ECRASE)) lueur(c, f, p); },
     eclat: (c, f, p) => tamponner(c, f, p, f.x, f.y, f.angle || 0),
     jet: (c, f, p) => tamponner(c, f, p * 0.6, f.x + (f.x2 - f.x) * p, f.y + (f.y2 - f.y) * p, Math.atan2(f.y2 - f.y, Math.abs(f.x2 - f.x))),
-  });
+  };
 
-  const auSol = (f) => f.type === 'trace' || f.mouv === 'marque', derriere = (f) => f.mouv === 'dresse'; // derriere : ce qui se dresse dans le dos du lanceur
+  const auSol = (f) => Boolean(f.fx) && VFX.auSol(f.fx), derriere = (f) => Boolean(f.derriere); // derriere : ce qui flambe dans le dos du lanceur
   const sousLesPersos = (f) => auSol(f) || derriere(f);
+  /** A appeler une fois par image, avant de dessiner ces effets-la : leurs matieres se calculent toutes ensemble. */
+  const preparerEffets = (liste) => ATELIER.preparer(liste);
   const jouerEffets = (c, liste) => liste.filter((f) => f.p >= 0).forEach((f) => { c.save(); EFFETS[f.type](c, f, f.p); c.restore(); });
   /** Ce qui passe sous les personnages : les marques laissees au sol, puis l'ombre qui tombe sur la scene pendant une grosse attaque. */
   function dessinerDessous(c, S) {
+    preparerEffets(S.effets);
     jouerEffets(c, S.effets.filter(auSol)); if (S.voile.force >= 0.01) { c.fillStyle = `rgba(8,9,26,${0.56 * S.voile.force})`; c.fillRect(-20, -20, L + 40, H + 40); }
     jouerEffets(c, S.effets.filter(derriere));
   }
@@ -342,7 +343,6 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   const voiler = ({ but, force }, dt) => ({ but, force: but > force ? Math.min(but, force + dt / TOMBEE) : Math.max(but, force - dt / LEVEE) });
   /** Avance les effets de dt millisecondes. Un effet en boucle recommence tant qu'on ne l'enleve pas. */
   function avancer(S, dt) {
-    if (!S.effets.length) EMBLEMES.avancer(); // un temps mort : on peint l'embleme d'une attaque a venir
     const vite = dt * (S.allure || 1); // les effets suivent la vitesse du combat, comme les gestes
     S.effets = S.effets.map((f) => ({ ...f, p: f.boucle ? (f.p + vite / f.duree) % 1 : f.p + vite / f.duree })).filter((f) => f.p < 1); S.voile = voiler(S.voile, vite);
     S.textes = S.textes.map((f) => ({ ...f, p: f.p + dt / f.duree })).filter((f) => f.p < 1);
@@ -392,5 +392,5 @@ var RENDU = (function (D, R, B, PLANCHES, DECORS, DONS, IMAGES, EVOLUTIONS, ECLA
   /** Planche d'un personnage, pour l'animer hors combat. */
   const planche = (id) => ({ anims: PLANCHES[id].anims, get image() { return image(id); }, pixel: false });
 
-  return { degager, L, H, EFFETS, sousLesPersos, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
-})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, EMBLEMES);
+  return { degager, L, H, EFFETS, sousLesPersos, preparerEffets, DRAPEAUX, tenant, texte, hauteur, designer, planche, charger, appreter, proj, zoom, creerVue, dessinerInterface, dessinerPerso, avancer, vignette };
+})(DONNEES, REGLES, BONUS, EVOLUTIONS.avecApogees(PLANCHES), DECORS, DONS, IMAGES, EVOLUTIONS, ECLATS, STATURES, SOIGNEURS, ANNEAU, DIVINS, FOUDRES, PHASES, AURA_OMBRE, VFX, VFX_ATELIER);

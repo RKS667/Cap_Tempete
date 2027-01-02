@@ -111,9 +111,8 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   }
 
   /** dessous : seulement ce qui passe sous les personnages, et s'efface avant la fin de la boucle ; sinon tout le reste. */
-  function dessinerEffets(c, a, ms, dessous) {
-    a.mise.effets.filter((f) => RENDU.sousLesPersos(f) === dessous).forEach((f) => { const debut = a.temps.depart + f.retard, p = (ms - debut) / Math.min(f.duree, a.temps.fin - debut); if (p < 0 || p >= 1) return; c.save(); RENDU.EFFETS[f.type](c, f, p); c.restore(); });
-  }
+  const effetsA = (a, ms) => a.mise.effets.map((f) => { const debut = a.temps.depart + f.retard; return { ...f, p: (ms - debut) / Math.min(f.duree, a.temps.fin - debut) }; }).filter((f) => f.p >= 0 && f.p < 1);
+  const dessinerEffets = (c, effets, dessous) => effets.filter((f) => RENDU.sousLesPersos(f) === dessous).forEach((f) => { c.save(); RENDU.EFFETS[f.type](c, f, f.p); c.restore(); });
 
   /** Degats et etats au-dessus des tetes, ecrits a taille lisible quel que soit le cadrage. */
   function dessinerTextes(c, a, ms, lieux) {
@@ -127,11 +126,11 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   }
 
   function dessiner(c, planche, a, ms) {
-    const lieux = moment(a, ms), choc = a.x.degats ? borne(1 - Math.abs(ms - a.temps.impact - 60) / 300) : 0;
-    const k = ECRAN * FINESSE / a.vue.l; c.setTransform(k, 0, 0, k, -a.vue.gauche * k, -a.vue.haut * k); c.clearRect(-L, -H, L * 3, H * 3); dessinerCases(c, a, ms); dessinerEffets(c, a, ms, true);
+    const lieux = moment(a, ms), effets = effetsA(a, ms), choc = a.x.degats ? borne(1 - Math.abs(ms - a.temps.impact - 60) / 300) : 0;
+    const k = ECRAN * FINESSE / a.vue.l; c.setTransform(k, 0, 0, k, -a.vue.gauche * k, -a.vue.haut * k); c.clearRect(-L, -H, L * 3, H * 3); dessinerCases(c, a, ms); RENDU.preparerEffets(effets); dessinerEffets(c, effets, true);
     c.save(); c.globalAlpha = Math.min(1, borne(ms / FONDU), borne((a.temps.fin - ms) / FONDU));
     dessinerMannequin(c, lieux.cible, a.x.allie, choc); dessinerLanceur(c, a.image, planche, a, ms, lieux.lanceur); c.restore();
-    dessinerEffets(c, a, ms, false); dessinerTextes(c, a, ms, lieux);
+    dessinerEffets(c, effets, false); dessinerTextes(c, a, ms, lieux);
   }
 
   // --- dos de la carte -------------------------------------------------------
