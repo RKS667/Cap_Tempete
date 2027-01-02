@@ -55,7 +55,7 @@ var VFX_ENERGIES = (function () {
     // --- foudre et haki ------------------------------------------------------
     /** La foudre tombe du ciel : un tronc qui se retrace, des branches, un point d'impact aveuglant. */
     foudre: `float xp(float y, float t){ return (zig(y*5., t)*.1+zig(y*13., t+3.)*.06+zig(y*31., t+5.)*.032+zig(y*67., t+8.)*.013)*smoothstep(0., .1, y); }
-      vec4 fx(vec2 u, vec2 q){ float t = floor(s*19.)+g, y = u.y, x = q.x*asp*.5, vie = (p < .16 ? 1. : .3+.75*step(.4, h(vec2(t, 5.))))*(1.-smoothstep(.5, 1., p)), de = step(1.-p*16., y); vec4 o = arc(abs(x-xp(y, t)), .0085*(.65+.7*y))*de; o = max(o, arc(abs(x-xp(y, t+40.)*1.5), .0035)*de*.8);
+      vec4 fx(vec2 u, vec2 q){ float t = floor(s*19.)+g, y = u.y, x = q.x*asp*.5, vie = (p < .16 ? 1. : .3+.75*step(.4, h(vec2(t, 5.))))*(1.-smoothstep(.5, 1., p)), de = step(1.-p*16., y)*(p*16. < 1. ? step(.06, vU.y) : 1.); vec4 o = arc(abs(x-xp(y, t)), .0085*(.65+.7*y))*de; o = max(o, arc(abs(x-xp(y, t+40.)*1.5), .0035)*de*.8);
       for (int k = 0; k < 6; k++){ float a = float(k), y0 = .2+.78*h(vec2(a, t)), lo = .1+.24*h(vec2(a, t+1.)), v = (y0-y)/lo; if (v < 0. || v > 1.) continue; float se = h(vec2(a, t+2.)) > .5 ? 1. : -1.; o = max(o, arc(abs(x-xp(y0, t)-se*v*(.06+.13*h(vec2(a, t+3.)))-zig(y*42., a+t)*.035*v), .0048*(1.-v*.75))*de*(1.-v*.5)); }
       float b = exp(-(x*x*260.+y*y*700.)); o += vec4((c2*1.3+c)*b, b*.6)*step(1., p*16.); return o*vie*smoothstep(1., .75, abs(q.x)); }`,
     /** Des arcs qui claquent autour d'un point. Haki : le trait est noir, son bord brule. */

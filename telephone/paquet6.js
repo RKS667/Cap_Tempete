@@ -2870,7 +2870,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
   /** Points au sol utiles aux effets, en pixels de la scene. */
   function lieuxDe(u, cle, x, y) {
-    const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, coup = R.technique(cle, u), touches = R.ciblesTouchees(S.e, u, cle, x, y).filter((c) => !coup.mixte || c.camp === u.camp).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
+    const v = S.vis[u.uid], sol = (c) => { const q = RENDU.proj(c.x, c.y); return { x: q.x, y: q.y }; }, cases = R.casesTouchees(S.e, u, cle, x, y).filter((c) => R.dansGrille(c.x, c.y)), fin = cases[cases.length - 1] || { x, y }, coup = R.technique(cle, u), touches = R.ciblesTouchees(S.e, u, cle, x, y).map(({ uid }) => ({ x: S.vis[uid].x, y: S.vis[uid].y }));
     return { lanceur: { x: v.x, y: v.y }, cible: sol({ x, y }), fin: sol(fin), cases: cases.map(sol), touches, sens: v.sens, couleur: D.PERSOS[u.id].couleur, loin: R.distance(u, { x, y }) > 1, planche: coup.puissance && !coup.mixte ? { image: EVOLUTIONS.image(u), anims: RENDU.planche(EVOLUTIONS.image(u)).anims } : null };
   }
 
@@ -3239,11 +3239,11 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
 
 ;
 // Dos des cartes de l'equipage : les trois attaques decrites, et jouees en boucle sur une mini-grille.
-var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EVOLUTIONS) {
+var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EVOLUTIONS, VFX, ATELIER) {
   'use strict';
 
   const L = 576, H = 318, ECRAN = 266, FINESSE = 2, VUE_MIN = 380, MARGE = 16, CASE = 68, RANG = 38, HAUT = 146, ECHELLE_EFFETS = 0.6; // en pixels de la scene
-  const ATTENTE = 450, APPROCHE = 280, ELAN = 330, SUITE = 1650, FONDU = 160; // en millisecondes
+  const ATTENTE = 450, APPROCHE = 280, ELAN = 330, SUITE = 1650, FONDU = 160, PATIENCE = 1500; // en millisecondes ; PATIENCE : ce qu'on attend, au plus, une matiere pas encore prete
   const COULEURS = { choc: '#ffb03b', lame: '#7cc9ff', feu: '#ff7038', foudre: '#ffe14d', tir: '#e6c98a', souffle: '#7fe8cf', soin: '#9ff0bd' };
   const { noeud, typo } = FICHES;
 
@@ -3258,7 +3258,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   /** Une attaque prete a afficher et a jouer. */
   function preparer({ id, niveau, choix, eveil, grade, stade, forme, fruit, haki, cauchemar, emplettes }, cle) {
     const dons = DONS.actifs({ id, niveau, choix, eveil, stade, forme, grade, fruit, haki, cauchemar, emplettes }), t = R.arme(id, cle, dons), x = R.exemple(id, niveau, cle, { dons, grade }), portee = cle === 'attaque' ? D.PERSOS[id].portee + DONS.reunir(dons).portee : t.portee, couleur = COULEURS[t.forme === 'soin' ? 'soin' : t.nature], mise = miseEnScene(cle, t, x, couleur);
-    return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : t.sansElan ? 'sans élan' : '+1 élan', couleur, mise, temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
+    return { cle, t, x, portee: PORTEES[t.forme](portee, t), cout: t.cout ? `${t.cout} élan` : t.sansElan ? 'sans élan' : '+1 élan', couleur, mise, formes: [...new Set(mise.effets.filter((f) => f.fx).map((f) => f.fx))], temps: calendrier(t, mise), vue: cadrer(x, pousseDe(t, x)) };
   }
 
   /** Avancement de la maitrise, pour un membre de l'equipage. compte : ses attaques reussies. */
@@ -3347,7 +3347,7 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   /** Les effets du combat, a l'echelle de la scene. Une charge frappe depuis la case voisine de la cible. */
   function miseEnScene(cle, t, x, couleur) {
     const lanceur = pied(t.forme === 'charge' ? { ...x.cible, x: x.cible.x - 1 } : x.lanceur), cases = x.touchees.map(pied), fin = pied(x.touchees.reduce((m, c) => (c.x > m.x ? c : m)));
-    return GESTES.composer(t.geste || cle, t.nature, { lanceur, cible: pied(x.cible), fin, cases, touches: [lanceur, pied(x.cible)], sens: 1, couleur, echelle: ECHELLE_EFFETS, loin: x.cible.x - x.lanceur.x > 1 });
+    return GESTES.composer(t.geste || cle, t.nature, { lanceur, cible: pied(x.cible), fin, cases, touches: t.puissance && !t.rend && !t.soin ? [pied(x.cible)] : [lanceur, pied(x.cible)], sens: 1, couleur, echelle: ECHELLE_EFFETS, loin: x.cible.x - x.lanceur.x > 1 });
   }
 
   /** dessous : seulement ce qui passe sous les personnages, et s'efface avant la fin de la boucle ; sinon tout le reste. */
@@ -3376,13 +3376,13 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
   // --- dos de la carte -------------------------------------------------------
   /** Joue l'attaque choisie en boucle tant que le dos est visible. Elle joue meme en animations calmes : c'est le joueur qui la lance. */
   function creerScene(planche) {
-    const toile = noeud('canvas', 'demo'), c = toile.getContext('2d'); let a = null, debut = null, muette = true, joues = 0, image = 0;
+    const toile = noeud('canvas', 'demo'), c = toile.getContext('2d'); let a = null, debut = null, muette = true, joues = 0, image = 0, demande = null;
     toile.width = ECRAN * FINESSE; toile.height = Math.round(ECRAN * FINESSE * H / L); toile.setAttribute('role', 'img');
     const son = (ms) => { if (muette) return; while (joues < a.mise.sons.length && ms >= a.temps.depart + a.mise.sons[joues].quand) { SONS.jouer(a.mise.sons[joues].nom); joues += 1; } };
     const arreter = () => { cancelAnimationFrame(image); image = 0; };
-    const pas = (t) => { if (!toile.isConnected) { image = 0; return; } if (debut === null) debut = t; const ms = t - debut; son(ms); dessiner(c, planche, a, ms % a.temps.fin); image = requestAnimationFrame(pas); };
+    const pas = (t) => { if (!toile.isConnected) { image = 0; return; } if (demande === null) demande = t; if (debut === null && !ATELIER.prets(a.formes) && t - demande < PATIENCE) { dessiner(c, planche, a, FONDU); image = requestAnimationFrame(pas); return; } if (debut === null) debut = t === demande ? t : t - FONDU; const ms = t - debut; son(ms); dessiner(c, planche, a, ms % a.temps.fin); image = requestAnimationFrame(pas); };
     const jouer = (suivante, sonore) => {
-      arreter(); a = suivante; debut = null; muette = !sonore; joues = 0; toile.setAttribute('aria-label', `Démonstration de ${a.t.nom} : ${a.portee}.`);
+      arreter(); a = suivante; debut = demande = null; ATELIER.amorcer(a.formes); muette = !sonore; joues = 0; toile.setAttribute('aria-label', `Démonstration de ${a.t.nom} : ${a.portee}.`);
       image = requestAnimationFrame(pas);
     };
     return { toile, jouer, arreter };
@@ -3395,11 +3395,12 @@ var APERCU = (function (D, R, B, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EV
     const boutons = attaques.map((a, i) => boutonAttaque(a, () => choisir(i, true)));
     retour.type = 'button'; retour.setAttribute('aria-label', `Retourner la carte : ${D.PERSOS[id].nom}`); retour.addEventListener('click', retourner);
     tete.append(noeud('h3', '', D.PERSOS[id].nom), retour); dos.append(tete, scene.toile, ...boutons, texte);
-    return { noeud: dos, montrer: (sonore) => choisir(choisie, sonore), cacher: scene.arreter, premier: boutons[0] };
+    // ses matieres se preparent des que la carte se retourne, celles des autres ensuite
+    return { noeud: dos, montrer: (sonore) => { ATELIER.amorcer(VFX.NOMS, true); ATELIER.amorcer(attaques.flatMap((a) => a.formes)); choisir(choisie, sonore); }, cacher: scene.arreter, premier: boutons[0] };
   }
 
   return { creerDos };
-})(DONNEES, REGLES, BONUS, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EVOLUTIONS);
+})(DONNEES, REGLES, BONUS, MAITRISE, RENDU, FICHES, GESTES, SONS, DONS, EVOLUTIONS, VFX, VFX_ATELIER);
 
 ;
 // Les portraits, ouverts depuis l'equipage : la galerie de ceux que l'on a croises, et la fiche de celui que l'on regarde. Faits : dossiers.js et histoire.js. Liens : bonus.js.
@@ -11890,7 +11891,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-02 01:41' };
+var EDITION = { version: '2027-01-02 01:58' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;

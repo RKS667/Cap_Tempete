@@ -4,7 +4,7 @@ var VFX_ATELIER = (function (VFX) {
 
   const COTE = 1536, FINESSE = 0.5, MAX = 420, BORD = 2; // FINESSE : pixels calcules par pixel de scene ; MAX : le plus grand cote d'une case
   const SOMMET = 'attribute vec2 a; varying vec2 vU; void main(){ vU = a; gl_Position = vec4(a*2.-1., 0., 1.); }';
-  let toile = null, gl = null, absent = false, tampon = null; const programmes = new Map(), couleurs = new Map(), places = new Map();
+  let toile = null, gl = null, absent = false, tampon = null, parallele = null; const programmes = new Map(), couleurs = new Map(), places = new Map();
 
   const teinte = (hex) => { if (!couleurs.has(hex)) couleurs.set(hex, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)); return couleurs.get(hex); };
 
@@ -12,7 +12,7 @@ var VFX_ATELIER = (function (VFX) {
     if (gl && !gl.isContextLost()) return true; if (absent || typeof document === 'undefined') return false;
     toile = document.createElement('canvas'); toile.width = toile.height = COTE; programmes.clear();
     gl = toile.getContext && toile.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); if (!gl || !gl.createShader) { gl = null; absent = true; return false; }
-    tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    parallele = gl.getExtension('KHR_parallel_shader_compile'); tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); return true;
   }
 
@@ -20,8 +20,22 @@ var VFX_ATELIER = (function (VFX) {
     const faire = (genre, texte) => { const o = gl.createShader(genre); gl.shaderSource(o, texte); gl.compileShader(o); return o; }, pr = gl.createProgram(), fs = faire(gl.FRAGMENT_SHADER, VFX.source(nom));
     gl.attachShader(pr, faire(gl.VERTEX_SHADER, SOMMET)); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); return { pr, fs, lieux: null };
   }
-  /** Prepare d'avance le programme de ces formes : la carte graphique y travaille pendant que le jeu continue. */
-  const amorcer = (noms) => { if (ouvrir()) noms.forEach((nom) => { if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); }); };
+  // Une forme qui se prepare au moment de s'afficher fige l'image une demi-seconde. On les prepare donc d'avance, quelques-unes a la fois, et chacune fait un essai hors de vue.
+  const ENSEMBLE = 3, TOUR = 24, attendues = []; let reveil = 0;
+  const connue = (nom) => Boolean(programmes.has(nom) && programmes.get(nom).lieux), prets = (noms) => absent || noms.every(connue);
+  /** Le programme est-il fini ? Sans cette extension, on ne peut pas le savoir sans attendre. */
+  const finie = (nom) => !parallele || gl.getProgramParameter(programmes.get(nom).pr, parallele.COMPLETION_STATUS_KHR);
+  const essayer = (nom) => { const f = VFX.completer(nom, { x: 0, y: 0, sol: 0, x2: 9, r: 20, p: 0.5, duree: 500 }); peindre(f, VFX.cadrer(f), 0, 0, 8, 8, 0); };
+  function avancer() {
+    reveil = 0; if (!ouvrir()) return; for (let i = attendues.length - 1; i >= 0; i--) if (connue(attendues[i])) attendues.splice(i, 1);
+    attendues.slice(0, ENSEMBLE).forEach((nom) => { if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); });
+    const nom = attendues.slice(0, ENSEMBLE).find(finie); if (nom) essayer(nom); if (attendues.length) reveil = setTimeout(avancer, TOUR);
+  }
+  /** Prepare ces formes en coulisses. plusTard : apres toutes les autres. */
+  function amorcer(noms, plusTard = false) {
+    if (!ouvrir()) return; const neuves = [...new Set(noms)].filter((nom) => !connue(nom) && !(plusTard && attendues.includes(nom))); if (!plusTard) neuves.forEach((nom) => { const i = attendues.indexOf(nom); if (i >= 0) attendues.splice(i, 1); });
+    if (plusTard) attendues.push(...neuves); else attendues.unshift(...neuves); if (attendues.length && !reveil) reveil = setTimeout(avancer, 0);
+  }
   function programme(nom) {
     if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); const q = programmes.get(nom); if (q.lieux) return q;
     if (!gl.getProgramParameter(q.pr, gl.LINK_STATUS)) throw new Error(`Animation ${nom} : ${gl.getShaderInfoLog(q.fs) || gl.getProgramInfoLog(q.pr)}`);
@@ -50,6 +64,6 @@ var VFX_ATELIER = (function (VFX) {
     const o = places.get(f); if (!o) return false; const { q } = o; c.imageSmoothingEnabled = false; c.translate(q.x, VFX.auSol(f.fx) ? q.sol : q.y); if (VFX.auSol(f.fx)) c.scale(1, ecrase); c.rotate(-q.angle); c.scale(q.miroir, 1);
     c.drawImage(toile, o.x, o.y, o.w, o.h, -q.l / 2, -q.h / 2, q.l, q.h); return true;
   }
-  return { preparer, poser, amorcer, disponible: () => ouvrir() };
+  return { preparer, poser, amorcer, prets, disponible: () => ouvrir() };
 })(typeof VFX !== 'undefined' ? VFX : require('./vfx.js'));
 if (typeof module !== 'undefined') module.exports = VFX_ATELIER;

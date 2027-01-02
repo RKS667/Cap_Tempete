@@ -6951,7 +6951,7 @@ var VFX_ENERGIES = (function () {
     // --- foudre et haki ------------------------------------------------------
     /** La foudre tombe du ciel : un tronc qui se retrace, des branches, un point d'impact aveuglant. */
     foudre: `float xp(float y, float t){ return (zig(y*5., t)*.1+zig(y*13., t+3.)*.06+zig(y*31., t+5.)*.032+zig(y*67., t+8.)*.013)*smoothstep(0., .1, y); }
-      vec4 fx(vec2 u, vec2 q){ float t = floor(s*19.)+g, y = u.y, x = q.x*asp*.5, vie = (p < .16 ? 1. : .3+.75*step(.4, h(vec2(t, 5.))))*(1.-smoothstep(.5, 1., p)), de = step(1.-p*16., y); vec4 o = arc(abs(x-xp(y, t)), .0085*(.65+.7*y))*de; o = max(o, arc(abs(x-xp(y, t+40.)*1.5), .0035)*de*.8);
+      vec4 fx(vec2 u, vec2 q){ float t = floor(s*19.)+g, y = u.y, x = q.x*asp*.5, vie = (p < .16 ? 1. : .3+.75*step(.4, h(vec2(t, 5.))))*(1.-smoothstep(.5, 1., p)), de = step(1.-p*16., y)*(p*16. < 1. ? step(.06, vU.y) : 1.); vec4 o = arc(abs(x-xp(y, t)), .0085*(.65+.7*y))*de; o = max(o, arc(abs(x-xp(y, t+40.)*1.5), .0035)*de*.8);
       for (int k = 0; k < 6; k++){ float a = float(k), y0 = .2+.78*h(vec2(a, t)), lo = .1+.24*h(vec2(a, t+1.)), v = (y0-y)/lo; if (v < 0. || v > 1.) continue; float se = h(vec2(a, t+2.)) > .5 ? 1. : -1.; o = max(o, arc(abs(x-xp(y0, t)-se*v*(.06+.13*h(vec2(a, t+3.)))-zig(y*42., a+t)*.035*v), .0048*(1.-v*.75))*de*(1.-v*.5)); }
       float b = exp(-(x*x*260.+y*y*700.)); o += vec4((c2*1.3+c)*b, b*.6)*step(1., p*16.); return o*vie*smoothstep(1., .75, abs(q.x)); }`,
     /** Des arcs qui claquent autour d'un point. Haki : le trait est noir, son bord brule. */
@@ -7012,6 +7012,16 @@ var VFX_CORPS = (function () {
     // ce qui reste par terre : une tache brulee, gelee ou noircie, dont les braises s'eteignent
     trace: `vec4 fx(vec2 u, vec2 q){ float r = length(q), b = .72+(f(q*2.4+g)-.48)*1.1, d = smoothstep(b, b-.5, r), k = f(q*5.5+g*2.), vi = smoothstep(0., .05, p)*(1.-smoothstep(.5, 1., p)), ve = smoothstep(.1, .0, abs(k-.5)), ch = ve*(1.-smoothstep(.05, .75, p)), bo = smoothstep(0., .2, d)*smoothstep(.75, .2, d)*(1.-smoothstep(.1, .55, p)), cr = CRISTAL ? 1. : 0.; vec3 t = mix(c3*.28, mix(c3, c2, .25+k), cr); t = mix(t, ramp(.45+ch*.7), cl(ch*.9+bo*.5)); float al = d*vi*mix(.72, .6, cr)*(.55+k); return vec4(t, 1.)*cl(al); }`,
     brise: CASSURES + `vec4 fx(vec2 u, vec2 q){ float r = length(q), R = min(1., p*6.), ec = smoothstep(.4, 1., p); vec2 b = cas(q*(2.1+1.6/(r+.34))+g); float ma = smoothstep(R, R*.55, r+(h(vec2(floor(b.y*40.), 2.))-.5)*.3), li = smoothstep(.055, .012, b.x)*ma, fa = ma*(.06+.36*pow(b.y, 3.)), vi = step(ec*1.05, h(vec2(b.y*91., 3.))), ha = smoothstep(.2, 0., b.x)*ma*.4; float ce = exp(-r*r*16.)*max(0., 1.-p*3.5); return vec4(mix(c2, vec3(1.), .5)*1.15*li+c*ha+mix(c, c2, b.y)*fa+vec3(1.1)*ce, li*.9+fa*.55+ce*.5)*vi*(1.-ec*.5); }`,
+    /** Le pentacle d'Imu, celui que trace Gunko : deux cercles, des runes entre eux, une etoile a cinq branches. Il se trace, tourne, s'embrase, puis s'efface. */
+    pentacle: `float seg(vec2 a, vec2 b, vec2 x){ vec2 v = b-a, w = x-a; return length(w-v*cl(dot(w, v)/dot(v, v))); }
+      vec4 fx(vec2 u, vec2 q){ float te = cl(p*5.), ou = 1.+.35*pow(1.-te, 3.), an = s*.55+g, ca = cos(an), sa = sin(an); vec2 x = vec2(q.x*ca-q.y*sa, q.x*sa+q.y*ca)*ou; float r = length(x), a = atan(x.y, x.x)/6.28318+.5, tr = (n(x*8.+g)-.5)*.022, vu = step(a, te*1.3), d = min(abs(r-.87+tr)-.024, abs(r-.7+tr)-.017);
+        if (vu < .5) d = 1.; for (int k = 0; k < 5; k++){ float b = float(k)*1.25664, e = b+2.51327; vec2 A = .7*vec2(sin(b), cos(b)), B = .7*vec2(sin(e), cos(e)); float t = cl(te*6.-.4-float(k)*.9); if (t > 0.) d = min(d, seg(A, mix(A, B, t), x)-.019+tr*.3); }
+        if (n(vec2(a*9.+g, 2.)) > .56) d = min(d, abs(r-.955+tr*2.)-.011); float ru = step(.53, n(vec2(a*150., r*34.)))*step(.735, r)*step(r, .825)*vu, fl = exp(-pow((p-.27)*9., 2.)), fi = smoothstep(.68, 1., p), ha = exp(-max(d, 0.)*15.)*(.35+.6*fl), fo = step(r, .87)*te*(.42+.2*fl); if (n(x*7.+g) < fi*1.1-.05) return vec4(0.);
+        vec4 o = vec4(c3*.45*fo+c*ha*.55, fo+ha*.2); o = mix(o, vec4(c*(.9+.3*fl), 1.), ru*.85); o = mix(o, vec4(c, 1.), step(d, .026)); return mix(o, vec4(mix(c2, vec3(1.15), fl), 1.), step(d, 0.)); }`,
+    /** Ce qui jaillit du sol, droit sur celui qui s'y trouve : un fut d'energie qui monte d'un coup, puis s'arrache du sol. */
+    geyser: `vec4 fx(vec2 u, vec2 q){ float y = u.y, mo = sort(p*5.), bas = smoothstep(.55, 1., p), la = (.34+.4*exp(-y*7.)+.16*y)*(1.-.45*bas), k = f(vec2(q.x*2.4+g, y*2.6-s*5.)), k2 = f(vec2(q.x*5.+g, y*5.5-s*9.)), ax = abs(q.x+(k-.48)*.5*y), d = (1.-ax/la)*1.15+(k-.48)*1.25; d -= max(0., y-mo*(.72+.5*k2))*6.; d -= max(0., bas*1.25-y)*2.4*step(.001, bas); d -= smoothstep(.75, 1., y)*.8;
+      vec4 o = mat(min(d, 1.1), k2, .5+(k2-.48)*2.); float st = pow(n(vec2(q.x*16.+g, y*1.6-s*11.)), 3.)*2.6*(1.-ax/la)*step(.1, d), co = smoothstep(.42, .0, ax/la)*(1.-y*.8)*(1.-bas)*step(.1, d); o.rgb = mix(o.rgb, c, cl(palier(st, 3.))*.85); o.rgb = mix(o.rgb, mix(c2, vec3(1.12), .4), cl(palier(co*1.5+st*.35, 3.)));
+      for (int i = 0; i < 12; i++){ float b = float(i), v = fract(h(vec2(b, 1.))+s*(.9+1.1*h(vec2(b, 2.)))); vec2 e = abs(vec2((q.x-(h(vec2(b, 3.))*1.7-.85))*asp*.5, y-v*mo)); if (max(e.x*2.4, e.y*.55) < .016*(1.3-v)*(1.-bas)) o = vec4(mix(c, c2, h(vec2(b, 5.))), 1.); } return o; }`,
     /** Un anneau de poussiere ou de lumiere rase le sol. */
     onde: `vec4 fx(vec2 u, vec2 q){ float r = length(q); vec2 v = q/max(r, .01); float R = .12+.78*sort(p)+(n(v*3.5+g)-.5)*.07+(n(v*11.+g)-.5)*.03, k = f(v*3.2+vec2(r*3.-s*2., g)), d = .42-abs(r-R)*(3.+p*2.)+(k-.48)*1.1; if (!EPAIS){ float pl = .25+1.1*smoothstep(.3, .7, n(v*4.+vec2(g, s*.8))), fr = smoothstep(.016+.035*pl*(1.-p), 0., abs(r-R))*pl, fil = pow(n(vec2(atan(v.y, v.x)*14., r*2.-s)), 2.5)*step(r, R)*smoothstep(.42, 0., R-r), i = fr*1.1+fil*1.1+step(r, R)*smoothstep(.3, 0., R-r)*.2*k; return vec4(ramp(i*.9)*i, i*.3)*(1.-p); } if (NUEE){ float po = palier(smoothstep(0., .55, d), 3.)*.62*(1.-p*p); return vec4(mix(c, c2, palier(k*1.3-.15, 3.)), 1.)*po; } return mat(d, k, .5+(k-.48)*2.+v.y*.15)*(1.-p*p); }`,
     /** Des blocs arraches au sol, a facettes, qui montent puis retombent. */
@@ -7117,6 +7127,7 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
     or: T('lueur', '#ffb41e', '#fff4b8', '#8a4a06'), jaune: T('lueur', '#ffe21e', '#fffde0', '#8a6a06'), blanc: T('lueur', '#c4d4e6', '#ffffff', '#5c6c84'), azur: T('lueur', '#2f8cff', '#d0f0ff', '#0c2c80'), cyan: T('lueur', '#1ed2f4', '#e0fdff', '#084c6c'), rose: T('lueur', '#ff62ac', '#ffe6f2', '#8a1450'), magenta: T('lueur', '#ea2cd2', '#ffd6fa', '#5a0858'), lilas: T('lueur', '#ac7cff', '#f4eaff', '#3c1c80'), nuit: T('lueur', '#6440e0', '#d8ccff', '#180c4c'), indigo: T('lueur', '#3a4cff', '#ccd6ff', '#0c1266'), rubis: T('lueur', '#ff2448', '#ffd4dc', '#660418'), pourpre: T('lueur', '#c42350', '#ffb0b8', '#440418'), jade: T('lueur', '#1cc47c', '#d8ffea', '#06482c'), vert: T('lueur', '#50c83c', '#e8ffc8', '#14500c'), menthe: T('lueur', '#62ecb0', '#f4fffa', '#14684c'), vent: T('lueur', '#7ce4cc', '#f6fffc', '#2a6a68'), acier: T('lueur', '#86a0ba', '#ffffff', '#2c3a50'), argent: T('lueur', '#bccce0', '#ffffff', '#4c5a74'), peche: T('lueur', '#ff8a5c', '#fff0e2', '#8a2c10'), cuivre: T('lueur', '#d0702c', '#ffdcae', '#4e2008'), aube: T('lueur', '#ffc06a', '#ffffff', '#a04c3c'), ciel: T('lueur', '#9ad4ff', '#ffffff', '#3c70a8'),
     foudre: T('foudre', '#4a9cff', '#e2f6ff', '#102a80'), eclair: T('foudre', '#ffd21c', '#fffce0', '#7a5004'), electro: T('foudre', '#4a68ff', '#dce4ff', '#140c6c'), orageux: T('foudre', '#9a5cff', '#f2e4ff', '#28086c'), vertfoudre: T('foudre', '#2fdc7c', '#e6fff0', '#04482a'), rougefoudre: T('foudre', '#ff3a3a', '#ffe0d4', '#5c0410'), rosefoudre: T('foudre', '#ff5cc8', '#ffe8f8', '#5c0848'),
     tenebres: T('noir', '#5a2a9a', '#b48aff', '#07030f'), ombre: T('noir', '#4c3c84', '#a294dc', '#0a0818'), neant: T('noir', '#8a1c3c', '#ff6a7c', '#0a0206'), abime: T('noir', '#1f4a7c', '#7cc4ec', '#02060f'), fiel: T('noir', '#2f6a3c', '#a0e88c', '#030c06'), spectre: T('noir', '#7c8cac', '#eef4ff', '#1c2436'),
+    sceau: T('lueur', '#c81eff', '#fff6ff', '#3a0660'), demon: T('noir', '#b424f0', '#f6b8ff', '#0b0214'),
     roi: T('haki', '#ff1f3a', '#ffc4b8', '#3c0008'), mauve: T('haki', '#c02cff', '#f4c8ff', '#22003c'), dore: T('haki', '#ffb01c', '#fff2b8', '#3c2000'), emeraude: T('haki', '#1ce47c', '#d4ffe4', '#00341c'), bleui: T('haki', '#2c8cff', '#d4ecff', '#001a44'), brun: T('haki', '#8c94a8', '#ffffff', '#0c0e16'),
     givre: T('cristal', '#5cb4f4', '#e2f8ff', '#1c4c9c'), diamant: T('cristal', '#9cdcec', '#ffffff', '#3c7c9c'), verre: T('cristal', '#a8d4c4', '#ffffff', '#3c6c64'), sucre: T('cristal', '#ff90bc', '#fff0f6', '#a02c64'), roche: T('cristal', '#8c6c4c', '#d8b88c', '#38261a'), pierre: T('cristal', '#8a8e98', '#d8dce4', '#30343e'), os: T('cristal', '#d4c8a4', '#ffffff', '#6c5c3c'), ambre: T('cristal', '#f0a02c', '#fff0b4', '#7c3c08'), amethyste: T('cristal', '#9c5cdc', '#f0dcff', '#34106c'), jadeite: T('cristal', '#3cac78', '#d4ffe4', '#0c4428'), obsidienne: T('cristal', '#3c3450', '#a498cc', '#0a0814'), corail: T('cristal', '#f0685c', '#ffdcd0', '#7c1c24'), fer: T('cristal', '#7c8898', '#f4f8ff', '#20262f'),
   };
@@ -7128,9 +7139,9 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
   const PLANS = {
     impact: P('face', 1.15, 1.15), nova: P('face', 1.2, 1.2), expl: P('face', 1.15, 1.15, { dy: 0.3 }), choc: P('face'), astre: P('face', 1.5, 1.5, { dy: 0.3 }), arcs: P('face', 1.15, 1.15), fils: P('face'), brise: P('face', 1.1, 1.1, { dy: 0.2 }), noir: P('face', 1.1, 1.1, { dy: 0.15 }), fumee: P('face', 1.1, 1.1, { dy: 0.25 }), rocs: P('face', 1.1, 1.1, { base: 0.72 }), coupes: P('face'), revers: P('face', 1.1, 0.8), taille: P('face', 1.25, 0.5, { tourne: true }),
     feu: P('debout', 1.15, 1.5), tornade: P('debout', 1.15, 1.6, { pied: 0.07 }), foudre: P('debout', 1.5, 1, { ciel: 620, pied: 0.05 }), aura: P('debout', 1.3, 1.5, { pied: 0.13 }), rubans: P('debout', 1, 1.2, { pied: 0.08 }), lueur: P('debout', 1.1, 1.4, { pied: 0.12 }), cage: P('debout', 1, 0.9), glace: P('debout', 1.25, 1), dome: P('debout', 1, 0.5, { pied: 0.22 }), grav: P('debout', 1, 1.6, { pied: 0.06 }),
-    poing: P('long', 1, 1), jet: P('long', 1, 1.1), laser: P('long', 1, 1.3), tir: P('long', 1, 1), eclairs: P('long', 1, 1.2), sillon: P('rase', 1, 1), crete: P('rampe', 1, 1, { pied: 0.1 }),
+    geyser: P('debout', 1, 2, { pied: 0.09 }), poing: P('long', 1, 1), jet: P('long', 1, 1.1), laser: P('long', 1, 1.3), tir: P('long', 1, 1), eclairs: P('long', 1, 1.2), sillon: P('rase', 1, 1), crete: P('rampe', 1, 1, { pied: 0.1 }),
     bolide: P('vole', 2.6, 1), lame: P('vole', 0.62, 1), vague: P('deferle', 1.15, 0.85, { pied: 0.08 }),
-    fissure: P('sol'), onde: P('sol'), trace: P('sol'),
+    fissure: P('sol'), onde: P('sol'), trace: P('sol'), pentacle: P('sol'),
     braises: P('face'), petales: P('face'), plumes: P('face'), cristaux: P('face'), gouttes: P('face'), bulles: P('face'), pieces: P('face'), feuilles: P('face'),
   };
   const NOMS = Object.keys(FORMES), RASE = new Set(['sol', 'rase']), PLANTE = new Set(['sol', 'rase', 'debout', 'rampe', 'deferle']), ROUTE = new Set(['long', 'vole', 'rampe', 'deferle', 'rase']);
@@ -7173,7 +7184,7 @@ var VFX_ATELIER = (function (VFX) {
 
   const COTE = 1536, FINESSE = 0.5, MAX = 420, BORD = 2; // FINESSE : pixels calcules par pixel de scene ; MAX : le plus grand cote d'une case
   const SOMMET = 'attribute vec2 a; varying vec2 vU; void main(){ vU = a; gl_Position = vec4(a*2.-1., 0., 1.); }';
-  let toile = null, gl = null, absent = false, tampon = null; const programmes = new Map(), couleurs = new Map(), places = new Map();
+  let toile = null, gl = null, absent = false, tampon = null, parallele = null; const programmes = new Map(), couleurs = new Map(), places = new Map();
 
   const teinte = (hex) => { if (!couleurs.has(hex)) couleurs.set(hex, [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)); return couleurs.get(hex); };
 
@@ -7181,7 +7192,7 @@ var VFX_ATELIER = (function (VFX) {
     if (gl && !gl.isContextLost()) return true; if (absent || typeof document === 'undefined') return false;
     toile = document.createElement('canvas'); toile.width = toile.height = COTE; programmes.clear();
     gl = toile.getContext && toile.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true }); if (!gl || !gl.createShader) { gl = null; absent = true; return false; }
-    tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    parallele = gl.getExtension('KHR_parallel_shader_compile'); tampon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tampon); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.disable(gl.BLEND); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); return true;
   }
 
@@ -7189,8 +7200,22 @@ var VFX_ATELIER = (function (VFX) {
     const faire = (genre, texte) => { const o = gl.createShader(genre); gl.shaderSource(o, texte); gl.compileShader(o); return o; }, pr = gl.createProgram(), fs = faire(gl.FRAGMENT_SHADER, VFX.source(nom));
     gl.attachShader(pr, faire(gl.VERTEX_SHADER, SOMMET)); gl.attachShader(pr, fs); gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); return { pr, fs, lieux: null };
   }
-  /** Prepare d'avance le programme de ces formes : la carte graphique y travaille pendant que le jeu continue. */
-  const amorcer = (noms) => { if (ouvrir()) noms.forEach((nom) => { if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); }); };
+  // Une forme qui se prepare au moment de s'afficher fige l'image une demi-seconde. On les prepare donc d'avance, quelques-unes a la fois, et chacune fait un essai hors de vue.
+  const ENSEMBLE = 3, TOUR = 24, attendues = []; let reveil = 0;
+  const connue = (nom) => Boolean(programmes.has(nom) && programmes.get(nom).lieux), prets = (noms) => absent || noms.every(connue);
+  /** Le programme est-il fini ? Sans cette extension, on ne peut pas le savoir sans attendre. */
+  const finie = (nom) => !parallele || gl.getProgramParameter(programmes.get(nom).pr, parallele.COMPLETION_STATUS_KHR);
+  const essayer = (nom) => { const f = VFX.completer(nom, { x: 0, y: 0, sol: 0, x2: 9, r: 20, p: 0.5, duree: 500 }); peindre(f, VFX.cadrer(f), 0, 0, 8, 8, 0); };
+  function avancer() {
+    reveil = 0; if (!ouvrir()) return; for (let i = attendues.length - 1; i >= 0; i--) if (connue(attendues[i])) attendues.splice(i, 1);
+    attendues.slice(0, ENSEMBLE).forEach((nom) => { if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); });
+    const nom = attendues.slice(0, ENSEMBLE).find(finie); if (nom) essayer(nom); if (attendues.length) reveil = setTimeout(avancer, TOUR);
+  }
+  /** Prepare ces formes en coulisses. plusTard : apres toutes les autres. */
+  function amorcer(noms, plusTard = false) {
+    if (!ouvrir()) return; const neuves = [...new Set(noms)].filter((nom) => !connue(nom) && !(plusTard && attendues.includes(nom))); if (!plusTard) neuves.forEach((nom) => { const i = attendues.indexOf(nom); if (i >= 0) attendues.splice(i, 1); });
+    if (plusTard) attendues.push(...neuves); else attendues.unshift(...neuves); if (attendues.length && !reveil) reveil = setTimeout(avancer, 0);
+  }
   function programme(nom) {
     if (!programmes.has(nom)) programmes.set(nom, compiler(nom)); const q = programmes.get(nom); if (q.lieux) return q;
     if (!gl.getProgramParameter(q.pr, gl.LINK_STATUS)) throw new Error(`Animation ${nom} : ${gl.getShaderInfoLog(q.fs) || gl.getProgramInfoLog(q.pr)}`);
@@ -7219,7 +7244,7 @@ var VFX_ATELIER = (function (VFX) {
     const o = places.get(f); if (!o) return false; const { q } = o; c.imageSmoothingEnabled = false; c.translate(q.x, VFX.auSol(f.fx) ? q.sol : q.y); if (VFX.auSol(f.fx)) c.scale(1, ecrase); c.rotate(-q.angle); c.scale(q.miroir, 1);
     c.drawImage(toile, o.x, o.y, o.w, o.h, -q.l / 2, -q.h / 2, q.l, q.h); return true;
   }
-  return { preparer, poser, amorcer, disponible: () => ouvrir() };
+  return { preparer, poser, amorcer, prets, disponible: () => ouvrir() };
 })(typeof VFX !== 'undefined' ? VFX : require('./vfx.js'));
 if (typeof module !== 'undefined') module.exports = VFX_ATELIER;
 
@@ -7244,6 +7269,7 @@ var VFX_PHRASES = (function (VFX) {
     impact: F([360, 440, 560], [58, 86, 150], { avant: 15 }), nova: F([520, 640, 900], [70, 104, 190], { avant: 20 }), expl: F([640, 800, 1050], [70, 100, 185], { avant: 15 }), choc: F([420, 520, 700], [84, 130, 240], { avant: 10 }), brise: F([560, 700, 950], [80, 126, 230], { avant: 15 }),
     poing: F([300, 340, 420], [32, 44, 74], { arrive: 0.476 }), jet: F([620, 760, 1000], [40, 56, 98], { arrive: 0.29 }), laser: F([420, 520, 760], [16, 24, 50], { arrive: 0.11 }), tir: F([260, 260, 280], [14, 18, 28], { arrive: 0.42 }), eclairs: F([380, 460, 640], [32, 44, 80], { arrive: 0.1 }), bolide: F([210, 240, 300], [22, 32, 60], { arrive: 1 }), lame: F([240, 280, 340], [50, 76, 140], { arrive: 1 }), crete: F([480, 600, 800], [40, 58, 105], { arrive: 0.45 }), vague: F([560, 700, 900], [64, 94, 170], { arrive: 0.7 }), sillon: F([800, 1000, 1400], [14, 20, 34], { avant: 30 }),
     feu: F([620, 760, 1000], [44, 60, 104], { avant: 20, h: [120, 175, 320] }), tornade: F([760, 900, 1200], [52, 72, 116], { avant: 120, h: [170, 240, 390] }), glace: F([720, 920, 1300], [50, 74, 130], { avant: 70, h: [100, 145, 250] }), grav: F([640, 780, 1050], [64, 94, 175], { avant: 70, h: [210, 300, 520] }), rubans: F([600, 720, 950], [46, 62, 104], { avant: 80, h: [150, 190, 300] }), lueur: F([800, 900, 1100], [40, 48, 66], { moitie: true, h: [125, 150, 210] }), aura: F([560, 700, 900], [44, 56, 92], { des: true, h: [130, 165, 270] }),
+    pentacle: F([1100, 1250, 1500], [52, 62, 78], { avant: 330 }), geyser: F([620, 760, 1000], [40, 50, 66], { avant: 40, h: [190, 250, 350] }),
     foudre: F([420, 520, 720], [60, 90, 150], { avant: 30 }), arcs: F([420, 560, 800], [60, 88, 165], { avant: 20 }), astre: F([600, 760, 1050], [44, 64, 118], { avant: 120 }), noir: F([760, 950, 1250], [70, 108, 205], { avant: 160 }), dome: F([820, 980, 1300], [100, 140, 245], { avant: 120 }), cage: F([820, 980, 1350], [100, 140, 250], { avant: 220 }), fils: F([560, 700, 950], [70, 104, 190], { avant: 90 }), fumee: F([760, 950, 1300], [62, 92, 170], { avant: 10 }),
     taille: F([300, 360, 460], [84, 122, 220], { avant: 25 }), revers: F([400, 460, 600], [76, 108, 190], { arrive: 0.3 }), coupes: F([480, 620, 860], [70, 104, 190], { avant: 60 }), rocs: F([560, 700, 950], [62, 94, 175], { avant: 10 }), fissure: F([800, 1000, 1400], [86, 130, 240], { avant: 10 }), onde: F([480, 600, 850], [100, 150, 300], { avant: 10 }), trace: F([1300, 1700, 2200], [56, 80, 150], { avant: 0 }),
     ...Object.fromEntries(['braises', 'petales', 'plumes', 'cristaux', 'gouttes', 'bulles', 'pieces', 'feuilles'].map((nom) => [nom, F([820, 980, 1280], [84, 124, 210], { avant: 20 })])),
@@ -7289,14 +7315,14 @@ pirate_tireur or;1 tir/or impact_/or;2 tir|4/or impact!_/cuivre .fumee/poussiere
 hache rouille;1 revers@/acier onde@/poussiere;2 taille/acier rocs/roche impact/cuivre;apogee revers@^/acier sillon/rouille fissure/poussiere rocs^/roche impact^/cuivre
 arbalete argent;1 tir/argent .impact_/acier sillon_/argent;2 tir/gaz fumee_/miasme gouttes/poison;apogee tir/rubis coupes_/rubis impact^/argent choc/rubis
 revolutionnaire roche;1 crete/roche rocs!_/poussiere;2 impact^/braise fissure^/poussiere rocs^/roche arcs/brun choc^/blanc;moine astre=_/or poing^/or impact^/or onde^/or rocs/pierre
-revo_tireur ombre;1 bolide3/tenebres plumes^/suie fumee!/suie;2 jet/suie plumes!/suie noir_/ombre;apogee plumes@^/suie bolide|5/tenebres noir^/ombre .plumes^/suie fumee!/suie
-luffy peche;1 poing5/peche impact!_/or choc_/blanc;2 poing2/blanc .impact^/or choc^/blanc rocs/poussiere;ballon choc@^/peche onde@/blanc poing/blanc impact!_/or;gear2 fumee@/fumee poing7/rose impact!/blanc choc^/rose coupes!_/blanc;gear3 poing^/peche .impact^/or onde^/poussiere fissure^/poussiere rocs^/roche choc^/blanc;retour poing/feu bolide/feu expl^/feu braises/feu;dieux poing|6^/brun impact!/rubis fissure^/poussiere rocs!/roche arcs^/brun;gear4 fumee@/nuage poing^/brun nova^/pourpre arcs^/roi choc^/blanc fissure/poussiere;dressrosa poing2^/brun grav^/rubis nova^/rubis rocs^/roche onde^/poussiere fissure^/poussiere;python poing2/brun eclairs_/rubis impact/rubis choc/brun;compagnons bolide/brun impact^/or onde/poussiere rocs/poussiere;promesse rubans@/rubis poing^/brun arcs/roi nova/magenta choc^/rose;onigashima astre=/feu poing^/feu expl^/feu arcs^/roi braises^/feu;eveil fumee@^/nuage arcs@/mauve nova@^/mauve onde@^/blanc rocs!/roche;tambour foudre!/eclair foudre2^/foudre arcs@^/eclair nova/blanc onde^/eclair;empereur grav^/mauve poing|^/brun nova^/blanc arcs^/mauve fissure^/poussiere rocs^/roche onde^/nuage;elbaf poing|7/blanc impact!/aube nova^/aube rubans@^/blanc choc^/aube
-zoro jade;1 tornade@/jade coupes!_/blanc;2 lame3^/jade sillon/jade coupes!_/menthe rocs/poussiere;loups revers@/jade coupes!/acier onde@/jade;lion taille^/blanc .sillon_/jade impact_/jade;ashura aura@^/violetfeu noir/ombre taille3^/lilas coupes^/mauve arcs/mauve;disciple lame2/jade taille^/jade .rocs_/poussiere;retour aura@/violetfeu taille3^/rubis impact^/violetfeu coupes/pourpre sillon/violetfeu;onigashima tornade@^/tenebres coupes!/roi arcs@/emeraude feu!_/violetfeu rocs/poussiere;sommet lame^/jade sillon^/emeraude taille3^/jade coupes^/blanc arcs^/emeraude impact^/jade;elbaf taille^/blanc .coupes!/azurin .feu^/azurin feu!/azurin sillon/phenix
-nami or;1 fumee|/orage foudre!/eclair arcs/foudre;2 fumee+/nuage lueur+/ciel rubans@/ciel;tempo tornade/ciel jet/vent gouttes/eau;retour fumee|^/orage foudre!/foudre foudre^/eclair tornade/vent arcs^/eclair;elbaf fumee|/orage bolide^/electro eclairs^/eclair foudre!/eclair vague/eau arcs^/electro
+revo_tireur ombre;1 bolide3/tenebres plumes^/suie fumee!/suie;2 jet/suie plumes!/suie crete_/suie;apogee plumes@^/suie bolide|5/tenebres expl/tenebres plumes^/suie fumee!/suie
+luffy peche;1 poing5/peche impact!_/or choc_/blanc;2 poing2/blanc .impact^/or choc^/blanc rocs/poussiere;ballon choc@^/peche onde@/blanc poing/blanc impact!_/or;gear2 fumee@/fumee poing7/rose impact!/blanc choc^/rose coupes!_/blanc;gear3 poing^/peche .impact^/or onde^/poussiere fissure^/poussiere rocs^/roche choc^/blanc;retour poing/feu bolide/feu expl^/feu braises/feu;dieux poing|6^/brun impact!/rubis fissure^/poussiere rocs!/roche arcs^/brun;gear4 fumee@/nuage poing^/brun nova^/pourpre arcs^/roi choc^/blanc fissure/poussiere;dressrosa poing2^/brun grav^/rubis nova^/rubis rocs^/roche onde^/poussiere fissure^/poussiere;python poing2/brun eclairs_/rubis impact/rubis choc/brun;compagnons bolide/brun impact^/or onde/poussiere rocs/poussiere;promesse rubans@/rubis poing^/brun arcs/roi nova/magenta choc^/rose;onigashima astre=/feu poing^/feu expl^/feu arcs^/roi braises^/feu;eveil fumee@^/nuage arcs@/mauve nova@^/mauve onde@^/blanc rocs!/roche;tambour foudre!/eclair foudre2^/foudre arcs@^/eclair nova/blanc onde^/eclair;empereur grav^/mauve poing|^/brun nova^/blanc arcs^/mauve fissure^/poussiere rocs^/roche onde^/nuage;elbaf poing|7/blanc impact!/aube nova^/aube fumee@^/blanc choc^/aube
+zoro jade;1 tornade@/jade coupes!_/blanc;2 lame3^/jade sillon/jade coupes!_/menthe rocs/poussiere;loups revers@/jade coupes!/acier onde@/jade;lion taille^/blanc .sillon_/jade impact_/jade;ashura aura@^/violetfeu feu=^/violetfeu taille3^/lilas coupes^/mauve arcs/mauve;disciple lame2/jade taille^/jade .rocs_/poussiere;retour aura@/violetfeu taille3^/rubis impact^/violetfeu coupes/pourpre sillon/violetfeu;onigashima tornade@^/tenebres coupes!/roi arcs@/emeraude feu!_/violetfeu rocs/poussiere;sommet lame^/jade sillon^/emeraude taille3^/jade coupes^/blanc arcs^/emeraude impact^/jade;elbaf taille^/blanc .coupes!/azurin .feu^/azurin feu!/azurin sillon/phenix
+nami or;1 fumee|/orage foudre!/eclair arcs/foudre;2 fumee+/nuage lueur+/ciel gouttes@/ciel;tempo tornade/ciel jet/vent gouttes/eau;retour fumee|^/orage foudre!/foudre foudre^/eclair tornade/vent arcs^/eclair;elbaf fumee|/orage bolide^/electro eclairs^/eclair foudre!/eclair vague/eau arcs^/electro
 prince soleil;1 taille3/or impact^/blanc choc_/or;2 taille/feu feu/feu impact/or braises/feu;retour revers/feu expl/soleil impact2/feu braises/soleil;vinsmoke tornade@/feu feu^/braise expl^/feu sillon/feu braises^/feu;porteur poing|6/feu expl!_/feu impact^/soleil feu!/feu choc^/or;elbaf aura@/ifrit poing3/ifrit expl^/ifrit nova^/azurin braises^/ifrit choc^/ciel;ifrit revers@^/ifrit bolide|^/ifrit .expl^/ifrit fissure/lave arcs^/bleui onde^/ifrit
 bellamy cuivre;1 choc@_/peche poing/peche impact/cuivre;2 choc@/peche poing^/cuivre impact/or fissure_/poussiere;apogee rubans@/cuivre poing4/cuivre impact^/or fissure/poussiere rocs^/roche
 smoker fumee;1 jet/fumee fumee!/fumee;2 fumee^/nuage dome/fumee fumee!/fumee;capitaine taille/acier impact/ciel fumee_/fumee;chasseur jet/nuage bolide^/fumee impact^/blanc choc/blanc fumee^/nuage;g5 jet/fumee tornade/nuage fumee!_/fumee choc_/blanc
-crocodile sable;1 tornade^/sable onde/sable;2 crete^/sable sillon/sable .fumee!/sable;prison noir^/sable onde/sable fumee_/poussiere;halloween crete/sable lame4/sable;pardon fissure@^/sable onde@^/sable crete/sable nova@_/sable fumee!/poussiere;utopie grav/sable tornade/sable expl^/sable onde^/sable rocs^/poussiere
+crocodile sable;1 tornade^/sable onde/sable;2 crete^/sable sillon/sable .fumee!/sable;prison fissure^/sable onde/sable crete!_/sable fumee_/poussiere;halloween crete/sable lame4/sable;pardon fissure@^/sable onde@^/sable crete/sable nova@_/sable fumee!/poussiere;utopie grav/sable tornade/sable expl^/sable onde^/sable rocs^/poussiere
 law cyan;1 dome@/cyan choc_/cyan choc@_/cyan;2 dome/cyan taille/vert arcs/vertfoudre nova_/vert;soi dome@/cyan laser_/cyan impact/azur;corsaire arcs^/eclair foudre_/eclair nova_/jaune;wano dome^/cyan laser/foudre eclairs^/electro onde^/cyan nova/foudre;coeur dome^/cyan tir^/blanc laser^/azur nova^/azur fissure/azur onde/cyan
 mihawk jade;1 taille2/jade impact_/jade brise_/vert;2 lame^/jade sillon^/jade coupes!_/blanc rocs/poussiere choc^/jade;soi revers^/vert taille/blanc impact/jade;faucon taille^/emeraude lame^/emeraude sillon^/vert fissure/vert rocs^/roche;utopie lame2^/vert taille^/brun brise/vert arcs^/emeraude choc^/jade
 kuma ciel;1 choc2/ciel poing3/ciel .impact!_/blanc brise/ciel;2 astre@^/ciel nova@^/blanc choc@^/ciel onde@^/blanc rocs!/poussiere;tyran poing7/ciel nova!_/ciel choc^/blanc rocs/poussiere;corsaire choc@/ciel choc/ciel bulles_/ciel;enfer bulles^/rubis astre^/rubis nova^/pourpre arcs/roi onde/rubis
@@ -7307,18 +7333,18 @@ sabo feu;1 fissure@/poussiere rocs!/roche onde@/ciel;2 jet^/feu crete/feu expl/f
 ace feu;1 bolide^/feu jet/feu braises/feu;2 astre=^/soleil bolide|^/soleil nova^/soleil expl^/feu feu!/feu onde^/feu;feu vague/feu feu!_/feu;fils braises^/vertfeu .expl!_/vertfeu lueur/vert;soi feu^/feu jet^/braise crete^/feu expl/feu;marineford bolide3/soleil impact^/feu expl/feu sillon/feu braises^/soleil;soleil tornade@^/feu feu@^/feu onde@^/feu expl!/feu braises@^/feu
 marco phenix;1 taille/phenix impact/phenix braises_/phenix;2 feu@/phenix lueur+^/phenix braises@/phenix plumes@/azur;phenix bolide^/phenix plumes^/azur impact^/phenix expl/phenix onde/phenix;wano feu+/phenix lueur+^/azur plumes+/ciel onde@/phenix
 barbe_blanche blanc;1 brise^/blanc choc/blanc rocs/pierre;2 fissure@^/blanc brise@^/ciel rocs!/roche onde@^/poussiere choc@^/blanc;choc brise@^/blanc brise!_/ciel nova@/blanc onde@^/blanc vague/eau;avant revers/acier lame^/blanc sillon/blanc;soi brise^/blanc impact^/blanc fissure^/ciel rocs^/roche choc^/ciel;grand poing^/brun brise^/blanc impact^/or arcs/brun fissure/poussiere;fin brise@2^/blanc fissure@^/ciel astre@/blanc expl!/poussiere onde@^/ciel rocs^/roche
-dragon vent;1 tornade/vent lame2/vent;2 fumee|^/orage foudre!/foudre tornade/orage;soi tornade^/orage foudre!/vertfoudre jet/vent gouttes^/eau onde/vent;apogee jet^/vertfeu tornade/vent feu!_/vertfeu choc^/vent braises/vertfeu
-ivankov magenta;1 gouttes@/rose lueur+/magenta arcs+_/rosefoudre;2 gouttes+/menthe lueur+/vert rubans+/magenta;newkama petales@/rose lueur+^/rose bulles+/magenta;reine choc^/magenta jet^/magenta impact^/rose onde/magenta;jardin petales+^/magenta lueur+^/aube rubans@/rose
+dragon vent;1 tornade/vent lame2/vent;2 foudre^/foudre foudre!/foudre arcs!_/electro;soi tornade^/orage foudre!/vertfoudre jet/vent gouttes^/eau onde/vent;apogee jet^/vertfeu tornade/vent feu!_/vertfeu choc^/vent braises/vertfeu
+ivankov magenta;1 gouttes@/rose lueur+/magenta arcs+_/rosefoudre;2 gouttes+/menthe lueur+/vert bulles+_/magenta;newkama petales@/rose lueur+^/rose bulles+/magenta;reine choc^/magenta jet^/magenta impact^/rose onde/magenta;jardin petales+^/magenta lueur+^/aube feuilles+/rose onde@/rose
 katakuri lait;1 jet_/lait bolide/braise expl/feu;2 poing4/lait impact^/brun arcs/roi rocs/lait onde/pourpre;soi bolide|7/lait impact!/rose fumee!_/lait arcs^/roi;serieux tir^/lait laser/rubis coupes^/rose impact^/brun nova/pourpre;homme poing3/lait choc/lait impact!_/rose rocs_/lait
-big_mom rose;1 aura!/rose bulles/lilas noir_/tenebres;2 lame^/magenta sillon^/rose nova^/rose rocs/roche choc^/magenta;godvalley onde@^/magenta choc@2^/rose arcs@/mauve;soi jet|/feu feu!/feu feu^/soleil expl^/soleil onde/feu;olin bolide^/eclair eclairs^/eclair foudre^/eclair nova/jaune arcs^/eclair
-shanks rubis;1 arcs@^/roi onde@^/rubis choc@/roi rocs!_/roche;2 lame^/roi taille^/rubis arcs^/roi nova^/pourpre choc^/rubis;jeune taille/acier impact_/ciel onde_/azur;sauveur onde@^/pourpre grav_/rubis choc@^/blanc;soi lame/rubis sillon/pourpre coupes!_/blanc;chef noir@^/neant onde@^/neant choc@^/ombre arcs!_/roi;empereur lame^/roi arcs@^/roi sillon^/rubis coupes!/rubis brise/rubis;elbaf revers^/rubis taille^/roi arcs^/roi nova^/rubis fissure/rubis rocs/roche
+big_mom rose;1 aura!/rose jet<_/lilas bulles/lilas;2 lame^/magenta sillon^/rose nova^/rose rocs/roche choc^/magenta;godvalley onde@^/magenta choc@2^/rose arcs@/mauve;soi jet|/feu feu!/feu feu^/soleil expl^/soleil onde/feu;olin bolide^/eclair eclairs^/eclair foudre^/eclair nova/jaune arcs^/eclair
+shanks rubis;1 arcs@^/roi onde@^/rubis choc@/roi rocs!_/roche;2 lame^/roi taille^/rubis arcs^/roi nova^/pourpre choc^/rubis;jeune taille/acier impact_/ciel onde_/azur;sauveur onde@^/pourpre grav_/rubis choc@^/blanc;soi lame/rubis sillon/pourpre coupes!_/blanc;chef grav@^/neant onde@^/neant choc@^/ombre arcs!_/roi;empereur lame^/roi arcs@^/roi sillon^/rubis coupes!/rubis brise/rubis;elbaf revers^/rubis taille^/roi arcs^/roi nova^/rubis fissure/rubis rocs/roche
 rayleigh argent;1 taille/brun impact_/argent arcs_/brun;2 choc@/ciel onde@/argent lueur+/ciel bulles@_/ciel;second lame/or sillon_/argent coupes!_/or taille_/or;coating coupes/rubis petales/rubis impact/pourpre;soi arcs@^/dore onde@^/argent choc@/or dome@/argent;duo taille2^/or lame^/dore coupes!/argent arcs^/dore choc^/or
-roger or;1 onde@/or lueur+/or aura@/rubis;2 taille^/roi arcs^/roi nova^/rubis choc^/or fissure/rubis;partenaire dome@/or lueur+^/rubis arcs@_/dore;choc revers@^/roi onde@^/rubis coupes!/rubis arcs@^/roi nova@/rubis;capitaine lame^/feu jet^/braise sillon^/feu arcs^/roi feu!/braise;soi taille^/or lame^/or fissure^/or arcs^/dore rocs^/roche;reves noir/neant arcs!/roi grav^/rubis onde^/rubis choc^/roi
+roger or;1 onde@/or lueur+/or aura@/rubis;2 taille^/roi arcs^/roi nova^/rubis choc^/or fissure/rubis;partenaire dome@/or lueur+^/rubis arcs@_/dore;choc revers@^/roi onde@^/rubis coupes!/rubis arcs@^/roi nova@/rubis;capitaine lame^/feu jet^/braise sillon^/feu arcs^/roi feu!/braise;soi taille^/or lame^/or fissure^/or arcs^/dore rocs^/roche;reves nova/neant arcs!/roi grav^/rubis onde^/rubis choc^/roi
 kaido orageux;1 taille/orageux eclairs/orageux impact/mauve;2 jet^/feu expl^/soleil feu!/feu onde/feu;soi bolide|^/mauve nova^/orageux arcs^/mauve fissure^/orageux rocs^/roche;kanabo poing|7/mauve impact!/orageux arcs^/mauve rocs!/roche onde^/lilas;chef bolide^/violetfeu jet^/feu nova^/violetfeu arcs^/mauve expl^/feu;dragon tornade@^/feu astre@^/feu feu!/violetfeu onde@^/feu expl!/feu
-loki foudre;1 glace/givre foudre/electro cristaux/givre;2 foudre@^/foudre foudre!/foudre arcs@^/electro onde@^/foudre nova@/electro;soi bolide|6/foudre foudre!/electro nova^/foudre arcs^/foudre;apogee taille^/electro foudre^/foudre glace/givre fissure^/electro arcs^/electro;nidhogg jet^/tenebres eclairs^/foudre foudre!/foudre noir/ombre arcs^/electro
-usopp ronce;1 tir/colle gouttes/colle fumee_/colle rubans_/colle;2 crete/ronce impact^/ciel feuilles^/vert choc/vent;sogeking bolide/feu expl_/feu braises/soleil;heracles glace/ronce feuilles/vert fumee_/gaz;retour bolide|5/vert nova!/magenta petales^/rose braises^/rubis;elbaf bolide/ronce expl^/feu nova/soleil fumee^/suie onde^/feu feuilles/vert
+loki foudre;1 glace/givre foudre/electro cristaux/givre;2 foudre@^/foudre foudre!/foudre arcs@^/electro onde@^/foudre nova@/electro;soi bolide|6/foudre foudre!/electro nova^/foudre arcs^/foudre;apogee taille^/electro foudre^/foudre glace/givre fissure^/electro arcs^/electro;nidhogg jet^/tenebres eclairs^/foudre foudre!/foudre fissure/electro arcs^/electro rocs!_/obsidienne
+usopp ronce;1 tir/colle gouttes!/colle onde_/colle;2 crete/ronce impact^/ciel feuilles^/vert choc/vent;sogeking bolide/feu expl_/feu braises/soleil;heracles glace/ronce feuilles/vert fumee_/gaz;retour bolide|5/vert nova!/magenta petales^/rose braises^/rubis;elbaf bolide/ronce expl^/feu nova/soleil fumee^/suie onde^/feu feuilles/vert
 chopper rose;1 lueur/rose gouttes_/menthe;2 lueur+/vert fumee+_/neige feuilles@/menthe;heavy dome/peche lueur/or;arm lueur/menthe rubans/blanc;horn feuilles/vert lueur/aube rubans_/vert;bandages aura/magenta arcs_/rosefoudre lueur/magenta;retour feuilles+/vert lueur+^/menthe fumee@_/nuage;horn2 fumee+/neige lueur+^/ciel bulles+/menthe
-robin lilas;1 petales/rose coupes_/lilas impact_/rose choc_/rose;2 poing|2/lilas petales^/rose onde/poussiere;sunday petales/lilas rubans/rose impact/lilas;soi vague/lilas petales!/rose;mains petales!/magenta lueur/rose onde/rose;siecle grav^/lilas impact^/rose fissure^/poussiere rocs^/roche petales^/rose;demonio noir/tenebres rubans^/neant petales^/pourpre impact^/mauve arcs/mauve
+robin lilas;1 petales/rose coupes_/lilas impact_/rose choc_/rose;2 poing|2/lilas petales^/rose onde/poussiere;sunday petales/lilas fils/rose impact/lilas;soi vague/lilas petales!/rose;mains petales!/magenta lueur/rose onde/rose;siecle grav^/lilas impact^/rose fissure^/poussiere rocs^/roche petales^/rose;demonio feu=^/feunoir fils^/neant petales^/pourpre impact^/mauve arcs/mauve
 franky cyan;1 jet/feu feu_/feu expl_/feu;2 astre@_/cyan laser^/cyan expl^/soleil onde/cyan;soi jet^/vent choc2^/ciel fumee^/nuage rocs/poussiere;retour poing5/cyan impact^/or choc/cyan arcs/eclair
 brook givre;1 crete_/givre taille/givre cristaux/givre;2 rubans/lilas onde@/lilas bulles!_/lilas;gentleman taille/blanc .coupes_/ciel;retour taille^/givre glace!/givre cristaux^/neige fumee/neige coupes!/ciel;elbaf lame^/givre sillon/givre plumes/ciel taille^/blanc impact^/givre
 jinbe eau;1 choc_/eau gouttes/eau impact_/azur brise_/eau;2 bolide^/eau impact^/azur nova/eau gouttes^/eau onde^/eau;chevalier vague^/eau tornade^/eau gouttes^/eau onde^/abysse impact/ciel
@@ -7327,8 +7353,8 @@ alvida cuivre;1 impact/cuivre rocs_/poussiere;2 revers@/cuivre onde@/poussiere i
 coby rose;1 poing/rose impact_/ciel;2 poing^/rose nova/rose choc/blanc;mousse bolide/poussiere choc/blanc fumee/poussiere;recrue choc@_/blanc impact/ciel fumee@_/poussiere;officier lame/rose sillon_/ciel;heros astre@_/or poing^/or nova^/rose arcs^/mauve onde^/or rocs/roche
 helmeppo vert;1 taille2_/acier impact_/vert choc@_/vert;2 fumee@_/poussiere choc_/blanc;sergent lame2/vert taille2/acier coupes!/vert choc/acier
 gaimon vert;1 tir/cuivre impact_/vert feuilles_/vert;2 crete/poussiere feuilles/vert impact!_/cuivre;apogee crete^/poussiere feuilles^/vert onde^/poussiere rocs!/roche impact^/cuivre
-django lilas;1 rubans/lilas onde_/magenta;2 lame3/argent choc_/magenta;apogee onde@^/lilas rubans@^/magenta noir_/tenebres choc@/lilas
-kuro ombre;1 coupes/acier choc@_/ombre;2 coupes^/argent coupes!_/rubis sillon_/argent;plans noir/ombre coupes2^/rubis coupes!/acier lame4/argent impact/rubis
+django lilas;1 choc/lilas lueur_/magenta;2 lame3/argent choc_/magenta;apogee onde@^/lilas choc@/lilas lueur!_/magenta bulles!/lilas
+kuro ombre;1 coupes/acier choc@_/ombre;2 coupes^/argent coupes!_/rubis sillon_/argent;plans coupes2^/rubis coupes!/acier lame4/argent impact/rubis fumee/encre
 zeff or;1 taille/cuivre impact/or gouttes_/jus;2 lueur/or fumee_/fumee;apogee feu@/feu lueur+/or fumee+_/fumee
 gin rubis;1 revers@/fer choc@_/rubis impact!_/rubis;2 bolide/fer impact/rubis;demon aura@/feunoir revers@2^/fer impact!/rubis onde@^/pourpre rocs/poussiere
 pearl feu;1 bolide|3/feu feu!_/feu;2 dome@/argent choc@/blanc;apogee feu@^/feu bolide|6/feu expl!/feu onde@^/feu braises^/feu
@@ -7339,12 +7365,12 @@ arlong eau;1 bolide^/eau sillon/abysse impact^/azur gouttes^/eau;2 coupes_/os go
 bellmere jus;1 tir/or impact_/jus fumee@_/fumee;2 onde@/jus lueur+/peche feuilles@/jus;apogee tir^/eclair impact^/or expl/jus choc/or
 genzo azur;1 dome@/azur lueur+/acier;2 taille/azur impact_/blanc feuilles_/vert;apogee lame^/azur taille/or coupes!/acier feuilles/vert
 momoo eau;1 vague_/eau impact/ciel;2 vague^/eau gouttes!_/eau
-seigneur_cote abysse;1 noir_/abime impact/abysse;2 vague^/abysse tornade_/eau
+seigneur_cote abysse;1 vague_/abysse gouttes/eau impact/abysse;2 vague^/abysse tornade_/eau
 buggy rubis;1 choc@/magenta poing4_/rubis coupes!_/rubis;2 bolide_/rubis expl/feu choc_/rubis;clown tornade@_/magenta impact/rubis;prisonnier poing_/rubis taille/acier;capitaine bolide^/rubis expl^/feu onde^/feu fumee^/suie nova/magenta;corsaire bolide5/rubis expl!/feu rocs/poussiere braises^/magenta
 tashigi ciel;1 taille/ciel impact_/ciel coupes_/ciel;2 taille2/azur sillon_/ciel;apogee lame^/bleui taille^/ciel arcs/bleui coupes!/azur
 hina fer;1 cage_/brun impact_/fer;2 cage/brun glace_/fer;apogee cage^/brun glace!/fer onde@/magenta impact^/fer
 mr1 fer;1 taille/fer impact_/argent cristaux_/fer;2 tornade@_/fer coupes!/argent braises!_/cuivre;prison taille2^/argent sillon^/fer coupes^/fer braises^/cuivre impact^/argent
-mr2 rose;1 poing3/ciel plumes/rose impact!_/or;2 rubans@/rose lueur+_/magenta;apogee poing7/rose plumes^/blanc impact!/or choc^/magenta
+mr2 rose;1 poing3/ciel plumes/rose impact!_/or;2 plumes@/rose lueur+_/magenta petales+_/rose;apogee poing7/rose plumes^/blanc impact!/or choc^/magenta
 mr3 papier;1 glace@/papier dome@/papier;2 glace^/papier braises/soleil;apogee poing^/papier glace^/papier impact^/or rocs^/papier onde/papier
 mr5 feu;1 bolide_/suie expl/feu nova_/soleil;2 jet_/fumee expl!_/feu;apogee nova@^/soleil expl@^/feu expl!/feu onde@^/feu fumee@^/suie
 miss_valentine jaune;1 plumes_/jaune choc_/or;2 grav/jaune impact/or rocs_/poussiere;apogee grav^/or impact^/jaune fissure^/poussiere rocs^/roche onde^/jaune
@@ -7354,36 +7380,36 @@ laboon eau;1 onde@^/azur choc@^/eau vague/eau;2 impact^/ciel gouttes/eau onde/po
 calmar corail;1 jet/encre gouttes!_/encre;2 rubans/peche impact_/abysse
 chat_mer eau;1 coupes_/eau gouttes/eau;2 onde@/eau lueur+/ciel bulles@/ciel
 wapol fer;1 coupes_/fer impact/cuivre;2 bolide/fer expl/feu fumee_/suie;apogee bolide5/fer expl!/feu onde^/poussiere fumee^/suie rocs/fer
-kureha ciel;1 lueur/ciel coupes_/blanc;2 onde/magenta lueur/magenta;apogee lueur^/ciel gouttes/rose choc_/blanc rubans/ciel
+kureha ciel;1 lueur/ciel coupes_/blanc;2 onde/magenta lueur/magenta;apogee lueur^/ciel gouttes/rose impact_/blanc choc_/blanc
 hiriluk rose;1 fumee_/coton lueur/vert bulles_/rose;2 expl!_/rosefeu petales^/rose fumee/coton;apogee fumee|/neige petales+^/rose lueur+/rose
 eneru eclair;1 eclairs/eclair foudre!_/eclair;2 fumee|^/orage astre^/electro foudre!/foudre nova^/foudre arcs^/electro onde^/electro;foudre bolide^/eclair eclairs^/eclair nova^/eclair arcs!/eclair sillon/eclair;kami astre=^/foudre foudre2^/ciel foudre!/eclair arcs^/foudre onde^/ciel nova^/ciel
 wyper azurin;1 jet/azurin expl_/azurin;2 choc/blanc nova_/ciel arcs_/foudre;apogee jet^/azurin expl^/azurin feu!/azurin onde^/ciel braises/azurin
 calgara cuivre;1 revers@/cuivre onde@/rubis feuilles@_/vert;2 taille/feu feu_/feu;apogee lame^/cuivre sillon/or impact^/rubis coupes/feu feu_/feu
-nola venin;1 noir_/fiel gouttes/venin;2 tornade@_/venin onde@/poussiere
+nola venin;1 revers^/venin gouttes/venin choc_/fiel;2 tornade@_/venin onde@/poussiere
 foxy rose;1 laser/rose onde_/rose;2 poing4/peche impact/or onde_/rose;apogee laser^/magenta taille^/rose onde^/rose impact/magenta
 iceburg azur;1 dome@/cuivre lueur+/azur rocs@_/bois;2 tir/azur impact_/cuivre rocs_/bois;apogee poing|/bois impact^/or fissure/poussiere rocs^/bois braises/cuivre
 paulie cuivre;1 rubans_/papier poing_/cuivre;2 lame2/acier rubans!_/papier;contremaitre fils/cuivre rubans^/papier poing2/peche impact^/cuivre choc/poussiere
 lulu azur;1 tir2/or fumee_/fumee;2 impact/azur rocs_/bois fumee_/fumee;apogee tir6/or impact!/azur fumee!_/fumee rocs/bois
 lucci ciel;1 lame^/ciel plumes/blanc sillon/ciel choc/blanc;2 choc2^/blanc nova/azur onde^/ciel brise/ciel arcs/brun;cp9 tir5/ciel impact!_/rubis;justice tir/ciel bolide_/ciel impact/ciel;leopard choc3^/ciel nova^/blanc brise^/ciel rocs/roche arcs/bleui;eveil aura@/azurin tir|7/mauve coupes!/azurin impact^/mauve arcs^/mauve
 kaku or;1 impact/cuivre choc_/poussiere fissure_/poussiere;2 lame^/or revers@^/ciel sillon/or coupes!_/ciel;cp9 revers@/ciel coupes!/ciel brise!_/ciel;girafe poing^/or impact^/cuivre rocs^/roche choc/or fissure/poussiere;eveil tornade@/or poing|4/or revers@^/cuivre coupes!/or impact^/or
-kalifa rose;1 bulles^/rose fumee/coton;2 jet_/coton bulles/or lueur/jaune;apogee fumee^/coton bulles!/rose onde@^/rose rubans@/jaune
+kalifa rose;1 bulles^/rose fumee/coton;2 jet_/coton bulles/or lueur/jaune;apogee fumee^/coton bulles!/rose onde@^/rose gouttes@/azur
 blueno vert;1 dome@_/vert brise_/vert;2 impact/acier choc@_/vert;apogee impact^/brun choc^/acier arcs/brun fissure/poussiere
 spandam aube;1 taille/aube sillon_/acier choc_/aube;2 onde@/rubis lueur+/or arcs@_/rubis;apogee poing^/papier impact^/aube crete/poussiere rocs/poussiere
-moria tenebres;1 noir_/tenebres noir@_/tenebres;2 noir/tenebres poing|/ombre impact/lilas;ombre plumes^/encre bolide4/tenebres coupes!_/ombre;florian glace!/obsidienne crete^/tenebres noir/ombre impact^/mauve
+moria tenebres;1 fumee/encre fumee@/encre crete_/tenebres;2 jet<_/ombre poing|^/ombre impact/lilas;ombre plumes^/encre bolide4/tenebres coupes!_/ombre;florian glace!/obsidienne crete^/tenebres impact^/mauve rocs/obsidienne
 perona coton;1 bolide3/spectre bulles/coton;2 bolide2/spectre nova/rose fumee/coton;fantome bolide6/spectre nova!/magenta expl^/rosefeu onde/rose
-hogback miasme;1 rubans/gaz lueur/vert fumee_/miasme;2 fumee_/miasme impact/lilas crete_/pierre;apogee foudre_/vertfoudre lueur/menthe rubans/miasme
+hogback miasme;1 fils/gaz lueur/vert fumee_/miasme;2 fumee_/miasme impact/lilas crete_/pierre;apogee foudre_/vertfoudre lueur/menthe fils/miasme
 absalom cuivre;1 bolide_/feu expl_/braise sillon_/feu;2 coupes/os gouttes_/sang choc_/cuivre;cimetiere bolide^/feu expl^/feu fumee^/fumee onde/feu
 ryuma lilas;1 sillon_/acier taille/lilas brise_/lilas;2 lame/blanc coupes^/lilas sillon/acier .impact/blanc;general laser/azurin lame^/lilas coupes!_/azurin impact^/azurin
 oars rouille;1 poing2^/cuivre impact^/or onde^/poussiere rocs^/roche;2 grav^/poussiere onde@^/poussiere fissure@^/poussiere rocs!/roche impact^/cuivre;demon poing^/rouille tornade_/poussiere impact^/braise fissure/poussiere rocs/pierre
 kid rougefoudre;1 poing/metal impact/rubis arcs_/rougefoudre;2 tir7/acier poing2/metal impact!/rubis arcs/rougefoudre;capitaine bolide4/fer arcs/rougefoudre;dragon poing2^/metal crete/fer impact^/rubis arcs^/rougefoudre choc^/rubis;aimant tornade^/metal bolide|5/fer arcs^/rosefoudre impact^/rubis;demon onde@^/rosefoudre arcs!/rosefoudre choc@/magenta;damned astre@/rougefoudre laser^/rubis eclairs^/rosefoudre nova^/rubis onde/magenta
 killer ciel;1 taille2/ciel choc_/azur;2 tornade@/ciel coupes!/argent onde@_/argent;apogee tornade@/azur lame4/ciel coupes^/azur choc^/ciel onde@/argent
-hawkins or;1 coupes/or fumee/miasme;2 crete/papier noir_/fiel;magicien fumee@/miasme lueur+/or aura@_/or;headliner foudre^/orageux expl!/braise taille^/or fissure/poussiere noir/tenebres
+hawkins or;1 coupes/or fumee/miasme;2 crete/papier feuilles_/ronce;magicien fumee@/miasme lueur+/or aura@_/or;headliner foudre^/orageux expl!/braise taille^/or fissure/poussiere rocs^/pierre
 apoo eclair;1 choc_/eclair expl/soleil;2 onde@^/jaune choc!_/magenta arcs/eclair;mer onde^/magenta coupes!/eclair expl^/soleil choc^/cyan arcs^/rosefoudre
 drake vert;1 revers/acier impact_/vert;2 coupes/os impact/vert rocs_/poussiere;rouge lame2^/vert taille2^/acier sillon/vert impact^/jade
-bonney rose;1 poing/rose rubans/magenta impact/rose;2 rubans_/lilas fumee_/poussiere;apogee fumee@/nuage poing^/blanc nova^/aube arcs/mauve rubans^/rose choc^/blanc
+bonney rose;1 poing/rose dome_/magenta impact/rose;2 petales_/lilas fumee_/poussiere;apogee fumee@/nuage poing^/blanc nova^/aube arcs/mauve choc^/blanc rocs/pierre
 bege suie;1 bolide3/suie expl!_/feu;2 dome@/papier glace@_/pierre rocs@_/pierre;gang tir7/or expl!/feu fumee!/suie rocs/pierre
 bepo foudre;1 impact/ciel choc_/ciel plumes_/neige;2 arcs/foudre impact_/ciel;apogee aura@/ciel foudre/foudre bolide^/foudre arcs^/foudre impact^/blanc
-magellan poison;1 jet^/poison gouttes!_/poison fumee/miasme;2 onde@^/poison fumee@^/miasme gouttes@^/poison fumee!/miasme;apogee crete^/sang noir^/neant nova/rubis gouttes^/sang fumee!/rouille
+magellan poison;1 jet^/poison gouttes!_/poison fumee/miasme;2 onde@^/poison fumee@^/miasme gouttes@^/poison fumee!/miasme;apogee crete^/sang nova/rubis gouttes^/sang fumee!/rouille onde^/sang
 hannyabal feu;1 tornade_/feu revers/feu jet/feu;2 onde@_/rubis lueur+/magenta feu@_/braise;apogee lame^/braise taille/fer revers^/feu feu/feu
 domino jaune;1 tir/ciel impact_/jaune nova_/jaune;2 choc@/jaune lueur+_/ciel;apogee cage^/fer tir5/jaune arcs!_/eclair choc@/acier
 sadie magenta;1 sillon/rose rubans_/magenta coupes!_/rose;2 crete_/poussiere impact/cuivre;apogee eclairs/rosefoudre coupes!/magenta onde/magenta impact^/rubis
@@ -7399,7 +7425,7 @@ kizaru jaune;1 nova@_/jaune laser_/jaune nova_/jaune;2 lueur@/jaune tir|7/jaune 
 fujitora nuit;1 grav^/nuit onde/lilas fissure/nuit;2 bolide|^/feu expl^/feu fissure^/lave rocs^/roche onde^/feu fumee^/suie;issho grav@^/indigo fissure@/nuit revers@/lilas
 sentomaru or;1 choc_/ciel impact_/or brise_/or;2 dome@/brun lueur+/acier brise@_/acier;apogee poing^/or choc2^/or impact^/ciel arcs/brun onde^/or
 zephyr pourpre;1 bolide/acier expl/feu onde_/feu;2 tornade/feu poing^/rouille expl^/feu choc^/or;neo laser/soleil expl^/soleil nova/feu fumee^/suie;bras poing3^/brun impact^/mauve arcs^/brun choc^/pourpre rocs/roche
-ain magenta;1 bolide_/magenta rubans_/rose;2 coupes/magenta choc@_/rose rubans_/magenta;neo onde@^/magenta rubans!/rose lueur!_/magenta
+ain magenta;1 bolide_/magenta dome_/rose;2 coupes/magenta choc@_/rose petales_/magenta;neo onde@^/magenta dome!_/rose lueur!_/magenta
 doll rubis;1 onde_/poussiere poing_/rubis;2 poing/brun impact/rubis arcs_/brun rocs_/poussiere;apogee laser/rubis poing2/rubis expl^/feu onde/rubis
 saul cuivre;1 onde@/poussiere fissure@/poussiere rocs!_/roche fumee@_/poussiere;2 poing/cuivre impact^/or rocs/roche;apogee poing|^/cuivre impact^/soleil fissure^/poussiere fumee^/poussiere onde^/poussiere
 olvia lilas;1 tir/lilas impact_/lilas plumes_/papier;2 plumes@/papier lueur+/lilas;apogee tir^/rubis nova/lilas plumes^/papier choc/lilas
@@ -7409,13 +7435,13 @@ izo rose;1 tir4/rose impact!_/or petales_/rose;2 tir2/rose impact_/rubis braises
 thatch or;1 revers@/or coupes!_/cuivre braises@_/feu;2 lueur+/cuivre fumee+_/fumee;apogee revers@2^/or coupes!/acier onde@/cuivre impact^/or
 rakuyo fer;1 bolide/fer coupes!_/os;2 revers@^/fer onde@/cuivre rocs!_/fer;apogee bolide^/fer coupes^/os impact^/cuivre rocs/fer
 curiel suie;1 bolide|3/suie expl!_/feu fumee/fumee;2 tir6/cuivre impact!_/soleil braises!_/soleil;apogee bolide|7/suie tir5/or expl!/feu fumee!/suie onde^/feu
-squard pourpre;1 taille/lilas impact_/pourpre fils_/pourpre;2 taille^/pourpre gouttes/sang impact/lilas noir_/ombre;apogee fils^/rubis taille3/rubis coupes!/pourpre gouttes^/sang
+squard pourpre;1 taille/lilas impact_/pourpre fils_/pourpre;2 taille^/pourpre gouttes/sang impact/lilas braises_/rubis;apogee fils^/rubis taille3/rubis coupes!/pourpre gouttes^/sang
 whitey_bay givre;1 crete/givre glace_/neige cristaux/neige;2 onde@/givre lueur+/ciel fumee@_/neige;apogee vague/abysse crete^/givre glace^/givre cristaux^/givre impact/ciel
 oars_jr rouille;1 impact/rouille onde/poussiere;2 poing^/cuivre onde@^/rouille rocs!/roche choc@^/blanc;apogee grav^/rouille fissure@^/rouille onde@^/poussiere rocs^/roche fumee@^/poussiere
 teach tenebres;1 noir^/tenebres noir!_/tenebres rocs!_/bois;2 noir@/tenebres poing^/tenebres brise^/blanc impact^/mauve fissure@^/ombre;soi noir@/tenebres jet</tenebres impact/lilas;capitaine noir@/tenebres jet/tenebres rocs!/bois;corsaire noir@^/tenebres onde@^/ombre fumee!/encre;tempete noir@/tenebres brise@^/lilas onde@^/ombre vague/abysse rocs!/roche;empereur noir^/tenebres grav^/ombre fissure^/tenebres brise^/blanc rocs^/roche arcs^/mauve
 burgess cuivre;1 poing/cuivre impact/or onde_/cuivre brise_/vent;2 bolide|^/poussiere rocs^/roche impact^/cuivre onde^/poussiere fissure/poussiere;apogee poing^/or choc^/cuivre impact^/rouille rocs/pierre onde^/cuivre
-shiryu ombre;1 taille/ombre gouttes/eau;2 coupes^/ombre sillon/ombre impact^/blanc gouttes/sang;apogee noir_/ombre taille^/blanc choc^/ombre coupes/spectre gouttes^/sang
-lafitte lilas;1 rubans/ombre onde_/lilas plumes_/blanc;2 plumes/blanc taille/lilas brise_/lilas;apogee onde@^/ombre plumes@^/blanc rubans!_/lilas
+shiryu ombre;1 taille/ombre gouttes/eau;2 coupes^/ombre sillon/ombre impact^/blanc gouttes/sang;apogee taille^/blanc choc^/ombre coupes/spectre gouttes^/sang
+lafitte lilas;1 lueur/ombre onde_/lilas plumes_/blanc;2 plumes/blanc taille/lilas brise_/lilas;apogee onde@^/ombre plumes@^/blanc fumee!_/lilas
 van_augur azur;1 tir^/ciel impact^/ciel choc/azur;2 choc@_/ombre plumes_/encre;apogee laser_/ciel tir^/azur brise/ciel impact^/azur
 doc_q gaz;1 bolide_/vert expl!_/vertfeu fumee/miasme;2 fumee_/miasme lueur/vert feuilles_/vert;apogee gouttes/venin lueur/menthe fumee_/gaz
 hancock rose;1 tir5/magenta impact!_/rose petales/rose bulles_/rose;2 jet/rose onde/rose lueur/rose rocs_/pierre;soi bolide_/rose nova_/magenta;serpent taille^/magenta impact^/rose brise/rose arcs/mauve cristaux^/pierre
@@ -7424,31 +7450,31 @@ dadan braise;1 impact/rouille rocs_/bois braises_/braise;2 onde@/braise lueur+/s
 hody eau;1 tir5/eau gouttes!_/eau;2 bolide/abysse gouttes/eau impact_/eau;apogee tir|7/abysse tornade/abysse gouttes^/eau impact!/azur
 shirahoshi azur;1 vague^/abysse tornade^/eau bolide^/eau gouttes^/eau onde^/azur;2 gouttes/rose lueur/rose bulles/ciel;apogee onde@^/ciel lueur+^/azur bulles+/ciel gouttes+/rose
 fisher_tiger braise;1 poing/braise impact/cuivre braises_/soleil;2 astre=/soleil poing^/soleil nova^/soleil expl/feu;apogee poing^/feu choc^/eau gouttes^/eau impact^/soleil arcs/dore
-caribou choco;1 noir/choco gouttes!_/choco;2 revers/acier gouttes_/choco;apogee noir@^/choco crete/choco gouttes!/choco
+caribou choco;1 onde/choco gouttes!_/choco crete_/choco;2 revers/acier gouttes_/choco;apogee onde@^/choco crete/choco gouttes!/choco vague^/choco
 caesar miasme;1 fumee^/miasme expl_/violetfeu;2 dome/lilas fumee_/miasme choc_/ciel;apogee fumee2^/miasme onde^/miasme fumee!/miasme lueur/lilas
 vergo pourpre;1 taille/brun impact/pourpre arcs_/brun choc_/pourpre;2 choc@_/pourpre poing_/brun;apogee taille2^/brun choc^/pourpre arcs^/roi fissure/poussiere impact^/pourpre
 monet neige;1 jet/neige lame2_/givre;2 tornade/neige cristaux!_/neige;apogee dome@^/neige fumee@^/neige glace!_/neige
-doflamingo rose;1 fils_/feu laser/feu expl_/rosefeu;2 fils^/rose tir|7/argent impact!/magenta arcs^/mauve nova/rose;minion fils/argent rubans_/rose;soi lame3/rose fils!_/argent;famille cage^/argent fils!_/rose onde@/argent;balles tir5/rose fils/rose impact^/rose choc/magenta;celeste fils^/magenta taille2/rose coupes^/ombre impact^/mauve
-trebol colle;1 bolide/colle expl/feu gouttes/colle;2 jet_/colle gouttes^/colle rubans!_/colle;apogee bolide4/colle expl^/soleil gouttes!/colle feu/feu
+doflamingo rose;1 fils_/feu laser/feu expl_/rosefeu;2 fils^/rose tir|7/argent impact!/magenta arcs^/mauve nova/rose;minion fils/argent arcs_/rose;soi lame3/rose fils!_/argent;famille cage^/argent fils!_/rose onde@/argent;balles tir5/rose fils/rose impact^/rose choc/magenta;celeste fils^/magenta taille2/rose coupes^/ombre impact^/mauve
+trebol colle;1 bolide/colle expl/feu gouttes/colle;2 jet_/colle gouttes^/colle crete_/colle;apogee bolide4/colle expl^/soleil gouttes!/colle feu/feu
 diamante argent;1 lame/argent rubans!_/acier sillon_/argent;2 bolide|6/fer impact!_/argent;apogee rubans2^/argent coupes!/ciel lame^/fer onde/argent
 pica pierre;1 crete/pierre impact/pierre rocs_/pierre;2 glace@^/pierre onde@^/poussiere rocs!/pierre fissure@^/pierre fumee@/poussiere;apogee poing|^/pierre rocs^/pierre impact^/poussiere fissure^/pierre onde^/pierre
-sugar rose;1 bulles_/rose lueur/magenta;2 bolide3/choco impact!_/rose;apogee onde@^/magenta rubans@/magenta fumee!_/coton
+sugar rose;1 bulles_/rose lueur/magenta;2 bolide3/choco impact!_/rose;apogee onde@^/magenta choc@/magenta fumee!_/coton
 baby5 pourpre;1 bolide2/feu expl/feu fumee/fumee coupes_/pourpre;2 lame/acier taille/pourpre;apogee bolide5/fer tir5/or expl^/feu coupes!/acier onde/feu
 buffalo vent;1 tornade/ciel lame_/vent choc_/vent;2 poing/vent fumee_/nuage;apogee tornade^/ciel lame4/ciel tornade!_/vent onde/vent
 senor_pink peche;1 grav_/peche impact/peche fissure_/poussiere;2 onde@_/eau onde_/eau;apogee grav^/rose impact^/peche fissure^/poussiere onde^/poussiere rocs^/roche gouttes^/eau
 lao_g jade;1 impact/jade choc_/or aura@_/jade;2 aura@_/or impact/or brise_/or;apogee aura@/jade poing^/jade nova^/or brise^/or choc^/jade
 machvise rouille;1 grav_/poussiere impact/rouille;2 grav/rouille impact/or fissure/poussiere onde_/rouille;apogee grav@^/rouille fissure@^/rouille onde@^/poussiere rocs!/pierre
 gladius violetfeu;1 expl^/violetfeu nova_/lilas;2 tir5/lilas expl!_/violetfeu;famille nova^/violetfeu expl!/violetfeu rocs^/pierre onde^/miasme
-violet lilas;1 laser_/lilas onde/lilas petales_/lilas;2 rubans@_/rubis petales/rubis impact_/lilas;apogee vague^/ciel bolide^/eau gouttes^/ciel onde/lilas
+violet lilas;1 laser_/lilas onde/lilas petales_/lilas;2 petales@/rubis petales/rubis impact_/lilas;apogee vague^/ciel bolide^/eau gouttes^/ciel onde/lilas
 dellinger rubis;1 tir_/rubis impact/rose lame_/rubis;2 taille/rubis impact^/rose crete_/rubis;apogee bolide^/rubis taille^/rubis impact^/eau gouttes/sang onde/rose
 corazon rubis;1 dome@/rose lueur+/lilas plumes@_/encre;2 lueur/rose plumes_/encre;cora dome/lilas plumes/encre lueur/lilas
-rebecca or;1 petales@_/or rubans@_/or;2 taille2/or impact_/peche petales_/or;apogee tornade@/or revers@/aube coupes!_/or
+rebecca or;1 petales@_/or revers_/or;2 taille2/or impact_/peche petales_/or;apogee tornade@/or revers@/aube coupes!_/or
 kyros cuivre;1 bolide^/cuivre sillon/cuivre taille^/or impact^/or;2 dome@/cuivre choc@_/or onde@_/cuivre;apogee taille^/eclair foudre^/eclair impact^/soleil choc^/or
 tesoro or;1 bolide/fonte expl/soleil pieces/or;2 gouttes^/miel pieces/or glace!_/ambre;or astre=^/or poing|5/fonte impact^/or pieces2^/or rocs^/ambre onde^/or
 baccarat or;1 pieces/or lueur_/jaune;2 lame3_/rubis pieces/rubis;apogee pieces3^/or foudre/eclair lueur/or nova^/or onde^/or
 chinjao dore;1 poing/or choc2/blanc impact!_/brun arcs_/brun;2 bolide^/brun impact^/or fissure^/givre cristaux/givre arcs/brun;apogee bolide|^/dore glace^/givre impact^/dore crete/givre arcs^/dore onde^/or
 blue_gilly azur;1 poing4/azur impact!_/ciel;2 taille/azur choc_/ciel revers_/azur;apogee bolide|^/azur revers/azur impact^/ciel choc^/azur
-bartolomeo vert;1 poing/vert brise/vert impact_/vert;2 dome@^/vert lueur+/jade rubans@_/vert;apogee poing^/jade brise^/vert impact^/or choc^/vert
+bartolomeo vert;1 poing/vert brise/vert impact_/vert;2 dome@^/vert dome+_/jade lueur+/vert;apogee poing^/jade brise^/vert impact^/or choc^/vert
 cavendish ciel;1 lame/ciel plumes/ciel petales_/rose;2 lame^/blanc plumes^/blanc coupes/or petales^/rose taille/ciel;hakuba tornade@^/vent coupes2^/menthe coupes!/vent lame4/vent petales/pourpre
 hajrudin rouille;1 crete/cuivre poing/ciel impact/rouille;2 poing^/ciel nova/or impact^/ciel fissure/poussiere rocs/roche;apogee crete^/poussiere foudre/foudre impact^/rouille choc^/ciel rocs^/roche
 wanda eclair;1 arcs/eclair impact_/eclair braises_/eclair;2 taille/eclair arcs_/eclair;apogee bolide^/ciel eclairs^/eclair coupes!/eclair nova/foudre
@@ -7462,7 +7488,7 @@ amande pourpre;1 taille_/pourpre petales_/rubis;2 lame/pourpre sillon/pourpre co
 pekoms eclair;1 bolide/jadeite impact/vert cristaux_/jadeite;2 foudre_/eclair arcs/eclair impact/or;apogee aura@/eclair bolide^/jadeite foudre^/eclair arcs^/eclair
 tamago jaune;1 taille/jaune gouttes_/miel plumes_/jaune;2 revers@/jaune coupes!_/aube gouttes!_/miel;apogee lame^/jaune taille2/papier gouttes^/miel sillon/or
 judge electro;1 taille/electro eclairs/electro;2 dome@/fer onde@/rubis;apogee laser/electro eclairs^/electro foudre^/electro nova/foudre arcs^/electro
-reiju magenta;1 taille/rose gouttes/poison petales_/magenta;2 lueur/magenta gouttes_/poison rubans_/rose;apogee plumes@/magenta fumee+_/miasme lueur+/rose
+reiju magenta;1 taille/rose gouttes/poison petales_/magenta;2 lueur/magenta bulles_/poison petales_/rose;apogee plumes@/magenta fumee+_/miasme lueur+/rose
 ichiji rubis;1 poing/rubis nova_/rubis;2 laser/rubis nova/soleil impact/rubis;apogee bolide^/rubis laser2/rubis nova^/rubis expl^/braise choc^/rubis
 niji azur;1 eclairs^/azur taille^/foudre arcs^/foudre impact^/azur;2 coupes/foudre arcs_/foudre;apogee eclairs2^/foudre laser/foudre nova/azur foudre/foudre
 yonji vert;1 poing^/vert impact/jade fumee_/fumee;2 impact/vert rocs_/poussiere choc/jade;apogee poing2^/vert fissure^/poussiere impact^/vert rocs^/roche onde^/jade
@@ -7474,41 +7500,41 @@ ginny peche;1 tir2/peche impact_/or petales_/peche;2 onde@/peche lueur+/rose plu
 gaban cuivre;1 taille2/cuivre impact_/or bolide_/cuivre;2 lame2^/cuivre sillon/or rocs/roche coupes!_/cuivre fissure_/or;soi revers@^/cuivre onde@/or coupes!_/or rocs!_/roche;ancien lame4/or sillon^/cuivre fissure/or impact^/cuivre;cle taille2^/or fissure^/cuivre impact^/or arcs^/dore rocs^/roche;duo taille2^/argent lame2^/or coupes!/cuivre arcs/dore choc^/argent brise/or
 bullet mauve;1 poing^/brun nova^/indigo arcs^/mauve fissure^/poussiere rocs/roche;2 tornade@^/metal rocs!/fer arcs@^/mauve onde@^/indigo;colosse grav^/mauve poing|^/mauve nova^/mauve fissure^/indigo rocs^/fer onde^/poussiere
 shiki or;1 bolide|3/poussiere rocs/roche fumee!_/poussiere;2 lame5/or sillon^/or coupes!/or rocs^/roche brise/or;soi grav/or tornade@/poussiere rocs!/roche;lion lame^/or taille^/eclair sillon^/or fissure/or
-xebec mauve;1 noir@/neant arcs@^/mauve onde@^/pourpre;2 noir^/neant taille^/mauve coupes^/pourpre arcs^/mauve nova/neant;apogee lame3^/neant taille^/rubis coupes!/mauve onde^/pourpre arcs^/mauve;monde astre=^/tenebres lame^/mauve sillon^/neant noir/tenebres arcs/mauve;valley bolide^/neant taille2^/pourpre fissure^/neant arcs^/roi
+xebec mauve;1 choc@^/mauve arcs@^/mauve onde@^/pourpre feu=^/feunoir;2 taille^/mauve coupes^/pourpre arcs^/mauve nova^/neant fissure^/neant;apogee lame3^/neant taille^/rubis coupes!/mauve onde^/pourpre arcs^/mauve;monde astre=^/tenebres lame^/mauve sillon^/neant expl/tenebres arcs/mauve;valley bolide^/neant taille2^/pourpre fissure^/neant arcs^/roi
 beckman acier;1 tir^/acier impact^/or choc/acier .fumee/fumee;2 revers/cuivre impact/acier fumee_/fumee;second revers/brun impact/or arcs_/brun;officier laser/brun impact^/acier arcs/brun sillon/acier;elbaf tir3^/acier nova/or brise/acier choc^/or
 lucky_roux cuivre;1 bolide/poussiere impact/cuivre choc_/poussiere;2 tir/or impact/jus fumee_/fumee;officier bolide^/cuivre impact^/jus onde^/poussiere rocs/roche gouttes/jus
 yasopp jus;1 tir^/jus impact^/jus choc_/or brise_/jus;2 tir|6/jus impact!_/or;elbaf laser/jus tir^/or nova/aube impact^/or arcs/dore
 hongo menthe;1 lueur/rubis feuilles_/menthe;2 fumee+_/fumee lueur+/rubis feuilles+_/menthe;apogee arcs/eclair lueur^/or choc_/or
-gab_snake vert;1 jet/vert choc2/vert;2 taille2/vert choc_/jade rubans_/vert;apogee onde@^/vert choc@2^/jade brise/vert rocs!_/poussiere
+gab_snake vert;1 jet/vert choc2/vert;2 taille2/vert choc_/jade coupes_/vert;apogee onde@^/vert choc@2^/jade brise/vert rocs!_/poussiere
 bonk_monster jaune;1 choc^/jaune onde/or;2 onde@_/or lueur+/jaune choc+_/or;apogee choc2^/or onde^/jaune impact!/or rubans^/jaune
-uta rose;1 rubans@/ciel lueur+/rose plumes@_/blanc;2 noir^/tenebres feu!/violetfeu choc^/magenta arcs^/mauve;apogee rubans^/magenta nova/rose cristaux^/sucre onde^/ciel lueur/rose
+uta rose;1 rubans@/ciel lueur+/rose plumes@_/blanc;2 feu!/violetfeu laser^/magenta choc^/magenta arcs^/mauve crete/tenebres;apogee rubans^/magenta nova/rose cristaux^/sucre onde^/ciel lueur/rose
 king feu;1 bolide/braise taille/ombre;2 aura@/feu bolide^/feu expl^/feu feu!/feu onde/braise;alber astre=/feunoir bolide2^/feu expl^/feunoir feu!/braise onde^/feu arcs/roi
 queen cyan;1 laser^/cyan expl^/feu onde/cyan fumee/suie;2 tir6/gaz fumee!_/miasme;apogee poing^/fer impact^/eclair fissure^/poussiere rocs^/roche arcs^/eclair
 jack rouille;1 crete/poussiere impact/rouille onde_/poussiere;2 grav@/poussiere onde@^/rouille fissure@^/poussiere rocs!/roche fumee@/poussiere;apogee crete^/rouille impact^/rouille taille2/fer rocs^/roche
 ulti magenta;1 impact/magenta choc_/magenta nova_/magenta;2 poing_/magenta impact/rose fissure_/poussiere;apogee bolide|^/magenta nova^/rose impact^/magenta fissure/magenta onde^/rose
 page_one azur;1 coupes/os impact_/ciel fumee_/poussiere;2 vague/poussiere impact^/ciel coupes/os rocs/poussiere;apogee taille3^/ciel coupes^/os impact^/azur sillon/ciel
 black_maria rosefeu;1 fils/rose fumee_/miasme;2 jet/rosefeu feu/rosefeu;apogee bolide3/violetfeu feu!/violetfeu tornade/rosefeu fils/magenta
-whos_who pourpre;1 taille/os impact_/pourpre noir_/ombre;2 lame_/os coupes!_/pourpre gouttes!_/sang;apogee tir7/pourpre impact!/rubis coupes^/os choc^/pourpre
+whos_who pourpre;1 taille2/os impact_/pourpre nova_/pourpre;2 lame_/os coupes!_/pourpre gouttes!_/sang;apogee tir7/pourpre impact!/rubis coupes^/os choc^/pourpre
 yamato givre;1 taille/electro eclairs/foudre impact/ciel cristaux_/givre;2 jet^/neige glace!/givre cristaux^/givre onde/neige;fils laser/givre lame^/ciel arcs^/bleui glace/givre;wano eclairs^/ciel taille^/electro impact^/givre arcs^/bleui plumes/neige
 kinemon feu;1 lame/feu feu!_/feu;2 dome@/feu feu@_/soleil;apogee lame^/feu sillon^/feu taille^/soleil feu!/braise
-stussy pourpre;1 taille_/pourpre fumee/miasme lueur/pourpre;2 plumes/pourpre choc_/ombre rubans_/pourpre;apogee noir/neant plumes^/encre rubans!/rubis lueur!_/pourpre onde@/neant
+stussy pourpre;1 taille_/pourpre fumee/miasme lueur/pourpre;2 plumes/pourpre choc_/ombre revers_/pourpre;apogee plumes^/encre jet</sang lueur!_/pourpre onde@/neant
 vegapunk cyan;1 arcs_/cyan lueur/cyan;2 laser^/aube expl^/feu nova/ciel onde/soleil;annonce lueur+^/cyan arcs+_/foudre bulles+/ciel
-saturn neant;1 jet/neant onde/neant arcs_/roi;2 tir|7/neant glace!/obsidienne impact^/neant fumee!/miasme;apogee jet^/violetfeu expl^/violetfeu noir/neant onde/miasme
-ju_peter sable;1 tornade^/poussiere jet</poussiere;2 crete^/poussiere noir/choco fissure^/poussiere rocs^/roche;apogee noir@/neant tornade@^/sable jet<_/poussiere rocs!/roche
+saturn neant;1 jet/neant onde/neant arcs_/roi;2 tir|7/neant glace!/obsidienne impact^/neant fumee!/miasme;apogee jet^/violetfeu expl^/violetfeu fumee^/miasme onde/miasme
+ju_peter sable;1 tornade^/poussiere jet</poussiere;2 crete^/poussiere fumee^/poussiere fissure^/poussiere rocs^/roche;apogee tornade@^/sable jet<_/poussiere onde@^/sable rocs!/roche
 warcury neant;1 onde@2^/neant arcs@^/roi brise@^/rubis choc@^/neant rocs!/roche;2 crete/pierre impact^/rubis rocs^/pierre onde/neant;apogee crete^/obsidienne bolide^/neant impact^/rubis fissure^/neant arcs^/roi
 nusjuro givre;1 taille/givre cristaux_/givre;2 bolide^/neige crete/givre cristaux!/givre onde/ciel;apogee lame^/givre sillon^/givre glace!/diamant coupes!/givre
 garling or;1 lame^/or taille^/pourpre coupes/or sillon/rubis;2 lame/aube coupes!_/or nova_/or;apogee taille^/aube nova^/or brise/or arcs/dore
 shamrock braise;1 coupes/braise impact_/braise feu_/braise;2 bolide3/braise coupes!/rubis sillon/braise feu!_/braise;apogee bolide3/neant coupes2^/rubis coupes!/braise onde/rubis;elbaf revers^/rubis lame^/pourpre sillon/rubis impact^/braise;duo taille2^/rubis lame2/or coupes!/pourpre arcs/roi braises/braise
-gunko rubis;1 tir4_/rubis rubans!_/argent;2 tir|7/rubis impact!_/pourpre rubans!_/rubis;elbaf tornade/rubis poing^/rubis tir3/pourpre impact^/rubis;possedee noir@^/neant onde@^/neant arcs!_/roi
+gunko rubis;1 tir4_/rubis rubans!_/argent;2 tir|7/rubis impact!_/pourpre rubans!_/rubis;elbaf tornade/rubis poing^/rubis tir3/pourpre impact^/rubis;possedee pentacle+^/sceau geyser+^/demon onde+_/sceau arcs+_/mauve
 killingham lilas;1 fumee^/coton bulles!_/lilas lueur/lilas;2 jet/violetfeu fumee_/nuage;apogee onde@^/lilas bulles@^/lilas fumee!/nuage
 sommers ronce;1 glace!_/ronce coupes/ronce feuilles_/rubis;2 glace@/ronce dome@/vert petales@_/rubis;apogee tornade^/ronce glace!/ronce petales^/rubis coupes!/vert
-imu neant;1 onde@/neant noir+_/neant;2 noir^/neant feu!/feunoir arcs^/roi onde^/neant;apogee astre=^/neant noir@^/tenebres grav@^/neant feu!_/feunoir arcs!/roi
+imu neant;1 pentacle+/sceau geyser+_/neant onde@/neant;2 pentacle+^/sceau geyser+^/neant arcs+/roi .feu+_/feunoir;apogee pentacle+^/sceau geyser+^/neant arcs+/roi astre=^/neant onde@^/neant rocs+_/obsidienne
 harald ciel;1 lame^/ciel sillon^/or brise/ciel arcs/dore;2 arcs@^/bleui onde@^/ciel choc@/or brise@/or;apogee grav^/ciel impact^/or nova/ciel fissure^/ciel rocs^/roche onde^/poussiere;roi lame2^/or taille^/ciel arcs^/bleui coupes!/ciel fissure/or
 dorry azur;1 lame^/soleil sillon^/rubis rocs/roche impact/or;2 dome@^/azur onde@/or lueur@_/azur;apogee jet^/aube brise^/ciel onde^/aube rocs^/roche choc^/or
 broggy soleil;1 poing^/azur sillon^/ciel nova/ciel rocs/roche;2 choc@_/or lueur+/cuivre braises+_/soleil;apogee taille^/feu lame^/feu fissure/lave impact^/soleil onde/feu
 ripley vert;1 impact/vert onde_/poussiere feuilles_/vert;2 dome@/jade feuilles@/vert;apogee poing^/vert impact^/cuivre fissure/poussiere feuilles^/vert
-indigo venin;1 bolide3/venin expl!_/violetfeu gouttes/venin;2 lueur/azur bulles_/azur rubans_/menthe;apogee fumee+_/gaz lueur+/vert gouttes+/acide
-saga rubis;1 lame/soleil feu!_/soleil coupes_/rubis;2 taille/rubis noir_/neant;apogee taille^/neant lame^/rubis sillon/neant arcs/roi
+indigo venin;1 bolide3/venin expl!_/violetfeu gouttes/venin;2 lueur/azur bulles_/azur onde_/menthe;apogee fumee+_/gaz lueur+/vert gouttes+/acide
+saga rubis;1 lame/soleil feu!_/soleil coupes_/rubis;2 taille/rubis choc_/neant arcs_/rubis;apogee taille^/neant lame^/rubis sillon/neant arcs/roi
 adio vent;1 taille/vent choc_/vent plumes_/vent;2 tir/ciel impact_/vent revers_/vent;apogee revers/vent bolide^/vent impact^/vent choc^/ciel
 kraken abysse;1 revers@/abysse onde@/eau gouttes@_/eau;2 rubans!_/corail gouttes/encre;nord tornade!/abysse tornade^/eau gouttes^/eau onde^/abysse
 morgan azur;1 taille/fer impact/azur fissure_/poussiere;2 dome@_/fer onde@/azur rocs@_/fer;apogee taille^/fer sillon/azur fissure^/poussiere impact^/azur rocs/roche
@@ -7518,7 +7544,7 @@ devon aube;1 lame/aube sillon_/lilas fumee_/miasme;2 rubans@/peche revers@/cuivr
 shakuyaku rose;1 poing2/rose petales!_/magenta;2 onde@^/rose petales@^/rose lueur!_/rose;apogee poing|5/rose petales2^/magenta impact!/magenta choc^/rose
 crocus jaune;1 lueur/ciel petales/jaune;2 tir/os gouttes/eau impact_/fer;apogee petales+/jaune lueur+^/jaune gouttes@/jus
 oden rose;1 lame2/pourpre poing/pourpre;2 lame^/rose sillon^/rose petales^/rose arcs/roi;apogee bolide^/rose taille2^/roi nova^/rose petales^/rubis arcs^/roi
-john fer;1 poing/fer arcs/electro impact/cuivre sillon_/fer;2 bolide|5/or impact!/or pieces2^/or arcs^/electro;apogee onde@^/electro tornade@/metal arcs@^/rougefoudre rocs!/fer brise@/electro;aimant noir@/abime bolide</or arcs@/electro
+john fer;1 poing/fer arcs/electro impact/cuivre sillon_/fer;2 bolide|5/or impact!/or pieces2^/or arcs^/electro;apogee onde@^/electro tornade@/metal arcs@^/rougefoudre rocs!/fer brise@/electro;aimant dome@/electro bolide</or arcs@/electro
 joyboy aube;1 onde@^/aube arcs@^/mauve choc@^/blanc lueur@/aube;2 bolide^/eclair eclairs^/aube foudre!/ciel arcs^/eclair nova/blanc;apogee astre=^/soleil nova^/aube feu!/soleil onde^/aube lueur^/aube
 dragonfeu soleil;1 jet/soleil feu/feu fumee_/suie;2 onde@/vent tornade@_/vent fumee!_/poussiere
 momonosuke rosefeu;1 feu@_/rosefeu fumee+_/coton lueur+/rose onde@_/rosefeu;2 coupes/rose impact/rosefeu braises_/rosefeu;apogee jet^/rosefeu expl^/rosefeu feu!/rosefeu fumee/coton
@@ -7537,7 +7563,7 @@ var SIGNATURES = (function (D, PHRASES, VFX, TEXTES) {
 
   const IMPACT_VOL = 210; // ce qui voyage doit avoir le temps de se voir
   const CHOCS = /^(coup|coupFort|lame|grande_lame|roche|seisme|explosion)@/;
-  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague']), MARQUES = new Set(['trace', 'fissure', 'sillon']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon']);
+  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague', 'geyser']), MARQUES = new Set(['trace', 'fissure', 'sillon', 'pentacle']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon']);
   /** Ce que chaque matiere laisse par terre. Les grosses attaques laissent toujours quelque chose ; une technique, seulement si elle brule, gele ou foudroie. */
   const RESTES = { feu: 'braise', lave: 'lave', foudre: 'electro', cristal: 'givre', eau: 'abysse', noir: 'ombre', haki: 'neant', nuee: 'suie', lueur: 'suie' }, MARQUANTES = new Set(['feu', 'lave', 'foudre', 'cristal']), GELENT = new Set(['givre', 'diamant']);
 
