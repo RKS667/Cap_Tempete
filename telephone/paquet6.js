@@ -11891,7 +11891,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-02 02:38' };
+var EDITION = { version: '2027-01-02 02:52' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12419,9 +12419,10 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   function ecranDuel() {
     const ids = D.JOUABLES, hasard = () => [...ids].sort(() => Math.random() - 0.5).slice(0, 3); let camps = { toi: ['luffy', 'zoro', 'nami'], lui: hasard() }, cote = 'toi';
     const dessiner = () => {
-      const colonne = (cle, nom) => el('div', { classe: 'duel-camp' + (cote === cle ? ' choisi' : '') }, el('button', { 'aria-pressed': String(cote === cle), clic: () => { cote = cle; dessiner(); } }, nom), el('div', { classe: 'duel-equipe' }, ...camps[cle].map((id) => moteur().vignette(id, 104, 104))), FICHES.ligneLiens(camps[cle], 'Aucun lien actif.'), el('button', { clic: () => { camps = { ...camps, [cle]: hasard() }; dessiner(); } }, 'Au hasard'));
-      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE, clic: () => { const l = camps[cote]; if (dedans && l.length === 1) return; camps = { ...camps, [cote]: dedans ? l.filter((x) => x !== id) : [...l, id] }; dessiner(); } }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
-      afficher(fondPaysage('duel'), el('header', { classe: 'barre' }, el('h2', {}, 'Duel libre'), el('button', { clic: ecranTitre }, 'Retour')), el('section', { classe: 'page duel vue' }, el('div', { classe: 'duel-haut' }, colonne('toi', 'Ton équipe'), el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Combattre'), colonne('lui', 'Adversaires')), el('div', { classe: 'duel-liste' }, ...choix)));
+      const colonne = (cle, nom) => el('div', { classe: 'duel-camp' + (cote === cle ? ' choisi' : '') }, el('button', { 'aria-pressed': String(cote === cle), clic: () => { cote = cle; dessiner(); } }, nom), el('div', { classe: 'duel-equipe' }, ...camps[cle].map((id) => moteur().vignette(id, 104, 104))), FICHES.ligneLiens(camps[cle], camps[cle].length ? 'Aucun lien actif.' : 'Choisis une à quatre personnes.'),
+        el('div', { classe: 'duel-outils' }, el('button', { disabled: !camps[cle].length, 'aria-label': `Vider : ${nom}`, clic: () => { camps = { ...camps, [cle]: [] }; cote = cle; dessiner(); } }, 'Vider'), el('button', { clic: () => { camps = { ...camps, [cle]: hasard() }; dessiner(); } }, 'Au hasard')));
+      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE, clic: () => { const l = camps[cote]; camps = { ...camps, [cote]: dedans ? l.filter((x) => x !== id) : [...l, id] }; dessiner(); } }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
+      afficher(fondPaysage('duel'), el('header', { classe: 'barre' }, el('h2', {}, 'Duel libre'), el('button', { clic: ecranTitre }, 'Retour')), el('section', { classe: 'page duel vue' }, el('div', { classe: 'duel-haut' }, colonne('toi', 'Ton équipe'), el('button', { classe: 'principal', disabled: !camps.toi.length || !camps.lui.length, clic: () => lancerDuel(camps) }, 'Combattre'), colonne('lui', 'Adversaires')), el('div', { classe: 'duel-liste' }, ...choix)));
     };
     dessiner();
   }

@@ -25,7 +25,7 @@
 .duel-camp { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 14px 18px 13px; border: 0 solid transparent; border-image: url(../assets/interface/cadre_bois.png) 24 fill / 24px repeat; image-rendering: pixelated; }
 .duel-camp.choisi { border-image: url(../assets/interface/cadre_laiton.png) 12 / 12px; background: var(--bois); }
 .duel-camp > button { justify-self: start; }
-.duel-camp > button:last-child { grid-column: 2; grid-row: 1; justify-self: end; }
+.duel-outils { grid-column: 2; grid-row: 1; justify-self: end; display: flex; gap: 8px; }
 .duel-camp > .liens { grid-column: 1 / -1; min-height: 24px; font-size: 14.5px; color: var(--papier2); }
 .duel-equipe { grid-column: 1 / -1; display: flex; gap: 4px; height: 108px; }
 .duel-liste { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 7px; align-content: start; overflow-y: auto; margin: 0 -18px -14px; padding: 14px 20px 14px 22px; background: linear-gradient(rgba(26, 13, 10, .8), rgba(26, 13, 10, .66)); box-shadow: inset 0 3px 0 #24130c, inset 0 5px 0 rgba(255, 214, 140, .28); }
