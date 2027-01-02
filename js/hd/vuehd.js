@@ -324,7 +324,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   }
   /** Monte la vue pour la scene S. Renvoie l'interface commune aux deux rendus. */
   function creerVue(S, config) {
-    const { toile } = preparer(), dessus = document.createElement('canvas'), loin = ({ uid }) => { const v = S.vis[uid]; return { x: v.x, y: v.y, h: 110 }; }, decor = parMorceaux(dresserDecor(config, S.e.terrain)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
+    oublierAvance(); const { toile } = preparer(), dessus = document.createElement('canvas'), loin = ({ uid }) => { const v = S.vis[uid]; return { x: v.x, y: v.y, h: 110 }; }, decor = parMorceaux(dresserDecor(config, S.e.terrain)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
     return { noeuds: [toile, dessus], toile: dessus, ...dresserApres(toile, () => monterCombat(S, config, dessus, decor.prendre()), [decor.avancer], { caseSous: () => null, uniteSous: () => null, tete: (uid) => loin({ uid }), sol: RENDU.proj }) };
   }
   function monterCombat(S, config, dessus, decor) {
@@ -343,7 +343,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const hisser = (t) => { DRAPEAUX3D.souffler(S.calme ? 0 : t); socle.userData.bornes.forEach(({ x, y, drapeau }) => { const c = RENDU.DRAPEAUX[RENDU.tenant(S, x, y)]; drapeau.material.color.set(c); drapeau.material.emissive.set(c); }); };
     const surface = () => (S.e.large ? DECOR3D.MER : decor.mare), solEffet = (x, z) => (R.estMer(S.e, Math.round(x + 3.5), Math.round(z + 1.5)) ? surface() : hauteurSol(x, z));
     const lieuSol = (x, sol, y) => { const p = lieu(x, sol, y); return p.setY(p.y + solEffet(p.x, p.z)); };
-    lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null;
+    lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null, fete = config.fete ? { lieu: config.lieu, biome: config.biome, graine: config.fete } : null;
     /** Une fois le combat a l'ecran, on prepare en douce ce qu'il montrera plus tard : un effet de chaque sorte, quelqu'un que l'on voit a travers, et la lueur de la Zone. */
     function prevoir() {
       effets.prevoir(S.formes); prevu = creerPerso(persos[S.e.unites[0].uid].id, decor.ambiance, versSoleil); percer(prevu, 0.5); prevu.mesh.add(new T.Mesh(prevu.mesh.geometry, new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, fog: false }))); prevu.mesh.visible = false; decor.scene.add(prevu.mesh);
@@ -360,6 +360,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       const orage = S.effets.find((f) => f.fx === 'foudre' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
       c.setTransform(dessus.width / L, 0, 0, dessus.height / H, 0, 0); c.clearRect(0, 0, L, H); RENDU.dessinerInterface(c, S, tete, (f) => { const p = lieu(f.x, f.sol, f.y); return surEcran(camera, p.setY(p.y * ETIRE + persos[f.uid].sol)); }, solEcran);
       if (suite) suite(); else if (reglages.souffler) suite = prevoir(); else { suite = () => {}; effets.prevoir(S.formes); moteur.image.compiler(decor.scene, camera).catch((e) => console.warn('Attaques non preparees : ' + e.message)); } // la carte graphique y travaille pendant que le combat s'ouvre
+      if (fete && S.e.fini && (S.e.fini === 'victoire') === (S.moi === 'joueur')) try { avancerFond(fete, camera); } catch (e) { console.warn('Décor de victoire non préparé', e); avance = fete = null; }
     }
     const rayon = new T.Raycaster(), sol = new T.Plane(new T.Vector3(0, 1, 0), 0), impact = new T.Vector3(), solEcran = (x, y) => surEcran(camera, new T.Vector3(x - 3.5, 0.03, y - 1.5));
     function caseSous(px, py) {
@@ -406,7 +407,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const ARRIVEE = { ms: 3000, d: 3.6, y: 0.7, nord: 4, presse: 5 }, dejaVus = new WeakSet();
   /** Vue d'une ile ou d'une zone a parcourir : meme interface que ILE2D. */
   function explorer(ile, objets, graine) {
-    const { toile } = preparer(), dessus = document.createElement('canvas'), monde = parMorceaux(dresserMonde(ile, objets, graine)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
+    oublierAvance(); const { toile } = preparer(), dessus = document.createElement('canvas'), monde = parMorceaux(dresserMonde(ile, objets, graine)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
     return { noeuds: [toile, dessus], toile: dessus, ...dresserApres(toile, () => monterPromenade(ile, objets, graine, dessus, monde.prendre()), [monde.avancer], { caseSous: () => null, ecranDe: () => ({ x: L / 2, y: H / 2 }) }) };
   }
   function monterPromenade(ile, objets, graine, dessus, monde) {
@@ -484,11 +485,31 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const ranger = (persos, lampes, effets, decor) => { persos.forEach(({ o }) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); effets.liberer(); decor.liberer(); lampes.forEach((l) => l.dispose()); };
   const hautPixels = (camera) => H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360));
 
+  /** Le decor d'un menu, par morceaux, avec ses effets et ses lampes : les programmes de la carte graphique ne valent que pour leur nombre. de : { lieu, biome, graine }, voir dresserDecor. */
+  function* dresserFond(de) { const decor = yield* dresserDecor({ ...de, cases: false }, {}); yield; return { ...decor, effets: EFFETS3D.creer(decor.scene, decor.ambiance, X.des(de.graine + 5)), allumees: allumer(decor.scene, decor.feux) }; }
+
+  // Le decor de l'ecran de victoire se dresse pendant que le vaincu tombe : bati d'un trait a l'ouverture de l'ecran, il figeait le jeu. avance : { de, lieu, envoi } ; PART : en ms, ce qu'il prend sur chaque image du combat.
+  const PART = 5, memeDecor = (a, b) => a.biome === b.biome && a.graine === b.graine && (a.lieu || null) === (b.lieu || null); let avance = null;
+  function oublierAvance() { if (!avance) return; const { lieu, envoi } = avance; avance = null; if (!envoi) return; const d = lieu.prendre(); ranger([], d.allumees, d.effets, d); } // pas fini : la carte graphique n'en a encore rien recu
+  /** Donne a la carte graphique les images d'un decor pas encore montre, une a la fois. Un appareil modeste le fait deja, voir appreterScene. */
+  function* envoyer(scene, camera) {
+    if (reglages.souffler) return; moteur.image.compiler(scene, camera).catch((e) => console.warn('Décor de victoire non préparé : ' + e.message)); yield; const images_ = new Set();
+    scene.traverse((o) => [o.material || []].flat().forEach((m) => [m.map, m.emissiveMap, m.alphaMap, ...Object.values(m.uniforms || {}).map((u) => u.value)].forEach((t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image) images_.add(t); })));
+    for (const t of images_) if (moteur.gl.properties.get(t).__version !== t.version) { moteur.gl.initTexture(t); yield; }
+  }
+  /** Avance le decor `de` d'une tranche. A rappeler a chaque image : fond() prendra ce qui est pret, et finira le reste. */
+  function avancerFond(de, camera) {
+    if (!avance) avance = { de, lieu: parMorceaux(dresserFond(de)), envoi: null }; if (avance.envoi) { avance.envoi.next(); return; }
+    const debut = performance.now(); while (!avance.lieu.avancer()) if (performance.now() - debut > PART) return; avance.envoi = envoyer(avance.lieu.prendre().scene, camera);
+  }
+  /** Le decor `de`, deja avance s'il l'a ete. */
+  function prendreFond(de) { if (!avance || !memeDecor(avance.de, de)) return parMorceaux(dresserFond(de)); const { lieu } = avance; avance = null; return lieu; }
+
   /** Diorama vivant derriere un menu ; `ids` : personnages a y placer ; `nom` : leur pose, voir POSES ; `ou` : le vrai lieu, voir dresserDecor. */
   function fond(biome, graine, ids = [], nom = 'titre', ou = null) {
-    const pose = POSES[nom === 'victoire' && AMBIANCES[biome].navire ? 'pont' : nom], pas = Math.min(pose.pas, (pose.large || Infinity) / Math.max(1, ids.length - 1)), { toile } = preparer(), calme = calmes(), lieuPret = parMorceaux(dresserDecor({ lieu: ou, biome, graine, cases: false }, {})); arreterFond(); return vivre(toile, () => {
-    const decor = lieuPret.prendre(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, X.des(graine + 5)), camera = creerCamera(), persos = aligner(decor, ids, (i) => { const p = RENDU.proj(pose.x + i * pas, 1.5 + (i % 2) * 0.7); return { x: p.x, y: p.y, sens: !pose.joie && i === ids.length - 1 && i ? -1 : 1 }; });
-    const lampes = allumer(decor.scene, decor.feux), cadrage = ids.length ? pose.cadrage : { ...REPOS, y: 0.8 }, debut = performance.now(); installerCamera(camera, calme ? cadrage : { ...cadrage, d: cadrage.d + 2.5 });
+    const pose = POSES[nom === 'victoire' && AMBIANCES[biome].navire ? 'pont' : nom], pas = Math.min(pose.pas, (pose.large || Infinity) / Math.max(1, ids.length - 1)), { toile } = preparer(), calme = calmes(), lieuPret = prendreFond({ lieu: ou, biome, graine }); arreterFond(); return vivre(toile, () => {
+    const decor = lieuPret.prendre(), { effets, allumees: lampes } = decor, camera = creerCamera(), persos = aligner(decor, ids, (i) => { const p = RENDU.proj(pose.x + i * pas, 1.5 + (i % 2) * 0.7); return { x: p.x, y: p.y, sens: !pose.joie && i === ids.length - 1 && i ? -1 : 1 }; });
+    const cadrage = ids.length ? pose.cadrage : { ...REPOS, y: 0.8 }, debut = performance.now(); installerCamera(camera, calme ? cadrage : { ...cadrage, d: cadrage.d + 2.5 });
     return { scene: decor.scene, camera, rendre: () => ranger(persos, lampes, effets, decor), image: (t, dt, ms) => {
       persos.forEach(({ o, v }, i) => { animerPerso(o, v, ms, dt, () => 0); if (pose.joie && !calme) o.mesh.position.y += joie(ms - debut, i); }); placerCamera(camera, cadrage, dt * 0.4, { t, derive: !calme }); if (decor.suivre) decor.suivre(camera); decor.animer(t, calme); effets.maj({ ...RIEN_NE_VOLE, calme }, t, hautPixels(camera), lieu);
       peindre(decor.scene, camera, { distance: cadrage.d - 0.2, marge: 1.7, eclair: eclatDe(decor), temps: calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });

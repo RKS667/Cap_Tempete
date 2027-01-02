@@ -64,6 +64,26 @@ var BONUS = (function (GENS) {
     galant: { nom: 'Galant', type: 'faiblesse', inflige: { si: 'contre', ids: ['nami', 'big_mom'], facteur: 0.5 }, texte: 'Moitié moins de dégâts contre Nami et Big Mom.' },
   };
 
+  // Une force grandit avec la rarete de qui la porte, promotions comprises ; une faiblesse, jamais. Mesures : recherche/145-atouts-et-rarete.md
+  const RANGS = ['recrue', 'veteran', 'elite', 'legende', 'souverain'];
+  // L'effet de chacune, en pourcentage, de la Recrue au Souverain.
+  const GRANDIT = { caoutchouc: [30, 32, 34, 37, 40], flammes: [40, 45, 50, 60, 70], fumee: [20, 23, 26, 30, 35], rage: [25, 30, 35, 40, 50], meneur: [12, 15, 18, 22, 30], lynx: [20, 23, 26, 30, 35], opportuniste: [20, 23, 26, 30, 35], phenix: [4, 4.5, 5, 6, 7], colosse: [7, 8, 9, 10, 12], karma: [45, 46, 47, 48, 50], assaut: [20, 23, 26, 30, 35], formation: [15, 17, 19, 22, 25] };
+  // Celles qui ne se comptaient pas en pourcentage : PLUS, un petit effet de plus, lui aussi en pourcentage ; TIENT, les malus qui s'ajoutent a ceux qu'elle arrete deja, et DUR, ce qu'un Souverain encaisse de moins (la Defense brisee, elle, prend sur tout le monde : sans elle Imu gagnait sept duels sur dix).
+  const PLUS = [0, 5, 10, 15, 20], TIENT = ['ralenti', 'saigne', 'brule'], DUR = 3, pct = (n) => `${String(n).replace('.', ',')} %`;
+  const APART = {
+    volonte: (t, k) => { const immunise = [...t.immunise, ...TIENT.slice(0, k)]; const dur = k > TIENT.length; return { immunise, ...(dur ? { subit: { si: 'toujours', facteur: 1 - DUR / 100 } } : {}), texte: `Rien de tout cela ne prend sur lui : ${immunise.map((e) => ETATS[e].nom).join(', ')}.${dur ? ` ${pct(DUR)} de dégâts reçus en moins.` : ''}` }; },
+    vigilant: (t, k) => ({ couvert: 1 - PLUS[k] / 100, texte: `Frappé de dos ou de flanc : aucun bonus, et même ${pct(PLUS[k])} de dégâts en moins.` }),
+    dosage: (t, k) => ({ soins: 1 + PLUS[k] / 100, texte: `Les bonus qu'il donne durent un tour de plus. Ses soins rendent ${pct(PLUS[k])} de plus.` }),
+  };
+  /** La force t, au rang k. Son texte ne contient qu'un pourcentage : celui qui change. */
+  function grandir(cle, t, k) {
+    if (APART[cle]) return { ...t, ...APART[cle](t, k) }; const n = GRANDIT[cle][k], texte = t.texte.replace(/\d+ %/, pct(n)), sens = t.inflige ? 'inflige' : 'subit';
+    return { ...t, texte, ...(t.regen ? { regen: n / 100 } : t.aura ? { aura: 1 + n / 100 } : { [sens]: { ...t[sens], facteur: (100 + (sens === 'inflige' ? n : -n)) / 100 } }) };
+  }
+  const GRANDIS = Object.fromEntries([...Object.keys(GRANDIT), ...Object.keys(APART)].flatMap((cle) => RANGS.slice(1).map((r, k) => [`${cle}@${r}`, grandir(cle, TRAITS[cle], k + 1)])));
+  /** Le nom du trait `cle` pour cette rarete : « meneur@legende ». */
+  const auRang = (cle, rarete) => (GRANDIS[`${cle}@${rarete}`] ? `${cle}@${rarete}` : cle), trait = (cle) => GRANDIS[cle] || TRAITS[cle];
+
   // Actif des que deux membres differents sont debout dans la meme equipe, et plus fort a trois ou quatre (PALIERS). titre : ils partagent un rang, pas une amitie.
   const rejoindre = (l) => (GENS.liens.rejoint[l.nom] ? { ...l, membres: [...l.membres, ...GENS.liens.rejoint[l.nom]] } : l);
   const LIENS = [...[
@@ -127,7 +147,7 @@ var BONUS = (function (GENS) {
   };
 
   /** Sa force, sa faiblesse, et ceux de ses talents qui se lisent pareil. */
-  const traitsDe = (u) => (u.regles && u.regles.length ? [...u.traits.map((k) => TRAITS[k]), ...u.regles] : u.traits.map((k) => TRAITS[k]));
+  const traitsDe = (u) => (u.regles && u.regles.length ? [...u.traits.map(trait), ...u.regles] : u.traits.map(trait));
   const somme = (u, champ) => Object.keys(u.etats).reduce((s, k) => s + (ETATS[k][champ] || 0), 0);
   const produit = (u, champ) => Object.keys(u.etats).reduce((p, k) => p * (ETATS[k][champ] || 1), 1);
   const possede = (u, champ) => traitsDe(u).some((t) => t[champ]);
@@ -171,8 +191,8 @@ var BONUS = (function (GENS) {
 
   /** Bonus de position (dos, flanc) corrige par les traits de la cible. */
   function position(c, texte, facteur, dos) {
-    if (possede(c, 'vigilant')) return [];
-    const plus = dos ? c.traits.map((k) => TRAITS[k]).filter((t) => t.dos).map((t) => raison(t.nom, t.dos)) : [];
+    if (possede(c, 'vigilant')) return traitsDe(c).filter((t) => t.couvert).map((t) => raison(t.nom, t.couvert));
+    const plus = dos ? c.traits.map(trait).filter((t) => t.dos).map((t) => raison(t.nom, t.dos)) : [];
     return [raison(texte, facteur), ...plus];
   }
 
@@ -199,6 +219,9 @@ var BONUS = (function (GENS) {
     return peser(c, etat, tours, a.uid === c.uid && e.type === 'bonus' && !e.regen ? 1 : 0);
   }
 
+  /** Ce qui multiplie les soins de u. */
+  const soinsDe = (u) => u.traits.map(trait).reduce((p, t) => p * (t.soins || 1), 1);
+
   /** Part des PV rendue a chaque tour. */
   const regenDe = (u, liens) => somme(u, 'regen') + [...traitsDe(u), ...liens].reduce((s, x) => s + (x.regen || 0), 0);
 
@@ -209,6 +232,6 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, GRANDIT, auRang, trait, soinsDe, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;

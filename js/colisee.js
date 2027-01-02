@@ -130,7 +130,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FAC
     }
 
     async function battre(combat, nom, contre, sienne = null) {
-      const la = LIEUX_LIBRES.duel(combat.graine), loi = LOI.du(), haut = C.situer(C.lire(jeu.partie()).haut).rang, r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, { ...combat, emotes: { rang: haut } }, { titre: 'Duel classé', note: `En face : ${nom}. ${loi.nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle', rang: C.situer(C.lire(jeu.partie()).pts).rang } });
+      const la = LIEUX_LIBRES.duel(combat.graine), loi = LOI.du(), haut = C.situer(C.lire(jeu.partie()).haut).rang, r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, { ...combat, emotes: { rang: haut } }, { titre: 'Duel classé', note: `En face : ${nom}. ${loi.nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fete: ENTRAINER.GRAINE, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle', rang: C.situer(C.lire(jeu.partie()).pts).rang } });
       const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }; clore(fin, compterCombat({ ...r, cause: fin.cause }), nom, la, sienne);
     }
     /** Compte le duel, le garde, et montre comment il a fini. compte : ce que rend compterCombat, ou rien si personne ne s'est battu. la : ou l'on s'est battu (LIEUX_LIBRES.duel), ou rien. */

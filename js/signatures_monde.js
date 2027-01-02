@@ -95,7 +95,7 @@ ulti magenta;1 impact/magenta choc_/magenta nova_/magenta;2 poing_/magenta impac
 page_one azur;1 coupes/os impact_/ciel fumee_/poussiere;2 vague/poussiere impact^/ciel coupes/os rocs/poussiere;apogee taille3^/ciel coupes^/os impact^/azur sillon/ciel
 black_maria rosefeu;1 fils/rose fumee_/miasme;2 jet/rosefeu feu/rosefeu;apogee bolide3/violetfeu feu!/violetfeu tornade/rosefeu fils/magenta
 whos_who pourpre;1 taille2/os impact_/pourpre nova_/pourpre;2 lame_/os coupes!_/pourpre gouttes!_/sang;apogee tir7/pourpre impact!/rubis coupes^/os choc^/pourpre
-yamato givre;1 taille/electro eclairs/foudre impact/ciel cristaux_/givre;2 jet^/neige glace!/givre cristaux^/givre onde/neige;fils laser/givre lame^/ciel arcs^/bleui glace/givre;wano eclairs^/ciel taille^/electro impact^/givre arcs^/bleui plumes/neige
+yamato givre;1 taille/electro eclairs/foudre impact/ciel cristaux_/givre;2 jet^/neige glace!/givre cristaux^/givre onde/neige;fils laser/givre lame^/ciel arcs^/bleui glace/givre;wano eclairs^/ciel taille^/electro impact^/givre arcs^/bleui plumes/neige;loup griffes^/givre fumee@/neige glace!^/givre cristaux^/givre onde^/neige
 kinemon feu;1 lame/feu feu!_/feu;2 dome@/feu feu@_/soleil;apogee lame^/feu sillon^/feu taille^/soleil feu!/braise
 stussy pourpre;1 taille_/pourpre fumee/miasme lueur/pourpre;2 plumes/pourpre choc_/ombre revers_/pourpre;apogee plumes^/encre jet</sang lueur!_/pourpre onde@/neant
 vegapunk cyan;1 arcs_/cyan lueur/cyan;2 laser^/aube expl^/feu nova/ciel onde/soleil;annonce lueur+^/cyan arcs+_/foudre bulles+/ciel
@@ -106,8 +106,8 @@ nusjuro givre;1 taille/givre cristaux_/givre;2 bolide^/neige crete/givre cristau
 garling or;1 lame^/or taille^/pourpre coupes/or sillon/rubis;2 lame/aube coupes!_/or nova_/or;apogee taille^/aube nova^/or brise/or arcs/dore
 shamrock braise;1 coupes/braise impact_/braise feu_/braise;2 bolide3/braise coupes!/rubis sillon/braise feu!_/braise;apogee bolide3/neant coupes2^/rubis coupes!/braise onde/rubis;elbaf revers^/rubis lame^/pourpre sillon/rubis impact^/braise;duo taille2^/rubis lame2/or coupes!/pourpre arcs/roi braises/braise
 gunko rubis;1 tir4_/rubis rubans!_/argent;2 tir|7/rubis impact!_/pourpre rubans!_/rubis;elbaf tornade/rubis poing^/rubis tir3/pourpre impact^/rubis;possedee pentacle+^/sceau geyser+^/demon onde+_/sceau arcs+_/mauve
-killingham lilas;1 fumee^/coton bulles!_/lilas lueur/lilas;2 jet/violetfeu fumee_/nuage;apogee onde@^/lilas bulles@^/lilas fumee!/nuage
-sommers ronce;1 glace!_/ronce coupes/ronce feuilles_/rubis;2 glace@/ronce dome@/vert petales@_/rubis;apogee tornade^/ronce glace!/ronce petales^/rubis coupes!/vert
+killingham lilas;1 fumee^/coton bulles!_/lilas lueur/lilas;2 jet/violetfeu fumee_/nuage;apogee onde@^/lilas bulles@^/lilas fumee!/nuage;vies revers@^/soleil songe@^/nuit onde@^/lilas bulles!_/lilas
+sommers ronce;1 glace!_/ronce coupes/ronce feuilles_/rubis;2 glace@/ronce dome@/vert petales@_/rubis;apogee tornade^/ronce glace!/ronce petales^/rubis coupes!/vert;gram ronces^/neant sillon^/neant .glace!/obsidienne braises^/feunoir
 imu neant;1 pentacle+/sceau geyser+_/neant onde@/neant;2 pentacle+^/sceau geyser+^/neant arcs+/roi .feu+_/feunoir;apogee pentacle+^/sceau geyser+^/neant arcs+/roi astre=^/neant onde@^/neant rocs+_/obsidienne
 harald ciel;1 lame^/ciel sillon^/or brise/ciel arcs/dore;2 arcs@^/bleui onde@^/ciel choc@/or brise@/or;apogee grav^/ciel impact^/or nova/ciel fissure^/ciel rocs^/roche onde^/poussiere;roi lame2^/or taille^/ciel arcs^/bleui coupes!/ciel fissure/or
 dorry azur;1 lame^/soleil sillon^/rubis rocs/roche impact/or;2 dome@^/azur onde@/or lueur@_/azur;apogee jet^/aube brise^/ciel onde^/aube rocs^/roche choc^/or

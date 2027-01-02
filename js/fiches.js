@@ -33,10 +33,10 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
 
   /** Ligne « force » ou « faiblesse » avec son explication. */
   function trait(cle) {
-    const t = B.TRAITS[cle], n = noeud('p', 'trait ' + t.type);
+    const t = B.trait(cle), n = noeud('p', 'trait ' + t.type);
     n.append(noeud('b', '', `${FLECHES[t.type]}\u00a0${t.nom}`), ' ' + typo(t.texte)); return n;
   }
-  const traits = (id) => R.traitsDe(id).map(trait);
+  const traits = (id, grade = 0) => R.traitsDe(id, grade).map(trait);
 
   /** Etats poses par l'attaque t du personnage id, avec leur duree. */
   function effetsDe(t, id, dons = []) {
@@ -127,7 +127,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     const champions = u.marques.map((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; return l; });
     const nomme = (classe, nom, texte, couleur) => { const l = noeud('p', classe); const b = noeud('b', '', nom); if (couleur) b.style.color = couleur; l.append(b, ' ' + typo(texte)); return l; };
     n.append(...entete(u, portrait), ...(forces ? [chiffres(forces)] : []), ...(rang.childNodes.length ? [rang] : []), ...moment(u, fleche),
-      ...partie('Forces et faiblesses', traits(u.id), u.mange ? mange(u.mange.slice('fruit@'.length)) : [], bienfaits(u.bienfaits), noyade(u), champions),
+      ...partie('Forces et faiblesses', u.traits.map(trait), u.mange ? mange(u.mange.slice('fruit@'.length)) : [], bienfaits(u.bienfaits), noyade(u), champions),
       ...partie('Pouvoir', pouvoir && nomme('pouvoir-texte', pouvoir.nom, pouvoir.texte), zone && nomme('pouvoir-texte', zone.nom, 'Il peut y entrer s\'il reste seul debout.', zone.couleur)),
       noeud('p', 'talents', typo(`Attaque simple : ${attaque.nom} (${D.NATURES[attaque.nature].nom}).${u.talents.length ? ` ${u.talents.length} talent${u.talents.length > 1 ? 's' : ''}.` : ''}`)));
     return n;

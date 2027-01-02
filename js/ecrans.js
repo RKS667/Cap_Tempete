@@ -1,8 +1,8 @@
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD, DIVINS) {
   'use strict';
 
-  const CLE_OPTIONS = 'localgameop.options.v1';
+  const CLE_OPTIONS = 'localgameop.options.v1', FETE = 3; // FETE : la graine du decor de victoire d'un duel libre
   const EN_LIGNE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol); // en ligne, personne ne recoit les notes : la touche N se tait
   const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.1, volBruits: 0.1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
   const scene = document.getElementById('scene');
@@ -58,7 +58,7 @@
       el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), signe ? el('b', { classe: `metier ${signe.classe}`, title: signe.texte }, signe.nom) : null, `, niveau ${niveau}${rang !== p.rarete ? `, ${D.RANGS[p.rarete]} d'origine` : ''}`),
       pouvoir ? el('p', { classe: 'carte-pouvoir' }, el('b', {}, pouvoir.nom), pouvoir.texte) : null,
       FICHES.bande(el, { pv: s.pvMax, atk: s.atk, def: s.def, vit: p.vit + plus.vit, mouvement: p.mouvement + plus.mouvement, portee: p.portee + plus.portee }),
-      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...FICHES.mange(fruit), ...FICHES.bienfaits(DONS.bienfaits({ id, grade, haki, cauchemar, emplettes }), { cauchemar, emplettes }), ...suite);
+      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id, grade), ...FICHES.mange(fruit), ...FICHES.bienfaits(DONS.bienfaits({ id, grade, haki, cauchemar, emplettes }), { cauchemar, emplettes }), ...suite);
     c.title = FICHES.attaquesDe(id, forme).map((t) => FICHES.expliquer(t, id)).join('\n'); return c;
   }
 
@@ -172,11 +172,16 @@
 
   // --- duel libre : tout le monde est disponible -----------------------------
   function ecranDuel() {
-    const ids = D.JOUABLES, hasard = () => [...ids].sort(() => Math.random() - 0.5).slice(0, 3); let camps = { toi: ['luffy', 'zoro', 'nami'], lui: hasard() }, cote = 'toi';
+    const ids = D.JOUABLES, hasard = () => DIVINS.unSeul([...ids].sort(() => Math.random() - 0.5)).slice(0, 3); let camps = { toi: ['luffy', 'zoro', 'nami'], lui: hasard() }, cote = 'toi';
+    /** Prend quelqu'un dans le camp choisi, ou l'en retire. Un divin prend la place de celui qui y est deja. */
+    const prendre = (id) => {
+      const l = camps[cote], sort = l.includes(id) ? null : DIVINS.rival(l, id); camps = { ...camps, [cote]: l.includes(id) ? l.filter((x) => x !== id) : sort ? l.map((x) => (x === sort ? id : x)) : [...l, id] };
+      dessiner(); if (sort) avertir(`Un seul Divin par équipe : ${D.PERSOS[id].nom} remplace ${D.PERSOS[sort].nom}.`);
+    };
     const dessiner = () => {
       const colonne = (cle, nom) => el('div', { classe: 'duel-camp' + (cote === cle ? ' choisi' : '') }, el('button', { 'aria-pressed': String(cote === cle), clic: () => { cote = cle; dessiner(); } }, nom), el('div', { classe: 'duel-equipe' }, ...camps[cle].map((id) => moteur().vignette(id, 104, 104))), FICHES.ligneLiens(camps[cle], camps[cle].length ? 'Aucun lien actif.' : 'Choisis une à quatre personnes.'),
         el('div', { classe: 'duel-outils' }, el('button', { disabled: !camps[cle].length, 'aria-label': `Vider : ${nom}`, clic: () => { camps = { ...camps, [cle]: [] }; cote = cle; dessiner(); } }, 'Vider'), el('button', { clic: () => { camps = { ...camps, [cle]: hasard() }; dessiner(); } }, 'Au hasard')));
-      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE, clic: () => { const l = camps[cote]; camps = { ...camps, [cote]: dedans ? l.filter((x) => x !== id) : [...l, id] }; dessiner(); } }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
+      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE && !DIVINS.rival(camps[cote], id), clic: () => prendre(id) }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
       afficher(fondPaysage('duel'), el('header', { classe: 'barre' }, el('h2', {}, 'Duel libre'), el('button', { clic: ecranTitre }, 'Retour')), el('section', { classe: 'page duel vue' }, el('div', { classe: 'duel-haut' }, colonne('toi', 'Ton équipe'), el('button', { classe: 'principal', disabled: !camps.toi.length || !camps.lui.length, clic: () => lancerDuel(camps) }, 'Combattre'), colonne('lui', 'Adversaires')), el('div', { classe: 'duel-liste' }, ...choix)));
     };
     dessiner();
@@ -184,10 +189,10 @@
 
   async function lancerDuel(camps) {
     const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
-    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
+    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, fete: FETE, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }
-    SONS.musique('victoire'); SONS.jouer('victoire'); afficher(fondDecor(biome, 3, camps.toi, 'victoire', lieu), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, 'Le duel est à toi.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Revanche'), el('button', { clic: ecranDuel }, 'Changer les équipes'))));
+    SONS.musique('victoire'); SONS.jouer('victoire'); afficher(fondDecor(biome, FETE, camps.toi, 'victoire', lieu), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, 'Le duel est à toi.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Revanche'), el('button', { clic: ecranDuel }, 'Changer les équipes'))));
   }
 
   // --- demarrage -------------------------------------------------------------
@@ -208,4 +213,4 @@
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
   (enHd ? Promise.resolve() : chargerClassique()).then(() => ESCALE.preparer()).then(chargerHd).then(() => (enHd && !hdPossible ? chargerClassique() : null)).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD, DIVINS);

@@ -91,7 +91,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     // --- le combat -----------------------------------------------------------------------------------
     async function combattre() {
       const p = jeu.partie(), c = X.combat(p); if (!c) return; const { genre, force } = X.lire(p), { nom } = X.face(p), la = LIEUX_LIBRES.duel(X.numero(p));
-      const r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, c, { titre: 'Entraînement', note: `En face : ${nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
+      const r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, c, { titre: 'Entraînement', note: `En face : ${nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fete: GRAINE, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
       avis = ''; if (r.issue === 'abandon') { ouvrir(); return; }
       jeu.avancer(X.noter(jeu.partie(), r.issue, r.seuls), true); const auto = r.seuls ? ' Mené en Auto, il ne compte pas au tableau.' : '';
       if (r.issue === 'defaite') { ctx.ecranDefaite(combattre, ouvrir, `${nom} : ils l'emportent cette fois. Rien de perdu : change ton équipe, ou baisse leur force.${auto}`); return; }

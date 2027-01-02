@@ -767,6 +767,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
    * presenter : (chef, racine) => { duree, fermer }, la bande qui annonce le premier ennemi ; sans elle, une annonce simple.
    * tuto : memoire de TUTORIEL, pour un combat explique pas a pas.
    * moteur : RENDU (classique) ou VUEHD, tous deux avec creerVue(S, config).
+   * fete : la graine du decor de victoire, si la victoire se fete la ou l'on se bat : VUEHD le dresse pendant que le dernier tombe.
    * boss : un chef d'ile, un amiral ou une bete : Auto y est bien moins fort.
    * Renvoie { issue: 'victoire' | 'defaite' | 'abandon', etat, seuls } : etat est l'etat final des regles ; seuls : l'equipe s'est surtout battue en Auto.
    */

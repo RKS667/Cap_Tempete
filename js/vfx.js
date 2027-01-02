@@ -78,6 +78,7 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
     noir: P('debout', 1.15, 0.8, { pied: 0.24 }), geyser: P('debout', 1, 2, { pied: 0.09 }), poing: P('long', 1, 1), jet: P('long', 1, 1.1), laser: P('long', 1, 1.3), tir: P('long', 1, 1), eclairs: P('long', 1, 1.2), sillon: P('rase', 1, 1), crete: P('rampe', 1, 1, { pied: 0.1 }),
     bolide: P('vole', 2.6, 1), lame: P('vole', 0.62, 1), vague: P('deferle', 1.15, 0.85, { pied: 0.08 }),
     poigne: P('debout', 1.5, 1, { ciel: 620, pied: 0.03 }), fouet: P('long', 1, 1.35), rebond: P('debout', 1.5, 1, { ciel: 560, pied: 0.05 }), tambour: P('sol'),
+    ferraille: P('debout', 2, 1, { ciel: 430, pied: 0.05 }), hydre: P('rampe', 1, 1.7, { pied: 0.04 }), griffes: P('face', 1.25, 1.25), songe: P('debout', 1.25, 0.85, { pied: 0.12 }), ronces: P('face', 1.5, 1.5, { dy: 0.1 }),
     fissure: P('sol'), onde: P('sol'), trace: P('sol'), pentacle: P('sol'),
     braises: P('face'), petales: P('face'), plumes: P('face'), cristaux: P('face'), gouttes: P('face'), bulles: P('face'), pieces: P('face'), feuilles: P('face'),
   };
@@ -111,5 +112,5 @@ void main(){ vec2 o = floor(vU*pix), u = (o+.5)/pix; tramer(o); rendre(fx(u, u*2
   const horloge = (f, t) => (f.boucle ? t : f.p * f.duree / 1000);
 
   return { FORMES, NOMS, MATIERES, TONS, PLANS, source, teinter, completer, auSol, plante, enRoute, cadrer, horloge };
-})({ ...(typeof VFX_ENERGIES !== 'undefined' ? VFX_ENERGIES : require('./vfx_energies.js')), ...(typeof VFX_CORPS !== 'undefined' ? VFX_CORPS : require('./vfx_corps.js')) });
+})({ ...(typeof VFX_ENERGIES !== 'undefined' ? VFX_ENERGIES : require('./vfx_energies.js')), ...(typeof VFX_CORPS !== 'undefined' ? VFX_CORPS : require('./vfx_corps.js')), ...(typeof VFX_ARMES !== 'undefined' ? VFX_ARMES : require('./vfx_armes.js')) });
 if (typeof module !== 'undefined') module.exports = VFX;

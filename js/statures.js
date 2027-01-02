@@ -33,7 +33,7 @@ var STATURES = (function (CORPS, CARRURES) {
   /** Une evolution qui change vraiment de taille, en centimetres. */
   const FORMES = {
     chopper_heavy: 230, chopper_arm: 230, chopper_horn: 230, chopper_horn2: 230, chopper_bandages: 230, luffy_gear4: 215, luffy_dressrosa: 215, luffy_python: 215, luffy_compagnons: 215, luffy_promesse: 215,
-    robin_demonio: 700, lucci_leopard: 260, lucci_eveil: 330, kaku_girafe: 260, kaku_eveil: 330, sengoku_bouddha: 900, bullet_colosse: 1000, eneru_kami: 700, kaido_dragon: 2000, kid_demon: 600, hawkins_headliner: 450,
+    robin_demonio: 700, lucci_leopard: 260, lucci_eveil: 330, kaku_girafe: 260, kaku_eveil: 330, sengoku_bouddha: 900, bullet_colosse: 1000, eneru_kami: 700, kaido_dragon: 2000, kid_demon: 600, yamato_loup: 400, hawkins_headliner: 450,
   };
   /** Les habitants des iles dont le dessin doit grandir : les geants, surtout. De combien, tout simplement. */
   const HABITANTS = { v_oimo: 1.9, v_kashii: 1.9 };
@@ -41,9 +41,9 @@ var STATURES = (function (CORPS, CARRURES) {
   const POSTURES = {
     // accroupis, penches, assis ou couches
     chopper: 0.92, chopper_retour: 0.92, luffy_gear2: 0.85, usopp: 0.93, django: 0.95, hatchan: 0.95, calgara: 0.92, mr2: 0.93, krieg: 0.95, crocodile_pardon: 0.95, sengoku: 0.92, gladius_famille: 0.95, akainu: 0.93, akainu_justice: 0.93, zephyr_neo: 0.93, zephyr_bras: 0.93, trebol: 0.95, teach_tempete: 0.86,
-    queen: 0.85, machvise: 0.62, magellan: 0.9, katakuri: 0.88, katakuri_homme: 0.88, kaido: 0.9, barbe_blanche: 0.93, pudding: 0.95,
+    queen: 0.85, machvise: 0.62, magellan: 0.9, sommers_gram: 0.93, katakuri: 0.88, katakuri_homme: 0.88, kaido: 0.9, barbe_blanche: 0.93, pudding: 0.95,
     // sur une monture, ou entoures de quelque chose de plus haut qu'eux : aura, ailes, coiffe
-    vivi: 1.12, vivi_princesse: 1.12, xebec_monde: 1.1, xebec_valley: 1.1, mohji: 1.2, cabaji: 1.25, doc_q: 1.1, hancock_serpent: 1.15, zoro_sommet: 1.25, gunko: 1.1, gunko_elbaf: 1.1, gunko_possedee: 1.35, usopp_elbaf: 1.12, brook_elbaf: 1.06, devon: 1.08, luffy_elbaf: 1.1, prince_porteur: 1.3, gaban_cle: 1.3, marco_wano: 1.1, doflamingo_celeste: 1.1, xebec: 1.1,
+    vivi: 1.12, vivi_princesse: 1.12, xebec_monde: 1.1, xebec_valley: 1.1, mohji: 1.2, cabaji: 1.25, doc_q: 1.1, hancock_serpent: 1.15, zoro_sommet: 1.25, gunko: 1.1, gunko_elbaf: 1.1, gunko_possedee: 1.35, magellan_venin: 1.28, usopp_elbaf: 1.12, brook_elbaf: 1.06, devon: 1.08, luffy_elbaf: 1.1, prince_porteur: 1.3, gaban_cle: 1.3, marco_wano: 1.1, doflamingo_celeste: 1.1, xebec: 1.1,
     ace_soleil: 1.12, // sa derniere evolution en impose : le joueur l'a trouve « pas assez grand »
     teach_empereur: 1.08, wapol: 1.1, hiriluk: 1.08, brook: 1.08, brook_gentleman: 1.08, brook_retour: 1.08, roger_reves: 1.08, buggy_corsaire: 1.08, absalom: 1.1, whitey_bay: 1.05, belo_betty: 1.05, uta: 1.05, rebecca: 1.05, zeff: 1.06,
   };

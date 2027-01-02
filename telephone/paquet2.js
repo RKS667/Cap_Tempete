@@ -1,3 +1,128 @@
+// Les gens : Chapeaux de paille, East Blue, Alabasta, Drum, Skypiea et Water Seven. Lecture des champs dans gens.js.
+var GENS_MERS = {
+  // --- chapeaux de paille
+  usopp: { n: "Usopp", r: 2, role: "tireur", k: "#d9b45a", f: "lynx", w: "craintChoc", a: ["Kayaku Boshi", "tir"], t: [["Torimochi Boshi", "tir", "tir:ralenti"], ["Midori Boshi : Impact Wolf", "choc", "zone"]], s: ["Dieu malgré lui", { inflige: ["superieur", 1.3] }],
+    camp: "Chapeaux de paille", alias: "Sogeking, le Roi des tireurs", haki: "Observation", prime: 500000000, p: "Tireur d'élite, inventeur et menteur de métier. Tremble avant chaque combat, puis vise juste.", v: "J'ai huit mille hommes cachés derrière ce rocher. Si, si. Ils sont très timides.", m: ["canons", "Il règle les canons à l'oreille, et raconte chaque tir pendant une heure."], d: { flair: "Il a si peur des pièges qu'il les voit tous." } },
+  chopper: { n: "Chopper", r: 2, role: "soin", k: "#f2a3b8", f: "dosage", w: "craintFeu", a: ["Kokutei Roseo", "choc"], t: [["Trousse de Drum", "souffle", "soin"], ["Tisane pour tout l'équipage", "souffle", "tisane"]], s: ["Rumble Ball", { atk: 1.1, vit: 3 }],
+    camp: "Chapeaux de paille", alias: "L'amateur de barbe à papa", fruit: "Hito Hito no Mi", prime: 1000, p: "Renne, médecin et pirate, dans cet ordre. Soigne tout ce qui respire, et rougit quand on le remercie.", v: "Ne bouge pas, tu as mal quelque part ? Non ? Alors ça ne va pas tarder, et je te soignerai après !", m: ["infirmerie", "Il a appris la médecine sur une montagne de neige. Il ne laisse personne sauter une dose."] },
+  robin: { n: "Nico Robin", r: 2, role: "ruse", k: "#b48bd8", f: "opportuniste", w: "craintLame", a: ["Seis Fleur", "choc"], t: [["Clutch", "choc", "assomme"], ["Gigantesco Mano", "choc", "zone"]], s: ["Mille fleurs", { portee: 1, dos: 0.15 }],
+    camp: "Chapeaux de paille", alias: "L'Enfant démoniaque", fruit: "Hana Hana no Mi", haki: "Armement", prime: 930000000, p: "Archéologue, dernière à savoir lire les ponéglyphes. Parle de catastrophes avec le sourire.", v: "Cette île a englouti trois expéditions, dit-on. Nous serions la quatrième. C'est charmant.", m: ["cartes", "Elle lit six livres à la fois. Elle a les mains pour."], d: { flair: "Un œil éclot sur le mur d'en face, et elle sait ce qu'il cache." } },
+  franky: { n: "Franky", r: 2, role: "colosse", k: "#6fd0ff", f: "assaut", w: "angleMort", a: ["Strong Right", "choc"], t: [["Franky Fireball", "feu", "ligne:brule"], ["Franky Radical Beam", "feu", "rayon"]], s: ["Plein de cola", { depart: ["elan"] }],
+    camp: "Chapeaux de paille", alias: "Le Cyborg", prime: 394000000, p: "Charpentier et cyborg, il s'est réparé tout seul avec ce qu'il avait sous la main. Marche au cola.", v: "Aouh ! Ton bateau grince à bâbord. Je le répare gratis, mais d'abord, montre-moi ta super-force !", m: ["coque", "Il a construit un navire de rêve. Il peut bien recoudre celui-ci."] },
+  brook: { n: "Brook", r: 2, role: "fine", k: "#cfe6ff", f: "vigilant", w: "craintFeu", a: ["Polka Remise", "lame"], t: [["Eisbahn", "lame", "frappe:ralenti"], ["Nemuriuta Flanc", "souffle", "zone:sonne"]], s: ["Déjà mort une fois", { sursaut: 0.4 }],
+    camp: "Chapeaux de paille", alias: "Le Roi de l'âme", fruit: "Yomi Yomi no Mi", prime: 383000000, p: "Musicien, bretteur et squelette. A attendu cinquante ans qu'un bateau passe, sans perdre le rythme.", v: "Yohoho ! Votre regard me transperce jusqu'aux os. Il faut dire qu'il n'y a que ça.", m: ["hamacs", "Un air de violon et tout le bord dort. Lui, il n'a plus de paupières."] },
+  jinbe: { n: "Jinbe", r: 3, role: "brute", k: "#5aa0e0", f: "volonte", w: "craintFoudre", a: ["Gosenmaigawara Seiken", "choc"], t: [["Samehada Shotei", "souffle", "frappe:brise"], ["Buraikan", "choc", "marteau"]], s: ["Karaté aquatique", { nage: true, atk: 1.1 }],
+    camp: "Chapeaux de paille, ancien grand corsaire", alias: "Le Chevalier des mers", haki: "Observation, Armement", prime: 1100000000, p: "Homme-poisson requin-baleine et timonier. Tient sa parole comme il tient la barre : sans trembler.", v: "Un homme de parole ne fuit pas un salut, ni un combat. Je te dois les deux. En garde.", m: ["proue", "Un timonier qui parle aux courants. Ils lui répondent."] },
+  vivi: { n: "Vivi", r: 2, role: "ruse", k: "#8fd8ff", f: "meneur", w: "craintChoc", a: ["Kujakki Slasher", "lame"], t: [["Kujakki String Slasher", "lame", "ligne:saigne"], ["Parole de princesse", "souffle", "cri:elan"]], s: ["Pour Alabasta", { inflige: ["vengeance", 1.12], pv: 1.06 }],
+    camp: "Royaume d'Alabasta", alias: "Miss Wednesday", p: "Princesse d'un royaume de sable. A infiltré ses ennemis pour sauver son peuple, et gardé un canard comme ami.", v: "J'ai arrêté une guerre en criant plus fort qu'elle. Ne m'obligez pas à recommencer.", m: ["cartes", "Elle connaît le prix de l'eau. Rien ne se perd à bord depuis qu'elle tient les comptes."] },
+
+  // --- East Blue
+  alvida: { n: "Alvida", r: 1, role: "brute", k: "#d98ba8", f: "assaut", w: "orgueil", a: ["Coup de massue", "choc"], t: [["Massue de fer", "choc", "frappe"], ["Moulinet d'Alvida", "choc", "tour"]], s: ["La plus belle des mers", { subit: ["contact", 0.85] }],
+    camp: "Équipage d'Alvida", alias: "Alvida à la massue", fruit: "Sube Sube no Mi", prime: 5000000, p: "Capitaine à la massue de fer. Une seule question lui importe, et il n'y a qu'une bonne réponse.", v: "Qui est la plus belle femme de toutes les mers ? Réfléchis bien. Ma massue écoute aussi.", m: ["cale", "Elle fait ranger. Personne n'ose laisser un seau."] },
+  coby: { n: "Coby", r: 1, role: "vif", k: "#ffb0c4", f: "volonte", w: "teteBrulee", a: ["Coup de poing timide", "choc"], t: [["Élan de Coby", "choc", "charge"], ["Honesty Impact", "choc", "gros"]], s: ["Futur amiral", { inflige: ["superieur", 1.3] }],
+    camp: "Marine, SWORD", alias: "Le héros de Rocky Port", haki: "Observation, Armement", p: "Mousse malgré lui, puis Marine par choix. Son rêve a toujours été plus grand que lui ; il le rattrape.", v: "J'ai les genoux qui tremblent, c'est vrai. Mais ils avancent. Alors je vous arrête !", m: ["vigie", "Il entend les voix de loin. Parfois trop, parfois toutes à la fois."] },
+  helmeppo: { n: "Helmeppo", r: 1, role: "lame", k: "#e8d48a", f: "formation", w: "teteBrulee", a: ["Taille du kukri", "lame"], t: [["Double kukri", "lame", "frappe:saigne"], ["Fuite en avant", "choc", "charge"]], s: ["Fils à papa repenti", { inflige: ["entoure", 1.18] }],
+    camp: "Marine, SWORD", p: "Fils de colonel devenu garçon de corvée, puis vrai soldat. Se plaint du début à la fin, et va jusqu'à la fin.", v: "Mon père... non, laisse mon père. C'est MOI qui te dis de t'arrêter. Voilà. C'est dit.", m: ["cale", "Il a frotté tant de ponts qu'il sait où la crasse se cache."] },
+  gaimon: { n: "Gaimon", r: 1, role: "tireur", k: "#9ccf6a", f: "vigilant", w: "decouvert", a: ["Tir depuis le coffre", "tir"], t: [["Tir de la caisse", "tir", "tir"], ["Bêtes de l'île", "choc", "zone"]], s: ["Vingt ans dans une caisse", { def: 1.18 }],
+    camp: "Gardien d'une île", p: "Coincé dans un coffre depuis vingt ans, il garde une île et ses drôles de bêtes. Le trésor était vide, pas lui.", v: "Halte ! Je suis l'esprit de la forêt ! ... Bon, je suis un type dans une caisse. Mais halte quand même.", m: ["cale", "Il se range tout seul entre deux tonneaux."] },
+  django: { n: "Django", r: 1, role: "ruse", k: "#c9a0ff", f: "opportuniste", w: "teteBrulee", a: ["Anneau lancé", "lame"], t: [["One, Two, Jango", "souffle", "sommeil"], ["Anneaux tranchants", "lame", "ligne"]], s: ["À trois, vous serez forts", { donPlus: true }],
+    camp: "Marine, ancien équipage du Chat noir", alias: "L'hypnotiseur", p: "Hypnotiseur qui s'endort à ses propres tours. A changé de camp après un concours de danse.", v: "Regardez l'anneau. À « deux », vous dormirez. Un... ah, non, là c'est moi qui... ronfl.", m: ["hamacs", "« À trois, vous dormez. » Il ne va jamais jusqu'à trois."] },
+  kuro: { n: "Kuro", r: 2, role: "fine", k: "#5a6a8a", f: "opportuniste", w: "craintChoc", a: ["Griffes du chat", "lame"], t: [["Nukiashi", "lame", "bond"], ["Shakushi", "lame", "tour:saigne"]], s: ["Un plan de trois ans", { dos: 0.25 }],
+    camp: "Ancien équipage du Chat noir", alias: "Kuro aux mille plans", prime: 16000000, p: "Capitaine qui a fait annoncer sa propre mort pour devenir majordome. Remonte ses lunettes du plat de la main.", v: "Mon plan prévoyait votre arrivée. Il prévoit aussi que vous ne repartiez pas.", m: ["cale", "Trois ans majordome : l'argenterie n'a jamais autant brillé."] },
+  zeff: { n: "Zeff", r: 2, role: "brute", k: "#f0d9a8", f: "volonte", w: "souffleCourt", a: ["Coup de jambe de bois", "choc"], t: [["Ryoricho Drop", "choc", "charge"], ["Festin du Baratie", "choc", "grandsoin"]], s: ["Traces de sang", { inflige: ["contact", 1.15] }],
+    camp: "Restaurant Baratie", alias: "Zeff aux pieds rouges", p: "Pirate devenu cuisinier, il nourrit quiconque a faim, puis le met dehors s'il est impoli. Sanji lui doit tout.", v: "Tu as faim, tu manges. Tu casses une assiette, tu goûtes ma jambe. C'est tout le menu.", m: ["cuisine", "Il goûte la soupe, hurle, sale, et c'est parfait."] },
+  gin: { n: "Gin", r: 2, role: "brute", k: "#a8b0b8", f: "rage", w: "encaisse", a: ["Tonfa à boulet", "choc"], t: [["Tonfas du démon", "choc", "tour"], ["Coup de boulet", "choc", "assomme"]], s: ["Une assiette de riz", { sursaut: 0.35 }],
+    camp: "Équipage de Krieg", alias: "L'Homme-démon", prime: 12000000, p: "Second de Krieg, réputé sans pitié. A pleuré devant une assiette de riz, et n'a plus jamais su frapper pareil.", v: "Celui qui m'a nourri un jour, je n'ai pas pu le frapper. Toi, tu ne m'as rien servi.", m: ["cuisine", "Il épluche sans un mot. Il n'oublie jamais une assiette."] },
+  pearl: { n: "Pearl", r: 1, role: "colosse", k: "#ffcf9a", f: "formation", w: "craintLame", a: ["Pearl Present", "choc"], t: [["Fire Pearl Present", "feu", "zone:brule"], ["Bouclier de perles", "choc", "cri:bouclier"]], s: ["Soixante et un combats, zéro égratignure", { garde: 0.6 }],
+    camp: "Équipage de Krieg", alias: "Le mur de fer", p: "Couvert de boucliers des pieds à la tête. N'a jamais saigné, et panique à l'idée de commencer.", v: "Aucune égratignure en soixante et un combats ! Ne me touche pas le nez. Surtout pas le nez.", m: ["coque", "Il se met devant la fuite. Ça marche."] },
+  krieg: { n: "Don Krieg", r: 2, role: "colosse", k: "#d8c060", f: "assaut", w: "craintChoc", a: ["Poing d'acier", "choc"], t: [["Bombe de Krieg", "feu", "gros"], ["MH5", "souffle", "zone:affaibli"]], s: ["Wootz d'acier", { def: 1.18 }],
+    camp: "Équipage de Krieg", alias: "Le Roi des ruses", prime: 17000000, p: "Amiral de cinquante navires, puis d'un seul. Porte une armure pleine d'armes et une confiance sans fond.", v: "Ta reddition est déjà acceptée. Le drapeau blanc, c'est moi qui l'ai mis, au cas où.", m: ["canons", "Il cache une arme dans chaque recoin. On finit par les retrouver."] },
+  kuroobi: { n: "Kuroobi", r: 1, role: "brute", k: "#7fb0c0", f: "assaut", w: "craintFoudre", a: ["Coup de coude", "choc"], t: [["Hyakumaigawara Seiken", "choc", "frappe"], ["Wanto Giri", "lame", "ligne"]], s: ["Ceinture noire", { nage: true, inflige: ["contact", 1.1] }],
+    camp: "Équipage d'Arlong", prime: 9000000, p: "Homme-poisson raie, maître de karaté. Chaque leçon commence par un salut et finit dans un mur.", v: "Première leçon : tomber. Je te montre une fois, tu fais le reste.", m: ["coque", "Il cloue les planches à la paume."] },
+  hatchan: { n: "Hatchan", r: 1, role: "lame", k: "#ff9ab0", f: "formation", w: "craintFeu", a: ["Six sabres", "lame"], t: [["Takoashi Kiken", "lame", "tour"], ["Takohachi Black", "souffle", "zone:ralenti"]], s: ["Takoyaki à volonté", { nage: true, soinKo: 0.15 }],
+    camp: "Marchand de takoyakis", alias: "Hachi aux six sabres", prime: 8000000, p: "Homme-poisson poulpe, ancien d'Arlong. Vend aujourd'hui les meilleurs takoyakis de l'archipel Sabaody.", v: "Nyu ! Six sabres, six bras, zéro méchanceté. Tu en veux une barquette, après ?", m: ["cuisine", "Six bras aux fourneaux : le repas est prêt avant la faim."] },
+  arlong: { n: "Arlong", r: 2, role: "brute", k: "#4f9fd0", f: "rage", w: "orgueil", a: ["Same no Ha", "lame"], t: [["Shark on Darts", "lame", "ruee"], ["Tooth Gum", "lame", "frappe:saigne"]], s: ["Mâchoire de rechange", { vol: 0.15 }],
+    camp: "Équipage d'Arlong", alias: "Arlong la Scie", prime: 20000000, p: "Homme-poisson requin-scie, persuadé d'être né au-dessus des autres. Ses dents repoussent, pas ses amis.", v: "Tu sais ce qui sépare ton espèce de la mienne ? Dix mètres d'eau. Viens voir en bas.", m: ["coque", "Il scie les planches avec le nez. Ne ris pas."] },
+  bellmere: { n: "Bell-mère", r: 1, role: "tireur", k: "#ff9a6a", f: "volonte", w: "teteBrulee", a: ["Tir de Bell-mère", "tir"], t: [["Tir de la mandarineraie", "tir", "tir:brise"], ["Cri d'une mère", "souffle", "cri:elan"]], s: ["Mes deux filles", { inflige: ["vengeance", 1.15] }],
+    camp: "Village de Cocoyashi, ancienne de la Marine", p: "Soldate devenue mère de deux orphelines, dont Nami. N'a jamais su mentir sur ce qu'elle aimait.", v: "J'ai deux filles, trois mandariniers et un fusil. Devine lequel sert en premier.", m: ["cuisine", "Sauce à la mandarine, à tous les repas. On ne s'en lasse pas."] },
+  genzo: { n: "Genzo", r: 1, role: "lame", k: "#b8c890", f: "volonte", w: "souffleCourt", a: ["Coup de sabre", "lame"], t: [["Garde du village", "choc", "cri:bouclier"], ["Taille du shérif", "lame", "frappe:saigne"]], s: ["Moulin à vent", { subit: ["toujours", 0.93] }],
+    camp: "Village de Cocoyashi", alias: "Le shérif", p: "Shérif couvert de cicatrices, un moulin de papier sur la casquette pour faire rire une petite fille.", v: "Je n'ai pas gagné souvent. Je n'ai jamais reculé non plus. À toi de voir.", m: ["vigie", "Son moulin tourne avant le vent."] },
+  momoo: { n: "Momoo", r: 1, role: "colosse", k: "#d8f0c0", f: "colosse", w: "craintLame", a: ["Coup de corne", "choc"], t: [["Charge de vache marine", "choc", "charge"], ["Grande vague", "souffle", "balaye"]], s: ["Une faim de monstre", { nage: true, soinKo: 0.2 }],
+    camp: "Grand large", p: "Vache de mer géante. A reçu un jour un coup de pied et un coup de bâton pour un repas, et s'en souvient très bien.", v: "Meuh ? (La vague qui l'accompagne monte jusqu'aux genoux.)", m: ["coque", "Elle tire le navire quand le vent tombe."] },
+  seigneur_cote: { n: "Seigneur de la côte", r: 1, role: "colosse", k: "#8a7a5a", f: "rage", w: "craintChoc", a: ["Gueule béante", "choc"], t: [["Engloutir", "choc", "frappe:affaibli"], ["Lame de fond", "souffle", "ligne:ralenti"]], s: ["Il connaît ce regard", { nage: true, pv: 1.12 }],
+    camp: "Grand large", p: "Anguille monstrueuse qui a croqué le bras de Shanks. N'a plus jamais soutenu le regard d'un homme en chapeau de paille.", v: "(Deux yeux sortent de l'eau. Ils vérifient d'abord ton chapeau.)", m: ["vigie", "Rien n'approche par en dessous."] },
+
+  // --- Loguetown et la Marine des debuts
+  buggy: { n: "Buggy", r: 2, role: "ruse", k: "#ff5a6a", f: "fumee", w: "orgueil", a: ["Bara Bara Ho", "lame"], t: [["Bara Bara Festival", "lame", "zone"], ["Special Muggy Ball", "feu", "gros"]], s: ["Empereur par malentendu", { inflige: ["entoure", 1.2] }],
+    camp: "Cross Guild, Empereur", alias: "Buggy le clown", fruit: "Bara Bara no Mi", prime: 3189000000, p: "Clown, capitaine et champion du monde de la chance. Monte en grade chaque fois qu'il essaie de fuir.", v: "QUI a parlé de mon nez ? Personne ? Alors c'est un combat à mort pour rien. Parfait !", m: ["proue", "Il ne fait rien, mais il le fait avec éclat."], d: { bond: "Il lance ses mains sur l'autre rive, et le reste les rejoint." } },
+  tashigi: { n: "Tashigi", r: 1, role: "lame", k: "#8fb8ff", f: "opportuniste", w: "teteBrulee", a: ["Taille de Shigure", "lame"], t: [["Taille appuyée", "lame", "frappe:saigne"], ["Fente de Shigure", "lame", "charge"]], s: ["Collection de lames", { inflige: ["nature", 1.12, "lame"] }],
+    camp: "Marine, capitaine", haki: "Armement", p: "Escrimeuse de la Marine qui veut reprendre les grands sabres aux bandits. Cherche souvent ses lunettes, sur son front.", v: "Ce sabre, à votre ceinture ! Quel modèle ? Quelle époque ? ... Et, euh, vous êtes en état d'arrestation.", m: ["forge", "Elle connaît le nom de chaque lame du bord. Elle leur dit bonjour."] },
+  hina: { n: "Hina", r: 2, role: "ruse", k: "#ff9ac8", f: "volonte", w: "craintSouffle", a: ["Barreau de fer", "choc"], t: [["Verrou de fer", "choc", "tir:ralenti"], ["Cage noire", "choc", "zone:ralenti"]], s: ["Hina est déçue", { inflige: ["malade", 1.2] }],
+    camp: "Marine, contre-amirale", alias: "Hina la Cage noire", fruit: "Ori Ori no Mi", p: "Tout ce qui la traverse se retrouve menotté. Parle d'elle à la troisième personne, et des autres très peu.", v: "Hina vous arrête. Hina n'a pas envie de courir. Hina serait très contrariée.", m: ["cale", "Rien ne sort de la cale sans son accord. Rien."] },
+
+  // --- Baroque Works et Alabasta
+  mr1: { n: "Mr. 1, Daz Bones", r: 2, role: "garde", k: "#b8c4d0", f: "fumee", w: "craintFoudre", a: ["Spar Claw", "lame"], t: [["Atomic Spar", "lame", "charge"], ["Spiral Hollow", "lame", "tour:saigne"]], s: ["Corps d'acier", { subit: ["nature", 0.75, "lame"] }],
+    camp: "Cross Guild, ancien Baroque Works", alias: "Daz Bones", fruit: "Supa Supa no Mi", prime: 75000000, p: "Son corps entier est une lame. A perdu contre quelqu'un qui a appris, ce jour-là, à couper l'acier.", v: "Aucune lame ne m'a jamais entamé. Une seule fois. Je cherche la deuxième.", m: ["forge", "On affûte les couteaux sur lui."] },
+  mr2: { n: "Mr. 2 Bon Clay", r: 2, role: "vif", k: "#ffb0e0", f: "vigilant", w: "encaisse", a: ["Dozo Okamai Knuckle", "choc"], t: [["Bombardier", "choc", "ligne"], ["Mane Mane Memory", "souffle", "cri:esquive"]], s: ["L'amitié avant tout", { sursaut: 0.35 }],
+    camp: "Ancien Baroque Works", alias: "Bentham", fruit: "Mane Mane no Mi", prime: 32000000, p: "Danseur, imitateur, ami jusqu'au bout. A retenu une flotte entière pour laisser partir des copains d'un jour.", v: "Un, deux, trois, tourne ! Tu danses avec moi, ou contre moi ? Les deux me vont !", m: ["hamacs", "Il danse entre les hamacs. Tout le monde se lève de bonne humeur."] },
+  mr3: { n: "Mr. 3", r: 1, role: "ruse", k: "#f4f0d8", f: "opportuniste", w: "craintFeu", a: ["Candle Lock", "choc"], t: [["Candle Wall", "choc", "cri:bouclier"], ["Tokudai Candle Service Set", "choc", "zone:ralenti"]], s: ["Statue de cire", { depart: ["bouclier"] }],
+    camp: "Équipage de Buggy, ancien Baroque Works", alias: "Galdino", fruit: "Doru Doru no Mi", prime: 24000000, p: "Artiste de la cire et du coup en traître. Se dit prudent ; ses collègues ont un autre mot.", v: "Tu ferais une ravissante statue. Garde cette expression. Non, un peu plus inquiète.", m: ["forge", "Il moule n'importe quelle clé en trois minutes."] },
+  mr5: { n: "Mr. 5", r: 1, role: "tireur", k: "#ff9a4a", f: "assaut", w: "teteBrulee", a: ["Kicky Bomb", "feu"], t: [["Nose Fancy Cannon", "feu", "tir:brule"], ["Breeze Breath Bomb", "feu", "zone"]], s: ["Corps explosif", { subit: ["nature", 0.7, "feu"] }],
+    camp: "Ancien Baroque Works", alias: "Gem", fruit: "Bomu Bomu no Mi", prime: 10000000, p: "Tout son corps explose, y compris ce qu'il en extrait avec le doigt. On garde ses distances.", v: "Recule. Non, vraiment. J'ai le nez qui me gratte.", m: ["canons", "Il a toujours de quoi charger. On ne demande pas quoi."] },
+  miss_valentine: { n: "Miss Valentine", r: 1, role: "vif", k: "#ffe07a", f: "assaut", w: "craintSouffle", a: ["Coup d'ombrelle", "choc"], t: [["Plume d'un kilo", "choc", "bond"], ["10 000 Kilo Guillotine", "choc", "gros"]], s: ["Un kilo tout mouillé", { mouvement: 1, vit: 2 }],
+    camp: "Ancien Baroque Works", alias: "Mikita", fruit: "Kilo Kilo no Mi", prime: 7500000, p: "Pèse un kilo pour s'envoler, dix mille pour retomber. Rit pendant tout le trajet.", v: "Kyahaha ! Devine combien je pèse. Trop tard, tu le sauras dans trois secondes.", m: ["vigie", "Elle monte au mât avec une ombrelle et un peu de vent."], d: { bond: "Un kilo, une ombrelle, un courant d'air : elle est déjà de l'autre côté." } },
+  pell: { n: "Pell", r: 2, role: "vif", k: "#e8c880", f: "volonte", w: "craintFoudre", a: ["Serres de faucon", "lame"], t: [["Tobizume", "lame", "charge"], ["Mitraille en piqué", "tir", "ligne"]], s: ["Gardien du royaume", { vole: true, pv: 1.06 }],
+    camp: "Royaume d'Alabasta", alias: "Pell le Faucon", fruit: "Tori Tori no Mi, modèle faucon", p: "Protecteur d'Alabasta, il a emporté une bombe dans le ciel pour sauver une ville. On a gravé son nom un peu vite.", v: "On m'a cru mort, on m'a fait une tombe. J'y passe parfois. Elle est bien entretenue.", m: ["vigie", "Il fait le tour de l'horizon avant le petit déjeuner."], d: { bond: "Il déploie ses ailes et tend la passerelle au passage." } },
+  koza: { n: "Koza", r: 1, role: "lame", k: "#d8b070", f: "meneur", w: "teteBrulee", a: ["Sabre du rebelle", "lame"], t: [["Charge des rebelles", "lame", "charge"], ["Cri de la révolte", "souffle", "cri:elan"]], s: ["La pluie reviendra", { inflige: ["moitie", 1.18] }],
+    camp: "Royaume d'Alabasta", alias: "Le chef des rebelles", p: "A mené une révolte pour de l'eau, contre un roi innocent. Ami d'enfance de Vivi, dont il fut le chef de bande.", v: "J'ai levé une armée pour un nuage. Imagine ce que je ferais pour une île.", m: ["cale", "Il compte l'eau goutte à goutte, par habitude."] },
+  laboon: { n: "Laboon", r: 2, role: "colosse", k: "#5a80b0", f: "colosse", w: "encaisse", a: ["Coup de crâne", "choc"], t: [["Chant de la baleine", "souffle", "aura:affaibli"], ["Coup de front", "choc", "gros"]], s: ["Une promesse de cinquante ans", { nage: true, regen: 0.03 }],
+    camp: "Cap des Jumeaux", p: "Baleine d'Île qui a attendu cinquante ans le retour de ses amis. Un certain squelette lui doit une chanson.", v: "Bwooo ? (Elle regarde derrière toi, au cas où quelqu'un aurait un violon.)", m: ["coque", "Le navire se cale contre elle, et ne craint plus la houle."] },
+  calmar: { n: "Calmar des abysses", r: 1, role: "ruse", k: "#ff7a4a", f: "opportuniste", w: "craintLame", a: ["Tentacule fouetté", "choc"], t: [["Jet d'encre", "souffle", "ligne:affaibli"], ["Étreinte", "choc", "frappe:ralenti"]], s: ["Dix bras", { nage: true, eclat: 0.35 }],
+    camp: "Grand large", p: "Un calmar grand comme une auberge. Curieux, collant, et très attaché à ceux qui le nourrissent.", v: "(Un tentacule te tape sur l'épaule gauche. Un autre, à droite, te prend ton chapeau.)", m: ["coque", "Il bouche dix voies d'eau à la fois."] },
+  chat_mer: { n: "Chat de mer", r: 1, role: "vif", k: "#f8f0e0", f: "vigilant", w: "craintFoudre", a: ["Patte de velours", "choc"], t: [["Griffe mouillée", "lame", "frappe:saigne"], ["Ronron de marée", "souffle", "cri:regen"]], s: ["Animal sacré", { nage: true, depart: ["esquive"] }],
+    camp: "Royaume d'Alabasta", p: "Chat à queue de poisson, sacré au pays des sables. Énorme, et persuadé de tenir sur les genoux.", v: "Miaou. (L'île penche un peu quand il s'assoit.)", m: ["cale", "Plus un rat à bord. Plus un poisson non plus."] },
+
+  // --- Drum
+  wapol: { n: "Wapol", r: 1, role: "colosse", k: "#c0a8d8", f: "assaut", w: "orgueil", a: ["Coup de mâchoire", "choc"], t: [["Baku Baku Factory", "choc", "frappe:brise"], ["Bero Cannon", "feu", "ligne"]], s: ["Il mange de tout", { soinKo: 0.2 }],
+    camp: "Royaume de Black Drum", alias: "Le roi en fer-blanc", fruit: "Baku Baku no Mi", p: "Roi chassé de Drum, il mange les murs, les canons et les invités. A refait fortune dans le jouet.", v: "Mahaha ! Ton drapeau est en coton ? Avec un peu de sel, ça ira.", m: ["cale", "Il ne reste plus rien à ranger. Il a tout mangé."] },
+  kureha: { n: "Dr Kureha", r: 2, role: "soin", k: "#d0b0ff", f: "volonte", w: "souffleCourt", a: ["Scalpel lancé", "lame"], t: [["Opération sans anesthésie", "choc", "grandsoin"], ["Doctor Stop !", "choc", "ronde:bouclier"]], s: ["Le secret de la jeunesse", { regen: 0.03, soins: 1.15 }],
+    camp: "Royaume de Drum", alias: "La sorcière de Drum", p: "Cent quarante ans passés, le ventre à l'air par moins vingt. Soigne tout le monde, et facture à la hauteur.", v: "Tu veux connaître le secret de ma jeunesse ? Commence par rester en vie. C'est la partie difficile.", m: ["infirmerie", "Personne n'est malade deux fois. Personne n'ose."] },
+  hiriluk: { n: "Dr Hiriluk", r: 1, role: "soin", k: "#ffb8d0", f: "dosage", w: "encaisse", a: ["Fiole lancée", "feu"], t: [["Remède de charlatan", "souffle", "soin"], ["Poudre de cerisiers", "feu", "zone:affaibli"]], s: ["Quand meurt-on vraiment ?", { sursaut: 0.4 }],
+    camp: "Royaume de Drum", p: "Charlatan au grand cœur. Voulait faire fleurir des cerisiers dans la neige pour soigner un pays entier.", v: "Quel beau jour ! J'ai un remède contre tout, et deux fois sur trois, il n'explose pas !", m: ["infirmerie", "Il soigne. Un vrai médecin repasse derrière."] },
+
+  // --- Skypiea
+  eneru: { n: "Eneru", r: 3, role: "ruse", k: "#7fd8ff", f: "fumee", w: "orgueil", a: ["Vari", "foudre"], t: [["Sango", "foudre", "ligne:affaibli"], ["Raigo", "foudre", "deluge:sonne"]], s: ["Dieu de Skypiea", { inflige: ["nature", 1.15, "foudre"], vit: 2 }],
+    camp: "Lune, ancien dieu de Skypiea", alias: "Dieu", fruit: "Goro Goro no Mi", haki: "Observation", p: "S'est proclamé dieu d'une île du ciel et le croyait sincèrement. Rien ne lui résistait, sauf le caoutchouc.", v: "Tu lèves les yeux ? Bien. C'est toujours comme ça que l'on me parle.", m: ["vigie", "Il entend tout ce qui se dit à bord, et au-delà."], d: { bond: "Un éclair, et il est en face. Le bruit arrive après." } },
+  wyper: { n: "Wyper", r: 2, role: "tireur", k: "#ffb070", f: "rage", w: "teteBrulee", a: ["Tir de bazooka", "feu"], t: [["Burn Bazooka", "feu", "ligne:brule"], ["Reject Dial", "choc", "gros"]], s: ["Rallumer la flamme de Shandora", { inflige: ["blesse", 1.35] }],
+    camp: "Guerriers de Shandia", alias: "Le démon de la guerre", p: "Guerrier shandia prêt à se briser les os pour rentrer chez lui. Ses ancêtres ont une cloche à faire entendre.", v: "Quatre cents ans que mon peuple attend. Je n'ai pas une minute pour toi.", m: ["canons", "Il porte son canon sur l'épaule. Il dort avec."], d: { bond: "Ses patins glissent sur l'air comme sur un nuage." } },
+  calgara: { n: "Calgara", r: 2, role: "lame", k: "#d8a060", f: "volonte", w: "craintChoc", a: ["Lance de Shandora", "lame"], t: [["Fureur du guerrier", "lame", "tour"], ["Lance de feu de joie", "feu", "charge"]], s: ["La cloche sonnera", { inflige: ["seul", 1.2] }],
+    camp: "Guerriers de Shandia", alias: "Le démon de la guerre, il y a quatre siècles", p: "Le plus grand guerrier de Shandora, il y a quatre cents ans. Son meilleur ami passait pour le plus grand menteur du monde.", v: "Un ami m'a promis de revenir. Je garde l'île jusqu'à son retour. Passe ton chemin.", m: ["proue", "Il chante face au large. Au cas où on l'entendrait."] },
+  nola: { n: "Nola", r: 2, role: "colosse", k: "#8fc8e8", f: "colosse", w: "craintFoudre", a: ["Coup de queue", "choc"], t: [["Avaler tout rond", "choc", "frappe:affaibli"], ["Anneaux du ciel", "choc", "tour:ralenti"]], s: ["Il se souvient de la cloche", { pv: 1.12, epines: 0.12 }],
+    camp: "Forêt de Skypiea", alias: "Le Maître du ciel", p: "Serpent géant de quatre cents ans. Tout ce qu'il veut, c'est entendre à nouveau sonner la cloche d'or.", v: "Sssss ? (Il penche la tête. Il écoute s'il y a une cloche.)", m: ["hamacs", "On accroche les hamacs à ses anneaux."] },
+
+  // --- la course de Foxy, Water Seven, Enies Lobby
+  foxy: { n: "Foxy", r: 1, role: "ruse", k: "#ffd84a", f: "opportuniste", w: "teteBrulee", a: ["Counter Fox Blow", "choc"], t: [["Noro Noro Beam", "souffle", "ligne:ralenti"], ["Megaton Kyubi Rush", "choc", "gros"]], s: ["Ce n'est pas tricher", { inflige: ["malade", 1.2] }],
+    camp: "Équipage de Foxy", alias: "Le Renard argenté", fruit: "Noro Noro no Mi", prime: 24000000, p: "Champion toutes catégories du jeu truqué. Déprime dès qu'on critique sa coupe de cheveux.", v: "Fehfehfeh ! On joue ton équipage à pile ou face ? La pièce ? Oh, elle est tout à fait normale.", m: ["cartes", "Les cartes à jouer. Ne misez rien."] },
+  iceburg: { n: "Iceburg", r: 1, role: "tireur", k: "#8a90ff", f: "meneur", w: "craintFeu", a: ["Tir au pistolet", "tir"], t: [["Maître charpentier", "choc", "cri:bouclier"], ["Tir du maire", "tir", "tir"]], s: ["Plan de rechange", { abrite: 0.9 }],
+    camp: "Galley-La, maire de Water Seven", p: "Maire, patron de chantier et propriétaire d'une souris. Annule ses rendez-vous quand il n'a pas envie.", v: "Nma, j'ai un rendez-vous dans cinq minutes. Je viens de l'annuler. Tu disais ?", m: ["coque", "Il tape trois fois sur la coque et sait où elle va casser."] },
+  paulie: { n: "Paulie", r: 1, role: "malin", k: "#f0d060", f: "volonte", w: "galant", a: ["Rope Action : Round Turn", "choc"], t: [["Half-Knot Air Drive", "choc", "frappe"], ["Pipe Hitch Knives", "lame", "ligne"]], s: ["Nœuds de charpentier", { pose: ["ralenti"] }],
+    camp: "Galley-La", alias: "Contremaître du dock n° 1", p: "Charpentier, joueur malchanceux et champion du nœud. Fuit ses créanciers sur les toits et rougit pour un genou.", v: "Combien je vous dois ? ... Ah, vous n'êtes pas un créancier. Alors on peut se battre tranquilles !", m: ["coque", "Un nœud de Paulie tient dix ans."], d: { bond: "Une corde, un nœud, un balancement." } },
+  lulu: { n: "Peeply Lulu", r: 1, role: "tireur", k: "#c8b090", f: "formation", w: "encaisse", a: ["Tir de clous", "tir"], t: [["Pistolets du chantier", "tir", "tir"], ["Yosomi Kinmotsu", "choc", "assomme"]], s: ["Cet épi reviendra", { sursaut: 0.3 }],
+    camp: "Galley-La", p: "Contremaître au calme parfait. Aplatit un épi sur sa tête, et un autre surgit ailleurs.", v: "Vous permettez ? J'ai un épi. ... Voilà. ... Ah, il est ressorti là.", m: ["coque", "Il cheville tout ce qui bouge."] },
+  lucci: { n: "Rob Lucci", r: 3, role: "vif", k: "#e8b060", f: "vigilant", w: "orgueil", a: ["Shigan", "choc"], t: [["Rankyaku Gaicho", "lame", "rayon:saigne"], ["Rokushiki Ogi : Rokuogan", "choc", "marteau"]], s: ["Le léopard", { atk: 1.1, mouvement: 1 }],
+    camp: "Gouvernement mondial, CP0", fruit: "Neko Neko no Mi, modèle léopard", haki: "Armement", p: "Assassin du gouvernement, le plus fort de sa génération. Son pigeon parle à sa place quand il s'ennuie.", v: "Coucou. (C'est le pigeon qui parle.) Il dit que vous avez dix secondes. Moi, j'en aurais donné cinq.", m: ["coque", "Quatre ans sous couverture aux chantiers : il scie droit, et il écoute."], d: { bond: "Geppo : il marche sur l'air, le chapeau bien droit." } },
+  kaku: { n: "Kaku", r: 2, role: "fine", k: "#ffcf6a", f: "vigilant", w: "encaisse", a: ["Rankyaku", "lame"], t: [["Kirimanjaro", "choc", "charge"], ["Rankyaku : Amane Dachi", "lame", "rayon"]], s: ["Quatre sabres", { inflige: ["contact", 1.14] }],
+    camp: "Gouvernement mondial, CP0", fruit: "Ushi Ushi no Mi, modèle girafe", p: "Agent secret et charpentier, au parler de vieil homme. Assume parfaitement d'être une girafe.", v: "Ouaip, je suis une girafe. Vas-y, ris un bon coup. Après, je te coupe en deux.", m: ["coque", "Il inspecte la coque en sautant de mât en mât."], d: { bond: "Il descendait des immeubles pour aller travailler." } },
+  kalifa: { n: "Kalifa", r: 2, role: "ruse", k: "#f8c8e0", f: "opportuniste", w: "craintChoc", a: ["Ibara Road", "lame"], t: [["Bubble Master : Soap Sheep", "souffle", "zone:affaibli"], ["Golden Hour", "souffle", "frappe:ralenti"]], s: ["C'est du harcèlement", { subit: ["contact", 0.82] }],
+    camp: "Ancien Cipher Pol n° 9", fruit: "Awa Awa no Mi", p: "Secrétaire impeccable, espionne tout autant. Ses bulles emportent la saleté, puis les forces.", v: "Votre simple présence est déplacée. J'ai noté l'heure.", m: ["cartes", "L'agenda du bord est à jour jusqu'à l'année prochaine."] },
+  blueno: { n: "Blueno", r: 2, role: "brute", k: "#90c8a0", f: "opportuniste", w: "encaisse", a: ["Shigan", "choc"], t: [["Air Door", "souffle", "permute"], ["Tekkai : Rin", "choc", "charge"]], s: ["Porte dérobée", { depart: ["esquive"], vit: 2 }],
+    camp: "Ancien Cipher Pol n° 9", fruit: "Doa Doa no Mi", p: "Tenait un bar pour écouter les conversations. Ouvre une porte n'importe où, même dans l'air.", v: "On est fermés. (Il ouvre une porte dans le vide.) La sortie est par là.", m: ["cuisine", "Ancien patron de bar : il sert, il essuie, il écoute."], d: { bond: "Il ouvre une porte ici, et une autre en face." } },
+  spandam: { n: "Spandam", r: 1, role: "lame", k: "#c090c0", f: "formation", w: "teteBrulee", a: ["Coup de Funkfreed", "lame"], t: [["Ivory Dart", "lame", "charge"], ["Appel des renforts", "souffle", "cri:elan"]], s: ["Mon père a des relations", { inflige: ["entoure", 1.2] }],
+    camp: "Gouvernement mondial, CP0", p: "Chef incapable d'une équipe redoutable. Son sabre a mangé le fruit de l'éléphant ; il est le plus malin des deux.", v: "Vous ne savez pas qui je suis ! ... Vous savez ? Ah. Alors, gardes ? Gardes ?!", m: ["cale", "On lui a confié une clé. Pas la bonne."] },
+};
+if (typeof module !== 'undefined') module.exports = GENS_MERS;
+
+;
 // Les gens : Thriller Bark, Sabaody, Impel Down et la guerre au sommet. Lecture des champs dans gens.js.
 var GENS_GUERRE = {
   // --- Thriller Bark
@@ -1190,7 +1315,7 @@ var EVO_CHAINES = {
   vivi: ['soi|Miss Wednesday', 'princesse|Princesse d\'Alabasta|meneur|Kujakki String Slasher Runback|lame|rayon:saigne|fil'],
   ace: ['blackclad|Tenue noire', 'feu|Ace aux poings ardents|feu|Kagero|feu|ligne:brule|feu', 'fils|Fils de Barbe Blanche|equipe|Hotarubi : Hidaruma|feu|zone:brule|lumiere', 'soi|Commandant de la deuxième flotte|brutal|Jujika|feu|rayon:brule|feu', 'marineford|Marineford en flammes|vengeur|Shinka : Shiranui|feu|ruee|feu', 'soleil|Soleil contre ténèbres|technique|Enkai : Hibashira|feu|seisme:brule|lave'],
   sabo: ['soi|Le numéro deux de la révolution', 'lucy|Lucy du Colisée|seul|Ryu no Kagizume|choc|gros:brise|haki', 'mera|Héritier du Mera Mera|feu|Hiken|feu|rayon:brule|feu', 'poings|Dos à dos avec Ace|equipe|Otebisha|feu|marteau|feu', 'coeur|Cœur en flammes|meneur|Grand brasier de Sabo|feu|deluge:brule|lave'],
-  shanks: ['mousse|Mousse de Roger', 'jeune|Le chapeau de paille|jeune|Sabre de l\'apprenti|lame|charge|lame', 'sauveur|Le sauveur|abri|Regard du Roux|souffle|aura:affaibli|haki', 'soi|Le Roux|meneur|Fente de Gryphon|lame|ligne:saigne|haki', 'chef|Capitaine du Roux|meneur|Kenbun-Goroshi|souffle|seisme:sonne|haki', 'empereur|Celui qui change le destin|roi|Gryphon chargé de Haki|lame|rayon:brise|haki', 'elbaf|Rencontre à Elbaf|elan|Grande taille de Gryphon|lame|marteau|haki'],
+  shanks: ['mousse|Mousse de Roger', 'jeune|Le chapeau de paille|jeune|Sabre de l\'apprenti|lame|charge|lame', 'sauveur|Le sauveur|abri|Regard du Roux|souffle|aura:affaibli|haki', 'soi|Le Roux|meneur|Fente de Gryphon|lame|ligne:saigne|haki', 'chef|Capitaine du Roux|meneur|Kenbun-Goroshi|souffle|seisme:sonne|haki', 'empereur|Celui qui change le destin|roi|Gryphon chargé de Haki|lame|rayon:brise|haki', 'elbaf|Rencontre à Elbaf|elan|Grande taille de Gryphon|lame|marteau|haki', 'flotte|Le gardien de sa flotte|gardien|Shin Sekai e no Ichigeki|lame|deluge:brise|haki'],
   roger: ['godvalley|God Valley', 'partenaire|Mots pour un ami|equipe|Serment de God Valley|souffle|cri:elan|haki', 'choc|Choc des titans|brutal|Aramitama|lame|seisme:brise|haki', 'capitaine|Le capitaine Roger|meneur|Hi-no-Kagutsuchi no Eisu|lame|rayon:saigne|lame', 'soi|Le Roi des pirates|roi|Grande taille d\'Ace|lame|marteau|haki', 'reves|Grands rêves|sursaut|Haki des rois|souffle|deluge:affaibli|or'],
   rayleigh: ['godvalley|God Valley', 'second|Second de Roger|jeune|Taille du second|lame|ligne:brise|lame', 'coating|Revêtisseur de Sabaody|repos|Higanbana|lame|gros:saigne|vent', 'soi|Le Roi des ténèbres|technique|Haki des rois|souffle|aura:sonne|haki', 'duo|Rayleigh et Gaban|bras|Les deux bras du Roi|lame|deluge:brise|lame'],
   gaban: ['godvalley|God Valley', 'soi|Le bras gauche du Roi|brutal|Yasotakeru|lame|tour:saigne|lame', 'ancien|Le vieux d\'Elbaf|repos|Yachitakeru|lame|rayon:brise|vent', 'cle|Mr. Ya|ombre|Kamudo|choc|marteau|or', 'duo|Gaban et Rayleigh|bras|Sabre et haches|lame|deluge:saigne|lame'],
@@ -1206,7 +1331,7 @@ var EVO_CHAINES = {
   shamrock: ['soi|À ses débuts', 'apogee|Commandant des Chevaliers divins|feu|Scramble|lame|deluge:saigne|feu', 'elbaf|Menace sur Elbaf|tranchant|Taille en demi-lune|lame|ruee:saigne|lame', 'duo|L\'épée et la flèche|duo|Assaut à deux|lame|deluge:brise|sang'],
   xebec: ['soi|À ses débuts', 'apogee|Davy D. Xebec|roi|Grande taille du clan Davy|lame|deluge:brise|ombre', 'monde|Je veux le monde|conquete|Lame d\'Eclipse|lame|rayon|ombre', 'valley|L\'assaut de God Valley|conquerant|Balafre de God Valley|lame|ruee|haki'],
   law: ['supernova|Supernova', 'soi|Chirurgien de la mort|technique|Injection Shot|lame|gros:saigne|lumiere', 'corsaire|Grand corsaire|technique|Counter Shock|foudre|assomme|foudre', 'wano|Chapeau de Wano|ombre|Shock Wille|foudre|rayon:brise|foudre', 'coeur|Lame qui perce les cœurs|brise|Puncture Wille|lame|marteau|foudre'],
-  kid: ['soi|Eustass Kid', 'capitaine|Captain Kid|bourru|Repel|tir|balaye|fer', 'dragon|Défier un dragon|chasseur|Punk Corna Dio|choc|ruee|fer', 'aimant|Capitaine magnétique|epines|Punk Rotten|choc|deluge|fer', 'demon|Silhouette démoniaque|geant|Assign|souffle|aura:ralenti|foudre', 'damned|Damned Punk|allonge|Damned Punk|foudre|rayon:brise|foudre'],
+  kid: ['soi|Eustass Kid', 'capitaine|Captain Kid|bourru|Repel|tir|balaye|fer', 'dragon|Défier un dragon|chasseur|Punk Corna Dio|choc|ruee|fer', 'aimant|Capitaine magnétique|epines|Punk Rotten|choc|deluge|fer', 'demon|Silhouette démoniaque|geant|Assign|souffle|aura:ralenti|foudre', 'damned|Damned Punk|allonge|Damned Punk|foudre|rayon:brise|foudre', 'elbaf|Face au Roux|gantelet|Slam Gibson|choc|marteau|fer'],
   hawkins: ['soi|Basil Hawkins', 'magicien|Le magicien|malaise|Straw Man|souffle|cri:bouclier|bois', 'headliner|Headliner|sursaut|The Tower|lame|deluge:affaibli|bois'],
   revolutionnaire: ['soi|Le moine tombé du ciel', 'moine|Le Moine fou|bourru|Poing du Moine fou|choc|marteau|roche'],
   apoo: ['soi|Scratchmen Apoo', 'mer|Le Rugissement de la mer|elan|Tatakau Music : Scratch|souffle|deluge:sonne|voix'],
@@ -1257,12 +1382,15 @@ var EVO_CHAINES = {
   katakuri: ['mochi|Le commandant sucré', 'soi|Sans écharpe|technique|Yanagi Mochi|choc|deluge|savon', 'serieux|Combat sérieux|brutal|Estoc de Mogura|lame|marteau|haki', 'homme|Un combat d\'homme|affrontement|Mochi Ginchaku|choc|balaye|haki'],
   bullet: ['soi|L\'héritier du démon', 'colosse|Le monstre d\'acier|geant|Ultimate Faust|choc|marteau|fer'],
   king: ['soi|L\'incendie', 'alber|Alber|feu|Omori Karyudon|feu|deluge:brule|lave'],
-  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace', 'wano|Une foi que rien n\'ébranle|gardien|Shinsoku Hakujaku|foudre|ruee|foudre'],
+  yamato: ['soi|Le masque d\'Onigashima', 'fils|Fils de Kaido|elan|Narikabura|souffle|rayon:ralenti|glace', 'wano|Une foi que rien n\'ébranle|gardien|Shinsoku Hakujaku|foudre|ruee|foudre', 'loup|Le loup gardien de Wano|meute|Himorogiri|souffle|ruee:ralenti|glace'],
   vegapunk: ['soi|La plus grosse tête du monde', 'annonce|Message au monde entier|soin|Greffe de cellules souches|foudre|miracle|lumiere'],
   gunko: ['soi|Le chevalier aux flèches', 'elbaf|Menace sur Elbaf|vif|Gabotto Bonnaban|lame|ruee|fil', 'possedee|Possédée|roi|Omen|souffle|aura:brise|ombre'],
   kraken: ['soi|Surume', 'nord|Monstre du Nord|geant|Huit tornades|choc|deluge|eau'],
   harald: ['soi|À ses débuts', 'apogee|Le roi qui fit reculer Rocks|repos|Saut du haut de Red Line|choc|ruee|roche', 'roi|Le roi qui brisa ses cornes|rempart|Grande taille du roi d\'Elbaf|lame|deluge:brise|haki'],
   john: ['soi|À ses débuts', 'apogee|Le trésor du Capitaine John|soif|Pôles inversés|choc|seisme:brise|fer', 'aimant|Le gantelet de God Valley|gantelet|Big Eater|choc|aspire:brise|fer'],
+  magellan: ['soi|À ses débuts', 'apogee|Démon venimeux|malaise|Venom Demon : Jigoku no Shinpan|souffle|deluge:affaibli|poison', 'venin|L\'hydre d\'Impel Down|venin|Venom Road|souffle|rayon:affaibli|poison'],
+  killingham: ['soi|À ses débuts', 'apogee|Kirin des rêves|malaise|Min\'ei-ka|souffle|aura:sonne|ombre', 'vies|Celui qui tient les vies|songe|Log Outouto|souffle|seisme:sonne|ombre'],
+  sommers: ['soi|À ses débuts', 'apogee|Buisson d\'épines|epines|Iba-ran Kiryu|lame|deluge:saigne|bois', 'gram|L\'épée d\'épines|ronces|Iba Gram|lame|rayon:saigne|bois'],
 };
 if (typeof module !== 'undefined') module.exports = EVO_CHAINES;
 
@@ -1312,7 +1440,6 @@ var EVO_APOGEES = {
   killer: 'Soldat massacreur|tranchant|Jin Sonic|lame|deluge:saigne|sang',
   bonney: 'Futur déformé|geant|Tokudai !! Nika no Punch|choc|marteau|lumiere',
   bepo: 'Nuit de pleine lune|brutal|Sulong|foudre|ruee|foudre',
-  magellan: 'Démon venimeux|malaise|Venom Demon : Jigoku no Shinpan|souffle|deluge:affaibli|poison',
   hannyabal: 'Directeur d\'Impel Down|mur|Naginata du directeur|lame|rayon:brule|feu',
   domino: 'Gardienne en chef|meneur|Verrouillage général|tir|aura:ralenti|fer',
   sadie: 'Geôlière en chef|meneur|Kofun no Geki : Akamamuchi|lame|deluge:saigne|petale',
@@ -1400,8 +1527,6 @@ var EVO_APOGEES = {
   warcury: 'Fengxi|mur|Assaut du Fengxi|choc|ruee|roche',
   nusjuro: 'Bakotsu|froid|Galop de givre|lame|rayon:ralenti|glace',
   garling: 'Commandant suprême|roi|Taille du Chevalier divin|lame|marteau|lumiere',
-  killingham: 'Kirin des rêves|malaise|Min\'ei-ka|souffle|aura:sonne|ombre',
-  sommers: 'Buisson d\'épines|epines|Iba-ran Kiryu|lame|deluge:saigne|bois',
   imu: 'Le trône vide|roi|Tzitzimitl|souffle|seisme:brise|ombre',
   dorry: 'Ogre bleu|geant|Ikoku|lame|rayon:brise|haki',
   broggy: 'Ogre rouge|geant|Taiyo Noko|lame|rayon:brise|voix',
@@ -1438,6 +1563,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     affrontement: { depart: ['esquive'], inflige: si('grand', 1.2) }, // Katakuri a trouve quelqu'un a sa hauteur
     bras: { eclat: 0.5, depart: ['elan'], inflige: si('contact', 1.3) }, // Rayleigh et Gaban : deux contre un des qu'ils sont au contact, et quand l'un frappe, l'autre touche a cote
     gardien: { depart: ['elan', 'bouclier'], abrite: 0.9 }, // Yamato devant Wano : l'elan de la forme d'avant, et de quoi prendre les coups des autres
+    venin: { pose: ['affaibli'], epines: 0.18 }, ronces: { pose: ['saigne'], epines: 0.18 }, songe: { pose: ['affaibli'], depart: ['esquive'] }, // Magellan, Sommers et Killingham gardent ce que faisait leur forme d'avant : le venin et les epines rendent les coups, la brume de Killingham le cache au depart
+    meute: { depart: ['elan', 'bouclier'], abrite: 0.9, vit: 3, mouvement: 1 }, // Yamato en loup : la meme garde que devant Wano, et quatre pattes
     serment: { pose: ['brise'], inflige: si('fruit', 1.2), depart: ['bouclier'] }, // Zephyr : son dernier combat, aux poings, contre ceux qui ont mange un fruit
   };
 
@@ -1465,7 +1592,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
     john: { version: 4 }, harald: { version: 5 }, kizaru: { version: 6, ajout: [0.15, 0.1] }, zephyr: { version: 6 },
     rayleigh: { version: 6, ancien: 3, etale: true, ajout: 0.3 }, gaban: { version: 6, ancien: 3, etale: true, ajout: 0.3 },
-    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true }, yamato: { version: 7, ajout: 0.1 },
+    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true }, yamato: { version: 8, figees: 2, ajout: [0.1, 0.06] },
+    kid: { version: 8, ancien: 5, niveau: 55, ajout: 0.06 }, magellan: { version: 8, ajout: 0.1 }, killingham: { version: 8, ajout: 0.1 }, sommers: { version: 8, ajout: 0.1 }, shanks: { version: 8, ancien: 6, figees: 1, etale: true, ajout: 0.05, stades: [0, 1, 2, 3, 4, 5, 7] },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1, figees = (id) => (allongee(id) && ALLONGEES[id].figees) || ancienne(id);
   /** Ce que valent les n premieres evolutions ajoutees a cette chaine. */
   const ajoute = (id, n) => { const a = ALLONGEES[id].ajout ?? AJOUT; return Array.isArray(a) ? a.slice(0, n).reduce((t, x) => t + x, 0) : a * n; };
@@ -1618,7 +1746,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 7;
+  const VERSION = 8;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };
@@ -1886,6 +2014,26 @@ var BONUS = (function (GENS) {
     galant: { nom: 'Galant', type: 'faiblesse', inflige: { si: 'contre', ids: ['nami', 'big_mom'], facteur: 0.5 }, texte: 'Moitié moins de dégâts contre Nami et Big Mom.' },
   };
 
+  // Une force grandit avec la rarete de qui la porte, promotions comprises ; une faiblesse, jamais. Mesures : recherche/145-atouts-et-rarete.md
+  const RANGS = ['recrue', 'veteran', 'elite', 'legende', 'souverain'];
+  // L'effet de chacune, en pourcentage, de la Recrue au Souverain.
+  const GRANDIT = { caoutchouc: [30, 32, 34, 37, 40], flammes: [40, 45, 50, 60, 70], fumee: [20, 23, 26, 30, 35], rage: [25, 30, 35, 40, 50], meneur: [12, 15, 18, 22, 30], lynx: [20, 23, 26, 30, 35], opportuniste: [20, 23, 26, 30, 35], phenix: [4, 4.5, 5, 6, 7], colosse: [7, 8, 9, 10, 12], karma: [45, 46, 47, 48, 50], assaut: [20, 23, 26, 30, 35], formation: [15, 17, 19, 22, 25] };
+  // Celles qui ne se comptaient pas en pourcentage : PLUS, un petit effet de plus, lui aussi en pourcentage ; TIENT, les malus qui s'ajoutent a ceux qu'elle arrete deja, et DUR, ce qu'un Souverain encaisse de moins (la Defense brisee, elle, prend sur tout le monde : sans elle Imu gagnait sept duels sur dix).
+  const PLUS = [0, 5, 10, 15, 20], TIENT = ['ralenti', 'saigne', 'brule'], DUR = 3, pct = (n) => `${String(n).replace('.', ',')} %`;
+  const APART = {
+    volonte: (t, k) => { const immunise = [...t.immunise, ...TIENT.slice(0, k)]; const dur = k > TIENT.length; return { immunise, ...(dur ? { subit: { si: 'toujours', facteur: 1 - DUR / 100 } } : {}), texte: `Rien de tout cela ne prend sur lui : ${immunise.map((e) => ETATS[e].nom).join(', ')}.${dur ? ` ${pct(DUR)} de dégâts reçus en moins.` : ''}` }; },
+    vigilant: (t, k) => ({ couvert: 1 - PLUS[k] / 100, texte: `Frappé de dos ou de flanc : aucun bonus, et même ${pct(PLUS[k])} de dégâts en moins.` }),
+    dosage: (t, k) => ({ soins: 1 + PLUS[k] / 100, texte: `Les bonus qu'il donne durent un tour de plus. Ses soins rendent ${pct(PLUS[k])} de plus.` }),
+  };
+  /** La force t, au rang k. Son texte ne contient qu'un pourcentage : celui qui change. */
+  function grandir(cle, t, k) {
+    if (APART[cle]) return { ...t, ...APART[cle](t, k) }; const n = GRANDIT[cle][k], texte = t.texte.replace(/\d+ %/, pct(n)), sens = t.inflige ? 'inflige' : 'subit';
+    return { ...t, texte, ...(t.regen ? { regen: n / 100 } : t.aura ? { aura: 1 + n / 100 } : { [sens]: { ...t[sens], facteur: (100 + (sens === 'inflige' ? n : -n)) / 100 } }) };
+  }
+  const GRANDIS = Object.fromEntries([...Object.keys(GRANDIT), ...Object.keys(APART)].flatMap((cle) => RANGS.slice(1).map((r, k) => [`${cle}@${r}`, grandir(cle, TRAITS[cle], k + 1)])));
+  /** Le nom du trait `cle` pour cette rarete : « meneur@legende ». */
+  const auRang = (cle, rarete) => (GRANDIS[`${cle}@${rarete}`] ? `${cle}@${rarete}` : cle), trait = (cle) => GRANDIS[cle] || TRAITS[cle];
+
   // Actif des que deux membres differents sont debout dans la meme equipe, et plus fort a trois ou quatre (PALIERS). titre : ils partagent un rang, pas une amitie.
   const rejoindre = (l) => (GENS.liens.rejoint[l.nom] ? { ...l, membres: [...l.membres, ...GENS.liens.rejoint[l.nom]] } : l);
   const LIENS = [...[
@@ -1949,7 +2097,7 @@ var BONUS = (function (GENS) {
   };
 
   /** Sa force, sa faiblesse, et ceux de ses talents qui se lisent pareil. */
-  const traitsDe = (u) => (u.regles && u.regles.length ? [...u.traits.map((k) => TRAITS[k]), ...u.regles] : u.traits.map((k) => TRAITS[k]));
+  const traitsDe = (u) => (u.regles && u.regles.length ? [...u.traits.map(trait), ...u.regles] : u.traits.map(trait));
   const somme = (u, champ) => Object.keys(u.etats).reduce((s, k) => s + (ETATS[k][champ] || 0), 0);
   const produit = (u, champ) => Object.keys(u.etats).reduce((p, k) => p * (ETATS[k][champ] || 1), 1);
   const possede = (u, champ) => traitsDe(u).some((t) => t[champ]);
@@ -1993,8 +2141,8 @@ var BONUS = (function (GENS) {
 
   /** Bonus de position (dos, flanc) corrige par les traits de la cible. */
   function position(c, texte, facteur, dos) {
-    if (possede(c, 'vigilant')) return [];
-    const plus = dos ? c.traits.map((k) => TRAITS[k]).filter((t) => t.dos).map((t) => raison(t.nom, t.dos)) : [];
+    if (possede(c, 'vigilant')) return traitsDe(c).filter((t) => t.couvert).map((t) => raison(t.nom, t.couvert));
+    const plus = dos ? c.traits.map(trait).filter((t) => t.dos).map((t) => raison(t.nom, t.dos)) : [];
     return [raison(texte, facteur), ...plus];
   }
 
@@ -2021,6 +2169,9 @@ var BONUS = (function (GENS) {
     return peser(c, etat, tours, a.uid === c.uid && e.type === 'bonus' && !e.regen ? 1 : 0);
   }
 
+  /** Ce qui multiplie les soins de u. */
+  const soinsDe = (u) => u.traits.map(trait).reduce((p, t) => p * (t.soins || 1), 1);
+
   /** Part des PV rendue a chaque tour. */
   const regenDe = (u, liens) => somme(u, 'regen') + [...traitsDe(u), ...liens].reduce((s, x) => s + (x.regen || 0), 0);
 
@@ -2031,7 +2182,7 @@ var BONUS = (function (GENS) {
   /** Sa Zone, s'il y est : ce qui remet ses etats a neuf ne l'en sort pas. */
   const transe = (u) => Object.fromEntries(Object.entries(u.etats).filter(([k]) => ETATS[k].type === 'transe'));
 
-  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
+  return { peser, poser, compter, malade, sansType, transe, FLECHE, PACTE, ETATS, TRAITS, GRANDIT, auRang, trait, soinsDe, LIENS, RANCUNES, LIENS_MAX, attache, texteLien, liensDe, raison, raisons, position, somme, produit, possede, elanDuTour, immunise, dureeDonnee, regenDe };
 })(typeof GENS !== 'undefined' ? GENS : require('./gens.js'));
 if (typeof module !== 'undefined') module.exports = BONUS;
 
@@ -5388,7 +5539,10 @@ var DIVINS = (function () {
   /** Le divin de cette equipe qui empeche `id` d'y entrer, ou undefined. */
   const rival = (ids, id) => (est(id) ? ids.find((x) => est(x) && x !== id) : undefined);
 
-  return { IDS, MAX, RARETE, CLASSE, est, poids, rival };
+  /** La meme liste, avec un seul divin : le premier. */
+  const unSeul = (ids) => ids.filter((id, k) => !rival(ids.slice(0, k), id));
+
+  return { IDS, MAX, RARETE, CLASSE, est, poids, rival, unSeul };
 })();
 if (typeof module !== 'undefined') module.exports = DIVINS;
 
@@ -5864,8 +6018,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id, grade = 0) => rareteAu(id, grade) === 'souverain';
   /** gradeDe(id) : ses promotions. formeDe(id) : la forme qu'il porte ; qui se bat deja a deux ne vient pas avec l'autre. */
   const equipePermise = (ids, gradeDe = () => 0, formeDe = () => null) => ids.length <= TAILLE_EQUIPE && !ids.some((id) => ids.includes(EVOLUTIONS.compagnon(id, formeDe(id)))) && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
-  /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. */
-  const traitsDe = (id) => [...(DIVINS.est(id) ? ['divin'] : []), D.PERSOS[id].force, D.PERSOS[id].faiblesse];
+  /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. Sa force grandit avec sa rarete du moment. */
+  const traitsDe = (id, grade = 0) => [...(DIVINS.est(id) ? ['divin'] : []), B.auRang(D.PERSOS[id].force, rareteAu(id, grade)), D.PERSOS[id].faiblesse];
   function croissance(id, grade = 0) {
     const gains = PASSAGES[D.PERSOS[id].rarete] || {}, passes = Object.keys(gains).map(Number).filter((r) => r > D.PERSOS[id].rang && r <= rangDe(id, grade)); return passes.reduce((f, r) => ({ pv: f.pv * gains[r].pv, atk: f.atk * gains[r].atk, def: f.def * gains[r].def }), { pv: 1, atk: 1, def: 1 });
   }
@@ -5889,7 +6043,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m), ...DONS.lecons(cles)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
-      traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
+      traits: traitsDe(id, grade), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
     };
   }
 
@@ -6335,7 +6489,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   function soigner(e, a, c, t, cle) {
-    const soin = soinDe({ ...t, soin: t.soin * MAITRISE.BONUS[(a.maitrises || {})[cle] || 0] }, c), soigne = maj(e, c.uid, { pv: c.pv + soin, etats: etatsGardes(t, c) }), p = t.etat ? poserEtat(soigne, a, c.uid, t.etat) : { etat: soigne, suite: {} }, plus = poserTous(p.etat, a, c.uid, t.aussi);
+    const soin = soinDe({ ...t, soin: t.soin * MAITRISE.BONUS[(a.maitrises || {})[cle] || 0] * B.soinsDe(a) }, c), soigne = maj(e, c.uid, { pv: c.pv + soin, etats: etatsGardes(t, c) }), p = t.etat ? poserEtat(soigne, a, c.uid, t.etat) : { etat: soigne, suite: {} }, plus = poserTous(p.etat, a, c.uid, t.aussi);
     return { etat: plus.etat, impact: { uid: c.uid, soin, allie: true, notes: [], ...p.suite, ...plus.suites } };
   }
 

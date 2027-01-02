@@ -21,6 +21,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     affrontement: { depart: ['esquive'], inflige: si('grand', 1.2) }, // Katakuri a trouve quelqu'un a sa hauteur
     bras: { eclat: 0.5, depart: ['elan'], inflige: si('contact', 1.3) }, // Rayleigh et Gaban : deux contre un des qu'ils sont au contact, et quand l'un frappe, l'autre touche a cote
     gardien: { depart: ['elan', 'bouclier'], abrite: 0.9 }, // Yamato devant Wano : l'elan de la forme d'avant, et de quoi prendre les coups des autres
+    venin: { pose: ['affaibli'], epines: 0.18 }, ronces: { pose: ['saigne'], epines: 0.18 }, songe: { pose: ['affaibli'], depart: ['esquive'] }, // Magellan, Sommers et Killingham gardent ce que faisait leur forme d'avant : le venin et les epines rendent les coups, la brume de Killingham le cache au depart
+    meute: { depart: ['elan', 'bouclier'], abrite: 0.9, vit: 3, mouvement: 1 }, // Yamato en loup : la meme garde que devant Wano, et quatre pattes
     serment: { pose: ['brise'], inflige: si('fruit', 1.2), depart: ['bouclier'] }, // Zephyr : son dernier combat, aux poings, contre ceux qui ont mange un fruit
   };
 
@@ -48,7 +50,8 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
     nami: { version: 3, ancien: 2, ajout: 0.08 }, usopp: { version: 3, ancien: 3, ajout: 0.14 }, brook: { version: 3, ancien: 2 }, prince: { version: 3, ancien: 4, niveau: 55, ajout: 0.06 },
     john: { version: 4 }, harald: { version: 5 }, kizaru: { version: 6, ajout: [0.15, 0.1] }, zephyr: { version: 6 },
     rayleigh: { version: 6, ancien: 3, etale: true, ajout: 0.3 }, gaban: { version: 6, ancien: 3, etale: true, ajout: 0.3 },
-    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true }, yamato: { version: 7, ajout: 0.1 },
+    kaido: { version: 6, ancien: 3, figees: 1, etale: true, ajout: 0.1, stades: [0, 1, 2, 4] }, katakuri: { version: 6, ancien: 2, etale: true }, yamato: { version: 8, figees: 2, ajout: [0.1, 0.06] },
+    kid: { version: 8, ancien: 5, niveau: 55, ajout: 0.06 }, magellan: { version: 8, ajout: 0.1 }, killingham: { version: 8, ajout: 0.1 }, sommers: { version: 8, ajout: 0.1 }, shanks: { version: 8, ancien: 6, figees: 1, etale: true, ajout: 0.05, stades: [0, 1, 2, 3, 4, 5, 7] },
   }), allongee = (id) => Object.hasOwn(ALLONGEES, id), ancienne = (id) => (allongee(id) && ALLONGEES[id].ancien) || 1, figees = (id) => (allongee(id) && ALLONGEES[id].figees) || ancienne(id);
   /** Ce que valent les n premieres evolutions ajoutees a cette chaine. */
   const ajoute = (id, n) => { const a = ALLONGEES[id].ajout ?? AJOUT; return Array.isArray(a) ? a.slice(0, n).reduce((t, x) => t + x, 0) : a * n; };
@@ -201,7 +204,7 @@ var EVOLUTIONS = (function (GENS, CHAINES, APOGEES) {
 
   // --- sauvegarde --------------------------------------------------------------------------------------
   // Quelqu'un d'avant que sa chaine s'allonge : voir ALLONGEES. VERSION est notee dans la partie (p.chaines) : on ne rattrape qu'une fois. depuis : celle de la partie, 0 si elle n'en a pas.
-  const VERSION = 7;
+  const VERSION = 8;
   function rattraper(m, depuis = 0) {
     const a = m && allongee(m.id) && ALLONGEES[m.id]; if (!a || depuis >= a.version || m.stade === undefined) return m;
     return { ...m, stade: (a.stades || [])[m.stade] ?? m.stade, forme: (a.formes || {})[m.forme] || m.forme };

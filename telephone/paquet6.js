@@ -1556,7 +1556,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   }
   /** Monte la vue pour la scene S. Renvoie l'interface commune aux deux rendus. */
   function creerVue(S, config) {
-    const { toile } = preparer(), dessus = document.createElement('canvas'), loin = ({ uid }) => { const v = S.vis[uid]; return { x: v.x, y: v.y, h: 110 }; }, decor = parMorceaux(dresserDecor(config, S.e.terrain)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
+    oublierAvance(); const { toile } = preparer(), dessus = document.createElement('canvas'), loin = ({ uid }) => { const v = S.vis[uid]; return { x: v.x, y: v.y, h: 110 }; }, decor = parMorceaux(dresserDecor(config, S.e.terrain)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
     return { noeuds: [toile, dessus], toile: dessus, ...dresserApres(toile, () => monterCombat(S, config, dessus, decor.prendre()), [decor.avancer], { caseSous: () => null, uniteSous: () => null, tete: (uid) => loin({ uid }), sol: RENDU.proj }) };
   }
   function monterCombat(S, config, dessus, decor) {
@@ -1575,7 +1575,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
     const hisser = (t) => { DRAPEAUX3D.souffler(S.calme ? 0 : t); socle.userData.bornes.forEach(({ x, y, drapeau }) => { const c = RENDU.DRAPEAUX[RENDU.tenant(S, x, y)]; drapeau.material.color.set(c); drapeau.material.emissive.set(c); }); };
     const surface = () => (S.e.large ? DECOR3D.MER : decor.mare), solEffet = (x, z) => (R.estMer(S.e, Math.round(x + 3.5), Math.round(z + 1.5)) ? surface() : hauteurSol(x, z));
     const lieuSol = (x, sol, y) => { const p = lieu(x, sol, y); return p.setY(p.y + solEffet(p.x, p.z)); };
-    lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null;
+    lierTerrain(); installerCamera(camera, reglages.regard(S.calme ? REPOS : { ...REPOS, d: 14.6, y: 0.9 })); const prete = appreterScene(decor.scene, camera); let suite = null, prevu = null, fete = config.fete ? { lieu: config.lieu, biome: config.biome, graine: config.fete } : null;
     /** Une fois le combat a l'ecran, on prepare en douce ce qu'il montrera plus tard : un effet de chaque sorte, quelqu'un que l'on voit a travers, et la lueur de la Zone. */
     function prevoir() {
       effets.prevoir(S.formes); prevu = creerPerso(persos[S.e.unites[0].uid].id, decor.ambiance, versSoleil); percer(prevu, 0.5); prevu.mesh.add(new T.Mesh(prevu.mesh.geometry, new T.MeshBasicMaterial({ map: X.texture('anneau', X.anneau, { repete: false }), transparent: true, depthWrite: false, fog: false }))); prevu.mesh.visible = false; decor.scene.add(prevu.mesh);
@@ -1592,6 +1592,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
       const orage = S.effets.find((f) => f.fx === 'foudre' && f.p >= 0 && f.p < 0.25); peindre(decor.scene, camera, { distance: camera.userData.suivi.pos.d - 0.4, marge: NET, eclair: orage && !S.calme ? 0.12 * (1 - S.voile.force * 0.75) : eclatDe(decor), temps: S.calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
       c.setTransform(dessus.width / L, 0, 0, dessus.height / H, 0, 0); c.clearRect(0, 0, L, H); RENDU.dessinerInterface(c, S, tete, (f) => { const p = lieu(f.x, f.sol, f.y); return surEcran(camera, p.setY(p.y * ETIRE + persos[f.uid].sol)); }, solEcran);
       if (suite) suite(); else if (reglages.souffler) suite = prevoir(); else { suite = () => {}; effets.prevoir(S.formes); moteur.image.compiler(decor.scene, camera).catch((e) => console.warn('Attaques non preparees : ' + e.message)); } // la carte graphique y travaille pendant que le combat s'ouvre
+      if (fete && S.e.fini && (S.e.fini === 'victoire') === (S.moi === 'joueur')) try { avancerFond(fete, camera); } catch (e) { console.warn('Décor de victoire non préparé', e); avance = fete = null; }
     }
     const rayon = new T.Raycaster(), sol = new T.Plane(new T.Vector3(0, 1, 0), 0), impact = new T.Vector3(), solEcran = (x, y) => surEcran(camera, new T.Vector3(x - 3.5, 0.03, y - 1.5));
     function caseSous(px, py) {
@@ -1638,7 +1639,7 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const ARRIVEE = { ms: 3000, d: 3.6, y: 0.7, nord: 4, presse: 5 }, dejaVus = new WeakSet();
   /** Vue d'une ile ou d'une zone a parcourir : meme interface que ILE2D. */
   function explorer(ile, objets, graine) {
-    const { toile } = preparer(), dessus = document.createElement('canvas'), monde = parMorceaux(dresserMonde(ile, objets, graine)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
+    oublierAvance(); const { toile } = preparer(), dessus = document.createElement('canvas'), monde = parMorceaux(dresserMonde(ile, objets, graine)); arreterFond(); dessus.width = L * reglages.calque; dessus.height = H * reglages.calque; dessus.className = 'toile';
     return { noeuds: [toile, dessus], toile: dessus, ...dresserApres(toile, () => monterPromenade(ile, objets, graine, dessus, monde.prendre()), [monde.avancer], { caseSous: () => null, ecranDe: () => ({ x: L / 2, y: H / 2 }) }) };
   }
   function monterPromenade(ile, objets, graine, dessus, monde) {
@@ -1716,11 +1717,31 @@ var VUEHD = (function (T, D, R, RENDU, X, K, AMBIANCES, DECOR3D, ILE3D, ZONE3D, 
   const ranger = (persos, lampes, effets, decor) => { persos.forEach(({ o }) => { o.mesh.geometry.dispose(); o.mesh.material.dispose(); }); effets.liberer(); decor.liberer(); lampes.forEach((l) => l.dispose()); };
   const hautPixels = (camera) => H * moteur.echelle / (2 * Math.tan(camera.fov * Math.PI / 360));
 
+  /** Le decor d'un menu, par morceaux, avec ses effets et ses lampes : les programmes de la carte graphique ne valent que pour leur nombre. de : { lieu, biome, graine }, voir dresserDecor. */
+  function* dresserFond(de) { const decor = yield* dresserDecor({ ...de, cases: false }, {}); yield; return { ...decor, effets: EFFETS3D.creer(decor.scene, decor.ambiance, X.des(de.graine + 5)), allumees: allumer(decor.scene, decor.feux) }; }
+
+  // Le decor de l'ecran de victoire se dresse pendant que le vaincu tombe : bati d'un trait a l'ouverture de l'ecran, il figeait le jeu. avance : { de, lieu, envoi } ; PART : en ms, ce qu'il prend sur chaque image du combat.
+  const PART = 5, memeDecor = (a, b) => a.biome === b.biome && a.graine === b.graine && (a.lieu || null) === (b.lieu || null); let avance = null;
+  function oublierAvance() { if (!avance) return; const { lieu, envoi } = avance; avance = null; if (!envoi) return; const d = lieu.prendre(); ranger([], d.allumees, d.effets, d); } // pas fini : la carte graphique n'en a encore rien recu
+  /** Donne a la carte graphique les images d'un decor pas encore montre, une a la fois. Un appareil modeste le fait deja, voir appreterScene. */
+  function* envoyer(scene, camera) {
+    if (reglages.souffler) return; moteur.image.compiler(scene, camera).catch((e) => console.warn('Décor de victoire non préparé : ' + e.message)); yield; const images_ = new Set();
+    scene.traverse((o) => [o.material || []].flat().forEach((m) => [m.map, m.emissiveMap, m.alphaMap, ...Object.values(m.uniforms || {}).map((u) => u.value)].forEach((t) => { if (t && t.isTexture && !t.isRenderTargetTexture && t.version > 0 && t.image) images_.add(t); })));
+    for (const t of images_) if (moteur.gl.properties.get(t).__version !== t.version) { moteur.gl.initTexture(t); yield; }
+  }
+  /** Avance le decor `de` d'une tranche. A rappeler a chaque image : fond() prendra ce qui est pret, et finira le reste. */
+  function avancerFond(de, camera) {
+    if (!avance) avance = { de, lieu: parMorceaux(dresserFond(de)), envoi: null }; if (avance.envoi) { avance.envoi.next(); return; }
+    const debut = performance.now(); while (!avance.lieu.avancer()) if (performance.now() - debut > PART) return; avance.envoi = envoyer(avance.lieu.prendre().scene, camera);
+  }
+  /** Le decor `de`, deja avance s'il l'a ete. */
+  function prendreFond(de) { if (!avance || !memeDecor(avance.de, de)) return parMorceaux(dresserFond(de)); const { lieu } = avance; avance = null; return lieu; }
+
   /** Diorama vivant derriere un menu ; `ids` : personnages a y placer ; `nom` : leur pose, voir POSES ; `ou` : le vrai lieu, voir dresserDecor. */
   function fond(biome, graine, ids = [], nom = 'titre', ou = null) {
-    const pose = POSES[nom === 'victoire' && AMBIANCES[biome].navire ? 'pont' : nom], pas = Math.min(pose.pas, (pose.large || Infinity) / Math.max(1, ids.length - 1)), { toile } = preparer(), calme = calmes(), lieuPret = parMorceaux(dresserDecor({ lieu: ou, biome, graine, cases: false }, {})); arreterFond(); return vivre(toile, () => {
-    const decor = lieuPret.prendre(), effets = EFFETS3D.creer(decor.scene, decor.ambiance, X.des(graine + 5)), camera = creerCamera(), persos = aligner(decor, ids, (i) => { const p = RENDU.proj(pose.x + i * pas, 1.5 + (i % 2) * 0.7); return { x: p.x, y: p.y, sens: !pose.joie && i === ids.length - 1 && i ? -1 : 1 }; });
-    const lampes = allumer(decor.scene, decor.feux), cadrage = ids.length ? pose.cadrage : { ...REPOS, y: 0.8 }, debut = performance.now(); installerCamera(camera, calme ? cadrage : { ...cadrage, d: cadrage.d + 2.5 });
+    const pose = POSES[nom === 'victoire' && AMBIANCES[biome].navire ? 'pont' : nom], pas = Math.min(pose.pas, (pose.large || Infinity) / Math.max(1, ids.length - 1)), { toile } = preparer(), calme = calmes(), lieuPret = prendreFond({ lieu: ou, biome, graine }); arreterFond(); return vivre(toile, () => {
+    const decor = lieuPret.prendre(), { effets, allumees: lampes } = decor, camera = creerCamera(), persos = aligner(decor, ids, (i) => { const p = RENDU.proj(pose.x + i * pas, 1.5 + (i % 2) * 0.7); return { x: p.x, y: p.y, sens: !pose.joie && i === ids.length - 1 && i ? -1 : 1 }; });
+    const cadrage = ids.length ? pose.cadrage : { ...REPOS, y: 0.8 }, debut = performance.now(); installerCamera(camera, calme ? cadrage : { ...cadrage, d: cadrage.d + 2.5 });
     return { scene: decor.scene, camera, rendre: () => ranger(persos, lampes, effets, decor), image: (t, dt, ms) => {
       persos.forEach(({ o, v }, i) => { animerPerso(o, v, ms, dt, () => 0); if (pose.joie && !calme) o.mesh.position.y += joie(ms - debut, i); }); placerCamera(camera, cadrage, dt * 0.4, { t, derive: !calme }); if (decor.suivre) decor.suivre(camera); decor.animer(t, calme); effets.maj({ ...RIEN_NE_VOLE, calme }, t, hautPixels(camera), lieu);
       peindre(decor.scene, camera, { distance: cadrage.d - 0.2, marge: 1.7, eclair: eclatDe(decor), temps: calme ? 0 : t, nuages: ombrages(decor.ambiance), tirage: tirageDe(decor.ambiance) });
@@ -1851,10 +1872,10 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
 
   /** Ligne « force » ou « faiblesse » avec son explication. */
   function trait(cle) {
-    const t = B.TRAITS[cle], n = noeud('p', 'trait ' + t.type);
+    const t = B.trait(cle), n = noeud('p', 'trait ' + t.type);
     n.append(noeud('b', '', `${FLECHES[t.type]}\u00a0${t.nom}`), ' ' + typo(t.texte)); return n;
   }
-  const traits = (id) => R.traitsDe(id).map(trait);
+  const traits = (id, grade = 0) => R.traitsDe(id, grade).map(trait);
 
   /** Etats poses par l'attaque t du personnage id, avec leur duree. */
   function effetsDe(t, id, dons = []) {
@@ -1945,7 +1966,7 @@ var FICHES = (function (D, B, R, DONS, EVOLUTIONS, POUVOIRS, FRUITIER, SOIGNEURS
     const champions = u.marques.map((c) => { const m = DONS.lire(c), l = noeud('p', 'champion', typo(`Champion ${m.nom} : ${m.texte}`)); l.style.color = m.couleur; return l; });
     const nomme = (classe, nom, texte, couleur) => { const l = noeud('p', classe); const b = noeud('b', '', nom); if (couleur) b.style.color = couleur; l.append(b, ' ' + typo(texte)); return l; };
     n.append(...entete(u, portrait), ...(forces ? [chiffres(forces)] : []), ...(rang.childNodes.length ? [rang] : []), ...moment(u, fleche),
-      ...partie('Forces et faiblesses', traits(u.id), u.mange ? mange(u.mange.slice('fruit@'.length)) : [], bienfaits(u.bienfaits), noyade(u), champions),
+      ...partie('Forces et faiblesses', u.traits.map(trait), u.mange ? mange(u.mange.slice('fruit@'.length)) : [], bienfaits(u.bienfaits), noyade(u), champions),
       ...partie('Pouvoir', pouvoir && nomme('pouvoir-texte', pouvoir.nom, pouvoir.texte), zone && nomme('pouvoir-texte', zone.nom, 'Il peut y entrer s\'il reste seul debout.', zone.couleur)),
       noeud('p', 'talents', typo(`Attaque simple : ${attaque.nom} (${D.NATURES[attaque.nature].nom}).${u.talents.length ? ` ${u.talents.length} talent${u.talents.length > 1 ? 's' : ''}.` : ''}`)));
     return n;
@@ -3257,6 +3278,7 @@ var COMBAT = (function (D, R, B, HAKI, ANNEAU, MAITRISE, IA, RENDU, FICHES, GEST
    * presenter : (chef, racine) => { duree, fermer }, la bande qui annonce le premier ennemi ; sans elle, une annonce simple.
    * tuto : memoire de TUTORIEL, pour un combat explique pas a pas.
    * moteur : RENDU (classique) ou VUEHD, tous deux avec creerVue(S, config).
+   * fete : la graine du decor de victoire, si la victoire se fete la ou l'on se bat : VUEHD le dresse pendant que le dernier tombe.
    * boss : un chef d'ile, un amiral ou une bete : Auto y est bien moins fort.
    * Renvoie { issue: 'victoire' | 'defaite' | 'abandon', etat, seuls } : etat est l'etat final des regles ; seuls : l'equipe s'est surtout battue en Auto.
    */
@@ -6648,7 +6670,7 @@ var LARGE = (function (D, P, N, A, O, H, CAP, BATEAUX, FLOTTE, CARTOUCHE, DANGER
 var BILAN = (function (D, P, DONS) {
   'use strict';
 
-  const DEPART = 420, DUREE_JAUGE = 1100, DUREE_COMPTE = 700, MAX_DEBOUT = 5; // en ms
+  const DEPART = 420, DUREE_JAUGE = 1100, DUREE_COMPTE = 700, MAX_DEBOUT = 5, GRAINE = 3; // en ms ; GRAINE : celle du decor, qui se dresse deja pendant la fin du combat (fete, voir COMBAT.lancer)
 
   // --- calculs purs ---------------------------------------------------------------
   const lire = (m) => ({ niveau: m.niveau, part: m.niveau >= P.NIVEAU_MAX ? 1 : Math.min(1, m.xp / P.xpPour(m.niveau)) });
@@ -6694,11 +6716,11 @@ var BILAN = (function (D, P, DONS) {
     let passe = calme; const passer = () => { passe = true; finir.forEach((f) => f()); page.classList.add('montre'); };
     page.addEventListener('pointerdown', () => { if (!passe) passer(); });
     page.addEventListener('keydown', (ev) => { if (!['Enter', 'Space'].includes(ev.code) || (passe && !ev.repeat)) return; ev.preventDefault(); if (!ev.repeat) passer(); });
-    ctx.afficher(ctx.fondDecor(o.biome, 3, debout, 'victoire', o.lieu), page); const premier = page.querySelector('.rangee button'); if (premier) premier.focus({ preventScroll: true });
+    ctx.afficher(ctx.fondDecor(o.biome, GRAINE, debout, 'victoire', o.lieu), page); const premier = page.querySelector('.rangee button'); if (premier) premier.focus({ preventScroll: true });
     if (!calme) setTimeout(() => { if (page.isConnected) passe = true; }, DEPART + DUREE_JAUGE + 300);
   }
 
-  return { progression, etapes, montrer };
+  return { GRAINE, progression, etapes, montrer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = BILAN;
 
@@ -9306,7 +9328,7 @@ var ENTRAINER = (function (D, X, P, R, EQUIPAGE, EVOLUTIONS, FICHES, GLISSER, TA
     // --- le combat -----------------------------------------------------------------------------------
     async function combattre() {
       const p = jeu.partie(), c = X.combat(p); if (!c) return; const { genre, force } = X.lire(p), { nom } = X.face(p), la = LIEUX_LIBRES.duel(X.numero(p));
-      const r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, c, { titre: 'Entraînement', note: `En face : ${nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
+      const r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, c, { titre: 'Entraînement', note: `En face : ${nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fete: GRAINE, fiche: { genre: 'entrainement', lieu: `${genre} ${force}`, difficulte: 'houle' } });
       avis = ''; if (r.issue === 'abandon') { ouvrir(); return; }
       jeu.avancer(X.noter(jeu.partie(), r.issue, r.seuls), true); const auto = r.seuls ? ' Mené en Auto, il ne compte pas au tableau.' : '';
       if (r.issue === 'defaite') { ctx.ecranDefaite(combattre, ouvrir, `${nom} : ils l'emportent cette fois. Rien de perdu : change ton équipe, ou baisse leur force.${auto}`); return; }
@@ -9581,7 +9603,7 @@ var COLISEE = (function (D, C, X, P, R, MESSAGER, RENCONTRE, MONDIAL, FACE_A_FAC
     }
 
     async function battre(combat, nom, contre, sienne = null) {
-      const la = LIEUX_LIBRES.duel(combat.graine), loi = LOI.du(), haut = C.situer(C.lire(jeu.partie()).haut).rang, r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, { ...combat, emotes: { rang: haut } }, { titre: 'Duel classé', note: `En face : ${nom}. ${loi.nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle', rang: C.situer(C.lire(jeu.partie()).pts).rang } });
+      const la = LIEUX_LIBRES.duel(combat.graine), loi = LOI.du(), haut = C.situer(C.lire(jeu.partie()).haut).rang, r = await jeu.livrer({ biome: la.biome, rumeur: RUMEURS.pour({ ile: la.ile, zone: la.zone, lieu: la.theatre.ile }) }, { ...combat, emotes: { rang: haut } }, { titre: 'Duel classé', note: `En face : ${nom}. ${loi.nom}. Lieu : ${la.nom}.`, lieu: la.theatre, fete: ENTRAINER.GRAINE, fiche: { genre: 'classe', lieu: contre, difficulte: 'houle', rang: C.situer(C.lire(jeu.partie()).pts).rang } });
       const fin = contre === 'joueur' ? { issue: r.issue, cause: r.cause } : r.issue === 'abandon' ? { issue: 'defaite', cause: 'abandon' } : { issue: r.issue, cause: null }; clore(fin, compterCombat({ ...r, cause: fin.cause }), nom, la, sienne);
     }
     /** Compte le duel, le garde, et montre comment il a fini. compte : ce que rend compterCombat, ou rien si personne ne s'est battu. la : ou l'on s'est battu (LIEUX_LIBRES.duel), ou rien. */
@@ -10289,10 +10311,10 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const panneauIle = (i) => CARTOUCHE.ile(el, partie, i, { vignette: ctx.moteur().vignette, ecus, cap: ligneCap(i), revanche: direRevanche(partie, i.id), ...prepare(i.id), donjon: i.id === DONJON.ILE ? DESCENTE.ligne(el, partie, descente.ouvrir) : DONJONS.ligne(el, partie, i.id, ouvrirSerie), annonces: ctx.options().annonces, accoster: () => accoster(i), combattre: () => combattreIle(i) });
 
     // --- combats --------------------------------------------------------------------------------
-    /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor }. */
-    async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null, fiche = { genre: air === 'gardien' ? 'chef' : 'bande', lieu: i.id }, chef = air === 'gardien' && fiche.genre !== 'bete' }) { // chef : le premier d'en face arrive sur sa bande ; une bete a deja sa scene (surgir.js)
+    /** Joue un combat. c : reglages de PARTIE.combatDe ou ESCALE.combat. plus : { titre, tentes, note, air, decor, lieu, fete }. fete : voir COMBAT.lancer. */
+    async function livrer(i, c, { titre, tentes = [], note = '', air = 'combat', decor = i.biome, lieu = null, fete = null, fiche = { genre: air === 'gardien' ? 'chef' : 'bande', lieu: i.id }, chef = air === 'gardien' && fiche.genre !== 'bete' }) { // chef : le premier d'en face arrive sur sa bande ; une bete a deja sa scene (surgir.js)
       const o = ctx.options(), camps = [c.joueurs.map((m) => m.id), c.ennemis.map((m) => m.id)], nVagues = c.vagues.length + 1, buts = [c.but || nVagues > 1 ? H.objectif(c.but, camps[1], nVagues, nomDuChef(c), c.enjeu) : '', note].filter(Boolean).join(' '); SONS.musique(AIRS.pourCombat(i.id, air), 'victoire'); SONS.rumeur(i.rumeur || (i.id ? [] : RUMEURS.ECRANS.carte)); // en pleine mer, on entend encore les vagues
-      const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, graine: c.graine ?? (Date.now() % 1e9) | 0, titre, presenter: chef ? annoncerChef : null, options: o, annonces: c.annonces ?? o.annonces, moteur: ctx.moteur(), vigueur: c.vigueur || P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites, c.crans), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
+      const r = await COMBAT.lancer(scene, { ...c, objectif: buts, rencontre: c.mot || H.rencontre(...camps), biome: decor, lieu, fete, graine: c.graine ?? (Date.now() % 1e9) | 0, titre, presenter: chef ? annoncerChef : null, options: o, annonces: c.annonces ?? o.annonces, moteur: ctx.moteur(), vigueur: c.vigueur || P.vigueurDe(o.difficulte, c.ennemis[0].niveau, c.gardien, c.defaites, c.crans), suivre: (e) => F.suivre(tentes, e), surOption: ctx.changerOption });
       ctx.relever({ difficulte: o.difficulte, ...fiche, ...(r.camp === 'ennemi' ? { joueurs: c.ennemis, ennemis: c.joueurs } : { joueurs: c.joueurs, ennemis: c.ennemis }), r }); return r;
     }
     /** Le nom de celui qu'il faut battre : le premier d'en face, ou celui qui arrive apres les siens. */
@@ -10312,7 +10334,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     const lecon = (p, niveau, gardien, seuls = false) => { const r = gardien && !seuls ? P.perdre(p, gardien, niveau) : P.apprendre(p, niveau); noterNiveaux(r.montees); noterContrats(r.payes); return r.partie; };
 
     async function combattreIle(i) {
-      const p = partie, c = E.maitre(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: titreDe(p, i), tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      const p = partie, c = E.maitre(p, i.id), tentes = defisRestants(p, i), lieu = E.theatreDuGardien(p, i.id), r = await livrer(i, c, { titre: titreDe(p, i), tentes, note: direPrepare(c.crans, true), air: 'gardien', lieu, fete: BILAN.GRAINE }); if (r.issue === 'abandon') { ecranCarte(); return; }
       if (r.issue === 'defaite') { avancer(lecon(p, c.ennemis[0].niveau, i.id, r.seuls)); ctx.ecranDefaite(() => combattreIle(i), ecranCarte, `L'équipage se replie, avec un peu d'expérience. ${direUsure(partie, i.id) || (partie.gagnees.includes(i.id) ? 'Ta défaite les rassure : la prochaine fois, ils seront un peu moins forts.' : direRevanche(partie, i.id))}${r.seuls && (P.etoile(partie, i.id) || !partie.gagnees.includes(i.id)) ? SEULS : ''}` + (ctx.options().difficulte === 'brise' ? '' : ' Tu peux aussi baisser la difficulté dans les réglages du menu.'), pistes(i.id)); return; }
       gagner({ ...i, lieu }, p, r, tentes, (v) => v, ecranCarte);
     }
@@ -10322,7 +10344,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
     }
 
     // --- au large ----------------------------------------------------------------------------------
-    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, pistes, troupe, ecus, planches, pieces, tournees, enAuto: SEULS, noter, annoncer: (sorte, titre, texte) => { SONS.jouer(sorte === 'roi' ? 'rugissement' : 'cloche'); noter(titre, texte, 'or'); }, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
+    const large = LARGE.creer(ctx, { partie: () => partie, avancer, livrer: (i, c, plus) => livrer(i, c, { ...plus, fete: BILAN.GRAINE }), lecon, pistes, troupe, ecus, planches, pieces, tournees, enAuto: SEULS, noter, annoncer: (sorte, titre, texte) => { SONS.jouer(sorte === 'roi' ? 'rugissement' : 'cloche'); noter(titre, texte, 'or'); }, carte: () => ecranCarte(), feter: (v, biome, b, avant) => { ileChoisie = null; ecranVictoire({ id: v.id, nom: v.nom, biome }, { nouvelles: [], defis: [], ...b }, false, ecranCarte, avant); } });
 
     /** Le donjon d'Impel Down : ses ecrans sont dans descente.js. On en sort la ou l'on y est entre, sur l'ile ou sur la carte. */
     const descente = DESCENTE.creer(ctx, { partie: () => partie, avancer, livrer, lecon, noter: { niveaux: noterNiveaux, maitrises: noterMaitrises, contrats: noterContrats }, prix: { ecus, planches, pieces, tournees }, equipage: () => ecranEquipage(), sortir: () => (partie.escale ? ecranIle() : ecranCarte()), fruit: (cle) => ouvrirFruit(cle, true), quitter: ctx.quitter });
@@ -10396,7 +10418,7 @@ var CAMPAGNE = (function (D, P, E, N, C, F, H, DONS, MAITRISE, ABORDAGE, ORDRES,
       if (choix === 'fuite') { avancer(MONSTRES.fuir(partie)); SONS.jouer('pas'); debarquer(i); return; } affronterBete(i, bete);
     }
     async function affronterBete(i, bete) {
-      const p = partie, c = MONSTRES.combat(p, bete), r = await livrer({ biome: c.biome }, c, { titre: bete.nom, air: 'gardien', fiche: { genre: 'bete', lieu: bete.cle } }); if (r.issue === 'abandon') { ecranCarte(); return; }
+      const p = partie, c = MONSTRES.combat(p, bete), r = await livrer({ biome: c.biome }, c, { titre: bete.nom, air: 'gardien', fete: BILAN.GRAINE, fiche: { genre: 'bete', lieu: bete.cle } }); if (r.issue === 'abandon') { ecranCarte(); return; }
       if (r.issue === 'defaite') { avancer(r.seuls ? lecon(p, bete.niveau) : MONSTRES.resister(lecon(p, bete.niveau))); const encore = MONSTRES.naviguer(partie, i.id).bete; ctx.ecranDefaite(() => affronterBete(i, encore), ecranCarte, r.seuls ? `La bête garde la route.${SEULS}` : `La bête garde la route${MONSTRES.blessee(partie) ? ', mais elle est blessée : elle aura un niveau de moins' : ''}. Tu regagnes le port avec un peu d'expérience.`, pistes()); return; }
       const v = MONSTRES.vaincre(p, bete, r); avancer(v.partie, true); ecranVictoire({ id: bete.cle, nom: bete.nom, biome: c.biome }, { nouvelles: [], defis: [], ...v.bilan }, false, () => debarquer(i), p);
     }
@@ -10428,7 +10450,7 @@ a ? el('span', { classe: 'cap-tete', title: a.accordee ? 'Quand aucune quête n\
     const resumer = (b) => ['Victoire !', `+${b.ecus} berrys, +${b.xp} XP${b.planches ? `, +${pluriel(b.planches, 'planche')}` : ''}.`, b.recrues.length ? `À bord : ${b.recrues.map(nomDe).join(', ')}.` : ''].filter(Boolean).join(' ');
     async function combattreEscale(cle, deDos = false) {
       const avant = partie, decor = sol().biome, o = E.objetDe(avant, cle), lieu = E.theatre(avant, o), i = { ...icon(), biome: decor, lieu }, gardien = o.genre === 'gardien', seul = !gardien && E.estSeul(o), c = E.combat(avant, cle, deDos), tentes = gardien ? defisRestants(avant, i) : []; marche.fermer(); avancer(E.engager(avant, cle));
-      const r = await livrer(i, c, { titre: gardien ? titreDe(avant, i) : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu });
+      const r = await livrer(i, c, { titre: gardien ? titreDe(avant, i) : seul ? 'Seul contre tous' : 'Une bande vous barre la route', tentes, note: deDos ? `Pris de dos ! +${E.ELAN_SURPRISE} élan.` : gardien && !c.perdu ? direPrepare(c.crans || 0, true) : '', air: gardien || seul ? 'gardien' : 'combat', decor, lieu, fete: gardien ? BILAN.GRAINE : null });
       if (r.issue === 'defaite' && c.perdu) { tomber(i, avant); return; }
       if (r.issue === 'victoire' && gardien) { gagner(i, c.perdu ? E.recompenserExploit(avant) : avant, r, tentes, E.conquerir, () => { suivreIle(); ecranIle(`Ton drapeau flotte sur l'île.${avant.escale.revanche ? ` ${nomDe(P.ennemisDe(partie, i.id)[0].id)} attend déjà sa revanche.` : ''}`); }); return; }
       if (r.issue === 'victoire') { const v = E.vaincre(avant, cle, r); avancer(v.p); SONS.jouer('victoire'); noterContrats(v.bilan.payes); noterNiveaux(v.bilan.montees); noterMaitrises(v.bilan.maitrises); for (const suite of SCENES.enAttente(partie)) await jouerScene(suite); suivreIle(); ecranIle(resumer(v.bilan)); return; }
@@ -10791,7 +10813,7 @@ var SAVOIR = (function (MEMENTO) {
         ['La réserve', 'Elle apprend aussi, mais moins vite. Et chacun peut tenir une salle du navire.', 'salle_hamacs'],
       ] },
       { nom: 'Les raretés', regles: [
-        ['Cinq raretés', 'Recrue, Vétéran, Élite, Légende, Souverain. Plus on est rare, plus on est fort. Une promotion fait monter d\'un rang.', 'etoile'],
+        ['Cinq raretés', 'Recrue, Vétéran, Élite, Légende, Souverain. Plus on est rare, plus on est fort, et plus sa force spéciale fait d\'effet. Une promotion fait monter d\'un rang.', 'etoile'],
         ['Légendes, Souverains', 'On peut les défier sur les îles, mais seule la Taverne les amène à bord. Mihawk fait exception.', 'affiche'],
         ['Les Divins', 'Imu et Joy Boy sont des Souverains à part : leur équipe gagne 2 élan au lieu d\'un à chacun de leurs tours. À la taverne, ils sont trois fois plus rares.', 'divin'],
       ] },
@@ -11951,7 +11973,7 @@ if (typeof module !== 'undefined') module.exports = LIAISON;
 
 ;
 // La date de cette version du jeu, la meme sur le PC et en ligne. Ecrite par recherche/outils/livrer.py a chaque livraison : ne pas la changer a la main.
-var EDITION = { version: '2027-01-02 03:37' };
+var EDITION = { version: '2027-01-02 04:36' };
 if (typeof module !== 'undefined') module.exports = EDITION;
 
 ;
@@ -12304,10 +12326,10 @@ if (typeof module !== 'undefined') module.exports = LEGER;
 
 ;
 // Menus : titre, aide, choix du capitaine, duel libre. Les ecrans de la partie sont dans campagne.js.
-(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD) {
+(function (D, R, P, H, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD, DIVINS) {
   'use strict';
 
-  const CLE_OPTIONS = 'localgameop.options.v1';
+  const CLE_OPTIONS = 'localgameop.options.v1', FETE = 3; // FETE : la graine du decor de victoire d'un duel libre
   const EN_LIGNE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol); // en ligne, personne ne recoit les notes : la touche N se tait
   const OPTIONS_BASE = { minutage: true, annonces: true, difficulte: 'houle', vitesse: 1, muet: false, volMusique: 0.1, volBruits: 0.1, airsAnciens: false, aideVue: false, conseils: [], hd: true, notes: true, animations: true, pleinEcran: true, commandes: 'clavier', vibrations: true, une: '', uneVue: '' }; // conseils : ceux deja montres ; une : l'annonce que le joueur ne veut plus voir ; uneVue : celle qu'il a deja vue s'ouvrir
   const scene = document.getElementById('scene');
@@ -12363,7 +12385,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
       el('p', { classe: 'carte-sous' }, el('b', { style: 'color:' + style.couleur }, style.nom), signe ? el('b', { classe: `metier ${signe.classe}`, title: signe.texte }, signe.nom) : null, `, niveau ${niveau}${rang !== p.rarete ? `, ${D.RANGS[p.rarete]} d'origine` : ''}`),
       pouvoir ? el('p', { classe: 'carte-pouvoir' }, el('b', {}, pouvoir.nom), pouvoir.texte) : null,
       FICHES.bande(el, { pv: s.pvMax, atk: s.atk, def: s.def, vit: p.vit + plus.vit, mouvement: p.mouvement + plus.mouvement, portee: p.portee + plus.portee }),
-      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id), ...FICHES.mange(fruit), ...FICHES.bienfaits(DONS.bienfaits({ id, grade, haki, cauchemar, emplettes }), { cauchemar, emplettes }), ...suite);
+      pouvoir ? null : el('p', { classe: 'carte-tech' }, FICHES.attaquesDe(id, forme).map((t) => t.nom).join(', ')), ...FICHES.traits(id, grade), ...FICHES.mange(fruit), ...FICHES.bienfaits(DONS.bienfaits({ id, grade, haki, cauchemar, emplettes }), { cauchemar, emplettes }), ...suite);
     c.title = FICHES.attaquesDe(id, forme).map((t) => FICHES.expliquer(t, id)).join('\n'); return c;
   }
 
@@ -12477,11 +12499,16 @@ if (typeof module !== 'undefined') module.exports = LEGER;
 
   // --- duel libre : tout le monde est disponible -----------------------------
   function ecranDuel() {
-    const ids = D.JOUABLES, hasard = () => [...ids].sort(() => Math.random() - 0.5).slice(0, 3); let camps = { toi: ['luffy', 'zoro', 'nami'], lui: hasard() }, cote = 'toi';
+    const ids = D.JOUABLES, hasard = () => DIVINS.unSeul([...ids].sort(() => Math.random() - 0.5)).slice(0, 3); let camps = { toi: ['luffy', 'zoro', 'nami'], lui: hasard() }, cote = 'toi';
+    /** Prend quelqu'un dans le camp choisi, ou l'en retire. Un divin prend la place de celui qui y est deja. */
+    const prendre = (id) => {
+      const l = camps[cote], sort = l.includes(id) ? null : DIVINS.rival(l, id); camps = { ...camps, [cote]: l.includes(id) ? l.filter((x) => x !== id) : sort ? l.map((x) => (x === sort ? id : x)) : [...l, id] };
+      dessiner(); if (sort) avertir(`Un seul Divin par équipe : ${D.PERSOS[id].nom} remplace ${D.PERSOS[sort].nom}.`);
+    };
     const dessiner = () => {
       const colonne = (cle, nom) => el('div', { classe: 'duel-camp' + (cote === cle ? ' choisi' : '') }, el('button', { 'aria-pressed': String(cote === cle), clic: () => { cote = cle; dessiner(); } }, nom), el('div', { classe: 'duel-equipe' }, ...camps[cle].map((id) => moteur().vignette(id, 104, 104))), FICHES.ligneLiens(camps[cle], camps[cle].length ? 'Aucun lien actif.' : 'Choisis une à quatre personnes.'),
         el('div', { classe: 'duel-outils' }, el('button', { disabled: !camps[cle].length, 'aria-label': `Vider : ${nom}`, clic: () => { camps = { ...camps, [cle]: [] }; cote = cle; dessiner(); } }, 'Vider'), el('button', { clic: () => { camps = { ...camps, [cle]: hasard() }; dessiner(); } }, 'Au hasard')));
-      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE, clic: () => { const l = camps[cote]; camps = { ...camps, [cote]: dedans ? l.filter((x) => x !== id) : [...l, id] }; dessiner(); } }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
+      const choix = ids.map((id) => { const dedans = camps[cote].includes(id), b = el('button', { classe: 'duel-perso' + (dedans ? ' choisi' : ''), 'aria-pressed': String(dedans), disabled: !dedans && camps[cote].length >= P.TAILLE_EQUIPE && !DIVINS.rival(camps[cote], id), clic: () => prendre(id) }, moteur().vignette(id, 58, 58, 'tete'), el('span', {}, D.PERSOS[id].nom)); return b; });
       afficher(fondPaysage('duel'), el('header', { classe: 'barre' }, el('h2', {}, 'Duel libre'), el('button', { clic: ecranTitre }, 'Retour')), el('section', { classe: 'page duel vue' }, el('div', { classe: 'duel-haut' }, colonne('toi', 'Ton équipe'), el('button', { classe: 'principal', disabled: !camps.toi.length || !camps.lui.length, clic: () => lancerDuel(camps) }, 'Combattre'), colonne('lui', 'Adversaires')), el('div', { classe: 'duel-liste' }, ...choix)));
     };
     dessiner();
@@ -12489,10 +12516,10 @@ if (typeof module !== 'undefined') module.exports = LEGER;
 
   async function lancerDuel(camps) {
     const niveau = 10, biome = D.BIOMES[Math.floor(Math.random() * D.BIOMES.length)], lieu = LIEUX_LIBRES.theatre(biome, Math.floor(Math.random() * 3)), equipe = (l) => l.map((id) => ({ id, niveau, dons: DONS.actifs({ id, niveau: 1 }) })); // chacun garde son pouvoir unique SONS.musique(Math.random() < 0.5 ? 'combat' : 'course', 'victoire');
-    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
+    const r = await COMBAT.lancer(scene, { joueurs: equipe(camps.toi), ennemis: equipe(camps.lui), biome, lieu, fete: FETE, graine: (Date.now() % 1e9) | 0, titre: 'Duel libre', rencontre: H.rencontre(camps.toi, camps.lui), options, annonces: options.annonces, vigueur: D.DIFFICULTES[options.difficulte], egal: true, moteur: moteur(), surOption: changerOption });
     if (r.issue === 'abandon') { SONS.musique('titre'); ecranDuel(); return; }
     if (r.issue === 'defaite') { ecranDefaite(() => lancerDuel(camps), ecranDuel, 'Tes adversaires l\'emportent cette fois.'); return; }
-    SONS.musique('victoire'); SONS.jouer('victoire'); afficher(fondDecor(biome, 3, camps.toi, 'victoire', lieu), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, 'Le duel est à toi.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Revanche'), el('button', { clic: ecranDuel }, 'Changer les équipes'))));
+    SONS.musique('victoire'); SONS.jouer('victoire'); afficher(fondDecor(biome, FETE, camps.toi, 'victoire', lieu), el('section', { classe: 'panneau resultat a-droite' }, el('h2', {}, 'Victoire !'), el('p', {}, 'Le duel est à toi.'), el('div', { classe: 'rangee' }, el('button', { classe: 'principal', clic: () => lancerDuel(camps) }, 'Revanche'), el('button', { clic: ecranDuel }, 'Changer les équipes'))));
   }
 
   // --- demarrage -------------------------------------------------------------
@@ -12513,7 +12540,7 @@ if (typeof module !== 'undefined') module.exports = LEGER;
   NOUVEAUTE.veiller({ el, dans: () => document.getElementById('cadre'), occupe: () => enCharge || enCombat() || Boolean(document.querySelector('.theatre, .une')) });
   if (UNE.aVoir(options.une)) UNE.charger().catch((err) => console.warn('Images de la une illisibles', err)); // demandees tout de suite : elles arrivent pendant le reste
   (enHd ? Promise.resolve() : chargerClassique()).then(() => ESCALE.preparer()).then(chargerHd).then(() => (enHd && !hdPossible ? chargerClassique() : null)).then(() => { enCharge = false; return accueillir(); }).catch((err) => { console.error(err); charge.textContent = err.message + '. Vérifie que le dossier « assets » est bien à côté de JOUER.html.'; });
-})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD);
+})(DONNEES, REGLES, PARTIE, HISTOIRE, RENDU, VUEHD, DECORS, COMBAT, FICHES, APERCU, CAMPAGNE, VOYAGE, CONSEILS, AIDE, REGLAGES, SONS, ESCALE, PROMENADE, BATI2D, DONS, EVOLUTIONS, TAVERNE, PLACES, PARTIES, PROLOGUE, TUTORIEL, BLOC, FLOTTE, NAVIRE, LIEUX_LIBRES, POUVOIRS, AFFICHE, NOUVEAUTE, RELEVE, SOIGNEURS, PLEIN_ECRAN, UNE, PAD, DIVINS);
 
 ;
 // Le cadre sur un telephone. Le jeu est dessine pour 1280 x 720, et js/ecrans.js le reduit pour qu'il tienne en entier : trop petit pour des doigts.

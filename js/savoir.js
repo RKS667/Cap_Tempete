@@ -182,7 +182,7 @@ var SAVOIR = (function (MEMENTO) {
         ['La réserve', 'Elle apprend aussi, mais moins vite. Et chacun peut tenir une salle du navire.', 'salle_hamacs'],
       ] },
       { nom: 'Les raretés', regles: [
-        ['Cinq raretés', 'Recrue, Vétéran, Élite, Légende, Souverain. Plus on est rare, plus on est fort. Une promotion fait monter d\'un rang.', 'etoile'],
+        ['Cinq raretés', 'Recrue, Vétéran, Élite, Légende, Souverain. Plus on est rare, plus on est fort, et plus sa force spéciale fait d\'effet. Une promotion fait monter d\'un rang.', 'etoile'],
         ['Légendes, Souverains', 'On peut les défier sur les îles, mais seule la Taverne les amène à bord. Mihawk fait exception.', 'affiche'],
         ['Les Divins', 'Imu et Joy Boy sont des Souverains à part : leur équipe gagne 2 élan au lieu d\'un à chacun de leurs tours. À la taverne, ils sont trois fois plus rares.', 'divin'],
       ] },

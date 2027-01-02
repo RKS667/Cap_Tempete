@@ -63,8 +63,8 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   const TAILLE_EQUIPE = 4, SOUVERAINS_MAX = 2, souverain = (id, grade = 0) => rareteAu(id, grade) === 'souverain';
   /** gradeDe(id) : ses promotions. formeDe(id) : la forme qu'il porte ; qui se bat deja a deux ne vient pas avec l'autre. */
   const equipePermise = (ids, gradeDe = () => 0, formeDe = () => null) => ids.length <= TAILLE_EQUIPE && !ids.some((id) => ids.includes(EVOLUTIONS.compagnon(id, formeDe(id)))) && ids.filter((id) => souverain(id, gradeDe(id))).length <= SOUVERAINS_MAX && ids.filter(DIVINS.est).length <= DIVINS.MAX;
-  /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. */
-  const traitsDe = (id) => [...(DIVINS.est(id) ? ['divin'] : []), D.PERSOS[id].force, D.PERSOS[id].faiblesse];
+  /** Ses forces et sa faiblesse, dans l'ordre ou on les lit. Sa force grandit avec sa rarete du moment. */
+  const traitsDe = (id, grade = 0) => [...(DIVINS.est(id) ? ['divin'] : []), B.auRang(D.PERSOS[id].force, rareteAu(id, grade)), D.PERSOS[id].faiblesse];
   function croissance(id, grade = 0) {
     const gains = PASSAGES[D.PERSOS[id].rarete] || {}, passes = Object.keys(gains).map(Number).filter((r) => r > D.PERSOS[id].rang && r <= rangDe(id, grade)); return passes.reduce((f, r) => ({ pv: f.pv * gains[r].pv, atk: f.atk * gains[r].atk, def: f.def * gains[r].def }), { pv: 1, atk: 1, def: 1 });
   }
@@ -88,7 +88,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
       uid, id, niveau, camp, x, y, ...(surnom ? { surnom } : {}), ...(m.carrure ? { carrure: m.carrure } : {}), ...(m.masse ? { masse: m.masse } : {}), ...(m.halo ? { halo: m.halo } : {}), ...(m.mue ? { mue: m.mue } : {}), ...(m.rois ? { rois: m.rois } : {}), ...(m.eclairs ? { eclairs: m.eclairs } : {}), ...(cles.some(DONS.estBienfait) ? { bienfaits: cles.filter(DONS.estBienfait) } : {}), ...(m.phase ? { phase: m.phase } : {}), ...(m.phase || m.seul ? { pvNus: brut.pvMax } : {}), ...(m.role ? { role: m.role } : {}), ...(m.seul ? { seul: true } : {}), ...(m.ombre ? { ombre: true } : {}), ...(forme ? { forme, stade: m.stade || 0 } : {}), ...(EVOLUTIONS.sacre(m) ? { grade } : {}), sens: camp === 'joueur' ? 1 : -1, ...s, pv: s.pvMax,
       vit: p.vit + dons.vit, mouvement: p.mouvement + dons.mouvement, portee: p.portee + dons.portee, style: p.style, rang: rangDe(id, grade), grand: ['legende', 'souverain'].includes(rareteAu(id, grade)), fruit: Boolean(p.fruit || mange), ...(mange ? { mange } : {}), techniques: [...p.techniques, EVOLUTIONS.attaqueDe(m), ...DONS.lecons(cles)].filter(Boolean), dons, marques: cles.filter((c) => DONS.MARQUES[c]), talents: cles.filter(DONS.estTalent), maitrises: MAITRISE.rangs(maitrise),
       arts: ouvrir(DONS.armer(id, cles)), faites: {}, pouvoir: POUVOIRS.parmi(cles), memo: {}, muet: false, regles: DONS.regles(cles), // faites : ce qu'il a deja lance ; pouvoir, memo : voir pouvoirs.js ; muet : prive de techniques jusqu'a la fin de son tour
-      traits: traitsDe(id), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
+      traits: traitsDe(id, grade), etats: Object.fromEntries(dons.depart.map((k) => [k, B.ETATS[k].duree])), garde: false, annonce: null, discorde: false, trophees: 0, // arts : ses attaques changees par ses talents ; trophees : K.O. de sa main
     };
   }
 
@@ -534,7 +534,7 @@ var REGLES = (function (D, B, DONS, MAITRISE, EVOLUTIONS, PUISSANCE, POUVOIRS, D
   }
 
   function soigner(e, a, c, t, cle) {
-    const soin = soinDe({ ...t, soin: t.soin * MAITRISE.BONUS[(a.maitrises || {})[cle] || 0] }, c), soigne = maj(e, c.uid, { pv: c.pv + soin, etats: etatsGardes(t, c) }), p = t.etat ? poserEtat(soigne, a, c.uid, t.etat) : { etat: soigne, suite: {} }, plus = poserTous(p.etat, a, c.uid, t.aussi);
+    const soin = soinDe({ ...t, soin: t.soin * MAITRISE.BONUS[(a.maitrises || {})[cle] || 0] * B.soinsDe(a) }, c), soigne = maj(e, c.uid, { pv: c.pv + soin, etats: etatsGardes(t, c) }), p = t.etat ? poserEtat(soigne, a, c.uid, t.etat) : { etat: soigne, suite: {} }, plus = poserTous(p.etat, a, c.uid, t.aussi);
     return { etat: plus.etat, impact: { uid: c.uid, soin, allie: true, notes: [], ...p.suite, ...plus.suites } };
   }
 

@@ -2,7 +2,7 @@
 var BILAN = (function (D, P, DONS) {
   'use strict';
 
-  const DEPART = 420, DUREE_JAUGE = 1100, DUREE_COMPTE = 700, MAX_DEBOUT = 5; // en ms
+  const DEPART = 420, DUREE_JAUGE = 1100, DUREE_COMPTE = 700, MAX_DEBOUT = 5, GRAINE = 3; // en ms ; GRAINE : celle du decor, qui se dresse deja pendant la fin du combat (fete, voir COMBAT.lancer)
 
   // --- calculs purs ---------------------------------------------------------------
   const lire = (m) => ({ niveau: m.niveau, part: m.niveau >= P.NIVEAU_MAX ? 1 : Math.min(1, m.xp / P.xpPour(m.niveau)) });
@@ -48,10 +48,10 @@ var BILAN = (function (D, P, DONS) {
     let passe = calme; const passer = () => { passe = true; finir.forEach((f) => f()); page.classList.add('montre'); };
     page.addEventListener('pointerdown', () => { if (!passe) passer(); });
     page.addEventListener('keydown', (ev) => { if (!['Enter', 'Space'].includes(ev.code) || (passe && !ev.repeat)) return; ev.preventDefault(); if (!ev.repeat) passer(); });
-    ctx.afficher(ctx.fondDecor(o.biome, 3, debout, 'victoire', o.lieu), page); const premier = page.querySelector('.rangee button'); if (premier) premier.focus({ preventScroll: true });
+    ctx.afficher(ctx.fondDecor(o.biome, GRAINE, debout, 'victoire', o.lieu), page); const premier = page.querySelector('.rangee button'); if (premier) premier.focus({ preventScroll: true });
     if (!calme) setTimeout(() => { if (page.isConnected) passe = true; }, DEPART + DUREE_JAUGE + 300);
   }
 
-  return { progression, etapes, montrer };
+  return { GRAINE, progression, etapes, montrer };
 })(typeof DONNEES !== 'undefined' ? DONNEES : require('./donnees.js'), typeof PARTIE !== 'undefined' ? PARTIE : require('./partie.js'), typeof DONS !== 'undefined' ? DONS : require('./dons.js'));
 if (typeof module !== 'undefined') module.exports = BILAN;

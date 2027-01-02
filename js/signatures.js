@@ -9,7 +9,7 @@ var SIGNATURES = (function (D, PHRASES, VFX, TEXTES) {
 
   const IMPACT_VOL = 210; // ce qui voyage doit avoir le temps de se voir
   const CHOCS = /^(coup|coupFort|lame|grande_lame|roche|seisme|explosion)@/;
-  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague', 'geyser', 'rebond']), MARQUES = new Set(['trace', 'fissure', 'sillon', 'pentacle']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon', 'tambour']);
+  const CONTACTS = new Set(['impact', 'nova', 'expl', 'choc', 'taille', 'revers', 'coupes', 'brise', 'glace', 'foudre', 'arcs', 'crete', 'fils', 'grav', 'noir', 'feu', 'vague', 'geyser', 'rebond', 'ferraille', 'hydre', 'griffes', 'songe', 'ronces']), MARQUES = new Set(['trace', 'fissure', 'sillon', 'pentacle']), SOULEVE = new Set(['rocs', 'onde', 'fissure', 'vague', 'glace', 'crete', 'fumee', 'expl', 'sillon', 'tambour', 'ferraille']);
   /** Ce que chaque matiere laisse par terre. Les grosses attaques laissent toujours quelque chose ; une technique, seulement si elle brule, gele ou foudroie. */
   const RESTES = { feu: 'braise', lave: 'lave', foudre: 'electro', cristal: 'givre', eau: 'abysse', noir: 'ombre', haki: 'neant', nuee: 'suie', lueur: 'suie' }, MARQUANTES = new Set(['feu', 'lave', 'foudre', 'cristal']), GELENT = new Set(['givre', 'diamant']);
 

@@ -11,6 +11,9 @@ var DIVINS = (function () {
   /** Le divin de cette equipe qui empeche `id` d'y entrer, ou undefined. */
   const rival = (ids, id) => (est(id) ? ids.find((x) => est(x) && x !== id) : undefined);
 
-  return { IDS, MAX, RARETE, CLASSE, est, poids, rival };
+  /** La meme liste, avec un seul divin : le premier. */
+  const unSeul = (ids) => ids.filter((id, k) => !rival(ids.slice(0, k), id));
+
+  return { IDS, MAX, RARETE, CLASSE, est, poids, rival, unSeul };
 })();
 if (typeof module !== 'undefined') module.exports = DIVINS;
